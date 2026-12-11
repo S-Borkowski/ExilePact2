@@ -1008,10 +1008,10 @@ def remarks(cache: Path, data_path: Path, classes: list[str] | None = None,
 CLASSES = ("Warrior", "Mercenary", "Ranger", "Huntress", "Witch", "Sorceress", "Monk", "Druid")
 # A part and the sound tags (`warrior_gameplay_a1_06.ogg` -> a1) that put a key in it.
 PARTS = (("act1", ("a1",)), ("act2", ("a2",)), ("act3", ("a3",)), ("act4", ("a4",)),
-         ("act5", ("a5",)), ("act6", ("a6",)), ("act7", ("a7",)))
+         ("act5", ("a5",)), ("act6", ("a6",)))
 PART_NAMES = tuple(name for name, _ in PARTS)
 # The quest act a part's steps belong to.
-PART_ACTS = {"act1": 1, "act2": 2, "act3": 3, "act4": 4, "act5": 5, "act6": 6, "act7": 7}
+PART_ACTS = {"act1": 1, "act2": 2, "act3": 3, "act4": 4, "act5": 5, "act6": 6}
 SKIP_CODES = ("log-covers", "no-step", "no-area", "not-established", "too-short")
 SOUND_TAG_RE = re.compile(r"(?<=_)([aip]\d+)(?=_)")
 MIN_LETTERS = 12

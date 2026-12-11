@@ -71,18 +71,18 @@ use qt_engine::{
     ScreenOutcome, ScreenWhat, Signal, Status, Timestamp, Transition, Worth,
 };
 
-/// The campaign acts as poe2db numbers them (1.0 has acts 1 to 7).
-const CAMPAIGN_ACTS: std::ops::RangeInclusive<u32> = 1..=7;
+/// The campaign acts as poe2db numbers them (1.0 has acts 1 to 6).
+const CAMPAIGN_ACTS: std::ops::RangeInclusive<u32> = 1..=6;
 
-/// The campaign acts the owner's log never showed: poe2db's new Acts 5, 6 and
-/// 7 are newer than the log's last gameplay, so none of their signals is
+/// The campaign acts the owner's log never showed: poe2db's new Acts 5 and
+/// 6 are newer than the log's last gameplay, so none of their signals is
 /// measured. The interludes (poe2db's old Act 6, the log's `P1_*`..`P3_*`
 /// codes) were removed in 1.0.
-const UNMEASURED_ACTS: std::ops::RangeInclusive<u32> = 5..=7;
+const UNMEASURED_ACTS: std::ops::RangeInclusive<u32> = 5..=6;
 
-/// Campaign quest pages poe2db listed for Acts 1 to 7 on the fetch date
-/// (95 on 2026-12-11); each is one entry with its own page as source.
-const MIN_POE2DB_PAGES: usize = 95;
+/// Campaign quest pages poe2db listed for Acts 1 to 6 on the fetch date
+/// (92 on 2026-12-11); each is one entry with its own page as source.
+const MIN_POE2DB_PAGES: usize = 92;
 
 /// The poe2db index page, the source of the permanent rewards that its
 /// community table lists without a quest page of their own.
@@ -235,8 +235,8 @@ fn campaign_acts_present() {
     }
     // Representative quests: from the log's reward table, one or two per
     // measured act, finished automatically by the reward or points line
-    // counted there; and from Act 5, which the log never showed, the main
-    // quest, ticked by hand.
+    // counted there; and from Acts 5 and 6, which the log never showed, the
+    // main quest, ticked by hand.
     for (id, act, detection) in [
         ("ominous-altars", 1, Detection::Auto),
         ("the-lost-lute", 1, Detection::Auto),
@@ -245,7 +245,6 @@ fn campaign_acts_present() {
         ("trial-of-the-ancestors", 4, Detection::Auto),
         ("the-siege-of-oriath", 5, Detection::Manual),
         ("saving-the-sekhema", 6, Detection::Manual),
-        ("shadow-over-ogham", 7, Detection::Manual),
     ] {
         let q = data.quest(id).unwrap_or_else(|| panic!("no quest {id}"));
         assert_eq!(q.act, act, "quest {id}");
@@ -2246,7 +2245,7 @@ fn shipped_kill_remark_signals_are_the_established_bosses() {
 // -- every remark key (Context "The ledger") ---------------------------------
 
 /// The remark ledger's parts, one file each in `data/remark-ledger/`.
-const LEDGER_PARTS: [&str; 7] = ["act1", "act2", "act3", "act4", "act5", "act6", "act7"];
+const LEDGER_PARTS: [&str; 6] = ["act1", "act2", "act3", "act4", "act5", "act6"];
 
 /// The fewest letters a remark text the reader is asked for may have (the
 /// ledger's text rule; a shorter text is dropped, a key with none is

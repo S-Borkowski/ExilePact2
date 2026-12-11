@@ -637,7 +637,6 @@ LEDGER = {
     "act4": [],
     "act5": [],
     "act6": [],
-    "act7": [],
 }
 
 
@@ -783,7 +782,7 @@ class RemarkLedgerTests(Poe2dbTestCase):
         code, out, err = self.check(ledger, data, "--ledger-only")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(out.splitlines()[-1],
-                         "summary: parts=act1,act2,act3,act4,act5,act6,act7 keys=11 entries=11 attached=4 "
+                         "summary: parts=act1,act2,act3,act4,act5,act6 keys=11 entries=11 attached=4 "
                          "attachments=4 log-covers=0 no-step=3 no-area=0 not-established=3 too-short=1 "
                          "rows=5 dropped=2 dropped-short=1 dropped-shared=1 gaps=27 findings=0")
         self.assertNotIn("finding:", out)

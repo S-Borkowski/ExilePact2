@@ -2243,7 +2243,7 @@ not happen".
   2026-12-11, describes the 1.0 release, newer than the log's last
   gameplay on the 4.5.x client (4.5.3, the pre-refresh `game_version`; now
   1.0.0). Quests, steps and rewards come from the newer fetch; every measured
-  signal comes from the older one. Acts 5 to 7 have no gameplay in
+  signal comes from the older one. Acts 5 to 6 have no gameplay in
   the log at all, and a reward or area the newer patch moved shows up as a
   quest that stops advancing, to be re-measured with the replay tool's
   `scan` over a fresh log.

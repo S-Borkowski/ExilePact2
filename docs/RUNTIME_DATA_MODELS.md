@@ -48,7 +48,7 @@ Event lines a mod can read, all measured 2026-10-24:
 
 | Event | Message (after the `]` of the prefix) | Notes |
 |---|---|---|
-| Area entered | `Generating level <level> area "<code>" with seed <n>` (`DEBUG`) | One per instance join, as many as `Connecting to instance server`. Towns and hideouts have seed 1. Campaign codes `G1_*` through `G6_*` — `G5_*` and `G6_*` are the area codes of the acts added in 1.0, and Act 7 (also added in 1.0) has three quests and no areas in the data (static reading from poe2db's 1.0 index, 2026-12-11; not observed in any Client.txt) — plus `G<n>_town`. |
+| Area entered | `Generating level <level> area "<code>" with seed <n>` (`DEBUG`) | One per instance join, as many as `Connecting to instance server`. Towns and hideouts have seed 1. Campaign codes `G1_*` through `G6_*` — `G5_*` and `G6_*` are the area codes of the acts added in 1.0 (static reading from poe2db's 1.0 index, 2026-12-11; not observed in any Client.txt) — plus `G<n>_town`. |
 | Area display name | `[SCENE] Set Source [<name>]` (`INFO`) | The first one 3-16 lines after the area line, after a `[SCENE] Set Source [(null)]`. `(null)`, `(unknown)` and `Act <n>` are not names; strip trailing spaces. |
 | NPC or boss voiced line | `<Speaker>: <text>` (`INFO`) | Short voiced lines; the dialogue window's text was not observed. Local chat and client lines such as `Queue file to download: ...` have the same shape: only an allowlist of speakers tells an NPC. |
 | Chat | `#`, `$`, `%`, `@` (and `&`, not seen) before the speaker | Other players' messages; a mod drops them. |

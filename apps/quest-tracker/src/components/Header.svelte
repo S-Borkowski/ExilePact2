@@ -26,7 +26,7 @@
 
   const edit = $derived(view.mode === 'edit');
   const steel = $derived(view.settings.theme !== 'claude');
-  const act = $derived(view.acts.length === 1 ? ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][view.acts[0].act - 1] : undefined);
+  const act = $derived(view.acts.length === 1 ? ['I', 'II', 'III', 'IV', 'V', 'VI'][view.acts[0].act - 1] : undefined);
   const character = $derived(view.character);
   const who = $derived(character?.provisional ? NEW_CHARACTER : (character?.name ?? ''));
   const meta = $derived(character ? `${character.class || 'Level'} ${character.level}${character.pinned ? ' · pinned' : ''}` : '');
