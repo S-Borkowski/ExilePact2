@@ -863,16 +863,16 @@ def data_bosses(data: dict) -> list[str]:
 
 
 def _text_before_break(cell: Node) -> str:
-    """A cell's text up to its first `<br>` (or the key's `<strong>`), in document
-    order: an element left open across the break (an `<i>` the site never
-    closes) must not carry the key into the text."""
+    """A cell's text up to its first `<br>`, in document order: an element left
+    open across the break (an `<i>` the site never closes) must not carry the
+    key into the text."""
     pieces: list[str] = []
 
     def walk(node: Node) -> bool:
         for child in node.children:
             if isinstance(child, str):
                 pieces.append(child)
-            elif child.tag in ("br", "strong"):
+            elif child.tag == "br":
                 return True
             elif child.tag not in SKIP_TEXT_TAGS and walk(child):
                 return True
@@ -882,28 +882,73 @@ def _text_before_break(cell: Node) -> str:
     return " ".join("".join(pieces).split())
 
 
+def _key_after_break(cell: Node) -> str:
+    """The key between a row's first `<br>` and its `<strong>`: the site now
+    wraps the class name in `<strong>`, so the key is the bare text node that
+    follows the break, with a trailing em-dash / `?` / replacement-character
+    marker stripped. Empty when the row has no `<strong>` (the leading unkeyed
+    row)."""
+    if cell.find("strong") is None:
+        return ""
+    pieces: list[str] = []
+    seen_break = False
+
+    def walk(node: Node) -> bool:
+        nonlocal seen_break
+        for child in node.children:
+            if isinstance(child, str):
+                if seen_break:
+                    pieces.append(child)
+            elif child.tag == "br":
+                seen_break = True
+            elif child.tag == "strong":
+                return True
+            elif child.tag not in SKIP_TEXT_TAGS and walk(child):
+                return True
+        return False
+
+    walk(cell)
+    if not pieces:
+        return ""
+    key = " ".join("".join(pieces).split()).strip()
+    # The site trails the key with a marker: an em dash (U+2014), a question
+    # mark, or a replacement character (U+FFFD) where a glyph failed to render.
+    while key and (key[-1] == "?" or ord(key[-1]) in (0x2014, 0xFFFD)):
+        key = key[:-1].rstrip()
+    return key
+
+
 def parse_text_audio(name: str, text: str) -> list[dict]:
     """The rows of a class page's "Text Audio" table: {key, text, audio}.
 
-    A row is `<td>text<br/> marker <strong>Key</strong> <a href=...ogg></a></td>`;
-    `text` is what comes before the first `<br>`, and `audio` the file name the
-    link ends in (its name says the act, e.g. `_a1_`, `_i3_`).
+    A row is `<td>text<br/> KEY — <strong>Class</strong> <a href=...ogg></a></td>`;
+    `text` is what comes before the first `<br>`, `KEY` the text node between
+    the `<br>` and the `<strong>` (the class name now sits inside `<strong>`),
+    and `audio` the file name the link ends in (its name says the act, e.g.
+    `_a1_`). The leading unkeyed row (the site's `Intro` line) has no
+    `<strong>` and is skipped.
     """
     root = parse_html(text)
     pane = root.find(id=name + "TextAudio")
     if pane is None:
         pane = next((n for n in root.find_all("div") if n.attrs.get("id", "").endswith("TextAudio")), None)
-    table = pane.find("table") if pane is not None else None
+    table = None
+    if pane is not None:
+        table = next((t for t in pane.find_all("table") if any(
+            a.attrs.get("href", "").endswith(".ogg") for a in t.find_all("a"))), None)
     body = table.find("tbody") if table is not None else None
     if body is None:
         raise ExtractError("%s: no Text Audio table (no `#%sTextAudio` tab with a table body)" % (name, name))
     rows = []
     for tr in body.find_all("tr"):
-        td, key = tr.find("td"), tr.find("strong")
-        if td is None or key is None:
-            raise ExtractError("%s: a Text Audio row without a cell or a key" % name)
+        td = tr.find("td")
+        if td is None:
+            continue
+        key = _key_after_break(td)
+        if not key:
+            continue
         link = tr.find("a")
-        rows.append({"key": key.text(), "text": _text_before_break(td),
+        rows.append({"key": key, "text": _text_before_break(td),
                      "audio": link.attrs.get("href", "").rsplit("/", 1)[-1] if link is not None else ""})
     if not rows:
         raise ExtractError("%s: the Text Audio table has no rows" % name)
@@ -963,10 +1008,10 @@ def remarks(cache: Path, data_path: Path, classes: list[str] | None = None,
 CLASSES = ("Warrior", "Mercenary", "Ranger", "Huntress", "Witch", "Sorceress", "Monk", "Druid")
 # A part and the sound tags (`warrior_gameplay_a1_06.ogg` -> a1) that put a key in it.
 PARTS = (("act1", ("a1",)), ("act2", ("a2",)), ("act3", ("a3",)), ("act4", ("a4",)),
-         ("interludes", ("i1", "i2", "i3", "p1", "p2", "p3")))
+         ("act5", ("a5",)), ("act6", ("a6",)))
 PART_NAMES = tuple(name for name, _ in PARTS)
-# The quest act a part's steps belong to; the interludes are the data's act 6.
-PART_ACTS = {"act1": 1, "act2": 2, "act3": 3, "act4": 4, "interludes": 6}
+# The quest act a part's steps belong to.
+PART_ACTS = {"act1": 1, "act2": 2, "act3": 3, "act4": 4, "act5": 5, "act6": 6}
 SKIP_CODES = ("log-covers", "no-step", "no-area", "not-established", "too-short")
 SOUND_TAG_RE = re.compile(r"(?<=_)([aip]\d+)(?=_)")
 MIN_LETTERS = 12
@@ -1110,13 +1155,11 @@ def _signal_area(signal: dict):
 
 
 def _act_fits(tags: list[str], quest: dict) -> bool:
-    """Rule 2: `a<n>` is act n; `i<n>`/`p<n>` an act-6 quest in `P<n>_*` zones."""
+    """Rule 2: `a<n>` is act n (the 1.0 campaign's only act tags; the interludes'
+    `i<n>`/`p<n>` tags left with the interludes in 1.0 and reach no quest)."""
     for tag in tags:
         kind, n = tag[0], int(tag[1:])
         if kind == "a" and quest.get("act") == n:
-            return True
-        if kind in "ip" and quest.get("act") == 6 and \
-                any(str(z).startswith("P%d_" % n) for z in quest.get("zones") or []):
             return True
     return False
 

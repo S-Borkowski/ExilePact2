@@ -169,5 +169,10 @@
     {"key": "VolcanoPrecursorShrineCommentSeenBefore", "skip": "no-step", "why": "Side shrine in the Volcanic Warrens."},
     {"key": "KedgeBayTwinnedRareReact", "skip": "no-step", "why": "A side fight at Kedge Bay."},
     {"key": "PoEM_M1_7_EncounterWanderingSpirit", "skip": "no-step", "why": "A spirit encounter outside the campaign quests' steps."},
-    {"key": "StrInt4b_Gameplay_A4_44", "skip": "no-area", "why": "Likely the Verisium pick-up, but neither key nor line names its area."}
+    {"key": "StrInt4b_Gameplay_A4_44", "skip": "no-area", "why": "Likely the Verisium pick-up, but neither key nor line names its area."},
+    {"key": "PoEM_M1_2_FirstArrivalComment", "skip": "no-step", "why": "A first-arrival comment; no quest step ends on it."},
+    {"key": "PoEM_M1_4_BossDeathComment", "skip": "no-step", "why": "A boss-death bark; no quest step names the boss."},
+    {"key": "PoEM_M1_7_EnterCryptComment", "skip": "no-step", "why": "A comment on entering a crypt; no quest step ends on it."},
+    {"key": "PoEM_M1_8_BossKillComment", "skip": "no-step", "why": "A generic boss-kill bark; no quest step names the boss."},
+    {"key": "PoEM_M1_2_EncounterScoutComment", "skip": "no-step", "why": "Meeting a scout; no quest step ends on it."}
 ]}

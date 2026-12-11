@@ -46,6 +46,13 @@ a situation this player never reached would be missing from it too.
 - **The client executable** (static reading). Its ASCII and UTF-16 strings
   were searched for the reward and level-up message templates; see "Negative
   results". No decompiler or disassembler was used for this feature.
+- **Game data, `Content.ggpk`** (static reading 2026-12-11). Selectively
+  extracted `data/balance/*.datc64` with `zao/ooz` (`bun_extract_file`) and
+  read locally; nothing extracted is tracked. `worldareas.datc64` gave the
+  authoritative area codes — poe2db's Act 5-6 numbering was wrong and was
+  corrected — and `questflags.datc64` the per-area event flags. See
+  [`../RUNTIME_DATA_MODELS.md`](../RUNTIME_DATA_MODELS.md) § "Balance data
+  tables (.datc64)".
 - **What is quoted here.** Counts, line templates with the variable parts
   replaced by `<placeholders>`, area codes, area and NPC names, and short
   game text (reward and NPC lines), which the owner allows to be quoted. No
@@ -99,9 +106,11 @@ counts are measured on 2026-10-24 unless the line says otherwise.
   of 3,594 joins), following a `[SCENE] Set Source [(null)]`. The values
   `(null)`, `(unknown)` and `Act <n>` are not area names. One name carries a
   trailing space (`Sel Khari Sanctuary `), so names are stripped.
-- **Area codes seen.** `G1_*` to `G4_*`, with `G<n>_town` for each act's town;
-  the interludes `P1_*` (Ogham), `P2_*` (Khari) and `P3_*` (Mount Kriar); and
-  `G_Endgame_Town`. No `G5_*` or `G6_*` code was observed in this log.
+- **Area codes seen.** `G1_*` to `G6_*`, with `G<n>_town` for each act's town; and
+  `G_Endgame_Town`. Acts 5 and 6 (`G5_*`, `G6_*`) are the 1.0 campaign acts, taken
+  from poe2db's fresh index (static reading, 2026-12-11); this log predates them,
+  so none was observed here. The interludes (`P1_*`, `P2_*`, `P3_*`) were removed
+  in 1.0.
 - **NPC lines.** `INFO <Speaker>: <text>` with no prefix. Logged speakers
   include Renly, Una, Finn, The Hooded One, Delwyn, Zarka, Sekhema Asala,
   Shambrin, Alva, Servi, Doryani, Dannig, Tujen, Gwennen, Hinekora, Rog, Kanu,
@@ -470,6 +479,13 @@ repository, and against poe2db.
   row's text is stored plain: page markup removed (the Warrior's Viper
   line, the Sorceress's Kabala line), whitespace collapsed, trimmed (the
   Monk's and the Druid's Miller lines carry a trailing space on the page).
+- **Shadow and Duelist remarks in the 1.0 balance tables** (static reading,
+  2026-12-11). The class names Shadow and Duelist appear in
+  `npctextaudio.datc64` and `npctalkdialoguetextaudio.datc64`, but the
+  per-class kill-remark keys (e.g. `MillerKillComment`) and their text are not
+  in the balance tables — the text lives in the character audio banks (FMOD).
+  So the Shadow and Duelist remarks are recorded as `not established` in
+  `quests.json` rather than fabricated.
 - **How a page key was tied to a step** (2026-10-28). A key was mapped to a
   step of `data/quests.json` only on evidence: the key names the boss or
   the step's area, or a class's line names one, *and* the line's audio
@@ -481,7 +497,8 @@ repository, and against poe2db.
   Kriar Village; the on-sight lines call her Azmeri) and Zolin (the key's
   "blood" is in both twins' names; the lines are said to the defeated
   pair). Two bosses on one step (Zolin and Zelina, Ekbab and Iktab) take
-  one label, the step's own npc. The result, nineteen bosses:
+  one label, the step's own npc. The result, nineteen bosses
+  (pre-1.0; superseded by the 1.0 data refresh of 2026-12-11):
 
   | Boss | Quest › step | Area | Key | Classes |
   |---|---|---|---|---|
@@ -575,7 +592,8 @@ accounted for (2026-10-28).
   class's text survives the text rules. A newly found kill key gets a
   `remark` signal by key, never a new `kill_remark`; the 19 shipped kill
   keys stay as they were.
-- **The counts** (`poe2db remarks --ledger ... --check`, over the pages
+- **The counts** (pre-1.0; superseded by the 1.0 data refresh of
+  2026-12-11; `poe2db remarks --ledger ... --check`, over the pages
   fetched 2026-10-27 and 2026-10-28):
 
   | Part | Keys | Attached | Attachments | log-covers | no-step | no-area | not-established | too-short | Rows | Gaps |
@@ -842,6 +860,8 @@ in the log.
 
 ## What poe2db step text matches
 
+*(pre-1.0; superseded by the 1.0 data refresh of 2026-12-11)*
+
 - **What poe2db offers** (measured 2026-10-24). `https://poe2db.tw/us/Quest`,
   tab `#Quest`, lists 116 entries, each a link with its type (`Normal`,
   `Optional`, `Important`, `MasterMission`), act (`Act 1` to `Act 6`, and
@@ -887,6 +907,8 @@ in the log.
   comes from a line seen in the log, never from poe2db's dialogue.
 
 ## Per-quest detection
+
+*(pre-1.0; superseded by the 1.0 data refresh of 2026-12-11)*
 
 What `apps/quest-tracker/data/quests.json` claims for each campaign quest
 (curated 2026-10-25). The file was built by hand from `extract`'s draft of
@@ -2202,7 +2224,7 @@ not happen".
 - The dialogue window's text was not observed in the log; only short voiced
   lines were (see above).
 - No `G5_*` or `G6_*` area code, and no area for poe2db's Act 5 quests
-  (its Act 6 quests are the interludes, whose `P*_` areas the log has).
+  (its Act 6 quests were the interludes — removed in the 1.0 refresh — whose `P*_` areas the log has).
 - No guild chat (`&`) line.
 - The client executable's ASCII and UTF-16 strings hold quest-flag script
   names but none of the reward or level-up message templates (static
@@ -2232,10 +2254,10 @@ not happen".
   The fetch tool records a source URL and fetch date per quest, so a stale
   entry can be found and refetched after a patch.
 - **The quest data mixes two patches** (static reading). poe2db, fetched
-  2026-10-25, describes the current patch, newer than the log's last
-  gameplay on the 4.5.x client (4.5.3, the data file's `game_version`).
-  Quests, steps and rewards come from the newer patch; every measured signal
-  comes from the older one. Act 5 and Siege of Oriath have no gameplay in
+  2026-12-11, describes the 1.0 release, newer than the log's last
+  gameplay on the 4.5.x client (4.5.3, the pre-refresh `game_version`; now
+  1.0.0). Quests, steps and rewards come from the newer fetch; every measured
+  signal comes from the older one. Acts 5 to 6 have no gameplay in
   the log at all, and a reward or area the newer patch moved shows up as a
   quest that stops advancing, to be re-measured with the replay tool's
   `scan` over a fresh log.

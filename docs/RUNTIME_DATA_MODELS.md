@@ -48,7 +48,7 @@ Event lines a mod can read, all measured 2026-10-24:
 
 | Event | Message (after the `]` of the prefix) | Notes |
 |---|---|---|
-| Area entered | `Generating level <level> area "<code>" with seed <n>` (`DEBUG`) | One per instance join, as many as `Connecting to instance server`. Towns and hideouts have seed 1. Campaign codes `G1_*`..`G4_*`, `G<n>_town`, interludes `P1_*`, `P2_*`, `P3_*`. |
+| Area entered | `Generating level <level> area "<code>" with seed <n>` (`DEBUG`) | One per instance join, as many as `Connecting to instance server`. Towns and hideouts have seed 1. Campaign codes `G1_*` through `G6_*` — `G5_*` and `G6_*` are the area codes of the acts added in 1.0 (static reading from poe2db's 1.0 index, 2026-12-11; not observed in any Client.txt) — plus `G<n>_town`. |
 | Area display name | `[SCENE] Set Source [<name>]` (`INFO`) | The first one 3-16 lines after the area line, after a `[SCENE] Set Source [(null)]`. `(null)`, `(unknown)` and `Act <n>` are not names; strip trailing spaces. |
 | NPC or boss voiced line | `<Speaker>: <text>` (`INFO`) | Short voiced lines; the dialogue window's text was not observed. Local chat and client lines such as `Queue file to download: ...` have the same shape: only an allowlist of speakers tells an NPC. |
 | Chat | `#`, `$`, `%`, `@` (and `&`, not seen) before the speaker | Other players' messages; a mod drops them. |
@@ -275,6 +275,65 @@ in Live 6.
   (3,236) and record headers. Audio is read when it plays, not at an
   area's load: see § "Audio (FMOD)". The GGPK's directory did not change
   over the session.
+
+### Balance data tables (.datc64, static reading 2026-12-11)
+
+Selectively extracted with `zao/ooz` (`bun_extract_file`) and read locally;
+the files stay out of version control. `data/balance/*.datc64` are compiled
+binary balance tables with UTF-16LE string columns; the `.datcl64` twin holds
+localization references, not the strings.
+
+- **Area codes are authoritative here** (`worldareas.datc64`). The campaign
+  codes are `G1_*`–`G6_*`: Act 5 is `G5_1`…`G5_16` (with `G5_3_1`/`G5_3_2` and
+  `G5_8_1`/`G5_8_2` splits) plus `G5_town` "The Hideaway", and Act 6 is the
+  dream sequence `G6_1`…`G6_7` (`G6_6_1`/`G6_6_2`) plus `G6_town` "All That
+  Remains". No `G7_*` area exists. These differ from poe2db's numbering, which
+  this repo previously shipped; the `quests.json` area table was corrected to
+  these codes on 2026-12-11.
+- **Quest-event flags** (`questflags.datc64`) name what the game tracks per
+  area: `Visited-<code>` for area visits, `<code><event>BossKilled` /
+  `<code><event>Complete` for step events (e.g. `G5_4DenOfPleasureBossKilled`,
+  `G6_2UniqueGiftTaken`, `G6_6_2_StrongboxesCompleted`), and
+  `LeagueSpecificReward<...>G<act>_<n>` per area. These are the semantic
+  events, but they are flags — whether each also emits a `Client.txt` line,
+  and its exact text, is not established from the data alone.
+- **Log format strings**: `Generating level ` (the area-entered prefix) is a
+  UTF-16 string in `PathOfExile.exe`; `has received` and `is now level` are
+  not in the exe or in the balance tables read, so the reward/level-up line
+  templates are built in code and remain to be captured from a log.
+- **Table format** (static reading 2026-12-11). A `*.datc64` table is a u32
+  record count, then `count` fixed-width rows, an 8-byte `0xbb` fill, then a
+  UTF-16LE string section; there are no in-file column definitions. The row
+  width is recovered from the fill (`(fill_start - 4) / count`), string
+  columns are u32 offsets relative to the fill start (the first string sits at
+  offset 8), and foreign keys are u64 row indexes (the `queststates` ->
+  `quest` link is a u32 at byte 0). `tools/quest_tracker/outside/datc64.py`
+  reads them (`--schema`, `--find`, `--fk`).
+- **Field map** (static reading 2026-12-11). Each field's storage, pinned by
+  a first and a second known value: the quest name and its internal key live
+  in `quest.datc64` (name at string column byte 12, key at byte 0); step
+  title and step text in `queststates.datc64` (byte 61 and byte 44); the
+  reward text appears inside the last step's "Quest Complete" summary string
+  rather than as its own column; boss names in `npcs.datc64` (byte 8, bosses
+  are NPC rows); NPC lines in `npctextaudio.datc64` (byte 16), NPC names
+  there as substrings of callout keys and audio file paths; and each
+  `questflags.datc64` row is one flag-name string (byte 0).
+- **Quest -> state -> flag graph** (static reading 2026-12-11). A
+  `queststates.datc64` row points at its quest through the byte-0 u32 row
+  index, and a quest's flags are matched to its zones by name (`Visited-<code>`,
+  `<code><event>BossKilled`, `<code><event>Complete`), not by row index. The
+  Acts 5-6 gates in `quests.json` are read from this graph: `Visited-<code>`
+  -> area-entered (unlock and done), `*BossKilled` -> `screen`/`bar_gone`
+  plus `kill_remark`, `*Complete` -> `screen`/`quest_complete`. A flag name is
+  not proof of a `Client.txt` line, so where none is established the gate
+  stays empty and the quest is marked `not-established`.
+- **Class kill remarks** (static reading 2026-12-11). The Shadow and Duelist
+  class names appear in `npctextaudio.datc64` and
+  `npctalkdialoguetextaudio.datc64`; their per-class kill-remark text lives in
+  the character audio banks (FMOD), not the balance tables. The gap for these
+  two classes is argued in
+  [`quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
+  § "Character remarks".
 
 ## Audio (FMOD)
 

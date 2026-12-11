@@ -60,7 +60,7 @@ What it is:
   without taking focus. From the game's start until a character is in an
   area it stays hidden, so it does not cover the login and
   character-select screens. In edit mode it is always shown.
-- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 87 quests in
+- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 101 quests in
   this version): each quest's status (locked, available, in progress, done,
   skipped, unknown), whether it is worth doing (`yes` for permanent stats such
   as passive points, spirit and resistances, `optional` for unlocks, gems and
@@ -130,10 +130,10 @@ What it is:
   three regions of the window (the boss bar's band, the lower-left list of
   voiced lines and the dialogue window) and reads them with Windows' own
   OCR, in memory. A boss's bar going ticks the defeat step of Beira of the
-  Rotten Pack, The Bloated Miller, Blackjaw and Lythara; the character's
-  remark at a boss's death ticks the slaying step of the Miller, Blackjaw,
-  Lythara and sixteen other bosses, and its remarks at 26 other quest
-  moments tick 24 steps (first seeing the Tree of Souls ends "Search the
+  Rotten Pack, The Bloated Miller and Blackjaw; the character's
+  remark at a boss's death ticks the slaying step of the Miller, Blackjaw
+  and fourteen other bosses, and its remarks at 22 other quest
+  moments tick 20 steps (first seeing the Tree of Souls ends "Search the
   Grelwood", for one), for each class poe2db gives a remark; and the
   QUEST COMPLETE banner in Renly's window ticks "Take Renly's
   reward". Nothing read is stored, logged or shown ("How detection works",
@@ -783,7 +783,7 @@ library only.
 | `fetch-classes` | `CLASS ...` (e.g. `Warrior Mercenary Ranger Huntress Witch Sorceress Monk Druid`, the eight playable classes), `--cache DIR`, `--delay S`, `--max-age DAYS` | Fetches the named poe2db class pages into the cache, politely and under the same robots.txt and delay rules as `fetch`, for their remarks. |
 | `extract` | `--cache DIR`, `--out FILE` (default `<cache>\quests-draft.json`), `--with-dialogue` | Drafts one JSON entry per cached quest page (slug, URL, fetch date, name, type, act, rewards, steps; NPC dialogue only with `--with-dialogue`). A page without a steps table is drafted with zero steps and named on stderr; an index with no quest, a malformed steps table, or no steps table in any page stops with a non-zero exit naming the slug. |
 | `remarks` | `--cache DIR`, `--data FILE` (default `apps/quest-tracker/data/quests.json`), `--class CLASS ...` | Prints a draft of the cached class pages' kill-remark rows whose boss the quest data names (`remarks` table entries), never a whole table. |
-| `remarks --keys` | `--part P` (required; `act1`, `act2`, `act3`, `act4` or `interludes`), `--cache DIR`, `--data FILE` | For curating the remark ledger: one JSON line per campaign key of part P, in page order, with its sound tags, each class's texts after the text rules, the keys sharing a text, and up to five candidate `quest/step` ids. Stdout only. |
+| `remarks --keys` | `--part P` (required; `act1`, `act2`, `act3`, `act4`, `act5` or `act6`), `--cache DIR`, `--data FILE` | For curating the remark ledger: one JSON line per campaign key of part P, in page order, with its sound tags, each class's texts after the text rules, the keys sharing a text, and up to five candidate `quest/step` ids. Stdout only. |
 | `remarks --ledger DIR --check` | `--part P`, `--ledger-only`, `--cache DIR`, `--data FILE` | Checks the remark ledger ("Quest data" › "The remark ledger") against the eight cached class pages and, unless `--ledger-only`, the quest data's `remarks` rows and `remark`/`kill_remark` signals. Prints each class gap (`gap: ...`) and finding (`finding: ...`), one per line, then a `summary:` line with the key, attachment, per-code skip, row, dropped-text and gap counts; exits 0 only with no finding. With `--part`, only that part's file is read. All eight classes must be cached. |
 | `remarks --ledger DIR --apply` | `--cache DIR`, `--data FILE` | Rewrites only the data file's `remarks` array with the ledger's rows (parts in order, entries in file order, classes Warrior to Druid), keeping every other byte and the file's line endings; a second run changes nothing. Writes nothing if the ledger alone has a finding. It adds no signal: a new attachment's `remark` signal is added to its step by hand. |
 | `coverage` | `--log LOG` (required, read-only), `--cache DIR` | Per cached page, how many dialogue snippets match a logged line of the same NPC exactly, by containment, or by a shared 4-word run. Counts only, never text. |
@@ -807,6 +807,12 @@ text session (the boss bar under each panel, the character's kill remark,
 Renly's dialogue window and the `output_all_dialogue_to_chat` option) is
 checked by the `screentext` session analysis,
 `py -3 -m tools.quest_tracker.outside.screentext`, described there.
+
+Separately, `py -3 -m tools.quest_tracker.outside.datc64 FILE
+--schema|--find|--fk` is a static reader of an extracted
+`data/balance/*.datc64` table from the local ggpk extract (no game process);
+the format and the field-to-table/column map are in
+[`RUNTIME_DATA_MODELS.md`](../RUNTIME_DATA_MODELS.md) § "Balance data tables".
 
 ### npm scripts
 
@@ -1121,11 +1127,11 @@ Until then her lines leave "Defeat Beira of the Rotten Pack" current,
 whatever area comes next. Her reward line comes only after you use the
 item she dropped, which can be minutes after the kill (seen once, in Live
 1), and finishes the quest in any area, from either step: using the item
-at once needs no tick. Blackjaw, the Remnant and Lythara, the Wayward
-Spear have the same split: their lines reach "Find …", "Defeat …" is
-ticked by hand (or by their bar going, with *Read the screen* on), and
-their last step is "Use any item left after the
-fight", worded as a hint, since whether they drop an item to use is not
+at once needs no tick. Blackjaw, the Remnant has the same split: its
+lines reach "Find …", "Defeat …" is
+ticked by hand (or by its bar going, with *Read the screen* on), and
+its last step is "Use any item left after the
+fight", worded as a hint, since whether it drops an item to use is not
 established. A character saved by an older build, when a boss's lines were
 its fight step, shows the step its other evidence reaches: that stored
 line matches no signal now and is ignored. See
@@ -1152,12 +1158,16 @@ Mark done / Unmark done stays, to correct the inference when it is wrong.
 **What needs a manual tick.** Each quest carries a `detection` value, and
 the row shows the manual-tick marker for the last two:
 
-- `auto` (32 quests in this version): its `done` signal was measured in a
+- `auto` (26 quests in this version): its `done` signal was measured in a
   real log; the tracker finishes it on its own.
-- `partial` (42): some unlock or step signal was measured, `done` was not;
+- `partial` (47): some unlock or step signal was measured, `done` was not;
   the tracker shows progress, and once the window closes without a `done`
-  the quest goes to *unknown* until you tick it.
-- `manual` (13): nothing measured; tick it yourself in edit mode (open the
+  the quest goes to *unknown* until you tick it. Eleven Acts 5-6 quests are
+  `partial` with their unlock and done gates read statically from the
+  game's balance tables (`kind: area`, nothing measured): their done shows
+  as "probably done" (`done_inferred`) and their `evidence` is
+  `not-established`.
+- `manual` (28): nothing measured; tick it yourself in edit mode (open the
   quest, tick steps or mark it done).
 
 Which signals were measured, and which are static readings of poe2db, is
@@ -1285,7 +1295,7 @@ shouts. A line counts only when it is new: the read shows more lines
 reading as the remark than any read 1 s to 5 s before it did, and a read
 with no read in that span is not judged, so a remark already on screen
 when reading starts never counts. A boss with no text demands nothing.
-Since 0.1.1 the table holds the remarks of nineteen bosses for each
+Since 0.1.1 the table holds the remarks of sixteen bosses for each
 playable class poe2db gives one (the Miller's for all eight classes), and
 a `kill_remark` signal sits on each of those bosses' slaying steps
 ("Quest data"); a step with a remark and no bar still demands the
@@ -1296,7 +1306,7 @@ quest moment: a `remark` signal names a poe2db key instead of a boss, and
 each demanded key gets its own voiced-lines tracker, whose texts are every
 class's rows of that key in the `remarks` table. A new `<speaker>: <text>`
 line matching one of them, by the same 1 s to 5 s look-back, is one
-`remark` event for the key. Since 0.1.3, 26 keys sit on 24 steps ("Quest
+`remark` event for the key. Since 0.1.3, 22 keys sit on 20 steps ("Quest
 data" › "The remark ledger"), the first being the remark on first seeing
 the Tree of Souls (`SinTreeSeenComment`), which ends Secrets in the Dark's
 "Search the Grelwood" in the Grelwood (`G1_4`) before Una is summoned
@@ -1727,8 +1737,8 @@ Network:
 
 `apps/quest-tracker/data/quests.json` is compiled into both executables
 (`--data` overrides it). This version: schema 1, checked against client
-`4.5.3`, poe2db fetched 2026-10-25, 87 campaign quests over Acts 1 to 6, 98
-areas, 39 allowlisted speakers. The validator in `qt-engine` fails, naming
+`1.0.0`, poe2db fetched 2026-12-11, 101 campaign quests over Acts 1 to 6, 102
+areas, 28 allowlisted speakers. The validator in `qt-engine` fails, naming
 the quest and field, on a duplicate id, a value outside an enum, a bad URL
 or date, an unknown signal kind or field, or a signal naming a quest,
 speaker, system line or area the file does not define.
@@ -1812,20 +1822,20 @@ is known and equals the signal's `area`, the signal sits on an open step
 is available or in progress; at most one quest fires per event, the first
 in data order. An unknown area refuses the event and counts it. A log line
 never fires a screen signal, and a screen event fires nothing else. This
-version ships five `bar_gone` and `quest_complete` signals: `bar_gone` on
+version ships four `bar_gone` and `quest_complete` signals: `bar_gone` on
 Reaching Clearfell's "Slay the Bloated Miller" (`G1_1`, his bar's going at
 the kill read in a replay of Live 8's capture) and on the "Defeat …" step
-of Beira of the Rotten Pack (`G1_2`, the bar text measured in Live 6),
-Blackjaw (`G3_6_1`) and Lythara (`P3_2`), whose bar text is not measured
+of Beira of the Rotten Pack (`G1_2`, the bar text measured in Live 6) and
+Blackjaw (`G3_6_1`), whose bar text is not measured
 and whose short name matches the full title by containment; and
 `quest_complete` for Renly in `G1_town` on Reaching Clearfell's "Take
-Renly's reward" (the banner seen in Live 8). Beside them, 21
-`kill_remark` signals, one on each slaying step of the nineteen bosses
+Renly's reward" (the banner seen in Live 8). Beside them, 18
+`kill_remark` signals, one on each slaying step of the sixteen bosses
 whose kill remark the `remarks` table holds (below; Asinia and Draven on
 two steps each), each new one appended after the signals its step had, since
 saved progress names a step's signals by position. The Miller's step
 lists Mortimer's line, his `bar_gone`, his `kill_remark` and then his
-`level_up`, in that order. And 27 `remark` signals on 24 steps, one per
+`level_up`, in that order. And 23 `remark` signals on 20 steps, one per
 attachment of the remark ledger (below), appended the same way: on
 Secrets in the Dark's "Search the Grelwood" (`SinTreeSeenComment`, `G1_4`)
 after Una's line; two keys each on "Retrieve Una's Lute" and "Pick up the
@@ -1846,9 +1856,9 @@ any other remark through a `remark` signal of its key; the reader looks
 for every class's texts for that boss or key, so a row needs no code. A
 row with no `boss` whose key no `remark` signal names fails validation.
 
-Since 0.1.3 the table holds 338 texts, written by `poe2db remarks --ledger
-... --apply` from the remark ledger (below): the 142 kill-remark texts and
-196 texts of the 26 `remark` keys. The kill rows hold the kill remarks of nineteen bosses
+Since 0.1.3 the table holds 282 texts, written by `poe2db remarks --ledger
+... --apply` from the remark ledger (below): the 118 kill-remark texts and
+164 texts of the 22 `remark` keys. The kill rows hold the kill remarks of sixteen bosses
 for the eight playable classes (Warrior, Mercenary, Ranger, Huntress,
 Witch, Sorceress, Monk and Druid, the classes with ascendancies on
 poe2db's Ascendancy page, read 2026-10-28). The Warrior's and the
@@ -1859,16 +1869,14 @@ never a whole table. Texts are stored as plain text: markup removed,
 whitespace collapsed, trimmed. A page's row was mapped to a step of the
 data only on evidence: the row's key names the boss or the step's area,
 or a class's line names one, *and* the line's audio file is from the
-step's act (`_a<n>_` for act n, `_i<n>_` or `_p<n>_` for the interlude
-areas `P<n>_*`). Only a step whose signals already carry an area
+step's act (`_a<n>_` for act n). Only a step whose signals already carry an area
 qualifies, since a signal needs one. Two bosses on one step (Ekbab and
-Iktab, Zolin and Zelina) take one label, the step's own npc.
+Iktab) take one label, the step's own npc.
 
 | Boss | Quest › step | Area | Key | Classes |
 |---|---|---|---|---|
 | The Bloated Miller | reaching-clearfell › step-2 | `G1_1` | `MillerKillComment` | all eight |
 | Blackjaw | blackjaw-the-remnant › fight | `G3_6_1` | `BlackjawKilled` | all but Warrior and Ranger |
-| Lythara | lythara-the-wayward-spear › fight | `P3_2` | `KriarViperDefeated` | all eight |
 | The Rust King | secrets-in-the-dark › step-19 | `G1_5` | `RedValeBossSlainComment` | all eight |
 | Asinia, the Praetor's Consort | sorrow-among-stones › step-4, step-19 | `G1_9` | `WifeSlainComment` | all eight |
 | Draven, the Eternal Praetor | sorrow-among-stones › step-9, step-14 | `G1_8` | `HusbandSlainComment` | all eight |
@@ -1883,34 +1891,40 @@ Iktab, Zolin and Zelina) take one label, the step's own npc.
 | Diamora, the Song of Death | whakapanu-island › step-4 | `G4_3_2` | `SingingCavernsSirenKilled` | all eight |
 | Yama The White | trial-of-the-ancestors › step-12 | `G4_4_2` | `HallsOfDeadYamaDefeated` | all eight |
 | Captain Hartlin | dark-mists › step-8 | `G4_2_2` | `CaptainHartlinKilled` | Huntress and Monk |
-| Thane Wulfric | recruit-the-ezomytes › step-25 | `P1_6` | `EstateTwinBossDefeated` | all eight |
-| Zolin, Blood Priest | recruit-the-vaal › step-18 | `P3_7` | `BloodTwinsBossDefeated` | all eight |
 
 The Miller's rows were the replay's control before 0.1.1
 (`quest-tracker-replay screen --class Warrior` over Live 8's captures);
 since 0.1.1 his step reads them. Not established, so nothing is added
 (Known limitations): Blackjaw for the Warrior and the Ranger (their
-`RavineBlackjawBossDefeated` lines are the Interlude 3 Etched Ravine
-fight, another fight than the data's Act 3 one), Ignagduk for the Ranger
+`RavineBlackjawBossDefeated` lines are a different fight than the data's
+Act 3 one), Ignagduk for the Ranger
 (no row), Viper Napuatzi for the Huntress (her line is three letters, too
 short to tell from other speech; a row under 12 letters is never added),
 Captain Hartlin for the other six classes (their
-`TempleSandHartlinBossDefeated` is an interlude fight), Beira of the
+`TempleSandHartlinBossDefeated` is a different fight), Beira of the
 Rotten Pack (no row on any page), the bosses whose step no key ties to by
-the rule above (Azarian, Benedictus, Tavakai, Siora and Elzarah), and
+the rule above (Azarian, Benedictus and Tavakai), and
 every boss step with no area in the data. The deaths of The King in the
-Mists, Mektul, Torvian, Krutog, The Prisoner, Heldra and Isolde, Azmadi,
-Stormgore and Oswin, not tied to a step before 0.1.3, now are, by a
-`remark` signal of their key (the ledger below). The Marauder, Duelist,
-Shadow and Templar pages are not playable classes and are not used.
+Mists, Mektul, Krutog and The Prisoner, not tied to a step before 0.1.3,
+now are, by a `remark` signal of their key (the ledger below). The
+Marauder, Duelist, Shadow and Templar pages are not playable classes and
+are not used.
+
+The act 5 and 6 boss kill lines the class pages still carry under the old
+interlude tags (`_i1_`/`_p1_`/`_i2_`/`_p2_`/`_i3_`/`_p3_`) were dropped with
+the removed `interludes` part rather than re-mapped to act 5/6. Five of
+those bosses still exist in act 6 and await re-attachment once the act 6
+areas are measured: Thane Wulfric, Isolde and Heldra
+(recruit-the-ezomytes), Zolin and Stormgore (recruit-the-vaal), and Azmadi
+(recruit-the-maraketh).
 
 **The remark ledger** (`apps/quest-tracker/data/remark-ledger/`). Every
 campaign remark key of the eight class pages, one entry each, with the
 step it is attached to or the reason it is not, so none is left
 unconsidered. A campaign key is one that at least one page has a row of
 with a campaign-act sound; its part is that sound's tag: `act1` (`_a1_`),
-`act2`, `act3`, `act4`, and `interludes` (`_i1_` to `_i3_`, `_p1_` to
-`_p3_`), one `<part>.json` per part, the first part in that order when a
+`act2`, `act3`, `act4`, `act5` and `act6`, one `<part>.json` per
+part, the first part in that order when a
 key's sounds span two. Rows with no sound file (the older voice sets) and
 sounds of no campaign act (wild, endgame and league lines) are not
 campaign keys. A file is `{"schema": 1, "part": "<part>", "keys": [...]}`,
@@ -1922,7 +1936,7 @@ UTF-8 and LF, one entry per line:
 ```
 
 An attached entry lists each `quest`, `step` and `area` it ends (a moment
-that ends steps in alternative orders lists each) and, for the nineteen
+that ends steps in alternative orders lists each) and, for the sixteen
 kill keys only, the `boss` of its `kill_remark`; every other attachment is
 a `remark` signal of the key. A skipped entry gives its code: `log-covers`
 (a log signal on the step already marks the moment), `no-step` (no step
@@ -1940,19 +1954,20 @@ whitespace collapsed, and dropped when under 12 letters, `[DNT]`, or the
 same as a text of a key attached elsewhere.
 
 The counts, as `poe2db remarks --ledger apps/quest-tracker/data/remark-ledger
---check` prints them over the pages fetched 2026-10-27 and 2026-10-28:
+--check` prints them over the pages fetched 2026-12-11:
 
 | Part | Keys | Attached | `log-covers` | `no-step` | `no-area` | `not-established` | `too-short` | Rows |
 |---|---|---|---|---|---|---|---|---|
-| `act1` | 110 | 12 | 16 | 67 | 3 | 10 | 2 | 95 |
+| `act1` | 116 | 12 | 16 | 73 | 3 | 10 | 2 | 95 |
 | `act2` | 120 | 4 | 11 | 81 | 12 | 12 | 0 | 31 |
-| `act3` | 168 | 9 | 20 | 121 | 15 | 2 | 1 | 66 |
-| `act4` | 171 | 13 | 18 | 107 | 14 | 19 | 0 | 92 |
-| `interludes` | 71 | 7 | 6 | 47 | 6 | 5 | 0 | 54 |
-| all | 640 | 45 | 71 | 423 | 50 | 48 | 3 | 338 |
+| `act3` | 173 | 9 | 20 | 126 | 15 | 2 | 1 | 66 |
+| `act4` | 176 | 13 | 18 | 112 | 14 | 19 | 0 | 90 |
+| `act5` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `act6` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| all | 585 | 38 | 65 | 392 | 44 | 43 | 3 | 282 |
 
-The 45 attached keys are the 19 kill keys and the 26 `remark` keys, 48
-attachments in all. Five texts were dropped (two short, three shared with
+The 38 attached keys are the 16 kill keys and the 22 `remark` keys, 41
+attachments in all. Seven texts were dropped (two short, five shared with
 another key's), and 22 class gaps are reported: an attached key with no
 usable line for a class, which is not established and never written by
 hand (Known limitations). `--check` exits 0 only when every campaign key
@@ -2025,7 +2040,7 @@ project):
 | `src/` | The Svelte 5 + TypeScript UI and its `*.test.ts`. The Settings window's page is `settings.html` with its own entry under `src/settings/` (`main.ts`, `SettingsWindow.svelte`, one component per section listed in `sections.ts`, `UpdatesSection.svelte`, its view type `view.ts`, bridge and browser preview `settings.html?state=<state>`). |
 | `theme/` | The harvested design: `theme.json`, `tokens.css`, `icons/<id>.svg`, `fonts/`. |
 | `data/quests.json` | The shipped quest data. |
-| `data/remark-ledger/` | The remark ledger: one `<part>.json` per part (`act1` to `act4`, `interludes`), naming every campaign key of poe2db's eight class pages with the step it is attached to or the reason it is not ("Quest data" › "The remark ledger"). Not compiled in: `poe2db remarks --ledger ... --check` reads it against the class pages and `quests.json`, `--apply` writes `quests.json`'s `remarks` rows from it, and `qt-engine`'s `shipped_data` tests pin the shipped `remark` and `kill_remark` signals to its attachments. |
+| `data/remark-ledger/` | The remark ledger: one `<part>.json` per part (`act1` to `act6`), naming every campaign key of poe2db's eight class pages with the step it is attached to or the reason it is not ("Quest data" › "The remark ledger"). Not compiled in: `poe2db remarks --ledger ... --check` reads it against the class pages and `quests.json`, `--apply` writes `quests.json`'s `remarks` rows from it, and `qt-engine`'s `shipped_data` tests pin the shipped `remark` and `kill_remark` signals to its attachments. |
 | `fixtures/` | Synthetic logs, sessions, minimal quest data and serialised views shared by the Rust and UI tests; every name in them is invented. |
 
 Tests:
@@ -2327,8 +2342,8 @@ release already exists, only its assets are replaced.
   line and the next area or her reward. Live 4 timed one kill and the log
   held nothing at it: one controlled negative, so still "not observed",
   not "never logged".
-  Her "Defeat Beira of the Rotten Pack", and Blackjaw's and Lythara's
-  "Defeat …" steps, have no log signal: tick them when the boss falls, let
+  Her "Defeat Beira of the Rotten Pack", and Blackjaw's
+  "Defeat …" step, have no log signal: tick them when the boss falls, let
   the reward line finish the quest, or turn on *Read the screen*, whose
   bar rule ticks them, and since 0.1.1 the remark rule for most classes
   (with the limits below). Without either the row
@@ -2359,39 +2374,38 @@ release already exists, only its assets are replaced.
   covered read, with its own status line after 10 in a row; it is not
   taken for a failed copy. So a band dark enough to copy black can leave
   a bar's going unseen, as a panel does. Beira's arena was read in a
-  session; Blackjaw's and Lythara's arenas are not measured.
-- **Read the screen: Blackjaw's and Lythara's bars are not measured.** Only
-  Beira's bar text was read in a session. Blackjaw's and Lythara's
-  signals use their short names, matched by containment against the full
+  session; Blackjaw's arena is not measured.
+- **Read the screen: Blackjaw's bar is not measured.** Only
+  Beira's bar text was read in a session. Blackjaw's
+  signals use its short name, matched by containment against the full
   bar title, by analogy with hers.
 - **Read the screen: kill remarks.** The remark rule ticks a step only for
   a boss and class the quest data's `remarks` table has a text for. Since
-  0.1.1 that is nineteen bosses' slaying steps for the eight playable
+  0.1.1 that is sixteen bosses' slaying steps for the eight playable
   classes ("Quest data" › "The `remarks` table"), with these not
   established and so not ticked by a remark: Blackjaw for the Warrior and
   the Ranger, Ignagduk for the Ranger, Viper Napuatzi for the Huntress,
   Captain Hartlin for every class but the Huntress and the Monk, Beira of
   the Rotten Pack for every class, the bosses no poe2db key ties to their
-  step (Azarian, Benedictus, Tavakai, Siora and Elzarah), and every boss
-  step with no area in the data. Since 0.1.3 nine more bosses' deaths
-  (The King in the Mists, Mektul, Torvian, Krutog, The Prisoner, Heldra
-  and Isolde, Azmadi, Stormgore and Oswin) tick their steps by a `remark`
-  signal instead (the next item). Where
-  a boss has a bar signal (Beira, the Miller, Blackjaw, Lythara) the bar
+  step (Azarian, Benedictus and Tavakai), and every boss
+  step with no area in the data. Since 0.1.3 five more bosses' deaths
+  (The King in the Mists, Mektul, Krutog, The Prisoner and Torvian) tick their steps
+  by a `remark` signal instead (the next item). Where
+  a boss has a bar signal (Beira, the Miller, Blackjaw) the bar
   still ticks it. No boss's remark has been seen ticking a step live: the
   texts are proved by the matcher's tests, and by the Warrior's Miller
   remark in a replay of Live 8's capture. The Miller's remark will rarely
   tick his step live, because his level-up at the kill ticks it first and
   the reader then stops looking.
 - **Read the screen: remarks at quest moments.** Since 0.1.3 a `remark`
-  signal ticks 24 steps on 26 poe2db keys (Secrets in the Dark's "Search
+  signal ticks 20 steps on 22 poe2db keys (Secrets in the Dark's "Search
   the Grelwood" on `SinTreeSeenComment` among them), for each class the
-  `remarks` table has a text for. Of the 640 campaign keys on the eight
-  class pages, 45 are attached (the 19 kill keys included) and 595 are
+  `remarks` table has a text for. Of the 585 campaign keys on the eight
+  class pages, 38 are attached (the 16 kill keys included) and 547 are
   not, each with its reason in the remark ledger ("Quest data" › "The
-  remark ledger"): 71 because a log signal already marks the moment, 423
-  because no step of the data is that moment, 50 because the step's area
-  is not in the data, 3 because every class's line is too short, and 48
+  remark ledger"): 65 because a log signal already marks the moment, 392
+  because no step of the data is that moment, 44 because the step's area
+  is not in the data, 3 because every class's line is too short, and 43
   not established (more than one step fits, or none can be told). These
   attached keys have no usable line for some classes, so a remark does not
   tick their step for that class (not established, nothing written by
@@ -2401,9 +2415,7 @@ release already exists, only its assets are replaced.
   `SingingCavernsSinTakingSpearComment` for the Ranger,
   `JourneysEndVerisiumObtainedNotKnown` for the Witch (her
   `JourneysEndVerisiumObtained` still ticks the step), `JourneysEndUseSpikes`
-  for the Warrior, the Ranger, the Witch and the Sorceress, and
-  `QimarOlrothDefeated` (Azmadi) and `RavineBlackjawBossDefeated`
-  (Stormgore) for the Huntress. That each remark plays at the moment its
+  for the Warrior, the Ranger, the Witch and the Sorceress. That each remark plays at the moment its
   key names is read from poe2db, not measured, except the Tree of Souls
   remark for the Ranger, seen live on reaching the tree (Live 15). The
   OCR of the voiced lines was measured for the Miller's remark in The
@@ -2414,7 +2426,7 @@ release already exists, only its assets are replaced.
   left) is not measured. One remark at a quest moment has been seen
   ticking a step live: the Ranger's at the Tree of Souls ticked "Search
   the Grelwood" before Una was summoned (Live 15); the other classes and
-  the other 25 keys have not.
+  the other 21 keys have not.
 - **Slay the Bloated Miller: a first level-up before his death.** The
   step ticks on the character's level-up to 2 in The Riverbank, which in
   one player's log came at the Miller's kill every time (17 of 17). A
@@ -2507,16 +2519,16 @@ release already exists, only its assets are replaced.
   as measured, after a talk with her. Where it does not come, the quest
   shows "Ask Una for help" until you enter the Red Vale, which completes
   it.
-- **The "Use" step after Blackjaw and Lythara.** Only Beira's reward was
+- **The "Use" step after Blackjaw.** Only Beira's reward was
   seen to come on using an item she dropped. That Blackjaw, the Remnant
-  and Lythara, the Wayward Spear work the same way is an inference from
-  their reward lines coming seconds after the fight, not a measurement, so
-  their last step only suggests using any item left where the boss fell.
+  works the same way is an inference from
+  its reward line coming seconds after the fight, not a measurement, so
+  its last step only suggests using any item left where the boss fell.
 - **Patch changes.** The parser reads English templates and the quest data
   keys on area codes; a patch that changes either makes quests stop
   advancing rather than crash. The shipped data mixes poe2db's current
-  patch with signals measured on client 4.5.3, and Act 5 and the Siege of
-  Oriath have no measured signals at all. See
+  patch with signals measured on client 4.5.3, and Acts 5 to 6 have no
+  measured signals at all. See
   [`quest-tracker-research.md`](quest-tracker-research.md) § "Patch
   sensitivity".
 - **A deleted log.** Deleting or rotating `Client.txt` while the tracker runs
@@ -2670,6 +2682,26 @@ Revisit this feature when:
   game: record it under "Known limitations".
 
 ## Release notes
+
+### 1.0.1
+
+- Quest data refreshed for Path of Exile 2's 1.0 release (poe2db fetched
+  2026-12-11, client 1.0.0): the campaign is now Acts 1 to 6 (101 quests over
+  102 areas), the new Acts 5 and 6 (`G5_*`, `G6_*`) are added, and the
+  interludes (the old Act 6, `P1_*`/`P2_*`/`P3_*`) are removed. Act 7's three
+  optional league ritual quests are excluded. Eleven of the new acts' quests
+  now partially detect: their unlock and done gates are read statically from
+  the game's balance tables (2026-12-11) — not measured in a live log — so they
+  unlock and finish on area entry with a "probably done" mark; the rest are
+  ticked by hand. Nothing is claimed the data cannot prove, and the Shadow and
+  Duelist kill remarks stay unrecorded rather than guessed. The remark ledger gained the `act5`/`act6`
+  parts (empty for now) and dropped `interludes`: the act 5 and 6 boss kill
+  lines remain on the class pages under the old interlude tags
+  (`_i1_`/`_p1_`/`_i2_`/`_p2_`/`_i3_`/`_p3_`), so they were dropped with the
+  removed part rather than re-mapped to act 5/6, pending re-measurement. The
+  `remarks` table was re-derived from the 1.0 class pages (their Text Audio
+  row shape changed; the extractor now reads the key from before the class
+  name and skips the leading intro row).
 
 ### 1.0.0
 

@@ -166,5 +166,10 @@
     {"key": "DoryaniBossFloatingPlatformResponse", "skip": "too-short", "why": "Every class's text for this Doryani fight bark is too short or missing."},
     {"key": "SandsweptMarshShamanGiantSeen", "skip": "no-step", "why": "A sighting of a shaman and her giant in the marsh; no quest step ends on it."},
     {"key": "Int4b_Gameplay_A3_43", "skip": "no-step", "why": "A general combat bark; no quest step ends on it."},
-    {"key": "QueenOfFilthCurseResponse", "skip": "no-step", "why": "A bark during the Queen of Filth fight; her step ends on the kill."}
+    {"key": "QueenOfFilthCurseResponse", "skip": "no-step", "why": "A bark during the Queen of Filth fight; her step ends on the kill."},
+    {"key": "PoEM_M1_5_ValdoFleesComment", "skip": "no-step", "why": "A comment as Valdo flees; no quest step ends on it."},
+    {"key": "Str4b_Gameplay_A3_41_UNUSED", "skip": "no-step", "why": "Seeing the Carver; no quest step ends on it."},
+    {"key": "StrDex4b_Gameplay_A3_43_UNUSED", "skip": "no-step", "why": "Seeing the Carver; no quest step ends on it."},
+    {"key": "PoEM_M1_4_FirstArrivalComment", "skip": "no-step", "why": "A first-arrival comment; no quest step ends on it."},
+    {"key": "PoEM_M1_7_FirstArrivalComment", "skip": "no-step", "why": "A first-arrival comment; no quest step ends on it."}
 ]}
