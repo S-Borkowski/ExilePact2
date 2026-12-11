@@ -5959,7 +5959,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -5979,7 +5979,7 @@
       "worth": "yes",
       "worth_reason": "Main story: the campaign does not move on without it.",
       "steps": [],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6062,7 +6062,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6131,7 +6131,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6151,7 +6151,7 @@
       "worth": "yes",
       "worth_reason": "Main story: the campaign does not move on without it.",
       "steps": [],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6226,7 +6226,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6322,7 +6322,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6449,7 +6449,7 @@
         },
         {"id": "step-21", "title": "Loot the Treasury", "text": "Loot the Treasury.", "signals": []}
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6491,7 +6491,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6609,7 +6609,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6632,7 +6632,7 @@
       "worth": "yes",
       "worth_reason": "Main story: the campaign does not move on without it.",
       "steps": [],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6690,7 +6690,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6766,7 +6766,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6821,7 +6821,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6881,7 +6881,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -6941,7 +6941,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7092,7 +7092,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7161,7 +7161,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7227,7 +7227,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7365,7 +7365,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7534,7 +7534,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7646,7 +7646,7 @@
           "signals": []
         }
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-siege-of-oriath", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7674,7 +7674,7 @@
         },
         {"id": "step-2", "title": "Rituals Completed", "text": "", "signals": []}
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-edge-of-oblivion", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7702,7 +7702,7 @@
         },
         {"id": "step-2", "title": "Rituals Completed", "text": "", "signals": []}
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-edge-of-oblivion", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",
@@ -7730,7 +7730,7 @@
         },
         {"id": "step-2", "title": "Rituals Completed", "text": "", "signals": []}
       ],
-      "unlock": [],
+      "unlock": [{"kind": "quest", "id": "the-edge-of-oblivion", "status": "done"}],
       "done": [],
       "window_closes": [],
       "detection": "manual",

@@ -1155,13 +1155,11 @@ def _signal_area(signal: dict):
 
 
 def _act_fits(tags: list[str], quest: dict) -> bool:
-    """Rule 2: `a<n>` is act n; `i<n>`/`p<n>` an act-6 quest in `P<n>_*` zones."""
+    """Rule 2: `a<n>` is act n (the 1.0 campaign's only act tags; the interludes'
+    `i<n>`/`p<n>` tags left with the interludes in 1.0 and reach no quest)."""
     for tag in tags:
         kind, n = tag[0], int(tag[1:])
         if kind == "a" and quest.get("act") == n:
-            return True
-        if kind in "ip" and quest.get("act") == 6 and \
-                any(str(z).startswith("P%d_" % n) for z in quest.get("zones") or []):
             return True
     return False
 

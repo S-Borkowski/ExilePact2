@@ -1846,9 +1846,9 @@ any other remark through a `remark` signal of its key; the reader looks
 for every class's texts for that boss or key, so a row needs no code. A
 row with no `boss` whose key no `remark` signal names fails validation.
 
-Since 0.1.3 the table holds 338 texts, written by `poe2db remarks --ledger
-... --apply` from the remark ledger (below): the 142 kill-remark texts and
-196 texts of the 26 `remark` keys. The kill rows hold the kill remarks of nineteen bosses
+Since 0.1.3 the table holds 282 texts, written by `poe2db remarks --ledger
+... --apply` from the remark ledger (below): the 118 kill-remark texts and
+164 texts of the 22 `remark` keys. The kill rows hold the kill remarks of sixteen bosses
 for the eight playable classes (Warrior, Mercenary, Ranger, Huntress,
 Witch, Sorceress, Monk and Druid, the classes with ascendancies on
 poe2db's Ascendancy page, read 2026-10-28). The Warrior's and the
@@ -1899,6 +1899,14 @@ Mists, Mektul, Krutog and The Prisoner, not tied to a step before 0.1.3,
 now are, by a `remark` signal of their key (the ledger below). The
 Marauder, Duelist, Shadow and Templar pages are not playable classes and
 are not used.
+
+The act 5 and 6 boss kill lines the class pages still carry under the old
+interlude tags (`_i1_`/`_p1_`/`_i2_`/`_p2_`/`_i3_`/`_p3_`) were dropped with
+the removed `interludes` part rather than re-mapped to act 5/6. Five of
+those bosses still exist in act 6 and await re-attachment once the act 6
+areas are measured: Thane Wulfric, Isolde and Heldra
+(recruit-the-ezomytes), Zolin and Stormgore (recruit-the-vaal), and Azmadi
+(recruit-the-maraketh).
 
 **The remark ledger** (`apps/quest-tracker/data/remark-ledger/`). Every
 campaign remark key of the eight class pages, one entry each, with the
@@ -2678,10 +2686,13 @@ Revisit this feature when:
   `P3_*`) are removed. The new acts' signals are static readings — no
   `Client.txt` reached them — so their quests are ticked by hand, like the
   earlier unmeasured act. The remark ledger gained the `act5`/`act6`/`act7`
-  parts (empty: the class pages carry no a5-a7 audio) and dropped
-  `interludes`, and the `remarks` table was re-derived from the 1.0 class
-  pages (their Text Audio row shape changed; the extractor now reads the key
-  from before the class name and skips the leading intro row).
+  parts (empty for now) and dropped `interludes`: the act 5 and 6 boss kill
+  lines remain on the class pages under the old interlude tags
+  (`_i1_`/`_p1_`/`_i2_`/`_p2_`/`_i3_`/`_p3_`), so they were dropped with the
+  removed part rather than re-mapped to act 5/6, pending re-measurement. The
+  `remarks` table was re-derived from the 1.0 class pages (their Text Audio
+  row shape changed; the extractor now reads the key from before the class
+  name and skips the leading intro row).
 
 ### 1.0.0
 
