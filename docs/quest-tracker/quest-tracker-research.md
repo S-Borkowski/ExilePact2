@@ -479,6 +479,13 @@ repository, and against poe2db.
   row's text is stored plain: page markup removed (the Warrior's Viper
   line, the Sorceress's Kabala line), whitespace collapsed, trimmed (the
   Monk's and the Druid's Miller lines carry a trailing space on the page).
+- **Shadow and Duelist remarks in the 1.0 balance tables** (static reading,
+  2026-12-11). The class names Shadow and Duelist appear in
+  `npctextaudio.datc64` and `npctalkdialoguetextaudio.datc64`, but the
+  per-class kill-remark keys (e.g. `MillerKillComment`) and their text are not
+  in the balance tables — the text lives in the character audio banks (FMOD).
+  So the Shadow and Duelist remarks are recorded as `not established` in
+  `quests.json` rather than fabricated.
 - **How a page key was tied to a step** (2026-10-28). A key was mapped to a
   step of `data/quests.json` only on evidence: the key names the boss or
   the step's area, or a class's line names one, *and* the line's audio

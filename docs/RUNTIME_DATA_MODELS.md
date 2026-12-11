@@ -328,11 +328,12 @@ localization references, not the strings.
   not proof of a `Client.txt` line, so where none is established the gate
   stays empty and the quest is marked `not-established`.
 - **Class kill remarks** (static reading 2026-12-11). The Shadow and Duelist
-  class names appear in `npctextaudio.datc64` and `npctalkdialoguetextaudio.datc64`,
-  but the per-class kill-remark keys (e.g. `MillerKillComment`) and their text
-  are not in the balance tables; they live in the character audio banks
-  (FMOD), so the Shadow and Duelist remarks are recorded as `not established`
-  rather than fabricated.
+  class names appear in `npctextaudio.datc64` and
+  `npctalkdialoguetextaudio.datc64`; their per-class kill-remark text lives in
+  the character audio banks (FMOD), not the balance tables. The gap for these
+  two classes is argued in
+  [`quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
+  § "Character remarks".
 
 ## Audio (FMOD)
 

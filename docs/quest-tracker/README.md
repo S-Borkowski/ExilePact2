@@ -808,6 +808,12 @@ Renly's dialogue window and the `output_all_dialogue_to_chat` option) is
 checked by the `screentext` session analysis,
 `py -3 -m tools.quest_tracker.outside.screentext`, described there.
 
+Separately, `py -3 -m tools.quest_tracker.outside.datc64 FILE
+--schema|--find|--fk` is a static reader of an extracted
+`data/balance/*.datc64` table from the local ggpk extract (no game process);
+the format and the field-to-table/column map are in
+[`RUNTIME_DATA_MODELS.md`](../RUNTIME_DATA_MODELS.md) § "Balance data tables".
+
 ### npm scripts
 
 Run as `npm --prefix apps/quest-tracker run <script>` (`test` also as
@@ -1152,12 +1158,16 @@ Mark done / Unmark done stays, to correct the inference when it is wrong.
 **What needs a manual tick.** Each quest carries a `detection` value, and
 the row shows the manual-tick marker for the last two:
 
-- `auto` (32 quests in this version): its `done` signal was measured in a
+- `auto` (26 quests in this version): its `done` signal was measured in a
   real log; the tracker finishes it on its own.
-- `partial` (42): some unlock or step signal was measured, `done` was not;
+- `partial` (47): some unlock or step signal was measured, `done` was not;
   the tracker shows progress, and once the window closes without a `done`
-  the quest goes to *unknown* until you tick it.
-- `manual` (13): nothing measured; tick it yourself in edit mode (open the
+  the quest goes to *unknown* until you tick it. Eleven Acts 5-6 quests are
+  `partial` with their unlock and done gates read statically from the
+  game's balance tables (`kind: area`, nothing measured): their done shows
+  as "probably done" (`done_inferred`) and their `evidence` is
+  `not-established`.
+- `manual` (28): nothing measured; tick it yourself in edit mode (open the
   quest, tick steps or mark it done).
 
 Which signals were measured, and which are static readings of poe2db, is
@@ -1727,7 +1737,7 @@ Network:
 
 `apps/quest-tracker/data/quests.json` is compiled into both executables
 (`--data` overrides it). This version: schema 1, checked against client
-`1.0.0`, poe2db fetched 2026-12-11, 101 campaign quests over Acts 1 to 6, 126
+`1.0.0`, poe2db fetched 2026-12-11, 101 campaign quests over Acts 1 to 6, 102
 areas, 28 allowlisted speakers. The validator in `qt-engine` fails, naming
 the quest and field, on a duplicate id, a value outside an enum, a bad URL
 or date, an unknown signal kind or field, or a signal naming a quest,
@@ -2677,11 +2687,14 @@ Revisit this feature when:
 
 - Quest data refreshed for Path of Exile 2's 1.0 release (poe2db fetched
   2026-12-11, client 1.0.0): the campaign is now Acts 1 to 6 (101 quests over
-  126 areas), the new Acts 5 and 6 (`G5_*`, `G6_*`) are added, and the
+  102 areas), the new Acts 5 and 6 (`G5_*`, `G6_*`) are added, and the
   interludes (the old Act 6, `P1_*`/`P2_*`/`P3_*`) are removed. Act 7's three
-  optional league ritual quests are excluded. The new acts' signals are static
-  readings — no `Client.txt` reached them — so their quests are ticked by hand,
-  like the earlier unmeasured act. The remark ledger gained the `act5`/`act6`
+  optional league ritual quests are excluded. Eleven of the new acts' quests
+  now partially detect: their unlock and done gates are read statically from
+  the game's balance tables (2026-12-11) — not measured in a live log — so they
+  unlock and finish on area entry with a "probably done" mark; the rest are
+  ticked by hand. Nothing is claimed the data cannot prove, and the Shadow and
+  Duelist kill remarks stay unrecorded rather than guessed. The remark ledger gained the `act5`/`act6`
   parts (empty for now) and dropped `interludes`: the act 5 and 6 boss kill
   lines remain on the class pages under the old interlude tags
   (`_i1_`/`_p1_`/`_i2_`/`_p2_`/`_i3_`/`_p3_`), so they were dropped with the
