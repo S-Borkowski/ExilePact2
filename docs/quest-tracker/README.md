@@ -2379,8 +2379,8 @@ release already exists, only its assets are replaced.
   Captain Hartlin for every class but the Huntress and the Monk, Beira of
   the Rotten Pack for every class, the bosses no poe2db key ties to their
   step (Azarian, Benedictus and Tavakai), and every boss
-  step with no area in the data. Since 0.1.3 four more bosses' deaths
-  (The King in the Mists, Mektul, Krutog and The Prisoner) tick their steps
+  step with no area in the data. Since 0.1.3 five more bosses' deaths
+  (The King in the Mists, Mektul, Krutog, The Prisoner and Torvian) tick their steps
   by a `remark` signal instead (the next item). Where
   a boss has a bar signal (Beira, the Miller, Blackjaw) the bar
   still ticks it. No boss's remark has been seen ticking a step live: the

@@ -2210,7 +2210,7 @@ not happen".
 - The dialogue window's text was not observed in the log; only short voiced
   lines were (see above).
 - No `G5_*` or `G6_*` area code, and no area for poe2db's Act 5 quests
-  (its Act 6 quests are the interludes, whose `P*_` areas the log has).
+  (its Act 6 quests were the interludes — removed in the 1.0 refresh — whose `P*_` areas the log has).
 - No guild chat (`&`) line.
 - The client executable's ASCII and UTF-16 strings hold quest-flag script
   names but none of the reward or level-up message templates (static
@@ -2240,10 +2240,10 @@ not happen".
   The fetch tool records a source URL and fetch date per quest, so a stale
   entry can be found and refetched after a patch.
 - **The quest data mixes two patches** (static reading). poe2db, fetched
-  2026-10-25, describes the current patch, newer than the log's last
-  gameplay on the 4.5.x client (4.5.3, the data file's `game_version`).
-  Quests, steps and rewards come from the newer patch; every measured signal
-  comes from the older one. Act 5 and Siege of Oriath have no gameplay in
+  2026-12-11, describes the 1.0 release, newer than the log's last
+  gameplay on the 4.5.x client (4.5.3, the pre-refresh `game_version`; now
+  1.0.0). Quests, steps and rewards come from the newer fetch; every measured
+  signal comes from the older one. Acts 5 to 7 have no gameplay in
   the log at all, and a reward or area the newer patch moved shows up as a
   quest that stops advancing, to be re-measured with the replay tool's
   `scan` over a fresh log.
