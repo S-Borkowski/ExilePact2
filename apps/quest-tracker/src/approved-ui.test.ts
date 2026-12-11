@@ -29,6 +29,8 @@ describe('approved material adoption', () => {
     expect(rendered.root.querySelector('.tracker-act')).toBeNull();
     bridge.pushView({ ...view, next_up: [] });
     expect(rendered.root.querySelector('.tracker-act')?.textContent).toBe('Act IV');
+    bridge.pushView({ ...view, acts: [{ ...view.acts[0], act: 7 }], next_up: [] });
+    expect(rendered.root.querySelector('.tracker-act')?.textContent).toBe('Act VII');
     expect(bridge.calls).toEqual([]);
   });
 

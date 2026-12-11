@@ -99,9 +99,11 @@ counts are measured on 2026-10-24 unless the line says otherwise.
   of 3,594 joins), following a `[SCENE] Set Source [(null)]`. The values
   `(null)`, `(unknown)` and `Act <n>` are not area names. One name carries a
   trailing space (`Sel Khari Sanctuary `), so names are stripped.
-- **Area codes seen.** `G1_*` to `G4_*`, with `G<n>_town` for each act's town;
-  the interludes `P1_*` (Ogham), `P2_*` (Khari) and `P3_*` (Mount Kriar); and
-  `G_Endgame_Town`. No `G5_*` or `G6_*` code was observed in this log.
+- **Area codes seen.** `G1_*` to `G6_*`, with `G<n>_town` for each act's town; and
+  `G_Endgame_Town`. Acts 5 and 6 (`G5_*`, `G6_*`) are the 1.0 campaign acts, taken
+  from poe2db's fresh index (static reading, 2026-12-11); this log predates them,
+  so none was observed here. The interludes (`P1_*`, `P2_*`, `P3_*`) were removed
+  in 1.0.
 - **NPC lines.** `INFO <Speaker>: <text>` with no prefix. Logged speakers
   include Renly, Una, Finn, The Hooded One, Delwyn, Zarka, Sekhema Asala,
   Shambrin, Alva, Servi, Doryani, Dannig, Tujen, Gwennen, Hinekora, Rog, Kanu,

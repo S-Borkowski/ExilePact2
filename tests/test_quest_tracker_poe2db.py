@@ -635,7 +635,9 @@ LEDGER = {
     "act3": [{"key": "BlackjawKilled", "skip": "not-established", "why": "No act-3 step in this data."},
              {"key": "RavineBlackjawBossDefeated", "skip": "not-established", "why": "No act-3 step in this data."}],
     "act4": [],
-    "interludes": [{"key": "VillageViperDefeated", "skip": "no-step", "why": "No interlude quest in this data."}],
+    "act5": [],
+    "act6": [],
+    "act7": [],
 }
 
 
@@ -758,10 +760,11 @@ class RemarkLedgerTests(Poe2dbTestCase):
         lines = [json.loads(line) for line in out.splitlines()]
         self.assertEqual([line["key"] for line in lines], ["BlackjawKilled", "RavineBlackjawBossDefeated"])
         self.assertEqual(lines[1]["tags"], ["a3", "i3"])
-        code, out, err = run(["remarks", "--keys", "--part", "interludes", "--cache", str(self.cache),
+        # A key heard only in the interludes (removed in 1.0) is no campaign key.
+        code, out, err = run(["remarks", "--keys", "--part", "act6", "--cache", str(self.cache),
                               "--data", str(data)])
-        self.assertEqual([json.loads(line)["key"] for line in out.splitlines()], ["VillageViperDefeated"])
-        for key in ("KillRare", "Str4b_OldLine", "IncursionDefeatBlackjawUnique"):
+        self.assertEqual([json.loads(line)["key"] for line in out.splitlines()], [])
+        for key in ("KillRare", "Str4b_OldLine", "IncursionDefeatBlackjawUnique", "VillageViperDefeated"):
             self.assertNotIn(key, out)
 
         # All eight classes, or it says which are missing; and --keys needs a part.
@@ -780,8 +783,8 @@ class RemarkLedgerTests(Poe2dbTestCase):
         code, out, err = self.check(ledger, data, "--ledger-only")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(out.splitlines()[-1],
-                         "summary: parts=act1,act2,act3,act4,interludes keys=12 entries=12 attached=4 "
-                         "attachments=4 log-covers=0 no-step=4 no-area=0 not-established=3 too-short=1 "
+                         "summary: parts=act1,act2,act3,act4,act5,act6,act7 keys=11 entries=11 attached=4 "
+                         "attachments=4 log-covers=0 no-step=3 no-area=0 not-established=3 too-short=1 "
                          "rows=5 dropped=2 dropped-short=1 dropped-shared=1 gaps=27 findings=0")
         self.assertNotIn("finding:", out)
         self.assertIn("gap: act1 GroveShrineSeenComment Warrior: no usable text", out)

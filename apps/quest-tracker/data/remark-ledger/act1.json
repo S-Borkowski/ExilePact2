@@ -108,5 +108,11 @@
     {"key": "TutorialTalismanPickUp", "skip": "no-step", "why": "A Druid tutorial remark; no step ends on it."},
     {"key": "TutorialTransform", "skip": "no-step", "why": "A Druid tutorial remark; no step ends on it."},
     {"key": "AoifeConvoEndOne", "skip": "no-step", "why": "A reply at the end of a conversation with Aoife."},
-    {"key": "AoifeConvoEndTwo", "skip": "too-short", "why": "No class has a text long enough to match."}
+    {"key": "AoifeConvoEndTwo", "skip": "too-short", "why": "No class has a text long enough to match."},
+    {"key": "PoEM_Tunnel3Comment", "skip": "no-step", "why": "A reaction to a tunnel voice line; no quest step ends on it."},
+    {"key": "PoEM_MurderExilesComment", "skip": "no-step", "why": "A bark at exiles; no quest step ends on it."},
+    {"key": "PoEM_M1_2_BossCorpseComment", "skip": "no-step", "why": "Seeing a boss corpse on first arrival; no quest step ends on it."},
+    {"key": "PoEM_M1_5_BoneCircleComment", "skip": "no-step", "why": "A comment at a bone circle; no quest step ends on it."},
+    {"key": "Int4b_Gameplay_A1_63", "skip": "no-step", "why": "Said after the Lachlann introduction; no quest step ends on it."},
+    {"key": "PoEM_M1_8_BossEncounterComment", "skip": "no-step", "why": "A bark on entering a boss lair; the step ends on the kill, not the entry."}
 ]}

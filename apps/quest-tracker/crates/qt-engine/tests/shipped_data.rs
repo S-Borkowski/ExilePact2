@@ -71,17 +71,18 @@ use qt_engine::{
     ScreenOutcome, ScreenWhat, Signal, Status, Timestamp, Transition, Worth,
 };
 
-/// The campaign acts as poe2db numbers them (its Act 6 is the interludes).
-const CAMPAIGN_ACTS: std::ops::RangeInclusive<u32> = 1..=6;
+/// The campaign acts as poe2db numbers them (1.0 has acts 1 to 7).
+const CAMPAIGN_ACTS: std::ops::RangeInclusive<u32> = 1..=7;
 
-/// The one campaign act the owner's log never showed: poe2db's Act 5 is
-/// newer than the log's last gameplay, so none of its signals is measured.
-/// The interludes (poe2db's Act 6, the log's `P1_*`..`P3_*` codes) were.
-const UNMEASURED_ACT: u32 = 5;
+/// The campaign acts the owner's log never showed: poe2db's new Acts 5, 6 and
+/// 7 are newer than the log's last gameplay, so none of their signals is
+/// measured. The interludes (poe2db's old Act 6, the log's `P1_*`..`P3_*`
+/// codes) were removed in 1.0.
+const UNMEASURED_ACTS: std::ops::RangeInclusive<u32> = 5..=7;
 
-/// Campaign quest pages poe2db listed for Acts 1 to 6 on the fetch date
-/// (74 on 2026-10-25); each is one entry with its own page as source.
-const MIN_POE2DB_PAGES: usize = 74;
+/// Campaign quest pages poe2db listed for Acts 1 to 7 on the fetch date
+/// (95 on 2026-12-11); each is one entry with its own page as source.
+const MIN_POE2DB_PAGES: usize = 95;
 
 /// The poe2db index page, the source of the permanent rewards that its
 /// community table lists without a quest page of their own.
@@ -242,8 +243,9 @@ fn campaign_acts_present() {
         ("traditions-toll", 2, Detection::Auto),
         ("tribal-vengeance", 3, Detection::Auto),
         ("trial-of-the-ancestors", 4, Detection::Auto),
-        ("lythara-the-wayward-spear", 6, Detection::Auto),
         ("the-siege-of-oriath", 5, Detection::Manual),
+        ("saving-the-sekhema", 6, Detection::Manual),
+        ("shadow-over-ogham", 7, Detection::Manual),
     ] {
         let q = data.quest(id).unwrap_or_else(|| panic!("no quest {id}"));
         assert_eq!(q.act, act, "quest {id}");
@@ -304,7 +306,7 @@ fn measured_signals_use_measured_areas() {
                 assert!(data.areas.contains_key(c), "quest {}: area {c}", q.id);
             }
         }
-        if q.act == UNMEASURED_ACT {
+        if UNMEASURED_ACTS.contains(&q.act) {
             assert!(
                 all.iter().filter(|s| !matches!(s, Signal::Quest { .. })).all(|s| !is_measured(&data, s)),
                 "quest {}: act {} claims a measured signal",
@@ -568,10 +570,9 @@ fn talk_steps_are_inferred_or_ticks() {
 ///
 /// Beira is first: the only one whose "Use ..." step may say the boss drops
 /// an item.
-const USE_ITEM_QUESTS: [&str; 3] = [
+const USE_ITEM_QUESTS: [&str; 2] = [
     "beira-of-the-rotten-pack",
     "blackjaw-the-remnant",
-    "lythara-the-wayward-spear",
 ];
 
 /// The invented character of `fixtures/sessions/act1.txt`.
@@ -676,7 +677,7 @@ fn boss_reward_shows_use_step_after_fight() {
     engine.feed_line(&lines[reward], false);
     assert_eq!(engine.status(ACT1_CHARACTER, "beira-of-the-rotten-pack"), Some(Status::Done));
 
-    // The other two, built line by line: the boss's first line shows
+    // The other one, built line by line: the boss's first line shows
     // "Defeat ..." next, not "Use ...", and the reward line finishes it.
     for (id, code, name, speaker, reward) in [
         (
@@ -685,13 +686,6 @@ fn boss_reward_shows_use_step_after_fight() {
             "Jiquani's Machinarium",
             "BlackJaw",
             "+10% to [Resistances|Fire Resistance]",
-        ),
-        (
-            "lythara-the-wayward-spear",
-            "P3_2",
-            "Kriar Village",
-            "Lythara, The Wayward Spear",
-            "+40 to [Spirit|Spirit]",
         ),
     ] {
         let mut r = Replay::start(&data, GRELWOOD_CHARACTER);
@@ -2085,15 +2079,14 @@ fn tree_remark_ticks_nothing_outside_the_grelwood_or_open_step() {
 /// step, kind, name, area), in data order: the Miller's bar (its going at
 /// the kill read in the Live 8 replay, 2026-10-28), Renly's QUEST COMPLETE
 /// banner (Live 8), Beira's bar (its text measured in Live 6), and
-/// Blackjaw's and Lythara's by analogy, their bar text not measured. The
+/// Blackjaw's by analogy, its bar text not measured. The
 /// `remark` signals, the Tree of Souls remark among them, are the remark
 /// ledger's attachments (`shipped_remark_signals_are_the_ledger_attachments`).
-const SHIPPED_SCREEN: [(&str, &str, ScreenWhat, &str, &str); 5] = [
+const SHIPPED_SCREEN: [(&str, &str, ScreenWhat, &str, &str); 4] = [
     ("reaching-clearfell", "step-2", ScreenWhat::BarGone, "The Bloated Miller", "G1_1"),
     ("reaching-clearfell", "step-6", ScreenWhat::QuestComplete, "Renly", "G1_town"),
     ("beira-of-the-rotten-pack", "fight", ScreenWhat::BarGone, "Beira of the Rotten Pack", "G1_2"),
     ("blackjaw-the-remnant", "fight", ScreenWhat::BarGone, "Blackjaw", "G3_6_1"),
-    ("lythara-the-wayward-spear", "fight", ScreenWhat::BarGone, "Lythara", "P3_2"),
 ];
 
 #[test]
@@ -2194,7 +2187,7 @@ fn beira_bar_gone_ticks_the_defeat_over_the_shipped_data() {
 /// data order: the Miller's and Blackjaw's beside their bars, and one on
 /// each boss step whose kill remark poe2db's class pages establish (read
 /// 2026-10-28; owner, 2026-10-28: "blackjaw and any other boss").
-const SHIPPED_KILL_REMARKS: [(&str, &str, &str, &str); 21] = [
+const SHIPPED_KILL_REMARKS: [(&str, &str, &str, &str); 18] = [
     ("reaching-clearfell", "step-2", "The Bloated Miller", "G1_1"),
     ("secrets-in-the-dark", "step-19", "The Rust King", "G1_5"),
     ("sorrow-among-stones", "step-4", "Asinia, the Praetor's Consort", "G1_9"),
@@ -2213,9 +2206,6 @@ const SHIPPED_KILL_REMARKS: [(&str, &str, &str, &str); 21] = [
     ("whakapanu-island", "step-4", "Diamora, the Song of Death", "G4_3_2"),
     ("dark-mists", "step-8", "Captain Hartlin", "G4_2_2"),
     ("trial-of-the-ancestors", "step-12", "Yama The White", "G4_4_2"),
-    ("recruit-the-ezomytes", "step-25", "Thane Wulfric", "P1_6"),
-    ("recruit-the-vaal", "step-18", "Zolin, Blood Priest", "P3_7"),
-    ("lythara-the-wayward-spear", "fight", "Lythara", "P3_2"),
 ];
 
 /// The kill remark signals are exactly the table's. Each was appended after
@@ -2256,7 +2246,7 @@ fn shipped_kill_remark_signals_are_the_established_bosses() {
 // -- every remark key (Context "The ledger") ---------------------------------
 
 /// The remark ledger's parts, one file each in `data/remark-ledger/`.
-const LEDGER_PARTS: [&str; 5] = ["act1", "act2", "act3", "act4", "interludes"];
+const LEDGER_PARTS: [&str; 7] = ["act1", "act2", "act3", "act4", "act5", "act6", "act7"];
 
 /// The fewest letters a remark text the reader is asked for may have (the
 /// ledger's text rule; a shorter text is dropped, a key with none is
@@ -2388,8 +2378,6 @@ const TRAIL: &str = "the-trail-of-corruption";
 /// Corruption", the step before the Executioner's.
 const TO_OGHAM_VILLAGE: [(&str, &str); 3] =
     [("G1_11", "Hunting Grounds"), ("G1_13_1", "Ogham Farmlands"), ("G1_13_2", "Ogham Village")];
-const LYTHARA: &str = "Lythara";
-const KRIAR: &str = "lythara-the-wayward-spear";
 
 /// The kill remark demanded in the current area for `quest`, by name.
 fn remark_demand(engine: &Engine, quest: &str) -> Vec<String> {
@@ -2401,18 +2389,15 @@ fn remark_demand(engine: &Engine, quest: &str) -> Vec<String> {
         .collect()
 }
 
-/// One ordinary case, the Executioner's step (his line beside it, no bar),
-/// and one outlier, Lythara's (her bar beside the remark): with the step
-/// open in its area, the character's kill remark for the boss ticks it in
-/// one live transition, the demand there names the boss's remark (whose
-/// texts are every class's row), and a second remark adds none.
+/// One ordinary case, the Executioner's step (his line beside it, no bar):
+/// with the step open in its area, the character's kill remark for the boss
+/// ticks it in one live transition, the demand there names the boss's remark
+/// (whose texts are every class's row), and a second remark adds none.
 #[test]
 fn boss_kill_remark_ticks_its_step_over_the_shipped_data() {
     let data = Arc::new(data());
-    let cases: [(&str, &str, &str, &[(&str, &str)]); 2] = [
-        (TRAIL, "step-5", EXECUTIONER, &TO_OGHAM_VILLAGE),
-        (KRIAR, "fight", LYTHARA, &[("P3_2", "Kriar Village")]),
-    ];
+    let cases: [(&str, &str, &str, &[(&str, &str)]); 1] =
+        [(TRAIL, "step-5", EXECUTIONER, &TO_OGHAM_VILLAGE)];
     for (quest, step, boss, areas) in cases {
         let mut r = stored_through(&data, areas);
         assert!(r.state(quest).steps.iter().all(|s| s.id != step || !s.fired), "{quest}");
@@ -2454,21 +2439,16 @@ fn boss_kill_remark_ticks_nothing_outside_its_area_or_open_step() {
         assert!(got.transitions.is_empty(), "{boss}: {why}: {:?}", got.transitions);
     };
 
-    // Before the step is open: the quests still locked, in the encampment.
+    // Before the step is open: the quest still locked, in the encampment.
     let mut r = stored_through(&data, &[("G1_town", "Clearfell Encampment")]);
     assert_eq!(r.state(TRAIL).status, Status::Locked);
-    assert_eq!(r.state(KRIAR).status, Status::Locked);
     nothing(&mut r, EXECUTIONER, "locked");
-    nothing(&mut r, LYTHARA, "locked");
 
     // In another area with the step open: the Executioner's from Ogham
-    // Farmlands, Lythara's from the Ashen Forest after Kriar Village.
+    // Farmlands.
     let mut r = stored_through(&data, &TO_OGHAM_VILLAGE[..2]);
     assert_eq!(r.state(TRAIL).current_step.as_deref(), Some("step-3"));
     nothing(&mut r, EXECUTIONER, "Ogham Farmlands");
-    let mut r = stored_through(&data, &[("P3_2", "Kriar Village"), ("P3_1", "Ashen Forest")]);
-    assert_eq!(r.state(KRIAR).current_step.as_deref(), Some("enter"));
-    nothing(&mut r, LYTHARA, "Ashen Forest");
 
     // In the area, once the step is reached by the boss's line.
     let mut r = stored_through(&data, &TO_OGHAM_VILLAGE);
@@ -2481,12 +2461,6 @@ fn boss_kill_remark_ticks_nothing_outside_its_area_or_open_step() {
     r.engine.tick_step(STORED_CHARACTER, TRAIL, "step-6", true).expect("tick");
     assert_eq!(r.state(TRAIL).current_step.as_deref(), Some("step-6"));
     nothing(&mut r, EXECUTIONER, "a later step ticked");
-
-    // In the area, once her bar's going reached her step.
-    let mut r = stored_through(&data, &[("P3_2", "Kriar Village")]);
-    let got = r.engine.apply_screen(&ScreenEvent::bar_gone(LYTHARA));
-    assert_eq!(got.outcome, ScreenOutcome::Ticked { quest_id: KRIAR.into(), step_id: "fight".into() });
-    nothing(&mut r, LYTHARA, "her bar reached it");
 }
 
 const CROWBELL: &str = "the-crowbell";

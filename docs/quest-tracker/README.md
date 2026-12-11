@@ -60,7 +60,7 @@ What it is:
   without taking focus. From the game's start until a character is in an
   area it stays hidden, so it does not cover the login and
   character-select screens. In edit mode it is always shown.
-- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 87 quests in
+- **A campaign quest list** (Acts 1 to 7 as poe2db numbers them, 104 quests in
   this version): each quest's status (locked, available, in progress, done,
   skipped, unknown), whether it is worth doing (`yes` for permanent stats such
   as passive points, spirit and resistances, `optional` for unlocks, gems and
@@ -783,7 +783,7 @@ library only.
 | `fetch-classes` | `CLASS ...` (e.g. `Warrior Mercenary Ranger Huntress Witch Sorceress Monk Druid`, the eight playable classes), `--cache DIR`, `--delay S`, `--max-age DAYS` | Fetches the named poe2db class pages into the cache, politely and under the same robots.txt and delay rules as `fetch`, for their remarks. |
 | `extract` | `--cache DIR`, `--out FILE` (default `<cache>\quests-draft.json`), `--with-dialogue` | Drafts one JSON entry per cached quest page (slug, URL, fetch date, name, type, act, rewards, steps; NPC dialogue only with `--with-dialogue`). A page without a steps table is drafted with zero steps and named on stderr; an index with no quest, a malformed steps table, or no steps table in any page stops with a non-zero exit naming the slug. |
 | `remarks` | `--cache DIR`, `--data FILE` (default `apps/quest-tracker/data/quests.json`), `--class CLASS ...` | Prints a draft of the cached class pages' kill-remark rows whose boss the quest data names (`remarks` table entries), never a whole table. |
-| `remarks --keys` | `--part P` (required; `act1`, `act2`, `act3`, `act4` or `interludes`), `--cache DIR`, `--data FILE` | For curating the remark ledger: one JSON line per campaign key of part P, in page order, with its sound tags, each class's texts after the text rules, the keys sharing a text, and up to five candidate `quest/step` ids. Stdout only. |
+| `remarks --keys` | `--part P` (required; `act1`, `act2`, `act3`, `act4`, `act5`, `act6` or `act7`), `--cache DIR`, `--data FILE` | For curating the remark ledger: one JSON line per campaign key of part P, in page order, with its sound tags, each class's texts after the text rules, the keys sharing a text, and up to five candidate `quest/step` ids. Stdout only. |
 | `remarks --ledger DIR --check` | `--part P`, `--ledger-only`, `--cache DIR`, `--data FILE` | Checks the remark ledger ("Quest data" › "The remark ledger") against the eight cached class pages and, unless `--ledger-only`, the quest data's `remarks` rows and `remark`/`kill_remark` signals. Prints each class gap (`gap: ...`) and finding (`finding: ...`), one per line, then a `summary:` line with the key, attachment, per-code skip, row, dropped-text and gap counts; exits 0 only with no finding. With `--part`, only that part's file is read. All eight classes must be cached. |
 | `remarks --ledger DIR --apply` | `--cache DIR`, `--data FILE` | Rewrites only the data file's `remarks` array with the ledger's rows (parts in order, entries in file order, classes Warrior to Druid), keeping every other byte and the file's line endings; a second run changes nothing. Writes nothing if the ledger alone has a finding. It adds no signal: a new attachment's `remark` signal is added to its step by hand. |
 | `coverage` | `--log LOG` (required, read-only), `--cache DIR` | Per cached page, how many dialogue snippets match a logged line of the same NPC exactly, by containment, or by a shared 4-word run. Counts only, never text. |
@@ -1727,8 +1727,8 @@ Network:
 
 `apps/quest-tracker/data/quests.json` is compiled into both executables
 (`--data` overrides it). This version: schema 1, checked against client
-`4.5.3`, poe2db fetched 2026-10-25, 87 campaign quests over Acts 1 to 6, 98
-areas, 39 allowlisted speakers. The validator in `qt-engine` fails, naming
+`1.0.0`, poe2db fetched 2026-12-11, 104 campaign quests over Acts 1 to 7, 126
+areas, 28 allowlisted speakers. The validator in `qt-engine` fails, naming
 the quest and field, on a duplicate id, a value outside an enum, a bad URL
 or date, an unknown signal kind or field, or a signal naming a quest,
 speaker, system line or area the file does not define.
@@ -1812,20 +1812,20 @@ is known and equals the signal's `area`, the signal sits on an open step
 is available or in progress; at most one quest fires per event, the first
 in data order. An unknown area refuses the event and counts it. A log line
 never fires a screen signal, and a screen event fires nothing else. This
-version ships five `bar_gone` and `quest_complete` signals: `bar_gone` on
+version ships four `bar_gone` and `quest_complete` signals: `bar_gone` on
 Reaching Clearfell's "Slay the Bloated Miller" (`G1_1`, his bar's going at
 the kill read in a replay of Live 8's capture) and on the "Defeat …" step
-of Beira of the Rotten Pack (`G1_2`, the bar text measured in Live 6),
-Blackjaw (`G3_6_1`) and Lythara (`P3_2`), whose bar text is not measured
+of Beira of the Rotten Pack (`G1_2`, the bar text measured in Live 6) and
+Blackjaw (`G3_6_1`), whose bar text is not measured
 and whose short name matches the full title by containment; and
 `quest_complete` for Renly in `G1_town` on Reaching Clearfell's "Take
-Renly's reward" (the banner seen in Live 8). Beside them, 21
-`kill_remark` signals, one on each slaying step of the nineteen bosses
+Renly's reward" (the banner seen in Live 8). Beside them, 18
+`kill_remark` signals, one on each slaying step of the sixteen bosses
 whose kill remark the `remarks` table holds (below; Asinia and Draven on
 two steps each), each new one appended after the signals its step had, since
 saved progress names a step's signals by position. The Miller's step
 lists Mortimer's line, his `bar_gone`, his `kill_remark` and then his
-`level_up`, in that order. And 27 `remark` signals on 24 steps, one per
+`level_up`, in that order. And 23 `remark` signals on 20 steps, one per
 attachment of the remark ledger (below), appended the same way: on
 Secrets in the Dark's "Search the Grelwood" (`SinTreeSeenComment`, `G1_4`)
 after Una's line; two keys each on "Retrieve Una's Lute" and "Pick up the
@@ -1859,16 +1859,14 @@ never a whole table. Texts are stored as plain text: markup removed,
 whitespace collapsed, trimmed. A page's row was mapped to a step of the
 data only on evidence: the row's key names the boss or the step's area,
 or a class's line names one, *and* the line's audio file is from the
-step's act (`_a<n>_` for act n, `_i<n>_` or `_p<n>_` for the interlude
-areas `P<n>_*`). Only a step whose signals already carry an area
+step's act (`_a<n>_` for act n). Only a step whose signals already carry an area
 qualifies, since a signal needs one. Two bosses on one step (Ekbab and
-Iktab, Zolin and Zelina) take one label, the step's own npc.
+Iktab) take one label, the step's own npc.
 
 | Boss | Quest › step | Area | Key | Classes |
 |---|---|---|---|---|
 | The Bloated Miller | reaching-clearfell › step-2 | `G1_1` | `MillerKillComment` | all eight |
 | Blackjaw | blackjaw-the-remnant › fight | `G3_6_1` | `BlackjawKilled` | all but Warrior and Ranger |
-| Lythara | lythara-the-wayward-spear › fight | `P3_2` | `KriarViperDefeated` | all eight |
 | The Rust King | secrets-in-the-dark › step-19 | `G1_5` | `RedValeBossSlainComment` | all eight |
 | Asinia, the Praetor's Consort | sorrow-among-stones › step-4, step-19 | `G1_9` | `WifeSlainComment` | all eight |
 | Draven, the Eternal Praetor | sorrow-among-stones › step-9, step-14 | `G1_8` | `HusbandSlainComment` | all eight |
@@ -1883,34 +1881,32 @@ Iktab, Zolin and Zelina) take one label, the step's own npc.
 | Diamora, the Song of Death | whakapanu-island › step-4 | `G4_3_2` | `SingingCavernsSirenKilled` | all eight |
 | Yama The White | trial-of-the-ancestors › step-12 | `G4_4_2` | `HallsOfDeadYamaDefeated` | all eight |
 | Captain Hartlin | dark-mists › step-8 | `G4_2_2` | `CaptainHartlinKilled` | Huntress and Monk |
-| Thane Wulfric | recruit-the-ezomytes › step-25 | `P1_6` | `EstateTwinBossDefeated` | all eight |
-| Zolin, Blood Priest | recruit-the-vaal › step-18 | `P3_7` | `BloodTwinsBossDefeated` | all eight |
 
 The Miller's rows were the replay's control before 0.1.1
 (`quest-tracker-replay screen --class Warrior` over Live 8's captures);
 since 0.1.1 his step reads them. Not established, so nothing is added
 (Known limitations): Blackjaw for the Warrior and the Ranger (their
-`RavineBlackjawBossDefeated` lines are the Interlude 3 Etched Ravine
-fight, another fight than the data's Act 3 one), Ignagduk for the Ranger
+`RavineBlackjawBossDefeated` lines are a different fight than the data's
+Act 3 one), Ignagduk for the Ranger
 (no row), Viper Napuatzi for the Huntress (her line is three letters, too
 short to tell from other speech; a row under 12 letters is never added),
 Captain Hartlin for the other six classes (their
-`TempleSandHartlinBossDefeated` is an interlude fight), Beira of the
+`TempleSandHartlinBossDefeated` is a different fight), Beira of the
 Rotten Pack (no row on any page), the bosses whose step no key ties to by
-the rule above (Azarian, Benedictus, Tavakai, Siora and Elzarah), and
+the rule above (Azarian, Benedictus and Tavakai), and
 every boss step with no area in the data. The deaths of The King in the
-Mists, Mektul, Torvian, Krutog, The Prisoner, Heldra and Isolde, Azmadi,
-Stormgore and Oswin, not tied to a step before 0.1.3, now are, by a
-`remark` signal of their key (the ledger below). The Marauder, Duelist,
-Shadow and Templar pages are not playable classes and are not used.
+Mists, Mektul, Krutog and The Prisoner, not tied to a step before 0.1.3,
+now are, by a `remark` signal of their key (the ledger below). The
+Marauder, Duelist, Shadow and Templar pages are not playable classes and
+are not used.
 
 **The remark ledger** (`apps/quest-tracker/data/remark-ledger/`). Every
 campaign remark key of the eight class pages, one entry each, with the
 step it is attached to or the reason it is not, so none is left
 unconsidered. A campaign key is one that at least one page has a row of
 with a campaign-act sound; its part is that sound's tag: `act1` (`_a1_`),
-`act2`, `act3`, `act4`, and `interludes` (`_i1_` to `_i3_`, `_p1_` to
-`_p3_`), one `<part>.json` per part, the first part in that order when a
+`act2`, `act3`, `act4`, `act5`, `act6` and `act7`, one `<part>.json` per
+part, the first part in that order when a
 key's sounds span two. Rows with no sound file (the older voice sets) and
 sounds of no campaign act (wild, endgame and league lines) are not
 campaign keys. A file is `{"schema": 1, "part": "<part>", "keys": [...]}`,
@@ -1922,7 +1918,7 @@ UTF-8 and LF, one entry per line:
 ```
 
 An attached entry lists each `quest`, `step` and `area` it ends (a moment
-that ends steps in alternative orders lists each) and, for the nineteen
+that ends steps in alternative orders lists each) and, for the sixteen
 kill keys only, the `boss` of its `kill_remark`; every other attachment is
 a `remark` signal of the key. A skipped entry gives its code: `log-covers`
 (a log signal on the step already marks the moment), `no-step` (no step
@@ -1940,19 +1936,21 @@ whitespace collapsed, and dropped when under 12 letters, `[DNT]`, or the
 same as a text of a key attached elsewhere.
 
 The counts, as `poe2db remarks --ledger apps/quest-tracker/data/remark-ledger
---check` prints them over the pages fetched 2026-10-27 and 2026-10-28:
+--check` prints them over the pages fetched 2026-12-11:
 
 | Part | Keys | Attached | `log-covers` | `no-step` | `no-area` | `not-established` | `too-short` | Rows |
 |---|---|---|---|---|---|---|---|---|
-| `act1` | 110 | 12 | 16 | 67 | 3 | 10 | 2 | 95 |
+| `act1` | 116 | 12 | 16 | 73 | 3 | 10 | 2 | 95 |
 | `act2` | 120 | 4 | 11 | 81 | 12 | 12 | 0 | 31 |
-| `act3` | 168 | 9 | 20 | 121 | 15 | 2 | 1 | 66 |
-| `act4` | 171 | 13 | 18 | 107 | 14 | 19 | 0 | 92 |
-| `interludes` | 71 | 7 | 6 | 47 | 6 | 5 | 0 | 54 |
-| all | 640 | 45 | 71 | 423 | 50 | 48 | 3 | 338 |
+| `act3` | 173 | 9 | 20 | 126 | 15 | 2 | 1 | 66 |
+| `act4` | 176 | 13 | 18 | 112 | 14 | 19 | 0 | 90 |
+| `act5` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `act6` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `act7` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| all | 585 | 38 | 65 | 392 | 44 | 43 | 3 | 282 |
 
-The 45 attached keys are the 19 kill keys and the 26 `remark` keys, 48
-attachments in all. Five texts were dropped (two short, three shared with
+The 38 attached keys are the 16 kill keys and the 22 `remark` keys, 41
+attachments in all. Seven texts were dropped (two short, five shared with
 another key's), and 22 class gaps are reported: an attached key with no
 usable line for a class, which is not established and never written by
 hand (Known limitations). `--check` exits 0 only when every campaign key
@@ -2025,7 +2023,7 @@ project):
 | `src/` | The Svelte 5 + TypeScript UI and its `*.test.ts`. The Settings window's page is `settings.html` with its own entry under `src/settings/` (`main.ts`, `SettingsWindow.svelte`, one component per section listed in `sections.ts`, `UpdatesSection.svelte`, its view type `view.ts`, bridge and browser preview `settings.html?state=<state>`). |
 | `theme/` | The harvested design: `theme.json`, `tokens.css`, `icons/<id>.svg`, `fonts/`. |
 | `data/quests.json` | The shipped quest data. |
-| `data/remark-ledger/` | The remark ledger: one `<part>.json` per part (`act1` to `act4`, `interludes`), naming every campaign key of poe2db's eight class pages with the step it is attached to or the reason it is not ("Quest data" › "The remark ledger"). Not compiled in: `poe2db remarks --ledger ... --check` reads it against the class pages and `quests.json`, `--apply` writes `quests.json`'s `remarks` rows from it, and `qt-engine`'s `shipped_data` tests pin the shipped `remark` and `kill_remark` signals to its attachments. |
+| `data/remark-ledger/` | The remark ledger: one `<part>.json` per part (`act1` to `act7`), naming every campaign key of poe2db's eight class pages with the step it is attached to or the reason it is not ("Quest data" › "The remark ledger"). Not compiled in: `poe2db remarks --ledger ... --check` reads it against the class pages and `quests.json`, `--apply` writes `quests.json`'s `remarks` rows from it, and `qt-engine`'s `shipped_data` tests pin the shipped `remark` and `kill_remark` signals to its attachments. |
 | `fixtures/` | Synthetic logs, sessions, minimal quest data and serialised views shared by the Rust and UI tests; every name in them is invented. |
 
 Tests:
@@ -2670,6 +2668,20 @@ Revisit this feature when:
   game: record it under "Known limitations".
 
 ## Release notes
+
+### 1.0.1
+
+- Quest data refreshed for Path of Exile 2's 1.0 release (poe2db fetched
+  2026-12-11, client 1.0.0): the campaign is now Acts 1 to 7 (104 quests over
+  126 areas), the new Acts 5 and 6 (`G5_*`, `G6_*`) and the three Act 7
+  ritual quests are added, and the interludes (the old Act 6, `P1_*`/`P2_*`/
+  `P3_*`) are removed. The new acts' signals are static readings — no
+  `Client.txt` reached them — so their quests are ticked by hand, like the
+  earlier unmeasured act. The remark ledger gained the `act5`/`act6`/`act7`
+  parts (empty: the class pages carry no a5-a7 audio) and dropped
+  `interludes`, and the `remarks` table was re-derived from the 1.0 class
+  pages (their Text Audio row shape changed; the extractor now reads the key
+  from before the class name and skips the leading intro row).
 
 ### 1.0.0
 

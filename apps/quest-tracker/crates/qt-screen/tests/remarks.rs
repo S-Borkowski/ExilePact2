@@ -189,9 +189,9 @@ fn no_class_miller_seen_comment_is_read_as_a_kill_remark() {
 fn every_shipped_kill_remark_is_read_for_its_boss() {
     let rows = shipped_remarks();
     let bosses = bosses(&rows);
-    // The Miller, Blackjaw and the seventeen other bosses whose remark the
+    // The Miller, Blackjaw and the fourteen other bosses whose remark the
     // class pages establish (Context "Kill remarks of every boss").
-    assert_eq!(bosses.len(), 19, "{bosses:?}");
+    assert_eq!(bosses.len(), 16, "{bosses:?}");
     for r in &rows {
         let mut t = tracker_for(&rows, &r.boss);
         assert_eq!(
