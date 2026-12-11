@@ -483,7 +483,8 @@ repository, and against poe2db.
   Kriar Village; the on-sight lines call her Azmeri) and Zolin (the key's
   "blood" is in both twins' names; the lines are said to the defeated
   pair). Two bosses on one step (Zolin and Zelina, Ekbab and Iktab) take
-  one label, the step's own npc. The result, nineteen bosses:
+  one label, the step's own npc. The result, nineteen bosses
+  (pre-1.0; superseded by the 1.0 data refresh of 2026-12-11):
 
   | Boss | Quest › step | Area | Key | Classes |
   |---|---|---|---|---|
@@ -577,7 +578,8 @@ accounted for (2026-10-28).
   class's text survives the text rules. A newly found kill key gets a
   `remark` signal by key, never a new `kill_remark`; the 19 shipped kill
   keys stay as they were.
-- **The counts** (`poe2db remarks --ledger ... --check`, over the pages
+- **The counts** (pre-1.0; superseded by the 1.0 data refresh of
+  2026-12-11; `poe2db remarks --ledger ... --check`, over the pages
   fetched 2026-10-27 and 2026-10-28):
 
   | Part | Keys | Attached | Attachments | log-covers | no-step | no-area | not-established | too-short | Rows | Gaps |
@@ -844,6 +846,8 @@ in the log.
 
 ## What poe2db step text matches
 
+*(pre-1.0; superseded by the 1.0 data refresh of 2026-12-11)*
+
 - **What poe2db offers** (measured 2026-10-24). `https://poe2db.tw/us/Quest`,
   tab `#Quest`, lists 116 entries, each a link with its type (`Normal`,
   `Optional`, `Important`, `MasterMission`), act (`Act 1` to `Act 6`, and
@@ -889,6 +893,8 @@ in the log.
   comes from a line seen in the log, never from poe2db's dialogue.
 
 ## Per-quest detection
+
+*(pre-1.0; superseded by the 1.0 data refresh of 2026-12-11)*
 
 What `apps/quest-tracker/data/quests.json` claims for each campaign quest
 (curated 2026-10-25). The file was built by hand from `extract`'s draft of

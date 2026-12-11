@@ -130,10 +130,10 @@ What it is:
   three regions of the window (the boss bar's band, the lower-left list of
   voiced lines and the dialogue window) and reads them with Windows' own
   OCR, in memory. A boss's bar going ticks the defeat step of Beira of the
-  Rotten Pack, The Bloated Miller, Blackjaw and Lythara; the character's
-  remark at a boss's death ticks the slaying step of the Miller, Blackjaw,
-  Lythara and sixteen other bosses, and its remarks at 26 other quest
-  moments tick 24 steps (first seeing the Tree of Souls ends "Search the
+  Rotten Pack, The Bloated Miller and Blackjaw; the character's
+  remark at a boss's death ticks the slaying step of the Miller, Blackjaw
+  and fourteen other bosses, and its remarks at 22 other quest
+  moments tick 20 steps (first seeing the Tree of Souls ends "Search the
   Grelwood", for one), for each class poe2db gives a remark; and the
   QUEST COMPLETE banner in Renly's window ticks "Take Renly's
   reward". Nothing read is stored, logged or shown ("How detection works",
@@ -1121,11 +1121,11 @@ Until then her lines leave "Defeat Beira of the Rotten Pack" current,
 whatever area comes next. Her reward line comes only after you use the
 item she dropped, which can be minutes after the kill (seen once, in Live
 1), and finishes the quest in any area, from either step: using the item
-at once needs no tick. Blackjaw, the Remnant and Lythara, the Wayward
-Spear have the same split: their lines reach "Find …", "Defeat …" is
-ticked by hand (or by their bar going, with *Read the screen* on), and
-their last step is "Use any item left after the
-fight", worded as a hint, since whether they drop an item to use is not
+at once needs no tick. Blackjaw, the Remnant has the same split: its
+lines reach "Find …", "Defeat …" is
+ticked by hand (or by its bar going, with *Read the screen* on), and
+its last step is "Use any item left after the
+fight", worded as a hint, since whether it drops an item to use is not
 established. A character saved by an older build, when a boss's lines were
 its fight step, shows the step its other evidence reaches: that stored
 line matches no signal now and is ignored. See
@@ -1285,7 +1285,7 @@ shouts. A line counts only when it is new: the read shows more lines
 reading as the remark than any read 1 s to 5 s before it did, and a read
 with no read in that span is not judged, so a remark already on screen
 when reading starts never counts. A boss with no text demands nothing.
-Since 0.1.1 the table holds the remarks of nineteen bosses for each
+Since 0.1.1 the table holds the remarks of sixteen bosses for each
 playable class poe2db gives one (the Miller's for all eight classes), and
 a `kill_remark` signal sits on each of those bosses' slaying steps
 ("Quest data"); a step with a remark and no bar still demands the
@@ -1296,7 +1296,7 @@ quest moment: a `remark` signal names a poe2db key instead of a boss, and
 each demanded key gets its own voiced-lines tracker, whose texts are every
 class's rows of that key in the `remarks` table. A new `<speaker>: <text>`
 line matching one of them, by the same 1 s to 5 s look-back, is one
-`remark` event for the key. Since 0.1.3, 26 keys sit on 24 steps ("Quest
+`remark` event for the key. Since 0.1.3, 22 keys sit on 20 steps ("Quest
 data" › "The remark ledger"), the first being the remark on first seeing
 the Tree of Souls (`SinTreeSeenComment`), which ends Secrets in the Dark's
 "Search the Grelwood" in the Grelwood (`G1_4`) before Una is summoned
@@ -2333,8 +2333,8 @@ release already exists, only its assets are replaced.
   line and the next area or her reward. Live 4 timed one kill and the log
   held nothing at it: one controlled negative, so still "not observed",
   not "never logged".
-  Her "Defeat Beira of the Rotten Pack", and Blackjaw's and Lythara's
-  "Defeat …" steps, have no log signal: tick them when the boss falls, let
+  Her "Defeat Beira of the Rotten Pack", and Blackjaw's
+  "Defeat …" step, have no log signal: tick them when the boss falls, let
   the reward line finish the quest, or turn on *Read the screen*, whose
   bar rule ticks them, and since 0.1.1 the remark rule for most classes
   (with the limits below). Without either the row
@@ -2365,39 +2365,38 @@ release already exists, only its assets are replaced.
   covered read, with its own status line after 10 in a row; it is not
   taken for a failed copy. So a band dark enough to copy black can leave
   a bar's going unseen, as a panel does. Beira's arena was read in a
-  session; Blackjaw's and Lythara's arenas are not measured.
-- **Read the screen: Blackjaw's and Lythara's bars are not measured.** Only
-  Beira's bar text was read in a session. Blackjaw's and Lythara's
-  signals use their short names, matched by containment against the full
+  session; Blackjaw's arena is not measured.
+- **Read the screen: Blackjaw's bar is not measured.** Only
+  Beira's bar text was read in a session. Blackjaw's
+  signals use its short name, matched by containment against the full
   bar title, by analogy with hers.
 - **Read the screen: kill remarks.** The remark rule ticks a step only for
   a boss and class the quest data's `remarks` table has a text for. Since
-  0.1.1 that is nineteen bosses' slaying steps for the eight playable
+  0.1.1 that is sixteen bosses' slaying steps for the eight playable
   classes ("Quest data" › "The `remarks` table"), with these not
   established and so not ticked by a remark: Blackjaw for the Warrior and
   the Ranger, Ignagduk for the Ranger, Viper Napuatzi for the Huntress,
   Captain Hartlin for every class but the Huntress and the Monk, Beira of
   the Rotten Pack for every class, the bosses no poe2db key ties to their
-  step (Azarian, Benedictus, Tavakai, Siora and Elzarah), and every boss
-  step with no area in the data. Since 0.1.3 nine more bosses' deaths
-  (The King in the Mists, Mektul, Torvian, Krutog, The Prisoner, Heldra
-  and Isolde, Azmadi, Stormgore and Oswin) tick their steps by a `remark`
-  signal instead (the next item). Where
-  a boss has a bar signal (Beira, the Miller, Blackjaw, Lythara) the bar
+  step (Azarian, Benedictus and Tavakai), and every boss
+  step with no area in the data. Since 0.1.3 four more bosses' deaths
+  (The King in the Mists, Mektul, Krutog and The Prisoner) tick their steps
+  by a `remark` signal instead (the next item). Where
+  a boss has a bar signal (Beira, the Miller, Blackjaw) the bar
   still ticks it. No boss's remark has been seen ticking a step live: the
   texts are proved by the matcher's tests, and by the Warrior's Miller
   remark in a replay of Live 8's capture. The Miller's remark will rarely
   tick his step live, because his level-up at the kill ticks it first and
   the reader then stops looking.
 - **Read the screen: remarks at quest moments.** Since 0.1.3 a `remark`
-  signal ticks 24 steps on 26 poe2db keys (Secrets in the Dark's "Search
+  signal ticks 20 steps on 22 poe2db keys (Secrets in the Dark's "Search
   the Grelwood" on `SinTreeSeenComment` among them), for each class the
-  `remarks` table has a text for. Of the 640 campaign keys on the eight
-  class pages, 45 are attached (the 19 kill keys included) and 595 are
+  `remarks` table has a text for. Of the 585 campaign keys on the eight
+  class pages, 38 are attached (the 16 kill keys included) and 547 are
   not, each with its reason in the remark ledger ("Quest data" › "The
-  remark ledger"): 71 because a log signal already marks the moment, 423
-  because no step of the data is that moment, 50 because the step's area
-  is not in the data, 3 because every class's line is too short, and 48
+  remark ledger"): 65 because a log signal already marks the moment, 392
+  because no step of the data is that moment, 44 because the step's area
+  is not in the data, 3 because every class's line is too short, and 43
   not established (more than one step fits, or none can be told). These
   attached keys have no usable line for some classes, so a remark does not
   tick their step for that class (not established, nothing written by
@@ -2407,9 +2406,7 @@ release already exists, only its assets are replaced.
   `SingingCavernsSinTakingSpearComment` for the Ranger,
   `JourneysEndVerisiumObtainedNotKnown` for the Witch (her
   `JourneysEndVerisiumObtained` still ticks the step), `JourneysEndUseSpikes`
-  for the Warrior, the Ranger, the Witch and the Sorceress, and
-  `QimarOlrothDefeated` (Azmadi) and `RavineBlackjawBossDefeated`
-  (Stormgore) for the Huntress. That each remark plays at the moment its
+  for the Warrior, the Ranger, the Witch and the Sorceress. That each remark plays at the moment its
   key names is read from poe2db, not measured, except the Tree of Souls
   remark for the Ranger, seen live on reaching the tree (Live 15). The
   OCR of the voiced lines was measured for the Miller's remark in The
@@ -2420,7 +2417,7 @@ release already exists, only its assets are replaced.
   left) is not measured. One remark at a quest moment has been seen
   ticking a step live: the Ranger's at the Tree of Souls ticked "Search
   the Grelwood" before Una was summoned (Live 15); the other classes and
-  the other 25 keys have not.
+  the other 21 keys have not.
 - **Slay the Bloated Miller: a first level-up before his death.** The
   step ticks on the character's level-up to 2 in The Riverbank, which in
   one player's log came at the Miller's kill every time (17 of 17). A
@@ -2513,16 +2510,16 @@ release already exists, only its assets are replaced.
   as measured, after a talk with her. Where it does not come, the quest
   shows "Ask Una for help" until you enter the Red Vale, which completes
   it.
-- **The "Use" step after Blackjaw and Lythara.** Only Beira's reward was
+- **The "Use" step after Blackjaw.** Only Beira's reward was
   seen to come on using an item she dropped. That Blackjaw, the Remnant
-  and Lythara, the Wayward Spear work the same way is an inference from
-  their reward lines coming seconds after the fight, not a measurement, so
-  their last step only suggests using any item left where the boss fell.
+  works the same way is an inference from
+  its reward line coming seconds after the fight, not a measurement, so
+  its last step only suggests using any item left where the boss fell.
 - **Patch changes.** The parser reads English templates and the quest data
   keys on area codes; a patch that changes either makes quests stop
   advancing rather than crash. The shipped data mixes poe2db's current
-  patch with signals measured on client 4.5.3, and Act 5 and the Siege of
-  Oriath have no measured signals at all. See
+  patch with signals measured on client 4.5.3, and Acts 5 to 7 have no
+  measured signals at all. See
   [`quest-tracker-research.md`](quest-tracker-research.md) § "Patch
   sensitivity".
 - **A deleted log.** Deleting or rotating `Client.txt` while the tracker runs
