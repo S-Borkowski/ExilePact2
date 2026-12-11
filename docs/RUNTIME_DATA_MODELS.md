@@ -301,6 +301,38 @@ localization references, not the strings.
   UTF-16 string in `PathOfExile.exe`; `has received` and `is now level` are
   not in the exe or in the balance tables read, so the reward/level-up line
   templates are built in code and remain to be captured from a log.
+- **Table format** (static reading 2026-12-11). A `*.datc64` table is a u32
+  record count, then `count` fixed-width rows, an 8-byte `0xbb` fill, then a
+  UTF-16LE string section; there are no in-file column definitions. The row
+  width is recovered from the fill (`(fill_start - 4) / count`), string
+  columns are u32 offsets relative to the fill start (the first string sits at
+  offset 8), and foreign keys are u64 row indexes (the `queststates` ->
+  `quest` link is a u32 at byte 0). `tools/quest_tracker/outside/datc64.py`
+  reads them (`--schema`, `--find`, `--fk`).
+- **Field map** (static reading 2026-12-11). Each field's storage, pinned by
+  a first and a second known value: the quest name and its internal key live
+  in `quest.datc64` (name at string column byte 12, key at byte 0); step
+  title and step text in `queststates.datc64` (byte 61 and byte 44); the
+  reward text appears inside the last step's "Quest Complete" summary string
+  rather than as its own column; boss names in `npcs.datc64` (byte 8, bosses
+  are NPC rows); NPC lines in `npctextaudio.datc64` (byte 16), NPC names
+  there as substrings of callout keys and audio file paths; and each
+  `questflags.datc64` row is one flag-name string (byte 0).
+- **Quest -> state -> flag graph** (static reading 2026-12-11). A
+  `queststates.datc64` row points at its quest through the byte-0 u32 row
+  index, and a quest's flags are matched to its zones by name (`Visited-<code>`,
+  `<code><event>BossKilled`, `<code><event>Complete`), not by row index. The
+  Acts 5-6 gates in `quests.json` are read from this graph: `Visited-<code>`
+  -> area-entered (unlock and done), `*BossKilled` -> `screen`/`bar_gone`
+  plus `kill_remark`, `*Complete` -> `screen`/`quest_complete`. A flag name is
+  not proof of a `Client.txt` line, so where none is established the gate
+  stays empty and the quest is marked `not-established`.
+- **Class kill remarks** (static reading 2026-12-11). The Shadow and Duelist
+  class names appear in `npctextaudio.datc64` and `npctalkdialoguetextaudio.datc64`,
+  but the per-class kill-remark keys (e.g. `MillerKillComment`) and their text
+  are not in the balance tables; they live in the character audio banks
+  (FMOD), so the Shadow and Duelist remarks are recorded as `not established`
+  rather than fabricated.
 
 ## Audio (FMOD)
 

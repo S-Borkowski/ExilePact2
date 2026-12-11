@@ -9133,18 +9133,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G5_1"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G5_16"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/The_Siege_of_Oriath",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G5_1, done (inferred) on entering G5_16.",
+      "done_inferred": true
     },
     {
       "id": "infiltrating-oriath",
@@ -9172,10 +9177,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Infiltrating_Oriath",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "restoring-the-supply",
@@ -9271,18 +9276,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G5_town"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G5_3_1"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Restoring_the_Supply",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G5_town, done (inferred) on entering G5_3_1.",
+      "done_inferred": true
     },
     {
       "id": "dear-veronica",
@@ -9385,18 +9395,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G5_5"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G5_town"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Dear_Veronica",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G5_5, done (inferred) on entering G5_town.",
+      "done_inferred": true
     },
     {
       "id": "pinned-down",
@@ -9428,10 +9443,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Pinned_Down",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "pleasure-and-pain",
@@ -9514,18 +9529,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G5_10"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G5_12"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Pleasure_and_Pain",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G5_10, done (inferred) on entering G5_12.",
+      "done_inferred": true
     },
     {
       "id": "the-blighted",
@@ -9643,18 +9663,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G5_8_2"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G5_town"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/The_Blighted",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G5_8_2, done (inferred) on entering G5_town.",
+      "done_inferred": true
     },
     {
       "id": "eternal-servants",
@@ -9803,18 +9828,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G5_town"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G5_town"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Eternal_Servants",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G5_town, done (inferred) on entering G5_town.",
+      "done_inferred": true
     },
     {
       "id": "blood-beneath-the-tombs",
@@ -9879,10 +9909,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Blood_Beneath_the_Tombs",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "the-rat-eater",
@@ -10010,18 +10040,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G5_12"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G5_3_1"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/The_Rat_Eater",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G5_12, done (inferred) on entering G5_3_1.",
+      "done_inferred": true
     },
     {
       "id": "no-rest-for-the-blighted",
@@ -10053,10 +10088,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/No_Rest_for_the_Blighted",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "plumbing-the-depths",
@@ -10127,10 +10162,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Plumbing_the_Depths",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "trarthan-gladiator",
@@ -10227,10 +10262,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Trarthan_Gladiator",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "saving-the-sekhema",
@@ -10308,18 +10343,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "the-siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G6_1"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G6_2"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Saving_the_Sekhema",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G6_1, done (inferred) on entering G6_2.",
+      "done_inferred": true
     },
     {
       "id": "saving-the-thaumaturge",
@@ -10397,18 +10437,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "the-siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G6_1"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G6_3"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Saving_the_Thaumaturge",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G6_1, done (inferred) on entering G6_3.",
+      "done_inferred": true
     },
     {
       "id": "saving-the-chieftain",
@@ -10486,18 +10531,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "the-siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G6_1"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G6_4"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Saving_the_Chieftain",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G6_1, done (inferred) on entering G6_4.",
+      "done_inferred": true
     },
     {
       "id": "the-edge-of-oblivion",
@@ -10704,18 +10754,23 @@
       ],
       "unlock": [
         {
-          "kind": "quest",
-          "id": "the-siege-of-oriath",
-          "status": "done"
+          "kind": "area",
+          "code": "G6_town"
         }
       ],
-      "done": [],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G6_6_2"
+        }
+      ],
       "window_closes": [],
-      "detection": "manual",
-      "evidence": "static",
+      "detection": "partial",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/The_Edge_of_Oblivion",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "Gates read from the game's balance tables (static reading 2026-12-11), not measured in the owner's log: unlock on entering G6_town, done (inferred) on entering G6_6_2.",
+      "done_inferred": true
     },
     {
       "id": "clearing-the-way",
@@ -10792,10 +10847,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Clearing_the_Way",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "howling-winds",
@@ -10884,10 +10939,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Howling_Winds",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "recruit-the-ezomytes",
@@ -11078,10 +11133,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Recruit_the_Ezomytes",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "recruit-the-maraketh",
@@ -11308,10 +11363,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Recruit_the_Maraketh",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     },
     {
       "id": "recruit-the-vaal",
@@ -11466,10 +11521,10 @@
       "done": [],
       "window_closes": [],
       "detection": "manual",
-      "evidence": "static",
+      "evidence": "not-established",
       "source_url": "https://poe2db.tw/us/Recruit_the_Vaal",
       "fetched": "2026-12-11",
-      "notes": "Not measured in the owner's log; ticked by hand (1.0 data refresh)."
+      "notes": "No done gate established: poe2db lists no area pins and the game's flag tables carry no completion signal for this quest; tick it by hand (static reading 2026-12-11)."
     }
   ],
   "remarks": [
