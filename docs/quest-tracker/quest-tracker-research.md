@@ -46,6 +46,13 @@ a situation this player never reached would be missing from it too.
 - **The client executable** (static reading). Its ASCII and UTF-16 strings
   were searched for the reward and level-up message templates; see "Negative
   results". No decompiler or disassembler was used for this feature.
+- **Game data, `Content.ggpk`** (static reading 2026-12-11). Selectively
+  extracted `data/balance/*.datc64` with `zao/ooz` (`bun_extract_file`) and
+  read locally; nothing extracted is tracked. `worldareas.datc64` gave the
+  authoritative area codes — poe2db's Act 5-6 numbering was wrong and was
+  corrected — and `questflags.datc64` the per-area event flags. See
+  [`../RUNTIME_DATA_MODELS.md`](../RUNTIME_DATA_MODELS.md) § "Balance data
+  tables (.datc64)".
 - **What is quoted here.** Counts, line templates with the variable parts
   replaced by `<placeholders>`, area codes, area and NPC names, and short
   game text (reward and NPC lines), which the owner allows to be quoted. No

@@ -276,6 +276,32 @@ in Live 6.
   area's load: see § "Audio (FMOD)". The GGPK's directory did not change
   over the session.
 
+### Balance data tables (.datc64, static reading 2026-12-11)
+
+Selectively extracted with `zao/ooz` (`bun_extract_file`) and read locally;
+the files stay out of version control. `data/balance/*.datc64` are compiled
+binary balance tables with UTF-16LE string columns; the `.datcl64` twin holds
+localization references, not the strings.
+
+- **Area codes are authoritative here** (`worldareas.datc64`). The campaign
+  codes are `G1_*`–`G6_*`: Act 5 is `G5_1`…`G5_16` (with `G5_3_1`/`G5_3_2` and
+  `G5_8_1`/`G5_8_2` splits) plus `G5_town` "The Hideaway", and Act 6 is the
+  dream sequence `G6_1`…`G6_7` (`G6_6_1`/`G6_6_2`) plus `G6_town` "All That
+  Remains". No `G7_*` area exists. These differ from poe2db's numbering, which
+  this repo previously shipped; the `quests.json` area table was corrected to
+  these codes on 2026-12-11.
+- **Quest-event flags** (`questflags.datc64`) name what the game tracks per
+  area: `Visited-<code>` for area visits, `<code><event>BossKilled` /
+  `<code><event>Complete` for step events (e.g. `G5_4DenOfPleasureBossKilled`,
+  `G6_2UniqueGiftTaken`, `G6_6_2_StrongboxesCompleted`), and
+  `LeagueSpecificReward<...>G<act>_<n>` per area. These are the semantic
+  events, but they are flags — whether each also emits a `Client.txt` line,
+  and its exact text, is not established from the data alone.
+- **Log format strings**: `Generating level ` (the area-entered prefix) is a
+  UTF-16 string in `PathOfExile.exe`; `has received` and `is now level` are
+  not in the exe or in the balance tables read, so the reward/level-up line
+  templates are built in code and remain to be captured from a log.
+
 ## Audio (FMOD)
 
 Source: [`docs/quest-tracker/quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
