@@ -225,11 +225,17 @@ there were 9, 29, 21, 18, 2 and 5 of them from 2025-08 to 2026-10. The 1.0
 run has none, though its character played Acts 1 to 6 and got twelve pairs
 of points lines (in `G1_11`, `G1_town`, `G2_4_1`, `G2_town`, `G3_3`,
 `G3_16`, `G4_4_3`, `G4_town`, `G5_town`, `G5_4`, `G6_5` and
-`G_Endgame_Town`). A static reading agrees: the 1.0 `clientstrings.datc64`,
-`clientstrings2.datc64` and `notifications.datc64` hold no string with "has
-received", while the level-up template is there (the row keyed
-`HUDContactCharacterLevelChanged`). That is one character on one client and
-three tables: "not observed", not "removed". Whether a 1.0 quest still
+`G_Endgame_Town`). A static reading neither agrees nor disagrees: the 1.0
+`clientstrings.datc64`, `clientstrings2.datc64` and `notifications.datc64`
+hold no string with "has received", while the level-up template is there
+(the row keyed `HUDContactCharacterLevelChanged`). But the same search
+fails its positive control: "has been slain" is in none of the three tables
+either, and the 1.0 client logged that line 16 times in the same run. So
+these tables do not hold every log line's template, and the absence of the
+reward template from them says nothing about whether the client can still
+write the line; where the reward and death templates live is not
+established. The log negative stands on its own: one character on one
+client, "not observed", not "removed". Whether a 1.0 quest still
 grants its stat silently is not established. What the tracker does about
 it is in "Rewards the 1.0 client no longer logs".
 

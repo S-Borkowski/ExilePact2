@@ -304,8 +304,11 @@ localization references, not the strings.
   `HUDContactCharacterLevelChanged`, `{0} is now level {1}`; which row
   builds its `<name> (<class>)` argument is not established. No string with
   `has received` is in `clientstrings.datc64`, `clientstrings2.datc64` or
-  `notifications.datc64` (not observed), which fits the 1.0 log having no
-  reward line.
+  `notifications.datc64` (not observed). That absence is not evidence about
+  the reward line: `has been slain` is in none of the three either, and the
+  1.0 client logged that line 16 times in the same run, so these tables do
+  not hold every log line's template. Where the reward and death templates
+  live is not established.
 - **Table format** (static reading 2026-12-11). A `*.datc64` table is a u32
   record count, then `count` fixed-width rows, an 8-byte `0xbb` fill, then a
   UTF-16LE string section; there are no in-file column definitions. The row
