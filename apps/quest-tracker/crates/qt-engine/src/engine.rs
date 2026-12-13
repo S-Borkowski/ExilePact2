@@ -42,8 +42,9 @@
 //!
 //! A screen event ([`Engine::apply_screen`]) is routed as an NPC line is
 //! and fires only `screen` signals, which no log line fires: in the current
-//! area, on an open step or in the `done` list (a `bar_gone` there finishes
-//! the quest, whatever step it has reached), of one available or
+//! area, on an open step or in the `done` list (a `bar_gone` or a
+//! `quest_complete` there finishes the quest, whatever step it has
+//! reached), of one available or
 //! in-progress quest, the first in data order. It never reads or moves the
 //! log's time. [`Engine::screen_demand`] lists the
 //! screen signals that would fire now, for the reader to look for (Context

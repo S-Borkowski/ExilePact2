@@ -26,9 +26,11 @@
 //! `shipped_step_screen_signals_are_the_two_named` pins the `bar_gone` and
 //! `quest_complete` signals the data ships on steps (Context "Design: quest
 //! data and the engine"; the Miller's bar joined them on 2026-10-28), and
-//! `shipped_done_screen_signals_are_the_three_bosses` the `bar_gone` done
-//! gates of Beira, Blackjaw and Tribal Vengeance (2026-12-13), which
-//! `bar_gone_finishes_the_three_boss_quests` feeds through the engine.
+//! `shipped_done_screen_signals_are_pinned` the `bar_gone` done gates of
+//! Beira, Blackjaw and Tribal Vengeance and the `quest_complete` done gates
+//! of The Slithering Dead and Tribal Medicine (2026-12-13), which
+//! `bar_gone_finishes_the_three_boss_quests` and
+//! `quest_complete_finishes_the_two_reward_quests` feed through the engine.
 //! `shipped_kill_remark_signals_are_the_established_bosses` pins
 //! the `kill_remark` signals, one per boss step whose kill remark poe2db's
 //! class pages establish, and the `boss_kill_remark_*` tests feed two.
@@ -2198,6 +2200,17 @@ const SHIPPED_DONE_BARS: [(&str, &str, &str); 3] = [
     ("blackjaw-the-remnant", "Blackjaw", "G3_6_1"),
 ];
 
+/// The `quest_complete` done gates the data ships, as (quest, NPC, area), in
+/// data order: the QUEST COMPLETE banner in the window of the NPC who hands
+/// out the reward 1.0 no longer logs (owner, 2026-12-13). Not measured in
+/// either NPC's window.
+const SHIPPED_DONE_BANNERS: [(&str, &str, &str); 4] = [
+    ("the-slithering-dead", "Servi", "G3_town"),
+    ("tribal-medicine", "Kaimana", "G4_town"),
+    ("tribal-medicine", "Kaimana", "G4_11_1a"),
+    ("tribal-medicine", "Kaimana", "G4_11_1b"),
+];
+
 #[test]
 fn shipped_step_screen_signals_are_the_two_named() {
     let data = data();
@@ -2250,14 +2263,16 @@ fn shipped_step_screen_signals_are_the_two_named() {
     }
 }
 
-/// The only screen signals outside a step are the three bosses' bars, each
-/// the last `done` signal of its quest, after the reward line an older
-/// client logged, in a zone of the quest; and no quest keeps a second bar
-/// for the same boss on a step.
+/// The only screen signals outside a step are the three bosses' bars and
+/// the two reward NPCs' banners, each after the reward line an older client
+/// logged, at the end of its quest's `done` list, in a zone of the quest;
+/// none is inferred; and no quest keeps a second bar for the same boss on a
+/// step.
 #[test]
-fn shipped_done_screen_signals_are_the_three_bosses() {
+fn shipped_done_screen_signals_are_pinned() {
     let data = data();
     let mut found = Vec::new();
+    let mut banners = Vec::new();
     for q in &data.quests {
         for s in q.unlock.iter().chain(&q.window_closes) {
             assert!(s.screen().is_none(), "quest {}: a screen signal outside a step and done: {s:?}", q.id);
@@ -2266,6 +2281,14 @@ fn shipped_done_screen_signals_are_the_three_bosses() {
             let (Some((what, name)), Signal::Screen { area, .. }) = (s.screen(), s) else {
                 continue;
             };
+            assert!(i > 0 && q.done[..i].iter().all(|o| o.screen().is_some() || matches!(o, Signal::Reward { .. })), "quest {}", q.id);
+            assert!(q.zones.iter().any(|z| z == area), "quest {}: {area} is not its zone", q.id);
+            assert!(!q.done_inferred, "quest {}", q.id);
+            if what == ScreenWhat::QuestComplete {
+                assert!(q.done[i..].iter().all(|o| matches!(o.screen(), Some((ScreenWhat::QuestComplete, _)))), "quest {}", q.id);
+                banners.push((q.id.as_str(), name, area.as_str()));
+                continue;
+            }
             assert_eq!(what, ScreenWhat::BarGone, "quest {}: {s:?}", q.id);
             assert_eq!(i + 1, q.done.len(), "quest {}: the bar is not the last done signal", q.id);
             assert!(i > 0 && q.done[..i].iter().all(|o| matches!(o, Signal::Reward { .. })), "quest {}", q.id);
@@ -2280,6 +2303,80 @@ fn shipped_done_screen_signals_are_the_three_bosses() {
         }
     }
     assert_eq!(found, SHIPPED_DONE_BARS.to_vec());
+    assert_eq!(banners, SHIPPED_DONE_BANNERS.to_vec());
+}
+
+/// The QUEST COMPLETE done gate over the shipped data: once each quest is
+/// open, the reader is asked for its reward NPC's banner under the quest's
+/// `done`; the banner in that NPC's window in a listed area finishes the
+/// quest in one live transition, and in another area it does nothing. With
+/// Tribal Vengeance also open, Servi's banner finishes The Slithering Dead,
+/// the first open quest in data order (the known overlap; "Unmark done"
+/// undoes it).
+#[test]
+fn quest_complete_finishes_the_two_reward_quests() {
+    let data = Arc::new(data());
+    // (quest, the route that opens it and ends in the NPC's area, the NPC,
+    // an area entered instead)
+    let cases: [(&str, &[&str], &str, &str); 3] = [
+        ("the-slithering-dead", &["G3_1", "G3_4", "G3_town"], "Servi", "G3_4"),
+        ("tribal-medicine", &["G4_11_1a", "G4_town"], "Kaimana", "G4_3_1"),
+        ("tribal-medicine", &["G4_11_1a", "G4_11_1b"], "Kaimana", "G4_3_1"),
+    ];
+    let banner_demand = |engine: &Engine, quest: &str| -> Vec<(String, String)> {
+        engine
+            .screen_demand()
+            .into_iter()
+            .filter(|d| d.quest_id == quest && d.what == ScreenWhat::QuestComplete)
+            .map(|d| (d.step_id, d.name))
+            .collect()
+    };
+    for (quest, route, npc, away) in cases {
+        let open = || {
+            let mut r = stored_through(&data, &[]);
+            for code in route {
+                enter_area(&mut r, &data, code);
+            }
+            r
+        };
+        let mut r = open();
+        assert_ne!(r.state(quest).status, Status::Done, "{quest}");
+        assert_eq!(banner_demand(&r.engine, quest), [("done".to_string(), npc.to_string())], "{quest}");
+
+        // In another area the same banner finishes nothing.
+        let mut elsewhere = open();
+        enter_area(&mut elsewhere, &data, away);
+        elsewhere.engine.apply_screen(&ScreenEvent::quest_complete(npc));
+        assert_ne!(elsewhere.state(quest).status, Status::Done, "{quest}: in {away}");
+
+        // Target: the banner in the NPC's area finishes the quest, fired.
+        let got = r.engine.apply_screen(&ScreenEvent::quest_complete(npc));
+        assert_eq!(
+            got.outcome,
+            ScreenOutcome::Ticked { quest_id: quest.to_string(), step_id: "done".to_string() },
+            "{quest}"
+        );
+        let moved: Vec<&Transition> =
+            got.transitions.iter().filter(|t| t.quest_id == quest && t.to == Status::Done).collect();
+        assert_eq!(moved.len(), 1, "{quest}: {:?}", got.transitions);
+        assert!(moved[0].live, "{quest}");
+        assert!(!r.state(quest).steps.iter().any(|st| st.ticked), "{quest}");
+        assert!(banner_demand(&r.engine, quest).is_empty(), "{quest}");
+    }
+
+    // The overlap: Tribal Vengeance's hand-in to Servi while The Slithering
+    // Dead is still open finishes The Slithering Dead.
+    let mut r = stored_through(&data, &[]);
+    for code in ["G3_1", "G3_4", "G3_2_2", "G3_town"] {
+        enter_area(&mut r, &data, code);
+    }
+    assert_ne!(r.state("tribal-vengeance").status, Status::Locked);
+    let got = r.engine.apply_screen(&ScreenEvent::quest_complete("Servi"));
+    assert_eq!(
+        got.outcome,
+        ScreenOutcome::Ticked { quest_id: "the-slithering-dead".to_string(), step_id: "done".to_string() }
+    );
+    assert_ne!(r.state("tribal-vengeance").status, Status::Done);
 }
 
 /// The bar-gone done gate over the shipped data, for each of the three: the

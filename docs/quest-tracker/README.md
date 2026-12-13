@@ -131,7 +131,9 @@ What it is:
   voiced lines and the dialogue window) and reads them with Windows' own
   OCR, in memory. A boss's bar going ticks The Bloated Miller's slaying
   step and, since 1.0.2, finishes Beira of the Rotten Pack, Blackjaw, the
-  Remnant and Tribal Vengeance (the bar-gone done gate); the character's
+  Remnant and Tribal Vengeance (the bar-gone done gate); a QUEST COMPLETE
+  banner in Servi's or Kaimana's window finishes The Slithering Dead and
+  Tribal Medicine (the QUEST COMPLETE done gate, since 1.0.2); the character's
   remark at a boss's death ticks the slaying step of the Miller, Blackjaw
   and fourteen other bosses, and its remarks at 22 other quest
   moments tick 20 steps (first seeing the Tree of Souls ends "Search the
@@ -1225,8 +1227,11 @@ one, and says so in its notes:
 - Abandoned Prison also finishes on the Voice of the Emperor's line at the
   altar, which before 1.0 came with the reward line; on 1.0 that line was
   not observed in three visits, so it may wait for your tick.
-- Ancient Vows, The Slithering Dead and Tribal Medicine have no other
-  signal and wait for your tick.
+- The Slithering Dead and Tribal Medicine finish on the **QUEST COMPLETE
+  done gate**: with *Read the screen* on, the QUEST COMPLETE banner in
+  Servi's window (Ziggurat Encampment) or Kaimana's (Kingsmarch or
+  Ngakanu) finishes the quest. With it off, tick them.
+- Ancient Vows has no other signal and waits for your tick.
 
 An older log, or a client that logs the reward line again, still finishes
 all of them. Measurements:
@@ -1339,6 +1344,17 @@ whose box lies in x 0.35 to 0.65, y 0.72 to 0.84, within 10 s after a read
 with the heading, is one `quest_complete` event. Reads of the banner less
 than 5 s apart are the same banner and fire once. The next quest's
 banner, its objective in capitals in the same place, does not match.
+
+A banner fires the `quest_complete` signal that names the NPC in the
+current area. On a step it ticks the step (Renly's). In a quest's `done`
+list it is a **QUEST COMPLETE done gate** (since 1.0.2), which finishes
+the quest the way a bar-gone done gate does. Two quests ship one, because
+the 1.0 client logs no reward line for them and nothing else in the log
+marks the reward: The Slithering Dead in Servi's window in Ziggurat
+Encampment, and Tribal Medicine in Kaimana's in Kingsmarch or Ngakanu. The
+banner reads only who handed something in, not which quest: Servi also
+rewards Tribal Vengeance, so her banner for that quest finishes The
+Slithering Dead if it is still open (Known limitations).
 
 **The dialogue window gate.** A read of the whole dialogue window costs
 about 276 ms of OCR, and in town nobody talks for most of a minute. So
@@ -1871,9 +1887,10 @@ to 2 in The Riverbank ("How detection works" › "Slay the Bloated Miller").
 
 **Screen signals.** A signal of kind `screen` is what *Read the screen*
 can tick ("How detection works" › "Reading the screen"). It sits on a
-step, or, for a `bar_gone` only, as a signal of a quest's `done` list (the
-bar-gone done gate, below); a screen signal anywhere else, and any other
-`what` in `done`, fails validation, and no step may be called `done`. It
+step, or, for a `bar_gone` or a `quest_complete` only, as a signal of a
+quest's `done` list (the bar-gone and QUEST COMPLETE done gates, below); a
+screen signal anywhere else, and any other `what` in `done`, fails
+validation, and no step may be called `done`. It
 needs `what` and `area`, and names a `boss`, an `npc` or a `key` by its
 `what`:
 
@@ -1901,14 +1918,16 @@ is available or in progress; at most one quest fires per event, the first
 in data order. An unknown area refuses the event and counts it. A log line
 never fires a screen signal, and a screen event fires nothing else.
 
-A `bar_gone` in a quest's `done` list, the **bar-gone done gate**, is open
+A `bar_gone` in a quest's `done` list, the **bar-gone done gate**, or a
+`quest_complete` there, the **QUEST COMPLETE done gate**, is open
 whenever the quest's tracked status is available or in progress, with no
 step-order condition (a `done` signal never had one). The same area rule
 holds. A match is kept as evidence under its `done/<i>` id, so the quest
 is done by the ordinary status rule; the outcome and the demand name the
 reserved step id `done`. It goes last in the list, after the reward
 signals, so their stored ids stay; and the boss's bar is not also kept on a
-step, where the same event would fire whichever came first.
+step, where the same event would fire whichever came first. A quest may
+list one banner per area its NPC gives the reward in.
 
 ```json
 "done": [
@@ -1926,7 +1945,10 @@ for quests whose reward line the 1.0 client no longer logs: Beira of the
 Rotten Pack (`G1_2`, the bar text measured in Live 6, before 1.0),
 Blackjaw (`G3_6_1`) and Tribal Vengeance's `Ignagduk` (`G3_7`), the last
 two with bar texts not measured on any client and short names that match
-a full title by containment. Beira's and Blackjaw's bars sat on their
+a full title by containment. And two QUEST COMPLETE done gates, the same
+workaround: Servi in `G3_town` for The Slithering Dead, and Kaimana in
+`G4_town`, `G4_11_1a` and `G4_11_1b` for Tribal Medicine, neither banner
+measured in that NPC's window. Beira's and Blackjaw's bars sat on their
 "Defeat …" steps before 1.0.2; progress an older build stored on those
 step signals matches no signal now and is ignored. Beside them, 18
 `kill_remark` signals, one on each slaying step of the sixteen bosses
@@ -2484,13 +2506,13 @@ release already exists, only its assets are replaced.
   bar rule ticks them, and since 0.1.1 the remark rule for most classes
   (with the limits below). Without either the row
   keeps showing the defeat step after the boss's lines.
-- **Rewards on 1.0: seven quests are finished by a stand-in, three wait
+- **Rewards on 1.0: seven quests are finished by a stand-in, one waits
   for a tick.** The 1.0 client was not observed to log permanent rewards
   ("How detection works" › "Rewards the 1.0 client no longer logs"). The
   seven quests with a 1.0 workaround line can show done before the reward
   is taken, and Candlemass and Sisters of Garukhan show done on a later
-  boss's line even if you skipped them. Ancient Vows, The Slithering Dead
-  and Tribal Medicine have no stand-in: tick them. Abandoned Prison's altar
+  boss's line even if you skipped them. Ancient Vows has no stand-in:
+  tick it. Abandoned Prison's altar
   line was not observed on 1.0. With no reward line, nothing in the log
   confirms a character as yours either: one whose start in The Riverbank
   the tracker did not see (a character made before the tracker first ran
@@ -2505,6 +2527,13 @@ release already exists, only its assets are replaced.
   Blackjaw's and Ignagduk's bar texts are not measured on any client, and
   nothing about any bar is measured on 1.0. The quest shows done at the
   kill, before any item the boss left is used.
+- **Read the screen: the QUEST COMPLETE done gate.** The Slithering Dead
+  and Tribal Medicine finish when the reader sees the QUEST COMPLETE banner
+  in Servi's or Kaimana's window; with *Read the screen* off, tick them.
+  The banner is measured in Renly's window only, not in theirs. It does
+  not say which quest it is for: Servi also rewards Tribal Vengeance, so
+  handing that one in while The Slithering Dead is still open finishes The
+  Slithering Dead ("Unmark done" undoes it).
 - **Acts 5 and 6: one run.** Their signals were measured once, on one
   Duelist's 1.0 log. Eight of their quests are still ticked by hand, and
   the quests marked "probably done" finish on a line or an entry that
@@ -2892,8 +2921,9 @@ Revisit this feature when:
   the Rotten Pack, Blackjaw, the Remnant and Tribal Vengeance finish when
   *Read the screen* sees the boss's bar go; with it off, tick them. Walking
   away from one of those bosses can finish its quest early ("Unmark done"
-  undoes it). Ancient Vows, The Slithering Dead and Tribal Medicine wait
-  for your tick.
+  undoes it). The Slithering Dead and Tribal Medicine finish when *Read
+  the screen* sees the QUEST COMPLETE banner in Servi's or Kaimana's
+  window; with it off, tick them. Ancient Vows waits for your tick.
 - Three Act 5 rewards the data showed split or with a development marker
   are corrected (Pleasure and Pain, The Blighted, No Rest for the
   Blighted).

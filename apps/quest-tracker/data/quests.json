@@ -5090,6 +5090,12 @@
           "kind": "reward",
           "category": "other_stat",
           "area": "G3_town"
+        },
+        {
+          "kind": "screen",
+          "what": "quest_complete",
+          "npc": "Servi",
+          "area": "G3_town"
         }
       ],
       "window_closes": [],
@@ -5097,7 +5103,7 @@
       "evidence": "measured",
       "source_url": "https://poe2db.tw/us/The_Slithering_Dead",
       "fetched": "2026-12-11",
-      "notes": "Done on the draught's stat line in Ziggurat Encampment; the choice cannot be changed later. On 1.0 it waits for the player's tick: the 1.0 client logs no reward line and no other line of the log marks the reward (measured 2026-12-13)."
+      "notes": "Done on the QUEST COMPLETE banner, a 1.0 workaround: with the opt-in screen reading on, the quest finishes when the reader sees the banner in Servi's dialogue window in Ziggurat Encampment (G3_town), the last done signal; or on the draught's stat line an older client logged. The choice cannot be changed later. The 1.0 client logs no reward line and no other line of the log marks the reward (measured 2026-12-13), so with the reader off the player ticks the quest. Servi's voiced line as she hands over the draught is in the game's NPC text table but was logged in none of the owner's runs, the pre-1.0 runs with the reward line included (measured 2026-12-13). The banner is not measured in Servi's window (it is measured in Renly's), and Servi also rewards Tribal Vengeance: a banner for that quest while this one is still open finishes this one, which comes first in data order; \"Unmark done\" undoes that."
     },
     {
       "id": "treasures-of-utzaal",
@@ -7273,6 +7279,24 @@
           "kind": "reward",
           "category": "defences",
           "area": "G4_town"
+        },
+        {
+          "kind": "screen",
+          "what": "quest_complete",
+          "npc": "Kaimana",
+          "area": "G4_town"
+        },
+        {
+          "kind": "screen",
+          "what": "quest_complete",
+          "npc": "Kaimana",
+          "area": "G4_11_1a"
+        },
+        {
+          "kind": "screen",
+          "what": "quest_complete",
+          "npc": "Kaimana",
+          "area": "G4_11_1b"
         }
       ],
       "window_closes": [],
@@ -7280,7 +7304,7 @@
       "evidence": "measured",
       "source_url": "https://poe2db.tw/us/Tribal_Medicine",
       "fetched": "2026-12-11",
-      "notes": "Done on a defence reward line in Kingsmarch (one measured). On 1.0 it waits for the player's tick: the 1.0 client logs no reward line and no other line of the log marks the reward (measured 2026-12-13)."
+      "notes": "Done on the QUEST COMPLETE banner, a 1.0 workaround: with the opt-in screen reading on, the quest finishes when the reader sees the banner in Kaimana's dialogue window in Kingsmarch (G4_town) or Ngakanu (G4_11_1a, G4_11_1b), where poe2db says she gives the reward; or on a defence reward line an older client logged (one measured, in Kingsmarch). The 1.0 client logs no reward line, Kaimana's only logged lines come at her rescue in Ngakanu, and the Great White One has none (measured 2026-12-13), so with the reader off the player ticks the quest. The banner is not measured in Kaimana's window (it is measured in Renly's), and which Ngakanu area she gives the reward in is not established."
     },
     {
       "id": "dark-mists",

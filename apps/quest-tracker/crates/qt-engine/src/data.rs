@@ -274,9 +274,9 @@ pub enum Signal {
     /// its kill remark (`boss`), the QUEST COMPLETE banner in an NPC's
     /// dialogue window (`npc`), or the character's remark at a quest moment
     /// (`key`, the poe2db key of its `remarks` rows). It sits on a step,
-    /// or, a `bar_gone` only, in a quest's `done` list, where the bar's
-    /// going finishes the quest; never in `unlock`, `start` or
-    /// `window_closes`. It fires only on a screen event
+    /// or, a `bar_gone` or a `quest_complete` only, in a quest's `done`
+    /// list, where the bar's going or the banner finishes the quest; never
+    /// in `unlock`, `start` or `window_closes`. It fires only on a screen event
     /// ([`crate::Engine::apply_screen`]), never on a log line, and is kept
     /// as evidence like a log signal.
     Screen {
@@ -592,7 +592,8 @@ impl QuestData {
 // ---------------------------------------------------------------------------
 
 /// Where a signal list sits in a quest, for the one rule that depends on it:
-/// a `screen` signal sits on a step, or, a `bar_gone` only, in `done`.
+/// a `screen` signal sits on a step, or, a `bar_gone` or a
+/// `quest_complete` only, in `done`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Place {
     Step,
@@ -728,8 +729,9 @@ impl Checker<'_> {
     }
 
     /// A signal list; `place` is where it sits, which decides whether a
-    /// `screen` signal may be in it: any on a step, a `bar_gone` in `done`
-    /// (the bar's going finishes the quest), none anywhere else.
+    /// `screen` signal may be in it: any on a step, a `bar_gone` or a
+    /// `quest_complete` in `done` (the bar's going or the banner finishes
+    /// the quest), none anywhere else.
     fn signals(&self, v: &Value, field: &str, place: Place) -> Result<(), DataError> {
         for (i, s) in self.array(v, field)?.iter().enumerate() {
             self.signal(s, &format!("{field}[{i}]"), place)?;
@@ -764,16 +766,19 @@ impl Checker<'_> {
             }
         };
         if kind == "screen" {
-            let bar = m.get("what").and_then(Value::as_str) == Some("bar_gone");
+            let finishing = matches!(
+                m.get("what").and_then(Value::as_str),
+                Some("bar_gone" | "quest_complete")
+            );
             let allowed = match place {
                 Place::Step => true,
-                Place::Done => bar,
+                Place::Done => finishing,
                 Place::Other => false,
             };
             if !allowed {
                 return Err(self.err(
                     &kind_field,
-                    "a screen signal sits on a step, or as a bar_gone in done, and nowhere else",
+                    "a screen signal sits on a step, or as a bar_gone or quest_complete in done, and nowhere else",
                 ));
             }
         }

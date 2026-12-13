@@ -620,6 +620,82 @@ fn screen_bar_gone_in_done_finishes_the_quest_target() {
     assert!(!ch.evidence[BEIRA].iter().any(|id| id.starts_with("done/")), "{:?}", ch.evidence);
 }
 
+// -- a quest_complete in `done` ------------------------------------------------
+
+/// An NPC who hands out fixture-beira's reward; the name is invented.
+const HEALER: &str = "Fixture Healer";
+
+fn done_banner() -> Value {
+    json!({ "kind": "screen", "what": "quest_complete", "npc": HEALER, "area": "G1_2" })
+}
+
+/// The fixture with fixture-beira (`quests[1]`) finished by a QUEST
+/// COMPLETE banner in the healer's window in `G1_2`, after the reward line
+/// (`done/1`).
+fn done_banner_value() -> Value {
+    let mut v = fixture_value();
+    v["quests"][1]["done"].as_array_mut().unwrap().push(done_banner());
+    v
+}
+
+#[test]
+fn screen_quest_complete_in_done_finishes_the_quest_target() {
+    let data = parse(&done_banner_value());
+    let banner = ScreenEvent::quest_complete(HEALER);
+
+    // Her lines alone tick the find step and never finish the quest.
+    let mut engine = at_the_fight(Arc::clone(&data));
+    feed(&mut engine, &[beira_line(), beira_line()], true);
+    assert_eq!(step_of(&engine, BEIRA), (Status::InProgress, Some("meet-beira".into())));
+
+    // The demand lists the healer's window under the reserved step id.
+    assert_eq!(
+        engine.screen_demand(),
+        vec![ScreenDemand {
+            quest_id: BEIRA.to_string(),
+            step_id: "done".to_string(),
+            signal_id: "done/1".to_string(),
+            what: ScreenWhat::QuestComplete,
+            name: HEALER.to_string(),
+            area: "G1_2".to_string(),
+        }]
+    );
+
+    // Another NPC's banner in the same area finishes nothing.
+    let saved = engine.to_json();
+    let other = engine.apply_screen(&ScreenEvent::quest_complete("Renly"));
+    assert_eq!(other.outcome, ScreenOutcome::NoOpenStep);
+    assert_eq!(engine.to_json(), saved);
+
+    // Another area: nothing.
+    feed(&mut engine, &[area_line("G1_11")], true);
+    assert!(engine.screen_demand().is_empty());
+    assert_eq!(engine.apply_screen(&banner).outcome, ScreenOutcome::NoOpenStep);
+
+    // The area unknown: refused and counted.
+    engine.seed_area(None);
+    engine.take_refused();
+    assert_eq!(engine.apply_screen(&banner).outcome, ScreenOutcome::AreaUnknown);
+    assert_eq!(engine.take_refused(), vec![BEIRA.to_string()]);
+
+    // In the area the banner finishes the quest, live, as fired evidence.
+    engine.seed_area(Some("G1_2"));
+    let got = engine.apply_screen(&banner);
+    assert_eq!(got.outcome, ticked(BEIRA, "done"));
+    assert_eq!(got.transitions.len(), 1, "{:?}", got.transitions);
+    assert_eq!(got.transitions[0].to, Status::Done);
+    let ch = engine.character(CORISANDE).unwrap();
+    assert!(ch.evidence[BEIRA].contains("done/1"), "{:?}", ch.evidence);
+    assert!(ch.overrides.get(BEIRA).is_none());
+    assert!(engine.screen_demand().is_empty());
+
+    // A log line never fires it.
+    let mut engine = at_the_fight(Arc::clone(&data));
+    feed(&mut engine, &[beira_line(), area_line("G1_2")], true);
+    let ch = engine.character(CORISANDE).unwrap();
+    assert!(!ch.evidence[BEIRA].iter().any(|id| id.starts_with("done/")), "{:?}", ch.evidence);
+}
+
 #[test]
 fn validator_accepts_bar_gone_in_done_and_refuses_other_screen_kinds_there() {
     // Accepted, and round-tripped.
@@ -630,12 +706,20 @@ fn validator_accepts_bar_gone_in_done_and_refuses_other_screen_kinds_there() {
     assert_eq!(out["quests"][1]["done"][1], done_bar());
     assert_eq!(QuestData::from_value(&out).unwrap(), *data, "round trip");
 
+    // A QUEST COMPLETE banner in `done` is accepted and round-tripped too.
+    let mut v = done_bar_value();
+    v["quests"][1]["done"].as_array_mut().unwrap().push(done_banner());
+    let data = parse(&v);
+    assert_eq!(data.quests[1].done[2].screen(), Some((ScreenWhat::QuestComplete, HEALER)));
+    let out = serde_json::to_value(&*data).unwrap();
+    assert_eq!(out["quests"][1]["done"][2], done_banner());
+    assert_eq!(QuestData::from_value(&out).unwrap(), *data, "round trip");
+
     // Every other screen kind in `done` is refused, naming the rule.
-    let rule = "on a step, or as a bar_gone in done";
+    let rule = "on a step, or as a bar_gone or quest_complete in done";
     for (what, name, value) in [
         ("kill_remark", "boss", BEIRA_BOSS),
         ("remark", "key", "FixtureKillComment"),
-        ("quest_complete", "npc", "Renly"),
     ] {
         let mut v = done_bar_value();
         v["remarks"] = json!([remark()]);
@@ -644,13 +728,15 @@ fn validator_accepts_bar_gone_in_done_and_refuses_other_screen_kinds_there() {
         assert_eq!((quest.as_deref(), f.as_str()), (Some(BEIRA), "done[1].kind"), "{what}: {m}");
         assert!(m.contains(rule), "{what}: {m}");
     }
-    // A bar anywhere else that is not a step is refused.
-    for list in ["unlock", "start", "window_closes"] {
-        let mut v = fixture_value();
-        v["quests"][1][list] = json!([done_bar()]);
-        let (quest, f, m) = refused(&v);
-        assert_eq!((quest.as_deref(), f), (Some(BEIRA), format!("{list}[0].kind")), "{m}");
-        assert!(m.contains(rule), "{list}: {m}");
+    // A bar or a banner anywhere else that is not a step is refused.
+    for signal in [done_bar(), done_banner()] {
+        for list in ["unlock", "start", "window_closes"] {
+            let mut v = fixture_value();
+            v["quests"][1][list] = json!([signal.clone()]);
+            let (quest, f, m) = refused(&v);
+            assert_eq!((quest.as_deref(), f), (Some(BEIRA), format!("{list}[0].kind")), "{m}");
+            assert!(m.contains(rule), "{list}: {m}");
+        }
     }
     // A step may not be called `done`: the outcome names a done fire by it.
     let mut v = done_bar_value();
@@ -726,7 +812,7 @@ fn validator_accepts_and_refuses_screen_signals_and_remarks() {
                 v["quests"][1]["done"] = json!([{ "kind": "screen", "what": "kill_remark", "boss": BEIRA_BOSS, "area": "G1_2" }]);
             }),
             "done[0].kind".to_string(),
-            "on a step, or as a bar_gone in done",
+            "on a step, or as a bar_gone or quest_complete in done",
         ),
         (
             "an unknown what",

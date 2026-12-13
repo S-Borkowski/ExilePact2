@@ -1393,7 +1393,8 @@ in any of these quests' areas, so no points line can stand in.
 | Navali's Rest | Hinekora in `G4_4_1`, "The Ancestors see you. You are welcome... in our Halls of the Dead." (`Hinekora_OnAllTestsComplete`) | 12 min after the `G4_4_1` entry, before the Halls were entered | the mana line 15 s to 2.8 min later in 3 of 4; on a later visit in the fourth |
 | Beira of the Rotten Pack, Blackjaw the Remnant, Tribal Vengeance | the reward line, or the **bar-gone done gate** ("Rewards after a boss kill") | no line marks the kill; their lines tick the steps before it | their lines preceded the reward line in every run |
 | Abandoned Prison | the flask line, or the Voice of the Emperor's altar line in `G4_5_1` (`IzaroPrisonLifeChoice`, `IzaroPrisonManaChoice`) | **not observed**: three visits, no altar line | the altar line came in the same second as the flask line, 5 of 5 |
-| Ancient Vows, The Slithering Dead, Tribal Medicine | unchanged: they wait for the player's tick | no line of any speaker marks them (vendor lines only, or none) | none either |
+| The Slithering Dead, Tribal Medicine | the reward line, or the **QUEST COMPLETE done gate**: the banner in Servi's window in `G3_town`, or Kaimana's in `G4_town`, `G4_11_1a` or `G4_11_1b` | no line of any speaker marks them (Servi's vendor lines; Kaimana's only at her rescue; the Great White One none) | none either |
+| Ancient Vows | unchanged: it waits for the player's tick | no line at the altar | none either |
 
 - **Labelled.** The seven NPC-line quests are `done_inferred`, and their
   notes say `Done (inferred)` and `1.0 workaround`: the line is a stand-in
@@ -1415,6 +1416,28 @@ in any of these quests' areas, so no points line can stand in.
   so it would finish the quest for a player who skipped it.
 - **Abandoned Prison is unproven on 1.0**: not inferred (the altar line is
   the reward's own moment), and it may wait for a tick.
+- **The last three, checked again (2026-12-13).** poe2db's pages, the whole
+  log and the 1.0 tables were searched for another moment. Servi's voiced
+  line as she hands over the draught ("Drink this...") is a row of
+  `npctextaudio.datc64` but was logged in none of the owner's runs, those
+  with the reward line included, so it plays only in her dialogue window;
+  her "venom vial" line was not logged either. Kaimana's reward speech is
+  in `npctalkdialoguetextaudio.datc64` (dialogue-window speech, never
+  logged), and her logged lines come only at her rescue. The Great White
+  One has no lines; a character remark at its death exists
+  (`TropicalIslandSharkBossDeath` in `characteraudioevents.datc64`) but
+  would finish the quest before the fin is handed in. Ancient Vows has no
+  NPC at the altar, and Kabala, who drops one of its two Relics, has no
+  line that ends each fight (her last line varied over eight fights). The
+  quest flags that mark these moments (`G4_3_1GreatWhiteOneKilled`,
+  `Act4MedicineWomanRewardTaken` and others in `questflags.datc64`) are
+  never logged. So The Slithering Dead and Tribal Medicine take the
+  **QUEST COMPLETE done gate**: the screen reader's banner in the reward
+  NPC's window, measured in Renly's (Live 8) and not in Servi's or
+  Kaimana's. The banner names the window, not the quest: Servi also
+  rewards Tribal Vengeance, and its banner finishes The Slithering Dead
+  when that is still open, the first in data order. Ancient Vows keeps
+  waiting for a tick.
 - **Which character the lines count for.** These gates are NPC lines, which
   name no character and go to the active one; see "Character detection"
   for the 1.0 character that no reward line confirms.
