@@ -10,13 +10,22 @@
 //! quest), the refusal while the area is unknown, the routing (a held event
 //! waits, the relog window is left alone), the demand, and the validator,
 //! for the `remark` signal by key too.
+//!
+//! Since 1.0.2 a `bar_gone` may also sit in a quest's `done` list, where
+//! the bar's going finishes the quest (the 1.0 client logs no reward line
+//! at a boss's kill). Baseline: a step's `bar_gone` ticks the step and the
+//! quest stays in progress (`screen_bar_gone_ticks_the_open_fight_step_target`).
+//! Target: `screen_bar_gone_in_done_finishes_the_quest_target`, and the
+//! validator's side in
+//! `validator_accepts_bar_gone_in_done_and_refuses_other_screen_kinds_there`.
 //! All character names are invented.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use qt_engine::{
-    Engine, QuestData, ScreenEvent, ScreenOutcome, ScreenWhat, Status, Timestamp, Transition,
+    Engine, QuestData, ScreenDemand, ScreenEvent, ScreenOutcome, ScreenWhat, Status, Timestamp,
+    Transition,
 };
 use serde_json::{json, Value};
 
@@ -501,6 +510,168 @@ fn screen_demand_lists_what_would_fire_now() {
     assert_eq!(engine.to_json(), saved);
 }
 
+// -- a bar_gone in `done` ------------------------------------------------------
+
+fn done_bar() -> Value {
+    json!({ "kind": "screen", "what": "bar_gone", "boss": BEIRA_BOSS, "area": "G1_2" })
+}
+
+/// The fixture with fixture-beira (`quests[1]`) finished by her bar: a find
+/// step on her line, and her bar going in `G1_2` as the last `done` signal,
+/// after the reward line (`done/1`). No fight step.
+fn done_bar_value() -> Value {
+    let mut v = fixture_value();
+    v["quests"][1]["done"].as_array_mut().unwrap().push(done_bar());
+    v
+}
+
+#[test]
+fn screen_bar_gone_in_done_finishes_the_quest_target() {
+    let data = parse(&done_bar_value());
+    let bar = ScreenEvent::bar_gone(BEIRA_BOSS);
+
+    // Her lines alone tick the find step and never finish the quest.
+    let mut engine = at_the_fight(Arc::clone(&data));
+    feed(&mut engine, &[beira_line(), beira_line()], true);
+    assert_eq!(step_of(&engine, BEIRA), (Status::InProgress, Some("meet-beira".into())));
+
+    // The demand lists the bar under the reserved step id and the id
+    // evidence stores, though the quest's only step is reached.
+    assert_eq!(
+        engine.screen_demand(),
+        vec![ScreenDemand {
+            quest_id: BEIRA.to_string(),
+            step_id: "done".to_string(),
+            signal_id: "done/1".to_string(),
+            what: ScreenWhat::BarGone,
+            name: BEIRA_BOSS.to_string(),
+            area: "G1_2".to_string(),
+        }]
+    );
+
+    // Another area: nothing.
+    feed(&mut engine, &[area_line("G1_11")], true);
+    assert!(engine.screen_demand().is_empty());
+    let saved = engine.to_json();
+    let got = engine.apply_screen(&bar);
+    assert_eq!(got.outcome, ScreenOutcome::NoOpenStep);
+    assert_eq!(engine.to_json(), saved);
+
+    // The area unknown: refused and counted, for the quest it would finish.
+    engine.seed_area(None);
+    engine.take_refused();
+    let refused = engine.refused_count();
+    let got = engine.apply_screen(&bar);
+    assert_eq!(got.outcome, ScreenOutcome::AreaUnknown);
+    assert!(got.transitions.is_empty());
+    assert_eq!(engine.refused_count(), refused + 1);
+    assert_eq!(engine.take_refused(), vec![BEIRA.to_string()]);
+    assert_eq!(step_of(&engine, BEIRA).0, Status::InProgress);
+
+    // In her area the bar's going finishes the quest, live.
+    engine.seed_area(Some("G1_2"));
+    let got = engine.apply_screen(&bar);
+    assert_eq!(got.outcome, ticked(BEIRA, "done"));
+    assert_eq!(got.transitions.len(), 1, "{:?}", got.transitions);
+    let t = &got.transitions[0];
+    assert_eq!((t.quest_id.as_str(), t.from, t.to, t.live), (BEIRA, Status::InProgress, Status::Done, true));
+    assert_eq!(step_of(&engine, BEIRA).0, Status::Done);
+    // Fired, as evidence under the done signal's id, not marked by hand.
+    let ch = engine.character(CORISANDE).unwrap();
+    assert!(ch.evidence[BEIRA].contains("done/1"), "{:?}", ch.evidence);
+    assert!(!ch.evidence[BEIRA].contains("done/0"), "{:?}", ch.evidence);
+    assert!(ch.overrides.get(BEIRA).is_none());
+
+    // Done: nothing left to read, and the same event finds nothing open.
+    assert!(engine.screen_demand().is_empty());
+    let again = engine.apply_screen(&bar);
+    assert_eq!(again.outcome, ScreenOutcome::NoOpenStep);
+    assert!(again.transitions.is_empty());
+
+    // Available, before any of her lines: the bar finishes it as well (a
+    // done signal has no step order).
+    let mut engine = corisande_over(Arc::clone(&data));
+    feed(&mut engine, &[area_line("G1_2")], true);
+    assert_eq!(step_of(&engine, BEIRA), (Status::Available, None));
+    assert_eq!(engine.screen_demand().len(), 1);
+    assert_eq!(engine.apply_screen(&bar).outcome, ticked(BEIRA, "done"));
+    assert_eq!(step_of(&engine, BEIRA).0, Status::Done);
+
+    // Locked: in her area, a quest that is not unlocked reads no bar.
+    let mut v = done_bar_value();
+    v["quests"][1]["unlock"] = json!([{ "kind": "level", "min": 99 }]);
+    let mut engine = corisande_over(parse(&v));
+    feed(&mut engine, &[area_line("G1_2")], true);
+    assert_eq!(step_of(&engine, BEIRA), (Status::Locked, None));
+    assert!(engine.screen_demand().is_empty());
+    let got = engine.apply_screen(&bar);
+    assert_eq!(got.outcome, ScreenOutcome::NoOpenStep);
+    assert_eq!(step_of(&engine, BEIRA).0, Status::Locked);
+
+    // A log line never fires it: her line, a reward line of another stat
+    // and the area entries leave `done/1` unfired.
+    let mut engine = at_the_fight(Arc::clone(&data));
+    feed(
+        &mut engine,
+        &[beira_line(), line(": Corisande_Fell has received +5 to Strength."), area_line("G1_2")],
+        true,
+    );
+    let ch = engine.character(CORISANDE).unwrap();
+    assert!(!ch.evidence[BEIRA].iter().any(|id| id.starts_with("done/")), "{:?}", ch.evidence);
+}
+
+#[test]
+fn validator_accepts_bar_gone_in_done_and_refuses_other_screen_kinds_there() {
+    // Accepted, and round-tripped.
+    let data = parse(&done_bar_value());
+    assert_eq!(data.quests[1].done.len(), 2);
+    assert_eq!(data.quests[1].done[1].screen(), Some((ScreenWhat::BarGone, BEIRA_BOSS)));
+    let out = serde_json::to_value(&*data).unwrap();
+    assert_eq!(out["quests"][1]["done"][1], done_bar());
+    assert_eq!(QuestData::from_value(&out).unwrap(), *data, "round trip");
+
+    // Every other screen kind in `done` is refused, naming the rule.
+    let rule = "on a step, or as a bar_gone in done";
+    for (what, name, value) in [
+        ("kill_remark", "boss", BEIRA_BOSS),
+        ("remark", "key", "FixtureKillComment"),
+        ("quest_complete", "npc", "Renly"),
+    ] {
+        let mut v = done_bar_value();
+        v["remarks"] = json!([remark()]);
+        v["quests"][1]["done"][1] = json!({ "kind": "screen", "what": what, name: value, "area": "G1_2" });
+        let (quest, f, m) = refused(&v);
+        assert_eq!((quest.as_deref(), f.as_str()), (Some(BEIRA), "done[1].kind"), "{what}: {m}");
+        assert!(m.contains(rule), "{what}: {m}");
+    }
+    // A bar anywhere else that is not a step is refused.
+    for list in ["unlock", "start", "window_closes"] {
+        let mut v = fixture_value();
+        v["quests"][1][list] = json!([done_bar()]);
+        let (quest, f, m) = refused(&v);
+        assert_eq!((quest.as_deref(), f), (Some(BEIRA), format!("{list}[0].kind")), "{m}");
+        assert!(m.contains(rule), "{list}: {m}");
+    }
+    // A step may not be called `done`: the outcome names a done fire by it.
+    let mut v = done_bar_value();
+    v["quests"][1]["steps"][0]["id"] = "done".into();
+    let (quest, f, m) = refused(&v);
+    assert_eq!((quest.as_deref(), f.as_str()), (Some(BEIRA), "steps[0].id"), "{m}");
+    assert!(m.contains("reserved"), "{m}");
+
+    // A remark whose boss only a done-list bar names is accepted; without
+    // that bar the same row is refused.
+    let mut r = remark();
+    r["boss"] = "The Pack Leader".into();
+    let mut v = done_bar_value();
+    v["quests"][1]["done"][1]["boss"] = "The Pack Leader".into();
+    v["remarks"] = json!([r]);
+    QuestData::from_value(&v).unwrap_or_else(|e| panic!("{e}"));
+    v["quests"][1]["done"].as_array_mut().unwrap().pop();
+    let (_, f, m) = refused(&v);
+    assert_eq!(f, "remarks[0].boss", "{m}");
+}
+
 // -- the validator ----------------------------------------------------------
 
 /// A kill-remark entry for the pack leader, its text invented.
@@ -552,10 +723,10 @@ fn validator_accepts_and_refuses_screen_signals_and_remarks() {
         (
             "a screen signal outside a step",
             Box::new(|v| {
-                v["quests"][1]["done"] = json!([{ "kind": "screen", "what": "bar_gone", "boss": BEIRA_BOSS, "area": "G1_2" }]);
+                v["quests"][1]["done"] = json!([{ "kind": "screen", "what": "kill_remark", "boss": BEIRA_BOSS, "area": "G1_2" }]);
             }),
             "done[0].kind".to_string(),
-            "step only",
+            "on a step, or as a bar_gone in done",
         ),
         (
             "an unknown what",

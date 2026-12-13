@@ -4,9 +4,14 @@
 //!
 //! Target: every shipped remark text, as a new `<name>: <text>` line in the
 //! list of voiced lines, fires one `kill_remark` for its boss. Negative
-//! controls: each playable class's on-sight lines for the Miller, the
-//! Executioner and Lythara, which play when the fight starts, fire nothing
-//! through any shipped boss's tracker.
+//! controls: the on-sight lines of each of the eight poe2db classes for the
+//! Miller, the Executioner and Lythara, which play when the fight starts,
+//! fire nothing through any shipped boss's tracker.
+//!
+//! The rows have two sources (2026-12-13): the eight classes whose poe2db
+//! pages carry campaign remarks, each row from its class's page, and the
+//! Duelist and the Shadow, whose pages carry none, each row from the game's
+//! own text table. Both are read the same way, and tested the same way.
 //!
 //! The rows with no boss are a key's: every class's Tree of Souls remark,
 //! as a new line, fires one `remark` for its key, and the Rust King's kill
@@ -28,9 +33,40 @@ use serde_json::Value;
 
 const MILLER: &str = "The Bloated Miller";
 
-/// The eight playable classes (poe2db's Ascendancy page, 2026-10-28).
-const PLAYABLE_CLASSES: [&str; 8] =
+/// The eight poe2db classes: the ones whose class pages carry campaign
+/// remarks (read 2026-10-28).
+const POE2DB_CLASSES: [&str; 8] =
     ["Warrior", "Mercenary", "Ranger", "Huntress", "Witch", "Sorceress", "Monk", "Druid"];
+
+/// The two classes whose rows come from the game's text table (2026-12-13).
+const TABLE_CLASSES: [&str; 2] = ["Duelist", "Shadow"];
+
+/// The classes of `rows` (their first field), sorted, split by source: the
+/// eight poe2db classes' and the table-sourced ones'.
+fn classes_by_source<'a>(classes: impl Iterator<Item = &'a str>) -> (Vec<&'a str>, Vec<&'a str>) {
+    let mut all: Vec<&str> = classes.collect();
+    all.sort_unstable();
+    all.into_iter().partition(|c| POE2DB_CLASSES.contains(c))
+}
+
+/// The eight, sorted.
+fn the_eight() -> Vec<&'static str> {
+    let mut want = POE2DB_CLASSES.to_vec();
+    want.sort_unstable();
+    want
+}
+
+/// A row's source is its class's poe2db page (the eight), or the game's
+/// text table (the Duelist and the Shadow), read no earlier than the pages.
+fn assert_source(key: &str, class: &str, source: &str, fetched: &str) {
+    if POE2DB_CLASSES.contains(&class) {
+        assert_eq!(source, format!("https://poe2db.tw/us/{class}"), "{key}");
+    } else {
+        assert!(TABLE_CLASSES.contains(&class), "{key}: {class}");
+        assert!(source.contains("charactertextaudio.datc64"), "{key}: {class}: {source:?}");
+    }
+    assert!(fetched >= "2026-10-27", "{key}: {class}: {fetched}");
+}
 
 /// Each class's `MillerSeenComment`: (class, text, page, date read).
 const MILLER_SEEN: [(&str, &str, &str, &str); 8] = [
@@ -99,12 +135,16 @@ fn shipped_remarks() -> Vec<Remark> {
         .collect()
 }
 
-/// The shipped rows of `key`, as (class, text, page, date read).
+/// The shipped rows of `key`, as (class, text, source, date read): the
+/// source is the row's poe2db page, or the game table it names.
 fn key_remarks(key: &str) -> Vec<(String, String, String, String)> {
     shipped_rows()
         .iter()
         .filter(|r| r["key"] == key)
-        .map(|r| (field(r, "class"), field(r, "text"), field(r, "source_url"), field(r, "fetched")))
+        .map(|r| {
+            let source = if r.get("source_url").is_some() { "source_url" } else { "source" };
+            (field(r, "class"), field(r, "text"), field(r, source), field(r, "fetched"))
+        })
         .collect()
 }
 
@@ -154,11 +194,9 @@ fn said(tracker: &mut RemarkTracker, text: &str) -> Vec<ScreenEvent> {
 fn every_shipped_miller_remark_is_read_as_his_kill_remark() {
     let rows = shipped_remarks();
     let miller: Vec<&Remark> = rows.iter().filter(|r| r.boss == MILLER).collect();
-    let mut classes: Vec<&str> = miller.iter().map(|r| r.class.as_str()).collect();
-    classes.sort_unstable();
-    let mut want = PLAYABLE_CLASSES.to_vec();
-    want.sort_unstable();
-    assert_eq!(classes, want, "one Miller remark per playable class");
+    let (paged, table) = classes_by_source(miller.iter().map(|r| r.class.as_str()));
+    assert_eq!(paged, the_eight(), "one Miller remark per class of the eight");
+    assert_eq!(table, TABLE_CLASSES, "and one per table-sourced class");
     for r in miller {
         let mut t = tracker_for(&rows, MILLER);
         assert_eq!(
@@ -239,14 +277,11 @@ fn tracker_for_key(key: &str) -> RemarkTracker {
 #[test]
 fn every_shipped_tree_remark_is_read_as_the_tree_remark() {
     let tree = key_remarks(TREE_KEY);
-    let mut classes: Vec<&str> = tree.iter().map(|(class, ..)| class.as_str()).collect();
-    classes.sort_unstable();
-    let mut want = PLAYABLE_CLASSES.to_vec();
-    want.sort_unstable();
-    assert_eq!(classes, want, "one tree remark per playable class");
-    for (class, text, page, fetched) in &tree {
-        assert_eq!(*page, format!("https://poe2db.tw/us/{class}"));
-        assert!(fetched.as_str() >= "2026-10-27", "{class}: {fetched}");
+    let (paged, table) = classes_by_source(tree.iter().map(|(class, ..)| class.as_str()));
+    assert_eq!(paged, the_eight(), "one tree remark per class of the eight");
+    assert_eq!(table, TABLE_CLASSES, "and one per table-sourced class");
+    for (class, text, source, fetched) in &tree {
+        assert_source(TREE_KEY, class, source, fetched);
         let mut t = tracker_for_key(TREE_KEY);
         assert_eq!(
             said(&mut t, text),
@@ -258,7 +293,8 @@ fn every_shipped_tree_remark_is_read_as_the_tree_remark() {
     // the quest, are not the tree's.
     let rows = shipped_remarks();
     let king: Vec<&Remark> = rows.iter().filter(|r| r.boss == RUST_KING).collect();
-    assert_eq!(king.len(), PLAYABLE_CLASSES.len(), "one Rust King remark per playable class");
+    let (paged, _) = classes_by_source(king.iter().map(|r| r.class.as_str()));
+    assert_eq!(paged, the_eight(), "one Rust King remark per class of the eight");
     for r in king {
         let mut t = tracker_for_key(TREE_KEY);
         assert!(said(&mut t, &r.text).is_empty(), "{}: {:?} read as the tree remark", r.class, r.text);
@@ -320,7 +356,8 @@ fn shipped_demand_by_area() -> (BTreeMap<String, AreaDemand>, BTreeMap<String, A
 /// very same steps (the ledger's text rule keeps a text two such keys
 /// share, as both end the same step): its tracker may fire too, and ticks
 /// nothing more. The rows are poe2db's class pages' (each row's
-/// `source_url` and `fetched`, 2026-10-27 and 2026-10-28).
+/// `source_url` and `fetched`, 2026-10-27 and 2026-10-28) and, for the
+/// Duelist and the Shadow, the game's text table's (`source`, 2026-12-13).
 #[test]
 fn every_shipped_remark_is_read_for_its_key_only() {
     let rows = shipped_remarks();
@@ -332,9 +369,8 @@ fn every_shipped_remark_is_read_for_its_key_only() {
             let texts = key_remarks(key);
             assert!(!texts.is_empty(), "{area}: {key}: no text");
             keys_read += 1;
-            for (class, text, page, fetched) in &texts {
-                assert_eq!(*page, format!("https://poe2db.tw/us/{class}"), "{key}");
-                assert!(fetched.as_str() >= "2026-10-27", "{key}: {class}: {fetched}");
+            for (class, text, source, fetched) in &texts {
+                assert_source(key, class, source, fetched);
                 let mut t = tracker_for_key(key);
                 assert_eq!(
                     said(&mut t, text),

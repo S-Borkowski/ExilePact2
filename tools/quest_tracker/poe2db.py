@@ -855,10 +855,13 @@ def _boss_word(name: str) -> str:
 
 def data_bosses(data: dict) -> list[str]:
     """The bosses a remark may be for, as the app's validator allows them: each
-    `bar_gone` signal's boss, then `npcs`, in file order, each once."""
-    names = [s["boss"] for q in data.get("quests", []) for step in q.get("steps", [])
-             for s in step.get("signals", [])
-             if s.get("kind") == "screen" and s.get("what") == "bar_gone" and s.get("boss")]
+    `bar_gone` signal's boss, on a quest's steps and then in its `done` list
+    (a bar that finishes the quest), then `npcs`, in file order, each once."""
+    names = []
+    for q in data.get("quests", []):
+        signals = [s for step in q.get("steps", []) for s in step.get("signals", [])] + list(q.get("done", []))
+        names += [s["boss"] for s in signals
+                  if s.get("kind") == "screen" and s.get("what") == "bar_gone" and s.get("boss")]
     return list(dict.fromkeys(names + list(data.get("npcs", []))))
 
 
@@ -1004,7 +1007,10 @@ def remarks(cache: Path, data_path: Path, classes: list[str] | None = None,
 # the reason it is not. The ledger holds keys, ids and our own words; the
 # classes' lines reach the data only as the draft rows `--apply` writes.
 
-# The playable classes, in the order the draft writes their rows.
+# The eight classes whose pages carry campaign remarks, in the order the draft
+# writes their rows. The Duelist's and the Shadow's pages carry none
+# (2026-12-13), so their rows in the data come from the game's own tables
+# (`tools/quest_tracker/outside/classlines.py`) and the ledger leaves them alone.
 CLASSES = ("Warrior", "Mercenary", "Ranger", "Huntress", "Witch", "Sorceress", "Monk", "Druid")
 # A part and the sound tags (`warrior_gameplay_a1_06.ogg` -> a1) that put a key in it.
 PARTS = (("act1", ("a1",)), ("act2", ("a2",)), ("act3", ("a3",)), ("act4", ("a4",)),
@@ -1096,7 +1102,8 @@ class RemarkPages:
 
 
 def load_class_pages(cache: Path) -> RemarkPages:
-    """The eight playable classes' pages from the cache; every one must be there."""
+    """The pages of the eight classes whose pages carry campaign remarks, from
+    the cache; every one must be there."""
     cache = Path(cache)
     index = _require_cache_index(cache)
     cached = {n: r for n, r in index.get("classes", {}).items() if r.get("status") == 200 and r.get("file")}
@@ -1166,8 +1173,10 @@ def _act_fits(tags: list[str], quest: dict) -> bool:
 
 def _area_fits(area: str, quest: dict, step: dict, key: str, boss, texts: list[str], areas: dict) -> bool:
     """Rule 3: the area of a signal the step already has (not this key's own),
-    else an area of the data, inside the quest's zones when it has any, whose
-    name the step's title or text, the key or a class's line names."""
+    or of the boss's `bar_gone` in the quest's done list (the bar that ends a
+    fight is read where the kill remark is spoken), else an area of the data,
+    inside the quest's zones when it has any, whose name the step's title or
+    text, the key or a class's line names."""
     for signal in step.get("signals", []):
         if signal.get("what") == "remark" and signal.get("key") == key:
             continue
@@ -1175,6 +1184,10 @@ def _area_fits(area: str, quest: dict, step: dict, key: str, boss, texts: list[s
             continue
         if _signal_area(signal) == area:
             return True
+    if boss is not None and any(
+            signal.get("what") == "bar_gone" and signal.get("boss") == boss and signal.get("area") == area
+            for signal in quest.get("done", [])):
+        return True
     if area not in areas:
         return False
     zones = quest.get("zones") or []
@@ -1377,12 +1390,21 @@ def ledger_report(pages: RemarkPages, data: dict, folder: Path, parts: tuple, wi
     return report
 
 
+def _table_sourced(row: dict) -> bool:
+    """A `remarks` row the ledger leaves alone: its text was read from a game
+    table (`source`), for a class outside the eight whose pages the ledger
+    reads. A row of one of the eight, or one with no table source, is the
+    ledger's to check and to write."""
+    return bool(row.get("source")) and row.get("class") not in CLASSES
+
+
 def _compare_data(report: LedgerReport, pages: RemarkPages, data: dict, parts: tuple, expected: set) -> None:
     """The data's `remarks` rows against the draft, and its remark and
-    kill_remark signals against the attachments, within `parts`."""
+    kill_remark signals against the attachments, within `parts`. Table-sourced
+    rows of another class are no finding: the draft never holds them."""
     every = tuple(parts) == PART_NAMES
     in_parts = lambda key: every or pages.keys.get(key, {}).get("part") in parts  # noqa: E731
-    rows = [row for row in data.get("remarks", []) if in_parts(row.get("key"))]
+    rows = [row for row in data.get("remarks", []) if in_parts(row.get("key")) and not _table_sourced(row)]
     if rows != report.rows:
         draft = [json.dumps(r, sort_keys=True) for r in report.rows]
         have = [json.dumps(r, sort_keys=True) for r in rows]
@@ -1450,24 +1472,57 @@ def _remarks_span(text: str) -> tuple[int, int, int]:
     raise ToolError("the data has no top-level `remarks` array")
 
 
-def render_remarks(text: str, rows: list[dict]) -> str:
+def _array_items(text: str, start: int, end: int) -> list[str]:
+    """The raw text of each object in the JSON array `text[start:end]`, as the
+    file has it."""
+    items, depth, i, begin = [], 0, start + 1, None
+    while i < end - 1:
+        ch = text[i]
+        if ch == '"':
+            i += 1
+            while text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+        elif ch in "[{":
+            if depth == 0:
+                begin = i
+            depth += 1
+        elif ch in "]}":
+            depth -= 1
+            if depth == 0:
+                items.append(text[begin:i + 1])
+        i += 1
+    return items
+
+
+def kept_remarks(text: str) -> list[str]:
+    """The raw text of the table-sourced rows in a JSON text's top-level
+    `remarks` array, in file order: what `--apply` keeps byte for byte."""
+    _key_at, start, end = _remarks_span(text)
+    return [raw for raw in _array_items(text, start, end) if _table_sourced(json.loads(raw))]
+
+
+def render_remarks(text: str, rows: list[dict], kept: list[str] | tuple = ()) -> str:
     """`text` with its top-level `remarks` array replaced by `rows`, one per
-    line, indented one step past the key, in the file's own line endings."""
+    line, indented one step past the key, in the file's own line endings,
+    then each raw row text of `kept`, unchanged."""
     key_at, start, end = _remarks_span(text)
     eol = "\r\n" if "\r\n" in text else "\n"
     indent = text[text.rfind("\n", 0, key_at) + 1:key_at]
     if indent.strip():
         indent = ""
-    if not rows:
+    lines = [indent + "  " + json.dumps(row) for row in rows] + [indent + "  " + raw for raw in kept]
+    if not lines:
         block = "[]"
     else:
-        block = "[" + eol + ("," + eol).join(indent + "  " + json.dumps(row) for row in rows) + eol + indent + "]"
+        block = "[" + eol + ("," + eol).join(lines) + eol + indent + "]"
     return text[:start] + block + text[end:]
 
 
 def ledger_apply(cache: Path, data_path: Path, folder: Path, stdout=None) -> LedgerReport:
     """`remarks --ledger DIR --apply`: rewrite only the data's `remarks` array
-    with the draft rows, if the whole ledger passes its `--ledger-only` check."""
+    with the draft rows, if the whole ledger passes its `--ledger-only` check.
+    The draft is the eight classes' rows; the table-sourced rows of any other
+    class stay as the file has them, byte for byte, after the draft's."""
     stdout = stdout or sys.stdout
     pages = load_class_pages(cache)
     data_path = Path(data_path)
@@ -1478,12 +1533,14 @@ def ledger_apply(cache: Path, data_path: Path, folder: Path, stdout=None) -> Led
     if report.findings:
         print("apply: the ledger has findings; %s is not written" % data_path, file=stdout)
         return report
-    new = render_remarks(text, report.rows)
+    kept = kept_remarks(text)
+    new = render_remarks(text, report.rows, kept)
+    aside = "; %d table-sourced rows kept" % len(kept) if kept else ""
     if new == text:
-        print("apply: %d rows; %s unchanged" % (len(report.rows), data_path), file=stdout)
+        print("apply: %d rows%s; %s unchanged" % (len(report.rows), aside, data_path), file=stdout)
     else:
         data_path.write_bytes(new.encode("utf-8"))
-        print("apply: %d rows written to %s" % (len(report.rows), data_path), file=stdout)
+        print("apply: %d rows%s written to %s" % (len(report.rows), aside, data_path), file=stdout)
     return report
 
 

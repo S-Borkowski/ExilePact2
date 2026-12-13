@@ -42,8 +42,10 @@
 //!
 //! A screen event ([`Engine::apply_screen`]) is routed as an NPC line is
 //! and fires only `screen` signals, which no log line fires: in the current
-//! area, on an open step, of one quest, the first in data order. It never
-//! reads or moves the log's time. [`Engine::screen_demand`] lists the
+//! area, on an open step or in the `done` list (a `bar_gone` there finishes
+//! the quest, whatever step it has reached), of one available or
+//! in-progress quest, the first in data order. It never reads or moves the
+//! log's time. [`Engine::screen_demand`] lists the
 //! screen signals that would fire now, for the reader to look for (Context
 //! "Design: quest data and the engine").
 //!
@@ -71,7 +73,9 @@ use qt_logline::{parse_line, Allowlist, Event, EventKind, Timestamp};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::data::{classify_stat, Detection, QuestData, ScreenWhat, Signal, Status, SCHEMA};
+use crate::data::{
+    classify_stat, Detection, QuestData, ScreenWhat, Signal, Status, DONE_STEP_ID, SCHEMA,
+};
 
 /// Whether a character is known to be the player's own (rule 1, or the
 /// user's confirmation) or only taken to be by a level-up (rule 4).
@@ -316,13 +320,15 @@ impl ScreenEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ScreenOutcome {
-    /// It fired the screen signal on this step of this quest.
+    /// It fired the screen signal on this step of this quest; `step_id` is
+    /// `done` when the signal is in the quest's `done` list, which finishes
+    /// the quest.
     Ticked { quest_id: String, step_id: String },
     /// The current area was unknown: refused, and counted with the log's
     /// own refusals ([`Engine::refused_count`]).
     AreaUnknown,
-    /// No screen signal on an open step of an available or in-progress quest
-    /// matched it in the current area.
+    /// No screen signal on an open step, or in the `done` list, of an
+    /// available or in-progress quest matched it in the current area.
     NoOpenStep,
     /// No character takes events now (a Riverbank entry's relog window is
     /// open, or no character is known yet), so it waits with the log's
@@ -342,8 +348,10 @@ pub struct ScreenResult {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScreenDemand {
     pub quest_id: String,
+    /// The step the signal sits on, or `done` for one in the `done` list.
     pub step_id: String,
-    /// The signal's id, `step/<step id>/<i>`, as evidence stores it.
+    /// The signal's id, `step/<step id>/<i>` or `done/<i>`, as evidence
+    /// stores it.
     pub signal_id: String,
     pub what: ScreenWhat,
     /// The boss, NPC or remark key the signal names.
@@ -700,8 +708,11 @@ impl Engine {
     /// character, the active character, else it waits) and is live. It
     /// fires a `screen` signal when the current area is known and is the
     /// signal's, the signal sits on an open step (after the furthest step
-    /// fired or ticked) and the quest's tracked status is available or in
-    /// progress; at most one quest fires, the first in data order. With the
+    /// fired or ticked) or in the quest's `done` list (whatever step it has
+    /// reached), and the quest's tracked status is available or in
+    /// progress; at most one quest fires, the first in data order. A
+    /// `done`-list signal is kept as evidence under its `done/<i>` id, so
+    /// the quest is done, and the outcome names the step `done`. With the
     /// area unknown it is refused and counted. It fires no other kind of
     /// signal, and it neither reads nor moves the log's time: an undecided
     /// Riverbank entry stays undecided, and the event waits in its window.
@@ -723,8 +734,9 @@ impl Engine {
 
     /// The screen signals a screen event would fire now, for the reader to
     /// look for: those of the character a screen event goes to, in the
-    /// current area, on an open step of an available or in-progress quest,
-    /// in data order. Empty while the area is unknown, while a Riverbank
+    /// current area, on an open step or in the `done` list (step id `done`,
+    /// signal id `done/<i>`) of an available or in-progress quest, in data
+    /// order. Empty while the area is unknown, while a Riverbank
     /// entry is undecided, or with no character to go to.
     pub fn screen_demand(&self) -> Vec<ScreenDemand> {
         let (Some(area), Some(target)) = (self.area.as_deref(), self.screen_target()) else {
@@ -740,7 +752,7 @@ impl Engine {
                 let (what, name) = c.signal.screen()?;
                 (want == area).then(|| ScreenDemand {
                     quest_id: self.data.quests[qi].id.clone(),
-                    step_id: self.data.quests[qi].steps[k].id.clone(),
+                    step_id: self.screen_step_id(qi, k),
                     signal_id: c.id.clone(),
                     what,
                     name: name.to_string(),
@@ -763,10 +775,24 @@ impl Engine {
         }
     }
 
-    /// Every `screen` signal on an open step of a quest whose tracked
-    /// status is available or in progress, in data order, as (quest index,
-    /// step index, signal), whatever its area.
-    fn open_screen_signals(&self, states: &[QuestState]) -> Vec<(usize, usize, &Compiled)> {
+    /// The step id a screen outcome or demand names: the step's own, or
+    /// `done` for a signal in the quest's `done` list.
+    fn screen_step_id(&self, qi: usize, step: Option<usize>) -> String {
+        match step {
+            Some(k) => self.data.quests[qi].steps[k].id.clone(),
+            None => DONE_STEP_ID.to_string(),
+        }
+    }
+
+    /// Every `screen` signal a screen event can fire, whatever its area: of
+    /// each quest whose tracked status is available or in progress, those
+    /// on an open step and those in its `done` list (no step order applies
+    /// to a `done` signal), in data order, as (quest index, step index or
+    /// `None` for `done`, signal).
+    fn open_screen_signals(
+        &self,
+        states: &[QuestState],
+    ) -> Vec<(usize, Option<usize>, &Compiled)> {
         let mut found = Vec::new();
         for (qi, signals) in self.compiled.iter().enumerate() {
             let st = &states[qi];
@@ -775,10 +801,12 @@ impl Engine {
             }
             let reached = st.steps.iter().rposition(|s| s.fired || s.ticked);
             for c in signals {
-                if let (Role::Step(k), Signal::Screen { .. }) = (c.role, &c.signal) {
-                    if reached.is_none_or(|r| k > r) {
-                        found.push((qi, k, c));
+                match (c.role, &c.signal) {
+                    (Role::Step(k), Signal::Screen { .. }) if reached.is_none_or(|r| k > r) => {
+                        found.push((qi, Some(k), c));
                     }
+                    (Role::Done, Signal::Screen { .. }) => found.push((qi, None, c)),
+                    _ => {}
                 }
             }
         }
@@ -814,7 +842,7 @@ impl Engine {
             return ScreenOutcome::NoOpenStep;
         };
         let (qid, sid) = (self.data.quests[qi].id.clone(), c.id.clone());
-        let step_id = self.data.quests[qi].steps[k].id.clone();
+        let step_id = self.screen_step_id(qi, k);
         let quest_id = qid.clone();
         self.change_to(target, live, out, |e| {
             e.state_mut(target)

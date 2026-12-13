@@ -951,3 +951,60 @@ fn scan_reports_counts_per_area() {
     );
     assert!(text.contains("speaker Renly: 1"), "{text}");
 }
+
+/// `state` resolves the logged class to its base class through the data's
+/// `classes` table (1.0.2): `act5_6.txt`'s character levels up as a
+/// `Duelist` and later as `Master at Arms`, so its class is the ascendancy
+/// and its base class the Duelist. Baseline beside it: over data with no
+/// `classes` table the class is the same and the base class is null.
+#[test]
+fn state_reports_base_class() {
+    const NAME: &str = "Leofric_Dane";
+    let store = tempfile::tempdir().unwrap();
+    let fixture = session("act5_6.txt");
+    let text = fs::read_to_string(&fixture).unwrap();
+    assert!(text.contains(&format!(": {NAME} (Duelist) is now level 2")), "the base class first");
+    assert!(text.contains(&format!(": {NAME} (Master at Arms) is now level")), "then the ascendancy");
+
+    // The shipped data, built in.
+    let report = ok_json(&run(store.path(), [OsStr::new("state"), fixture.as_os_str(), OsStr::new("--json")]));
+    let chars = report["characters"].as_array().unwrap();
+    assert_eq!(chars.len(), 1, "{report}");
+    let c = &chars[0];
+    assert_eq!(
+        (&c["name"], &c["class"], &c["base_class"], &c["own"]),
+        (&json!(NAME), &json!("Master at Arms"), &json!("Duelist"), &json!(true)),
+        "{report}"
+    );
+    assert_eq!(report["new_character"], Value::Null, "{report}");
+    let summary = run(store.path(), [OsStr::new("state"), fixture.as_os_str()]);
+    assert!(summary.status.success());
+    let summary = stdout(&summary);
+    assert!(summary.contains(&format!("{NAME} (Master at Arms, a Duelist, level 64, own)")), "{summary}");
+
+    // A class that is its own base shows once, and a name the data does not
+    // know resolves to nothing: the same session cut before the ascendancy,
+    // and the whole session over the fixture data, which has no table.
+    let logs = tempfile::tempdir().unwrap();
+    let cut = logs.path().join("Client.txt");
+    let at = text.find("(Master at Arms)").unwrap();
+    fs::write(&cut, &text[..text[..at].rfind('\n').unwrap() + 1]).unwrap();
+    let report = ok_json(&run(store.path(), [OsStr::new("state"), cut.as_os_str(), OsStr::new("--json")]));
+    let c = &report["characters"][0];
+    assert_eq!((&c["class"], &c["base_class"]), (&json!("Duelist"), &json!("Duelist")), "{report}");
+    let summary = stdout(&run(store.path(), [OsStr::new("state"), cut.as_os_str()]));
+    assert!(summary.contains(&format!("{NAME} (Duelist, level 2, own)")), "{summary}");
+
+    let data = quests_min();
+    let report = ok_json(&run(
+        store.path(),
+        [OsStr::new("state"), fixture.as_os_str(), OsStr::new("--data"), data.as_os_str(), OsStr::new("--json")],
+    ));
+    let c = &report["characters"][0];
+    assert_eq!((&c["class"], &c["base_class"]), (&json!("Master at Arms"), &Value::Null), "{report}");
+    let summary = stdout(&run(
+        store.path(),
+        [OsStr::new("state"), fixture.as_os_str(), OsStr::new("--data"), data.as_os_str()],
+    ));
+    assert!(summary.contains(&format!("{NAME} (Master at Arms, level 64, own)")), "{summary}");
+}

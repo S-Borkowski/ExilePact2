@@ -273,9 +273,12 @@ pub enum Signal {
     /// What the opt-in screen reader saw in one area: a boss's bar going or
     /// its kill remark (`boss`), the QUEST COMPLETE banner in an NPC's
     /// dialogue window (`npc`), or the character's remark at a quest moment
-    /// (`key`, the poe2db key of its `remarks` rows). It sits on a step
-    /// only, fires only on a screen event ([`crate::Engine::apply_screen`]),
-    /// never on a log line, and is kept as evidence like a log signal.
+    /// (`key`, the poe2db key of its `remarks` rows). It sits on a step,
+    /// or, a `bar_gone` only, in a quest's `done` list, where the bar's
+    /// going finishes the quest; never in `unlock`, `start` or
+    /// `window_closes`. It fires only on a screen event
+    /// ([`crate::Engine::apply_screen`]), never on a log line, and is kept
+    /// as evidence like a log signal.
     Screen {
         what: ScreenWhat,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -357,12 +360,18 @@ impl fmt::Display for ScreenWhat {
     }
 }
 
-/// One remark text of a class, from its poe2db class page: what a
-/// `kill_remark` screen signal for `boss`, or a `remark` screen signal for
-/// `key`, matches the character's line against. `key` is the page's name
-/// for the moment (e.g. the remark after a boss's kill); `text` is the
-/// short spoken line, stored verbatim. Only the rows of a `kill_remark`
-/// boss name a `boss`; absent in the file means none.
+/// One remark text of a class: what a `kill_remark` screen signal for
+/// `boss`, or a `remark` screen signal for `key`, matches the character's
+/// line against. `key` is the name of the moment (e.g. the remark after a
+/// boss's kill), the same on poe2db's class pages and in the game's own
+/// tables; `text` is the short spoken line, stored verbatim. Only the rows
+/// of a `kill_remark` boss name a `boss`; absent in the file means none.
+///
+/// A row says where its text came from in exactly one of two fields:
+/// `source_url`, the poe2db class page it was read from, or `source`, the
+/// game table and client version it was read from (the classes whose
+/// poe2db page carries no campaign remarks). `fetched` is the date of
+/// either read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Remark {
@@ -371,6 +380,22 @@ pub struct Remark {
     pub boss: Option<String>,
     pub key: String,
     pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    pub fetched: String,
+}
+
+/// One playable class and the ascendancies a character of it can take, as
+/// the game writes them in a level-up line (`<name> (<class>) is now level
+/// <n>` names the class until the character ascends and the ascendancy
+/// after). Only [`QuestData::base_class`] reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Class {
+    pub name: String,
+    pub ascendancies: Vec<String>,
     pub source_url: String,
     pub fetched: String,
 }
@@ -408,6 +433,10 @@ pub struct Step {
 
 /// The longest a step's `tip` may be, in characters.
 pub const TIP_MAX_CHARS: usize = 120;
+
+/// The step id a screen outcome or demand carries when the signal is in the
+/// quest's `done` list, not on a step. No step may use it.
+pub const DONE_STEP_ID: &str = "done";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -453,6 +482,10 @@ pub struct QuestData {
     pub source_note: String,
     pub npcs: Vec<String>,
     pub system_lines: Vec<String>,
+    /// The playable classes and their ascendancies; absent in the file
+    /// means empty, and then no name resolves ([`QuestData::base_class`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<Class>,
     pub areas: BTreeMap<String, Area>,
     pub quests: Vec<Quest>,
     /// The classes' remark texts the `kill_remark` and `remark` screen
@@ -523,6 +556,17 @@ impl QuestData {
         self.quests.iter().find(|q| q.id == id)
     }
 
+    /// The base class of a class field as a level-up line gives it: a class
+    /// is its own base, an ascendancy's base is its class, and any other
+    /// name (an unknown one, the empty string, any name while the file has
+    /// no `classes` table) has none. Matched exactly, as the game writes it.
+    pub fn base_class(&self, name: &str) -> Option<&str> {
+        self.classes
+            .iter()
+            .find(|c| c.name == name || c.ascendancies.iter().any(|a| a == name))
+            .map(|c| c.name.as_str())
+    }
+
     /// The kill-remark texts of every class for `boss`, in file order.
     pub fn remark_texts(&self, boss: &str) -> Vec<&str> {
         self.remarks
@@ -546,6 +590,16 @@ impl QuestData {
 // ---------------------------------------------------------------------------
 // Validation
 // ---------------------------------------------------------------------------
+
+/// Where a signal list sits in a quest, for the one rule that depends on it:
+/// a `screen` signal sits on a step, or, a `bar_gone` only, in `done`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Step,
+    Done,
+    /// `unlock`, `start` or `window_closes`.
+    Other,
+}
 
 struct Checker<'a> {
     quest: Option<String>,
@@ -673,16 +727,17 @@ impl Checker<'_> {
         }
     }
 
-    /// A signal list; `on_step` is whether it is a step's, the only place a
-    /// `screen` signal may sit.
-    fn signals(&self, v: &Value, field: &str, on_step: bool) -> Result<(), DataError> {
+    /// A signal list; `place` is where it sits, which decides whether a
+    /// `screen` signal may be in it: any on a step, a `bar_gone` in `done`
+    /// (the bar's going finishes the quest), none anywhere else.
+    fn signals(&self, v: &Value, field: &str, place: Place) -> Result<(), DataError> {
         for (i, s) in self.array(v, field)?.iter().enumerate() {
-            self.signal(s, &format!("{field}[{i}]"), on_step)?;
+            self.signal(s, &format!("{field}[{i}]"), place)?;
         }
         Ok(())
     }
 
-    fn signal(&self, v: &Value, path: &str, on_step: bool) -> Result<(), DataError> {
+    fn signal(&self, v: &Value, path: &str, place: Place) -> Result<(), DataError> {
         let m = self.object(v, path)?;
         let kind_field = join(path, "kind");
         let kind = match m.get("kind") {
@@ -708,8 +763,19 @@ impl Checker<'_> {
                 ))
             }
         };
-        if kind == "screen" && !on_step {
-            return Err(self.err(&kind_field, "a screen signal sits on a step only"));
+        if kind == "screen" {
+            let bar = m.get("what").and_then(Value::as_str) == Some("bar_gone");
+            let allowed = match place {
+                Place::Step => true,
+                Place::Done => bar,
+                Place::Other => false,
+            };
+            if !allowed {
+                return Err(self.err(
+                    &kind_field,
+                    "a screen signal sits on a step, or as a bar_gone in done, and nowhere else",
+                ));
+            }
         }
         self.keys(m, path, required, optional)?;
         if let Some(a) = m.get("area") {
@@ -884,19 +950,25 @@ impl Checker<'_> {
             if !step_ids.insert(id) {
                 return Err(self.err(&join(&p, "id"), format!("duplicate step id {id:?}")));
             }
+            if id == DONE_STEP_ID {
+                return Err(self.err(
+                    &join(&p, "id"),
+                    format!("{id:?} is reserved: a screen outcome names a done-list fire by it"),
+                ));
+            }
             self.nonempty(&m["title"], &join(&p, "title"))?;
             self.string(&m["text"], &join(&p, "text"))?;
-            self.signals(&m["signals"], &join(&p, "signals"), true)?;
+            self.signals(&m["signals"], &join(&p, "signals"), Place::Step)?;
             if let Some(t) = m.get("tip") {
                 self.tip(t, &join(&p, "tip"))?;
             }
         }
-        self.signals(&q["unlock"], "unlock", false)?;
+        self.signals(&q["unlock"], "unlock", Place::Other)?;
         if let Some(st) = q.get("start") {
-            self.signals(st, "start", false)?;
+            self.signals(st, "start", Place::Other)?;
         }
-        self.signals(&q["done"], "done", false)?;
-        self.signals(&q["window_closes"], "window_closes", false)?;
+        self.signals(&q["done"], "done", Place::Done)?;
+        self.signals(&q["window_closes"], "window_closes", Place::Other)?;
         self.one_of(&q["detection"], "detection", &Detection::NAMES)?;
         self.one_of(&q["evidence"], "evidence", &Evidence::NAMES)?;
         let url = self.string(&q["source_url"], "source_url")?;
@@ -947,7 +1019,7 @@ fn validate(value: &Value) -> Result<(), DataError> {
             "areas",
             "quests",
         ],
-        &["remarks"],
+        &["classes", "remarks"],
     )?;
     if top["schema"].as_u64() != Some(SCHEMA) {
         return Err(c.err(
@@ -984,6 +1056,37 @@ fn validate(value: &Value) -> Result<(), DataError> {
     }
     c.areas = areas.keys().map(String::as_str).collect();
 
+    // The classes: every class and ascendancy name is one a level-up line
+    // can carry, so none is empty and none is used twice.
+    if let Some(classes) = top.get("classes") {
+        let mut names: HashSet<&str> = HashSet::new();
+        for (i, class) in c.array(classes, "classes")?.iter().enumerate() {
+            let p = format!("classes[{i}]");
+            let m = c.object(class, &p)?;
+            c.keys(m, &p, &["name", "ascendancies", "source_url", "fetched"], &[])?;
+            let name = c.nonempty(&m["name"], &join(&p, "name"))?;
+            if !names.insert(name) {
+                return Err(c.err(&join(&p, "name"), format!("{name:?} is named twice in classes")));
+            }
+            let f = join(&p, "ascendancies");
+            for (k, a) in c.array(&m["ascendancies"], &f)?.iter().enumerate() {
+                let f = format!("{f}[{k}]");
+                let ascendancy = c.nonempty(a, &f)?;
+                if !names.insert(ascendancy) {
+                    return Err(c.err(&f, format!("{ascendancy:?} is named twice in classes")));
+                }
+            }
+            let url = c.string(&m["source_url"], &join(&p, "source_url"))?;
+            if !is_quest_url(url) {
+                return Err(c.err(
+                    &join(&p, "source_url"),
+                    format!("{url:?} is not a https://poe2db.tw/us/<page> URL"),
+                ));
+            }
+            c.date(&m["fetched"], &join(&p, "fetched"))?;
+        }
+    }
+
     // The remarks' shape first, so `kill_remark` and `remark` signals can be
     // checked against their bosses and keys; whose bosses they are, and
     // which signal names a row with no boss, comes after the quests.
@@ -994,19 +1097,40 @@ fn validate(value: &Value) -> Result<(), DataError> {
     for (i, r) in remarks.iter().enumerate() {
         let p = format!("remarks[{i}]");
         let m = c.object(r, &p)?;
-        let fields = ["class", "key", "text", "source_url", "fetched"];
-        c.keys(m, &p, &fields, &["boss"])?;
+        let fields = ["class", "key", "text", "fetched"];
+        c.keys(m, &p, &fields, &["boss", "source_url", "source"])?;
         for f in ["class", "boss", "key", "text"] {
             if let Some(v) = m.get(f) {
                 c.nonempty(v, &join(&p, f))?;
             }
         }
-        let url = c.string(&m["source_url"], &join(&p, "source_url"))?;
-        if !is_quest_url(url) {
-            return Err(c.err(
-                &join(&p, "source_url"),
-                format!("{url:?} is not a https://poe2db.tw/us/<page> URL"),
-            ));
+        // Where the text came from: a poe2db class page or a game table,
+        // never both and never neither.
+        match (m.get("source_url"), m.get("source")) {
+            (Some(u), None) => {
+                let url = c.string(u, &join(&p, "source_url"))?;
+                if !is_quest_url(url) {
+                    return Err(c.err(
+                        &join(&p, "source_url"),
+                        format!("{url:?} is not a https://poe2db.tw/us/<page> URL"),
+                    ));
+                }
+            }
+            (None, Some(s)) => {
+                c.nonempty(s, &join(&p, "source"))?;
+            }
+            (Some(_), Some(_)) => {
+                return Err(c.err(
+                    &join(&p, "source"),
+                    "a remark has a source_url or a source, not both",
+                ));
+            }
+            (None, None) => {
+                return Err(c.err(
+                    &join(&p, "source_url"),
+                    "is missing (a remark names its poe2db source_url or its table source)",
+                ));
+            }
         }
         c.date(&m["fetched"], &join(&p, "fetched"))?;
     }
@@ -1041,11 +1165,17 @@ fn validate(value: &Value) -> Result<(), DataError> {
     c.quest = None;
 
     // A remark with a boss is for a boss the data knows: one a `bar_gone`
-    // signal reads, or a listed speaker. One with no boss is for a key a
-    // `remark` signal names; any other is an orphan.
+    // signal reads, on a step or in a `done` list, or a listed speaker. One
+    // with no boss is for a key a `remark` signal names; any other is an
+    // orphan.
     let mut bosses: HashSet<&str> = c.npcs.clone();
     let mut keys: HashSet<&str> = HashSet::new();
     for q in quests {
+        for s in q["done"].as_array().expect("checked") {
+            if s["kind"] == "screen" && s["what"] == "bar_gone" {
+                bosses.extend(s["boss"].as_str());
+            }
+        }
         for step in q["steps"].as_array().expect("checked") {
             for s in step["signals"].as_array().expect("checked") {
                 if s["kind"] == "screen" && s["what"] == "bar_gone" {
@@ -1202,6 +1332,111 @@ mod tests {
         for name in Element::NAMES {
             let _: Element = serde_json::from_value(Value::String(name.into())).unwrap();
         }
+    }
+
+    /// A data file with one class entry and one remark row, each given as
+    /// JSON text.
+    fn with_tables(classes: &str, remark: &str) -> Result<QuestData, DataError> {
+        let text = format!(
+            r#"{{"schema":1,"game_version":"x","poe2db_fetched":"2026-10-25",
+            "source":"https://poe2db.tw/us/Quest","source_note":"n",
+            "npcs":["The Miller"],"system_lines":[],"classes":{classes},"areas":{{}},"quests":[],
+            "remarks":[{remark}]}}"#
+        );
+        QuestData::parse(&text)
+    }
+
+    const PAGE: &str = r#""source_url":"https://poe2db.tw/us/Ascendancy_class","fetched":"2026-12-13""#;
+    const ROW: &str = r#"{"class":"Duelist","boss":"The Miller","key":"MillerKillComment","text":"A line.",
+        "source_url":"https://poe2db.tw/us/Duelist","fetched":"2026-12-13"}"#;
+
+    #[test]
+    fn classes_table_validates_and_resolves() {
+        let classes = format!(
+            r#"[{{"name":"Duelist","ascendancies":["Master at Arms","Knight"],{PAGE}}},
+                {{"name":"Shadow","ascendancies":[],{PAGE}}}]"#
+        );
+        let d = with_tables(&classes, ROW).unwrap();
+        assert_eq!(d.base_class("Duelist"), Some("Duelist"));
+        assert_eq!(d.base_class("Master at Arms"), Some("Duelist"));
+        assert_eq!(d.base_class("Knight"), Some("Duelist"));
+        assert_eq!(d.base_class("Shadow"), Some("Shadow"));
+        // Exact names only: no other name, case or prefix resolves.
+        for other in ["", "Templar", "duelist", "Master", "Master at Arms "] {
+            assert_eq!(d.base_class(other), None, "{other:?}");
+        }
+        // No table: nothing resolves, and the file still loads.
+        let bare = r#"{"schema":1,"game_version":"x","poe2db_fetched":"2026-10-25",
+            "source":"https://poe2db.tw/us/Quest","source_note":"n",
+            "npcs":[],"system_lines":[],"areas":{},"quests":[]}"#;
+        let d = QuestData::parse(bare).unwrap();
+        assert!(d.classes.is_empty());
+        assert_eq!(d.base_class("Duelist"), None);
+    }
+
+    #[test]
+    fn classes_table_refusals_name_the_entry() {
+        let refused = |classes: &str, field: &str| {
+            let e = with_tables(classes, ROW).expect_err(classes);
+            assert_eq!(e.field, field, "{e}");
+        };
+        refused(&format!(r#"[{{"name":"","ascendancies":[],{PAGE}}}]"#), "classes[0].name");
+        refused(&format!(r#"[{{"name":"Duelist","ascendancies":[""],{PAGE}}}]"#), "classes[0].ascendancies[0]");
+        // A name used twice: as two classes, as a class and an ascendancy,
+        // and as an ascendancy of two classes.
+        refused(
+            &format!(r#"[{{"name":"Duelist","ascendancies":[],{PAGE}}},{{"name":"Duelist","ascendancies":[],{PAGE}}}]"#),
+            "classes[1].name",
+        );
+        refused(
+            &format!(r#"[{{"name":"Duelist","ascendancies":["Knight"],{PAGE}}},{{"name":"Knight","ascendancies":[],{PAGE}}}]"#),
+            "classes[1].name",
+        );
+        refused(
+            &format!(r#"[{{"name":"Duelist","ascendancies":["Knight"],{PAGE}}},{{"name":"Shadow","ascendancies":["Knight"],{PAGE}}}]"#),
+            "classes[1].ascendancies[0]",
+        );
+        refused(
+            r#"[{"name":"Duelist","ascendancies":[],"fetched":"2026-12-13"}]"#,
+            "classes[0].source_url",
+        );
+        refused(
+            r#"[{"name":"Duelist","ascendancies":[],"source_url":"https://poe2db.tw/us/Ascendancy_class"}]"#,
+            "classes[0].fetched",
+        );
+        refused(
+            r#"[{"name":"Duelist","ascendancies":[],"source_url":"https://example.com/x","fetched":"2026-12-13"}]"#,
+            "classes[0].source_url",
+        );
+    }
+
+    #[test]
+    fn remark_names_one_source() {
+        // A poe2db page.
+        let d = with_tables("[]", ROW).unwrap();
+        assert_eq!(d.remarks[0].source_url.as_deref(), Some("https://poe2db.tw/us/Duelist"));
+        assert_eq!(d.remarks[0].source, None);
+        // A game table.
+        let table = r#"{"class":"Duelist","boss":"The Miller","key":"MillerKillComment","text":"A line.",
+            "source":"game table charactertextaudio.datc64, client 1.0.0","fetched":"2026-12-13"}"#;
+        let d = with_tables("[]", table).unwrap();
+        assert_eq!(d.remarks[0].source_url, None);
+        assert!(d.remarks[0].source.as_deref().unwrap().contains("charactertextaudio"));
+        let back = serde_json::to_value(&d).unwrap();
+        assert!(back["remarks"][0].get("source_url").is_none(), "{back}");
+        // Both, and neither.
+        let both = r#"{"class":"Duelist","boss":"The Miller","key":"MillerKillComment","text":"A line.",
+            "source_url":"https://poe2db.tw/us/Duelist","source":"game table","fetched":"2026-12-13"}"#;
+        let e = with_tables("[]", both).unwrap_err();
+        assert_eq!(e.field, "remarks[0].source", "{e}");
+        let neither = r#"{"class":"Duelist","boss":"The Miller","key":"MillerKillComment","text":"A line.",
+            "fetched":"2026-12-13"}"#;
+        let e = with_tables("[]", neither).unwrap_err();
+        assert_eq!(e.field, "remarks[0].source_url", "{e}");
+        let empty = r#"{"class":"Duelist","boss":"The Miller","key":"MillerKillComment","text":"A line.",
+            "source":"","fetched":"2026-12-13"}"#;
+        let e = with_tables("[]", empty).unwrap_err();
+        assert_eq!(e.field, "remarks[0].source", "{e}");
     }
 
     #[test]

@@ -53,6 +53,31 @@ a situation this player never reached would be missing from it too.
   corrected — and `questflags.datc64` the per-area event flags. See
   [`../RUNTIME_DATA_MODELS.md`](../RUNTIME_DATA_MODELS.md) § "Balance data
   tables (.datc64)".
+- **The log on client 1.0.0** (measured 2026-12-13). The same file, read
+  again read-only with `quest-tracker-replay scan`, `events` and `state` and
+  scripts kept outside the repository: 161,649,551 bytes and 1,053,608
+  lines when it was read. Its 1.0 part starts on 2026-12-11 and is one
+  character's run through Acts 1 to 6 into the endgame town: 22 level-up
+  lines as a Duelist, then 43 as a Master at Arms, to level 66. Positive
+  control: the same scan reports the Acts 1 to 4 areas, speakers and points
+  lines the data already called measured. Everything dated 2026-12-13
+  below is from that part, one run, unless it says otherwise.
+- **poe2db, classes** (measured 2026-12-13). Two more requests under the
+  tool's delay and robots rules: the Duelist's class page again and
+  `https://poe2db.tw/us/Ascendancy_class`. See "Character remarks" and
+  "Character detection".
+- **Game data, the character tables** (static reading 2026-12-13, client
+  1.0.0). Eight more `data/balance/*.datc64` tables extracted the same way,
+  beside the 2026-12-11 extract and outside every repository:
+  `charactertextaudio.datc64`, `characteraudioevents.datc64`,
+  `charactereventtextaudio.datc64`, `characters.datc64`,
+  `ascendancy.datc64`, `audiocharacterclass.datc64` (audio class names
+  only) and the two `clientstrings` tables. `py -3 -m
+  tools.quest_tracker.outside.classlines` reads them; its `control` command
+  is the positive control for the join it relies on (see "Character
+  remarks"). The Ghidra project on this machine is of an executable
+  imported on 2026-10-26, not the 1.0 one; six string searches in it were
+  empty (not observed) and nothing here rests on it.
 - **What is quoted here.** Counts, line templates with the variable parts
   replaced by `<placeholders>`, area codes, area and NPC names, and short
   game text (reward and NPC lines), which the owner allows to be quoted. No
@@ -83,7 +108,9 @@ a situation this player never reached would be missing from it too.
 - **Client version** (measured). `[HTTP2] User agent: PoE
   poe2_production/tags/<version> Windows x64`. Versions 4.3.0 through 4.5.3
   appear, then 0.5.5 on 2026-10-19, with only a patch check after it. Why the
-  numbering went down is not established.
+  numbering went down is not established. Read again on 2026-12-13: 4.2.1b
+  (2025-08-04) through 4.5.3 (2026-06-19), 0.5.5e (2026-10-19), 0.5.5g
+  (2026-11-15), 0.5.5h (2026-12-08), and 1.0.0 from 2026-12-11.
 - **Encoding and size** (measured). UTF-8, CRLF. The file only grows; at
   125 MB after fourteen months, a reader must start from the end or from a
   remembered offset, never re-read the whole file on each poll.
@@ -107,10 +134,12 @@ counts are measured on 2026-10-24 unless the line says otherwise.
   `(null)`, `(unknown)` and `Act <n>` are not area names. One name carries a
   trailing space (`Sel Khari Sanctuary `), so names are stripped.
 - **Area codes seen.** `G1_*` to `G6_*`, with `G<n>_town` for each act's town; and
-  `G_Endgame_Town`. Acts 5 and 6 (`G5_*`, `G6_*`) are the 1.0 campaign acts, taken
-  from poe2db's fresh index (static reading, 2026-12-11); this log predates them,
-  so none was observed here. The interludes (`P1_*`, `P2_*`, `P3_*`) were removed
-  in 1.0.
+  `G_Endgame_Town`. Acts 5 and 6 (`G5_*`, `G6_*`) are the 1.0 campaign acts. Their
+  26 codes were first taken from the game's area table (static reading,
+  2026-12-11) and are measured since 2026-12-13: the 1.0 run entered every
+  one of them, each under the scene name the data gives it (see "Acts 5 and
+  6 on client 1.0.0"). The interludes (`P1_*`, `P2_*`, `P3_*`) were removed
+  in 1.0; the 1.0 run entered none (not observed).
 - **NPC lines.** `INFO <Speaker>: <text>` with no prefix. Logged speakers
   include Renly, Una, Finn, The Hooded One, Delwyn, Zarka, Sekhema Asala,
   Shambrin, Alva, Servi, Doryani, Dannig, Tujen, Gwennen, Hinekora, Rog, Kanu,
@@ -180,12 +209,29 @@ was seen 1 to 6 times, from six characters.
 | Trial of the Ancestors (G4_4_3) | passive points | Hinekora's trial |
 | Abandoned Prison (G4_5_1) | 30% Life or Mana Recovery from Flasks | Goddess of Justice |
 | Kingsmarch (G4_town) | Armour, Evasion and Energy Shield (Rog); passive points (source not established) | Great White One |
+| The Hideaway (G5_town) | passive points, 3 s after Cedrus's line on Veronica's return (1.0, 2026-12-13) | Dear Veronica |
+| Den of Pleasure (G5_4) | passive points, 19 s after Armando's last line (1.0, 2026-12-13) | Pleasure and Pain (static reading: its steps end at Armando there) |
+| Oriana's Dream (G6_5) | passive points (1.0, 2026-12-13) | not attributed: a zone of The Edge of Oblivion, and no quest ends there |
 | Wolvenhold (P1_5) | passive points | Oswin |
 | The Khari Crossing (P2_1) | 5% maximum Life | Skullmaw Stairway |
 | Qimah (P2_6) | all Elemental Resistances, Global Defences or Movement Speed | Qimah boons |
 | The Khari Bazaar (P2_Town) | passive points | Worm and Scorpion |
 | Kriar Village (P3_2) | +40 Spirit, Lythara speaking | Lythara |
 | The Glade (P3_Town) | passive points | Yeti, or the interlude's completion (not established which) |
+
+**Reward lines on client 1.0.0** (not observed, 2026-12-13). The log's last
+`has received <stat>` line is of 2026-10-28, on client 0.5.5; per month
+there were 9, 29, 21, 18, 2 and 5 of them from 2025-08 to 2026-10. The 1.0
+run has none, though its character played Acts 1 to 6 and got twelve pairs
+of points lines (in `G1_11`, `G1_town`, `G2_4_1`, `G2_town`, `G3_3`,
+`G3_16`, `G4_4_3`, `G4_town`, `G5_town`, `G5_4`, `G6_5` and
+`G_Endgame_Town`). A static reading agrees: the 1.0 `clientstrings.datc64`,
+`clientstrings2.datc64` and `notifications.datc64` hold no string with "has
+received", while the level-up template is there (the row keyed
+`HUDContactCharacterLevelChanged`). That is one character on one client and
+three tables: "not observed", not "removed". Whether a 1.0 quest still
+grants its stat silently is not established. What the tracker does about
+it is in "Rewards the 1.0 client no longer logs".
 
 **What this means for the tracker** (static reading of the above). A quest
 can be advanced automatically on three kinds of evidence: entering an area
@@ -383,6 +429,28 @@ last line in the area to the `has received` line:
   Goddess of Justice in the prison, not from an item the Prisoner drops
   (poe2db, Abandoned Prison and The Prisoner pages, fetched 2026-10-25), so
   those three are unchanged.
+- **On client 1.0.0 the reward line never comes** (not observed,
+  2026-12-13; "Rewards the 1.0 client no longer logs"). The owner,
+  2026-12-13: "For those three boss bar gone will be better". Beira,
+  Blackjaw and Tribal Vengeance's Ignagduk therefore keep their reward
+  signals and gain a **bar-gone done gate**: the screen reader's `bar_gone`
+  for the boss, in the boss's area, as the last `done` signal. Beira's and
+  Blackjaw's bars moved there from their fight steps, so one event cannot
+  fire twice; Blackjaw's and Ignagduk's kill remarks stay on their steps.
+  The bar going is the kill read directly, so these three are not marked
+  inferred, but it is a 1.0 workaround all the same: the kill stands in for
+  the use of the item, and the quest can show done before the item is
+  used. The boss's first line is not used as a done signal: it comes about
+  half a minute before the kill (Beira 8 lines over 36 s, BlackJaw 4 over
+  30 s on 1.0), and a `done` list is any-of, so the bar would never matter.
+  Measured: Beira's bar text and its going at the kill, before 1.0 (Live 6
+  and Live 9). Not measured on any client: Blackjaw's and Ignagduk's bars
+  (the data asks for the short names `Blackjaw` and `Ignagduk`, which match
+  a full title by containment; shown on invented lines by a `qt-screen`
+  test). Nothing about any bar is measured on 1.0. A bar also leaves the
+  screen when the player walks away from a living boss (measured on the
+  Miller, Live 8), which now finishes the quest early; "Unmark done" undoes
+  it. With *Read the screen* off, a 1.0 player ticks these three.
 
 ### Character remarks
 
@@ -480,12 +548,80 @@ repository, and against poe2db.
   line, the Sorceress's Kabala line), whitespace collapsed, trimmed (the
   Monk's and the Druid's Miller lines carry a trailing space on the page).
 - **Shadow and Duelist remarks in the 1.0 balance tables** (static reading,
-  2026-12-11). The class names Shadow and Duelist appear in
-  `npctextaudio.datc64` and `npctalkdialoguetextaudio.datc64`, but the
-  per-class kill-remark keys (e.g. `MillerKillComment`) and their text are not
-  in the balance tables — the text lives in the character audio banks (FMOD).
-  So the Shadow and Duelist remarks are recorded as `not established` in
-  `quests.json` rather than fabricated.
+  2026-12-11; corrected 2026-12-13). The class names Shadow and Duelist
+  appear in `npctextaudio.datc64` and `npctalkdialoguetextaudio.datc64`,
+  and those two tables hold no per-class kill-remark key such as
+  `MillerKillComment`. The 2026-12-11 note concluded from that that the
+  remark text is not in the balance tables at all. That was wrong: the
+  character tables were not read then, and they hold it (below).
+- **The playable classes are ten** (measured 2026-12-13). By this note's
+  own rule (a class is playable when poe2db's Ascendancy page lists
+  ascendancies for it), `https://poe2db.tw/us/Ascendancy_class` now gives
+  ten: Ranger (Deadeye, Pathfinder), Huntress (Amazon, Spirit Walker,
+  Ritualist), Shadow (Assassin, Infiltrator), Monk (Martial Artist,
+  Invoker, Acolyte of Chayula), Witch (Infernalist, Blood Mage, Lich,
+  Abyssal Lich), Sorceress (Stormweaver, Chronomancer, Disciple of
+  Varashta), Warrior (Titan, Warbringer, Smith of Kitava), Duelist (Master
+  at Arms, Knight), Mercenary (Tactician, Witchhunter, Gemling Legionnaire)
+  and Druid (Oracle, Shaman); the Marauder and the Templar have none. The
+  game's `ascendancy.datc64` (static reading, client 1.0.0) agrees name for
+  name: 37 rows keyed `<Class><n>`, of which those not carrying a
+  development marker are exactly these (Abyssal Lich is its row `Witch3b`),
+  and `characters.datc64` has twelve rows, the ten plus the Marauder and
+  the Templar. `classlines classes --data` compares the two and found no
+  difference (2026-12-13). Only the Duelist is in the owner's log.
+- **poe2db's Duelist and Shadow pages carry no campaign remark** (measured
+  2026-12-13). The Duelist page (fetched 2026-12-13) has 167 Text Audio
+  rows, 24 voiced, none with a `KillComment` key and none with an act
+  sound tag; the Shadow page (2026-12-11) has 91, 24 voiced, none either.
+  For comparison the Warrior page has 2,072 rows, 2,035 voiced, 583 with an
+  act tag. So the remark ledger, which reads the class pages, stays at the
+  eight classes whose pages carry campaign remarks.
+- **The game's tables have both classes' remarks** (static reading,
+  2026-12-13, client 1.0.0). `characteraudioevents.datc64` (1,889 rows) is
+  keyed by the names poe2db prints as remark keys;
+  `charactertextaudio.datc64` (25,770 rows) holds each spoken line's text
+  and sound file, for ten classes; `charactereventtextaudio.datc64` (13,176
+  rows) links a moment and a class to its lines. `classlines` joins the
+  three. **The join was proved before it was used**: `classlines control`
+  rebuilds the 282 rows the data already ships for the eight poe2db classes
+  and reproduces 262 with the same class, key and text (Mercenary 37 of 37,
+  Ranger 32 of 32, Witch 33 of 33, Monk 36 of 36, Druid 36 of 36, Huntress
+  36 of 37, Sorceress 35 of 36, Warrior 17 of 35), above the 246 a cruder
+  match by text alone found when this was planned.
+- **The 20 rows the control does not reproduce** (2026-12-13), by class and
+  key. For each the table holds another text for the key than poe2db's
+  page, or none; which of the two a 1.0 client speaks is not established
+  for any of them (no remark of these has been read on a 1.0 screen), and
+  the shipped rows are poe2db's, unchanged. Warrior, another text:
+  `MillerKillComment`, `SinTreeSeenComment`, `RedValeBossSlainComment`,
+  `HusbandSlainComment`, `CanopyKillRitualBoss`, `PickUpLute`,
+  `ExecutionerSlainComment`, `PickUpLuteNoQuest`, `KethKabalaBossSlain`,
+  `BonePitsBothBossesSlain`, `EnterZigguratEncampment`,
+  `MachinariumLowerPowerSecondGenerator`,
+  `AggoratOvergrownQueenOfFilthKilled`,
+  `JourneysEndVerisiumObtainedNotKnown`, `SingingCavernsSirenSeen` and
+  `JourneysEndVerisiumObtained`. Warrior, no text in the table:
+  `IronCountKilledComment` and `TreasureIslandEncampmentSeen`. Sorceress,
+  another text: `MillerKillComment`. Huntress, another text:
+  `JourneysEndVerisiumObtained`. The Warrior's page rows were fetched on
+  2026-10-27, before 1.0; why the table differs is not established.
+- **The Duelist's and the Shadow's rows** (static reading, 2026-12-13).
+  `classlines remarks --class Duelist Shadow` drafted rows for the 38 keys
+  the data already ships and nothing else, under the data's own text rules
+  (markup and braces removed, whitespace collapsed; a text with a
+  development marker or under 12 letters dropped; a text another moment
+  also speaks dropped unless both moments end the same steps). 70 rows
+  came out: 36 for the Duelist and 34 for the Shadow. No text is invented:
+  the Duelist has no row for `CaptainHartlinKilled` and
+  `IronCountKilledComment`, the Shadow none for `ArastasGuardBosskilled`,
+  `CaptainHartlinKilled`, `IronCountKilledComment` and
+  `TreasureIslandEncampmentSeen` (the table has no line for them). Each
+  row names its source as the table and the client version, with the date
+  read, instead of a poe2db page (the owner, 2026-12-13: "Yes, table source
+  OK"). The reader's trackers take every class's texts for a boss or key,
+  so the new rows are matched like the others; no Duelist or Shadow remark
+  has been seen on screen by the reader (not measured).
 - **How a page key was tied to a step** (2026-10-28). A key was mapped to a
   step of `data/quests.json` only on evidence: the key names the boss or
   the step's area, or a class's line names one, *and* the line's audio
@@ -714,6 +850,31 @@ All of this is measured on 2026-10-24 unless labelled otherwise.
   observed). In the whole log one character switch within a session was
   observed; the session marker therefore says nothing about which character
   plays.
+- **The class field of a level-up line is the ascendancy once the
+  character has ascended** (measured 2026-12-13). Over the whole log the
+  field reads Blood Mage 21 times, Disciple of Varashta 63, Druid 2,
+  Duelist 22, Invoker 2, Lich 60, Master at Arms 43, Mercenary 4, Monk 17,
+  Pathfinder 2, Ranger 6, Ritualist 1, Sorceress 30, Titan 110, Warbringer
+  4, Warrior 65 and Witch 56. On the 1.0 character it was `Duelist` for 22
+  lines and `Master at Arms` for the 43 after its ascension: the base class
+  until then, the ascendancy's name after. Three of the names have spaces,
+  which the parser already took (everything between the brackets). The
+  template is the game's row `HUDContactCharacterLevelChanged`, `{0} is
+  now level {1}` (static reading of `clientstrings.datc64`, 2026-12-13);
+  which row builds the `<name> (<class>)` argument is not established and
+  does not need to be, since the log measures the result. The engine
+  stores the field as logged and keeps one character across the change;
+  nothing in the tracker depends on the base class. The data's `classes`
+  table (poe2db's Ascendancy page, "Character remarks") resolves each of
+  the nine ascendancy names in the log to its class, and
+  `quest-tracker-replay state` reports it as `base_class`.
+- **On 1.0 no reward line confirms a character** (2026-12-13). The 1.0
+  character still became the player's own, through the rule for a new
+  character from The Riverbank (measured by replay). The open case is a
+  character whose start in The Riverbank is not in the log: a level-up
+  takes it up as unconfirmed and, with no reward line to come, it stays so
+  until the player confirms it in the picker (static reading of the
+  engine's rules; not observed).
 - **A new character's first area** (measured 2026-10-25, over the owner's
   whole log, read-only). The log holds 12 entries to The Riverbank
   (`G1_1`), and every one is generated at area level 1 (`Generating level
@@ -884,9 +1045,19 @@ in the log.
   the 21 distinct `Area:` names on its Act 6 pages (Recruit the Ezomytes,
   Maraketh and Vaal, Clearing the Way, Howling Winds and the rest) is the
   `[SCENE] Set Source` name of a `P1_*`, `P2_*` or `P3_*` area in the log.
-  **Act 5** (measured 2026-10-25): its pages name no `Area:` at all, and the
-  log has no area for it; what its quests leave in the log is not
-  established, so the data file ticks them by hand.
+  **Act 5** (measured 2026-10-25): its pages name no `Area:` at all, and
+  the log then had no Act 5 play, so the data file ticked its quests by
+  hand until the 1.0 run of 2026-12-13 ("Acts 5 and 6 on client 1.0.0").
+  **The five interlude quests are gone** (measured 2026-12-13): poe2db
+  answers HTTP 404 for the pages of Clearing the Way, Howling Winds and
+  Recruit the Ezomytes, the Maraketh and the Vaal, and its index of
+  2026-12-11 lists none of them (its Act 6 rows are the three Saving quests
+  and The Edge of Oblivion). The game's 1.0 `quest.datc64` holds none of
+  the five names and `queststates.datc64` none of their step texts (static
+  reading; positive controls: Saving the Sekhema and "Enter Asala's Dream"
+  are found). The 1.0 run entered no `P*_` area (not observed). The five
+  left the data on 2026-12-13, which leaves 96 quests, 87 of them with
+  their own poe2db page; a stored override for one of their ids is ignored.
 - **Dialogue against the log** (measured 2026-10-25, `coverage` over every
   fetched page). Over the 74 pages, 28 of which carry dialogue, 2 of 582
   dialogue snippets equal or contain a line the same NPC was logged saying,
@@ -1112,6 +1283,135 @@ asset-download lines and a chat name. Its "Find The Crowbell" step (0.2.0)
 therefore has no signal and is ticked by hand; the quest's done signal is
 still the passive points line in Hunting Grounds. The remark on first
 seeing it (`CrowbellSeenComment`) stays unattached until it is measured.
+
+### Acts 5 and 6 on client 1.0.0
+
+Measured 2026-12-13 on the owner's 1.0 run (one character, one pass through
+each act), read with the replay tool's `events`; table keys are static
+readings of `npctextaudio.datc64` through `classlines lines`, which found
+all 29 exact NPC lines the data uses and none of them a class's variant.
+`fixtures/sessions/act5_6.txt` replays the route under an invented name.
+
+- **Order of first entries.** Act 5: Oriath Harbour (`G5_1`), The Hideaway
+  (`G5_town`), Slums of Theopolis (`G5_2`), The Cisterns (`G5_3_1`), Plaza
+  of Patrons (`G5_5`), The Grand Arena (`G5_6`), Eternal Pantheon (`G5_7`),
+  The Hallowed Tombs (`G5_8_1`), Blighted Crypt (`G5_8_2`), Gardens of
+  Cecilia (`G5_9`), Fallen Estates (`G5_10`), Estate of the High Templar
+  (`G5_11`), Den of Pleasure (`G5_4`), The Undercroft (`G5_12`), Cradle of
+  the Nine (`G5_13`), The Procession Hall (`G5_14`), Noble Terraces
+  (`G5_15`), Square of the Saviour (`G5_16`). Act 6: All That Remains
+  (`G6_town`), Corrupted Expanse (`G6_1`), Asala's Dream (`G6_2`),
+  Doryani's Dream (`G6_3`), Tavakai's Dream (`G6_4`), Oriana's Dream
+  (`G6_5`), Domain of the Beast (`G6_6_1`), Nexus of Nightmare (`G6_6_2`).
+  All 26 are `measured` in the data now, so no area of the file is left
+  unmeasured.
+- **The rules used.** An area entry is measured; that an entry finishes a
+  quest is an inference, flagged `done_inferred` and called "Done
+  (inferred)" in the quest's notes. A quest that ends in a fight is never
+  done on entering the fight's area: its `done` is a points line in the
+  area the log showed it in, else an NPC's exact line that followed the
+  fight there, else the next area the log showed. A boss's lines tick a
+  "find" or "locate" step, never the defeat. An exact line is one the log
+  showed, never a class's variant: Ursea's line to the Duelist in the Slums
+  is keyed `Midwife_Duelist_Player_1` in the table, and Thrax has one that
+  names the class too, so neither is used. A quest that stays `partial` or
+  `manual` closes its window on entering All That Remains.
+
+| Act | Quest | Detection | Evidence | Done on |
+|---|---|---|---|---|
+| 4 | Siege of Oriath | auto (inferred) | measured | entering Oriath Harbour (`G5_1`), where its last step, "Travel to Oriath", lands |
+| 5 | The Siege of Oriath | auto (inferred) | measured | the Countess's line after Lumerius falls in `G5_16` (key `LumeriusDefeated_5_Oriana`), or entering `G6_town`; never the `G5_16` entry |
+| 5 | Dear Veronica | auto | measured | the passive points line in `G5_town` |
+| 5 | Pleasure and Pain | auto | measured | the passive points line in `G5_4` (that they are this quest's is a static reading) |
+| 5 | The Blighted | auto (inferred) | measured | Elwynian's two lines at the blight's destruction in `G5_8_2`, 20 s apart (keys `Elwynian_OnBlightDestroyed_A1_Wild` and `_D1_Wild`) |
+| 5 | Restoring the Supply | auto (inferred) | measured | Elwynian's turn-in line in `G5_town` (key `Elwynian_WellQuestTurnInKnown_B2wild`; the table's other turn-in line was not seen and is not used) |
+| 5 | The Rat Eater | partial | static | nothing; the Deranged Man's lines and those under his own name, Rafe, the Pleasant, in `G5_12` tick its first two steps |
+| 5 | Blood Beneath the Tombs | partial | static | nothing; the Sanguar Acolyte's line in `G5_8_1` ticks "Locate the Sanguar Acolyte" |
+| 5 | Eternal Servants | partial | static | nothing; shown from `G5_town`, its battles are in areas outside the data |
+| 5 | Infiltrating Oriath, Pinned Down, No Rest for the Blighted, Plumbing the Depths, Trarthan Gladiator | manual | not-established | nothing: no signal of theirs was observed |
+| 6 | Saving the Sekhema | auto (inferred) | measured | the Hooded One's two lines after the fight in `G6_2` (keys `Mentor_A6_AfterAsala_A1_Wild`, `_B1_Wild`) |
+| 6 | Saving the Thaumaturge | auto (inferred) | measured | the same pair in `G6_3` (`Mentor_A6_AfterDoryani_...`) |
+| 6 | Saving the Chieftain | auto (inferred) | measured | the same pair in `G6_4` (`Mentor_A6_AfterTavakai_...`) |
+| 6 | The Edge of Oblivion | auto (inferred) | measured | the Hooded One's or Doryani's line after the Beast falls in `G6_6_2` (keys `HoodedMentor_GV_Beast`, `Doryani_Prologue_OverBlack`); never the `G6_6_2` entry |
+
+- **Why Siege of Oriath had to finish.** Before this, nothing finished the
+  Act 4 quest, six Act 5 quests unlock on it, and the replay of the 1.0
+  character at level 66 still showed them locked. The Act 5 side quests
+  whose first area the log showed now unlock on that area instead (Dear
+  Veronica in the Plaza of Patrons, Pleasure and Pain in the Fallen
+  Estates, The Blighted in the crypt, The Rat Eater in The Undercroft,
+  Restoring the Supply and Eternal Servants in The Hideaway).
+- **Step signals.** Each "Enter ..." step of the two main quests is its
+  area's entry. Boss lines tick the step before the fight: Odyg, the Watch
+  Sergeant (one speaker; `G5_1`), Thrax (two of his fight lines, each in 2
+  of 2 fights, keys `CyclopsMiniBoss_HulkSmash_5` and
+  `CyclopsMiniBoss_Ignite_...`), Armando, Magnus, Lumerius, Asala and
+  Tavakai in their dream forms, and Oriana. Doryani, the Prodigium speaks
+  from his dream's entrance on, so his lines tick nothing. No line of the
+  Vermin Lord, Siro or Paulius was observed.
+- **What stays inferred or open.** Every "auto (inferred)" row above can
+  show done before the last talk or the reward. The points in `G6_5` are
+  not attributed to a quest. The reward artefacts poe2db's pages split
+  (Pleasure and Pain's quantity, The Blighted's gem level, a development
+  marker on No Rest for the Blighted's reward) were corrected from the
+  cached pages. One run measured each of these; a second character has not
+  repeated any.
+- **Seen, not acted on.** poe2db's 2026-12-11 index lacks pages the data
+  ships (No Rest for the Blighted, Plumbing the Depths, Siege of Oriath,
+  Trarthan Gladiator) and lists three under slugs the data does not use
+  (Death in the Ranges, Sands of Ruin, Shadow Over Ogham). Not checked
+  further.
+
+### Rewards the 1.0 client no longer logs
+
+Fourteen quests, all in Acts 1 to 4, were finished by a reward line (19
+signals); no Act 5 or 6 quest was. On 1.0 the line does not come ("Reward
+lines on client 1.0.0"), and the replay of the 1.0 character left all
+fourteen in progress. The owner, 2026-12-13: "for the quests that finish on
+item maybe there is some other way we can capture them. for example beira
+and candlemass quests can be considered done on boss death (as a workaround
+since using their items dont log anymore)". Each replacement below was
+measured twice: on the 1.0 run, and as a control on every pre-1.0 run of
+the same quest (the 84 reward lines of 2025-08 to 2026-10). Table keys are
+static readings of the 1.0 `npctextaudio.datc64`. No 1.0 points line falls
+in any of these quests' areas, so no points line can stand in.
+
+| Quest | 1.0 workaround (`done`) | 1.0 run | Before 1.0 |
+|---|---|---|---|
+| Ominous Altars | The King in the Mists in `G1_12`, any of "We will meet again...", "So long as you know me, I will always exist...", "This is not the end..." | the first was the last of his 10 lines that visit; the town 3 min later | each was the last line of its fight and was followed by the +30 Spirit line 7 to 37 s later (3, 2 and 1 runs) |
+| Candlemass | the Countess in `G1_15`, any line | her line at the Geonor fight, 11 min after the first entry | the +20 Life line came 1.4 to 14.7 min before her line, 6 of 6 |
+| Sisters of Garukhan | Jamanra in `G2_9_2`, "You are relentless... But that makes you predictable." (key `FaridunKing_SpiresSummonStart`) | on the second visit, 9 min after the first entry | the resistance line came 1.4 to 3.6 min before it, 4 of 4 |
+| Tawhoa's Test | Hinekora in `G4_4_2`, "The cycle of life continues. The lone traveller journeys on." (`Hinekora_TawhoaTestEnd`) | 1 min after the entry | its reward 6 to 49 s later, 4 of 4 |
+| Tasalio's Test | Hinekora, "The sea holds many secrets for those who seek." (`Hinekora_TasalioTestEnd`) | 8 min after the entry | its reward 5 to 17 s later, 4 of 4 |
+| Ngamahu's Test | Hinekora, "The warrior emerges from the caldera, born anew." (`Hinekora_NgamahuTestEnd`) | 10 min after the entry | its reward 5 to 10 s later, 4 of 4 |
+| Navali's Rest | Hinekora in `G4_4_1`, "The Ancestors see you. You are welcome... in our Halls of the Dead." (`Hinekora_OnAllTestsComplete`) | 12 min after the `G4_4_1` entry, before the Halls were entered | the mana line 15 s to 2.8 min later in 3 of 4; on a later visit in the fourth |
+| Beira of the Rotten Pack, Blackjaw the Remnant, Tribal Vengeance | the reward line, or the **bar-gone done gate** ("Rewards after a boss kill") | no line marks the kill; their lines tick the steps before it | their lines preceded the reward line in every run |
+| Abandoned Prison | the flask line, or the Voice of the Emperor's altar line in `G4_5_1` (`IzaroPrisonLifeChoice`, `IzaroPrisonManaChoice`) | **not observed**: three visits, no altar line | the altar line came in the same second as the flask line, 5 of 5 |
+| Ancient Vows, The Slithering Dead, Tribal Medicine | unchanged: they wait for the player's tick | no line of any speaker marks them (vendor lines only, or none) | none either |
+
+- **Labelled.** The seven NPC-line quests are `done_inferred`, and their
+  notes say `Done (inferred)` and `1.0 workaround`: the line is a stand-in
+  for the reward, so the quest can show done before the item is picked
+  up, turned in or used. An inferred done may carry no reward signal, so
+  those seven lost theirs; on an older log the new line still comes, so an
+  old log still finishes them (Candlemass and the Sisters later than their
+  reward line did, the others earlier).
+- **The King's key says something else.** "We will meet again..." is keyed
+  `KingInTheMists_PlayerDies`, yet each time the log had it the character
+  had not died and the reward followed; the other two are keyed
+  `TheKingInTheMists_Treant_Death...`. The measurement decides; both are
+  recorded.
+- **Candlemass and the Sisters are later events.** Neither has a voiced
+  line of its own, so the gate is the next boss's line in the same area: a
+  player who skipped Candlemass or the shrine still sees the quest done.
+- **An area entry is never one of these gates.** A `done` signal fires
+  whenever it is seen, and every candidate next area is on the main path,
+  so it would finish the quest for a player who skipped it.
+- **Abandoned Prison is unproven on 1.0**: not inferred (the altar line is
+  the reward's own moment), and it may wait for a tick.
+- **Which character the lines count for.** These gates are NPC lines, which
+  name no character and go to the active one; see "Character detection"
+  for the 1.0 character that no reward line confirms.
 
 ## Seeing a voiced line from outside the game
 
@@ -2223,13 +2523,22 @@ not happen".
   in fourteen months.
 - The dialogue window's text was not observed in the log; only short voiced
   lines were (see above).
-- No `G5_*` or `G6_*` area code, and no area for poe2db's Act 5 quests
-  (its Act 6 quests were the interludes — removed in the 1.0 refresh — whose `P*_` areas the log has).
+- On client 1.0.0 (2026-12-13, one character): no `has received` line at
+  all, and no `P*_` area entered. See "Reward lines on client 1.0.0".
+- No line marks the death of Beira of the Rotten Pack, BlackJaw or
+  Ignagduk, the Bog Witch, and Candlemass has no voiced line (2026-12-13,
+  1.0 and every earlier run); the 1.0 `npctextaudio.datc64` has no death
+  text for the three bosses either (static reading; Beira's key
+  `CarrionCroneDeath` has no text).
+- The Voice of the Emperor's altar line in the Abandoned Prison was not
+  logged on 1.0 (three visits, 2026-12-13).
 - No guild chat (`&`) line.
 - The client executable's ASCII and UTF-16 strings hold quest-flag script
   names but none of the reward or level-up message templates (static
-  reading). Those texts probably live in the game's data files, which were
-  not read (not established).
+  reading). The level-up template is in the game's data files (the
+  `clientstrings.datc64` row `HUDContactCharacterLevelChanged`, static
+  reading 2026-12-13); a reward template was not found in the three tables
+  read (not observed).
 - The source of the passive points in Kingsmarch, and of the single points
   lines in Infested Barrens, Isle of Kin and Volcanic Warrens, is not
   established.
@@ -2253,14 +2562,20 @@ not happen".
 - **poe2db changes independently of the game** (not established how often).
   The fetch tool records a source URL and fetch date per quest, so a stale
   entry can be found and refetched after a patch.
-- **The quest data mixes two patches** (static reading). poe2db, fetched
-  2026-12-11, describes the 1.0 release, newer than the log's last
-  gameplay on the 4.5.x client (4.5.3, the pre-refresh `game_version`; now
-  1.0.0). Quests, steps and rewards come from the newer fetch; every measured
-  signal comes from the older one. Acts 5 to 6 have no gameplay in
-  the log at all, and a reward or area the newer patch moved shows up as a
-  quest that stops advancing, to be re-measured with the replay tool's
-  `scan` over a fresh log.
+- **The quest data mixes two patches** (measured 2026-12-13). poe2db,
+  fetched 2026-12-11, describes the 1.0 release. The signals of Acts 1 to
+  4 were measured on clients 4.3.0 to 4.5.3 and 0.5.5; those of Acts 5 and
+  6, and the gates that stand in for the reward lines, on one 1.0.0 run.
+  1.0 showed what a patch does to the older signals: every area code, scene
+  name and NPC line the 1.0 run met was unchanged, and one whole template,
+  the reward line, stopped being logged. A reward or area a patch moves
+  shows up as a quest that stops advancing, to be re-measured with the
+  replay tool's `scan` over a fresh log.
+- **Class remarks have two sources** (static reading). The eight classes'
+  rows follow poe2db's pages; the Duelist's and the Shadow's follow the
+  game's text tables of client 1.0.0. After a patch that changes remarks,
+  re-extract the tables, run `classlines control` (it must still reproduce
+  at least 246 of the page rows) and redraft the two classes' rows.
 - **The log file** (measured). It only grows and is shared with the client,
   which keeps writing it; the tracker opens it read-only and never moves,
   truncates or locks it.

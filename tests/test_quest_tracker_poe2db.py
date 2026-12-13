@@ -580,6 +580,42 @@ class RemarkTests(Poe2dbTestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(json.loads(out)["remarks"], [])
 
+    def test_data_bosses_reads_bar_gone_in_done(self):
+        bar = lambda boss: {"kind": "screen", "what": "bar_gone", "boss": boss, "area": "G1_2"}  # noqa: E731
+        data = {"npcs": ["BlackJaw", "The Pack Leader"], "quests": [
+            {"id": "a", "steps": [{"id": "fight", "signals": [bar("The Miller")]}],
+             "done": [{"kind": "reward", "text": "+10% to Cold Resistance"}, bar("The Pack Leader")]},
+            {"id": "b", "steps": [], "done": [
+                bar("Blackjaw"),
+                {"kind": "screen", "what": "kill_remark", "boss": "Not A Bar", "area": "G1_2"},
+                {"kind": "npc", "speaker": "Not A Screen", "boss": "Not A Screen"}]},
+            {"id": "c", "steps": [{"id": "s", "signals": [bar("Blackjaw")]}], "unlock": [bar("Not In Done")]},
+        ]}
+        self.assertEqual(poe2db.data_bosses(data), ["The Miller", "The Pack Leader", "Blackjaw", "BlackJaw"],
+                         "a step's bars, then the done list's, then npcs; each once, in file order")
+        # Baseline: with no bar in a done list, only steps and npcs count.
+        data["quests"][0]["done"] = data["quests"][0]["done"][:1]
+        data["quests"][1]["done"] = []
+        self.assertEqual(poe2db.data_bosses(data), ["The Miller", "Blackjaw", "BlackJaw", "The Pack Leader"])
+        # A quest with no `done` key at all (the remark tests' data) still reads.
+        self.assertEqual(poe2db.data_bosses(REMARK_DATA)[:2], ["Blackjaw", "Beira of the Rotten Pack"])
+
+    def test_area_rule_accepts_the_area_of_the_boss_bar_in_done(self):
+        bar = {"kind": "screen", "what": "bar_gone", "boss": "Blackjaw", "area": "G3_6_1"}
+        own = {"kind": "screen", "what": "kill_remark", "boss": "Blackjaw", "area": "G3_6_1"}
+        step = {"id": "fight", "title": "Defeat him", "text": "", "signals": [own]}
+        quest = {"id": "q", "zones": ["G3_6_1"], "steps": [step], "done": [bar]}
+        areas = {"G3_6_1": {"name": "A Place No Text Names"}}
+        fits = lambda q, boss, st=step: poe2db._area_fits("G3_6_1", q, st, "BossKilled", boss, [], areas)  # noqa: E731
+        # Baseline: the entry's own kill remark gives the step no area.
+        self.assertFalse(fits(dict(quest, done=[]), "Blackjaw"))
+        # Target: the boss's bar in the done list does, for that boss and area only.
+        self.assertTrue(fits(quest, "Blackjaw"))
+        bare = dict(step, signals=[])
+        self.assertFalse(fits(quest, "Another Boss", bare))
+        self.assertFalse(fits(quest, None, bare))
+        self.assertFalse(fits(dict(quest, done=[dict(bar, area="G3_7")]), "Blackjaw"))
+
     def test_remarks_fails_loudly_on_unknown_structure(self):
         cache = make_class_cache(self.tmp / "cache", CLASS_PAGES)
         code, out, err = run(["remarks", "--cache", str(cache), "--data", str(self.data_file())])
@@ -603,7 +639,7 @@ class RemarkTests(Poe2dbTestCase):
         self.assertIn("fetch-classes", err)
 
 
-# The remark ledger reads all eight playable classes. Warrior and Ranger hold
+# The remark ledger reads all eight classes whose pages carry campaign remarks. Warrior and Ranger hold
 # the invented campaign lines; the other six are a page with one wild line.
 LEDGER_PAGES = {name: "Quiet_Class.html" for name in poe2db.CLASSES}
 LEDGER_PAGES.update({"Warrior": "Warrior.html", "Ranger": "Ranger.html"})
@@ -661,6 +697,22 @@ DRAFT = [
     ledger_row("Ranger", "GroveShrineSeenComment", "What a strange shrine stands in this grove."),
     ledger_row("Ranger", "GroveGateOpened", "The gate gives way at last."),
     ledger_row("Ranger", "GroveGateSwung", "The gate gives way at last"),
+]
+
+
+def table_row(cls, key, text, boss=None):
+    """A row read from the game's own table, for a class the ledger does not read."""
+    row = {"class": cls}
+    if boss:
+        row["boss"] = boss
+    row.update({"key": key, "text": text, "source": "game table charactertextaudio.datc64, client 9.9.9",
+                "fetched": "2026-12-13"})
+    return row
+
+
+TABLE_ROWS = [
+    table_row("Duelist", "MillerKillComment", "An invented line of another class.", MILLER),
+    table_row("Shadow", "GroveGateOpened", "An invented line with an accent: caf\u00e9."),
 ]
 
 
@@ -907,6 +959,62 @@ class RemarkLedgerTests(Poe2dbTestCase):
                          "finding: act1 GroveGateOpened: area G1_1 is not grove/step-2's (rule 3)",
                          "finding: act1 GroveGateSwung: no step grove/step-9"):
             self.assertIn(expected, out)
+
+    def test_remarks_ledger_check_leaves_table_sourced_rows_alone(self):
+        ledger = self.write_ledger(LEDGER)
+        # Baseline: the draft alone passes. Target: so does the draft followed
+        # by table-sourced rows of classes outside the eight.
+        code, out, err = self.check(ledger, self.write_data())
+        self.assertEqual(code, 0, out + err)
+        code, out, err = self.check(ledger, self.write_data(ledger_data(remarks=DRAFT + TABLE_ROWS), "with.json"))
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("finding:", out)
+        # Negative controls: a row of one of the eight is the ledger's even
+        # with a table source, and a row of another class with a poe2db URL is
+        # not table-sourced; each is a finding.
+        own = table_row("Ranger", "GroveGateOpened", "An invented line.")
+        code, out, err = self.check(ledger, self.write_data(ledger_data(remarks=DRAFT + [own]), "own.json"))
+        self.assertEqual(code, 1)
+        self.assertIn("finding: data: row not in the draft: Ranger GroveGateOpened", out)
+        paged = ledger_row("Duelist", "GroveGateOpened", "An invented line.")
+        code, out, err = self.check(ledger, self.write_data(ledger_data(remarks=DRAFT + [paged]), "paged.json"))
+        self.assertEqual(code, 1)
+        self.assertIn("finding: data: row not in the draft: Duelist GroveGateOpened", out)
+
+    def test_remarks_ledger_apply_keeps_table_sourced_rows(self):
+        ledger = self.write_ledger(LEDGER)
+        # The table rows as a hand might leave them: not in json.dumps's own
+        # form (a raw accent, odd spacing, one spread over lines), and mixed
+        # in among stale rows of the eight.
+        raw = ['{"class":"Duelist",  "boss": "%s", "key": "MillerKillComment", '
+               '"text": "An invented line of another class.", '
+               '"source": "game table charactertextaudio.datc64, client 9.9.9", "fetched": "2026-12-13"}' % MILLER,
+               '{\r\n      "class": "Shadow", "key": "GroveGateOpened", "text": "caf\u00e9 } ] \\" {",\r\n'
+               '      "source": "game table charactertextaudio.datc64, client 9.9.9", "fetched": "2026-12-13"}']
+        stale = [json.dumps(DRAFT[2]), raw[0], json.dumps(DRAFT[0]), raw[1],
+                 json.dumps(ledger_row("Ranger", "GroveGateSwung", "An invented stale line."))]
+        clean = data_text(ledger_data())
+        head, tail = clean[:clean.index('\r\n  "remarks": [') + 2], '\r\n  ],\r\n  "tail": "kept"\r\n}\r\n'
+        data = self.tmp / "quests.json"
+        data.write_bytes((head + '  "remarks": [\r\n' + ",\r\n".join("    " + r for r in stale) + tail).encode("utf-8"))
+        code, out, err = run(["remarks", "--cache", str(self.cache), "--data", str(data), "--ledger", str(ledger),
+                              "--apply"])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("apply: 5 rows; 2 table-sourced rows kept written to", out)
+        want = [json.dumps(row) for row in DRAFT] + raw
+        self.assertEqual(data.read_bytes(),
+                         (head + '  "remarks": [\r\n' + ",\r\n".join("    " + r for r in want) + tail).encode("utf-8"),
+                         "the eight classes' rows rewritten, the table rows after them, byte for byte")
+        json.loads(data.read_bytes().decode("utf-8"))
+        # A second run changes nothing, and the check passes on the result.
+        after = data.read_bytes()
+        code, out, err = run(["remarks", "--cache", str(self.cache), "--data", str(data), "--ledger", str(ledger),
+                              "--apply"])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("unchanged", out)
+        self.assertEqual(data.read_bytes(), after)
+        code, out, err = self.check(ledger, data)
+        self.assertEqual(code, 0, out + err)
 
     def test_remarks_ledger_apply_rewrites_only_the_remarks_block(self):
         ledger = self.write_ledger(LEDGER)

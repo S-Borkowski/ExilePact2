@@ -48,14 +48,14 @@ Event lines a mod can read, all measured 2026-10-24:
 
 | Event | Message (after the `]` of the prefix) | Notes |
 |---|---|---|
-| Area entered | `Generating level <level> area "<code>" with seed <n>` (`DEBUG`) | One per instance join, as many as `Connecting to instance server`. Towns and hideouts have seed 1. Campaign codes `G1_*` through `G6_*` — `G5_*` and `G6_*` are the area codes of the acts added in 1.0 (static reading from poe2db's 1.0 index, 2026-12-11; not observed in any Client.txt) — plus `G<n>_town`. |
+| Area entered | `Generating level <level> area "<code>" with seed <n>` (`DEBUG`) | One per instance join, as many as `Connecting to instance server`. Towns and hideouts have seed 1. Campaign codes `G1_*` through `G6_*` — `G5_*` and `G6_*` are the area codes of the acts added in 1.0 (measured 2026-12-13: one character's run on client 1.0.0 entered all 26 of them, each under the scene name the area table gives) — plus `G<n>_town`. |
 | Area display name | `[SCENE] Set Source [<name>]` (`INFO`) | The first one 3-16 lines after the area line, after a `[SCENE] Set Source [(null)]`. `(null)`, `(unknown)` and `Act <n>` are not names; strip trailing spaces. |
 | NPC or boss voiced line | `<Speaker>: <text>` (`INFO`) | Short voiced lines; the dialogue window's text was not observed. Local chat and client lines such as `Queue file to download: ...` have the same shape: only an allowlist of speakers tells an NPC. |
 | Chat | `#`, `$`, `%`, `@` (and `&`, not seen) before the speaker | Other players' messages; a mod drops them. |
-| Permanent reward | `: <character> has received <stat>.` | Markup `[Group\|Shown]` or `[Shown]`; show the part after `\|`. |
+| Permanent reward | `: <character> has received <stat>.` | Markup `[Group\|Shown]` or `[Shown]`; show the part after `\|`. Not observed on client 1.0.0 (2026-12-13: one character through Acts 1 to 6, no such line, while the passive points lines still came; the last one in the log is of 2026-10-28, client 0.5.5). Not "removed": one character, one client. |
 | Reward swapped | `: <character> has lost <stat>.` | When a swappable boon is changed. |
 | Passive points | `: You have received <n> Passive Skill Points.` / `... Weapon Set Passive Skill Points.` | Names no character. |
-| Level-up | `: <character> (<class>) is now level <n>` | Party members too. |
+| Level-up | `: <character> (<class>) is now level <n>` | Party members too. `<class>` is the base class until the character ascends and the ascendancy's name after (measured 2026-12-13: 22 lines as `Duelist`, then 43 as `Master at Arms`, on one character; nine ascendancy names in the log in all). The name can have spaces. |
 | Death | `: <character> has been slain.` | Party members too. |
 | Party | `: <name> has joined the area.` / `: <name> has left the area.` | Identifies party members, not own characters. |
 
@@ -299,8 +299,13 @@ localization references, not the strings.
   and its exact text, is not established from the data alone.
 - **Log format strings**: `Generating level ` (the area-entered prefix) is a
   UTF-16 string in `PathOfExile.exe`; `has received` and `is now level` are
-  not in the exe or in the balance tables read, so the reward/level-up line
-  templates are built in code and remain to be captured from a log.
+  not in the exe. Corrected 2026-12-13 (static reading, client 1.0.0): the
+  level-up template is a table row, `clientstrings.datc64`'s
+  `HUDContactCharacterLevelChanged`, `{0} is now level {1}`; which row
+  builds its `<name> (<class>)` argument is not established. No string with
+  `has received` is in `clientstrings.datc64`, `clientstrings2.datc64` or
+  `notifications.datc64` (not observed), which fits the 1.0 log having no
+  reward line.
 - **Table format** (static reading 2026-12-11). A `*.datc64` table is a u32
   record count, then `count` fixed-width rows, an 8-byte `0xbb` fill, then a
   UTF-16LE string section; there are no in-file column definitions. The row
@@ -327,13 +332,43 @@ localization references, not the strings.
   plus `kill_remark`, `*Complete` -> `screen`/`quest_complete`. A flag name is
   not proof of a `Client.txt` line, so where none is established the gate
   stays empty and the quest is marked `not-established`.
-- **Class kill remarks** (static reading 2026-12-11). The Shadow and Duelist
-  class names appear in `npctextaudio.datc64` and
-  `npctalkdialoguetextaudio.datc64`; their per-class kill-remark text lives in
-  the character audio banks (FMOD), not the balance tables. The gap for these
-  two classes is argued in
+- **Classes and ascendancies** (static reading 2026-12-13, client 1.0.0).
+  `characters.datc64` has 12 rows of 672 bytes, one per class, the name at
+  string column byte 8: the ten playable classes plus the Marauder and the
+  Templar. `ascendancy.datc64` has 37 rows of 165 bytes: a key
+  `<Class><n>` at byte 0, the class as a `characters` row index at byte 12
+  and the ascendancy's name at byte 44. A name that opens with a square
+  bracket is a development marker, not an ascendancy; the others agree name
+  for name with poe2db's Ascendancy page (for example `Duelist1` is Master
+  at Arms), one row being keyed `Witch3b`.
+- **Class remarks: three tables and their join** (static reading
+  2026-12-13, client 1.0.0; this corrects the 2026-12-11 entry, which read
+  only the NPC tables and placed the remark text in the audio banks).
+  `characteraudioevents.datc64` (1,889 rows of 200 bytes) has one row per
+  remark moment, its key at byte 0: the names poe2db's class pages print
+  (`MillerKillComment`). `charactertextaudio.datc64` (25,770 rows of 40
+  bytes) has one row per spoken line: its own key at byte 0, the text at
+  byte 8, the sound file at byte 16, for ten classes including the Duelist
+  and the Shadow. `charactereventtextaudio.datc64` (13,176 rows of 68
+  bytes, no strings) links them: a moment's row index at byte 0, a class's
+  at byte 16, a count at byte 32 and at byte 40 an offset, relative to the
+  fill, of that many 16-byte entries, each opening with a text row index.
+  The join is **proved by a control**, not only read: rebuilt through it,
+  262 of the 282 class remarks the quest tracker already shipped from
+  poe2db's pages come back with the same class, key and text
+  (`tools/quest_tracker/outside/classlines.py control`). The 20 that do
+  not, 18 of them the Warrior's, are listed in
   [`quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
-  § "Character remarks".
+  § "Character remarks"; why they differ is not established.
+- **What `npctextaudio.datc64` row keys name** (static reading 2026-12-13).
+  A row's key (byte 0) names the moment its line is spoken: the end of a
+  test (`Hinekora_TawhoaTestEnd`), a boss's death
+  (`TheKingInTheMists_Treant_Death...`), an altar choice
+  (`IzaroPrisonLifeChoice`), and, where a line has one variant per class,
+  the class (`Midwife_Duelist_Player_1`). A key is a name, not a
+  measurement: the line keyed `KingInTheMists_PlayerDies` was logged at the
+  King's own death each time the log had it, with the character alive
+  (measured 2026-12-13, six fights before 1.0 and one on 1.0).
 
 ## Audio (FMOD)
 

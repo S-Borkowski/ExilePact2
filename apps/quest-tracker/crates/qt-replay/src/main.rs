@@ -65,7 +65,12 @@ Commands:
   state    the engine over the whole log, no store: per own character its
            class, level and quests by status per act, and the unnamed new
            character if one is open; a relog window still open at the end
-           of the log is closed as the overlay would close it
+           of the log is closed as the overlay would close it. The class is
+           the name the last level-up line gave, an ascendancy's once the
+           character has ascended; `base_class` (--json) is the class that
+           name belongs to in the data's `classes` table, null when it is
+           not there, and the text form shows it as `<class>, a <base>`
+           when the two differ
   import   `state`, then written to the store (QUEST_TRACKER_DIR, else
            %LOCALAPPDATA%\\ExilePact2\\quest-tracker) with the position at the
            end of the log; running it twice leaves the same files
@@ -496,6 +501,7 @@ fn new_character_json(engine: &Engine) -> Value {
     let (quests, acts) = quests_json(engine.data(), states);
     json!({
         "class": state.class,
+        "base_class": engine.data().base_class(&state.class),
         "level": state.level,
         "events": events,
         "quests": quests,
@@ -515,6 +521,9 @@ fn state_json(engine: &Engine, replayed: &Replayed) -> Value {
             json!({
                 "name": c.name,
                 "class": c.class,
+                // The class the logged name belongs to: itself, or an
+                // ascendancy's class; null when the data does not name it.
+                "base_class": data.base_class(&c.class),
                 "level": c.level,
                 "own": c.own,
                 "active": c.active,
@@ -597,6 +606,11 @@ fn print_state(
     }
     for c in &characters {
         let class = c["class"].as_str().filter(|s| !s.is_empty()).unwrap_or("?");
+        // An ascended character: the logged name, then the class it is of.
+        let class = match c["base_class"].as_str() {
+            Some(base) if base != class => format!("{class}, a {base}"),
+            _ => class.to_string(),
+        };
         let own = if c["own"].as_bool() == Some(true) {
             "own"
         } else {

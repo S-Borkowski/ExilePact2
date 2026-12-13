@@ -219,6 +219,32 @@ fn parses_level_up_slain_and_received() {
     );
 }
 
+/// From 1.0 on, a level-up line's class field is the ascendancy's name once
+/// the character has ascended (the owner's log, 2026-12-13: `Duelist`, then
+/// `Master at Arms`), and three ascendancy names have spaces. The parser
+/// takes everything between the brackets, verbatim. The name is invented.
+#[test]
+fn parses_level_up_with_an_ascendancy_name() {
+    let allow = allow();
+    for (class, level) in [
+        ("Duelist", 21),
+        ("Titan", 79),
+        ("Master at Arms", 22),
+        ("Disciple of Varashta", 63),
+    ] {
+        let l = client_line("INFO", &format!(": Leofric_Dane ({class}) is now level {level}"));
+        assert_eq!(
+            parse_line(&l, &allow).map(|e| e.kind),
+            Some(EventKind::LevelUp {
+                name: s("Leofric_Dane"),
+                class: s(class),
+                level,
+            }),
+            "{l}"
+        );
+    }
+}
+
 #[test]
 fn strips_reward_markup() {
     let got = kinds(&parse_fixture("rewards.txt"));
