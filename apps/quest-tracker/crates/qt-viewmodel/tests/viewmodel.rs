@@ -1190,6 +1190,7 @@ impl ShippedRoute {
             "G1_1" => (1, 1_414_213_562, "The Riverbank"),
             "G1_town" => (15, 1, "Clearfell Encampment"),
             "G1_2" => (2, 1_732_050_807, "Clearfell"),
+            "G3_6_1" => (40, 1_449_489_742, "Jiquani's Machinarium"),
             _ => panic!("no entry for {code}"),
         };
         self.clock += 60;
@@ -1211,10 +1212,12 @@ impl ShippedRoute {
 }
 
 const REACHING_CLEARFELL: &str = "reaching-clearfell";
-const SHIPPED_BEIRA: &str = "beira-of-the-rotten-pack";
-const SHIPPED_BEIRA_NAME: &str = "Beira of the Rotten Pack";
-/// Her first line each fight, as the owner's log recorded it.
-const SHIPPED_BEIRA_FIRST: &str = "Sleep in ice, wake in snow. Sleep my pretties as you grow...";
+const SHIPPED_BLACKJAW: &str = "blackjaw-the-remnant";
+/// The name his kill remark is asked for under, and the one his lines carry.
+const SHIPPED_BLACKJAW_NAME: &str = "Blackjaw";
+const SHIPPED_BLACKJAW_SPEAKER: &str = "BlackJaw";
+/// His first line each fight, as the owner's log recorded it.
+const SHIPPED_BLACKJAW_FIRST: &str = "Blackjaw... awakens.";
 
 #[test]
 fn row_after_a_screen_tick_shows_the_next_step_baseline() {
@@ -1227,27 +1230,29 @@ fn row_after_a_screen_tick_shows_the_next_step_baseline() {
     assert_eq!(row.status, Status::InProgress);
     assert_eq!(row.current_step.as_deref(), Some("Talk to the Blacksmith"));
 
-    // Beira's bar going after her line: "Defeat ..." is reached, and the row
-    // moves on to the step after it, which is not her last.
-    r.enter("G1_2", false);
-    r.say(SHIPPED_BEIRA_NAME, SHIPPED_BEIRA_FIRST);
+    // The character's kill remark for Blackjaw after his line: "Defeat ..."
+    // is reached, and the row moves on to the step after it, which is not
+    // his last. (Beira's bar was the example until 2026-12-13, when a boss's
+    // bar going became her quest's done gate and stopped being a step tick.)
+    r.enter("G3_6_1", false);
+    r.say(SHIPPED_BLACKJAW_SPEAKER, SHIPPED_BLACKJAW_FIRST);
     assert_eq!(
-        campaign_row(&r.engine, SHIPPED_BEIRA).current_step.as_deref(),
-        Some("Defeat Beira of the Rotten Pack")
+        campaign_row(&r.engine, SHIPPED_BLACKJAW).current_step.as_deref(),
+        Some("Defeat Blackjaw, the Remnant")
     );
-    let got = r.engine.apply_screen(&ScreenEvent::bar_gone(SHIPPED_BEIRA_NAME));
+    let got = r.engine.apply_screen(&ScreenEvent::kill_remark(SHIPPED_BLACKJAW_NAME));
     assert_eq!(
         got.outcome,
-        ScreenOutcome::Ticked { quest_id: SHIPPED_BEIRA.to_string(), step_id: "fight".to_string() }
+        ScreenOutcome::Ticked { quest_id: SHIPPED_BLACKJAW.to_string(), step_id: "fight".to_string() }
     );
-    let row = campaign_row(&r.engine, SHIPPED_BEIRA);
+    let row = campaign_row(&r.engine, SHIPPED_BLACKJAW);
     assert_eq!(row.status, Status::InProgress);
-    assert_eq!(row.current_step.as_deref(), Some("Use the item it dropped"));
+    assert_eq!(row.current_step.as_deref(), Some("Use any item left after the fight"));
     let made = RowChanges::new().make(&data, &got.transitions);
-    let beira: Vec<&RowChange> = made.iter().filter(|c| c.quest_id == SHIPPED_BEIRA).collect();
-    assert_eq!(beira.len(), 1, "{made:#?}");
-    assert_eq!(beira[0].step_done.as_deref(), Some("Defeat Beira of the Rotten Pack"));
-    assert_eq!(beira[0].step_next.as_deref(), Some("Use the item it dropped"));
+    let blackjaw: Vec<&RowChange> = made.iter().filter(|c| c.quest_id == SHIPPED_BLACKJAW).collect();
+    assert_eq!(blackjaw.len(), 1, "{made:#?}");
+    assert_eq!(blackjaw[0].step_done.as_deref(), Some("Defeat Blackjaw, the Remnant"));
+    assert_eq!(blackjaw[0].step_next.as_deref(), Some("Use any item left after the fight"));
 }
 
 #[test]

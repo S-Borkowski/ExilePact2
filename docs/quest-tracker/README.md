@@ -60,7 +60,7 @@ What it is:
   without taking focus. From the game's start until a character is in an
   area it stays hidden, so it does not cover the login and
   character-select screens. In edit mode it is always shown.
-- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 101 quests in
+- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 96 quests in
   this version): each quest's status (locked, available, in progress, done,
   skipped, unknown), whether it is worth doing (`yes` for permanent stats such
   as passive points, spirit and resistances, `optional` for unlocks, gems and
@@ -129,8 +129,11 @@ What it is:
   step the screen can finish is open in the current area, it copies up to
   three regions of the window (the boss bar's band, the lower-left list of
   voiced lines and the dialogue window) and reads them with Windows' own
-  OCR, in memory. A boss's bar going ticks the defeat step of Beira of the
-  Rotten Pack, The Bloated Miller and Blackjaw; the character's
+  OCR, in memory. A boss's bar going ticks The Bloated Miller's slaying
+  step and, since 1.0.2, finishes Beira of the Rotten Pack, Blackjaw, the
+  Remnant and Tribal Vengeance (the bar-gone done gate); a QUEST COMPLETE
+  banner in Servi's or Kaimana's window finishes The Slithering Dead and
+  Tribal Medicine (the QUEST COMPLETE done gate, since 1.0.2); the character's
   remark at a boss's death ticks the slaying step of the Miller, Blackjaw
   and fourteen other bosses, and its remarks at 22 other quest
   moments tick 20 steps (first seeing the Tree of Souls ends "Search the
@@ -649,7 +652,7 @@ Usage: quest-tracker-replay <command> <log> [--data PATH] [--json] [--speakers N
 | Command | Prints |
 |---|---|
 | `events` | One recognised event per line (never chat, unknown speakers or other players' names). |
-| `state` | The engine over the whole log, no store: a summary line (`<n> lines, client <version>, <h> events held, <d> dropped before any character, <x> dropped with a replaced new character, <r> refused`), then per own character its class, level and quests by status per act. `dropped` counts events that came before any character and went to none (including those held when a new character from The Riverbank started); `dropped_new_character` counts, apart from it, the events of an unnamed new character that a level-1 entry to another instance of The Riverbank replaced; `refused` counts area-tied signals refused while the area was unknown, so a quest that did not advance because the area was unknown is told apart from a signal that never matched. A level-1 entry to The Riverbank whose relog window is still open at the end of the log is decided as the overlay would decide it on a quiet log, 6 s after the last line, and the summary then adds `a relog window was still open: closed at the end of the log, as the overlay would 6 s after the last line`. With `--json`, one object `{"lines", "client_version", "held", "dropped", "dropped_new_character", "refused", "relog_window_closed_at_end", "characters": [{"name", "class", "level", "own", "active", "quests": {<id>: <status>}, "acts"}], "new_character"}` (`new_character`: the unnamed new character's class, level, event count, quests and acts, or `null`). |
+| `state` | The engine over the whole log, no store: a summary line (`<n> lines, client <version>, <h> events held, <d> dropped before any character, <x> dropped with a replaced new character, <r> refused`), then per own character its class, level and quests by status per act. The class is the one the log last gave, which is the ascendancy's name once the character has ascended; `base_class` (in `--json`, and as `<class>, a <base class>` in the text form when the two differ, e.g. `Master at Arms, a Duelist`) is the class the data's `classes` table resolves it to, `null` for a name the table does not have. `dropped` counts events that came before any character and went to none (including those held when a new character from The Riverbank started); `dropped_new_character` counts, apart from it, the events of an unnamed new character that a level-1 entry to another instance of The Riverbank replaced; `refused` counts area-tied signals refused while the area was unknown, so a quest that did not advance because the area was unknown is told apart from a signal that never matched. A level-1 entry to The Riverbank whose relog window is still open at the end of the log is decided as the overlay would decide it on a quiet log, 6 s after the last line, and the summary then adds `a relog window was still open: closed at the end of the log, as the overlay would 6 s after the last line`. With `--json`, one object `{"lines", "client_version", "held", "dropped", "dropped_new_character", "refused", "relog_window_closed_at_end", "characters": [{"name", "class", "base_class", "level", "own", "active", "quests": {<id>: <status>}, "acts"}], "new_character"}` (`new_character`: the unnamed new character's class, base class, level, event count, quests and acts, or `null`). |
 | `import` | `state`, then written to the store (`QUEST_TRACKER_DIR`, else `%LOCALAPPDATA%\ExilePact2\quest-tracker`) with the position at the end of the log, so the overlay resumes from there. Running it twice leaves the same files. |
 | `scan` | Per area code: display name, entries, reward lines, points lines, allowlisted speakers and system lines, as counts (no chat, no character names). The input for building the quest data. |
 | `screen` | The screen reader's trackers over a kept research capture instead of a log (below). |
@@ -780,7 +783,7 @@ library only.
 | Command | Options | What it does |
 |---|---|---|
 | `fetch` | `--cache DIR`, `--delay S` (default 3, refused under 2), `--only SLUG ...`, `--max-age DAYS` (default 7), `--include-endgame` | Reads `robots.txt` and skips what it disallows, then fetches the quest index and the campaign quest pages one at a time, `--delay` seconds apart, with a User-Agent naming the tool and this repository. Pages cached within `--max-age` days are left alone. Act 10 and act-less MasterMission quests only with `--include-endgame`. |
-| `fetch-classes` | `CLASS ...` (e.g. `Warrior Mercenary Ranger Huntress Witch Sorceress Monk Druid`, the eight playable classes), `--cache DIR`, `--delay S`, `--max-age DAYS` | Fetches the named poe2db class pages into the cache, politely and under the same robots.txt and delay rules as `fetch`, for their remarks. |
+| `fetch-classes` | `CLASS ...` (e.g. `Warrior Mercenary Ranger Huntress Witch Sorceress Monk Druid`, the eight classes whose pages carry campaign remarks; `Ascendancy_class` is fetched the same way for the `classes` table), `--cache DIR`, `--delay S`, `--max-age DAYS` | Fetches the named poe2db class pages into the cache, politely and under the same robots.txt and delay rules as `fetch`, for their remarks. |
 | `extract` | `--cache DIR`, `--out FILE` (default `<cache>\quests-draft.json`), `--with-dialogue` | Drafts one JSON entry per cached quest page (slug, URL, fetch date, name, type, act, rewards, steps; NPC dialogue only with `--with-dialogue`). A page without a steps table is drafted with zero steps and named on stderr; an index with no quest, a malformed steps table, or no steps table in any page stops with a non-zero exit naming the slug. |
 | `remarks` | `--cache DIR`, `--data FILE` (default `apps/quest-tracker/data/quests.json`), `--class CLASS ...` | Prints a draft of the cached class pages' kill-remark rows whose boss the quest data names (`remarks` table entries), never a whole table. |
 | `remarks --keys` | `--part P` (required; `act1`, `act2`, `act3`, `act4`, `act5` or `act6`), `--cache DIR`, `--data FILE` | For curating the remark ledger: one JSON line per campaign key of part P, in page order, with its sound tags, each class's texts after the text rules, the keys sharing a text, and up to five candidate `quest/step` ids. Stdout only. |
@@ -813,6 +816,28 @@ Separately, `py -3 -m tools.quest_tracker.outside.datc64 FILE
 `data/balance/*.datc64` table from the local ggpk extract (no game process);
 the format and the field-to-table/column map are in
 [`RUNTIME_DATA_MODELS.md`](../RUNTIME_DATA_MODELS.md) § "Balance data tables".
+
+On that reader, `py -3 -m tools.quest_tracker.outside.classlines` reads the
+classes' remark texts and ascendancies from the game's own tables
+(`charactertextaudio.datc64` and its two link tables, `characters.datc64`,
+`ascendancy.datc64`), for the two classes whose poe2db pages carry no
+campaign remark. Every result is a static reading of the extract, never a
+measurement; it prints no whole table, refuses an extract or an output
+inside a git checkout, and exits 2 naming the table when one is missing.
+
+| Command | What it does |
+|---|---|
+| `classes [--data FILE]` | Each class and its ascendancies; with `--data`, compared with the data's `classes` table (exit 1 on a difference). |
+| `control --data FILE` | The positive control for the join: rebuilds the `remarks` rows the data ships from poe2db's pages and prints, per class, how many came back with the same class, key and text, and each one that did not by class and key, never by text. Its last line starts `control: <n> shipped rows,`; fewer than 246 reproduced is exit 1. |
+| `remarks --class NAME ... --data FILE --client VERSION [--read DATE] [--out FILE]` | Drafts the named classes' rows for the keys the data already ships, under the data's text rules, with the table and client version as `source`; a key with no usable line is a `gap:` line, never an invented text. |
+| `lines --data FILE` | The table keys of every exact NPC `line` signal of the data; a key naming a class marks that class's variant of the line, which must not be an exact-line signal (exit 1). |
+
+`--extract DIR` names the extract's root (default
+`%LOCALAPPDATA%\ExilePact2\quest-tracker\ggpk-extract\extracted`). To add
+or refresh the Duelist's and the Shadow's rows: `control`, then `remarks
+--class Duelist Shadow --out <a file outside the repository>`, put the
+drafted rows after the eight classes' rows in `remarks`, and run `poe2db
+remarks --ledger ... --apply`, which keeps them byte for byte.
 
 ### npm scripts
 
@@ -934,7 +959,7 @@ first:
    the Miller's last line, 77 s before Mortimer's thanks, which then did
    not tick it again.
 2. **With *Read the screen* on, his boss bar going or the character's kill
-   remark** in The Riverbank, for any of the eight playable classes
+   remark** in The Riverbank, for any class the `remarks` table has a text for
    ("Reading the screen"). At the kill they come about 2 and 3 s after
    the level-up (a replay of Live 8's capture), so in practice the
    level-up has already ticked the step and the reader has stopped looking
@@ -1158,17 +1183,60 @@ Mark done / Unmark done stays, to correct the inference when it is wrong.
 **What needs a manual tick.** Each quest carries a `detection` value, and
 the row shows the manual-tick marker for the last two:
 
-- `auto` (26 quests in this version): its `done` signal was measured in a
-  real log; the tracker finishes it on its own.
-- `partial` (47): some unlock or step signal was measured, `done` was not;
+- `auto` (36 quests in this version): its `done` signal was measured in a
+  real log; the tracker finishes it on its own. Eighteen of them are marked
+  "probably done" (`done_inferred`): their done is a later line or area
+  entry standing for steps the log does not record.
+- `partial` (39): some unlock or step signal was measured, `done` was not;
   the tracker shows progress, and once the window closes without a `done`
-  the quest goes to *unknown* until you tick it. Eleven Acts 5-6 quests are
-  `partial` with their unlock and done gates read statically from the
-  game's balance tables (`kind: area`, nothing measured): their done shows
-  as "probably done" (`done_inferred`) and their `evidence` is
-  `not-established`.
-- `manual` (28): nothing measured; tick it yourself in edit mode (open the
+  the quest goes to *unknown* until you tick it.
+- `manual` (21): nothing measured; tick it yourself in edit mode (open the
   quest, tick steps or mark it done).
+
+**Acts 5 and 6** (since 1.0.2) are measured on a real 1.0 log (one
+character, 2026-12-13): every one of their 26 areas, and for nine of their
+seventeen quests the line that ends them. A quest that ends in a fight is
+never finished by entering the fight's area: The Siege of Oriath finishes
+on the Countess's line after Lumerius falls or on entering All That
+Remains, the three dream quests and The Edge of Oblivion on the lines that
+follow their last fight, Dear Veronica and Pleasure and Pain on their
+passive points line. Act 4's Siege of Oriath finishes on entering Oriath
+Harbour, which is what unlocks Act 5's side quests. Three Act 5 quests
+show progress only and five have no signal at all; they close on entering
+All That Remains.
+
+**Rewards the 1.0 client no longer logs.** Up to client 0.5.5 the game
+logged a line when a permanent reward was granted, and fourteen quests of
+Acts 1 to 4 finished on it. On 1.0.0 that line was not observed (one
+character through the whole campaign, 2026-12-13), so since 1.0.2 each of
+those quests has a **1.0 workaround** where the log or the screen offers
+one, and says so in its notes:
+
+- Ominous Altars, Candlemass, Sisters of Garukhan, Tawhoa's, Tasalio's and
+  Ngamahu's Test and Navali's Rest finish on an NPC line that stands in for
+  the reward: the King in the Mists' last line of his fight, the Countess's
+  line at the Geonor fight, Jamanra's line in the Spires, and Hinekora's
+  line at the end of each test and in the Eye. They are marked "probably
+  done", because the line is not the reward itself: the quest can show done
+  before the item is picked up or used, and Candlemass and the Sisters, who
+  have no line of their own, show done even if you skipped them.
+- Beira of the Rotten Pack, Blackjaw, the Remnant and Tribal Vengeance
+  finish on the **bar-gone done gate**: with *Read the screen* on, the
+  boss's bar going in the boss's area finishes the quest ("Reading the
+  screen"). With it off, tick them.
+- Abandoned Prison also finishes on the Voice of the Emperor's line at the
+  altar, which before 1.0 came with the reward line; on 1.0 that line was
+  not observed in three visits, so it may wait for your tick.
+- The Slithering Dead and Tribal Medicine finish on the **QUEST COMPLETE
+  done gate**: with *Read the screen* on, the QUEST COMPLETE banner in
+  Servi's window (Ziggurat Encampment) or Kaimana's (Kingsmarch or
+  Ngakanu) finishes the quest. With it off, tick them.
+- Ancient Vows has no other signal and waits for your tick.
+
+An older log, or a client that logs the reward line again, still finishes
+all of them. Measurements:
+[`quest-tracker-research.md`](quest-tracker-research.md) § "Rewards the 1.0
+client no longer logs".
 
 Which signals were measured, and which are static readings of poe2db, is
 argued per quest in [`quest-tracker-research.md`](quest-tracker-research.md)
@@ -1259,6 +1327,15 @@ to ordinary monsters before the fight costs nothing. The worker's check
 stays, for a going the reader had already reported when the death line
 came. Walking away from a living boss is not caught (Known limitations).
 
+A bar's going fires the `bar_gone` signal that names the boss in the
+current area. On a step it ticks the step (the Miller's). In a quest's
+`done` list it is a **bar-gone done gate** (since 1.0.2): it finishes the
+quest, whatever step the quest has reached, while the quest is available or
+in progress. Three quests ship one, because the 1.0 client logs nothing at
+their boss's death or at the reward: Beira of the Rotten Pack in Clearfell,
+Blackjaw in Jiquani's Machinarium and Ignagduk (Tribal Vengeance) in The
+Azak Bog. The diagnostic lines name such a read `<quest>/done`.
+
 **The QUEST COMPLETE rule (`quest_complete`).** The NPC's window is open
 while a read of the dialogue window shows the NPC's name as a heading: a
 line matching the name and no more than a fifth longer than it, so an
@@ -1267,6 +1344,17 @@ whose box lies in x 0.35 to 0.65, y 0.72 to 0.84, within 10 s after a read
 with the heading, is one `quest_complete` event. Reads of the banner less
 than 5 s apart are the same banner and fire once. The next quest's
 banner, its objective in capitals in the same place, does not match.
+
+A banner fires the `quest_complete` signal that names the NPC in the
+current area. On a step it ticks the step (Renly's). In a quest's `done`
+list it is a **QUEST COMPLETE done gate** (since 1.0.2), which finishes
+the quest the way a bar-gone done gate does. Two quests ship one, because
+the 1.0 client logs no reward line for them and nothing else in the log
+marks the reward: The Slithering Dead in Servi's window in Ziggurat
+Encampment, and Tribal Medicine in Kaimana's in Kingsmarch or Ngakanu. The
+banner reads only who handed something in, not which quest: Servi also
+rewards Tribal Vengeance, so her banner for that quest finishes The
+Slithering Dead if it is still open (Known limitations).
 
 **The dialogue window gate.** A read of the whole dialogue window costs
 about 276 ms of OCR, and in town nobody talks for most of a minute. So
@@ -1296,7 +1384,9 @@ reading as the remark than any read 1 s to 5 s before it did, and a read
 with no read in that span is not judged, so a remark already on screen
 when reading starts never counts. A boss with no text demands nothing.
 Since 0.1.1 the table holds the remarks of sixteen bosses for each
-playable class poe2db gives one (the Miller's for all eight classes), and
+class poe2db gives one (the Miller's for all eight classes whose pages
+carry campaign remarks), since 1.0.2 with the Duelist's and the Shadow's
+from the game's text table, and
 a `kill_remark` signal sits on each of those bosses' slaying steps
 ("Quest data"); a step with a remark and no bar still demands the
 voiced-lines region, as Blackjaw's does.
@@ -1737,8 +1827,9 @@ Network:
 
 `apps/quest-tracker/data/quests.json` is compiled into both executables
 (`--data` overrides it). This version: schema 1, checked against client
-`1.0.0`, poe2db fetched 2026-12-11, 101 campaign quests over Acts 1 to 6, 102
-areas, 28 allowlisted speakers. The validator in `qt-engine` fails, naming
+`1.0.0`, poe2db fetched 2026-12-11, 96 campaign quests over Acts 1 to 6, 102
+areas (all measured, Acts 5 and 6 on client 1.0.0, 2026-12-13), 46
+allowlisted speakers and ten classes. The validator in `qt-engine` fails, naming
 the quest and field, on a duplicate id, a value outside an enum, a bad URL
 or date, an unknown signal kind or field, or a signal naming a quest,
 speaker, system line or area the file does not define.
@@ -1795,9 +1886,13 @@ never fires it. One step uses it: "Slay the Bloated Miller", the level-up
 to 2 in The Riverbank ("How detection works" › "Slay the Bloated Miller").
 
 **Screen signals.** A signal of kind `screen` is what *Read the screen*
-can tick ("How detection works" › "Reading the screen"). It sits on a step
-only (anywhere else fails validation), needs `what` and `area`, and names
-a `boss`, an `npc` or a `key` by its `what`:
+can tick ("How detection works" › "Reading the screen"). It sits on a
+step, or, for a `bar_gone` or a `quest_complete` only, as a signal of a
+quest's `done` list (the bar-gone and QUEST COMPLETE done gates, below); a
+screen signal anywhere else, and any other `what` in `done`, fails
+validation, and no step may be called `done`. It
+needs `what` and `area`, and names a `boss`, an `npc` or a `key` by its
+`what`:
 
 - `bar_gone`, with a `boss`: the boss's name left the boss bar's band;
 - `quest_complete`, with an `npc`: the QUEST COMPLETE banner showed in the
@@ -1821,15 +1916,41 @@ is known and equals the signal's `area`, the signal sits on an open step
 (any step after the furthest one reached), and the quest's tracked status
 is available or in progress; at most one quest fires per event, the first
 in data order. An unknown area refuses the event and counts it. A log line
-never fires a screen signal, and a screen event fires nothing else. This
-version ships four `bar_gone` and `quest_complete` signals: `bar_gone` on
+never fires a screen signal, and a screen event fires nothing else.
+
+A `bar_gone` in a quest's `done` list, the **bar-gone done gate**, or a
+`quest_complete` there, the **QUEST COMPLETE done gate**, is open
+whenever the quest's tracked status is available or in progress, with no
+step-order condition (a `done` signal never had one). The same area rule
+holds. A match is kept as evidence under its `done/<i>` id, so the quest
+is done by the ordinary status rule; the outcome and the demand name the
+reserved step id `done`. It goes last in the list, after the reward
+signals, so their stored ids stay; and the boss's bar is not also kept on a
+step, where the same event would fire whichever came first. A quest may
+list one banner per area its NPC gives the reward in.
+
+```json
+"done": [
+  {"kind": "reward", "text": "+10% to Fire Resistance", "area": "G3_6_1"},
+  {"kind": "screen", "what": "bar_gone", "boss": "Blackjaw", "area": "G3_6_1"}
+]
+```
+
+This version ships two step signals of the first two kinds: `bar_gone` on
 Reaching Clearfell's "Slay the Bloated Miller" (`G1_1`, his bar's going at
-the kill read in a replay of Live 8's capture) and on the "Defeat …" step
-of Beira of the Rotten Pack (`G1_2`, the bar text measured in Live 6) and
-Blackjaw (`G3_6_1`), whose bar text is not measured
-and whose short name matches the full title by containment; and
-`quest_complete` for Renly in `G1_town` on Reaching Clearfell's "Take
-Renly's reward" (the banner seen in Live 8). Beside them, 18
+the kill read in a replay of Live 8's capture) and `quest_complete` for
+Renly in `G1_town` on Reaching Clearfell's "Take Renly's reward" (the
+banner seen in Live 8). And three bar-gone done gates, a 1.0 workaround
+for quests whose reward line the 1.0 client no longer logs: Beira of the
+Rotten Pack (`G1_2`, the bar text measured in Live 6, before 1.0),
+Blackjaw (`G3_6_1`) and Tribal Vengeance's `Ignagduk` (`G3_7`), the last
+two with bar texts not measured on any client and short names that match
+a full title by containment. And two QUEST COMPLETE done gates, the same
+workaround: Servi in `G3_town` for The Slithering Dead, and Kaimana in
+`G4_town`, `G4_11_1a` and `G4_11_1b` for Tribal Medicine, neither banner
+measured in that NPC's window. Beira's and Blackjaw's bars sat on their
+"Defeat …" steps before 1.0.2; progress an older build stored on those
+step signals matches no signal now and is ignored. Beside them, 18
 `kill_remark` signals, one on each slaying step of the sixteen bosses
 whose kill remark the `remarks` table holds (below; Asinia and Draven on
 two steps each), each new one appended after the signals its step had, since
@@ -1843,14 +1964,31 @@ Verisium Ingots"; one on each of two areas (`G4_8a`, `G4_8b`) for
 Torvian's step; and on Asinia's and Draven's step-4 and step-14 beside
 their `kill_remark`, for the remark when the other still lives.
 
+**The `classes` table.** An optional top-level array, one entry per
+class with ascendancies: `{"name", "ascendancies", "source_url",
+"fetched"}`. A level-up line gives the ascendancy's name once a character
+has ascended (`Master at Arms` for a Duelist), and this table is what
+resolves it: `QuestData::base_class` returns the class for a class's or
+an ascendancy's exact name and nothing for any other. Nothing in the
+engine depends on it; `quest-tracker-replay state` reports it. This
+version lists ten classes from poe2db's Ascendancy page
+(`https://poe2db.tw/us/Ascendancy_class`, fetched 2026-12-13), in its
+order; the game's own table agrees name for name (static reading). A name
+used twice, an empty list entry, a bad URL or date fails validation.
+
 **The `remarks` table.** An optional top-level array of a class's
 remark texts, each `{"class", "boss", "key", "text", "source_url",
-"fetched"}`: `key` is the poe2db class page's name for the moment that
-plays the remark, `text` the short spoken line, stored verbatim, and
-`source_url` and `fetched` are validated as a quest's are (a
-`https://poe2db.tw/us/<page>` URL and a date). `boss` is there only on the
+"fetched"}` or, for a row read from the game's own tables, `{"class",
+"boss", "key", "text", "source", "fetched"}`: `key` is the poe2db class
+page's name for the moment that plays the remark, `text` the short spoken
+line, stored verbatim, and `source_url` and `fetched` are validated as a
+quest's are (a `https://poe2db.tw/us/<page>` URL and a date). `source`
+names a game table and the client version it was read from (`game table
+data/balance/charactertextaudio.datc64, client 1.0.0`); a row has one of
+the two, never both and never neither. `boss` is there only on the
 rows of a `kill_remark` boss, and must then be the boss of a shipped
-`bar_gone` signal or a name in `npcs`; the other rows leave it out. A
+`bar_gone` signal (on a step or in a `done` list) or a name in `npcs`; the
+other rows leave it out. A
 kill remark reaches the reader through a `kill_remark` signal of its boss,
 any other remark through a `remark` signal of its key; the reader looks
 for every class's texts for that boss or key, so a row needs no code. A
@@ -1858,10 +1996,12 @@ row with no `boss` whose key no `remark` signal names fails validation.
 
 Since 0.1.3 the table holds 282 texts, written by `poe2db remarks --ledger
 ... --apply` from the remark ledger (below): the 118 kill-remark texts and
-164 texts of the 22 `remark` keys. The kill rows hold the kill remarks of sixteen bosses
-for the eight playable classes (Warrior, Mercenary, Ranger, Huntress,
-Witch, Sorceress, Monk and Druid, the classes with ascendancies on
-poe2db's Ascendancy page, read 2026-10-28). The Warrior's and the
+164 texts of the 22 `remark` keys. Since 1.0.2 it holds 70 more, 352 in
+all: the Duelist's 36 and the Shadow's 34, for the same keys, read from
+the game's text table (below). The kill rows hold the kill remarks of sixteen bosses
+for the eight classes whose poe2db pages carry campaign remarks (Warrior,
+Mercenary, Ranger, Huntress, Witch, Sorceress, Monk and Druid, read
+2026-10-28). The Warrior's and the
 Mercenary's pages were fetched on 2026-10-27 and the other six on
 2026-10-28, with `poe2db fetch-classes <class ...>`; `poe2db remarks`
 prints a draft of the class pages' kill rows whose boss the data names,
@@ -1907,16 +2047,33 @@ the rule above (Azarian, Benedictus and Tavakai), and
 every boss step with no area in the data. The deaths of The King in the
 Mists, Mektul, Krutog and The Prisoner, not tied to a step before 0.1.3,
 now are, by a `remark` signal of their key (the ledger below). The
-Marauder, Duelist, Shadow and Templar pages are not playable classes and
-are not used.
+Marauder's and the Templar's pages are not used: neither class has an
+ascendancy.
 
-The act 5 and 6 boss kill lines the class pages still carry under the old
-interlude tags (`_i1_`/`_p1_`/`_i2_`/`_p2_`/`_i3_`/`_p3_`) were dropped with
-the removed `interludes` part rather than re-mapped to act 5/6. Five of
-those bosses still exist in act 6 and await re-attachment once the act 6
-areas are measured: Thane Wulfric, Isolde and Heldra
-(recruit-the-ezomytes), Zolin and Stormgore (recruit-the-vaal), and Azmadi
-(recruit-the-maraketh).
+**The Duelist's and the Shadow's rows** (since 1.0.2; static reading,
+2026-12-13). Both are playable in 1.0 (poe2db's Ascendancy page lists
+ascendancies for them), but their poe2db pages carry no campaign remark
+(167 and 91 rows, none with a kill key or an act sound). The game's own
+tables have their lines: `tools.quest_tracker.outside.classlines` joins
+`characteraudioevents.datc64`, `charactereventtextaudio.datc64` and
+`charactertextaudio.datc64` of a local extract, and its `control` command
+proved the join first, by rebuilding 262 of the 282 poe2db rows with the
+same class, key and text. The 70 rows are its draft for the keys the data
+already ships, under the same text rules; a key the table has no usable
+line for has no row (the Duelist lacks `CaptainHartlinKilled` and
+`IronCountKilledComment`; the Shadow those two, `ArastasGuardBosskilled`
+and `TreasureIslandEncampmentSeen`). They sit after the eight classes'
+rows, and `poe2db remarks --ledger ... --check` and `--apply` leave them
+alone: the ledger owns only the eight classes' rows. Extracted tables
+never enter the repository; only these short texts do, each with its
+source.
+
+The boss kill lines the class pages still carry under the old interlude
+tags (`_i1_`/`_p1_`/`_i2_`/`_p2_`/`_i3_`/`_p3_`) were dropped with the
+removed `interludes` part. The quests those fights belonged to are not in
+1.0 (their poe2db pages answer 404 and the game's 1.0 quest table does
+not have them, 2026-12-13), so they left the data in 1.0.2 and those lines
+have no step to attach to.
 
 **The remark ledger** (`apps/quest-tracker/data/remark-ledger/`). Every
 campaign remark key of the eight class pages, one entry each, with the
@@ -2041,7 +2198,7 @@ project):
 | `theme/` | The harvested design: `theme.json`, `tokens.css`, `icons/<id>.svg`, `fonts/`. |
 | `data/quests.json` | The shipped quest data. |
 | `data/remark-ledger/` | The remark ledger: one `<part>.json` per part (`act1` to `act6`), naming every campaign key of poe2db's eight class pages with the step it is attached to or the reason it is not ("Quest data" › "The remark ledger"). Not compiled in: `poe2db remarks --ledger ... --check` reads it against the class pages and `quests.json`, `--apply` writes `quests.json`'s `remarks` rows from it, and `qt-engine`'s `shipped_data` tests pin the shipped `remark` and `kill_remark` signals to its attachments. |
-| `fixtures/` | Synthetic logs, sessions, minimal quest data and serialised views shared by the Rust and UI tests; every name in them is invented. |
+| `fixtures/` | Synthetic logs, sessions (`sessions/act5_6.txt` is the 1.0 route through Acts 5 and 6), minimal quest data and serialised views shared by the Rust and UI tests; every name in them is invented. |
 
 Tests:
 
@@ -2055,6 +2212,7 @@ npm --prefix apps/quest-tracker test                                            
 py -3 -m unittest tests.test_quest_tracker_poe2db                                # the poe2db tool, no network
 py -3 -m unittest tests.test_quest_tracker_network                               # no network door but the update check and install
 py -3 -m unittest tests.test_app_updates_guard                                   # the shared update crates, from the files
+py -3 -m unittest tests.test_quest_tracker_outside_datc64 tests.test_quest_tracker_outside_classlines   # the static table readers, synthetic tables only
 ```
 
 `src-tauri` embeds the built UI at compile time, so anything that builds the
@@ -2348,6 +2506,44 @@ release already exists, only its assets are replaced.
   bar rule ticks them, and since 0.1.1 the remark rule for most classes
   (with the limits below). Without either the row
   keeps showing the defeat step after the boss's lines.
+- **Rewards on 1.0: seven quests are finished by a stand-in, one waits
+  for a tick.** The 1.0 client was not observed to log permanent rewards
+  ("How detection works" › "Rewards the 1.0 client no longer logs"). The
+  seven quests with a 1.0 workaround line can show done before the reward
+  is taken, and Candlemass and Sisters of Garukhan show done on a later
+  boss's line even if you skipped them. Ancient Vows has no stand-in:
+  tick it. Abandoned Prison's altar
+  line was not observed on 1.0. With no reward line, nothing in the log
+  confirms a character as yours either: one whose start in The Riverbank
+  the tracker did not see (a character made before the tracker first ran
+  on a log that no longer holds its start) stays *unconfirmed* until you
+  confirm it in the character picker.
+- **Read the screen: the bar-gone done gate.** Beira of the Rotten Pack,
+  Blackjaw and Tribal Vengeance finish when the reader sees the boss's bar
+  go. With *Read the screen* off, nothing on 1.0 finishes them: tick them.
+  Walking away from the living boss also takes the bar off the screen, and
+  that now finishes the quest early, not just a step; "Unmark done" in edit
+  mode undoes it. Only Beira's bar was read in a session, before 1.0;
+  Blackjaw's and Ignagduk's bar texts are not measured on any client, and
+  nothing about any bar is measured on 1.0. The quest shows done at the
+  kill, before any item the boss left is used.
+- **Read the screen: the QUEST COMPLETE done gate.** The Slithering Dead
+  and Tribal Medicine finish when the reader sees the QUEST COMPLETE banner
+  in Servi's or Kaimana's window; with *Read the screen* off, tick them.
+  The banner is measured in Renly's window only, not in theirs. It does
+  not say which quest it is for: Servi also rewards Tribal Vengeance, so
+  handing that one in while The Slithering Dead is still open finishes The
+  Slithering Dead ("Unmark done" undoes it).
+- **Acts 5 and 6: one run.** Their signals were measured once, on one
+  Duelist's 1.0 log. Eight of their quests are still ticked by hand, and
+  the quests marked "probably done" finish on a line or an entry that
+  stands for a last talk or reward the log does not show.
+- **Duelist and Shadow remarks are static readings.** Their remark texts
+  come from the game's text table, not from a page or a screen: no remark
+  of either class has been seen on screen by the reader. Six of the shipped
+  keys have no usable line for one or both of them, and the Warrior's
+  texts, which are poe2db's, differ from the table's for eighteen keys (not
+  established which a 1.0 client speaks).
 - **Read the screen: walking away ticks early.** The boss bar also goes
   when you walk out of a living boss's range. The reader cannot tell that
   from a kill, so staying out of range for 3 s ticks the defeat step and
@@ -2375,14 +2571,15 @@ release already exists, only its assets are replaced.
   taken for a failed copy. So a band dark enough to copy black can leave
   a bar's going unseen, as a panel does. Beira's arena was read in a
   session; Blackjaw's arena is not measured.
-- **Read the screen: Blackjaw's bar is not measured.** Only
-  Beira's bar text was read in a session. Blackjaw's
-  signals use its short name, matched by containment against the full
-  bar title, by analogy with hers.
+- **Read the screen: Blackjaw's and Ignagduk's bars are not measured.**
+  Only Beira's bar text was read in a session. Their signals use the short
+  names `Blackjaw` and `Ignagduk`, matched by containment against a full
+  bar title or the bare name, by analogy with hers.
 - **Read the screen: kill remarks.** The remark rule ticks a step only for
   a boss and class the quest data's `remarks` table has a text for. Since
-  0.1.1 that is sixteen bosses' slaying steps for the eight playable
-  classes ("Quest data" › "The `remarks` table"), with these not
+  0.1.1 that is sixteen bosses' slaying steps for the eight classes whose
+  poe2db pages carry campaign remarks ("Quest data" › "The `remarks`
+  table"), with these not
   established and so not ticked by a remark: Blackjaw for the Warrior and
   the Ranger, Ignagduk for the Ranger, Viper Napuatzi for the Huntress,
   Captain Hartlin for every class but the Huntress and the Monk, Beira of
@@ -2391,8 +2588,8 @@ release already exists, only its assets are replaced.
   step with no area in the data. Since 0.1.3 five more bosses' deaths
   (The King in the Mists, Mektul, Krutog, The Prisoner and Torvian) tick their steps
   by a `remark` signal instead (the next item). Where
-  a boss has a bar signal (Beira, the Miller, Blackjaw) the bar
-  still ticks it. No boss's remark has been seen ticking a step live: the
+  a boss has a bar signal the bar still ticks its step (the Miller) or
+  finishes its quest (Beira, Blackjaw, Ignagduk). No boss's remark has been seen ticking a step live: the
   texts are proved by the matcher's tests, and by the Warrior's Miller
   remark in a replay of Live 8's capture. The Miller's remark will rarely
   tick his step live, because his level-up at the kill ticks it first and
@@ -2527,8 +2724,8 @@ release already exists, only its assets are replaced.
 - **Patch changes.** The parser reads English templates and the quest data
   keys on area codes; a patch that changes either makes quests stop
   advancing rather than crash. The shipped data mixes poe2db's current
-  patch with signals measured on client 4.5.3, and Acts 5 to 6 have no
-  measured signals at all. See
+  patch with signals measured on clients up to 0.5.5 (Acts 1 to 4) and on
+  one 1.0.0 run (Acts 5 and 6 and the reward stand-ins). See
   [`quest-tracker-research.md`](quest-tracker-research.md) § "Patch
   sensitivity".
 - **A deleted log.** Deleting or rotating `Client.txt` while the tracker runs
@@ -2638,7 +2835,18 @@ Revisit this feature when:
   curate each key it names in its part's ledger file ("Quest data" › "The
   remark ledger"), append a `remark` signal for each new attachment to its
   step by hand, then `--apply` the rows and `--check` again until it
-  reports no finding.
+  reports no finding. The Duelist's and the Shadow's rows come from the
+  game's tables instead: re-extract the character tables from the new
+  client, run `classlines control` (it must still reproduce at least 246 of
+  the eight classes' rows; fewer means the tables' layout moved), redraft
+  the two classes' rows with `classlines remarks` and replace them, with
+  the new client version in their `source`. A patch that adds a class or an
+  ascendancy means refetching poe2db's Ascendancy page and updating the
+  `classes` table (`classlines classes --data` compares it with the game's).
+- **The client logs permanent rewards again** (a `has received` line on a
+  1.0 or later client): the fourteen reward quests' 1.0 workarounds can go
+  back to their reward signals ("How detection works" › "Rewards the 1.0
+  client no longer logs").
 - **poe2db changes its page structure**: `extract` fails loudly naming the
   slug; fix the extractor and its synthetic fixture under
   `tests/fixtures/quest_tracker/poe2db/`.
@@ -2682,6 +2890,43 @@ Revisit this feature when:
   game: record it under "Known limitations".
 
 ## Release notes
+
+### 1.0.2
+
+- **Acts 5 and 6 are tracked from a real 1.0 log.** Their areas and
+  signals were measured on client 1.0.0 (2026-12-13). The main quests, the
+  three dream quests, Dear Veronica, Pleasure and Pain, The Blighted and
+  Restoring the Supply now finish on their own, on the line or the points
+  that follow their end and never on entering a fight's area. Act 4's Siege
+  of Oriath finishes on entering Oriath Harbour, so Act 5's side quests
+  unlock; before, they stayed locked.
+- **The five interlude quests are gone**, as they are from the game:
+  Clearing the Way, Howling Winds and Recruit the Ezomytes, the Maraketh
+  and the Vaal. The campaign is 96 quests. Progress saved for them is
+  ignored.
+- **Duelist and Shadow are recognised.** Their remarks are read like the
+  other classes', from texts taken from the game's own tables; these have
+  not yet been seen on screen.
+- **Ascended characters.** After ascending, the game logs the ascendancy
+  as the class (`Master at Arms`, `Titan`, `Lich`). The tracker has always
+  kept such a character as one; the quest data now also records which
+  class each ascendancy belongs to, and `quest-tracker-replay state`
+  reports the base class.
+- **Permanent rewards are no longer logged by the 1.0 client**, so the
+  quests that finished on that line needed another way. Ominous Altars,
+  Candlemass, Sisters of Garukhan, Tawhoa's, Tasalio's and Ngamahu's Test
+  and Navali's Rest now finish on another signal (a boss's last line, a
+  line of Hinekora's, a later line) and are marked "probably done"
+  (inferred), which can show them done before the item is used. Beira of
+  the Rotten Pack, Blackjaw, the Remnant and Tribal Vengeance finish when
+  *Read the screen* sees the boss's bar go; with it off, tick them. Walking
+  away from one of those bosses can finish its quest early ("Unmark done"
+  undoes it). The Slithering Dead and Tribal Medicine finish when *Read
+  the screen* sees the QUEST COMPLETE banner in Servi's or Kaimana's
+  window; with it off, tick them. Ancient Vows waits for your tick.
+- Three Act 5 rewards the data showed split or with a development marker
+  are corrected (Pleasure and Pain, The Blighted, No Rest for the
+  Blighted).
 
 ### 1.0.1
 

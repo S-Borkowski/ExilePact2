@@ -15,8 +15,8 @@ pub mod engine;
 
 pub use area::{area_from_log, LogArea};
 pub use data::{
-    classify_stat, Area, DataError, Detection, Element, Evidence, Quest, QuestData, Remark,
-    Reward, RewardCategory, ScreenWhat, Signal, Status, Step, Worth, SCHEMA, TIP_MAX_CHARS,
+    classify_stat, Area, Class, DataError, Detection, Element, Evidence, Quest, QuestData, Remark,
+    Reward, RewardCategory, ScreenWhat, Signal, Status, Step, Worth, DONE_STEP_ID, SCHEMA, TIP_MAX_CHARS,
 };
 pub use engine::{
     CharacterInfo, CharacterNote, CharacterState, Engine, EngineError, Overrides, Ownership,

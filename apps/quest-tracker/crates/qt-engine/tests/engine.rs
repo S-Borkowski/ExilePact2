@@ -1163,6 +1163,35 @@ fn level_up_without_riverbank_stays_unconfirmed() {
     assert_eq!((c.name.as_str(), c.own, c.active), (ODILE, false, true));
 }
 
+/// Baseline (1.0, the owner's log of 2026-12-13): a level-up line names the
+/// ascendancy once the character has ascended. The engine keeps one
+/// character and stores the class as the log last gave it; nothing maps it.
+#[test]
+fn level_up_naming_an_ascendancy_keeps_the_logged_name() {
+    let mut engine = Engine::new(data());
+    feed(
+        &mut engine,
+        &[
+            MARKER.to_string(),
+            riverbank_entry(),
+            line("[SCENE] Set Source [The Riverbank]"),
+            level_up(ODILE, "Duelist", 2),
+        ],
+        false,
+    );
+    let c = &engine.characters()[0];
+    assert_eq!((c.name.as_str(), c.class.as_str(), c.level, c.own), (ODILE, "Duelist", 2, true));
+
+    feed(&mut engine, &[level_up(ODILE, "Master at Arms", 22)], false);
+    assert_eq!(names(&engine), [ODILE]);
+    let c = &engine.characters()[0];
+    assert_eq!(
+        (c.name.as_str(), c.class.as_str(), c.level, c.own, c.active),
+        (ODILE, "Master at Arms", 22, true, true)
+    );
+    assert_eq!(engine.character(ODILE).map(|s| s.class.as_str()), Some("Master at Arms"));
+}
+
 #[test]
 fn riverbank_entry_moves_pin_to_new_character() {
     let pinned_corisande = || {
@@ -3170,6 +3199,55 @@ fn new_character_takes_quest_actions() {
     assert!(engine
         .tick_step("", "fixture-lute", "return-the-lute", true)
         .is_err());
+}
+
+/// 1.0 removed five quests from the data (2026-12-13). A character record an
+/// older build stored may still carry an override for one of them: it loads,
+/// the unknown id is asked for by nobody, and every quest the data has
+/// computes as it does without it.
+#[test]
+fn saved_override_for_a_removed_quest_is_ignored() {
+    let lines = session("act1.txt");
+    let mut engine = replay("act1.txt");
+    engine
+        .quest_action(CORISANDE, "fixture-crowbell", QuestAction::Skip)
+        .unwrap();
+    // Baseline: the record as stored, and what it shows.
+    let record: Value = engine.character_json(CORISANDE).unwrap();
+    let states = |e: &Engine| -> Vec<_> {
+        e.data()
+            .quests
+            .iter()
+            .map(|q| e.quest_state(CORISANDE, &q.id).expect("a state for every quest"))
+            .collect()
+    };
+    let mut plain = Engine::new(data());
+    plain.load_character(&record).unwrap();
+    let want = states(&plain);
+    assert_eq!(status(&plain, CORISANDE, "fixture-crowbell"), Status::Skipped);
+
+    // Target: the same record with overrides for a quest id the data does
+    // not have, in every shape an override takes.
+    assert!(data().quest("clearing-the-way").is_none());
+    let mut old = record.clone();
+    old["state"]["overrides"]["clearing-the-way"] =
+        serde_json::json!({ "done": true, "skipped": true, "ticks": ["step-1"] });
+    let mut loaded = Engine::new(data());
+    loaded.load_character(&old).expect("a record with an override for a removed quest loads");
+    assert_eq!(states(&loaded), want);
+    assert_eq!(loaded.quest_state(CORISANDE, "clearing-the-way"), None);
+    assert!(loaded
+        .quest_action(CORISANDE, "clearing-the-way", QuestAction::Unskip)
+        .is_err());
+
+    // The whole log again leaves it so, and the engine still takes actions.
+    feed(&mut loaded, &lines, false);
+    feed(&mut plain, &lines, false);
+    assert_eq!(states(&loaded), states(&plain));
+    loaded
+        .quest_action(CORISANDE, "fixture-crowbell", QuestAction::Unskip)
+        .unwrap();
+    assert_ne!(status(&loaded, CORISANDE, "fixture-crowbell"), Status::Skipped);
 }
 
 #[test]

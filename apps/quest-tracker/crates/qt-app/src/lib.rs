@@ -117,6 +117,7 @@ fn empty_data() -> QuestData {
         source_note: String::new(),
         npcs: Vec::new(),
         system_lines: Vec::new(),
+        classes: Vec::new(),
         areas: BTreeMap::new(),
         quests: Vec::new(),
         remarks: Vec::new(),

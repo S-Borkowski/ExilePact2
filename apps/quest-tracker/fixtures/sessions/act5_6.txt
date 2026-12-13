@@ -1,0 +1,290 @@
+2026/04/18 09:00:00 ***** LOG FILE OPENING *****
+2026/04/18 09:00:01 3001010 7b2e0001 [INFO Client 7340] [HTTP2] User agent: PoE poe2_production/tags/1.0.0 Windows x64
+2026/04/18 09:00:46 3046020 7b2e0002 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:00:47 3047030 7b2e0003 [DEBUG Client 7340] Generating level 1 area "G1_1" with seed 3963307283
+2026/04/18 09:00:47 3047040 7b2e0004 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:00:48 3048050 7b2e0005 [INFO Client 7340] [SCENE] Set Source [The Riverbank]
+2026/04/18 09:01:08 3068060 7b2e0006 [INFO Client 7340] : Leofric_Dane (Duelist) is now level 2
+2026/04/18 09:01:53 3113000 7b2e0007 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:01:54 3114010 7b2e0008 [DEBUG Client 7340] Generating level 53 area "G4_town" with seed 1
+2026/04/18 09:01:54 3114020 7b2e0009 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:01:55 3115030 7b2e000a [INFO Client 7340] [SCENE] Set Source [Kingsmarch]
+2026/04/18 09:02:40 3160040 7b2e000b [INFO Client 7340] Connecting to instance server
+2026/04/18 09:02:41 3161050 7b2e000c [DEBUG Client 7340] Generating level 53 area "G4_11_1b" with seed 3926614566
+2026/04/18 09:02:41 3161060 7b2e000d [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:02:42 3162000 7b2e000e [INFO Client 7340] [SCENE] Set Source [Ngakanu]
+2026/04/18 09:03:27 3207010 7b2e000f [INFO Client 7340] Connecting to instance server
+2026/04/18 09:03:28 3208020 7b2e0010 [DEBUG Client 7340] Generating level 53 area "G4_11_2" with seed 2581050327
+2026/04/18 09:03:28 3208030 7b2e0011 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:03:29 3209040 7b2e0012 [INFO Client 7340] [SCENE] Set Source [Heart of the Tribe]
+2026/04/18 09:03:36 3216050 7b2e0013 [INFO Client 7340] Tavakai: So be it... I will save my people myself!
+2026/04/18 09:03:43 3223060 7b2e0014 [INFO Client 7340] Tavakai: What... what have I done?
+2026/04/18 09:04:28 3268000 7b2e0015 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:04:29 3269010 7b2e0016 [DEBUG Client 7340] Generating level 53 area "G4_11_1b" with seed 2544357610
+2026/04/18 09:04:29 3269020 7b2e0017 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:04:30 3270030 7b2e0018 [INFO Client 7340] [SCENE] Set Source [Ngakanu]
+2026/04/18 09:05:15 3315040 7b2e0019 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:05:16 3316050 7b2e001a [DEBUG Client 7340] Generating level 53 area "G4_town" with seed 1
+2026/04/18 09:05:16 3316060 7b2e001b [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:05:17 3317000 7b2e001c [INFO Client 7340] [SCENE] Set Source [Kingsmarch]
+2026/04/18 09:06:02 3362010 7b2e001d [INFO Client 7340] Connecting to instance server
+2026/04/18 09:06:03 3363020 7b2e001e [DEBUG Client 7340] Generating level 54 area "G5_1" with seed 3853229132
+2026/04/18 09:06:03 3363030 7b2e001f [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:06:04 3364040 7b2e0020 [INFO Client 7340] [SCENE] Set Source [Oriath Harbour]
+2026/04/18 09:06:24 3384050 7b2e0021 [INFO Client 7340] : Leofric_Dane (Master at Arms) is now level 54
+2026/04/18 09:06:31 3391060 7b2e0022 [INFO Client 7340] Odyg, the Watch Sergeant: So... the heretic lives... and has made a friend...
+2026/04/18 09:06:38 3398000 7b2e0023 [INFO Client 7340] Odyg, the Watch Sergeant: Neither leave here alive!
+2026/04/18 09:07:23 3443010 7b2e0024 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:07:24 3444020 7b2e0025 [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:07:24 3444030 7b2e0026 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:07:25 3445040 7b2e0027 [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:07:32 3452050 7b2e0028 [INFO Client 7340] Elwynian: Hey! Go easy on that, will you? That's all we've got left!
+2026/04/18 09:08:17 3497060 7b2e0029 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:08:18 3498000 7b2e002a [DEBUG Client 7340] Generating level 54 area "G5_2" with seed 3779843698
+2026/04/18 09:08:18 3498010 7b2e002b [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:08:19 3499020 7b2e002c [INFO Client 7340] [SCENE] Set Source [Slums of Theopolis]
+2026/04/18 09:09:04 3544030 7b2e002d [INFO Client 7340] Connecting to instance server
+2026/04/18 09:09:05 3545040 7b2e002e [DEBUG Client 7340] Generating level 55 area "G5_3_1" with seed 2434279459
+2026/04/18 09:09:05 3545050 7b2e002f [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:09:06 3546060 7b2e0030 [INFO Client 7340] [SCENE] Set Source [The Cisterns]
+2026/04/18 09:09:51 3591000 7b2e0031 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:09:52 3592010 7b2e0032 [DEBUG Client 7340] Generating level 55 area "G5_5" with seed 1088715220
+2026/04/18 09:09:52 3592020 7b2e0033 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:09:53 3593030 7b2e0034 [INFO Client 7340] [SCENE] Set Source [Plaza of Patrons]
+2026/04/18 09:10:38 3638040 7b2e0035 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:10:39 3639050 7b2e0036 [DEBUG Client 7340] Generating level 55 area "G5_3_1" with seed 3743150981
+2026/04/18 09:10:39 3639060 7b2e0037 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:10:40 3640000 7b2e0038 [INFO Client 7340] [SCENE] Set Source [The Cisterns]
+2026/04/18 09:11:00 3660010 7b2e0039 [INFO Client 7340] : Leofric_Dane (Master at Arms) is now level 55
+2026/04/18 09:11:45 3705020 7b2e003a [INFO Client 7340] Connecting to instance server
+2026/04/18 09:11:46 3706030 7b2e003b [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:11:46 3706040 7b2e003c [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:11:47 3707050 7b2e003d [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:11:54 3714060 7b2e003e [INFO Client 7340] Elwynian: You have my thanks.
+2026/04/18 09:12:39 3759000 7b2e003f [INFO Client 7340] Connecting to instance server
+2026/04/18 09:12:40 3760010 7b2e0040 [DEBUG Client 7340] Generating level 55 area "G5_5" with seed 2360894025
+2026/04/18 09:12:40 3760020 7b2e0041 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:12:41 3761030 7b2e0042 [INFO Client 7340] [SCENE] Set Source [Plaza of Patrons]
+2026/04/18 09:13:26 3806040 7b2e0043 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:13:27 3807050 7b2e0044 [DEBUG Client 7340] Generating level 56 area "G5_6" with seed 1015329786
+2026/04/18 09:13:27 3807060 7b2e0045 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:13:28 3808000 7b2e0046 [INFO Client 7340] [SCENE] Set Source [The Grand Arena]
+2026/04/18 09:13:35 3815010 7b2e0047 [INFO Client 7340] Thrax, Cyclops of Trarthus: Come closer, little mouse!
+2026/04/18 09:13:42 3822020 7b2e0048 [INFO Client 7340] Thrax, Cyclops of Trarthus: Smash... and CRUSH!
+2026/04/18 09:13:49 3829030 7b2e0049 [INFO Client 7340] Thrax, Cyclops of Trarthus: Ugh... no... Thrax...
+2026/04/18 09:14:34 3874040 7b2e004a [INFO Client 7340] Connecting to instance server
+2026/04/18 09:14:35 3875050 7b2e004b [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:14:35 3875060 7b2e004c [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:14:36 3876000 7b2e004d [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:14:43 3883010 7b2e004e [INFO Client 7340] Cedrus: Oh, how I've missed you, Veronica...
+2026/04/18 09:14:46 3886020 7b2e004f [INFO Client 7340] : You have received 2 Passive Skill Points.
+2026/04/18 09:14:46 3886030 7b2e0050 [INFO Client 7340] : You have received 2 Weapon Set Passive Skill Points.
+2026/04/18 09:15:31 3931040 7b2e0051 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:15:32 3932050 7b2e0052 [DEBUG Client 7340] Generating level 55 area "G5_5" with seed 3596380113
+2026/04/18 09:15:32 3932060 7b2e0053 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:15:33 3933000 7b2e0054 [INFO Client 7340] [SCENE] Set Source [Plaza of Patrons]
+2026/04/18 09:16:18 3978010 7b2e0055 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:16:19 3979020 7b2e0056 [DEBUG Client 7340] Generating level 56 area "G5_7" with seed 2250815874
+2026/04/18 09:16:19 3979030 7b2e0057 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:16:20 3980040 7b2e0058 [INFO Client 7340] [SCENE] Set Source [Eternal Pantheon]
+2026/04/18 09:17:05 4025050 7b2e0059 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:17:06 4026060 7b2e005a [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:17:06 4026000 7b2e005b [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:17:07 4027010 7b2e005c [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:17:52 4072020 7b2e005d [INFO Client 7340] Connecting to instance server
+2026/04/18 09:17:53 4073030 7b2e005e [DEBUG Client 7340] Generating level 56 area "G5_7" with seed 3559687396
+2026/04/18 09:17:53 4073040 7b2e005f [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:17:54 4074050 7b2e0060 [INFO Client 7340] [SCENE] Set Source [Eternal Pantheon]
+2026/04/18 09:18:39 4119060 7b2e0061 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:18:40 4120000 7b2e0062 [DEBUG Client 7340] Generating level 56 area "G5_8_1" with seed 2214123157
+2026/04/18 09:18:40 4120010 7b2e0063 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:18:41 4121020 7b2e0064 [INFO Client 7340] [SCENE] Set Source [The Hallowed Tombs]
+2026/04/18 09:18:48 4128030 7b2e0065 [INFO Client 7340] Sanguar Acolyte: I smell sweet blood...
+2026/04/18 09:19:33 4173040 7b2e0066 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:19:34 4174050 7b2e0067 [DEBUG Client 7340] Generating level 58 area "G5_8_2" with seed 3522994679
+2026/04/18 09:19:34 4174060 7b2e0068 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:19:35 4175000 7b2e0069 [INFO Client 7340] [SCENE] Set Source [Blighted Crypt]
+2026/04/18 09:20:20 4220010 7b2e006a [INFO Client 7340] Connecting to instance server
+2026/04/18 09:20:21 4221020 7b2e006b [DEBUG Client 7340] Generating level 56 area "G5_8_1" with seed 2177430440
+2026/04/18 09:20:21 4221030 7b2e006c [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:20:22 4222040 7b2e006d [INFO Client 7340] [SCENE] Set Source [The Hallowed Tombs]
+2026/04/18 09:21:07 4267050 7b2e006e [INFO Client 7340] Connecting to instance server
+2026/04/18 09:21:08 4268060 7b2e006f [DEBUG Client 7340] Generating level 57 area "G5_9" with seed 831866201
+2026/04/18 09:21:08 4268000 7b2e0070 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:21:09 4269010 7b2e0071 [INFO Client 7340] [SCENE] Set Source [Gardens of Cecilia]
+2026/04/18 09:21:54 4314020 7b2e0072 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:21:55 4315030 7b2e0073 [DEBUG Client 7340] Generating level 56 area "G5_8_1" with seed 3486301962
+2026/04/18 09:21:55 4315040 7b2e0074 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:21:56 4316050 7b2e0075 [INFO Client 7340] [SCENE] Set Source [The Hallowed Tombs]
+2026/04/18 09:22:41 4361060 7b2e0076 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:22:42 4362000 7b2e0077 [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:22:42 4362010 7b2e0078 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:22:43 4363020 7b2e0079 [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:23:28 4408030 7b2e007a [INFO Client 7340] Connecting to instance server
+2026/04/18 09:23:29 4409040 7b2e007b [DEBUG Client 7340] Generating level 58 area "G5_8_2" with seed 795173484
+2026/04/18 09:23:29 4409050 7b2e007c [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:23:30 4410060 7b2e007d [INFO Client 7340] [SCENE] Set Source [Blighted Crypt]
+2026/04/18 09:23:37 4417000 7b2e007e [INFO Client 7340] Elwynian: Nice work!
+2026/04/18 09:23:44 4424010 7b2e007f [INFO Client 7340] Elwynian: Let's not tell Cedrus about this little excursion, yeah?
+2026/04/18 09:24:29 4469020 7b2e0080 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:24:30 4470030 7b2e0081 [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:24:30 4470040 7b2e0082 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:24:31 4471050 7b2e0083 [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:25:16 4516060 7b2e0084 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:25:17 4517000 7b2e0085 [DEBUG Client 7340] Generating level 57 area "G5_9" with seed 3412916528
+2026/04/18 09:25:17 4517010 7b2e0086 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:25:18 4518020 7b2e0087 [INFO Client 7340] [SCENE] Set Source [Gardens of Cecilia]
+2026/04/18 09:26:03 4563030 7b2e0088 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:26:04 4564040 7b2e0089 [DEBUG Client 7340] Generating level 57 area "G5_10" with seed 2067352289
+2026/04/18 09:26:04 4564050 7b2e008a [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:26:05 4565060 7b2e008b [INFO Client 7340] [SCENE] Set Source [Fallen Estates]
+2026/04/18 09:26:50 4610000 7b2e008c [INFO Client 7340] Connecting to instance server
+2026/04/18 09:26:51 4611010 7b2e008d [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:26:51 4611020 7b2e008e [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:26:52 4612030 7b2e008f [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:27:37 4657040 7b2e0090 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:27:38 4658050 7b2e0091 [DEBUG Client 7340] Generating level 57 area "G5_10" with seed 3376223811
+2026/04/18 09:27:38 4658060 7b2e0092 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:27:39 4659000 7b2e0093 [INFO Client 7340] [SCENE] Set Source [Fallen Estates]
+2026/04/18 09:28:24 4704010 7b2e0094 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:28:25 4705020 7b2e0095 [DEBUG Client 7340] Generating level 58 area "G5_11" with seed 2030659572
+2026/04/18 09:28:25 4705030 7b2e0096 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:28:26 4706040 7b2e0097 [INFO Client 7340] [SCENE] Set Source [Estate of the High Templar]
+2026/04/18 09:29:11 4751050 7b2e0098 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:29:12 4752060 7b2e0099 [DEBUG Client 7340] Generating level 57 area "G5_10" with seed 685095333
+2026/04/18 09:29:12 4752000 7b2e009a [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:29:13 4753010 7b2e009b [INFO Client 7340] [SCENE] Set Source [Fallen Estates]
+2026/04/18 09:29:58 4798020 7b2e009c [INFO Client 7340] Connecting to instance server
+2026/04/18 09:29:59 4799030 7b2e009d [DEBUG Client 7340] Generating level 59 area "G5_4" with seed 3339531094
+2026/04/18 09:29:59 4799040 7b2e009e [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:30:00 4800050 7b2e009f [INFO Client 7340] [SCENE] Set Source [Den of Pleasure]
+2026/04/18 09:30:07 4807060 7b2e00a0 [INFO Client 7340] Armando, the Showman: Behold... the great Armando! Let your lust guide your hand... and soul!
+2026/04/18 09:30:14 4814000 7b2e00a1 [INFO Client 7340] Armando, the Showman: Now... act two of my performance!
+2026/04/18 09:30:17 4817010 7b2e00a2 [INFO Client 7340] : You have received 2 Passive Skill Points.
+2026/04/18 09:30:17 4817020 7b2e00a3 [INFO Client 7340] : You have received 2 Weapon Set Passive Skill Points.
+2026/04/18 09:30:37 4837030 7b2e00a4 [INFO Client 7340] : Leofric_Dane (Master at Arms) is now level 58
+2026/04/18 09:31:22 4882040 7b2e00a5 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:31:23 4883050 7b2e00a6 [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:31:23 4883060 7b2e00a7 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:31:24 4884000 7b2e00a8 [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:32:09 4929010 7b2e00a9 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:32:10 4930020 7b2e00aa [DEBUG Client 7340] Generating level 58 area "G5_11" with seed 3266145660
+2026/04/18 09:32:10 4930030 7b2e00ab [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:32:11 4931040 7b2e00ac [INFO Client 7340] [SCENE] Set Source [Estate of the High Templar]
+2026/04/18 09:32:56 4976050 7b2e00ad [INFO Client 7340] Connecting to instance server
+2026/04/18 09:32:57 4977060 7b2e00ae [DEBUG Client 7340] Generating level 58 area "G5_12" with seed 1920581421
+2026/04/18 09:32:57 4977000 7b2e00af [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:32:58 4978010 7b2e00b0 [INFO Client 7340] [SCENE] Set Source [The Undercroft]
+2026/04/18 09:33:05 4985020 7b2e00b1 [INFO Client 7340] Deranged Man: Templar, Templar, hear our plea... won't you rescue poor old we?
+2026/04/18 09:33:12 4992030 7b2e00b2 [INFO Client 7340] Rafe, the Pleasant: Templar, Templar, hear our voice... do not forsake poor we!
+2026/04/18 09:33:57 5037040 7b2e00b3 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:33:58 5038050 7b2e00b4 [DEBUG Client 7340] Generating level 59 area "G5_13" with seed 1883888704
+2026/04/18 09:33:58 5038060 7b2e00b5 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:33:59 5039000 7b2e00b6 [INFO Client 7340] [SCENE] Set Source [Cradle of the Nine]
+2026/04/18 09:34:06 5046010 7b2e00b7 [INFO Client 7340] The Countess: They were impure. You... are all that matters.
+2026/04/18 09:34:51 5091020 7b2e00b8 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:34:52 5092030 7b2e00b9 [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:34:52 5092040 7b2e00ba [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:34:53 5093050 7b2e00bb [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:35:38 5138060 7b2e00bc [INFO Client 7340] Connecting to instance server
+2026/04/18 09:35:39 5139000 7b2e00bd [DEBUG Client 7340] Generating level 59 area "G5_13" with seed 1847195987
+2026/04/18 09:35:39 5139010 7b2e00be [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:35:40 5140020 7b2e00bf [INFO Client 7340] [SCENE] Set Source [Cradle of the Nine]
+2026/04/18 09:36:25 5185030 7b2e00c0 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:36:26 5186040 7b2e00c1 [DEBUG Client 7340] Generating level 59 area "G5_14" with seed 501631748
+2026/04/18 09:36:26 5186050 7b2e00c2 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:36:27 5187060 7b2e00c3 [INFO Client 7340] [SCENE] Set Source [The Procession Hall]
+2026/04/18 09:37:12 5232000 7b2e00c4 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:37:13 5233010 7b2e00c5 [DEBUG Client 7340] Generating level 60 area "G5_15" with seed 3156067509
+2026/04/18 09:37:13 5233020 7b2e00c6 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:37:14 5234030 7b2e00c7 [INFO Client 7340] [SCENE] Set Source [Noble Terraces]
+2026/04/18 09:37:21 5241040 7b2e00c8 [INFO Client 7340] Magnus, Gavel of the Saviour: Prepare... to be judged!
+2026/04/18 09:38:06 5286050 7b2e00c9 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:38:07 5287060 7b2e00ca [DEBUG Client 7340] Generating level 60 area "G5_16" with seed 464939031
+2026/04/18 09:38:07 5287000 7b2e00cb [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:38:08 5288010 7b2e00cc [INFO Client 7340] [SCENE] Set Source [Square of the Saviour]
+2026/04/18 09:38:53 5333020 7b2e00cd [INFO Client 7340] Connecting to instance server
+2026/04/18 09:38:54 5334030 7b2e00ce [DEBUG Client 7340] Generating level 60 area "G5_town" with seed 1
+2026/04/18 09:38:54 5334040 7b2e00cf [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:38:55 5335050 7b2e00d0 [INFO Client 7340] [SCENE] Set Source [The Hideaway]
+2026/04/18 09:39:40 5380060 7b2e00d1 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:39:41 5381000 7b2e00d2 [DEBUG Client 7340] Generating level 60 area "G5_16" with seed 1773810553
+2026/04/18 09:39:41 5381010 7b2e00d3 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:39:42 5382020 7b2e00d4 [INFO Client 7340] [SCENE] Set Source [Square of the Saviour]
+2026/04/18 09:39:49 5389030 7b2e00d5 [INFO Client 7340] The Countess: You've failed. You cannot stop what is coming!
+2026/04/18 09:39:56 5396040 7b2e00d6 [INFO Client 7340] Lumerius, the Saviour: Be not afraid... Fate summons us forward.
+2026/04/18 09:40:03 5403050 7b2e00d7 [INFO Client 7340] Lumerius, the Saviour: Even gods bleed!
+2026/04/18 09:40:10 5410060 7b2e00d8 [INFO Client 7340] The Countess: RELEASE THE BEAST! DO IT NOW!
+2026/04/18 09:40:55 5455000 7b2e00d9 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:40:56 5456010 7b2e00da [DEBUG Client 7340] Generating level 64 area "G6_town" with seed 1
+2026/04/18 09:40:56 5456020 7b2e00db [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:40:57 5457030 7b2e00dc [INFO Client 7340] [SCENE] Set Source [All That Remains]
+2026/04/18 09:41:04 5464040 7b2e00dd [INFO Client 7340] The Hooded One: Trust nothing. Nightmares hide in plain sight.
+2026/04/18 09:41:49 5509050 7b2e00de [INFO Client 7340] Connecting to instance server
+2026/04/18 09:41:50 5510060 7b2e00df [DEBUG Client 7340] Generating level 61 area "G6_1" with seed 354860880
+2026/04/18 09:41:50 5510000 7b2e00e0 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:41:51 5511010 7b2e00e1 [INFO Client 7340] [SCENE] Set Source [Corrupted Expanse]
+2026/04/18 09:42:36 5556020 7b2e00e2 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:42:37 5557030 7b2e00e3 [DEBUG Client 7340] Generating level 61 area "G6_2" with seed 3009296641
+2026/04/18 09:42:37 5557040 7b2e00e4 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:42:38 5558050 7b2e00e5 [INFO Client 7340] [SCENE] Set Source [Asala's Dream]
+2026/04/18 09:42:45 5565060 7b2e00e6 [INFO Client 7340] Asala, the Divine Sekhema: The seven waters are mine!
+2026/04/18 09:42:52 5572000 7b2e00e7 [INFO Client 7340] The Hooded One: Good. You made it in time.
+2026/04/18 09:42:59 5579010 7b2e00e8 [INFO Client 7340] The Hooded One: I shall free her. Stand back.
+2026/04/18 09:43:44 5624020 7b2e00e9 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:43:45 5625030 7b2e00ea [DEBUG Client 7340] Generating level 61 area "G6_1" with seed 1627039685
+2026/04/18 09:43:45 5625040 7b2e00eb [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:43:46 5626050 7b2e00ec [INFO Client 7340] [SCENE] Set Source [Corrupted Expanse]
+2026/04/18 09:44:31 5671060 7b2e00ed [INFO Client 7340] Connecting to instance server
+2026/04/18 09:44:32 5672000 7b2e00ee [DEBUG Client 7340] Generating level 62 area "G6_3" with seed 281475446
+2026/04/18 09:44:32 5672010 7b2e00ef [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:44:33 5673020 7b2e00f0 [INFO Client 7340] [SCENE] Set Source [Doryani's Dream]
+2026/04/18 09:44:40 5680030 7b2e00f1 [INFO Client 7340] Doryani, the Prodigium: Fulfil your potential!
+2026/04/18 09:44:47 5687040 7b2e00f2 [INFO Client 7340] The Hooded One: The Thaumaturge endures...
+2026/04/18 09:44:54 5694050 7b2e00f3 [INFO Client 7340] The Hooded One: I will untether him. Stand back.
+2026/04/18 09:45:39 5739060 7b2e00f4 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:45:40 5740000 7b2e00f5 [DEBUG Client 7340] Generating level 64 area "G6_town" with seed 1
+2026/04/18 09:45:40 5740010 7b2e00f6 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:45:41 5741020 7b2e00f7 [INFO Client 7340] [SCENE] Set Source [All That Remains]
+2026/04/18 09:46:26 5786030 7b2e00f8 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:46:27 5787040 7b2e00f9 [DEBUG Client 7340] Generating level 61 area "G6_1" with seed 1553654251
+2026/04/18 09:46:27 5787050 7b2e00fa [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:46:28 5788060 7b2e00fb [INFO Client 7340] [SCENE] Set Source [Corrupted Expanse]
+2026/04/18 09:47:13 5833000 7b2e00fc [INFO Client 7340] Connecting to instance server
+2026/04/18 09:47:14 5834010 7b2e00fd [DEBUG Client 7340] Generating level 63 area "G6_4" with seed 208090012
+2026/04/18 09:47:14 5834020 7b2e00fe [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:47:15 5835030 7b2e00ff [INFO Client 7340] [SCENE] Set Source [Tavakai's Dream]
+2026/04/18 09:47:22 5842040 7b2e0100 [INFO Client 7340] Tavakai, The Ngakuramakoi: Ugh! You cannot stop me... I am chosen...
+2026/04/18 09:47:29 5849050 7b2e0101 [INFO Client 7340] The Hooded One: He still lives.
+2026/04/18 09:47:36 5856060 7b2e0102 [INFO Client 7340] The Hooded One: I will free him. Stand back.
+2026/04/18 09:48:21 5901000 7b2e0103 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:48:22 5902010 7b2e0104 [DEBUG Client 7340] Generating level 61 area "G6_1" with seed 2825833056
+2026/04/18 09:48:22 5902020 7b2e0105 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:48:23 5903030 7b2e0106 [INFO Client 7340] [SCENE] Set Source [Corrupted Expanse]
+2026/04/18 09:49:08 5948040 7b2e0107 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:49:09 5949050 7b2e0108 [DEBUG Client 7340] Generating level 64 area "G6_town" with seed 1
+2026/04/18 09:49:09 5949060 7b2e0109 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:49:10 5950000 7b2e010a [INFO Client 7340] [SCENE] Set Source [All That Remains]
+2026/04/18 09:49:55 5995010 7b2e010b [INFO Client 7340] Connecting to instance server
+2026/04/18 09:49:56 5996020 7b2e010c [DEBUG Client 7340] Generating level 61 area "G6_1" with seed 134704578
+2026/04/18 09:49:56 5996030 7b2e010d [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:49:57 5997040 7b2e010e [INFO Client 7340] [SCENE] Set Source [Corrupted Expanse]
+2026/04/18 09:50:42 6042050 7b2e010f [INFO Client 7340] Connecting to instance server
+2026/04/18 09:50:43 6043060 7b2e0110 [DEBUG Client 7340] Generating level 63 area "G6_5" with seed 2789140339
+2026/04/18 09:50:43 6043000 7b2e0111 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:50:44 6044010 7b2e0112 [INFO Client 7340] [SCENE] Set Source [Oriana's Dream]
+2026/04/18 09:50:51 6051020 7b2e0113 [INFO Client 7340] Oriana, the Fractured: Now... you die!
+2026/04/18 09:50:54 6054030 7b2e0114 [INFO Client 7340] : You have received 2 Passive Skill Points.
+2026/04/18 09:50:54 6054040 7b2e0115 [INFO Client 7340] : You have received 2 Weapon Set Passive Skill Points.
+2026/04/18 09:51:14 6074050 7b2e0116 [INFO Client 7340] : Leofric_Dane (Master at Arms) is now level 64
+2026/04/18 09:51:59 6119060 7b2e0117 [INFO Client 7340] Connecting to instance server
+2026/04/18 09:52:00 6120000 7b2e0118 [DEBUG Client 7340] Generating level 64 area "G6_6_1" with seed 1406883383
+2026/04/18 09:52:00 6120010 7b2e0119 [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:52:01 6121020 7b2e011a [INFO Client 7340] [SCENE] Set Source [Domain of the Beast]
+2026/04/18 09:52:46 6166030 7b2e011b [INFO Client 7340] Connecting to instance server
+2026/04/18 09:52:47 6167040 7b2e011c [DEBUG Client 7340] Generating level 64 area "G6_6_2" with seed 61319144
+2026/04/18 09:52:47 6167050 7b2e011d [INFO Client 7340] [SCENE] Set Source [(null)]
+2026/04/18 09:52:48 6168060 7b2e011e [INFO Client 7340] [SCENE] Set Source [Nexus of Nightmare]
+2026/04/18 09:52:55 6175000 7b2e011f [INFO Client 7340] The Hooded One: You must subdue it. Alone!
+2026/04/18 09:53:02 6182010 7b2e0120 [INFO Client 7340] The Hooded One: And so at last... it is done!
+2026/04/18 09:53:09 6189020 7b2e0121 [INFO Client 7340] Doryani: He... is gone. But through his sacrifice, we have a chance.

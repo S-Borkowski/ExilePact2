@@ -17,21 +17,29 @@
 //! `boss_reward_shows_use_step_after_fight` pins the boss quests whose reward
 //! line comes some seconds after the fight, not with it (research note
 //! "Rewards after a boss kill"): the boss's lines are a "Find ..." step, the
-//! "Defeat ..." step after it has no log signal (only the screen reader's
-//! `bar_gone` of the boss), a "Use ..." step follows, and the reward line
-//! still finishes the quest. Only Beira's step says the boss drops an item;
-//! for the others that is not established.
+//! "Defeat ..." step after it has no log signal (at most the character's
+//! kill remark, read from the screen), a "Use ..." step follows, and the
+//! quest finishes on the reward line an older client logged or on the boss's
+//! bar going, the last `done` signal. Only Beira's step says the boss drops
+//! an item; for the others that is not established.
 //!
-//! `shipped_screen_signals_are_the_four_named` pins the `bar_gone` and
-//! `quest_complete` signals the data ships (Context "Design: quest data and
-//! the engine"; the Miller's bar joined the four on 2026-10-28), and
-//! `beira_bar_gone_ticks_the_defeat_over_the_shipped_data` feeds one through
-//! the engine. `shipped_kill_remark_signals_are_the_established_bosses` pins
+//! `shipped_step_screen_signals_are_the_two_named` pins the `bar_gone` and
+//! `quest_complete` signals the data ships on steps (Context "Design: quest
+//! data and the engine"; the Miller's bar joined them on 2026-10-28), and
+//! `shipped_done_screen_signals_are_pinned` the `bar_gone` done gates of
+//! Beira, Blackjaw and Tribal Vengeance and the `quest_complete` done gates
+//! of The Slithering Dead and Tribal Medicine (2026-12-13), which
+//! `bar_gone_finishes_the_three_boss_quests` and
+//! `quest_complete_finishes_the_two_reward_quests` feed through the engine.
+//! `shipped_kill_remark_signals_are_the_established_bosses` pins
 //! the `kill_remark` signals, one per boss step whose kill remark poe2db's
 //! class pages establish, and the `boss_kill_remark_*` tests feed two.
 //! `shipped_remark_signals_are_the_ledger_attachments` pins the `remark` and
 //! `kill_remark` signals against the remark ledger (`data/remark-ledger/`,
 //! every campaign remark key of poe2db's eight class pages, 2026-10-28).
+//! `duelist_and_shadow_remarks_are_table_sourced` pins the rows of the two
+//! classes whose poe2db pages carry no campaign remark: read from the game's
+//! own text table, for keys the eight already have (2026-12-13).
 //!
 //! The `miller_*` tests pin "Slay the Bloated Miller" (2026-10-28): it ticks
 //! at his death, on the level-up to 2 the game logs at the kill, on his bar
@@ -61,6 +69,17 @@
 //! defeat is the player's tick, not her first line
 //! (`beira_defeat_is_ticked_by_hand`), and summoning Una leaves "Ask Una for
 //! help" to do (`una_summon_alone_leaves_ask_una_for_help`).
+//!
+//! The 1.0 campaign (the owner's log of client 1.0.0, 2026-12-13):
+//! `act5_6_areas_are_measured` pins that no area is left unmeasured;
+//! `act5_6_session_replay`, `act5_side_quests_unlock_in_oriath` and
+//! `dream_quests_are_not_done_on_entry` feed `fixtures/sessions/act5_6.txt`
+//! through the engine; `classes_table_resolves_ascendancies` pins the class
+//! a logged ascendancy name belongs to. The 1.0 client logs no reward line:
+//! `reward_gate_quests_wait_for_a_tick_on_1_0` is the baseline (a quest with
+//! no other gate waits for the player's tick), and
+//! `reward_quests_finish_without_reward_lines` the target, the NPC lines
+//! that stand in for seven quests' reward lines.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -74,15 +93,15 @@ use qt_engine::{
 /// The campaign acts as poe2db numbers them (1.0 has acts 1 to 6).
 const CAMPAIGN_ACTS: std::ops::RangeInclusive<u32> = 1..=6;
 
-/// The campaign acts the owner's log never showed: poe2db's new Acts 5 and
-/// 6 are newer than the log's last gameplay, so none of their signals is
-/// measured. The interludes (poe2db's old Act 6, the log's `P1_*`..`P3_*`
-/// codes) were removed in 1.0.
-const UNMEASURED_ACTS: std::ops::RangeInclusive<u32> = 5..=6;
+/// The areas the owner's log showed, which since the 1.0 session of
+/// 2026-12-13 is every area of the file: Acts 1 to 4 before 1.0, and the 26
+/// of Acts 5 and 6 on client 1.0.0.
+const MEASURED_AREAS: usize = 102;
 
-/// Campaign quest pages poe2db listed for Acts 1 to 6 on the fetch date
-/// (92 on 2026-12-11); each is one entry with its own page as source.
-const MIN_POE2DB_PAGES: usize = 92;
+/// Campaign quest pages poe2db lists for Acts 1 to 6 (92 on 2026-12-11; 87
+/// since 2026-12-13, when the five interlude quests, whose pages answer 404
+/// on 1.0, left the data); each is one entry with its own page as source.
+const MIN_POE2DB_PAGES: usize = 87;
 
 /// The poe2db index page, the source of the permanent rewards that its
 /// community table lists without a quest page of their own.
@@ -234,17 +253,18 @@ fn campaign_acts_present() {
         assert!(per_act.contains_key(&act), "no quest for act {act}: {per_act:?}");
     }
     // Representative quests: from the log's reward table, one or two per
-    // measured act, finished automatically by the reward or points line
-    // counted there; and from Acts 5 and 6, which the log never showed, the
-    // main quest, ticked by hand.
+    // act of Acts 1 to 4, finished automatically by the reward or points
+    // line counted there (or, on 1.0, the gate that stands in for it); and
+    // from Acts 5 and 6, measured on 1.0 (2026-12-13), the main quest and a
+    // dream, finished by the lines after their last fight.
     for (id, act, detection) in [
         ("ominous-altars", 1, Detection::Auto),
         ("the-lost-lute", 1, Detection::Auto),
         ("traditions-toll", 2, Detection::Auto),
         ("tribal-vengeance", 3, Detection::Auto),
         ("trial-of-the-ancestors", 4, Detection::Auto),
-        ("the-siege-of-oriath", 5, Detection::Manual),
-        ("saving-the-sekhema", 6, Detection::Manual),
+        ("the-siege-of-oriath", 5, Detection::Auto),
+        ("saving-the-sekhema", 6, Detection::Auto),
     ] {
         let q = data.quest(id).unwrap_or_else(|| panic!("no quest {id}"));
         assert_eq!(q.act, act, "quest {id}");
@@ -266,7 +286,7 @@ fn measured_signals_use_measured_areas() {
             );
         }
     }
-    assert!(measured >= 60, "only {measured} measured areas");
+    assert!(measured >= MEASURED_AREAS, "only {measured} measured areas");
     for q in &data.quests {
         // `detection` follows from where the measured signals are
         // (Context "Quest state rules").
@@ -291,8 +311,7 @@ fn measured_signals_use_measured_areas() {
         );
         // Every signal that names an area code names one the file declares
         // (the validator checks this too; here it is pinned for the shipped
-        // file), and an Act 5 quest, which the log never showed, uses no
-        // measured area at all.
+        // file).
         let all: Vec<&Signal> = q
             .unlock
             .iter()
@@ -305,15 +324,33 @@ fn measured_signals_use_measured_areas() {
                 assert!(data.areas.contains_key(c), "quest {}: area {c}", q.id);
             }
         }
-        if UNMEASURED_ACTS.contains(&q.act) {
-            assert!(
-                all.iter().filter(|s| !matches!(s, Signal::Quest { .. })).all(|s| !is_measured(&data, s)),
-                "quest {}: act {} claims a measured signal",
-                q.id,
-                q.act
-            );
-        }
     }
+}
+
+/// The owner's 1.0 session (2026-12-13) entered every area of Acts 5 and 6,
+/// so the file has no unmeasured area left: a quest that is not `auto` is so
+/// because the log marks nothing of its end, not because its areas are
+/// unknown.
+#[test]
+fn act5_6_areas_are_measured() {
+    let data = data();
+    let new: Vec<&str> = data
+        .areas
+        .keys()
+        .map(String::as_str)
+        .filter(|c| c.starts_with("G5_") || c.starts_with("G6_"))
+        .collect();
+    assert_eq!(new.len(), 26, "{new:?}");
+    for code in &new {
+        let area = &data.areas[*code];
+        assert_eq!(area.evidence, Evidence::Measured, "area {code}");
+        assert!(area.act == 5 || area.act == 6, "area {code}: act {}", area.act);
+        assert_eq!(code.starts_with("G5_"), area.act == 5, "area {code}: act {}", area.act);
+    }
+    let unmeasured: Vec<&String> =
+        data.areas.iter().filter(|(_, a)| a.evidence != Evidence::Measured).map(|(c, _)| c).collect();
+    assert!(unmeasured.is_empty(), "{unmeasured:?}");
+    assert_eq!(data.areas.len(), MEASURED_AREAS);
 }
 
 #[test]
@@ -581,9 +618,10 @@ const ACT1_CHARACTER: &str = "Corisande_Fell";
 fn boss_reward_shows_use_step_after_fight() {
     let data = Arc::new(data());
     // The shape: a "Find ..." step the boss's line moves, a "Defeat ..."
-    // step no line marks (the player ticks it, or the screen reader sees the
-    // boss's bar go), then a "Use ..." step no signal can show, and the
-    // reward line as `done`.
+    // step no line marks (the player ticks it, or the screen reader hears
+    // the character's kill remark), then a "Use ..." step no signal can
+    // show, and as `done` the reward line an older client logged, then the
+    // boss's bar going in a zone of the quest.
     for id in USE_ITEM_QUESTS {
         let q = data.quest(id).unwrap_or_else(|| panic!("no quest {id}"));
         let n = q.steps.len();
@@ -601,18 +639,23 @@ fn boss_reward_shows_use_step_after_fight() {
         assert!(
             fight.signals.iter().all(|s| matches!(
                 s,
-                Signal::Screen { what: ScreenWhat::BarGone | ScreenWhat::KillRemark, area, .. }
+                Signal::Screen { what: ScreenWhat::KillRemark, area, .. }
                     if q.zones.contains(area)
             )),
-            "quest {id}: the defeat step has a log signal: {:?}",
+            "quest {id}: the defeat step has a log signal or a bar: {:?}",
             fight.signals
         );
         assert!(last.title.starts_with("Use "), "quest {id}: last step {:?}", last.title);
         assert!(last.signals.is_empty(), "quest {id}: the use step has a signal: {:?}", last.signals);
+        let (bar, rewards) = q.done.split_last().unwrap_or_else(|| panic!("quest {id}: no done"));
         assert!(
-            !q.done.is_empty() && q.done.iter().all(|s| matches!(s, Signal::Reward { .. })),
-            "quest {id}: done is not the reward line: {:?}",
+            !rewards.is_empty() && rewards.iter().all(|s| matches!(s, Signal::Reward { .. })),
+            "quest {id}: done does not open with the reward line: {:?}",
             q.done
+        );
+        assert!(
+            matches!(bar, Signal::Screen { what: ScreenWhat::BarGone, area, .. } if q.zones.contains(area)),
+            "quest {id}: the last done signal is not the boss's bar in a zone of the quest: {bar:?}"
         );
         assert!(q.notes.contains("dropped"), "quest {id}: the notes do not say why the step exists");
         assert_eq!(q.detection, Detection::Auto, "quest {id}");
@@ -1222,13 +1265,35 @@ fn done_inferred_matches_notes() {
             );
         }
     }
-    // The three Context names, so the match above is not vacuous.
+    // The three of Act 1; the seven whose reward line the 1.0 client no
+    // longer logs, finished by an NPC line instead (2026-12-13); and the
+    // Acts 4 to 6 quests whose last steps the log does not record. Named, so
+    // the match above is not vacuous.
     assert_eq!(
         flagged,
-        BTreeSet::from(["reaching-clearfell", "secrets-in-the-dark", "the-mad-wolf-of-ogham"])
+        BTreeSet::from([
+            "reaching-clearfell",
+            "secrets-in-the-dark",
+            "the-mad-wolf-of-ogham",
+            "ominous-altars",
+            "candlemass",
+            "sisters-of-garukhan",
+            "tawhoas-test",
+            "tasalios-test",
+            "ngamahus-test",
+            "navalis-rest",
+            "siege-of-oriath",
+            "the-siege-of-oriath",
+            "restoring-the-supply",
+            "the-blighted",
+            "saving-the-sekhema",
+            "saving-the-thaumaturge",
+            "saving-the-chieftain",
+            "the-edge-of-oblivion",
+        ])
     );
     // Negative control: a boss quest whose notes infer a step, not the done
-    // (its done is the reward line), carries no flag.
+    // (its done is the reward line or the boss's bar going), carries no flag.
     let blackjaw = data.quest("blackjaw-the-remnant").expect("blackjaw");
     assert!(blackjaw.notes.contains("inferred"), "{:?}", blackjaw.notes);
     assert!(!blackjaw.done_inferred);
@@ -1804,29 +1869,65 @@ fn miller_screen_events_tick_nothing_outside_the_open_step() {
     }
 }
 
-/// The eight playable classes (poe2db's Ascendancy page, 2026-10-28).
-const PLAYABLE_CLASSES: [&str; 8] =
+/// The eight poe2db classes: the ones whose class pages carry campaign
+/// remarks (read 2026-10-28), the source of their `remarks` rows.
+const POE2DB_CLASSES: [&str; 8] =
     ["Warrior", "Mercenary", "Ranger", "Huntress", "Witch", "Sorceress", "Monk", "Druid"];
 
-/// The Miller's kill remark texts are the eight classes' `MillerKillComment`
-/// rows, one each, from each class's poe2db page.
+/// The two classes whose poe2db pages carry no campaign remark (read
+/// 2026-12-13): their rows come from the game's own text table.
+const TABLE_CLASSES: [&str; 2] = ["Duelist", "Shadow"];
+
+/// The game table a table-sourced row names as its source.
+const REMARK_TABLE: &str = "charactertextaudio.datc64";
+
+/// A row of the eight has its class's poe2db page as source and no table; a
+/// table-sourced row is a Duelist's or a Shadow's and names the table.
+fn assert_remark_source(r: &qt_engine::Remark) {
+    match (&r.source_url, &r.source) {
+        (Some(url), None) => {
+            assert!(POE2DB_CLASSES.contains(&r.class.as_str()), "{}: {}", r.key, r.class);
+            assert_eq!(url, &format!("https://poe2db.tw/us/{}", r.class), "{}", r.key);
+        }
+        (None, Some(source)) => {
+            assert!(TABLE_CLASSES.contains(&r.class.as_str()), "{}: {}", r.key, r.class);
+            assert!(source.contains(REMARK_TABLE), "{}: {}: {source:?}", r.key, r.class);
+        }
+        other => panic!("{}: {}: sources {other:?}", r.key, r.class),
+    }
+}
+
+/// How many table-sourced texts `boss` has: one per class the table has a
+/// usable line for.
+fn table_texts(data: &QuestData, boss: &str) -> usize {
+    data.remarks.iter().filter(|r| r.boss.as_deref() == Some(boss) && r.source.is_some()).count()
+}
+
+/// The Miller's kill remark texts are the eight poe2db classes'
+/// `MillerKillComment` rows, one each, from each class's poe2db page, and
+/// the Duelist's and the Shadow's from the game table.
 #[test]
-fn shipped_miller_remarks_cover_every_playable_class() {
+fn shipped_miller_remarks_cover_the_eight_poe2db_classes() {
     let data = data();
     let rows: Vec<_> = data.remarks.iter().filter(|r| r.boss.as_deref() == Some(MILLER)).collect();
-    let classes: Vec<&str> = rows.iter().map(|r| r.class.as_str()).collect();
-    let mut sorted = classes.clone();
-    sorted.sort_unstable();
-    let mut want = PLAYABLE_CLASSES.to_vec();
+    let of = |paged: bool| -> Vec<&str> {
+        let mut classes: Vec<&str> =
+            rows.iter().filter(|r| r.source_url.is_some() == paged).map(|r| r.class.as_str()).collect();
+        classes.sort_unstable();
+        classes
+    };
+    let mut want = POE2DB_CLASSES.to_vec();
     want.sort_unstable();
-    assert_eq!(sorted, want, "one row per playable class");
+    assert_eq!(of(true), want, "one poe2db row per class of the eight");
+    assert_eq!(of(false), TABLE_CLASSES.to_vec(), "one table row per class of the two");
     for r in &rows {
         assert_eq!(r.key, "MillerKillComment", "{}", r.class);
-        assert_eq!(r.source_url, format!("https://poe2db.tw/us/{}", r.class));
+        assert_remark_source(r);
         assert_eq!(r.text, r.text.trim(), "{}", r.class);
     }
     let texts = data.remark_texts(MILLER);
-    assert_eq!(texts.len(), 8, "{texts:?}");
+    assert_eq!(texts.len(), 8 + table_texts(&data, MILLER), "{texts:?}");
+    assert_eq!(table_texts(&data, MILLER), 2);
 }
 
 const BEIRA: &str = "beira-of-the-rotten-pack";
@@ -2008,7 +2109,8 @@ fn tree_remark_ticks_search_the_grelwood_over_the_shipped_data() {
         [("step-2".to_string(), ScreenWhat::Remark, TREE_KEY.to_string(), "G1_4".to_string())]
     );
     let texts = data.key_texts(TREE_KEY);
-    assert_eq!(texts.len(), 8, "one text per playable class: {texts:?}");
+    let table = data.remarks.iter().filter(|r| r.key == TREE_KEY && r.source.is_some()).count();
+    assert_eq!(texts.len(), 8 + table, "one text per class of the eight, and the table's: {texts:?}");
     assert!(texts.contains(&RANGER_TREE), "{texts:?}");
 
     let got = r.engine.apply_screen(&ScreenEvent::remark(TREE_KEY));
@@ -2074,22 +2176,43 @@ fn tree_remark_ticks_nothing_outside_the_grelwood_or_open_step() {
 
 // -- the screen reader's signals (Context "Design: quest data and the engine")
 
-/// The `bar_gone` and `quest_complete` signals the data ships, as (quest,
-/// step, kind, name, area), in data order: the Miller's bar (its going at
-/// the kill read in the Live 8 replay, 2026-10-28), Renly's QUEST COMPLETE
-/// banner (Live 8), Beira's bar (its text measured in Live 6), and
-/// Blackjaw's by analogy, its bar text not measured. The
-/// `remark` signals, the Tree of Souls remark among them, are the remark
-/// ledger's attachments (`shipped_remark_signals_are_the_ledger_attachments`).
-const SHIPPED_SCREEN: [(&str, &str, ScreenWhat, &str, &str); 4] = [
+/// The `bar_gone` and `quest_complete` signals the data ships on steps, as
+/// (quest, step, kind, name, area), in data order: the Miller's bar (its
+/// going at the kill read in the Live 8 replay, 2026-10-28) and Renly's
+/// QUEST COMPLETE banner (Live 8). Beira's and Blackjaw's bars left their
+/// fight steps for the quests' `done` lists on 2026-12-13
+/// ([`SHIPPED_DONE_BARS`]). The `remark` signals, the Tree of Souls remark
+/// among them, are the remark ledger's attachments
+/// (`shipped_remark_signals_are_the_ledger_attachments`).
+const SHIPPED_SCREEN: [(&str, &str, ScreenWhat, &str, &str); 2] = [
     ("reaching-clearfell", "step-2", ScreenWhat::BarGone, "The Bloated Miller", "G1_1"),
     ("reaching-clearfell", "step-6", ScreenWhat::QuestComplete, "Renly", "G1_town"),
-    ("beira-of-the-rotten-pack", "fight", ScreenWhat::BarGone, "Beira of the Rotten Pack", "G1_2"),
-    ("blackjaw-the-remnant", "fight", ScreenWhat::BarGone, "Blackjaw", "G3_6_1"),
+];
+
+/// The screen signals the data ships in `done` lists, as (quest, the bar's
+/// name, area): the bar-gone done gates of the three boss quests whose
+/// reward line the 1.0 client no longer logs (2026-12-13). Beira's bar text
+/// was measured before 1.0 (Live 6); Blackjaw's and Ignagduk's are short
+/// names matched by containment, not measured.
+const SHIPPED_DONE_BARS: [(&str, &str, &str); 3] = [
+    (BEIRA, BEIRA_SPEAKER, "G1_2"),
+    ("tribal-vengeance", "Ignagduk", "G3_7"),
+    ("blackjaw-the-remnant", "Blackjaw", "G3_6_1"),
+];
+
+/// The `quest_complete` done gates the data ships, as (quest, NPC, area), in
+/// data order: the QUEST COMPLETE banner in the window of the NPC who hands
+/// out the reward 1.0 no longer logs (owner, 2026-12-13). Not measured in
+/// either NPC's window.
+const SHIPPED_DONE_BANNERS: [(&str, &str, &str); 4] = [
+    ("the-slithering-dead", "Servi", "G3_town"),
+    ("tribal-medicine", "Kaimana", "G4_town"),
+    ("tribal-medicine", "Kaimana", "G4_11_1a"),
+    ("tribal-medicine", "Kaimana", "G4_11_1b"),
 ];
 
 #[test]
-fn shipped_screen_signals_are_the_four_named() {
+fn shipped_step_screen_signals_are_the_two_named() {
     let data = data();
     let mut found = Vec::new();
     for q in &data.quests {
@@ -2132,17 +2255,138 @@ fn shipped_screen_signals_are_the_four_named() {
     // checks this; pinned here for the shipped file).
     for boss in data.remarks.iter().filter_map(|r| r.boss.as_ref()) {
         assert!(
-            SHIPPED_SCREEN.iter().any(|s| s.3 == boss) || data.npcs.contains(boss),
+            SHIPPED_SCREEN.iter().any(|s| s.3 == boss)
+                || SHIPPED_DONE_BARS.iter().any(|s| s.1 == boss)
+                || data.npcs.contains(boss),
             "remark for {boss:?}"
         );
     }
 }
 
-/// Beira's bar going, in Clearfell with her line heard, ticks "Defeat ..."
-/// over the shipped data, and Renly's banner is what the encampment asks
-/// the reader for before that.
+/// The only screen signals outside a step are the three bosses' bars and
+/// the two reward NPCs' banners, each after the reward line an older client
+/// logged, at the end of its quest's `done` list, in a zone of the quest;
+/// none is inferred; and no quest keeps a second bar for the same boss on a
+/// step.
 #[test]
-fn beira_bar_gone_ticks_the_defeat_over_the_shipped_data() {
+fn shipped_done_screen_signals_are_pinned() {
+    let data = data();
+    let mut found = Vec::new();
+    let mut banners = Vec::new();
+    for q in &data.quests {
+        for s in q.unlock.iter().chain(&q.window_closes) {
+            assert!(s.screen().is_none(), "quest {}: a screen signal outside a step and done: {s:?}", q.id);
+        }
+        for (i, s) in q.done.iter().enumerate() {
+            let (Some((what, name)), Signal::Screen { area, .. }) = (s.screen(), s) else {
+                continue;
+            };
+            assert!(i > 0 && q.done[..i].iter().all(|o| o.screen().is_some() || matches!(o, Signal::Reward { .. })), "quest {}", q.id);
+            assert!(q.zones.iter().any(|z| z == area), "quest {}: {area} is not its zone", q.id);
+            assert!(!q.done_inferred, "quest {}", q.id);
+            if what == ScreenWhat::QuestComplete {
+                assert!(q.done[i..].iter().all(|o| matches!(o.screen(), Some((ScreenWhat::QuestComplete, _)))), "quest {}", q.id);
+                banners.push((q.id.as_str(), name, area.as_str()));
+                continue;
+            }
+            assert_eq!(what, ScreenWhat::BarGone, "quest {}: {s:?}", q.id);
+            assert_eq!(i + 1, q.done.len(), "quest {}: the bar is not the last done signal", q.id);
+            assert!(i > 0 && q.done[..i].iter().all(|o| matches!(o, Signal::Reward { .. })), "quest {}", q.id);
+            assert!(q.zones.iter().any(|z| z == area), "quest {}: {area} is not its zone", q.id);
+            assert!(!q.done_inferred, "quest {}", q.id);
+            assert!(
+                step_signals(q).all(|o| !matches!(o.screen(), Some((ScreenWhat::BarGone, _)))),
+                "quest {}: a bar on a step beside the done gate",
+                q.id
+            );
+            found.push((q.id.as_str(), name, area.as_str()));
+        }
+    }
+    assert_eq!(found, SHIPPED_DONE_BARS.to_vec());
+    assert_eq!(banners, SHIPPED_DONE_BANNERS.to_vec());
+}
+
+/// The QUEST COMPLETE done gate over the shipped data: once each quest is
+/// open, the reader is asked for its reward NPC's banner under the quest's
+/// `done`; the banner in that NPC's window in a listed area finishes the
+/// quest in one live transition, and in another area it does nothing. With
+/// Tribal Vengeance also open, Servi's banner finishes The Slithering Dead,
+/// the first open quest in data order (the known overlap; "Unmark done"
+/// undoes it).
+#[test]
+fn quest_complete_finishes_the_two_reward_quests() {
+    let data = Arc::new(data());
+    // (quest, the route that opens it and ends in the NPC's area, the NPC,
+    // an area entered instead)
+    let cases: [(&str, &[&str], &str, &str); 3] = [
+        ("the-slithering-dead", &["G3_1", "G3_4", "G3_town"], "Servi", "G3_4"),
+        ("tribal-medicine", &["G4_11_1a", "G4_town"], "Kaimana", "G4_3_1"),
+        ("tribal-medicine", &["G4_11_1a", "G4_11_1b"], "Kaimana", "G4_3_1"),
+    ];
+    let banner_demand = |engine: &Engine, quest: &str| -> Vec<(String, String)> {
+        engine
+            .screen_demand()
+            .into_iter()
+            .filter(|d| d.quest_id == quest && d.what == ScreenWhat::QuestComplete)
+            .map(|d| (d.step_id, d.name))
+            .collect()
+    };
+    for (quest, route, npc, away) in cases {
+        let open = || {
+            let mut r = stored_through(&data, &[]);
+            for code in route {
+                enter_area(&mut r, &data, code);
+            }
+            r
+        };
+        let mut r = open();
+        assert_ne!(r.state(quest).status, Status::Done, "{quest}");
+        assert_eq!(banner_demand(&r.engine, quest), [("done".to_string(), npc.to_string())], "{quest}");
+
+        // In another area the same banner finishes nothing.
+        let mut elsewhere = open();
+        enter_area(&mut elsewhere, &data, away);
+        elsewhere.engine.apply_screen(&ScreenEvent::quest_complete(npc));
+        assert_ne!(elsewhere.state(quest).status, Status::Done, "{quest}: in {away}");
+
+        // Target: the banner in the NPC's area finishes the quest, fired.
+        let got = r.engine.apply_screen(&ScreenEvent::quest_complete(npc));
+        assert_eq!(
+            got.outcome,
+            ScreenOutcome::Ticked { quest_id: quest.to_string(), step_id: "done".to_string() },
+            "{quest}"
+        );
+        let moved: Vec<&Transition> =
+            got.transitions.iter().filter(|t| t.quest_id == quest && t.to == Status::Done).collect();
+        assert_eq!(moved.len(), 1, "{quest}: {:?}", got.transitions);
+        assert!(moved[0].live, "{quest}");
+        assert!(!r.state(quest).steps.iter().any(|st| st.ticked), "{quest}");
+        assert!(banner_demand(&r.engine, quest).is_empty(), "{quest}");
+    }
+
+    // The overlap: Tribal Vengeance's hand-in to Servi while The Slithering
+    // Dead is still open finishes The Slithering Dead.
+    let mut r = stored_through(&data, &[]);
+    for code in ["G3_1", "G3_4", "G3_2_2", "G3_town"] {
+        enter_area(&mut r, &data, code);
+    }
+    assert_ne!(r.state("tribal-vengeance").status, Status::Locked);
+    let got = r.engine.apply_screen(&ScreenEvent::quest_complete("Servi"));
+    assert_eq!(
+        got.outcome,
+        ScreenOutcome::Ticked { quest_id: "the-slithering-dead".to_string(), step_id: "done".to_string() }
+    );
+    assert_ne!(r.state("tribal-vengeance").status, Status::Done);
+}
+
+/// The bar-gone done gate over the shipped data, for each of the three: the
+/// area entry and the boss's lines leave the quest in progress and the
+/// reader asked for the boss's bar under the quest's `done`; the bar going
+/// in the boss's area finishes the quest in one live transition, and the
+/// same event in another area does nothing. Renly's banner is what the
+/// encampment asks the reader for before any of that.
+#[test]
+fn bar_gone_finishes_the_three_boss_quests() {
     let data = Arc::new(data());
     let mut r = Replay::start(&data, GRELWOOD_CHARACTER);
     r.enter(TOWN_CODE);
@@ -2150,42 +2394,75 @@ fn beira_bar_gone_ticks_the_defeat_over_the_shipped_data() {
         r.engine.screen_demand().into_iter().map(|d| (d.quest_id, d.name)).collect();
     assert_eq!(demand, [("reaching-clearfell".to_string(), "Renly".to_string())]);
 
-    r.enter("G1_2");
-    r.say(BEIRA_SPEAKER, BEIRA_FIRST);
-    let s = r.state(BEIRA);
-    assert_eq!(s.current_step.as_deref(), Some("find"));
-    let demand = r.engine.screen_demand();
-    assert_eq!(demand.len(), 1, "{demand:?}");
-    assert_eq!(
-        (demand[0].quest_id.as_str(), demand[0].step_id.as_str(), demand[0].signal_id.as_str()),
-        (BEIRA, "fight", "step/fight/0")
-    );
+    // (the route to the boss, the boss's speaker name and a line, the step
+    // the line reaches, an area entered next)
+    let cases: [(&[&str], &str, &str, &str, &str); 3] = [
+        (&["G1_town", "G1_2"], BEIRA_SPEAKER, BEIRA_FIRST, "find", "G1_3"),
+        (&["G3_2_2", "G3_7"], IGNAGDUK, "Ackhh-tack, pok ta!", "step-3", "G3_town"),
+        (&["G3_1", "G3_6_1"], "BlackJaw", "Blackjaw... awakens.", "find", "G3_6_2"),
+    ];
+    let bar_demand = |engine: &Engine, quest: &str| -> Vec<(String, String, String)> {
+        engine
+            .screen_demand()
+            .into_iter()
+            .filter(|d| d.quest_id == quest && d.what == ScreenWhat::BarGone)
+            .map(|d| (d.step_id, d.signal_id, d.name))
+            .collect()
+    };
+    for ((quest, bar, area), (route, speaker, line, step, away)) in SHIPPED_DONE_BARS.into_iter().zip(cases) {
+        assert_eq!(route.last(), Some(&area), "{quest}");
+        let at_the_boss = || {
+            let mut r = stored_through(&data, &[]);
+            for code in route {
+                enter_area(&mut r, &data, code);
+            }
+            r.say(speaker, line);
+            r
+        };
+        let mut r = at_the_boss();
+        let s = r.state(quest);
+        assert_eq!(s.status, Status::InProgress, "{quest}");
+        assert_eq!(s.current_step.as_deref(), Some(step), "{quest}");
+        let done = data.quest(quest).expect("quest").done.len();
+        let asked = [("done".to_string(), format!("done/{}", done - 1), bar.to_string())];
+        assert_eq!(bar_demand(&r.engine, quest), asked, "{quest}");
 
-    let got = r.engine.apply_screen(&ScreenEvent::bar_gone(BEIRA_SPEAKER));
-    assert_eq!(
-        got.outcome,
-        ScreenOutcome::Ticked { quest_id: BEIRA.to_string(), step_id: "fight".to_string() }
-    );
-    assert!(
-        got.transitions.iter().any(|t| t.quest_id == BEIRA
-            && t.step_to.as_deref() == Some("fight")
-            && t.live),
-        "{:?}",
-        got.transitions
-    );
-    let s = r.state(BEIRA);
-    assert_eq!(s.status, Status::InProgress);
-    assert_eq!(next_title(&data, &s), "Use the item it dropped");
-    assert!(!s.steps.iter().any(|st| st.ticked), "fired, not ticked: {:?}", s.steps);
-    assert!(r.engine.screen_demand().is_empty());
+        // In another area the same event finishes nothing.
+        let mut gone = at_the_boss();
+        enter_area(&mut gone, &data, away);
+        let got = gone.engine.apply_screen(&ScreenEvent::bar_gone(bar));
+        assert_eq!(got.outcome, ScreenOutcome::NoOpenStep, "{quest}: in {away}");
+        assert_ne!(gone.state(quest).status, Status::Done, "{quest}: in {away}");
+
+        // Target: the bar going in the boss's area finishes the quest.
+        let got = r.engine.apply_screen(&ScreenEvent::bar_gone(bar));
+        assert_eq!(
+            got.outcome,
+            ScreenOutcome::Ticked { quest_id: quest.to_string(), step_id: "done".to_string() },
+            "{quest}"
+        );
+        let moved: Vec<&Transition> =
+            got.transitions.iter().filter(|t| t.quest_id == quest && t.to == Status::Done).collect();
+        assert_eq!(moved.len(), 1, "{quest}: {:?}", got.transitions);
+        assert!(moved[0].live && moved[0].character == STORED_CHARACTER, "{quest}");
+        let s = r.state(quest);
+        assert_eq!(s.status, Status::Done, "{quest}");
+        assert!(!s.steps.iter().any(|st| st.ticked), "{quest}: fired, not ticked: {:?}", s.steps);
+        assert!(bar_demand(&r.engine, quest).is_empty(), "{quest}");
+
+        // A second event finds nothing open.
+        let again = r.engine.apply_screen(&ScreenEvent::bar_gone(bar));
+        assert_eq!(again.outcome, ScreenOutcome::NoOpenStep, "{quest}");
+        assert!(again.transitions.is_empty(), "{quest}: {:?}", again.transitions);
+    }
 }
 
 // -- every boss's kill remark (Context "Kill remarks of every boss") ---------
 
 /// The `kill_remark` signals the data ships, as (quest, step, boss, area), in
-/// data order: the Miller's and Blackjaw's beside their bars, and one on
-/// each boss step whose kill remark poe2db's class pages establish (read
-/// 2026-10-28; owner, 2026-10-28: "blackjaw and any other boss").
+/// data order: the Miller's beside his bar, and one on each boss step whose
+/// kill remark poe2db's class pages establish (read 2026-10-28; owner,
+/// 2026-10-28: "blackjaw and any other boss").
 const SHIPPED_KILL_REMARKS: [(&str, &str, &str, &str); 18] = [
     ("reaching-clearfell", "step-2", "The Bloated Miller", "G1_1"),
     ("secrets-in-the-dark", "step-19", "The Rust King", "G1_5"),
@@ -2211,8 +2488,9 @@ const SHIPPED_KILL_REMARKS: [(&str, &str, &str, &str); 18] = [
 /// every signal its step had, because saved progress names a step's signals
 /// by position, so it is the step's last but for the `remark` signals
 /// appended after it since (the remark ledger's, 2026-10-28), except the
-/// Miller's (his level-up follows it) and Blackjaw's (shipped beside his bar
-/// before). Every boss they name has remark texts.
+/// Miller's (his level-up follows it). Blackjaw's, shipped beside his bar
+/// before, is his fight step's only signal since the bar became the quest's
+/// done gate (2026-12-13). Every boss they name has remark texts.
 #[test]
 fn shipped_kill_remark_signals_are_the_established_bosses() {
     let data = data();
@@ -2224,7 +2502,7 @@ fn shipped_kill_remark_signals_are_the_established_bosses() {
                     continue;
                 };
                 found.push((q.id.as_str(), step.id.as_str(), boss, area.as_str()));
-                if boss != MILLER && boss != "Blackjaw" {
+                if boss != MILLER {
                     let after = &step.signals[i + 1..];
                     assert!(
                         after.iter().all(|o| matches!(o.screen(), Some((ScreenWhat::Remark, _)))),
@@ -2293,7 +2571,8 @@ fn ledger_attachments() -> BTreeSet<Attachment> {
 /// `remark` was appended after every other signal of its step, because
 /// saved progress names a step's signals by position; its area is a known
 /// area of the quest; and its key has a row per class that has a text,
-/// each from that class's poe2db page and of 12 or more letters.
+/// each from that class's poe2db page (the eight) or the game's text table
+/// (the Duelist and the Shadow) and of 12 or more letters.
 #[test]
 fn shipped_remark_signals_are_the_ledger_attachments() {
     let data = data();
@@ -2334,8 +2613,7 @@ fn shipped_remark_signals_are_the_ledger_attachments() {
                 assert!(!rows.is_empty(), "quest {}: {name}: no text", q.id);
                 for r in rows {
                     assert!(r.boss.is_none(), "{name}: a key's row names {:?}", r.boss);
-                    assert!(PLAYABLE_CLASSES.contains(&r.class.as_str()), "{name}: {}", r.class);
-                    assert_eq!(r.source_url, format!("https://poe2db.tw/us/{}", r.class), "{name}");
+                    assert_remark_source(r);
                     assert!(r.fetched.as_str() >= "2026-10-27", "{name}: {}: {}", r.class, r.fetched);
                     let letters = r.text.chars().filter(|c| c.is_alphabetic()).count();
                     assert!(letters >= MIN_REMARK_LETTERS, "{name}: {}: {:?}", r.class, r.text);
@@ -2401,7 +2679,11 @@ fn boss_kill_remark_ticks_its_step_over_the_shipped_data() {
         let mut r = stored_through(&data, areas);
         assert!(r.state(quest).steps.iter().all(|s| s.id != step || !s.fired), "{quest}");
         assert_eq!(remark_demand(&r.engine, quest), [boss.to_string()], "{quest}");
-        assert_eq!(data.remark_texts(boss).len(), 8, "{boss}: one text per playable class");
+        assert_eq!(
+            data.remark_texts(boss).len(),
+            8 + table_texts(&data, boss),
+            "{boss}: one text per class of the eight, and the table's"
+        );
 
         let got = r.engine.apply_screen(&ScreenEvent::kill_remark(boss));
         assert_eq!(
@@ -2513,4 +2795,554 @@ fn crowbell_find_step_shows_in_hunting_grounds() {
     assert!(q.steps.iter().any(|st| st.id == "find" && st.signals.is_empty()));
     passive_points(&mut r);
     assert_eq!(r.state(CROWBELL).status, Status::Done);
+}
+
+/// One line of a route through a reward quest, as the owner's 1.0 log had
+/// it (research note "Rewards the 1.0 client no longer logs", 2026-12-13).
+enum Beat {
+    /// An area entry, by code; the scene name is the data's.
+    Enter(&'static str),
+    /// A line of a speaker that finishes nothing.
+    Say(&'static str, &'static str),
+    /// The line that stands in for the named quest's reward line on 1.0.
+    Gate(&'static str, &'static str, &'static str),
+}
+use Beat::{Enter, Gate, Say};
+
+const KING: &str = "The King in the Mists";
+const HINEKORA: &str = "Hinekora";
+const IGNAGDUK: &str = "Ignagduk, the Bog Witch";
+
+/// The fourteen quests whose `done` was a reward line before 1.0, each
+/// group on the route the 1.0 log showed for it: entries and speakers'
+/// lines in the measured order, and no `has received` line anywhere. A
+/// route with a `Gate` is one the rework gave an NPC line to stand in for
+/// the reward line; a route with none still waits.
+const REWARD_ROUTES: [(&[&str], &[Beat]); 11] = [
+    (
+        &["ominous-altars"],
+        &[
+            Enter("G1_11"),
+            Enter("G1_12"),
+            Say(KING, "You have your audience, traveller!"),
+            Say(KING, "Thorngrip!"),
+            Say(KING, "The Wildwood's power... is mine!"),
+            Say(KING, "Oblivion awaits!"),
+            Gate("ominous-altars", KING, "We will meet again..."),
+            Enter("G1_town"),
+        ],
+    ),
+    (
+        &[BEIRA],
+        &[Enter("G1_2"), Say(BEIRA_SPEAKER, BEIRA_FIRST), Say(BEIRA_SPEAKER, BEIRA_BARK), Enter("G1_3")],
+    ),
+    (
+        &["candlemass"],
+        &[
+            Enter("G1_15"),
+            Enter("G1_town"),
+            Enter("G1_15"),
+            Gate(
+                "candlemass",
+                "The Countess",
+                "Husband, this interloper has the power we need! Kill him, and you shall have everything I promised!",
+            ),
+        ],
+    ),
+    (&["ancient-vows"], &[Enter("G2_6"), Enter("G2_7")]),
+    (
+        &["sisters-of-garukhan"],
+        &[
+            Enter("G2_1"),
+            Enter("G2_9_2"),
+            Enter("G2_town"),
+            Enter("G2_9_2"),
+            Gate(
+                "sisters-of-garukhan",
+                "Jamanra, the Risen King",
+                "You are relentless... But that makes you predictable.",
+            ),
+        ],
+    ),
+    (&["the-slithering-dead"], &[Enter("G3_4"), Enter("G3_town")]),
+    (
+        &["blackjaw-the-remnant"],
+        &[
+            Enter("G3_1"),
+            Enter("G3_6_1"),
+            Say("BlackJaw", "Blackjaw... awakens."),
+            Say("BlackJaw", "Weakling!"),
+            Say("BlackJaw", "Now... you... perish!"),
+            Say("BlackJaw", "Taste flame!"),
+            Enter("G3_6_2"),
+        ],
+    ),
+    (
+        &["tribal-vengeance"],
+        &[
+            Enter("G3_2_2"),
+            Enter("G3_7"),
+            Enter("G3_town"),
+            Enter("G3_7"),
+            Say(IGNAGDUK, "Ackhh-tack, pok ta!"),
+            Say(IGNAGDUK, "Tek mekh, ma-looah!"),
+            Say(IGNAGDUK, "Wak takh, kaal!"),
+        ],
+    ),
+    (
+        &["navalis-rest", "tawhoas-test", "tasalios-test", "ngamahus-test"],
+        &[
+            Enter("G4_town"),
+            Enter("G4_4_1"),
+            Gate("navalis-rest", HINEKORA, "The Ancestors see you. You are welcome... in our Halls of the Dead."),
+            Enter("G4_4_2"),
+            Say(HINEKORA, "Death is not the end. There is always another."),
+            Gate("tawhoas-test", HINEKORA, "The cycle of life continues. The lone traveller journeys on."),
+            Say(HINEKORA, "The heartbeat of the world flows calm and constant."),
+            Gate("tasalios-test", HINEKORA, "The sea holds many secrets for those who seek."),
+            Say(HINEKORA, "A volcano rages, searing the night sky."),
+            Gate("ngamahus-test", HINEKORA, "The warrior emerges from the caldera, born anew."),
+            Enter("G4_4_3"),
+        ],
+    ),
+    (&["abandoned-prison"], &[Enter("G4_5_1"), Enter("G4_5_2"), Enter("G4_5_1")]),
+    (&["tribal-medicine"], &[Enter("G4_11_1a"), Enter("G4_3_1"), Enter("G4_town")]),
+];
+
+/// Enters `code` under the scene name the data gives it.
+fn enter_area(r: &mut Replay, data: &QuestData, code: &str) -> Vec<Transition> {
+    let name = &data.areas.get(code).unwrap_or_else(|| panic!("no area {code}")).name;
+    let lines = entry_lines(&mut r.clock, code, 20, 4_000, name);
+    r.feed(&lines)
+}
+
+/// Baseline (2026-12-13): the 1.0 client logs no `has received` line, so a
+/// quest with no other log gate waits for the player's tick however far the
+/// log follows it. Before the rework that was all fourteen. It is still
+/// seven: Ancient Vows, The Slithering Dead and Tribal Medicine, which no
+/// other line marks; Abandoned Prison on a visit without its altar line;
+/// and Beira, Blackjaw and Tribal Vengeance while no screen event comes.
+#[test]
+fn reward_gate_quests_wait_for_a_tick_on_1_0() {
+    let data = Arc::new(data());
+    let mut seen = Vec::new();
+    for (quests, beats) in REWARD_ROUTES {
+        if beats.iter().any(|b| matches!(b, Gate(..))) {
+            continue;
+        }
+        let mut r = stored_through(&data, &[]);
+        for beat in beats {
+            match beat {
+                Enter(code) => enter_area(&mut r, &data, code),
+                Say(speaker, line) | Gate(_, speaker, line) => r.say(speaker, line),
+            };
+        }
+        for quest in quests {
+            assert_ne!(r.state(quest).status, Status::Done, "{quest} is done with no reward line");
+            seen.push(quest);
+        }
+    }
+    assert_eq!(
+        seen,
+        [
+            BEIRA,
+            "ancient-vows",
+            "the-slithering-dead",
+            "blackjaw-the-remnant",
+            "tribal-vengeance",
+            "abandoned-prison",
+            "tribal-medicine"
+        ]
+        .iter()
+        .collect::<Vec<_>>()
+    );
+}
+
+/// The quests of `quests` that are done.
+fn done_of<'a>(r: &Replay, quests: &[&'a str]) -> Vec<&'a str> {
+    quests.iter().copied().filter(|q| r.state(q).status == Status::Done).collect()
+}
+
+/// Target (2026-12-13): on the same routes, with no reward line anywhere,
+/// each of the seven NPC-line quests is not done before the line that
+/// stands in for its reward line and done right after it, and that line
+/// finishes no other quest of its route. Each of the King in the Mists'
+/// three death lines alone finishes Ominous Altars, and Abandoned Prison
+/// finishes on either altar line.
+#[test]
+fn reward_quests_finish_without_reward_lines() {
+    let data = Arc::new(data());
+    let mut gates = Vec::new();
+    for (quests, beats) in REWARD_ROUTES {
+        if !beats.iter().any(|b| matches!(b, Gate(..))) {
+            continue;
+        }
+        let mut r = stored_through(&data, &[]);
+        let mut want: Vec<&str> = Vec::new();
+        for beat in beats {
+            match beat {
+                Enter(code) => {
+                    enter_area(&mut r, &data, code);
+                }
+                Say(speaker, line) => {
+                    r.say(speaker, line);
+                }
+                Gate(quest, speaker, line) => {
+                    assert_eq!(done_of(&r, quests), want, "before {speaker}: {line:?}");
+                    let moved = r.say(speaker, line);
+                    assert!(
+                        moved.iter().any(|t| t.quest_id == *quest && t.to == Status::Done && t.live),
+                        "{quest}: {moved:?}"
+                    );
+                    want.push(quest);
+                    gates.push(*quest);
+                }
+            }
+            // Nothing but a gate finishes a quest of the route, and a gate
+            // finishes its own quest only.
+            let mut done = done_of(&r, quests);
+            done.sort_unstable();
+            let mut sorted = want.clone();
+            sorted.sort_unstable();
+            assert_eq!(done, sorted);
+        }
+        assert_eq!(want.len(), quests.len(), "{quests:?}");
+    }
+    assert_eq!(
+        gates,
+        [
+            "ominous-altars",
+            "candlemass",
+            "sisters-of-garukhan",
+            "navalis-rest",
+            "tawhoas-test",
+            "tasalios-test",
+            "ngamahus-test"
+        ]
+    );
+
+    // Each of the King's three death lines alone, in Freythorn; his other
+    // lines, and a death line heard elsewhere, finish nothing.
+    for line in ["We will meet again...", "So long as you know me, I will always exist...", "This is not the end..."]
+    {
+        let mut r = stored_through(&data, &[]);
+        enter_area(&mut r, &data, "G1_11");
+        r.say(KING, line);
+        enter_area(&mut r, &data, "G1_12");
+        r.say(KING, "You have your audience, traveller!");
+        r.say(KING, "Oblivion awaits!");
+        assert_eq!(r.state("ominous-altars").status, Status::InProgress, "{line:?}");
+        r.say(KING, line);
+        assert_eq!(r.state("ominous-altars").status, Status::Done, "{line:?}");
+    }
+
+    // Abandoned Prison: either altar line of the Voice of the Emperor, in
+    // the prison (not observed on 1.0; the pair before 1.0 came with the
+    // reward line).
+    for line in [
+        "The Heart unlocks compassion. Compassion is the first step toward redemption.",
+        "The Mind unlocks humility. Humility is the first step toward freedom.",
+    ] {
+        let mut r = stored_through(&data, &[]);
+        enter_area(&mut r, &data, "G4_5_1");
+        assert_ne!(r.state("abandoned-prison").status, Status::Done);
+        r.say("Voice of the Emperor", line);
+        assert_eq!(r.state("abandoned-prison").status, Status::Done, "{line:?}");
+    }
+}
+
+// -- Acts 5 and 6 on 1.0 (research note "Acts 5 and 6 on client 1.0.0") -------
+
+/// The invented character of `fixtures/sessions/act5_6.txt`: a Duelist who
+/// ascends to Master at Arms.
+const ACT5_6_CHARACTER: &str = "Leofric_Dane";
+
+/// The `Generating level` line of the session's `nth` entry (from 0) to
+/// `code`. The entry is complete two lines later, at its scene name.
+fn nth_entry(lines: &[String], code: &str, nth: usize) -> usize {
+    let needle = format!("area \"{code}\"");
+    lines
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.contains(&needle))
+        .map(|(i, _)| i)
+        .nth(nth)
+        .unwrap_or_else(|| panic!("the session has no entry {nth} to {code}"))
+}
+
+/// A session fed line by line, as catch-up, up to a named moment.
+struct Session {
+    engine: Engine,
+    lines: Vec<String>,
+    next: usize,
+}
+
+impl Session {
+    fn act5_6(data: &Arc<QuestData>) -> Session {
+        Session { engine: Engine::new(Arc::clone(data)), lines: session("act5_6.txt"), next: 0 }
+    }
+
+    /// Feeds every line not yet fed, up to and including line `last`.
+    fn through(&mut self, last: usize) {
+        assert!(last + 1 >= self.next, "line {last} is already fed");
+        for l in &self.lines[self.next..=last] {
+            self.engine.feed_line(l, false);
+        }
+        self.next = last + 1;
+    }
+
+    /// Feeds up to the line before the `nth` entry to `code` starts.
+    fn until_entry(&mut self, code: &str, nth: usize) {
+        self.through(nth_entry(&self.lines, code, nth) - 2);
+    }
+
+    /// Feeds up to the end of the `nth` entry to `code`.
+    fn enter(&mut self, code: &str, nth: usize) {
+        self.through(nth_entry(&self.lines, code, nth) + 2);
+    }
+
+    /// The first line at or after the next one to feed that contains `text`.
+    fn find(&self, text: &str) -> usize {
+        self.next
+            + self.lines[self.next..]
+                .iter()
+                .position(|l| l.contains(text))
+                .unwrap_or_else(|| panic!("no later line has {text:?}"))
+    }
+
+    fn rest(&mut self) {
+        self.through(self.lines.len() - 1);
+    }
+
+    fn status(&self, quest: &str) -> Status {
+        self.engine
+            .status(ACT5_6_CHARACTER, quest)
+            .unwrap_or_else(|| panic!("no state for quest {quest}"))
+    }
+}
+
+/// `fixtures/sessions/act5_6.txt`, the owner's 1.0 route through Acts 5 and
+/// 6 (2026-12-13) under an invented name, through the engine over the
+/// shipped data.
+#[test]
+fn act5_6_session_replay() {
+    let data = Arc::new(data());
+    let mut s = Session::act5_6(&data);
+
+    // Siege of Oriath (Act 4) ends where its last step lands: the Oriath
+    // Harbour entry, and nothing before it.
+    s.until_entry("G5_1", 0);
+    assert_eq!(s.engine.active(), Some(ACT5_6_CHARACTER));
+    assert_ne!(s.status("siege-of-oriath"), Status::Done);
+    assert_eq!(s.status("the-siege-of-oriath"), Status::Locked);
+    s.enter("G5_1", 0);
+    assert_eq!(s.status("siege-of-oriath"), Status::Done);
+    assert_eq!(s.status("the-siege-of-oriath"), Status::Available);
+
+    // The level-up after it names the ascendancy; the character is the same
+    // one, and its base class is the Duelist.
+    let up = s.find("is now level 54");
+    s.through(up);
+    let class = &s.engine.character(ACT5_6_CHARACTER).expect("the character").class;
+    assert_eq!(class, "Master at Arms");
+    assert_eq!(data.base_class(class), Some("Duelist"));
+    assert_eq!(s.engine.characters().len(), 1);
+
+    // Dear Veronica: the Hideaway entry after the Grand Arena finishes
+    // nothing; the points line there does.
+    s.enter("G5_6", 0);
+    assert_eq!(s.status("dear-veronica"), Status::InProgress);
+    let town = s.find("area \"G5_town\"") + 2;
+    s.through(town);
+    assert_eq!(s.status("dear-veronica"), Status::InProgress);
+    let points = s.find("Passive Skill Points.");
+    s.through(points - 1);
+    assert_eq!(s.status("dear-veronica"), Status::InProgress);
+    s.through(points);
+    assert_eq!(s.status("dear-veronica"), Status::Done);
+
+    // The Siege of Oriath: entering Square of the Saviour, the first time
+    // and the second, is only its "Enter ..." step. The Countess's line
+    // after Lumerius's fall finishes it, before All That Remains.
+    const SIEGE: &str = "the-siege-of-oriath";
+    s.enter("G5_16", 0);
+    assert_eq!(s.status(SIEGE), Status::InProgress);
+    s.enter("G5_16", 1);
+    assert_eq!(s.status(SIEGE), Status::InProgress);
+    let release = s.find("] The Countess: RELEASE THE BEAST! DO IT NOW!");
+    s.through(release - 1);
+    assert_eq!(s.status(SIEGE), Status::InProgress);
+    s.through(release);
+    assert_eq!(s.status(SIEGE), Status::Done);
+    s.enter("G6_town", 0);
+    assert_eq!(s.status(SIEGE), Status::Done);
+
+    // At the end no quest of Acts 5 and 6 the data calls `auto` is anything
+    // but done.
+    s.rest();
+    let mut auto = 0;
+    for q in data.quests.iter().filter(|q| q.act >= 5 && q.detection == Detection::Auto) {
+        assert_eq!(s.status(&q.id), Status::Done, "quest {}", q.id);
+        auto += 1;
+    }
+    assert_eq!(auto, 9, "the auto quests of Acts 5 and 6");
+
+    // The same session without the Countess's line (a player who skipped
+    // the cutscene's line, or a client that did not log it): entering All
+    // That Remains alone finishes The Siege of Oriath.
+    let mut s = Session::act5_6(&data);
+    s.lines.remove(release);
+    s.until_entry("G6_town", 0);
+    assert_eq!(s.status(SIEGE), Status::InProgress);
+    s.enter("G6_town", 0);
+    assert_eq!(s.status(SIEGE), Status::Done);
+}
+
+/// Every Act 5 quest is locked before Oriath Harbour and none is at the end
+/// of the session: each unlocks where its first area is entered, or with
+/// the end of Siege of Oriath when the data knows no area for it.
+#[test]
+fn act5_side_quests_unlock_in_oriath() {
+    let data = Arc::new(data());
+    let act5: Vec<&str> = data.quests.iter().filter(|q| q.act == 5).map(|q| q.id.as_str()).collect();
+    assert_eq!(act5.len(), 13, "{act5:?}");
+    let mut s = Session::act5_6(&data);
+    s.until_entry("G5_1", 0);
+    for id in &act5 {
+        assert_eq!(s.status(id), Status::Locked, "quest {id} before Oriath Harbour");
+    }
+    s.rest();
+    for id in &act5 {
+        assert_ne!(s.status(id), Status::Locked, "quest {id} at the end of the session");
+    }
+}
+
+/// A dream's entry is only its "Enter ..." step: Saving the Sekhema, the
+/// Thaumaturge and the Chieftain are in progress right after the entry line
+/// and done only on the Hooded One's lines after the fight.
+#[test]
+fn dream_quests_are_not_done_on_entry() {
+    let data = Arc::new(data());
+    let mut s = Session::act5_6(&data);
+    for (quest, code, line) in [
+        ("saving-the-sekhema", "G6_2", "Good. You made it in time."),
+        ("saving-the-thaumaturge", "G6_3", "The Thaumaturge endures..."),
+        ("saving-the-chieftain", "G6_4", "He still lives."),
+    ] {
+        s.until_entry(code, 0);
+        assert_ne!(s.status(quest), Status::Done, "{quest} before {code}");
+        s.enter(code, 0);
+        let state = s.engine.quest_state(ACT5_6_CHARACTER, quest).expect("state");
+        assert_eq!(state.status, Status::InProgress, "{quest} on entering {code}");
+        assert_eq!(state.current_step.as_deref(), Some("step-1"), "{quest}");
+        let freed = s.find(&format!("] The Hooded One: {line}"));
+        s.through(freed - 1);
+        assert_eq!(s.status(quest), Status::InProgress, "{quest} before the Hooded One's line");
+        s.through(freed);
+        assert_eq!(s.status(quest), Status::Done, "{quest}");
+    }
+}
+
+// -- classes and ascendancies ------------------------------------------------
+
+/// The `classes` table: the ten classes poe2db's Ascendancy page lists
+/// ascendancies for (2026-12-13), in its order. Each ascendancy name the
+/// owner's log holds resolves to its class, a class to itself, and a name
+/// the table does not have to nothing.
+#[test]
+fn classes_table_resolves_ascendancies() {
+    let data = data();
+    let names: Vec<&str> = data.classes.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["Ranger", "Huntress", "Shadow", "Monk", "Witch", "Sorceress", "Warrior", "Duelist", "Mercenary", "Druid"]
+    );
+    for class in &data.classes {
+        assert!(!class.ascendancies.is_empty(), "{}", class.name);
+        assert_eq!(class.source_url, "https://poe2db.tw/us/Ascendancy_class", "{}", class.name);
+        assert!(qt_engine::data::is_date(&class.fetched), "{}: {:?}", class.name, class.fetched);
+        assert_eq!(data.base_class(&class.name), Some(class.name.as_str()));
+        for a in &class.ascendancies {
+            assert_eq!(data.base_class(a), Some(class.name.as_str()), "{a}");
+        }
+    }
+    // The nine the owner's log holds in a level-up line (2026-12-13).
+    for (ascendancy, class) in [
+        ("Titan", "Warrior"),
+        ("Warbringer", "Warrior"),
+        ("Pathfinder", "Ranger"),
+        ("Ritualist", "Huntress"),
+        ("Blood Mage", "Witch"),
+        ("Lich", "Witch"),
+        ("Disciple of Varashta", "Sorceress"),
+        ("Invoker", "Monk"),
+        ("Master at Arms", "Duelist"),
+    ] {
+        assert_eq!(data.base_class(ascendancy), Some(class), "{ascendancy}");
+    }
+    // Every class with remark rows is in the table.
+    for class in POE2DB_CLASSES.iter().chain(&TABLE_CLASSES) {
+        assert_eq!(data.base_class(class), Some(*class));
+    }
+    // Negative controls: a name the table does not have, a name in another
+    // case, and the empty string resolve to nothing.
+    for unknown in ["Gladiator", "Marauder", "master at arms", "Master at Arms ", ""] {
+        assert_eq!(data.base_class(unknown), None, "{unknown:?}");
+    }
+}
+
+/// The Shadow's line at the Miller's death, as the game's text table has it
+/// (a static reading, client 1.0.0).
+const SHADOW_MILLER: &str = "Let's hope he wasn't too well-liked.";
+
+/// The eight poe2db classes' rows are the 282 the ledger writes, first and
+/// unchanged; every row after them is a Duelist's or a Shadow's, for a key
+/// (and its boss) the eight already have, with the game table and the client
+/// version as its source, a read date, no poe2db URL and plain trimmed text.
+/// A key the table has no usable line for has no row: nothing is invented.
+#[test]
+fn duelist_and_shadow_remarks_are_table_sourced() {
+    let data = data();
+    let split = data.remarks.iter().position(|r| r.source.is_some()).expect("a table-sourced row");
+    let (paged, table) = data.remarks.split_at(split);
+    assert_eq!(paged.len(), 282);
+    // A fingerprint of the 282, so a change to one of them shows here.
+    let size: usize = paged.iter().map(|r| r.key.len() + r.text.chars().count()).sum();
+    assert_eq!(size, 18_600, "the eight classes' rows changed");
+    let mut keys: BTreeMap<&str, Option<&str>> = BTreeMap::new();
+    for r in paged {
+        assert!(r.source_url.is_some() && r.source.is_none(), "{}: {}", r.key, r.class);
+        assert_remark_source(r);
+        keys.insert(&r.key, r.boss.as_deref());
+    }
+    let mut per_class: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut seen = BTreeSet::new();
+    for r in table {
+        assert!(r.source_url.is_none(), "{}: {}", r.key, r.class);
+        assert_remark_source(r);
+        let source = r.source.as_deref().expect("a source");
+        assert!(source.contains("client 1.0.0"), "{}: {}: {source:?}", r.key, r.class);
+        assert!(qt_engine::data::is_date(&r.fetched), "{}: {}: {:?}", r.key, r.class, r.fetched);
+        assert!(r.fetched.as_str() >= "2026-12-13", "{}: {}: {}", r.key, r.class, r.fetched);
+        assert_eq!(keys.get(r.key.as_str()), Some(&r.boss.as_deref()), "{}: {}: not a key of the eight", r.key, r.class);
+        assert!(seen.insert((r.class.as_str(), r.key.as_str(), r.text.as_str())), "{}: {} twice", r.key, r.class);
+        let plain = r.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(r.text, plain, "{}: {}", r.key, r.class);
+        assert!(!r.text.contains(['<', '>', '{', '}', '[', ']']), "{}: {}: {:?}", r.key, r.class, r.text);
+        let letters = r.text.chars().filter(|c| c.is_alphabetic()).count();
+        assert!(letters >= MIN_REMARK_LETTERS, "{}: {}: {:?}", r.key, r.class, r.text);
+        *per_class.entry(r.class.as_str()).or_default() += 1;
+    }
+    assert_eq!(per_class, BTreeMap::from([("Duelist", 36), ("Shadow", 34)]));
+    let miller: Vec<&str> = table
+        .iter()
+        .filter(|r| r.class == "Shadow" && r.boss.as_deref() == Some(MILLER))
+        .map(|r| r.text.as_str())
+        .collect();
+    assert_eq!(miller, [SHADOW_MILLER]);
+    // The keys the table has no line for stay without a row.
+    for (class, key) in [("Duelist", "CaptainHartlinKilled"), ("Shadow", "IronCountKilledComment")] {
+        assert!(keys.contains_key(key), "{key}");
+        assert!(!table.iter().any(|r| r.class == class && r.key == key), "{class} {key}");
+    }
 }

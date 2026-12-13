@@ -4,6 +4,8 @@
 *.exe
 *.dll
 *.ggpk
+*.datc64
+*.dat64
 *.bundle.bin
 **/Bundles2/
 *.dds
