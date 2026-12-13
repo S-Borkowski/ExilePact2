@@ -650,7 +650,7 @@ Usage: quest-tracker-replay <command> <log> [--data PATH] [--json] [--speakers N
 | Command | Prints |
 |---|---|
 | `events` | One recognised event per line (never chat, unknown speakers or other players' names). |
-| `state` | The engine over the whole log, no store: a summary line (`<n> lines, client <version>, <h> events held, <d> dropped before any character, <x> dropped with a replaced new character, <r> refused`), then per own character its class, level and quests by status per act. The class is the one the log last gave, which is the ascendancy's name once the character has ascended; `base_class` (in `--json`, and as `<class>, a <base class>` in the text form when the two differ, e.g. `Master at Arms, a Duelist`) is the class the data's `classes` table resolves it to, `null` for a name the table does not have. `dropped` counts events that came before any character and went to none (including those held when a new character from The Riverbank started); `dropped_new_character` counts, apart from it, the events of an unnamed new character that a level-1 entry to another instance of The Riverbank replaced; `refused` counts area-tied signals refused while the area was unknown, so a quest that did not advance because the area was unknown is told apart from a signal that never matched. A level-1 entry to The Riverbank whose relog window is still open at the end of the log is decided as the overlay would decide it on a quiet log, 6 s after the last line, and the summary then adds `a relog window was still open: closed at the end of the log, as the overlay would 6 s after the last line`. With `--json`, one object `{"lines", "client_version", "held", "dropped", "dropped_new_character", "refused", "relog_window_closed_at_end", "characters": [{"name", "class", "level", "own", "active", "quests": {<id>: <status>}, "acts"}], "new_character"}` (`new_character`: the unnamed new character's class, level, event count, quests and acts, or `null`). |
+| `state` | The engine over the whole log, no store: a summary line (`<n> lines, client <version>, <h> events held, <d> dropped before any character, <x> dropped with a replaced new character, <r> refused`), then per own character its class, level and quests by status per act. The class is the one the log last gave, which is the ascendancy's name once the character has ascended; `base_class` (in `--json`, and as `<class>, a <base class>` in the text form when the two differ, e.g. `Master at Arms, a Duelist`) is the class the data's `classes` table resolves it to, `null` for a name the table does not have. `dropped` counts events that came before any character and went to none (including those held when a new character from The Riverbank started); `dropped_new_character` counts, apart from it, the events of an unnamed new character that a level-1 entry to another instance of The Riverbank replaced; `refused` counts area-tied signals refused while the area was unknown, so a quest that did not advance because the area was unknown is told apart from a signal that never matched. A level-1 entry to The Riverbank whose relog window is still open at the end of the log is decided as the overlay would decide it on a quiet log, 6 s after the last line, and the summary then adds `a relog window was still open: closed at the end of the log, as the overlay would 6 s after the last line`. With `--json`, one object `{"lines", "client_version", "held", "dropped", "dropped_new_character", "refused", "relog_window_closed_at_end", "characters": [{"name", "class", "base_class", "level", "own", "active", "quests": {<id>: <status>}, "acts"}], "new_character"}` (`new_character`: the unnamed new character's class, base class, level, event count, quests and acts, or `null`). |
 | `import` | `state`, then written to the store (`QUEST_TRACKER_DIR`, else `%LOCALAPPDATA%\ExilePact2\quest-tracker`) with the position at the end of the log, so the overlay resumes from there. Running it twice leaves the same files. |
 | `scan` | Per area code: display name, entries, reward lines, points lines, allowlisted speakers and system lines, as counts (no chat, no character names). The input for building the quest data. |
 | `screen` | The screen reader's trackers over a kept research capture instead of a log (below). |
@@ -2190,6 +2190,7 @@ npm --prefix apps/quest-tracker test                                            
 py -3 -m unittest tests.test_quest_tracker_poe2db                                # the poe2db tool, no network
 py -3 -m unittest tests.test_quest_tracker_network                               # no network door but the update check and install
 py -3 -m unittest tests.test_app_updates_guard                                   # the shared update crates, from the files
+py -3 -m unittest tests.test_quest_tracker_outside_datc64 tests.test_quest_tracker_outside_classlines   # the static table readers, synthetic tables only
 ```
 
 `src-tauri` embeds the built UI at compile time, so anything that builds the
@@ -2877,10 +2878,11 @@ Revisit this feature when:
 - **Duelist and Shadow are recognised.** Their remarks are read like the
   other classes', from texts taken from the game's own tables; these have
   not yet been seen on screen.
-- **Ascendancy names are understood.** Once a character ascends, the game
-  logs the ascendancy as its class (`Master at Arms`, `Titan`, `Lich`); the
-  tracker keeps it as one character, and the data now says which class
-  each ascendancy belongs to.
+- **Ascended characters.** After ascending, the game logs the ascendancy
+  as the class (`Master at Arms`, `Titan`, `Lich`). The tracker has always
+  kept such a character as one; the quest data now also records which
+  class each ascendancy belongs to, and `quest-tracker-replay state`
+  reports the base class.
 - **Permanent rewards are no longer logged by the 1.0 client**, so the
   quests that finished on that line needed another way. Ominous Altars,
   Candlemass, Sisters of Garukhan, Tawhoa's, Tasalio's and Ngamahu's Test

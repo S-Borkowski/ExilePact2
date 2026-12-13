@@ -335,6 +335,12 @@ localization references, not the strings.
   plus `kill_remark`, `*Complete` -> `screen`/`quest_complete`. A flag name is
   not proof of a `Client.txt` line, so where none is established the gate
   stays empty and the quest is marked `not-established`.
+- **Interludes in 1.0** (static reading 2026-12-13, client 1.0.0).
+  `quest.datc64` holds none of Clearing the Way, Howling Winds or the three
+  Recruit quests, and `queststates.datc64` none of their step texts
+  (positive controls: Saving the Sekhema, "Enter Asala's Dream"). The
+  owner's 1.0 run entered no `P*_` area (not observed). See
+  [quest-tracker-research.md § "Per-quest detection"](quest-tracker/quest-tracker-research.md#per-quest-detection).
 - **Classes and ascendancies** (static reading 2026-12-13, client 1.0.0).
   `characters.datc64` has 12 rows of 672 bytes, one per class, the name at
   string column byte 8: the ten playable classes plus the Marauder and the
