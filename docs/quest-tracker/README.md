@@ -370,9 +370,11 @@ whose file exists it follows the one whose last line carries the newest
 timestamp; a tie keeps that order. One `log: discovery` line in the
 diagnostic log says which it chose and why (Platforms and prerequisites;
 the Steam layout is reported, not measured on a Steam install). With none,
-the panel shows the "no log found" state. Discovery runs when the app
-starts and when the log path setting is cleared, not while it runs
-otherwise.
+the panel shows the "no log found" state. The registry values and the
+library lists are read once, when the app starts, and make the
+candidates; clearing the log path setting chooses again among the same
+candidates (reading each one's last line anew), so a Steam library added
+while the app runs is found only after a restart.
 
 A log path set or changed in Settings applies at once, with the game and
 the tracker running: the old log's session ends (its character, and any
@@ -513,7 +515,8 @@ named, or `none`. The lines to look for when a quest did not advance:
   history)`: the character read back from the same lines and made current
   without any of their quest progress, when the tailer starts at the end
   of a log with no saved position (a first run, or a log path set or
-  changed in Settings). `from an earlier session than the newest` when the
+  changed in Settings) or resumes from a saved position (a relaunch).
+  `from an earlier session than the newest` when the
   newest session names nobody. In a session that has only entered The
   Riverbank the rule names the branch taken: `rule riverbank-history`,
   `rule riverbank-stage` (the one stored character at The Riverbank's
@@ -521,18 +524,25 @@ named, or `none`. The lines to look for when a quest did not advance:
   `none (... <n> stored characters at its stage, none until a level-up
   names one; rule riverbank-none)`. With no evidence: `character from log:
   none (no level-up or reward line in the lines read back; rule
-  no-evidence)`. When it did not look: `character from log: not read
-  (resuming from the saved position)`, `not read (the tailer reads the log
-  from offset 0)` or `not read (the log does not exist yet)`;
-  `character from log: none (the log is empty)` for an empty log.
+  no-evidence)`. When it did not look: `character from log: not read (the
+  new character from its record stays current)` (an unnamed new character
+  reopened at app start, which a read character would hide), `not read
+  (the tailer reads the log from offset 0)` or `not read (the log does not
+  exist yet)`; `character from log: none (the log is empty)` for an empty
+  log.
 - `log: discovery chose <path> (<why>)`, then `; also found <path> (last
   line <timestamp>)` for every other log found, `; no log at <paths>` for
   the candidates with no log (a Steam library without the game among
   them), and what reading Steam's registry values and library lists found:
   `Steam at <folder>: library list read, <n> libraries`, `no library list
-  at <path>`, `library list <path> is malformed (<why>)` or `Steam: not
-  installed by the registry`. `<why>` is `the only log found`, `its last
-  line is the newest, <timestamp>`, a tie, or no readable timestamp.
+  at <path>`, `library list <path> is malformed (<why>)`, `Steam: the
+  registry value <value> could not be read (Win32 error <code>)` for each
+  value whose read failed (access denied, a value that is not a plain
+  string), or `Steam: not installed by the registry` when neither value
+  is set. A log that exists but could not be opened or read is named
+  `<path> (unreadable: <error>)`, chosen or also found, in place of its
+  last line. `<why>` is `the only log found`, `its last line is the
+  newest, <timestamp>`, a tie, or no readable timestamp.
   Written each time discovery runs; `log: discovery found no log` when
   nothing exists.
 - `log: the log path changed: the old log's session ended`: a log path set
@@ -947,13 +957,16 @@ diagnostic log says what it found (`area from log: …`, every form in the
 Command reference). When no area line is within that window, or a marker
 follows it, the area stays unknown until the next zone's area line.
 
-**The character on start.** The game logs no line for logging in or for
-character select, so a tailer that starts at the end of a log sees none of
-the lines that named the character being played, and before 1.0.3 the
-panel showed nobody until the next level-up. When the start is "no saved
-position, at the end of the log" (a first run, or a log path set or
-changed in Settings while the game runs), the same bytes read back for the
-area also say who is playing, by the rules of "Characters" below: a
+**The character on start.** No line for logging in or for character
+select has been observed in the game's log, so a tailer that starts
+mid-log sees none of the lines that named the character being played, and
+before 1.0.3 the panel showed nobody until the next level-up. When the
+tailer starts at the end of a log with no saved position (a first run, or
+a log path set or changed in Settings while the game runs), or resumes
+from a saved position (a relaunch of the tracker: the store keeps the
+characters and the pin, not which one was current), the same bytes read
+back for the area also say who is playing, by the rules of "Characters"
+below: a
 session starts at each session marker; a name seen joining or leaving in a
 session is not yours there, even for a level-up written before the join;
 the newest level-up of a name not so excluded, or `has received` / `has
@@ -965,8 +978,10 @@ the history's quest progress**: no line of it is applied, so its stored
 progress is what it was (empty for a character the tracker had not seen),
 and only what its level makes available changes. A pinned character stays
 current, as always; the read character becomes the active one behind it.
-A resumed start reads no character back (the catch-up does it), and a
-start from offset 0 reads every line itself. A log path change first ends
+A start from offset 0 reads every line itself. When an unnamed new
+character reopened from its record is open at app start, nothing is read
+back: it stays current, as it would have before 1.0.3, since a read
+character would hide it. A log path change first ends
 the old log's session, so nothing of the old log (its character, its held
 lines, the names seen joining) carries over to the new one. The
 diagnostic log says what was read and by which rule (`character from log:
@@ -978,7 +993,13 @@ yet is standing there, so an earlier character that has progressed beyond
 The Riverbank is never shown in its place. A character has progressed
 beyond it when its stored progress holds a signal tied to any other area
 (or to none), or its level is above the quest data's own Riverbank
-level-up (level 2 today, Reaching Clearfell). Then, in order: the
+level-up (level 2 today, Reaching Clearfell). The character the history
+names has also progressed when the lines show it: the session holding
+its newest level-up or reward line has an area line, and its newest one
+is not The Riverbank (a session whose area lines lie before the bytes
+read back does not say, and the other two tests decide). Such a
+character is not taken as the stored one at The Riverbank's stage
+either. Then, in order: the
 history's character when it has not progressed beyond The Riverbank;
 else the pinned character, if any, stays current and nothing is read;
 else the one stored character still at The Riverbank's stage; else
@@ -1770,7 +1791,8 @@ What is read:
 - `Client.txt`, read-only, in short opens with full sharing, never held,
   locked, moved or truncated. To choose among several, discovery also reads
   the last 64 KiB of each candidate log that exists, the same way, when the
-  app starts or the log path setting is cleared.
+  app starts, and again over the same candidates when the log path setting
+  is cleared.
 - To find a Steam install: two registry values, `SteamPath` under
   `HKCU\Software\Valve\Steam` and `InstallPath` under
   `HKLM\SOFTWARE\WOW6432Node\Valve\Steam`, and Steam's list of libraries,
@@ -2545,13 +2567,14 @@ release already exists, only its assets are replaced.
   rather than dropping it, and the next entry to the same instance resumes
   it.
 - **The character read back from history** when a log path is set or
-  changed, or on a first run ("How detection works" › "The character on
-  start"), is whoever the newest level-up or reward line names, possibly
+  changed, on a first run, or on a relaunch ("How detection works" › "The
+  character on start"), is whoever the newest level-up or reward line names, possibly
   in an earlier session than the newest: if you switched characters since
   and the new one has not levelled up or earned a reward yet, the old one
   is shown until it does. Pin the character to be sure. In a session that
   has only entered The Riverbank, a character that has progressed beyond
-  The Riverbank is never shown; when there is no pin and not exactly one
+  The Riverbank is never shown, including one whose own session in that
+  history ends in another area; when there is no pin and not exactly one
   stored character still at The Riverbank's stage, **no character shows
   until the first level-up** names the fresh one. The unnamed new
   character a session marker parked does not count as a stored character
@@ -3029,26 +3052,34 @@ Revisit this feature when:
 
 ### 1.0.3
 
-- **A Steam install is found in any Steam library, on any drive**, with no
-  log path to set. The tracker reads where Steam is installed (two
+- **The tracker looks for a Steam install in every Steam library, on any
+  drive**, with no log path to set. It reads where Steam is installed (two
   registry values, read-only), reads Steam's list of libraries
   (`steamapps\libraryfolders.vdf`) and looks for the game's `Client.txt` in
   each library beside the standalone folder. When more than one log
   exists it follows the one written to most recently, and the diagnostic
-  log says which it chose and why (`log: discovery …`). The Steam layout is
-  reported, not measured on a Steam install: if your Steam log is not
-  found, set the log path in Settings, and tell us where it is.
+  log says which it chose and why (`log: discovery …`), including a
+  registry value or a log it could not read, with the error. The Steam
+  layout is reported, not measured on a Steam install: if your Steam log
+  is not found, set the log path in Settings, and tell us where it is.
 - **Setting or changing the log path in Settings applies at once**, with
-  the game running: the character and the area are read back from the new
-  log's existing history, so the panel shows them within a second instead
-  of waiting for the next level-up. Only who is playing is read, never
-  the history's quest progress, and nothing of the old log's session
-  carries over. A first run on an existing log does the same.
+  the game running: the tracker now shows your character at once, read
+  back from the new log's existing history as the area already was,
+  instead of waiting for the next level-up. Only who is playing is read,
+  never the history's quest progress, and nothing of the old log's
+  session carries over. A first run on an existing log does the same.
+- **A relaunch shows your character too.** Quitting and restarting the
+  tracker while you play reads the character back from the lines before
+  the saved position, the same way, instead of showing nobody until the
+  next level-up. An unnamed new character reopened from its record stays
+  current.
 - **A fresh character in The Riverbank is not shown as an earlier one.**
   When the newest session has only entered The Riverbank, a character that
-  has progressed beyond it is never the one shown: the pinned character
-  stays, or the one stored character still at The Riverbank's stage is
-  shown, or no character until the first level-up names the new one.
+  has progressed beyond it (by its stored progress, its level, or its own
+  session in the log ending in another area) is never the one shown: the
+  pinned character stays, or the one stored character still at The
+  Riverbank's stage is shown, or no character until the first level-up
+  names the new one.
 - The Settings help under the Log file field now reads "Empty: found
   automatically, in the standalone folder and every Steam library. A
   change applies at once."

@@ -2564,9 +2564,9 @@ the panel waited for the next level-up, which at higher levels is a long
 time.
 
 **What was refuted.** The request supposed the tracker waits for a login
-line. The client writes none: no line marks logging in or character select
-(not observed in 818,412 lines, "Character detection"), so there is no
-such line to wait for or to read back. "Until the game restarts" is not
+line. No line marking logging in or character select was observed in
+818,412 lines ("Character detection"), so there is no such line known to
+wait for or to read back. "Until the game restarts" is not
 established: by the code a restart names nobody, because the session
 marker clears the active character; the one path where a restart shows a
 character is a relog into The Riverbank at area level 1, which starts the
@@ -2595,8 +2595,18 @@ nobody an earlier session's character is used (the owner's open question
 2 runs on that default; the diagnostic line says when it happens). The
 engine makes that character active with no evidence, no signal and no
 held event (`Engine::seed_character`), so none of the history's quest
-progress is applied, and a pin stays current. A resumed start reads none
-back; a start from offset 0 reads every line itself.
+progress is applied, and a pin stays current. A start that resumes from a
+saved position (a relaunch of the tracker) reads the character back the
+same way, from the lines before that position (Amendment 3, after review):
+the store keeps the characters and the pin but not which one was current,
+so a relaunch otherwise showed nobody until the next level-up. Persisting
+the current name was rejected: it needs a new store field, every existing
+store would still show nobody on its first 1.0.3 relaunch, and the store
+is saved on a throttle and can lag the saved position, while the lines
+before that position are the log's own state there. While an unnamed new
+character reopened from its record is open at app start, nothing is read
+back, since a read character would hide it. A start from offset 0 reads
+every line itself.
 
 In a session that has only entered The Riverbank (newest area `G1_1`, no
 level-up or reward line in it), a fresh character no line names yet is
@@ -2605,6 +2615,14 @@ character that has progressed beyond The Riverbank must not be shown in
 its place. Progression beyond it is stored evidence of a signal tied to
 another area or to none, or a level above the quest data's own Riverbank
 `level_up` signal (level 2, Reaching Clearfell; 1 when the data has none).
+For the history's character there is a third test (Amendment 3): the
+session of the lines read back that holds its newest level-up or reward
+line has an area line, and its newest one is not `G1_1`, so the log itself
+shows it moved on (a level-2 character that went on to Clearfell, which
+the level test cannot tell). A session with no area line in the bytes
+read back leaves this test unset, not established. Such a character is
+also left out of the stored characters at The Riverbank's stage, or that
+branch would seed the very character the first one skipped.
 Then: the history's character if it has not progressed; else the pin;
 else the one stored character still at that stage; else nobody until a
 level-up names one (`Engine::seed_choice`).
@@ -2626,8 +2644,14 @@ same reward line written after the switch counts),
 `log_switch_in_riverbank_shows_none_for_a_character_progressed_elsewhere_target`,
 `log_switch_in_riverbank_seeds_the_one_riverbank_stage_character_target`;
 green before and after: the `_baseline` tests and
-`log_switch_leaves_a_pinned_character_current`. The reading and the choice
-are tested in `crates/qt-engine/tests/history.rs`.
+`log_switch_leaves_a_pinned_character_current`. The relaunch (Amendment
+3): `resumed_start_seeds_character_from_history_target` red before its
+fix; `resumed_start_without_history_evidence_shows_no_character_baseline`
+and `resumed_start_keeps_the_reopened_new_character` green before and
+after. The reading and the choice are tested in
+`crates/qt-engine/tests/history.rs`, the history's own area progression
+by `history_identity_reports_its_session_left_riverbank` and the two
+`seed_choice_riverbank_*_left_riverbank` tests (red before their fix).
 
 ## Steam installs: where the log is
 

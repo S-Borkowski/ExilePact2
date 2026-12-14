@@ -49,7 +49,14 @@ below was measured on 2026-10-24 from one player's log of 818,412 lines
     § "Steam installs: where the log is").
 - **Encoding** (measured 2026-10-24). UTF-8, CRLF line endings. The file only
   grows (125 MB after fourteen months); a reader follows it from the end or a
-  remembered offset, read-only, while the client keeps writing it.
+  remembered offset, read-only, while the client keeps writing it. A closed
+  log's modified time equals the second of its last line (measured on the
+  owner's machine, 2026-12-14); whether the modified time advances while
+  the client holds the log open is not established, so a reader choosing
+  the most recently written of several logs compares their last lines'
+  timestamps instead
+  ([`quest-tracker/quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
+  § "Steam installs: where the log is").
 - **Line shape** (measured 2026-10-24).
   `YYYY/MM/DD HH:MM:SS <ms counter> <hex> [<LEVEL> Client <pid>] <message>`,
   with levels `INFO`, `DEBUG`, `WARN` and `CRIT`. Lines without a timestamp
