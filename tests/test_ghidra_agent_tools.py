@@ -54,14 +54,14 @@ PHASE_AGENTS = {
     "planner-max",
     "implementer",
     "implementer-medium",
+    "implementer-xhigh",
     "consultant",
     "consultant-max",
     # the opus fallback twins of the fable-pinned ones
     "planner-opus",
     "planner-xhigh-opus",
     "planner-max-opus",
-    "implementer-opus",
-    "consultant-opus",
+    "implementer-xhigh-opus",
     "consultant-max-opus",
 }
 

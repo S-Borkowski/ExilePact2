@@ -6,6 +6,18 @@ Incidents, dates and figures cited here (ForgePact, `forgepact-*` workorder slug
 
 ## Step 2 for items
 
+**Before launching, read how parallel the items really are.** From the
+`--items-json` table, count the longest chain of `after:` links and the
+items whose `files:` share a path. When most items sit on one chain or edit
+one shared file, they will run one at a time, each paying its own cold start
+and build; say so to the owner in one line, with the expected wall-clock
+(about the sum of the chained items), before spawning. A plan that is
+serial by construction goes back to the planner to be cut differently
+(planner.md, "Items only pay when they can run at once") unless the owner
+says to run it as it is. MegaBolt's `first-person-set-effects` (2026-12-07): seven of
+ten items on one chain over `weapons.toml`, 5h31m, three items ever
+overlapping.
+
 **Items: a plan that streams** (Step 1's `--items-json` printed items). Its
 steps 2-4 run as one workflow launch with no rounds inside it
 (`workorder-rounds.js` 3b; workflow mode only):

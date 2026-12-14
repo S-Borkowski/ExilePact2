@@ -36,7 +36,8 @@ SKILLS = REPO / ".claude" / "skills"
 # Tier aliases, not pinned version IDs -- the tier is the design decision and
 # the version is not. See `.claude/README.md`, "Agents". `fable` left the list
 # on 2026-10-05 and came back on 2026-11-09 (the owner's call), each fable
-# agent with a generated `-opus` twin /workorder falls back to.
+# agent with a generated `-opus` twin /workorder falls back to; since
+# 2026-11-23 only the planners, `implementer-xhigh` and `consultant-max` are.
 VALID_MODELS = {"fable", "opus", "sonnet", "haiku", "inherit"}
 VALID_EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 
