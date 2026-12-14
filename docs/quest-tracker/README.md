@@ -3077,7 +3077,8 @@ Revisit this feature when:
   current.
 - **A fresh character in The Riverbank is not shown as an earlier one.**
   When the newest session has only entered The Riverbank, a character that
-  has progressed beyond it (by its stored progress, its level, or its own
+  has progressed beyond it (by its stored progress, its stored level, or
+  the level the log shows for the character it last names, or its own
   session in the log ending in another area) is never the one shown: the
   pinned character stays, or the one stored character still at The
   Riverbank's stage is shown, or no character until the first level-up

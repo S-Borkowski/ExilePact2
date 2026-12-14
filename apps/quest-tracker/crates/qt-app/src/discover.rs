@@ -509,24 +509,24 @@ pub fn steam_candidates(values: &[RegistryValue]) -> Candidates {
         }
     }
     let roots = steam_roots(values);
-    if roots.is_empty() && !failed {
+    if roots.is_empty() {
         // A value that is set but blank names no folder: say so, rather than
-        // calling it not set.
-        let blank: Vec<&str> = values
+        // calling it not set, also beside a value whose read failed (that one
+        // has its own note above).
+        let blank = values
             .iter()
-            .filter(|v| matches!(v.read, RegistryRead::Set(_)))
-            .map(|v| v.name)
-            .collect();
-        if blank.is_empty() {
+            .any(|v| matches!(v.read, RegistryRead::Set(_)));
+        if !blank && !failed {
             steam.push(format!(
                 "Steam: not installed by the registry (neither {STEAM_PATH_VALUE} nor {INSTALL_PATH_VALUE} is set)"
             ));
-        } else {
+        } else if blank {
             let said: Vec<String> = values
                 .iter()
-                .map(|v| match v.read {
-                    RegistryRead::Set(_) => format!("{} is set but empty", v.name),
-                    _ => format!("{} is not set", v.name),
+                .filter_map(|v| match v.read {
+                    RegistryRead::Set(_) => Some(format!("{} is set but empty", v.name)),
+                    RegistryRead::NotSet => Some(format!("{} is not set", v.name)),
+                    RegistryRead::Failed(_) => None,
                 })
                 .collect();
             steam.push(format!(

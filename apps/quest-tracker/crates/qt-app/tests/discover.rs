@@ -403,6 +403,31 @@ fn steam_blank_registry_value_is_noted_as_empty() {
 }
 
 #[test]
+fn steam_blank_registry_value_is_noted_beside_a_failed_one() {
+    // One value failed, the other set but blank: both are named, the failure
+    // with its code and the blank one as empty, and nothing says "neither".
+    let c = discover::steam_candidates(&[
+        steam_path_read(RegistryRead::Failed(5)),
+        install_path_read(RegistryRead::Set(" \t ".to_string())),
+    ]);
+    assert!(c.paths.is_empty(), "{:?}", c.paths);
+    assert_eq!(c.steam.len(), 2, "{:?}", c.steam);
+    assert!(
+        c.steam.iter().any(|n| n.contains(discover::STEAM_PATH_VALUE) && n.contains("error 5")),
+        "{:?}",
+        c.steam
+    );
+    let blank = c
+        .steam
+        .iter()
+        .find(|n| n.starts_with("Steam: not installed by the registry"))
+        .unwrap_or_else(|| panic!("no blank-value note: {:?}", c.steam));
+    assert!(blank.contains(&format!("{} is set but empty", discover::INSTALL_PATH_VALUE)), "{blank}");
+    assert!(!blank.contains(discover::STEAM_PATH_VALUE), "{blank}");
+    assert!(!c.steam.iter().any(|n| n.contains("neither")), "{:?}", c.steam);
+}
+
+#[test]
 fn discovery_line_names_an_unreadable_log_with_its_error() {
     let dir = tempfile::tempdir().expect("temp dir");
     let readable = write_log(dir.path(), "A/Client.txt", &["19:00:00"]);
