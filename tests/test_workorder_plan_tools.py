@@ -28,6 +28,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
 
 import amend_check  # noqa: E402
 import item_commit  # noqa: E402
@@ -55,7 +56,7 @@ craftprobe show -> CheckPlayerInteraction calls=18620
 class TempDirMixin:
     def setUp(self):
         self._tmp = tempfile.mkdtemp(prefix="workorder_plan_tools_")
-        self.addCleanup(shutil.rmtree, self._tmp, ignore_errors=True)
+        self.addCleanup(force_rmtree, self._tmp)
         self.tmp_path = Path(self._tmp)
 
     def write(self, name, text):

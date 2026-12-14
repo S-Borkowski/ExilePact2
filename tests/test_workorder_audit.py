@@ -15,7 +15,6 @@ measured on; fixture paths are made up.
 """
 
 import json
-import shutil
 import sys
 import tempfile
 import unittest
@@ -23,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
 
 import workorder_audit as wa  # noqa: E402
 
@@ -197,7 +197,7 @@ def get_rule(results, rule_id):
 class TempDirMixin:
     def setUp(self):
         self._tmp = tempfile.mkdtemp(prefix="workorder_audit_test_")
-        self.addCleanup(shutil.rmtree, self._tmp, ignore_errors=True)
+        self.addCleanup(force_rmtree, self._tmp)
         self.tmp_path = Path(self._tmp)
 
 

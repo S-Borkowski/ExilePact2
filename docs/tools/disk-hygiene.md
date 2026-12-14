@@ -17,12 +17,13 @@ runs the tool: on demand, after a pull request merges, and whenever
 py -3 tools/disk_hygiene.py [--repo DIR] report    [--into REF]
 py -3 tools/disk_hygiene.py [--repo DIR] worktrees [--into REF] [--apply]
 py -3 tools/disk_hygiene.py [--repo DIR] trim      [--cap-gib N] [--apply]
+py -3 tools/disk_hygiene.py [--repo DIR] temp      [--dir D] [--older-than-hours N] [--quiet] [--apply]
 py -3 tools/disk_hygiene.py [--repo DIR] check     [--min-free-gib N]
 ```
 
 `--repo` is any directory in the checkout (default: the current one), and
-`--into` defaults to `origin/main`. The tool is stdlib-only Python. `worktrees`
-and `trim` are dry runs unless `--apply`: the dry run prints exactly the lines
+`--into` defaults to `origin/main`. The tool is stdlib-only Python. `worktrees`,
+`trim` and `temp` are dry runs unless `--apply`: the dry run prints exactly the lines
 `--apply` would act on, then `dry run: nothing changed`, and changes nothing.
 
 | exit | meaning |
@@ -63,7 +64,31 @@ error is printed and counted (exit 1), not raised.
 
 **`check`** prints `ok` and exits 0 when the checkout's drive has at least
 `--min-free-gib` GiB free (default 30, `DEFAULT_MIN_FREE_GIB`); otherwise it
-prints `low`, names `report`, `worktrees` and `trim`, and exits 1.
+prints `low`, names `report`, `worktrees`, `trim` and `temp`, and exits 1.
+
+**`temp`** sweeps the scratch directories this repository's tests and tools
+leave at the top level of the system temp folder (`tempfile.gettempdir()`,
+`%TEMP%` on Windows, or `--dir`), issue #60. On 2026-12-05 one machine had
+about 22,200 leftover `ep2-*` directories there. It deletes an entry only
+when its name matches `TEMP_PATTERNS` and it is older than
+`--older-than-hours` (default 24, so a run in progress is never touched):
+
+| name | made by |
+|---|---|
+| `ep2-*`, `hstk-*`, `workorder_*`, `x64dbg-mcp-*`, `disk-hygiene-*` | the Python tests' fixtures (the ported workorder tests kept their sister project's `hstk-` prefix) |
+| `run_criteria_*` | the tests' fixtures and `run_criteria.py`'s default `--out` |
+| `qt-selftest-ocr-*` | the quest tracker's OCR self-test (`tools/quest_tracker/outside/screen.py`) |
+| `tmpXXXXXXXX`, `tmp.XXXXXXXXXX` | `tempfile.mkdtemp()` with no prefix, Bash's `mktemp -d` |
+
+Read-only files (git's objects) are made writable first, and links are
+removed, never followed. `--quiet` prints only the count and any failure.
+
+The tests clean up after themselves now: they remove their fixtures with
+`tools/force_rmtree.py`, because `shutil.rmtree(..., ignore_errors=True)`
+cannot delete git's read-only object files on Windows and hides that it
+failed. `force_rmtree` clears the read-only bit and retries, and raises when
+something is still left, so a leaking fixture fails its test instead of
+filling the drive. `temp` catches a killed run and what was left before.
 
 **The launch check.** `tools/workorder_brief.py --launch-args <slug>
 [--min-free-gib N]`, which `/workorder` runs before every launch, makes the

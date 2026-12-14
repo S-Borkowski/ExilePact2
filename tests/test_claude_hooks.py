@@ -25,6 +25,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[1]
 HOOKS = REPO / ".claude" / "hooks"
 SETTINGS = REPO / ".claude" / "settings.json"
@@ -134,7 +137,7 @@ class HookRig:
         )
 
     def destroy(self):
-        shutil.rmtree(self.root, ignore_errors=True)
+        force_rmtree(self.root)
 
 
 class HookTestCase(unittest.TestCase):
@@ -147,7 +150,7 @@ def _add_submodule(test, rig, name="vendor-mod"):
     """Register a throwaway repository as a submodule of `rig` and return its
     checkout. Skips the test when this git refuses file-protocol submodules."""
     origin = Path(tempfile.mkdtemp(prefix="ep2-sub-"))
-    test.addCleanup(shutil.rmtree, origin, ignore_errors=True)
+    test.addCleanup(force_rmtree, origin)
     _git("init", "-q", cwd=origin)
     _git("config", "user.email", "t@example.com", cwd=origin)
     _git("config", "user.name", "T", cwd=origin)

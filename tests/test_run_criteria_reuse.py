@@ -23,6 +23,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
+from force_rmtree import force_rmtree  # noqa: E402
 
 import run_criteria  # noqa: E402
 
@@ -54,7 +55,7 @@ class ReuseTests(unittest.TestCase):
         if shutil.which("git") is None:
             self.skipTest("no git on this machine")
         self.tmp = Path(tempfile.mkdtemp(prefix="run_criteria_reuse_"))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.addCleanup(force_rmtree, self.tmp)
         self.repo = self.tmp / "repo"
         (self.repo / "src").mkdir(parents=True)
         (self.repo / "src" / "a.txt").write_text("one\n", encoding="utf-8")
@@ -99,8 +100,8 @@ class ReuseTests(unittest.TestCase):
         for jobs in ((), ("--jobs", "2")):
             with self.subTest(jobs=jobs):
                 self.hits.unlink(missing_ok=True)
-                shutil.rmtree(self.tmp / "o1", ignore_errors=True)
-                shutil.rmtree(self.tmp / "o2", ignore_errors=True)
+                force_rmtree(self.tmp / "o1")
+                force_rmtree(self.tmp / "o2")
                 rc, out, o2 = self.first_then_second(*jobs)
                 self.assertEqual(rc, 0, out)
                 self.assertEqual(self.counts(), {"a": 1, "b": 2, "c": 1},

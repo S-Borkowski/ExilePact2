@@ -15,6 +15,9 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools"))
 import workorder_record  # noqa: E402
@@ -56,7 +59,8 @@ ROUND1 = {"round": 1, "stateLines": "round: 1\nphase: pass\nreviewers: docs-sync
 
 class RecordTest(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp(prefix="ep2-record-"))
+        self.addCleanup(force_rmtree, self.tmp)
         self.wo = self.tmp / "checkout" / ".claude" / "workorders"
         self.wo.mkdir(parents=True)
         self.plan = self.wo / "zz-plan.md"

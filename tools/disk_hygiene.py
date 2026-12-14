@@ -5,17 +5,20 @@ Every checkout -- the main one and each `git worktree` -- builds its apps into
 its own `apps/<app>/target/` and installs its own `apps/<app>/node_modules/`.
 A debug `target/` grows by gigabytes per build, so a handful of worktrees can
 fill a drive. This reports what each checkout costs, removes worktrees whose
-work is already merged, clears stale registrations, and trims a `target/`
-that grew past a cap. Nothing runs it automatically.
+work is already merged, clears stale registrations, trims a `target/` that
+grew past a cap, and sweeps the scratch directories this repository's tests
+and tools leave in the system temp folder (issue #60). Nothing runs it
+automatically.
 
 Usage:
     py -3 tools/disk_hygiene.py [--repo DIR] report   [--into REF]
     py -3 tools/disk_hygiene.py [--repo DIR] worktrees [--into REF] [--apply]
     py -3 tools/disk_hygiene.py [--repo DIR] trim      [--cap-gib N] [--apply]
+    py -3 tools/disk_hygiene.py [--repo DIR] temp      [--dir D] [--older-than-hours N] [--quiet] [--apply]
     py -3 tools/disk_hygiene.py [--repo DIR] check     [--min-free-gib N]
 
 `--repo` defaults to the current directory's checkout; `--into` defaults to
-`origin/main`. `worktrees` and `trim` are dry runs unless `--apply`: they
+`origin/main`. `worktrees`, `trim` and `temp` are dry runs unless `--apply`: they
 print what they would do and change nothing.
 
 `worktrees` prints one line per registered worktree, starting with its action:
@@ -41,6 +44,18 @@ lock (tools/workorder_lock.py) while deleting, and prints `busy` and skips
 the checkout when a build holds it. Sizing and deleting never follow a
 symlink or a junction.
 
+`temp` deletes, from the top level of the temp folder (default: Python's
+`tempfile.gettempdir()`, `%TEMP%` on Windows), every entry older than N hours
+(default 24, so a run in progress is never touched) whose name one of
+TEMP_PATTERNS matches: the Python tests' git fixtures (`ep2-*`, `hstk-*`,
+`workorder_*`, `run_criteria_*`, `x64dbg-mcp-*`, `disk-hygiene-*`), the
+quest tracker's OCR self-test (`qt-selftest-ocr-*`), `run_criteria.py`'s
+default `--out`, Python's own `tmpXXXXXXXX` and Bash's `tmp.XXXXXXXXXX`.
+Read-only files (git's objects) are made writable first; links are removed,
+never followed. It prints one `delete` line per entry, or only the count with
+`--quiet`. The tests now remove their own fixtures (tools/force_rmtree.py);
+this catches a killed run and what was left before.
+
 `check` exits 1 when the drive has less than N GiB free (default
 DEFAULT_MIN_FREE_GIB), naming the commands that free space.
 
@@ -54,8 +69,11 @@ import argparse
 import os
 import shutil
 import stat
+import re
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -494,6 +512,88 @@ def cmd_trim(args) -> int:
     return 1 if errors_total else 0
 
 
+# --- temp -------------------------------------------------------------------
+
+DEFAULT_TEMP_AGE_HOURS = 24.0
+# Top-level names in the temp folder that this repository's tests and tools
+# make (issue #60). Anchored at both ends; matched case-sensitively.
+TEMP_PATTERNS = tuple(re.compile(p) for p in (
+    r"ep2-.+",
+    r"hstk-.+",                # the ported workorder tests kept their sister project's prefix
+    r"workorder_(plan_tools|plan_lint_ghidra|plan_lint_owner|audit_test)_.+",
+    r"run_criteria_.+",        # the tests' fixtures and run_criteria.py's default --out
+    r"x64dbg-mcp-.+",
+    r"disk-hygiene-.+",
+    r"qt-selftest-ocr-.+",
+    r"tmp[a-z0-9_]{8}",        # Python's tempfile.mkdtemp() with no prefix
+    r"tmp\.[A-Za-z0-9]{10}",  # Bash's mktemp -d
+))
+
+
+def plan_temp(folder: Path, older_than_hours: float, now: float) -> list:
+    """[(path, reason)] for each top-level entry of the temp folder to
+    delete, sorted by name."""
+    out = []
+    with os.scandir(folder) as it:
+        entries = sorted(it, key=lambda e: e.name)
+    for entry in entries:
+        if not any(p.fullmatch(entry.name) for p in TEMP_PATTERNS):
+            continue
+        try:
+            age = (now - entry.stat(follow_symlinks=False).st_mtime) / 3600
+        except OSError:
+            continue
+        if age >= older_than_hours:
+            out.append((Path(entry.path), f"{age:.0f} hours old"))
+    return out
+
+
+def _unlink(path, errors: list) -> None:
+    try:
+        os.unlink(path)
+    except PermissionError:
+        try:
+            os.chmod(path, stat.S_IWRITE)
+            os.unlink(path)
+        except OSError as exc:
+            errors.append(f"{path}: {exc}")
+    except OSError as exc:
+        errors.append(f"{path}: {exc}")
+
+
+def cmd_temp(args) -> int:
+    folder = Path(args.dir) if args.dir else Path(tempfile.gettempdir())
+    if not folder.is_dir():
+        print(f"no temp folder at {folder}")
+        return 0
+    deletes = plan_temp(folder, args.older_than_hours, time.time())
+    errors_total = 0
+    for path, reason in deletes:
+        if not args.apply:
+            if not args.quiet:
+                print(f"delete {path} ({reason})")
+            continue
+        errors = []
+        if path.is_dir() and not _is_link(path):
+            delete_tree(path, errors)
+        else:
+            _unlink(path, errors)
+        if not args.quiet or errors:
+            print(f"delete {path} ({reason}): {'failed' if errors else 'done'}")
+        for error in errors:
+            print(f"  failed: {error}")
+        errors_total += bool(errors)
+    if not args.apply:
+        print(f"dry run: nothing changed; {len(deletes)} entries of {folder} would be deleted. "
+              f"Rerun with --apply to delete them.")
+    else:
+        print(f"{len(deletes) - errors_total} of {len(deletes)} entries of {folder} deleted, "
+              f"{free_gib(folder):.1f} GiB free")
+        if errors_total:
+            print(f"{errors_total} entries not fully deleted (a file still open?)")
+    return 1 if errors_total else 0
+
+
 # --- check ------------------------------------------------------------------
 
 def cmd_check(args) -> int:
@@ -505,8 +605,8 @@ def cmd_check(args) -> int:
         return 0
     print(f"low: {free:.1f} GiB free on {anchor}, below {args.min_free_gib:g} GiB. "
           f"See what is using it with `py -3 tools/disk_hygiene.py report`, then free it with "
-          f"`py -3 tools/disk_hygiene.py worktrees` and `py -3 tools/disk_hygiene.py trim` "
-          f"(dry runs; add --apply).")
+          f"`py -3 tools/disk_hygiene.py worktrees`, `py -3 tools/disk_hygiene.py trim` and "
+          f"`py -3 tools/disk_hygiene.py temp` (dry runs; add --apply).")
     return 1
 
 
@@ -526,6 +626,11 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("trim", parents=[common], help="trim apps/*/target over a cap")
     s.add_argument("--cap-gib", type=float, default=DEFAULT_CAP_GIB)
     s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("temp", parents=[common], help="delete the scratch dirs our tests and tools left in %%TEMP%%")
+    s.add_argument("--dir", default=None, help="the temp folder (default: tempfile.gettempdir())")
+    s.add_argument("--older-than-hours", type=float, default=DEFAULT_TEMP_AGE_HOURS)
+    s.add_argument("--quiet", action="store_true", help="print only the count and any failure")
+    s.add_argument("--apply", action="store_true")
     s = sub.add_parser("check", parents=[common], help="exit 1 below a free-space threshold")
     s.add_argument("--min-free-gib", type=float, default=DEFAULT_MIN_FREE_GIB)
     return p
@@ -533,7 +638,8 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     args = parser().parse_args(argv)
-    handler = {"report": cmd_report, "worktrees": cmd_worktrees, "trim": cmd_trim, "check": cmd_check}
+    handler = {"report": cmd_report, "worktrees": cmd_worktrees, "trim": cmd_trim, "temp": cmd_temp,
+               "check": cmd_check}
     try:
         return handler[args.command](args)
     except UsageError as exc:

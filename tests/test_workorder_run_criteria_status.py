@@ -13,7 +13,6 @@ shortened report the verifier reads instead of `report.txt` whole.
 import contextlib
 import io
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +24,7 @@ from unittest import mock
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
+from force_rmtree import force_rmtree  # noqa: E402
 
 import run_criteria  # noqa: E402
 
@@ -59,7 +59,7 @@ def stamp(seconds_ago):
 class StatusTestBase(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.mkdtemp(prefix="run_criteria_status_")
-        self.addCleanup(shutil.rmtree, self._tmp, ignore_errors=True)
+        self.addCleanup(force_rmtree, self._tmp)
         self.tmp = Path(self._tmp)
         self.plan = self.tmp / "x-plan.md"
         self.plan.write_text(PLAN, encoding="utf-8")

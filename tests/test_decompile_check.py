@@ -15,6 +15,9 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools"))
 import decompile_check  # noqa: E402
@@ -29,7 +32,8 @@ def git(root, *args):
 
 class DecompileCheckTest(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
+        self.root = Path(tempfile.mkdtemp(prefix="ep2-decompile-check-"))
+        self.addCleanup(force_rmtree, self.root)
         git(self.root, "init", "-q")
         git(self.root, "config", "user.email", "t@example.com")
         git(self.root, "config", "user.name", "t")

@@ -19,6 +19,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -407,6 +408,55 @@ class CheckAndReportTests(Fixture):
         # Nothing was changed by the report.
         self.assertTrue((target / "debug" / "app.exe").is_file())
         self.assertTrue(orphan.is_dir())
+
+
+
+class TempTests(Fixture):
+    """`temp` sweeps only our scratch names, only past the age (issue #60)."""
+    HOUR = 3600
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.tmp / "temp"
+        self.root.mkdir()
+        self.now = time.time()
+
+    def entry(self, name, hours_old, read_only=False):
+        path = self.root / name
+        write(path / ".git" / "objects" / "ab" / "cd", 10)
+        if read_only:
+            os.chmod(path / ".git" / "objects" / "ab" / "cd", stat.S_IREAD)
+        stamp = self.now - hours_old * self.HOUR
+        os.utime(path, (stamp, stamp))
+        return path
+
+    def temp(self, *argv):
+        return self.run_tool("temp", "--dir", str(self.root), *argv)
+
+    def test_our_old_scratch_dirs_go_on_apply_and_nothing_else(self):
+        ours = [self.entry(n, 48) for n in (
+            "ep2-workorder-q1w2e3r4", "hstk-section-zz", "workorder_plan_tools_a1",
+            "workorder_audit_test_b2", "run_criteria_reuse_c3", "x64dbg-mcp-lease-d4",
+            "qt-selftest-ocr-e5", "tmpab12cd_3", "tmp.AbCdEfGh12")]
+        ours.append(self.entry("ep2-hooks-ro", 48, read_only=True))
+        theirs = [self.entry(n, 48) for n in ("claude", "megabolt-unlocks-1", "tmpfolder-long-name",
+                                                "EP2-other", "ep2")]
+        rc, out = self.temp()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("10 entries", out)
+        self.assertTrue(all(p.exists() for p in ours), "dry run deleted: " + out)
+        rc, out = self.temp("--apply", "--quiet")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual([p for p in ours if p.exists()], [], out)
+        self.assertEqual([p for p in theirs if not p.exists()], [], out)
+
+    def test_a_run_in_progress_is_kept(self):
+        recent = self.entry("ep2-workorder-running", 1)
+        rc, out = self.temp("--apply")
+        self.assertTrue(recent.exists(), out)
+        # Control: the same entry past a shorter age is deleted.
+        rc, out = self.temp("--older-than-hours", "0.5", "--apply")
+        self.assertFalse(recent.exists(), out)
 
 
 if __name__ == "__main__":
