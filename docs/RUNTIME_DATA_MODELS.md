@@ -18,10 +18,45 @@ below was measured on 2026-10-24 from one player's log of 818,412 lines
 - **Location** (measured 2026-10-24). For the standalone client,
   `C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt`.
   `LatestClient.txt` beside it holds only the latest launch and is rewritten
-  on each one. The Steam install's path is not established.
+  on each one. For a Steam install, each part labelled by how it is known:
+  - Where Steam is installed: the registry values `SteamPath` under
+    `HKCU\Software\Valve\Steam` (lower case, forward slashes) and
+    `InstallPath` under `HKLM\SOFTWARE\WOW6432Node\Valve\Steam`
+    (backslashes, the folder's own capitals), both `REG_SZ` naming the same
+    folder. Measured on a machine with Steam, 2026-12-14. That every Steam
+    machine has either is reported, not measured on a Steam install other than that one.
+  - Steam's list of libraries: `<Steam folder>\steamapps\libraryfolders.vdf`
+    (a byte-identical copy sits under `config\`). Measured on the same
+    machine, 2026-12-14: plain ASCII, no byte-order mark, LF line endings,
+    tab indentation, every token quoted; one root key `libraryfolders`
+    holding one block per library, keyed by a number in quotes, each with
+    the string keys `path`, `label`, `contentid`, `totalsize`,
+    `update_clean_bytes_tally` and `time_last_update_verified` and a block
+    `apps`; library `0` is the Steam folder itself; backslashes in `path`
+    are doubled. One library only there.
+  - The text format: static reading of Valve's `KeyValues.h` (source SDK
+    2013, its "About KeyValues Text File Format" comment, fetched
+    2026-12-14): braces and the double quote are the only control
+    characters, tokens quoted or bare, white space is space, CR, LF and
+    tab, and a quoted token may hold `\n`, `\t`, `\\` and `\"`.
+  - A second library as another numbered block of the same shape, the
+    game's folder `steamapps\common\Path of Exile 2` under a library, and
+    that the Steam build writes `logs\Client.txt` there in the standalone
+    client's line shape: reported, not measured on a Steam install (the
+    machine read has no Steam copy of the game; the folder name is a
+    player's report). The quest tracker relies on them and fails safe
+    ([`quest-tracker/quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
+    § "Steam installs: where the log is").
 - **Encoding** (measured 2026-10-24). UTF-8, CRLF line endings. The file only
   grows (125 MB after fourteen months); a reader follows it from the end or a
-  remembered offset, read-only, while the client keeps writing it.
+  remembered offset, read-only, while the client keeps writing it. A closed
+  log's modified time equals the second of its last line (measured on the
+  owner's machine, 2026-12-14); whether the modified time advances while
+  the client holds the log open is not established, so a reader choosing
+  the most recently written of several logs compares their last lines'
+  timestamps instead
+  ([`quest-tracker/quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
+  § "Steam installs: where the log is").
 - **Line shape** (measured 2026-10-24).
   `YYYY/MM/DD HH:MM:SS <ms counter> <hex> [<LEVEL> Client <pid>] <message>`,
   with levels `INFO`, `DEBUG`, `WARN` and `CRIT`. Lines without a timestamp

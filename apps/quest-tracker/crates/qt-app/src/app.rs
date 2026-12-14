@@ -67,7 +67,7 @@ use qt_engine::{Engine, QuestAction, QuestData, Transition};
 use qt_screen::{PanelTable, ScreenBackend};
 use qt_logline::{client_pid, parse_line, EventKind, Timestamp};
 use qt_store::{Loaded, Store, StoreError};
-use qt_tailer::{Position, SystemClock as TailerClock, TailEvent};
+use qt_tailer::{Position, Reason, SystemClock as TailerClock, TailEvent};
 use qt_viewmodel::{
     build_view, Frame, LogState, Mode, RowChange, RowChanges, Scale, Settings, StatusKind,
     StatusLine, View, ViewKind,
@@ -383,8 +383,9 @@ pub struct AppConfig {
     pub store: Result<Store, String>,
     /// The quest data; `None` loads `options.data` or the data built in.
     pub data: Option<Arc<QuestData>>,
-    /// The install locations log discovery tries.
-    pub candidates: Vec<PathBuf>,
+    /// The install locations log discovery tries, and what reading Steam's
+    /// files found ([`discover::default_candidates`] in the app).
+    pub candidates: discover::Candidates,
     /// The tailer's poll interval.
     pub poll_interval: Duration,
     pub emitter: Box<dyn Emitter>,
@@ -453,6 +454,8 @@ struct State {
     tail_gen: u64,
     statuses: BTreeMap<Source, StatusLine>,
     log_path: Option<PathBuf>,
+    /// Where [`State::log_path`] came from, as last decided.
+    log_source: Option<discover::LogSource>,
     position: Option<Position>,
     /// Something may differ from what was last written.
     dirty: bool,
@@ -627,7 +630,7 @@ pub struct App {
     /// Shared with the worker's window thread ([`WorkerWindow`]).
     window: Arc<dyn Window>,
     clock: Box<dyn Clock>,
-    candidates: Vec<PathBuf>,
+    candidates: discover::Candidates,
     poll_interval: Duration,
     state: Mutex<State>,
     save_lock: Mutex<()>,
@@ -905,11 +908,14 @@ impl App {
             statuses.push((Source::Store, n));
         }
 
+        // Discovery reads the end of each candidate log: here once, for the
+        // state the first view shows, and again by the tailer's start.
         let chosen = discover::log_path_on_disk(
             options.log.as_deref(),
             settings.log_path.as_deref(),
-            &candidates,
+            &candidates.paths,
         );
+        let log_source = chosen.as_ref().map(|(_, s)| *s);
         let mut ui = qt_viewmodel::UiState::default();
         let log_path = match chosen {
             Some((p, source)) => {
@@ -938,6 +944,7 @@ impl App {
             tail_gen: 0,
             statuses: BTreeMap::new(),
             log_path: log_path.as_ref().map(|(p, _)| p.clone()),
+            log_source,
             position,
             dirty: false,
             last_save_ms: None,
@@ -1029,7 +1036,7 @@ impl App {
     /// Applies the window state, registers the shortcut, starts the tailer
     /// and the worker, and announces the first view.
     pub fn start(self: &Arc<Self>) {
-        let (mode, scale, placement, size, hotkey, log) = {
+        let (mode, scale, placement, size, hotkey, log, source) = {
             let st = self.lock();
             (
                 st.ui.mode,
@@ -1038,14 +1045,9 @@ impl App {
                 st.window_size,
                 st.settings.hotkey.clone(),
                 st.log_path.clone(),
+                st.log_source,
             )
         };
-        let source = discover::log_path_on_disk(
-            self.options.log.as_deref(),
-            self.lock().settings.log_path.as_deref(),
-            &self.candidates,
-        )
-        .map(|(_, s)| s);
         self.diag(&format!(
             "start: quest-tracker {}, store {}, {} quests, log {}, mode {}",
             env!("CARGO_PKG_VERSION"),
@@ -2526,21 +2528,27 @@ impl App {
     }
 
     /// Starts the tailer on the log the option, setting or discovery names,
-    /// first stopping one that follows another path. With no log, none runs
-    /// and the view shows `empty-no-log`.
+    /// first stopping one that follows another path and ending the engine's
+    /// session, which was that log's. The new log is then seeded
+    /// ([`App::seed_from_log`]). With no log, none runs and the view shows
+    /// `empty-no-log`.
     fn start_tailer(&self) {
-        let (chosen, saved) = {
+        let (setting, saved) = {
             let st = self.lock();
-            (
-                discover::log_path_on_disk(
-                    self.options.log.as_deref(),
-                    st.settings.log_path.as_deref(),
-                    &self.candidates,
-                ),
-                st.position.clone(),
-            )
+            (st.settings.log_path.clone(), st.position.clone())
         };
-        let chosen = chosen.map(|(p, s)| (std::path::absolute(&p).unwrap_or(p), s));
+        // Outside the state lock: discovery reads the end of each candidate.
+        let choice = discover::choose_on_disk(
+            self.options.log.as_deref(),
+            setting.as_deref(),
+            &self.candidates.paths,
+        );
+        if let Some(d) = &choice.discovery {
+            self.diag(&diag::discovery(&self.candidates, d));
+        }
+        let chosen = choice
+            .log
+            .map(|(p, s)| (std::path::absolute(&p).unwrap_or(p), s));
         let mut slot = self.lock_tailer();
         let running_same = slot.is_some() && self.lock().log_path == chosen.as_ref().map(|c| c.0.clone());
         if running_same {
@@ -2549,12 +2557,23 @@ impl App {
         if let Some(old) = slot.take() {
             old.stop.store(true, Ordering::Release);
             let _ = join_by(old.handle, Instant::now() + SHUTDOWN_TIMEOUT);
+            // The path changed while the app runs: the old log's session
+            // (its active character, held events, the names seen joining or
+            // leaving, an undecided Riverbank entry) is not the new log's,
+            // so it ends before anything of the new log is seeded.
+            let mut st = self.lock();
+            st.engine.end_session();
+            self.log_character_notes(&mut st);
+            st.dirty = true;
+            drop(st);
+            self.diag("log: the log path changed: the old log's session ended");
         }
         let Some((path, source)) = chosen else {
             let mut st = self.lock();
             // Whatever the stopped tailer queued is not this log's.
             st.tail_gen += 1;
             st.log_path = None;
+            st.log_source = None;
             st.ui.log = LogState::Missing;
             st.set_status(Source::Log, None);
             drop(st);
@@ -2575,6 +2594,7 @@ impl App {
                 );
             }
             st.log_path = Some(path.clone());
+            st.log_source = Some(source);
             st.tail_gen
         };
         let config = qt_tailer::Config {
@@ -2587,13 +2607,14 @@ impl App {
         // exactly where the tailer begins, and the tailer begins there.
         let follower = match qt_tailer::decide(&config) {
             Ok(start) => {
-                self.seed_area(&config.path, start.at());
+                self.seed_from_log(&config.path, start.at());
                 qt_tailer::Follower::with_start(config, start)
             }
             Err(e) => {
                 // The tailer decides on its first poll and reports the
                 // failure itself, as it does for any later read.
                 self.diag(&format!("error: area from log: {e}; the area is unknown"));
+                self.diag(&format!("character from log: none (the log could not be read: {e})"));
                 {
                     let mut st = self.lock();
                     st.engine.seed_area(None);
@@ -2626,24 +2647,38 @@ impl App {
         }
     }
 
-    /// Seeds the engine's area from the log at `path` before `start`, where
-    /// the tailer about to run begins reading (the decision it is handed,
+    /// Seeds the engine from the log at `path` before `start`, where the
+    /// tailer about to run begins reading (the decision it is handed,
     /// [`qt_tailer::decide`]), before the tailer exists, so before any of
-    /// its lines reaches the engine. A start at 0, or a log not there yet,
-    /// seeds nothing: the tailer reads the area lines itself. A read that
-    /// fails leaves the area unknown.
-    fn seed_area(&self, path: &std::path::Path, start: Option<qt_tailer::StartAt>) {
+    /// its lines reaches the engine: the area, and, when the start begins
+    /// mid-log (no saved position, at the end of the log; or resuming a
+    /// saved position), the character [`qt_engine::Engine::seed_choice`]
+    /// names from the same bytes, with none of their quest progress. The
+    /// store keeps no active character, so a relaunch reads it back the same
+    /// way. While an unnamed new character reopened from its record is open,
+    /// no character is seeded: it stays current. A start at 0, or a log not
+    /// there yet, seeds nothing: the tailer reads the lines itself. A read
+    /// that fails leaves the area unknown and seeds no character. Each
+    /// outcome is one `area from log:` line and one `character from log:`
+    /// line.
+    fn seed_from_log(&self, path: &std::path::Path, start: Option<qt_tailer::StartAt>) {
         // A new tailer: whether a session waits for an area is what this
         // log says, never what an earlier one did.
         self.lock().awaiting_area = false;
         let start = match start {
             Some(start) if start.offset > 0 => start,
-            Some(_) => {
+            Some(start) => {
                 self.diag("area from log: not read (the tailer reads the log from offset 0)");
+                self.diag(if start.reason == Reason::AtEnd {
+                    "character from log: none (the log is empty)"
+                } else {
+                    "character from log: not read (the tailer reads the log from offset 0)"
+                });
                 return;
             }
             None => {
                 self.diag("area from log: not read (the log does not exist yet)");
+                self.diag("character from log: not read (the log does not exist yet)");
                 return;
             }
         };
@@ -2656,6 +2691,31 @@ impl App {
                 // while its pid is trusted, as if the marker were read now.
                 st.awaiting_area = found.awaiting_area;
                 self.diag(&diag::seeded_area(&found.area, start.offset));
+                let mid_log = matches!(start.reason, Reason::AtEnd | Reason::Resumed);
+                if mid_log && st.engine.new_character_open() {
+                    // The panel shows the pinned, else the active, else the
+                    // open new character: a seed would hide the new one the
+                    // store reopened. (At a path change the old session's
+                    // end has parked it, so this only holds at app start.)
+                    self.diag(
+                        "character from log: not read (the new character from its record stays current)",
+                    );
+                } else if mid_log {
+                    let choice = st.engine.seed_choice(&found.history);
+                    let ts = match &choice.seed {
+                        Some(who) => st.engine.seed_character(who),
+                        None => Vec::new(),
+                    };
+                    self.diag(&diag::seeded_character(&st.engine, &choice));
+                    if choice.seed.is_some() {
+                        self.engine_changed(&mut st, &ts);
+                    }
+                } else {
+                    self.diag(&format!(
+                        "character from log: not read ({})",
+                        diag::reason(start.reason)
+                    ));
+                }
                 // Before any line of this tailer, so a newer line still wins.
                 if let Some(pid) = found.pid {
                     if st.game_pid != Some(pid) {
@@ -2670,6 +2730,7 @@ impl App {
             Err(e) => {
                 st.engine.seed_area(None);
                 self.diag(&format!("error: area from log: {e}; the area is unknown"));
+                self.diag(&format!("character from log: none (the log could not be read: {e})"));
             }
         }
     }
@@ -3032,7 +3093,7 @@ mod tests {
             options_error: None,
             store: Err("no store in this test".to_string()),
             data: None,
-            candidates: Vec::new(),
+            candidates: Default::default(),
             poll_interval: Duration::from_millis(20),
             emitter: Box::new(NoEmitter),
             window: Box::new(FakeWindow {
@@ -3153,7 +3214,7 @@ mod tests {
             options_error: None,
             store: Store::open(store.clone()).map_err(|e| e.to_string()),
             data: None,
-            candidates: Vec::new(),
+            candidates: Default::default(),
             poll_interval: Duration::from_millis(20),
             emitter: Box::new(NoEmitter),
             window: Box::new(FakeWindow {
@@ -3235,7 +3296,7 @@ mod tests {
             options_error: None,
             store: Store::open(store.clone()).map_err(|e| e.to_string()),
             data: None,
-            candidates: Vec::new(),
+            candidates: Default::default(),
             poll_interval: Duration::from_millis(20),
             emitter: Box::new(NoEmitter),
             window: Box::new(FakeWindow {
@@ -3351,7 +3412,7 @@ mod tests {
                 options_error: None,
                 store: Store::open(store.clone()).map_err(|e| e.to_string()),
                 data: None,
-                candidates: Vec::new(),
+                candidates: Default::default(),
                 poll_interval: Duration::from_millis(20),
                 emitter: Box::new(NoEmitter),
                 window: Box::new(FakeWindow {

@@ -9,13 +9,16 @@
 //! gives the game's pid, from the newest line with a client header, so the
 //! overlay can tell the game's window before the first new line, and whether
 //! the last session has a character in an area yet, so the overlay stays
-//! hidden over character select. A start at 0 needs no seed: the tailer
-//! reads the area lines itself.
+//! hidden over character select. The same bytes, read once, also say who is
+//! playing ([`qt_engine::history_from_log`]), which the shell seeds when the
+//! tailer starts mid-log: at the end of a log with no saved position, or
+//! resuming a saved one. A start at 0 needs no seed: the tailer reads the
+//! area lines itself.
 
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
-use qt_engine::{area_from_log, LogArea};
+use qt_engine::{area_from_log, history_from_log, LogArea, LogHistory};
 use qt_logline::{client_pid, parse_line, Allowlist, EventKind};
 
 /// The most bytes read back before a start position: a zone's area line is
@@ -33,10 +36,13 @@ pub struct Before {
     /// session read back has no character in an area yet (character
     /// select, or a game closed there).
     pub awaiting_area: bool,
+    /// Who the lines say is playing, and whether the newest session is a
+    /// fresh character's in The Riverbank.
+    pub history: LogHistory,
 }
 
-/// What the log before `offset` says about the current area and the game's
-/// pid. Reads at most [`MAX_SEED_BYTES`] before `offset`, read-only, and
+/// What the log before `offset` says about the current area, the game's pid
+/// and who is playing. Reads at most [`MAX_SEED_BYTES`] before `offset`, read-only, and
 /// closes the file before returning. A line cut at the start of that
 /// window, and an unfinished line at `offset`, are left out.
 pub fn area_before(path: &Path, offset: u64) -> io::Result<Before> {
@@ -71,7 +77,13 @@ pub fn area_before(path: &Path, offset: u64) -> io::Result<Before> {
         .find_map(|raw| client_pid(&line(raw)));
     let area = area_from_log(window.split(|&b| b == b'\n').map(line));
     let awaiting_area = awaiting_area(window.split(|&b| b == b'\n').map(line));
-    Ok(Before { area, pid, awaiting_area })
+    let history = history_from_log(window.split(|&b| b == b'\n').map(line));
+    Ok(Before {
+        area,
+        pid,
+        awaiting_area,
+        history,
+    })
 }
 
 /// Whether the newest of the session markers and area lines in `lines`

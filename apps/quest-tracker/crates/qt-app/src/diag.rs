@@ -14,11 +14,15 @@
 use std::hash::{BuildHasher, RandomState};
 use std::sync::OnceLock;
 
-use qt_engine::{CharacterNote, Engine, LogArea, Ownership, Transition};
+use qt_engine::{
+    CharacterNote, Engine, HistoryIdentity, LogArea, NoIdentity, Ownership, SeedChoice, SeedRule,
+    Transition,
+};
 use qt_logline::{Event, EventKind};
 use qt_tailer::Reason;
 use qt_viewmodel::RowChange;
 
+use crate::discover::{Candidates, Discovery, Found, Why};
 use crate::seed::MAX_SEED_BYTES;
 
 /// How a character appears in the log: a token when it is own, else a
@@ -176,6 +180,123 @@ pub fn seeded_area(found: &LogArea, offset: u64) -> String {
             "area from log: none (a session marker follows the last area line)".to_string()
         }
     }
+}
+
+/// The character seeded from the log before a tailer's start, or why none
+/// was, with the rule that decided (`rule <token>`): by its token or as "an
+/// unconfirmed character", never by name. Written after the seed, so the
+/// engine knows the character's ownership.
+pub fn seeded_character(engine: &Engine, choice: &SeedChoice) -> String {
+    let who = |seed: &HistoryIdentity| {
+        let level = if seed.level > 0 {
+            format!("level {}, ", seed.level)
+        } else {
+            String::new()
+        };
+        (character(engine, Some(&seed.name)), level)
+    };
+    let session = |seed: &HistoryIdentity| {
+        if seed.earlier_session {
+            "from an earlier session than the newest"
+        } else {
+            "from the newest session"
+        }
+    };
+    let detail = match (&choice.seed, choice.rule) {
+        (Some(seed), SeedRule::History) => {
+            let (c, level) = who(seed);
+            return format!("character from log: {c} ({level}{}; rule history)", session(seed));
+        }
+        (Some(seed), SeedRule::RiverbankHistory) => {
+            let (c, level) = who(seed);
+            return format!(
+                "character from log: {c} ({level}{}, no progress past The Riverbank; rule riverbank-history)",
+                session(seed)
+            );
+        }
+        (Some(seed), SeedRule::RiverbankStage) => {
+            let (c, level) = who(seed);
+            return format!(
+                "character from log: {c} ({level}the one stored character at The Riverbank's stage; rule riverbank-stage)"
+            );
+        }
+        (_, SeedRule::NoEvidence(NoIdentity::NoEvidence)) => {
+            "no level-up or reward line in the lines read back; rule no-evidence".to_string()
+        }
+        (_, SeedRule::NoEvidence(NoIdentity::OnlyPartyMembers)) => {
+            "only level-ups of names seen joining or leaving; rule no-evidence".to_string()
+        }
+        (_, SeedRule::RiverbankPinned) => format!(
+            "a fresh character's session in The Riverbank, {} stays pinned; rule riverbank-pinned",
+            character(engine, engine.pinned())
+        ),
+        (_, SeedRule::RiverbankNone { stage_characters }) => format!(
+            "a fresh character's session in The Riverbank, {stage_characters} stored characters at its stage, none until a level-up names one; rule riverbank-none"
+        ),
+        (None, rule) => format!("nothing to seed; rule {rule:?}"),
+    };
+    format!("character from log: none ({detail})")
+}
+
+/// What log discovery chose and why, what else it found, the candidates
+/// with no log (a library without the game among them) and what reading
+/// Steam's registry values and library lists found: one line, starting
+/// `log: discovery`. A log that exists but could not be read is named with
+/// `(unreadable: <error>)`, chosen or not. Paths only, never a line of a log.
+pub fn discovery(candidates: &Candidates, d: &Discovery) -> String {
+    let stamp = |f: &Found| match (&f.error, f.last) {
+        (Some(e), _) => format!("{} (unreadable: {e})", f.path.display()),
+        (None, Some(t)) => format!("{} (last line {t})", f.path.display()),
+        (None, None) => format!("{} (no readable timestamp)", f.path.display()),
+    };
+    // The chosen log, when it could not be read, says so beside its name.
+    let chosen_error = d
+        .chosen
+        .as_ref()
+        .and_then(|c| d.found.iter().find(|f| &f.path == c))
+        .and_then(|f| f.error.as_ref())
+        .map(|e| format!(" (unreadable: {e})"))
+        .unwrap_or_default();
+    let newest = d
+        .chosen
+        .as_ref()
+        .and_then(|c| d.found.iter().find(|f| &f.path == c))
+        .and_then(|f| f.last)
+        .map(|t| t.to_string())
+        .unwrap_or_default();
+    let mut line = match (&d.chosen, d.why) {
+        (Some(c), why) => {
+            let why = match why {
+                Why::OnlyOne => "the only log found".to_string(),
+                Why::Newest => format!("its last line is the newest, {newest}"),
+                Why::Tie => format!("a tie on the newest last line, {newest}: the first in candidate order"),
+                Why::NoTimestamp => {
+                    "no log found has a readable timestamp: the first in candidate order".to_string()
+                }
+                Why::NoneFound => "chosen".to_string(),
+            };
+            format!("log: discovery chose {}{chosen_error} ({why})", c.display())
+        }
+        (None, _) => "log: discovery found no log".to_string(),
+    };
+    let others: Vec<String> = d
+        .found
+        .iter()
+        .filter(|f| d.chosen.as_ref() != Some(&f.path))
+        .map(stamp)
+        .collect();
+    if !others.is_empty() {
+        line.push_str(&format!("; also found {}", others.join(", ")));
+    }
+    if !d.missing.is_empty() {
+        let missing: Vec<String> = d.missing.iter().map(|p| p.display().to_string()).collect();
+        line.push_str(&format!("; no log at {}", missing.join(", ")));
+    }
+    for note in &candidates.steam {
+        line.push_str("; ");
+        line.push_str(note);
+    }
+    line
 }
 
 /// A signal refused because the area was unknown.

@@ -19,7 +19,6 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use qt_app::cli::{self, Options};
-use qt_app::discover::{self, LogSource};
 use qt_app::{
     App, AppConfig, Clock, Emitter, MonitorMetrics, Placement, QuitFrom, Window, HIDDEN_LINE,
     MIN_WINDOW_SIZE, NO_AREA_LINE, SHOWN_LINE, SHUTDOWN_TIMEOUT,
@@ -823,42 +822,6 @@ fn cli_options_parse() {
         let err = cli::parse(bad.clone()).expect_err(&format!("{bad:?} is refused"));
         assert!(err.contains("usage:"), "{err}");
     }
-}
-
-#[test]
-fn log_path_discovery_order() {
-    let a = PathBuf::from("A/Client.txt");
-    let b = PathBuf::from("B/Client.txt");
-    let candidates = vec![a.clone(), b.clone()];
-    let only_b = |p: &Path| p == Path::new("B/Client.txt");
-    let all = |_: &Path| true;
-    let none = |_: &Path| false;
-
-    // The option wins, even over an existing candidate and when it is missing.
-    assert_eq!(
-        discover::log_path(Some(Path::new("opt.txt")), Some("set.txt"), &candidates, none),
-        Some((PathBuf::from("opt.txt"), LogSource::Option))
-    );
-    // Then the setting (blank counts as unset).
-    assert_eq!(
-        discover::log_path(None, Some("set.txt"), &candidates, all),
-        Some((PathBuf::from("set.txt"), LogSource::Setting))
-    );
-    assert_eq!(
-        discover::log_path(None, Some("  "), &candidates, all),
-        Some((a.clone(), LogSource::Discovered))
-    );
-    // Then the first candidate that exists.
-    assert_eq!(
-        discover::log_path(None, None, &candidates, only_b),
-        Some((b, LogSource::Discovered))
-    );
-    assert_eq!(discover::log_path(None, None, &candidates, none), None);
-    // The built-in candidates: the standalone client first, then Steam.
-    let defaults = discover::default_candidates();
-    assert_eq!(defaults[0], PathBuf::from(discover::STANDALONE_LOG));
-    assert_eq!(defaults[1], PathBuf::from(discover::STEAM_LOG));
-    assert!(discover::STANDALONE_LOG.ends_with(r"Path of Exile 2\logs\Client.txt"));
 }
 
 #[test]
@@ -3008,4 +2971,360 @@ fn diag_log_never_names_the_player() {
     let diag = h.diag_text();
     assert!(!diag.contains(OWN), "overlay.log names the player:
 {diag}");
+}
+
+// ---------------------------------------------------------------------------
+// A log path set or changed while the app runs: who is playing is read from
+// the new log's history (the identity only, never its quest progress), the
+// old log's session ends first, and a fresh character in The Riverbank is
+// never shown as an earlier one that has progressed past it.
+
+/// A stored character of the Riverbank stage: level 1, only The Riverbank's
+/// own evidence.
+const RIVERBANK_STAGE: &str = "Rowan_Pike";
+
+/// A session in `G1_2` (`at` is `HH:MM`) whose last line is a level-up of
+/// `name` to `level`.
+fn history_session(at: &str, name: &str, level: u32) -> Vec<String> {
+    vec![
+        format!("2026/03/15 {at}:00 ***** LOG FILE OPENING *****"),
+        format!("2026/03/15 {at}:05 8005000 5b1c0001 [DEBUG Client 7120] Generating level 2 area \"G1_2\" with seed 401"),
+        format!("2026/03/15 {at}:40 8040000 5b1c0002 [INFO Client 7120] : {name} (Witch) is now level {level}"),
+    ]
+}
+
+/// A newer session that has only entered The Riverbank: a fresh character
+/// no line names yet.
+fn fresh_riverbank_session(at: &str) -> Vec<String> {
+    vec![
+        format!("2026/03/15 {at}:00 ***** LOG FILE OPENING *****"),
+        format!("2026/03/15 {at}:05 8105000 5b1c0003 [DEBUG Client 7120] Generating level 1 area \"G1_1\" with seed 402"),
+    ]
+}
+
+/// The app follows an empty `Client.txt` that discovery found, with the
+/// other logs (relative name, lines) beside it.
+fn switch_setup(others: Vec<(&'static str, Vec<String>)>) -> Setup {
+    let mut files = vec![("Client.txt", String::new())];
+    files.extend(others.into_iter().map(|(name, lines)| (name, text(&lines))));
+    Setup {
+        candidates: vec![PathBuf::from("Client.txt")],
+        files,
+        ..Setup::default()
+    }
+}
+
+/// Sets the log path to `file` in the temporary folder, as Settings does;
+/// the tailer on it has started when this returns.
+fn switch_to(h: &Harness, file: &str) {
+    let path = h.root.join(file);
+    h.app
+        .update_settings(&json!({ "log_path": path.to_string_lossy() }))
+        .unwrap();
+    h.wait_diag(&["log: tailer started on", file]);
+}
+
+/// A stored own character as the store writes it, with `evidence` (quest id
+/// -> signal ids).
+fn stored_character(name: &str, level: u32, evidence: Value) -> Value {
+    json!({ "name": name, "class": "Witch", "level": level, "ownership": "own", "evidence": evidence })
+}
+
+/// A store folder holding `characters` and their roster, `pinned` pinned.
+fn store_with_characters(characters: &[Value], pinned: Option<&str>) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let store = Store::open(dir.path().join("store")).expect("store");
+    let mut roster = serde_json::Map::new();
+    for c in characters {
+        let name = c["name"].as_str().expect("a name");
+        store.save_character(name, c).expect("character written");
+        roster.insert(
+            name.to_string(),
+            json!({ "class": c["class"], "level": c["level"], "own": true, "pinned": pinned == Some(name) }),
+        );
+    }
+    store.save_characters(&Value::Object(roster)).expect("roster written");
+    dir
+}
+
+/// The evidence in `name`'s stored character file.
+fn stored_evidence(h: &Harness, name: &str) -> Value {
+    let loaded = Store::open(h.store_dir())
+        .expect("store")
+        .load_character(name)
+        .expect("character file read");
+    loaded.value.expect("a character file")["evidence"].clone()
+}
+
+/// The character the view shows: its name and level.
+fn shown(h: &Harness) -> Option<(String, u32)> {
+    h.app.get_view().character.map(|c| (c.name, c.level))
+}
+
+#[test]
+fn log_switch_seeds_character_from_history_target() {
+    let h = harness(switch_setup(vec![("Other.txt", history_session("19:00", OWN, 9))]));
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    // Discovery's choice is in the log, with why.
+    h.wait_diag(&["log: discovery chose", "Client.txt", "(the only log found)"]);
+    assert_eq!(shown(&h), None);
+
+    // The path changes to a log whose history names the character; no line
+    // is written after the change.
+    switch_to(&h, "Other.txt");
+    assert_eq!(shown(&h), Some((OWN.to_string(), 9)));
+    h.wait_diag(&["area from log: G1_2"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn log_switch_applies_no_history_quest_progress() {
+    // The history enters Clearfell, hears Beira and gets her zone's reward:
+    // applied, that would unlock, progress and finish her quest.
+    let mut history = history_session("19:00", OWN, 9);
+    history.extend([
+        "2026/03/15 19:00:50 8050000 5b1c0004 [INFO Client 7120] Beira of the Rotten Pack: Fixture line: the pack gathers.".to_string(),
+        format!("2026/03/15 19:00:55 8055000 5b1c0005 [INFO Client 7120] : {OWN} has received +10% to [Resistances|Cold Resistance]."),
+    ]);
+    let h = harness(switch_setup(vec![("Other.txt", history)]));
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    switch_to(&h, "Other.txt");
+    assert_eq!(beira_status(&h), Status::Locked);
+
+    // Positive control, same run: the reward line written after the change
+    // counts, in the area read back from the log.
+    append(&h.root.join("Other.txt"), &cold_reward());
+    h.wait_diag(&["quest fixture-beira:", "-> done", "(live)"]);
+    assert_eq!(beira_status(&h), Status::Done);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    // Only the live line is evidence: nothing of the history.
+    assert_eq!(stored_evidence(&h, OWN), json!({ BEIRA: ["done/0"] }));
+}
+
+#[test]
+fn log_switch_ends_the_old_logs_session() {
+    let h = harness(switch_setup(vec![("Other.txt", history_session("19:00", OWN, 9))]));
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    // The old log enters Clearfell with no character known: the entry is
+    // held for the first character the log names.
+    append(
+        &h.root.join("Client.txt"),
+        &[
+            "2026/03/15 18:00:00 ***** LOG FILE OPENING *****".to_string(),
+            "2026/03/15 18:00:05 7005000 5b1c0006 [DEBUG Client 7120] Generating level 2 area \"G1_2\" with seed 400".to_string(),
+        ],
+    );
+    h.wait_diag(&["area G1_2 (level 2)"]);
+
+    // The path changes; then the new log levels the character up live.
+    switch_to(&h, "Other.txt");
+    append(
+        &h.root.join("Other.txt"),
+        &[format!("2026/03/15 19:01:30 8090000 5b1c0007 [INFO Client 7120] : {OWN} (Witch) is now level 10")],
+    );
+    h.views.wait_for("the level-up", |v| {
+        v.character.as_ref().is_some_and(|c| c.name == OWN && c.level == 10)
+    });
+    // The old log's held entry to Clearfell is not this character's.
+    assert_eq!(beira_status(&h), Status::Locked);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn log_switch_without_history_evidence_shows_no_character_baseline() {
+    let other = history_session("19:00", OWN, 9)[..2].to_vec();
+    let h = harness(switch_setup(vec![("Other.txt", other)]));
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    switch_to(&h, "Other.txt");
+    assert_eq!(shown(&h), None);
+    h.wait_diag(&["area from log: G1_2"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn log_switch_leaves_a_pinned_character_current() {
+    let odile = stored_character("Odile_Marsh", 20, json!({}));
+    let h = harness_in(
+        store_with_characters(&[odile], Some("Odile_Marsh")),
+        switch_setup(vec![("Other.txt", history_session("19:00", OWN, 9))]),
+    );
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    switch_to(&h, "Other.txt");
+    let c = h.app.get_view().character.expect("the pinned character");
+    assert_eq!((c.name.as_str(), c.pinned), ("Odile_Marsh", true));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn first_start_at_end_seeds_character_from_history_target() {
+    // A first run (no saved position) starts at the end of a log whose
+    // history names the character.
+    let h = harness(log_setup(text(&history_session("19:00", OWN, 9)), false));
+    h.app.start();
+    h.wait_diag(&["log: following", "no saved position"]);
+    assert_eq!(shown(&h), Some((OWN.to_string(), 9)));
+    // A level-up alone does not prove the name is the player's: the log
+    // says so without naming it.
+    h.wait_diag(&["character from log: an unconfirmed character"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+/// A relaunch over the same folder that follows `Client.txt` from its saved
+/// position.
+fn resume_setup() -> Setup {
+    Setup {
+        options: Options {
+            log: Some(PathBuf::from("Client.txt")),
+            ..Options::default()
+        },
+        ..Setup::default()
+    }
+}
+
+#[test]
+fn resumed_start_seeds_character_from_history_target() {
+    // First run: the whole log, read from the start.
+    let h = harness(log_setup(text(&history_session("19:00", OWN, 9)), true));
+    h.app.start();
+    h.views.wait_for("naming the character", |v| {
+        v.character.as_ref().is_some_and(|c| c.name == OWN)
+    });
+    // A relaunch resumes from the saved position: the store keeps no active
+    // character, so who is playing is read back from the lines before it.
+    let h = h.rerun(resume_setup());
+    h.app.start();
+    h.wait_diag(&["log: following", "resuming"]);
+    assert_eq!(shown(&h), Some((OWN.to_string(), 9)));
+    h.wait_diag(&["character from log:", "rule history"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn resumed_start_without_history_evidence_shows_no_character_baseline() {
+    // The lines before the saved position enter an area and name nobody.
+    let other = history_session("19:00", OWN, 9)[..2].to_vec();
+    let h = harness(log_setup(text(&other), true));
+    h.app.start();
+    h.wait_diag(&["catch-up:", "area G1_2"]);
+    let h = h.rerun(resume_setup());
+    h.app.start();
+    h.wait_diag(&["log: following", "resuming"]);
+    assert_eq!(shown(&h), None);
+    h.wait_diag(&["area from log: G1_2"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn resumed_start_keeps_the_reopened_new_character() {
+    // An open new character's record, from a run that entered The Riverbank
+    // at level 1 and named nobody.
+    let first = harness(log_setup(text(&riverbank_at("10:00", 31)), true));
+    first.app.start();
+    first.wait_diag(&["catch-up:", "area G1_1"]);
+    first.clock.fetch_add(6_000, Ordering::SeqCst);
+    first.wait_diag(&[NEW_LINE]);
+    assert!(first.app.shutdown(Duration::from_secs(2)));
+    let record = first.store_dir().join("new-character.json");
+    assert!(record.is_file(), "the open record was saved");
+
+    // Another folder: OWN named by a log read from the start, outside a
+    // fresh Riverbank session, its end saved as the position.
+    let h = harness(log_setup(text(&history_session("19:00", OWN, 9)), true));
+    h.app.start();
+    h.views.wait_for("naming the character", |v| {
+        v.character.as_ref().is_some_and(|c| c.name == OWN)
+    });
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert!(h.stored("characters.json").expect("roster").get(OWN).is_some());
+    assert!(h.stored("position.json").is_some());
+    // The open record joins that store, as a relaunch would find it.
+    fs::copy(&record, h.store_dir().join("new-character.json")).expect("record copied");
+
+    let h = harness_in(h._dir, resume_setup());
+    h.app.start();
+    h.wait_diag(&["log: following", "resuming"]);
+    h.wait_diag(&["character from log: not read (the new character from its record stays current)"]);
+    let c = h.app.get_view().character.expect("the reopened new character");
+    assert!(c.provisional && c.name.is_empty(), "{c:?}");
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+/// The log of the Riverbank cases: an earlier session that levelled `OWN`
+/// to 30, then a fresh character's session in The Riverbank.
+fn riverbank_history() -> Vec<String> {
+    let mut lines = history_session("19:00", OWN, 30);
+    lines.extend(fresh_riverbank_session("20:00"));
+    lines
+}
+
+#[test]
+fn log_switch_in_riverbank_shows_no_character_baseline() {
+    let h = harness(switch_setup(vec![("Other.txt", riverbank_history())]));
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    switch_to(&h, "Other.txt");
+    assert_eq!(shown(&h), None);
+    h.wait_diag(&["area from log: G1_1"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn log_switch_in_riverbank_shows_the_pinned_character_baseline() {
+    let odile = stored_character("Odile_Marsh", 20, json!({ BEIRA: ["unlock/0"] }));
+    let h = harness_in(
+        store_with_characters(&[odile], Some("Odile_Marsh")),
+        switch_setup(vec![("Other.txt", riverbank_history())]),
+    );
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    switch_to(&h, "Other.txt");
+    let c = h.app.get_view().character.expect("the pinned character");
+    assert_eq!((c.name.as_str(), c.pinned), ("Odile_Marsh", true));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn log_switch_in_riverbank_shows_none_for_a_character_progressed_elsewhere_target() {
+    // OWN is stored with progress outside The Riverbank (Clearfell).
+    let own = stored_character(OWN, 30, json!({ BEIRA: ["unlock/0"] }));
+    let h = harness_in(
+        store_with_characters(&[own], None),
+        switch_setup(vec![
+            ("Other.txt", riverbank_history()),
+            ("Third.txt", history_session("19:00", OWN, 30)),
+        ]),
+    );
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    switch_to(&h, "Other.txt");
+    assert_eq!(shown(&h), None);
+
+    // Positive control, same run: the same history without the fresh
+    // Riverbank session names OWN.
+    switch_to(&h, "Third.txt");
+    assert_eq!(shown(&h), Some((OWN.to_string(), 30)));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn log_switch_in_riverbank_seeds_the_one_riverbank_stage_character_target() {
+    let own = stored_character(OWN, 30, json!({ BEIRA: ["unlock/0"] }));
+    let riverbank_only = json!({ "fixture-riverbank": ["step/reach-riverbank/0"] });
+    let stage = stored_character(RIVERBANK_STAGE, 1, riverbank_only.clone());
+    let h = harness_in(
+        store_with_characters(&[own, stage], None),
+        switch_setup(vec![("Other.txt", riverbank_history())]),
+    );
+    h.app.start();
+    h.wait_diag(&["log: following", "Client.txt"]);
+    switch_to(&h, "Other.txt");
+    assert_eq!(shown(&h), Some((RIVERBANK_STAGE.to_string(), 1)));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    // Seeded without evidence: its stored progress is what it was.
+    assert_eq!(stored_evidence(&h, RIVERBANK_STAGE), riverbank_only);
 }

@@ -2541,6 +2541,198 @@ and poe2db. No kill remark ticked a step, since the Miller's level-up
 came first. That the remark plays at the tree's first sight, rather than
 somewhere on the walk to it, was not timed against the person's view.
 
+## Changing the log path mid-session
+
+**The report** (owner, 2026-12-14): with the game and the tracker running,
+setting the log path in Settings showed the area but no character, "until
+the game restarts", and the fix must give the character and the area at
+once from the new log's history without replaying old quest progress into
+the wrong character.
+
+**The cause** (static reading of the tracker's own code, then measured by
+the `qt-app` shell tests below, red before the fix). A path the tracker
+never followed has no saved position, so the tailer starts at the end of
+the file. Before its first line the shell read back the lines before that
+offset for three things only: the current area, the game's pid, and
+whether the last session still waited for an area. Nothing named a
+character, so from then on the engine knew only what new lines said: with
+no pin, a character becomes active at a level-up of a name not seen
+joining or leaving, at a `has received` / `has lost` line, or (a new
+character) at a level-1 entry to The Riverbank. Client 1.0 logs no reward
+line any more ("Rewards the 1.0 client no longer logs"), so in practice
+the panel waited for the next level-up, which at higher levels is a long
+time.
+
+**What was refuted.** The request supposed the tracker waits for a login
+line. No line marking logging in or character select was observed in
+818,412 lines ("Character detection"), so there is no such line known to
+wait for or to read back. "Until the game restarts" is not
+established: by the code a restart names nobody, because the session
+marker clears the active character; the one path where a restart shows a
+character is a relog into The Riverbank at area level 1, which starts the
+new character once its 5 s relog window closes. Whether that is what the
+reporter saw is unknown, and it is not written up as the cause.
+
+**A second defect found on the way.** A path change did not end the
+engine's session: the old log's active character, the events it still
+held for a character, the names seen joining or leaving and an open
+Riverbank relog window all stayed. Measured by
+`log_switch_ends_the_old_logs_session`: before the fix, an entry to
+Clearfell the old log held went to the first character the new log
+levelled up, and unlocked a quest for it.
+
+**The rule chosen** (1.0.3). A path change ends the engine's session
+first, so the old log's held events are dropped and counted. Then, when the
+tailer starts at the end of a log with no saved position (a path set or
+changed, or a first run), the same bytes read back for the area (at most
+8 MiB) also give who is playing, by the engine's own character rules
+(`qt-engine` `history_from_log`): a session per marker; a name seen joining
+or leaving in a session is not the player's there, even for a level-up
+written before the join; the newest level-up of a name not so excluded, or
+reward line, names the character, with the class and level of its newest
+level-up, own when a reward line names it. When the newest session names
+nobody an earlier session's character is used (the owner's open question
+2 runs on that default; the diagnostic line says when it happens). The
+engine makes that character active with no evidence, no signal and no
+held event (`Engine::seed_character`), so none of the history's quest
+progress is applied, and a pin stays current. A start that resumes from a
+saved position (a relaunch of the tracker) reads the character back the
+same way, from the lines before that position (Amendment 3, after review):
+the store keeps the characters and the pin but not which one was current,
+so a relaunch otherwise showed nobody until the next level-up. Persisting
+the current name was rejected: it needs a new store field, every existing
+store would still show nobody on its first 1.0.3 relaunch, and the store
+is saved on a throttle and can lag the saved position, while the lines
+before that position are the log's own state there. While an unnamed new
+character reopened from its record is open at app start, nothing is read
+back, since a read character would hide it. A start from offset 0 reads
+every line itself.
+
+In a session that has only entered The Riverbank (newest area `G1_1`, no
+level-up or reward line in it), a fresh character no line names yet is
+standing there, so the owner decided (2026-12-14) that an earlier
+character that has progressed beyond The Riverbank must not be shown in
+its place. Progression beyond it is stored evidence of a signal tied to
+another area or to none, or a level above the quest data's own Riverbank
+`level_up` signal (level 2, Reaching Clearfell; 1 when the data has none).
+For the history's character there is a third test (Amendment 3): the
+session of the lines read back that holds its newest level-up or reward
+line has an area line, and its newest one is not `G1_1`, so the log itself
+shows it moved on (a level-2 character that went on to Clearfell, which
+the level test cannot tell). A session with no area line in the bytes
+read back leaves this test unset, not established. A history's character
+that has progressed by any of the three tests is also left out of the
+stored characters at The Riverbank's stage, or that branch would seed the
+very character the first one skipped: its stored level can lag the level
+the lines show (a throttled store save behind the saved position, or a
+store from another install's log), and re-testing it at the stored level
+alone would let it back in.
+Then: the history's character if it has not progressed; else the pin;
+else the one stored character still at that stage; else nobody until a
+level-up names one (`Engine::seed_choice`).
+
+**Rejected.** Replaying the new log's history through the engine (from its
+start or its newest marker): the log cannot say which character a session
+belongs to (one switch inside a session was observed), so a replay could
+put old progress on the wrong character, and it would push a 125 MB log
+through the engine on a Settings change. Using the newest session only:
+a player who logged in ten minutes ago and has not levelled would still
+see no character, which is the complaint.
+
+**Tests.** `crates/qt-app/tests/shell.rs`, red before the fix:
+`log_switch_seeds_character_from_history_target`,
+`log_switch_applies_no_history_quest_progress` (its positive control: the
+same reward line written after the switch counts),
+`log_switch_ends_the_old_logs_session`,
+`first_start_at_end_seeds_character_from_history_target`,
+`log_switch_in_riverbank_shows_none_for_a_character_progressed_elsewhere_target`,
+`log_switch_in_riverbank_seeds_the_one_riverbank_stage_character_target`;
+green before and after: the `_baseline` tests and
+`log_switch_leaves_a_pinned_character_current`. The relaunch (Amendment
+3): `resumed_start_seeds_character_from_history_target` red before its
+fix; `resumed_start_without_history_evidence_shows_no_character_baseline`
+and `resumed_start_keeps_the_reopened_new_character` green before and
+after. The reading and the choice are tested in
+`crates/qt-engine/tests/history.rs`, the history's own area progression
+by `history_identity_reports_its_session_left_riverbank` and the two
+`seed_choice_riverbank_*_left_riverbank` tests (red before their fix).
+
+## Steam installs: where the log is
+
+The owner has only a standalone install, and decided on 2026-12-14 that
+Steam installs are supported without being measured. So discovery rests on
+three kinds of link, each labelled here: measured, static reading, and
+reported, not measured on a Steam install.
+
+**Measured on the owner's machine, 2026-12-14** (Steam installed, with
+three other games and no Steam copy of Path of Exile 2), with `reg query`
+and a `sed` that replaced every value of the library list, so no value was
+copied:
+
+- `HKCU\Software\Valve\Steam` holds `SteamPath`, a `REG_SZ` in lower case
+  with forward slashes; `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` holds
+  `InstallPath`, a `REG_SZ` with backslashes and the folder's own capitals.
+  Both name the same folder, so they must compare equal after normalising
+  slashes and case.
+- The list of libraries is `<Steam folder>\steamapps\libraryfolders.vdf`
+  (a byte-identical copy is under `config\`; only the first is read).
+- Its shape: plain ASCII, no byte-order mark, LF endings, tab indentation,
+  every token quoted; one root key `libraryfolders` holding a block per
+  library, keyed by a number in quotes (`0` there); each with the string
+  keys `path`, `label`, `contentid`, `totalsize`,
+  `update_clean_bytes_tally` and `time_last_update_verified` and a block
+  `apps`. Library `0` is the Steam folder itself. The backslashes in `path`
+  are doubled.
+- A Steam game lives in `<library>\steamapps\common\<install folder>`, its
+  app manifest's `installdir` equal to that folder (read for another
+  game), and the first Path of Exile's Steam folder there has
+  `logs\Client.txt` (another game too).
+- A closed log's modified time equals its last line's second; whether it
+  advances while the client holds the log open is not established, so
+  discovery compares the timestamp of each log's newest line instead.
+
+**Static reading.** The text format, from Valve's own header,
+`https://raw.githubusercontent.com/ValveSoftware/source-sdk-2013/master/src/public/tier1/KeyValues.h`,
+fetched 2026-12-14, its comment "About KeyValues Text File Format" (in our
+words): the braces and the double quote are the only control characters;
+a name or value is quoted or bare, a bare one ending at white space, a
+brace or a quote; a brace after a name opens its sub-keys, closed by the
+matching brace; white space is space, CR, LF and tab; a quoted token may
+hold `\n`, `\t`, `\\` and `\"`. The Valve Developer Community page on
+KeyValues answered only a bot check that day, so nothing is taken from it.
+Path of Exile 2's Steam app id and name are on its store page
+(`https://store.steampowered.com/app/2694490/`, fetched 2026-12-14); a
+name is not a folder.
+
+**Reported, not measured on a Steam install** (never measured; the code
+fails safe on each, and only ever names a file that exists):
+
+- that every Steam machine has `SteamPath` or `InstallPath` (neither gives
+  no Steam candidate, and the diagnostic log says so);
+- that a second library is another numbered block of the same shape (the
+  reader takes every block under the root that has a `path`, whatever its
+  key);
+- that the game's install folder under `steamapps\common` is named `Path of
+  Exile 2` (from the owner's example of a player's path, a report);
+- that the Steam build writes `logs\Client.txt` there, in the standalone
+  client's line shape;
+- comments (`//`) in the list, which the header's note does not mention and
+  the measured file does not have: not supported;
+- library paths with non-ASCII characters: the list is read as UTF-8,
+  lossily, and their encoding is not established.
+
+**What discovery does with them** (`crates/qt-app/src/discover.rs`, 1.0.3):
+the standalone log, then for each Steam folder (each once) its own log and
+every library's, each library once, then Steam's default path; of those
+that exist, the one whose newest timestamped line is newest, ties and logs
+with no timestamp keeping that order. A missing, unreadable or malformed
+list is reported and the Steam folder's own log is still tried. The
+choice, what else was found, the candidates with no log and what each
+Steam read found are one `log: discovery` line in the diagnostic log.
+If a Steam player reports a different layout, reading the game's app
+manifest (`appmanifest_2694490.acf`'s `installdir`) is the first option
+for the follow-up.
+
 ## Negative results
 
 Each of these is "not observed" in the log measured on 2026-10-24, not "does

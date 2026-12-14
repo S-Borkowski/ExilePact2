@@ -394,7 +394,7 @@ fn harness(setup: Setup) -> Harness {
         options_error: None,
         store,
         data: None,
-        candidates: Vec::new(),
+        candidates: Default::default(),
         poll_interval: Duration::from_millis(20),
         emitter: Box::new(FakeEmitter(Arc::clone(&rec))),
         window: Box::new(FakeWindow(Arc::clone(&rec))),

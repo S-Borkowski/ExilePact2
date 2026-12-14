@@ -2749,7 +2749,7 @@ dependencies = [
 
 [[package]]
 name = "qt-app"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "ep-update",
  "qt-engine",
@@ -2761,11 +2761,12 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "qt-capture"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "qt-screen",
  "windows",
@@ -2773,7 +2774,7 @@ dependencies = [
 
 [[package]]
 name = "qt-engine"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "qt-logline",
  "regex",
@@ -2784,7 +2785,7 @@ dependencies = [
 
 [[package]]
 name = "qt-logline"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "regex",
  "serde",
@@ -2794,7 +2795,7 @@ dependencies = [
 
 [[package]]
 name = "qt-replay"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "qt-capture",
  "qt-engine",
@@ -2809,14 +2810,14 @@ dependencies = [
 
 [[package]]
 name = "qt-screen"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "qt-store"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -2825,7 +2826,7 @@ dependencies = [
 
 [[package]]
 name = "qt-tailer"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -2835,7 +2836,7 @@ dependencies = [
 
 [[package]]
 name = "qt-viewmodel"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "qt-engine",
  "serde",
@@ -2845,7 +2846,7 @@ dependencies = [
 
 [[package]]
 name = "quest-tracker"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "ep-net",
  "qt-app",

@@ -438,7 +438,7 @@ fn harness(setup: Setup) -> Harness {
         options_error: None,
         store: Store::open(root.join("store")).map_err(|e| e.to_string()),
         data: None,
-        candidates: Vec::new(),
+        candidates: Default::default(),
         poll_interval: Duration::from_millis(20),
         emitter: Box::new(NoEmitter),
         window: Box::new(FakeWindow(Arc::clone(&scene))),
