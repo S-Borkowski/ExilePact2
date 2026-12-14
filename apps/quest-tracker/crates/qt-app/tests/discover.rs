@@ -4,15 +4,16 @@
 //! registry is replaced: no test reads the real registry or a real install
 //! folder. Every path and value is made up.
 //!
-//! Baseline: the option, then the setting, then a candidate that exists;
-//! with no Steam, the standalone log. Target: a log in a second Steam
-//! library is found, the most recently written log is followed, a tie keeps
-//! the candidate order, and the choice says what it found and why.
+//! Baseline: the option, then the setting, then discovery; with no Steam,
+//! the standalone log. Target: a log in a second Steam library is found, the
+//! most recently written log is followed, a tie keeps the candidate order,
+//! and the choice says what it found and why, including a registry value or
+//! a log it could not read.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use qt_app::discover::{self, Candidates, LogSource, RegistryValue, Why};
+use qt_app::discover::{self, Candidates, Discovery, Found, LogSource, RegistryRead, RegistryValue, Why};
 
 /// A log line written at `time` (`HH:MM:SS`) on 2026/03/15.
 fn log_line(time: &str) -> String {
@@ -29,33 +30,37 @@ fn write_log(root: &Path, rel: &str, times: &[&str]) -> PathBuf {
 
 #[test]
 fn discovery_order_option_then_setting_then_discovered_baseline() {
-    let a = PathBuf::from("A/Client.txt");
-    let b = PathBuf::from("B/Client.txt");
+    // Two discovered logs, the second written to most recently.
+    let dir = tempfile::tempdir().expect("temp dir");
+    let a = write_log(dir.path(), "A/Client.txt", &["19:00:00"]);
+    let b = write_log(dir.path(), "B/Client.txt", &["18:00:00", "20:00:00"]);
     let candidates = vec![a.clone(), b.clone()];
-    let only_b = |p: &Path| p == Path::new("B/Client.txt");
-    let all = |_: &Path| true;
-    let none = |_: &Path| false;
+    let opt = dir.path().join("opt.txt");
+    let set = dir.path().join("set.txt");
+    let set_text = set.display().to_string();
 
-    // The option wins, even over an existing candidate and when it is missing.
-    assert_eq!(
-        discover::log_path(Some(Path::new("opt.txt")), Some("set.txt"), &candidates, none),
-        Some((PathBuf::from("opt.txt"), LogSource::Option))
-    );
-    // Then the setting (blank counts as unset).
-    assert_eq!(
-        discover::log_path(None, Some("set.txt"), &candidates, all),
-        Some((PathBuf::from("set.txt"), LogSource::Setting))
-    );
-    assert_eq!(
-        discover::log_path(None, Some("  "), &candidates, all),
-        Some((a.clone(), LogSource::Discovered))
-    );
-    // Then the first candidate that exists.
-    assert_eq!(
-        discover::log_path(None, None, &candidates, only_b),
-        Some((b, LogSource::Discovered))
-    );
-    assert_eq!(discover::log_path(None, None, &candidates, none), None);
+    // The option wins over the setting and an existing candidate, even when
+    // its file is missing; discovery does not run.
+    let c = discover::choose_on_disk(Some(opt.as_path()), Some(&set_text), &candidates);
+    assert_eq!(c.log, Some((opt.clone(), LogSource::Option)));
+    assert!(c.discovery.is_none());
+    // Then the setting, also when its file is missing.
+    let c = discover::choose_on_disk(None, Some(&set_text), &candidates);
+    assert_eq!(c.log, Some((set.clone(), LogSource::Setting)));
+    assert!(c.discovery.is_none());
+    // A blank setting counts as unset: discovery chooses, and the newest
+    // log wins, not the first candidate.
+    let c = discover::choose_on_disk(None, Some("  "), &candidates);
+    assert_eq!(c.log, Some((b.clone(), LogSource::Discovered)));
+    assert_eq!(c.discovery.map(|d| d.why), Some(Why::Newest));
+    // With neither, the same.
+    let c = discover::choose_on_disk(None, None, &candidates);
+    assert_eq!(c.log, Some((b, LogSource::Discovered)));
+    // No candidate is a file: no log.
+    let gone = vec![dir.path().join("C/Client.txt"), dir.path().join("D/Client.txt")];
+    let c = discover::choose_on_disk(None, None, &gone);
+    assert_eq!(c.log, None);
+    assert_eq!(c.discovery.map(|d| d.why), Some(Why::NoneFound));
     // The built-in candidates with no Steam in the registry (the registry
     // replaced by no values): the standalone client first, then the fixed
     // Steam path.
@@ -127,7 +132,7 @@ fn steam_folder(steam: &Path, library: &Path, name: &str) {
 fn steam_path(value: &str) -> RegistryValue {
     RegistryValue {
         name: discover::STEAM_PATH_VALUE,
-        value: value.to_string(),
+        read: RegistryRead::Set(value.to_string()),
     }
 }
 
@@ -135,7 +140,7 @@ fn steam_path(value: &str) -> RegistryValue {
 fn install_path(value: &str) -> RegistryValue {
     RegistryValue {
         name: discover::INSTALL_PATH_VALUE,
-        value: value.to_string(),
+        read: RegistryRead::Set(value.to_string()),
     }
 }
 
@@ -307,4 +312,156 @@ fn library_list_missing_still_tries_the_steam_root() {
         discover::log_path_on_disk(None, None, &c.paths),
         Some((log, LogSource::Discovered))
     );
+}
+
+// -- what discovery could not read --------------------------------------------
+
+/// The registry's `SteamPath` value, read as `read`.
+fn steam_path_read(read: RegistryRead) -> RegistryValue {
+    RegistryValue {
+        name: discover::STEAM_PATH_VALUE,
+        read,
+    }
+}
+
+/// The registry's `InstallPath` value, read as `read`.
+fn install_path_read(read: RegistryRead) -> RegistryValue {
+    RegistryValue {
+        name: discover::INSTALL_PATH_VALUE,
+        read,
+    }
+}
+
+#[test]
+fn registry_not_found_is_not_set_other_codes_are_failures() {
+    assert_eq!(
+        discover::registry_outcome(0, r"X:\Fixture\Steam".to_string()),
+        RegistryRead::Set(r"X:\Fixture\Steam".to_string())
+    );
+    // A value or key that is not there.
+    assert_eq!(discover::registry_outcome(2, String::new()), RegistryRead::NotSet);
+    // Access denied, a value that is not a plain string, still too short:
+    // failures, each with its code.
+    for code in [5, 13, 234, 1018] {
+        assert_eq!(discover::registry_outcome(code, String::new()), RegistryRead::Failed(code));
+    }
+}
+
+#[test]
+fn steam_registry_read_failure_is_noted_with_its_code() {
+    // One value failed with access denied, the other is not set.
+    let c = discover::steam_candidates(&[
+        steam_path_read(RegistryRead::Failed(5)),
+        install_path_read(RegistryRead::NotSet),
+    ]);
+    assert!(c.paths.is_empty(), "{:?}", c.paths);
+    assert_eq!(c.steam.len(), 1, "{:?}", c.steam);
+    assert!(c.steam[0].contains(discover::STEAM_PATH_VALUE) && c.steam[0].contains('5'), "{:?}", c.steam);
+    assert!(!c.steam[0].contains(discover::INSTALL_PATH_VALUE), "{:?}", c.steam);
+    assert!(!c.steam.iter().any(|n| n.contains("neither")), "{:?}", c.steam);
+
+    // One failed, the other set: the set one's candidates, and the note.
+    let dir = tempfile::tempdir().expect("temp dir");
+    let steam = dir.path().join("Steam");
+    let log = write_log(&steam, discover::STEAM_GAME_LOG, &["19:00:00"]);
+    let c = discover::steam_candidates(&[
+        steam_path_read(RegistryRead::Failed(5)),
+        install_path(&steam.display().to_string()),
+    ]);
+    assert_eq!(c.paths, vec![log]);
+    assert!(
+        c.steam.iter().any(|n| n.contains(discover::STEAM_PATH_VALUE) && n.contains("error 5")),
+        "{:?}",
+        c.steam
+    );
+    assert!(!c.steam.iter().any(|n| n.contains("neither")), "{:?}", c.steam);
+
+    // Negative control: both not set is the one "neither" note, no failure.
+    let c = discover::steam_candidates(&[
+        steam_path_read(RegistryRead::NotSet),
+        install_path_read(RegistryRead::NotSet),
+    ]);
+    assert_eq!(c.steam.len(), 1, "{:?}", c.steam);
+    assert!(c.steam[0].contains("neither"), "{:?}", c.steam);
+}
+
+#[test]
+fn discovery_line_names_an_unreadable_log_with_its_error() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let readable = write_log(dir.path(), "A/Client.txt", &["19:00:00"]);
+    let locked = dir.path().join("B/Client.txt");
+    let error = "The process cannot access the file because it is being used by another process. (os error 32)";
+    let found = vec![
+        Found {
+            path: readable.clone(),
+            last: discover::last_timestamp(&readable).expect("read"),
+            error: None,
+        },
+        Found {
+            path: locked.clone(),
+            last: None,
+            error: Some(error.to_string()),
+        },
+    ];
+    // Also found: named with its error, not as a log with no timestamp.
+    let d = Discovery {
+        chosen: Some(readable.clone()),
+        found: found.clone(),
+        missing: Vec::new(),
+        why: Why::Newest,
+    };
+    let line = qt_app::diag::discovery(&Candidates::default(), &d);
+    assert!(line.contains(&format!("also found {} (unreadable: {error})", locked.display())), "{line}");
+    assert!(!line.contains("no readable timestamp"), "{line}");
+    // Chosen: the same, beside its name.
+    let d = Discovery {
+        chosen: Some(locked.clone()),
+        found: found[1..].to_vec(),
+        missing: Vec::new(),
+        why: Why::OnlyOne,
+    };
+    let line = qt_app::diag::discovery(&Candidates::default(), &d);
+    assert!(
+        line.starts_with(&format!("log: discovery chose {} (unreadable: {error})", locked.display())),
+        "{line}"
+    );
+    // Negative control: a readable log with no timestamp keeps its words.
+    let d = Discovery {
+        chosen: Some(readable.clone()),
+        found: vec![found[0].clone(), Found { path: locked.clone(), last: None, error: None }],
+        missing: Vec::new(),
+        why: Why::Newest,
+    };
+    let line = qt_app::diag::discovery(&Candidates::default(), &d);
+    assert!(line.contains(&format!("{} (no readable timestamp)", locked.display())), "{line}");
+}
+
+#[cfg(windows)]
+#[test]
+fn discovery_keeps_the_open_error_of_a_locked_log() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let dir = tempfile::tempdir().expect("temp dir");
+    let log = write_log(dir.path(), "Locked/Client.txt", &["19:00:00"]);
+    // Held open with no sharing at all: no other handle may read it.
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&log)
+        .expect("held open");
+    assert!(log.is_file(), "a held file still exists");
+    let d = discover::discover(std::slice::from_ref(&log));
+    assert_eq!(d.found.len(), 1, "{d:?}");
+    assert!(d.found[0].error.is_some(), "{d:?}");
+    assert_eq!(d.found[0].last, None);
+    // The choice does not change: the only log is still chosen.
+    assert_eq!((d.chosen.as_ref(), d.why), (Some(&log), Why::OnlyOne));
+    let line = qt_app::diag::discovery(&Candidates::default(), &d);
+    assert!(line.contains("(unreadable: "), "{line}");
+    drop(held);
+
+    // Negative control: released, it reads.
+    let d = discover::discover(std::slice::from_ref(&log));
+    assert_eq!(d.found[0].error, None);
+    assert!(d.found[0].last.is_some());
 }

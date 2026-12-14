@@ -15,8 +15,9 @@
 //! tie, or a log with no readable timestamp, falls back to the candidate
 //! order, where a log with a timestamp beats one without. It reports what it
 //! chose, what else it found and why, and every refusal on the way (no
-//! registry value, a list missing, unreadable or malformed, a library
-//! without the game) says why.
+//! registry value, a registry value that could not be read, with its code,
+//! a list missing, unreadable or malformed, a library without the game, a
+//! log that exists but could not be read, with its error) says why.
 //!
 //! What is measured and what is not (`docs/quest-tracker/quest-tracker-research.md`
 //! § "Steam installs: where the log is"): both registry values, the list's
@@ -71,12 +72,40 @@ pub const TAIL_BYTES: u64 = 64 * 1024;
 /// Library lists nested deeper than this are refused as malformed.
 const MAX_DEPTH: usize = 32;
 
-/// One registry value that names Steam's install folder.
+/// The Win32 code `RegGetValueW` returns for a value or key that is not
+/// there (Microsoft's documentation; not measured here).
+pub const ERROR_FILE_NOT_FOUND: u32 = 2;
+
+/// One registry value that names Steam's install folder, and what reading
+/// it gave.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegistryValue {
     /// Which value: [`STEAM_PATH_VALUE`] or [`INSTALL_PATH_VALUE`].
     pub name: &'static str,
-    pub value: String,
+    pub read: RegistryRead,
+}
+
+/// What reading one registry value gave.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RegistryRead {
+    /// The value is set: its string.
+    Set(String),
+    /// The value, or its key, is not there.
+    NotSet,
+    /// The read failed with this Win32 code (access denied, a value that is
+    /// not a plain string, ...).
+    Failed(u32),
+}
+
+/// What a registry read's return `code` means: success is the value read,
+/// [`ERROR_FILE_NOT_FOUND`] is not set, and every other code is a failure
+/// with that code. Pure, on every platform, so a test reaches it.
+pub fn registry_outcome(code: u32, value: String) -> RegistryRead {
+    match code {
+        0 => RegistryRead::Set(value),
+        ERROR_FILE_NOT_FOUND => RegistryRead::NotSet,
+        other => RegistryRead::Failed(other),
+    }
 }
 
 /// The install locations discovery tries, and what reading Steam's files
@@ -120,6 +149,9 @@ impl LogSource {
 pub struct Found {
     pub path: PathBuf,
     pub last: Option<Timestamp>,
+    /// Why the log could not be opened or read, when it could not; it is
+    /// then ordered as a log with no timestamp.
+    pub error: Option<String>,
 }
 
 /// Why [`discover`] chose what it did.
@@ -181,25 +213,6 @@ fn explicit(option: Option<&Path>, setting: Option<&str>) -> Option<(PathBuf, Lo
         .map(|s| (PathBuf::from(s), LogSource::Setting))
 }
 
-/// The log to follow and where the choice came from, or `None` when no
-/// option or setting names one and no candidate exists: the option, the
-/// setting, else the first candidate `exists` accepts. `exists` is injected
-/// so tests never look at the real install folders. The order alone:
-/// [`log_path_on_disk`] also picks the most recently written of several.
-pub fn log_path(
-    option: Option<&Path>,
-    setting: Option<&str>,
-    candidates: &[PathBuf],
-    exists: impl Fn(&Path) -> bool,
-) -> Option<(PathBuf, LogSource)> {
-    explicit(option, setting).or_else(|| {
-        candidates
-            .iter()
-            .find(|c| exists(c))
-            .map(|c| (c.clone(), LogSource::Discovered))
-    })
-}
-
 /// The option, else the setting, else [`discover`] over the real file
 /// system, with its report. Discovery opens files, so it runs only when
 /// neither the option nor the setting names the log.
@@ -235,9 +248,14 @@ pub fn discover(candidates: &[PathBuf]) -> Discovery {
     let mut missing = Vec::new();
     for c in candidates {
         if c.is_file() {
+            let (last, error) = match last_timestamp(c) {
+                Ok(last) => (last, None),
+                Err(e) => (None, Some(e.to_string())),
+            };
             found.push(Found {
                 path: c.clone(),
-                last: last_timestamp(c).ok().flatten(),
+                last,
+                error,
             });
         } else {
             missing.push(c.clone());
@@ -301,17 +319,20 @@ fn folder_key(path: &str) -> String {
 }
 
 /// The Steam install folders the registry values name, each once, in the
-/// order given; blank values are skipped.
+/// order given; values not set, failed or blank are skipped.
 pub fn steam_roots(values: &[RegistryValue]) -> Vec<PathBuf> {
     let mut keys: Vec<String> = Vec::new();
     let mut roots = Vec::new();
     for v in values {
-        let key = folder_key(&v.value);
+        let RegistryRead::Set(value) = &v.read else {
+            continue;
+        };
+        let key = folder_key(value);
         if key.is_empty() || keys.contains(&key) {
             continue;
         }
         keys.push(key);
-        roots.push(PathBuf::from(v.value.trim().replace('/', "\\")));
+        roots.push(PathBuf::from(value.trim().replace('/', "\\")));
     }
     roots
 }
@@ -471,13 +492,24 @@ pub fn candidates_with(values: &[RegistryValue]) -> Candidates {
 
 /// The Steam candidates alone: each Steam folder's own log, then its
 /// libraries' (read from its library list), each library once. What each
-/// list read found, or why it failed, is in [`Candidates::steam`]. Reads
-/// only the library lists, read-only.
+/// list read found, or why it failed, is in [`Candidates::steam`], as is
+/// each registry value whose read failed, with its code. Reads only the
+/// library lists, read-only.
 pub fn steam_candidates(values: &[RegistryValue]) -> Candidates {
     let mut paths = Vec::new();
     let mut steam = Vec::new();
+    let mut failed = false;
+    for v in values {
+        if let RegistryRead::Failed(code) = v.read {
+            failed = true;
+            steam.push(format!(
+                "Steam: the registry value {} could not be read (Win32 error {code})",
+                v.name
+            ));
+        }
+    }
     let roots = steam_roots(values);
-    if roots.is_empty() {
+    if roots.is_empty() && !failed {
         steam.push(format!(
             "Steam: not installed by the registry (neither {STEAM_PATH_VALUE} nor {INSTALL_PATH_VALUE} is set)"
         ));
@@ -531,8 +563,10 @@ pub fn default_candidates() -> Candidates {
 }
 
 /// The registry values that name Steam's install folder, in order
-/// ([`STEAM_PATH_VALUE`], then [`INSTALL_PATH_VALUE`]); a value that is not
-/// set, or not a string, is left out. Read-only; nothing is written.
+/// ([`STEAM_PATH_VALUE`], then [`INSTALL_PATH_VALUE`]), each with what
+/// reading it gave ([`registry_outcome`]): a value not there is not set, and
+/// one that could not be read (access denied, not a plain string) keeps its
+/// code. Read-only; nothing is written.
 #[cfg(windows)]
 pub fn registry_values() -> Vec<RegistryValue> {
     use windows_sys::Win32::Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS};
@@ -544,7 +578,7 @@ pub fn registry_values() -> Vec<RegistryValue> {
         s.encode_utf16().chain(Some(0)).collect()
     }
 
-    fn read(root: HKEY, key: &str, value: &str) -> Option<String> {
+    fn read(root: HKEY, key: &str, value: &str) -> RegistryRead {
         let (key, value) = (wide(key), wide(value));
         let mut buf: Vec<u16> = vec![0; 512];
         for _ in 0..2 {
@@ -568,29 +602,27 @@ pub fn registry_values() -> Vec<RegistryValue> {
                 ERROR_SUCCESS => {
                     let n = (bytes as usize / 2).min(buf.len());
                     let s = String::from_utf16_lossy(&buf[..n]);
-                    return Some(s.trim_end_matches('\0').to_string());
+                    return registry_outcome(rc, s.trim_end_matches('\0').to_string());
                 }
                 ERROR_MORE_DATA => buf = vec![0; bytes as usize / 2 + 1],
-                _ => return None,
+                _ => return registry_outcome(rc, String::new()),
             }
         }
-        None
+        // Still short after growing to the size it asked for: a failure, with
+        // the code of the last answer.
+        RegistryRead::Failed(ERROR_MORE_DATA)
     }
 
-    let mut out = Vec::new();
-    if let Some(v) = read(HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath") {
-        out.push(RegistryValue {
+    vec![
+        RegistryValue {
             name: STEAM_PATH_VALUE,
-            value: v,
-        });
-    }
-    if let Some(v) = read(HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath") {
-        out.push(RegistryValue {
+            read: read(HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+        },
+        RegistryValue {
             name: INSTALL_PATH_VALUE,
-            value: v,
-        });
-    }
-    out
+            read: read(HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+        },
+    ]
 }
 
 /// No registry off Windows: no Steam folder.

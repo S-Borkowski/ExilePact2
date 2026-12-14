@@ -241,12 +241,22 @@ pub fn seeded_character(engine: &Engine, choice: &SeedChoice) -> String {
 /// What log discovery chose and why, what else it found, the candidates
 /// with no log (a library without the game among them) and what reading
 /// Steam's registry values and library lists found: one line, starting
-/// `log: discovery`. Paths only, never a line of a log.
+/// `log: discovery`. A log that exists but could not be read is named with
+/// `(unreadable: <error>)`, chosen or not. Paths only, never a line of a log.
 pub fn discovery(candidates: &Candidates, d: &Discovery) -> String {
-    let stamp = |f: &Found| match f.last {
-        Some(t) => format!("{} (last line {t})", f.path.display()),
-        None => format!("{} (no readable timestamp)", f.path.display()),
+    let stamp = |f: &Found| match (&f.error, f.last) {
+        (Some(e), _) => format!("{} (unreadable: {e})", f.path.display()),
+        (None, Some(t)) => format!("{} (last line {t})", f.path.display()),
+        (None, None) => format!("{} (no readable timestamp)", f.path.display()),
     };
+    // The chosen log, when it could not be read, says so beside its name.
+    let chosen_error = d
+        .chosen
+        .as_ref()
+        .and_then(|c| d.found.iter().find(|f| &f.path == c))
+        .and_then(|f| f.error.as_ref())
+        .map(|e| format!(" (unreadable: {e})"))
+        .unwrap_or_default();
     let newest = d
         .chosen
         .as_ref()
@@ -265,7 +275,7 @@ pub fn discovery(candidates: &Candidates, d: &Discovery) -> String {
                 }
                 Why::NoneFound => "chosen".to_string(),
             };
-            format!("log: discovery chose {} ({why})", c.display())
+            format!("log: discovery chose {}{chosen_error} ({why})", c.display())
         }
         (None, _) => "log: discovery found no log".to_string(),
     };
