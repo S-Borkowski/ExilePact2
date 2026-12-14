@@ -1,8 +1,9 @@
 //! Who the log before a tailer's start says is playing.
 //!
-//! The client writes no line for logging in or for character select, so a
-//! tailer that starts at the end of a log it never followed learns the
-//! character only from the next level-up. The shell reads the lines before
+//! No line marking logging in or character select has been observed in the
+//! client's log (research doc, "Character detection"), so a tailer that
+//! starts mid-log learns the character from no line it reads until the next
+//! level-up. The shell reads the lines before
 //! the start position (the same window it reads the area from) and asks
 //! [`history_from_log`] whom they name, by the engine's own character rules
 //! and nothing else:
@@ -17,6 +18,10 @@
 //!   one; it is own when a reward line names it anywhere in the lines, else
 //!   unconfirmed. The evidence may be in an earlier session than the newest
 //!   one, and the reading says when it is.
+//! - It also says whether the session holding the newest evidence left The
+//!   Riverbank: that session has an area line and its newest one is not
+//!   `G1_1`. A session with no area line in the lines read (the window began
+//!   inside it) does not say, and counts as not having left.
 //!
 //! It also says whether the newest session (after the newest marker, or the
 //! whole window when it holds none) is a fresh Riverbank session: its newest
@@ -47,6 +52,11 @@ pub struct HistoryIdentity {
     pub ownership: Ownership,
     /// The newest evidence is in an earlier session than the newest one.
     pub earlier_session: bool,
+    /// The session holding the newest evidence has an area line, and its
+    /// newest area line is not The Riverbank: the lines themselves show the
+    /// character moved on from it. False when that session has no area line
+    /// in the lines read (not established).
+    pub session_left_riverbank: bool,
 }
 
 /// Why the lines name no character.
@@ -161,6 +171,10 @@ where
                     Ownership::Unconfirmed
                 },
                 earlier_session: session != newest,
+                session_left_riverbank: sessions[session]
+                    .newest_area
+                    .as_deref()
+                    .is_some_and(|code| code != RIVERBANK),
             })
         }
         None if excluded_level_up => Err(NoIdentity::OnlyPartyMembers),

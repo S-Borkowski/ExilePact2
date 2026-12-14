@@ -82,6 +82,15 @@ fn identity(name: &str, class: &str, level: u32, ownership: Ownership, earlier: 
         level,
         ownership,
         earlier_session: earlier,
+        session_left_riverbank: false,
+    }
+}
+
+/// `who`, read from a session whose newest area line is not The Riverbank.
+fn left(who: HistoryIdentity) -> HistoryIdentity {
+    HistoryIdentity {
+        session_left_riverbank: true,
+        ..who
     }
 }
 
@@ -122,7 +131,7 @@ fn history_identity_is_the_newest_own_level_up() {
     let h = history_from_log(lines);
     assert_eq!(
         h.identity,
-        Ok(identity(CORISANDE, "Witch", 9, Ownership::Own, false))
+        Ok(left(identity(CORISANDE, "Witch", 9, Ownership::Own, false)))
     );
     assert!(!h.fresh_riverbank);
 }
@@ -167,7 +176,7 @@ fn history_identity_falls_back_to_an_earlier_session() {
     let h = history_from_log(lines);
     assert_eq!(
         h.identity,
-        Ok(identity(CORISANDE, "Witch", 12, Ownership::Unconfirmed, true))
+        Ok(left(identity(CORISANDE, "Witch", 12, Ownership::Unconfirmed, true)))
     );
     // Not The Riverbank: no fresh-character session.
     assert!(!h.fresh_riverbank);
@@ -193,7 +202,7 @@ fn history_identity_reports_a_fresh_riverbank_session() {
     assert!(h.fresh_riverbank);
     assert_eq!(
         h.identity,
-        Ok(identity(CORISANDE, "Witch", 30, Ownership::Unconfirmed, true))
+        Ok(left(identity(CORISANDE, "Witch", 30, Ownership::Unconfirmed, true)))
     );
     // Negative control: a level-up in the newest session names the
     // character standing there, so the session is not unnamed.
@@ -206,6 +215,31 @@ fn history_identity_reports_a_fresh_riverbank_session() {
     let mut moved = fresh_riverbank_after(CORISANDE, 30);
     moved.push(area("11:03:00", "G1_2", 2));
     assert!(!history_from_log(moved).fresh_riverbank);
+}
+
+#[test]
+fn history_identity_reports_its_session_left_riverbank() {
+    // The session holding the newest evidence ends in Clearfell.
+    let h = history_from_log(left_riverbank_then_fresh());
+    assert!(h.fresh_riverbank);
+    let who = h.identity.expect("an identity");
+    assert_eq!(who, left(identity(CORISANDE, "Witch", 2, Ownership::Unconfirmed, true)));
+
+    // Negative control: that session's newest area is The Riverbank.
+    let mut stayed = left_riverbank_then_fresh();
+    stayed[3] = area("10:02:00", "G1_1", 1);
+    let who = history_from_log(stayed).identity.expect("an identity");
+    assert!(!who.session_left_riverbank, "{who:?}");
+
+    // Not established: the window began inside that session, which has no
+    // area line in it.
+    let lines = [
+        level_up("10:01:00", CORISANDE, "Witch", 2),
+        marker("11:00:00"),
+        area("11:00:05", "G1_1", 1),
+    ];
+    let who = history_from_log(lines).identity.expect("an identity");
+    assert!(!who.session_left_riverbank, "{who:?}");
 }
 
 // -- seeding ----------------------------------------------------------------
@@ -295,9 +329,12 @@ fn seed_choice_riverbank_skips_a_character_progressed_elsewhere() {
     assert_eq!((choice.seed, choice.rule), (None, SeedRule::RiverbankNone { stage_characters: 0 }));
 
     // Positive control: a character with no progression outside The
-    // Riverbank is seeded as usual.
+    // Riverbank is seeded as usual. (Its session stays in The Riverbank: an
+    // area line elsewhere would count as progress since Amendment 3.)
     let engine = Engine::new(data());
-    let history = history_from_log(fresh_riverbank_after(CORISANDE, 1));
+    let mut stayed = fresh_riverbank_after(CORISANDE, 1);
+    stayed[1] = area("10:00:05", "G1_1", 1);
+    let history = history_from_log(stayed);
     let choice = engine.seed_choice(&history);
     assert_eq!(choice.rule, SeedRule::RiverbankHistory);
     assert_eq!(choice.seed, history.identity.ok());
@@ -330,6 +367,56 @@ fn seed_choice_riverbank_takes_the_one_riverbank_stage_character() {
     stored(&mut engine, ROWAN, 2, json!({ "fixture-riverbank": ["step/reach-riverbank/0"] }));
     let choice = engine.seed_choice(&history_from_log(fresh_riverbank_after(CORISANDE, 30)));
     assert_eq!((choice.seed, choice.rule), (None, SeedRule::RiverbankNone { stage_characters: 0 }));
+}
+
+/// An earlier session in which `CORISANDE` reaches level 2 and then enters
+/// `G1_2`, then a fresh character's session that has only entered The
+/// Riverbank.
+fn left_riverbank_then_fresh() -> Vec<String> {
+    vec![
+        marker("10:00:00"),
+        area("10:00:05", "G1_1", 1),
+        level_up("10:01:00", CORISANDE, "Witch", 2),
+        area("10:02:00", "G1_2", 2),
+        marker("11:00:00"),
+        area("11:00:05", "G1_1", 1),
+    ]
+}
+
+#[test]
+fn seed_choice_riverbank_skips_an_identity_whose_history_left_riverbank() {
+    // Level 2 is still The Riverbank's stage in this data, and nothing is
+    // stored: only the history's own area line says it moved on.
+    let engine = Engine::new(data_with_riverbank_level_up());
+    let choice = engine.seed_choice(&history_from_log(left_riverbank_then_fresh()));
+    assert_eq!((choice.seed, choice.rule), (None, SeedRule::RiverbankNone { stage_characters: 0 }));
+
+    // Positive control: the same history without the area line after the
+    // level-up seeds it.
+    let mut stayed = left_riverbank_then_fresh();
+    stayed.remove(3);
+    let history = history_from_log(stayed);
+    let choice = engine.seed_choice(&history);
+    assert_eq!(choice.rule, SeedRule::RiverbankHistory);
+    assert_eq!(choice.seed, history.identity.ok());
+}
+
+#[test]
+fn seed_choice_riverbank_stage_skips_the_identity_whose_history_left_riverbank() {
+    // Stored at level 2 with no evidence: of the Riverbank stage by the
+    // store alone, but its history left The Riverbank.
+    let mut engine = Engine::new(data_with_riverbank_level_up());
+    stored(&mut engine, CORISANDE, 2, json!({}));
+    let choice = engine.seed_choice(&history_from_log(left_riverbank_then_fresh()));
+    assert_eq!(choice.seed, None);
+    assert!(matches!(choice.rule, SeedRule::RiverbankNone { .. }), "{:?}", choice.rule);
+
+    // Negative control: another stored character of the stage is still
+    // chosen.
+    stored(&mut engine, ROWAN, 1, json!({ "fixture-riverbank": ["step/reach-riverbank/0"] }));
+    let choice = engine.seed_choice(&history_from_log(left_riverbank_then_fresh()));
+    assert_eq!(choice.rule, SeedRule::RiverbankStage);
+    assert_eq!(choice.seed.map(|s| s.name), Some(ROWAN.to_string()));
 }
 
 #[test]

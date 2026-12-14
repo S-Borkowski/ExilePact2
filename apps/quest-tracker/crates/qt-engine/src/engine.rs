@@ -55,17 +55,19 @@
 //! does it fire the `level_up` signals of its level in the current area for
 //! that character (refused and counted while the area is unknown).
 //!
-//! A tailer that starts at the end of a log it never followed sees none of
-//! the lines that named the character being played. The shell then reads
-//! who the lines before the start name ([`crate::history_from_log`]), asks
-//! [`Engine::seed_choice`] whom to seed, and [`Engine::seed_character`]
-//! makes that character active and nothing else: no line of the history is
-//! applied, so none of its quest progress is. In a session that has only
-//! entered The Riverbank, a character that has already progressed past it
-//! (stored evidence tied to another area, or a level above the data's own
-//! Riverbank level-up) is never the one chosen: the identity when it has
-//! not, else the pin, else the one stored character still at that stage,
-//! else nobody until a level-up names one (Context "The Riverbank case").
+//! A tailer that starts mid-log (at the end of a log it never followed, or
+//! resuming a saved position) sees none of the lines that named the
+//! character being played. The shell then reads who the lines before the
+//! start name ([`crate::history_from_log`]), asks [`Engine::seed_choice`]
+//! whom to seed, and [`Engine::seed_character`] makes that character active
+//! and nothing else: no line of the history is applied, so none of its quest
+//! progress is. In a session that has only entered The Riverbank, a
+//! character that has already progressed past it (stored evidence tied to
+//! another area, a level above the data's own Riverbank level-up, or, for
+//! the identity the lines name, its own session's newest area line being
+//! somewhere else) is never the one chosen: the identity when it has not,
+//! else the pin, else the one stored character still at that stage, else
+//! nobody until a level-up names one (Context "The Riverbank case").
 //!
 //! What persists ([`Engine::to_json`]) is the characters, the pin and the
 //! active name. The unnamed new character is a separate record
@@ -802,7 +804,11 @@ impl Engine {
     /// stored character of the Riverbank stage; else nobody. A character has
     /// progressed outside The Riverbank when its stored evidence holds a
     /// signal tied to another area or to none, or its level (stored, or the
-    /// identity's) is above [`Engine::riverbank_level`].
+    /// identity's) is above [`Engine::riverbank_level`]. The identity has
+    /// also progressed when the lines show its own session leaving The
+    /// Riverbank ([`HistoryIdentity::session_left_riverbank`]); it is then
+    /// left out of the stored stage characters too, or the third branch
+    /// would seed the very character the first one skipped.
     pub fn seed_choice(&self, history: &LogHistory) -> SeedChoice {
         if !history.fresh_riverbank {
             return match &history.identity {
@@ -816,8 +822,18 @@ impl Engine {
                 },
             };
         }
+        // The identity whose own session in the lines left The Riverbank:
+        // never seeded here, by branch 1 or as a stored stage character.
+        let left = history
+            .identity
+            .as_ref()
+            .ok()
+            .filter(|who| who.session_left_riverbank)
+            .map(|who| who.name.as_str());
         if let Ok(who) = &history.identity {
-            if !self.progressed_outside_riverbank(&who.name, who.level) {
+            if !who.session_left_riverbank
+                && !self.progressed_outside_riverbank(&who.name, who.level)
+            {
                 return SeedChoice {
                     seed: Some(who.clone()),
                     rule: SeedRule::RiverbankHistory,
@@ -833,6 +849,7 @@ impl Engine {
         let stage: Vec<&CharacterState> = self
             .chars
             .values()
+            .filter(|c| Some(c.name.as_str()) != left)
             .filter(|c| !self.progressed_outside_riverbank(&c.name, 0))
             .collect();
         match stage.as_slice() {
@@ -843,6 +860,7 @@ impl Engine {
                     level: one.level,
                     ownership: one.ownership,
                     earlier_session: false,
+                    session_left_riverbank: false,
                 }),
                 rule: SeedRule::RiverbankStage,
             },
