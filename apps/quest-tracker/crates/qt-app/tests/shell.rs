@@ -19,7 +19,6 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use qt_app::cli::{self, Options};
-use qt_app::discover::{self, LogSource};
 use qt_app::{
     App, AppConfig, Clock, Emitter, MonitorMetrics, Placement, QuitFrom, Window, HIDDEN_LINE,
     MIN_WINDOW_SIZE, NO_AREA_LINE, SHOWN_LINE, SHUTDOWN_TIMEOUT,
@@ -823,42 +822,6 @@ fn cli_options_parse() {
         let err = cli::parse(bad.clone()).expect_err(&format!("{bad:?} is refused"));
         assert!(err.contains("usage:"), "{err}");
     }
-}
-
-#[test]
-fn log_path_discovery_order() {
-    let a = PathBuf::from("A/Client.txt");
-    let b = PathBuf::from("B/Client.txt");
-    let candidates = vec![a.clone(), b.clone()];
-    let only_b = |p: &Path| p == Path::new("B/Client.txt");
-    let all = |_: &Path| true;
-    let none = |_: &Path| false;
-
-    // The option wins, even over an existing candidate and when it is missing.
-    assert_eq!(
-        discover::log_path(Some(Path::new("opt.txt")), Some("set.txt"), &candidates, none),
-        Some((PathBuf::from("opt.txt"), LogSource::Option))
-    );
-    // Then the setting (blank counts as unset).
-    assert_eq!(
-        discover::log_path(None, Some("set.txt"), &candidates, all),
-        Some((PathBuf::from("set.txt"), LogSource::Setting))
-    );
-    assert_eq!(
-        discover::log_path(None, Some("  "), &candidates, all),
-        Some((a.clone(), LogSource::Discovered))
-    );
-    // Then the first candidate that exists.
-    assert_eq!(
-        discover::log_path(None, None, &candidates, only_b),
-        Some((b, LogSource::Discovered))
-    );
-    assert_eq!(discover::log_path(None, None, &candidates, none), None);
-    // The built-in candidates: the standalone client first, then Steam.
-    let defaults = discover::default_candidates();
-    assert_eq!(defaults[0], PathBuf::from(discover::STANDALONE_LOG));
-    assert_eq!(defaults[1], PathBuf::from(discover::STEAM_LOG));
-    assert!(discover::STANDALONE_LOG.ends_with(r"Path of Exile 2\logs\Client.txt"));
 }
 
 #[test]
@@ -3103,6 +3066,8 @@ fn log_switch_seeds_character_from_history_target() {
     let h = harness(switch_setup(vec![("Other.txt", history_session("19:00", OWN, 9))]));
     h.app.start();
     h.wait_diag(&["log: following", "Client.txt"]);
+    // Discovery's choice is in the log, with why.
+    h.wait_diag(&["log: discovery chose", "Client.txt", "(the only log found)"]);
     assert_eq!(shown(&h), None);
 
     // The path changes to a log whose history names the character; no line

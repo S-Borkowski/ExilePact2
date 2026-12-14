@@ -383,8 +383,9 @@ pub struct AppConfig {
     pub store: Result<Store, String>,
     /// The quest data; `None` loads `options.data` or the data built in.
     pub data: Option<Arc<QuestData>>,
-    /// The install locations log discovery tries.
-    pub candidates: Vec<PathBuf>,
+    /// The install locations log discovery tries, and what reading Steam's
+    /// files found ([`discover::default_candidates`] in the app).
+    pub candidates: discover::Candidates,
     /// The tailer's poll interval.
     pub poll_interval: Duration,
     pub emitter: Box<dyn Emitter>,
@@ -453,6 +454,8 @@ struct State {
     tail_gen: u64,
     statuses: BTreeMap<Source, StatusLine>,
     log_path: Option<PathBuf>,
+    /// Where [`State::log_path`] came from, as last decided.
+    log_source: Option<discover::LogSource>,
     position: Option<Position>,
     /// Something may differ from what was last written.
     dirty: bool,
@@ -627,7 +630,7 @@ pub struct App {
     /// Shared with the worker's window thread ([`WorkerWindow`]).
     window: Arc<dyn Window>,
     clock: Box<dyn Clock>,
-    candidates: Vec<PathBuf>,
+    candidates: discover::Candidates,
     poll_interval: Duration,
     state: Mutex<State>,
     save_lock: Mutex<()>,
@@ -905,11 +908,14 @@ impl App {
             statuses.push((Source::Store, n));
         }
 
+        // Discovery reads the end of each candidate log: here once, for the
+        // state the first view shows, and again by the tailer's start.
         let chosen = discover::log_path_on_disk(
             options.log.as_deref(),
             settings.log_path.as_deref(),
-            &candidates,
+            &candidates.paths,
         );
+        let log_source = chosen.as_ref().map(|(_, s)| *s);
         let mut ui = qt_viewmodel::UiState::default();
         let log_path = match chosen {
             Some((p, source)) => {
@@ -938,6 +944,7 @@ impl App {
             tail_gen: 0,
             statuses: BTreeMap::new(),
             log_path: log_path.as_ref().map(|(p, _)| p.clone()),
+            log_source,
             position,
             dirty: false,
             last_save_ms: None,
@@ -1029,7 +1036,7 @@ impl App {
     /// Applies the window state, registers the shortcut, starts the tailer
     /// and the worker, and announces the first view.
     pub fn start(self: &Arc<Self>) {
-        let (mode, scale, placement, size, hotkey, log) = {
+        let (mode, scale, placement, size, hotkey, log, source) = {
             let st = self.lock();
             (
                 st.ui.mode,
@@ -1038,14 +1045,9 @@ impl App {
                 st.window_size,
                 st.settings.hotkey.clone(),
                 st.log_path.clone(),
+                st.log_source,
             )
         };
-        let source = discover::log_path_on_disk(
-            self.options.log.as_deref(),
-            self.lock().settings.log_path.as_deref(),
-            &self.candidates,
-        )
-        .map(|(_, s)| s);
         self.diag(&format!(
             "start: quest-tracker {}, store {}, {} quests, log {}, mode {}",
             env!("CARGO_PKG_VERSION"),
@@ -2531,18 +2533,22 @@ impl App {
     /// ([`App::seed_from_log`]). With no log, none runs and the view shows
     /// `empty-no-log`.
     fn start_tailer(&self) {
-        let (chosen, saved) = {
+        let (setting, saved) = {
             let st = self.lock();
-            (
-                discover::log_path_on_disk(
-                    self.options.log.as_deref(),
-                    st.settings.log_path.as_deref(),
-                    &self.candidates,
-                ),
-                st.position.clone(),
-            )
+            (st.settings.log_path.clone(), st.position.clone())
         };
-        let chosen = chosen.map(|(p, s)| (std::path::absolute(&p).unwrap_or(p), s));
+        // Outside the state lock: discovery reads the end of each candidate.
+        let choice = discover::choose_on_disk(
+            self.options.log.as_deref(),
+            setting.as_deref(),
+            &self.candidates.paths,
+        );
+        if let Some(d) = &choice.discovery {
+            self.diag(&diag::discovery(&self.candidates, d));
+        }
+        let chosen = choice
+            .log
+            .map(|(p, s)| (std::path::absolute(&p).unwrap_or(p), s));
         let mut slot = self.lock_tailer();
         let running_same = slot.is_some() && self.lock().log_path == chosen.as_ref().map(|c| c.0.clone());
         if running_same {
@@ -2567,6 +2573,7 @@ impl App {
             // Whatever the stopped tailer queued is not this log's.
             st.tail_gen += 1;
             st.log_path = None;
+            st.log_source = None;
             st.ui.log = LogState::Missing;
             st.set_status(Source::Log, None);
             drop(st);
@@ -2587,6 +2594,7 @@ impl App {
                 );
             }
             st.log_path = Some(path.clone());
+            st.log_source = Some(source);
             st.tail_gen
         };
         let config = qt_tailer::Config {
@@ -3073,7 +3081,7 @@ mod tests {
             options_error: None,
             store: Err("no store in this test".to_string()),
             data: None,
-            candidates: Vec::new(),
+            candidates: Default::default(),
             poll_interval: Duration::from_millis(20),
             emitter: Box::new(NoEmitter),
             window: Box::new(FakeWindow {
@@ -3194,7 +3202,7 @@ mod tests {
             options_error: None,
             store: Store::open(store.clone()).map_err(|e| e.to_string()),
             data: None,
-            candidates: Vec::new(),
+            candidates: Default::default(),
             poll_interval: Duration::from_millis(20),
             emitter: Box::new(NoEmitter),
             window: Box::new(FakeWindow {
@@ -3276,7 +3284,7 @@ mod tests {
             options_error: None,
             store: Store::open(store.clone()).map_err(|e| e.to_string()),
             data: None,
-            candidates: Vec::new(),
+            candidates: Default::default(),
             poll_interval: Duration::from_millis(20),
             emitter: Box::new(NoEmitter),
             window: Box::new(FakeWindow {
@@ -3392,7 +3400,7 @@ mod tests {
                 options_error: None,
                 store: Store::open(store.clone()).map_err(|e| e.to_string()),
                 data: None,
-                candidates: Vec::new(),
+                candidates: Default::default(),
                 poll_interval: Duration::from_millis(20),
                 emitter: Box::new(NoEmitter),
                 window: Box::new(FakeWindow {

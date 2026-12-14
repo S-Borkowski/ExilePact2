@@ -22,6 +22,7 @@ use qt_logline::{Event, EventKind};
 use qt_tailer::Reason;
 use qt_viewmodel::RowChange;
 
+use crate::discover::{Candidates, Discovery, Found, Why};
 use crate::seed::MAX_SEED_BYTES;
 
 /// How a character appears in the log: a token when it is own, else a
@@ -235,6 +236,57 @@ pub fn seeded_character(engine: &Engine, choice: &SeedChoice) -> String {
         (None, rule) => format!("nothing to seed; rule {rule:?}"),
     };
     format!("character from log: none ({detail})")
+}
+
+/// What log discovery chose and why, what else it found, the candidates
+/// with no log (a library without the game among them) and what reading
+/// Steam's registry values and library lists found: one line, starting
+/// `log: discovery`. Paths only, never a line of a log.
+pub fn discovery(candidates: &Candidates, d: &Discovery) -> String {
+    let stamp = |f: &Found| match f.last {
+        Some(t) => format!("{} (last line {t})", f.path.display()),
+        None => format!("{} (no readable timestamp)", f.path.display()),
+    };
+    let newest = d
+        .chosen
+        .as_ref()
+        .and_then(|c| d.found.iter().find(|f| &f.path == c))
+        .and_then(|f| f.last)
+        .map(|t| t.to_string())
+        .unwrap_or_default();
+    let mut line = match (&d.chosen, d.why) {
+        (Some(c), why) => {
+            let why = match why {
+                Why::OnlyOne => "the only log found".to_string(),
+                Why::Newest => format!("its last line is the newest, {newest}"),
+                Why::Tie => format!("a tie on the newest last line, {newest}: the first in candidate order"),
+                Why::NoTimestamp => {
+                    "no log found has a readable timestamp: the first in candidate order".to_string()
+                }
+                Why::NoneFound => "chosen".to_string(),
+            };
+            format!("log: discovery chose {} ({why})", c.display())
+        }
+        (None, _) => "log: discovery found no log".to_string(),
+    };
+    let others: Vec<String> = d
+        .found
+        .iter()
+        .filter(|f| d.chosen.as_ref() != Some(&f.path))
+        .map(stamp)
+        .collect();
+    if !others.is_empty() {
+        line.push_str(&format!("; also found {}", others.join(", ")));
+    }
+    if !d.missing.is_empty() {
+        let missing: Vec<String> = d.missing.iter().map(|p| p.display().to_string()).collect();
+        line.push_str(&format!("; no log at {}", missing.join(", ")));
+    }
+    for note in &candidates.steam {
+        line.push_str("; ");
+        line.push_str(note);
+    }
+    line
 }
 
 /// A signal refused because the area was unknown.

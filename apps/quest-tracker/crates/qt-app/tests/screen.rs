@@ -612,7 +612,7 @@ fn harness(setup: Setup, prepare: impl FnOnce(&ScreenLog)) -> Harness {
         } else {
             screen_data(setup.remark)
         }),
-        candidates: Vec::new(),
+        candidates: Default::default(),
         poll_interval: Duration::from_millis(20),
         emitter: Box::new(FakeEmitter(Arc::clone(&views))),
         window: Box::new(QuietWindow),

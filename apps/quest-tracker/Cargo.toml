@@ -39,9 +39,12 @@ serde_json = "=1.0.152"
 sha2 = "=0.11.0"
 regex = "=1.13.1"
 # Windows-only: the overlay adds WS_EX_NOACTIVATE to its window so the game
-# keeps focus (Get/SetWindowLongPtrW and the style constants).
+# keeps focus (Get/SetWindowLongPtrW and the style constants), and log
+# discovery reads the two registry values naming Steam's folder
+# (RegGetValueW, read-only).
 windows-sys = { version = "=0.61.2", features = [
     "Win32_Foundation",
+    "Win32_System_Registry",
     "Win32_UI_WindowsAndMessaging",
 ] }
 # Windows-only, used by `qt-capture` alone: the screen reader's window

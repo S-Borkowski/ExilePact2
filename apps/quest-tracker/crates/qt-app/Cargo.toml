@@ -18,5 +18,9 @@ ep-update = { path = "../../../shared/crates/ep-update" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
+# Windows-only: log discovery reads the registry values naming Steam's folder.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true }
+
 [dev-dependencies]
 tempfile = { workspace = true }

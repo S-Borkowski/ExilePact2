@@ -1,0 +1,310 @@
+//! Which `Client.txt` the overlay follows: the `--log` option, then the log
+//! path setting, then discovery over the standalone folder and every Steam
+//! library. Every folder and log is built in a temporary folder, and the
+//! registry is replaced: no test reads the real registry or a real install
+//! folder. Every path and value is made up.
+//!
+//! Baseline: the option, then the setting, then a candidate that exists;
+//! with no Steam, the standalone log. Target: a log in a second Steam
+//! library is found, the most recently written log is followed, a tie keeps
+//! the candidate order, and the choice says what it found and why.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use qt_app::discover::{self, Candidates, LogSource, RegistryValue, Why};
+
+/// A log line written at `time` (`HH:MM:SS`) on 2026/03/15.
+fn log_line(time: &str) -> String {
+    format!("2026/03/15 {time} 8005000 5b1c0001 [INFO Client 7120] Connecting to instance server\n")
+}
+
+/// Writes a log at `rel` under `root` with one line per time, oldest first.
+fn write_log(root: &Path, rel: &str, times: &[&str]) -> PathBuf {
+    let path = root.join(rel);
+    fs::create_dir_all(path.parent().expect("a parent")).expect("log folder");
+    fs::write(&path, times.iter().map(|t| log_line(t)).collect::<String>()).expect("log written");
+    path
+}
+
+#[test]
+fn discovery_order_option_then_setting_then_discovered_baseline() {
+    let a = PathBuf::from("A/Client.txt");
+    let b = PathBuf::from("B/Client.txt");
+    let candidates = vec![a.clone(), b.clone()];
+    let only_b = |p: &Path| p == Path::new("B/Client.txt");
+    let all = |_: &Path| true;
+    let none = |_: &Path| false;
+
+    // The option wins, even over an existing candidate and when it is missing.
+    assert_eq!(
+        discover::log_path(Some(Path::new("opt.txt")), Some("set.txt"), &candidates, none),
+        Some((PathBuf::from("opt.txt"), LogSource::Option))
+    );
+    // Then the setting (blank counts as unset).
+    assert_eq!(
+        discover::log_path(None, Some("set.txt"), &candidates, all),
+        Some((PathBuf::from("set.txt"), LogSource::Setting))
+    );
+    assert_eq!(
+        discover::log_path(None, Some("  "), &candidates, all),
+        Some((a.clone(), LogSource::Discovered))
+    );
+    // Then the first candidate that exists.
+    assert_eq!(
+        discover::log_path(None, None, &candidates, only_b),
+        Some((b, LogSource::Discovered))
+    );
+    assert_eq!(discover::log_path(None, None, &candidates, none), None);
+    // The built-in candidates with no Steam in the registry (the registry
+    // replaced by no values): the standalone client first, then the fixed
+    // Steam path.
+    let defaults = discover::candidates_with(&[]).paths;
+    assert_eq!(defaults[0], PathBuf::from(discover::STANDALONE_LOG));
+    assert_eq!(defaults[1], PathBuf::from(discover::STEAM_LOG));
+    assert_eq!(defaults.len(), 2);
+    assert!(discover::STANDALONE_LOG.ends_with(r"Path of Exile 2\logs\Client.txt"));
+}
+
+#[test]
+fn discovery_without_steam_finds_standalone_baseline() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let standalone = write_log(dir.path(), "Standalone/logs/Client.txt", &["19:00:00"]);
+    let steam = dir.path().join("Steam/steamapps/common/Path of Exile 2/logs/Client.txt");
+    assert_eq!(
+        discover::log_path_on_disk(None, None, &[standalone.clone(), steam]),
+        Some((standalone, LogSource::Discovered))
+    );
+}
+
+#[test]
+fn discovery_follows_the_most_recently_written_log_target() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let standalone = write_log(dir.path(), "Standalone/logs/Client.txt", &["18:00:00", "19:00:00"]);
+    let steam = write_log(dir.path(), "Library/logs/Client.txt", &["18:30:00", "20:00:00"]);
+    assert_eq!(
+        discover::log_path_on_disk(None, None, &[standalone, steam.clone()]),
+        Some((steam, LogSource::Discovered))
+    );
+}
+
+#[test]
+fn discovery_tie_keeps_candidate_order() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let standalone = write_log(dir.path(), "Standalone/logs/Client.txt", &["19:00:00"]);
+    let steam = write_log(dir.path(), "Library/logs/Client.txt", &["18:00:00", "19:00:00"]);
+    assert_eq!(
+        discover::log_path_on_disk(None, None, &[standalone.clone(), steam]),
+        Some((standalone, LogSource::Discovered))
+    );
+}
+
+// -- Steam's folders and library list -----------------------------------------
+
+/// A fixture of `fixtures/steam/`, as checked out.
+fn fixture(name: &str) -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/steam").join(name);
+    fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// `path` as a quoted library list value writes it: backslashes doubled.
+fn escaped(path: &Path) -> String {
+    path.display().to_string().replace('\\', r"\\")
+}
+
+/// A Steam folder at `steam` whose library list is the fixture `name`, its
+/// placeholder folders replaced by `steam` and `library`.
+fn steam_folder(steam: &Path, library: &Path, name: &str) {
+    let text = fixture(name)
+        .replace(r"X:\\Fixture\\Steam", &escaped(steam))
+        .replace(r"Y:\\Fixture\\SteamLibrary", &escaped(library));
+    let list = steam.join(discover::LIBRARY_LIST);
+    fs::create_dir_all(list.parent().expect("a parent")).expect("steamapps folder");
+    fs::write(list, text).expect("library list written");
+}
+
+/// The registry's `SteamPath` value, replaced.
+fn steam_path(value: &str) -> RegistryValue {
+    RegistryValue {
+        name: discover::STEAM_PATH_VALUE,
+        value: value.to_string(),
+    }
+}
+
+/// The registry's `InstallPath` value, replaced.
+fn install_path(value: &str) -> RegistryValue {
+    RegistryValue {
+        name: discover::INSTALL_PATH_VALUE,
+        value: value.to_string(),
+    }
+}
+
+#[test]
+fn discovery_finds_log_in_second_steam_library_target() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (steam, library) = (dir.path().join("Steam"), dir.path().join("SteamLibrary"));
+    steam_folder(&steam, &library, "libraryfolders_multi.vdf");
+    let log = write_log(&library, discover::STEAM_GAME_LOG, &["19:00:00"]);
+
+    let c = discover::steam_candidates(&[steam_path(&steam.display().to_string())]);
+    assert_eq!(
+        c.paths,
+        vec![steam.join(discover::STEAM_GAME_LOG), library.join(discover::STEAM_GAME_LOG)]
+    );
+    assert_eq!(
+        discover::log_path_on_disk(None, None, &c.paths),
+        Some((log, LogSource::Discovered))
+    );
+    // The built-in candidates keep the standalone log first and the fixed
+    // Steam path last.
+    let all = discover::candidates_with(&[steam_path(&steam.display().to_string())]).paths;
+    assert_eq!(all.first(), Some(&PathBuf::from(discover::STANDALONE_LOG)));
+    assert_eq!(all.last(), Some(&PathBuf::from(discover::STEAM_LOG)));
+    assert_eq!(all.len(), 4);
+}
+
+#[test]
+fn discovery_says_what_it_chose_and_why() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (steam, library) = (dir.path().join("Steam"), dir.path().join("SteamLibrary"));
+    steam_folder(&steam, &library, "libraryfolders_multi.vdf");
+    let standalone = write_log(dir.path(), "Standalone/logs/Client.txt", &["19:00:00"]);
+    let steam_log = write_log(&library, discover::STEAM_GAME_LOG, &["18:00:00", "20:00:00"]);
+    let mut c = discover::steam_candidates(&[steam_path(&steam.display().to_string())]);
+    c.paths.insert(0, standalone.clone());
+
+    let d = discover::discover(&c.paths);
+    assert_eq!((d.chosen.as_ref(), d.why), (Some(&steam_log), Why::Newest));
+    assert_eq!(d.found.len(), 2);
+    // The Steam folder itself has no copy of the game.
+    assert_eq!(d.missing, vec![steam.join(discover::STEAM_GAME_LOG)]);
+
+    let line = qt_app::diag::discovery(&c, &d);
+    assert!(line.starts_with(&format!("log: discovery chose {}", steam_log.display())), "{line}");
+    for part in [
+        "its last line is the newest, 2026/03/15 20:00:00".to_string(),
+        format!("also found {} (last line 2026/03/15 19:00:00)", standalone.display()),
+        format!("no log at {}", steam.join(discover::STEAM_GAME_LOG).display()),
+        "library list read, 2 libraries".to_string(),
+    ] {
+        assert!(line.contains(&part), "{part:?} not in {line}");
+    }
+    // A tie says so; so does a choice with no timestamp to compare.
+    let same = write_log(dir.path(), "Other/logs/Client.txt", &["20:00:00"]);
+    let d = discover::discover(&[same.clone(), steam_log.clone()]);
+    assert_eq!((d.chosen, d.why), (Some(same), Why::Tie));
+    assert!(qt_app::diag::discovery(&Candidates::default(), &discover::discover(&[steam_log.clone()]))
+        .contains("the only log found"));
+    let blank = dir.path().join("Blank/Client.txt");
+    fs::create_dir_all(blank.parent().unwrap()).unwrap();
+    fs::write(&blank, "no timestamp here\n").unwrap();
+    let blank2 = dir.path().join("Blank/Client2.txt");
+    fs::write(&blank2, "").unwrap();
+    let d = discover::discover(&[blank.clone(), blank2]);
+    assert_eq!((d.chosen, d.why), (Some(blank.clone()), Why::NoTimestamp));
+    // A log with a timestamp beats one without, whatever the order.
+    let d = discover::discover(&[blank, standalone.clone()]);
+    assert_eq!((d.chosen, d.why), (Some(standalone), Why::Newest));
+    // Nothing found: the line says so, and why each Steam step gave nothing.
+    let none = discover::steam_candidates(&[]);
+    let line = qt_app::diag::discovery(&none, &discover::discover(&none.paths));
+    assert!(line.starts_with("log: discovery found no log"), "{line}");
+    assert!(line.contains("Steam: not installed by the registry"), "{line}");
+}
+
+#[test]
+fn steam_roots_from_both_registry_forms_are_one() {
+    // The two values name one folder in two forms (measured: the user's in
+    // lower case with forward slashes, the machine's with backslashes).
+    let roots = discover::steam_roots(&[
+        steam_path("x:/fixture/steam"),
+        install_path(r"X:\Fixture\Steam\"),
+    ]);
+    assert_eq!(roots, vec![PathBuf::from(r"x:\fixture\steam")]);
+    // Two folders are two roots; blank values are none.
+    let roots = discover::steam_roots(&[steam_path("x:/fixture/steam"), install_path(r"Y:\Steam")]);
+    assert_eq!(roots.len(), 2);
+    assert!(discover::steam_roots(&[steam_path("  ")]).is_empty());
+
+    // Over a real folder, its own log is a candidate once.
+    let dir = tempfile::tempdir().expect("temp dir");
+    let steam = dir.path().join("Steam");
+    steam_folder(&steam, &dir.path().join("unused"), "libraryfolders_single.vdf");
+    let forward = steam.display().to_string().replace('\\', "/").to_lowercase();
+    let c = discover::steam_candidates(&[
+        steam_path(&forward),
+        install_path(&steam.display().to_string()),
+    ]);
+    assert_eq!(c.paths.len(), 1, "{:?}", c.paths);
+    assert_eq!(c.steam.len(), 1, "{:?}", c.steam);
+}
+
+#[test]
+fn library_list_single_library_fixture() {
+    assert_eq!(
+        discover::library_folders(&fixture("libraryfolders_single.vdf")),
+        Ok(vec![PathBuf::from(r"X:\Fixture\Steam")])
+    );
+}
+
+#[test]
+fn library_list_multi_library_fixture() {
+    assert_eq!(
+        discover::library_folders(&fixture("libraryfolders_multi.vdf")),
+        Ok(vec![
+            PathBuf::from(r"X:\Fixture\Steam"),
+            PathBuf::from(r"Y:\Fixture\SteamLibrary"),
+        ])
+    );
+}
+
+#[test]
+fn library_list_unescapes_backslashes() {
+    let text = r#""libraryfolders" { "0" { "path" "D:\\Games\\Steam \"Library\"" } }"#;
+    assert_eq!(
+        discover::library_folders(text),
+        Ok(vec![PathBuf::from(r#"D:\Games\Steam "Library""#)])
+    );
+    // Bare tokens and CRLF white space, and a block keyed by something
+    // other than a number: still a library.
+    let text = "libraryfolders\r\n{\r\n\tmain\r\n\t{\r\n\t\tpath \"E:\\\\Lib\"\r\n\t}\r\n}\r\n";
+    assert_eq!(discover::library_folders(text), Ok(vec![PathBuf::from(r"E:\Lib")]));
+}
+
+#[test]
+fn library_list_malformed_is_an_error_not_a_panic() {
+    assert!(discover::library_folders(&fixture("libraryfolders_malformed.vdf")).is_err());
+    let deep = format!("\"libraryfolders\" {}", "{ \"k\" ".repeat(200));
+    for bad in [
+        "}",
+        "{",
+        "\"libraryfolders\"",
+        "\"libraryfolders\" { \"0\" { \"path\" \"unterminated } }",
+        "\"other\" { \"0\" { \"path\" \"C:\\\\x\" } }",
+        deep.as_str(),
+        "",
+    ] {
+        assert!(discover::library_folders(bad).is_err(), "{bad:?} parsed");
+    }
+    // In discovery: reported, and the Steam folder's own log still tried.
+    let dir = tempfile::tempdir().expect("temp dir");
+    let steam = dir.path().join("Steam");
+    steam_folder(&steam, &dir.path().join("unused"), "libraryfolders_malformed.vdf");
+    let c = discover::steam_candidates(&[steam_path(&steam.display().to_string())]);
+    assert_eq!(c.paths, vec![steam.join(discover::STEAM_GAME_LOG)]);
+    assert!(c.steam[0].contains("is malformed"), "{:?}", c.steam);
+}
+
+#[test]
+fn library_list_missing_still_tries_the_steam_root() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let steam = dir.path().join("Steam");
+    let log = write_log(&steam, discover::STEAM_GAME_LOG, &["19:00:00"]);
+    let c = discover::steam_candidates(&[steam_path(&steam.display().to_string())]);
+    assert_eq!(c.paths, vec![log.clone()]);
+    assert!(c.steam[0].contains("no library list"), "{:?}", c.steam);
+    assert_eq!(
+        discover::log_path_on_disk(None, None, &c.paths),
+        Some((log, LogSource::Discovered))
+    );
+}
