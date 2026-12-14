@@ -3248,7 +3248,7 @@ fn resumed_start_keeps_the_reopened_new_character() {
     let h = harness_in(h._dir, resume_setup());
     h.app.start();
     h.wait_diag(&["log: following", "resuming"]);
-    h.wait_diag(&["character from log:"]);
+    h.wait_diag(&["character from log: not read (the new character from its record stays current)"]);
     let c = h.app.get_view().character.expect("the reopened new character");
     assert!(c.provisional && c.name.is_empty(), "{c:?}");
     assert!(h.app.shutdown(Duration::from_secs(2)));

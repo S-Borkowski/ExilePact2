@@ -386,6 +386,23 @@ fn steam_registry_read_failure_is_noted_with_its_code() {
 }
 
 #[test]
+fn steam_blank_registry_value_is_noted_as_empty() {
+    // One value set but blank, the other not set: no folder, and the note
+    // says which value is empty instead of calling both not set.
+    let c = discover::steam_candidates(&[
+        steam_path_read(RegistryRead::Set("  ".to_string())),
+        install_path_read(RegistryRead::NotSet),
+    ]);
+    assert!(c.paths.is_empty(), "{:?}", c.paths);
+    assert_eq!(c.steam.len(), 1, "{:?}", c.steam);
+    let note = &c.steam[0];
+    assert!(note.starts_with("Steam: not installed by the registry"), "{note}");
+    assert!(note.contains(&format!("{} is set but empty", discover::STEAM_PATH_VALUE)), "{note}");
+    assert!(note.contains(&format!("{} is not set", discover::INSTALL_PATH_VALUE)), "{note}");
+    assert!(!note.contains("neither"), "{note}");
+}
+
+#[test]
 fn discovery_line_names_an_unreadable_log_with_its_error() {
     let dir = tempfile::tempdir().expect("temp dir");
     let readable = write_log(dir.path(), "A/Client.txt", &["19:00:00"]);

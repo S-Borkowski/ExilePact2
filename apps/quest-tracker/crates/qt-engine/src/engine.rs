@@ -806,9 +806,12 @@ impl Engine {
     /// signal tied to another area or to none, or its level (stored, or the
     /// identity's) is above [`Engine::riverbank_level`]. The identity has
     /// also progressed when the lines show its own session leaving The
-    /// Riverbank ([`HistoryIdentity::session_left_riverbank`]); it is then
-    /// left out of the stored stage characters too, or the third branch
-    /// would seed the very character the first one skipped.
+    /// Riverbank ([`HistoryIdentity::session_left_riverbank`]). An identity
+    /// the first branch skips, for either test (its session left The
+    /// Riverbank, or its stored evidence or its level in the lines is
+    /// beyond it), is left out of the stored stage characters too, or the
+    /// third branch would seed the very character the first one skipped:
+    /// its stored level can lag the level the lines show.
     pub fn seed_choice(&self, history: &LogHistory) -> SeedChoice {
         if !history.fresh_riverbank {
             return match &history.identity {
@@ -822,24 +825,23 @@ impl Engine {
                 },
             };
         }
-        // The identity whose own session in the lines left The Riverbank:
-        // never seeded here, by branch 1 or as a stored stage character.
-        let left = history
-            .identity
-            .as_ref()
-            .ok()
-            .filter(|who| who.session_left_riverbank)
-            .map(|who| who.name.as_str());
-        if let Ok(who) = &history.identity {
-            if !who.session_left_riverbank
-                && !self.progressed_outside_riverbank(&who.name, who.level)
-            {
-                return SeedChoice {
-                    seed: Some(who.clone()),
-                    rule: SeedRule::RiverbankHistory,
-                };
+        // The identity that has progressed outside The Riverbank, by its
+        // session in the lines or by its stored evidence or level: never
+        // seeded here, by branch 1 or as a stored stage character.
+        let skipped = match &history.identity {
+            Ok(who) => {
+                if !who.session_left_riverbank
+                    && !self.progressed_outside_riverbank(&who.name, who.level)
+                {
+                    return SeedChoice {
+                        seed: Some(who.clone()),
+                        rule: SeedRule::RiverbankHistory,
+                    };
+                }
+                Some(who.name.as_str())
             }
-        }
+            Err(_) => None,
+        };
         if self.pinned.is_some() {
             return SeedChoice {
                 seed: None,
@@ -849,7 +851,7 @@ impl Engine {
         let stage: Vec<&CharacterState> = self
             .chars
             .values()
-            .filter(|c| Some(c.name.as_str()) != left)
+            .filter(|c| Some(c.name.as_str()) != skipped)
             .filter(|c| !self.progressed_outside_riverbank(&c.name, 0))
             .collect();
         match stage.as_slice() {

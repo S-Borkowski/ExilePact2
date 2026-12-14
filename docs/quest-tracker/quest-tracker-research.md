@@ -2620,9 +2620,13 @@ session of the lines read back that holds its newest level-up or reward
 line has an area line, and its newest one is not `G1_1`, so the log itself
 shows it moved on (a level-2 character that went on to Clearfell, which
 the level test cannot tell). A session with no area line in the bytes
-read back leaves this test unset, not established. Such a character is
-also left out of the stored characters at The Riverbank's stage, or that
-branch would seed the very character the first one skipped.
+read back leaves this test unset, not established. A history's character
+that has progressed by any of the three tests is also left out of the
+stored characters at The Riverbank's stage, or that branch would seed the
+very character the first one skipped: its stored level can lag the level
+the lines show (a throttled store save behind the saved position, or a
+store from another install's log), and re-testing it at the stored level
+alone would let it back in.
 Then: the history's character if it has not progressed; else the pin;
 else the one stored character still at that stage; else nobody until a
 level-up names one (`Engine::seed_choice`).

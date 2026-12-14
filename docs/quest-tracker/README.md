@@ -539,7 +539,8 @@ named, or `none`. The lines to look for when a quest did not advance:
   registry value <value> could not be read (Win32 error <code>)` for each
   value whose read failed (access denied, a value that is not a plain
   string), or `Steam: not installed by the registry` when neither value
-  is set. A log that exists but could not be opened or read is named
+  names a folder, with which value is not set and which is set but empty.
+  A log that exists but could not be opened or read is named
   `<path> (unreadable: <error>)`, chosen or also found, in place of its
   last line. `<why>` is `the only log found`, `its last line is the
   newest, <timestamp>`, a tie, or no readable timestamp.
@@ -997,9 +998,10 @@ level-up (level 2 today, Reaching Clearfell). The character the history
 names has also progressed when the lines show it: the session holding
 its newest level-up or reward line has an area line, and its newest one
 is not The Riverbank (a session whose area lines lie before the bytes
-read back does not say, and the other two tests decide). Such a
-character is not taken as the stored one at The Riverbank's stage
-either. Then, in order: the
+read back does not say, and the other two tests decide). The history's
+character, once it has progressed by any of these tests, is not taken as
+the stored one at The Riverbank's stage either, even when its stored
+level lags the level the lines show. Then, in order: the
 history's character when it has not progressed beyond The Riverbank;
 else the pinned character, if any, stays current and nothing is read;
 else the one stored character still at The Riverbank's stage; else

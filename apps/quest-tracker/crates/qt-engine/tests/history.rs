@@ -419,6 +419,48 @@ fn seed_choice_riverbank_stage_skips_the_identity_whose_history_left_riverbank()
     assert_eq!(choice.seed.map(|s| s.name), Some(ROWAN.to_string()));
 }
 
+/// An earlier session whose only line is `CORISANDE` reaching level 5 (no
+/// area line, so its session is not known to have left The Riverbank),
+/// then a fresh character's session that has only entered The Riverbank.
+fn levelled_past_riverbank_then_fresh() -> Vec<String> {
+    vec![
+        level_up("10:01:00", CORISANDE, "Witch", 5),
+        marker("11:00:00"),
+        area("11:00:05", "G1_1", 1),
+    ]
+}
+
+#[test]
+fn seed_choice_riverbank_stage_skips_the_identity_whose_history_level_is_past_riverbank() {
+    // Stored at level 2 with no evidence: of the Riverbank stage by the
+    // store alone, which lags the level 5 the history shows.
+    let mut engine = Engine::new(data_with_riverbank_level_up());
+    stored(&mut engine, CORISANDE, 2, json!({}));
+    let history = history_from_log(levelled_past_riverbank_then_fresh());
+    let who = history.identity.clone().expect("the level-up is evidence");
+    assert_eq!((who.level, who.session_left_riverbank), (5, false), "{who:?}");
+    let choice = engine.seed_choice(&history);
+    assert_eq!((choice.seed, choice.rule), (None, SeedRule::RiverbankNone { stage_characters: 0 }));
+
+    // Negative control: another stored character of the stage is still
+    // chosen.
+    stored(&mut engine, ROWAN, 1, json!({ "fixture-riverbank": ["step/reach-riverbank/0"] }));
+    let choice = engine.seed_choice(&history);
+    assert_eq!(choice.rule, SeedRule::RiverbankStage);
+    assert_eq!(choice.seed.map(|s| s.name), Some(ROWAN.to_string()));
+
+    // Positive control: with the history at level 2 too, the identity is
+    // of the stage and the first branch seeds it.
+    let mut stayed = levelled_past_riverbank_then_fresh();
+    stayed[0] = level_up("10:01:00", CORISANDE, "Witch", 2);
+    let mut engine = Engine::new(data_with_riverbank_level_up());
+    stored(&mut engine, CORISANDE, 2, json!({}));
+    let history = history_from_log(stayed);
+    let choice = engine.seed_choice(&history);
+    assert_eq!(choice.rule, SeedRule::RiverbankHistory);
+    assert_eq!(choice.seed, history.identity.ok());
+}
+
 #[test]
 fn seed_choice_riverbank_two_riverbank_stage_characters_is_none() {
     let mut engine = Engine::new(data());
