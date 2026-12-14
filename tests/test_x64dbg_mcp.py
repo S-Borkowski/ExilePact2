@@ -64,7 +64,6 @@ import io
 import json
 import os
 import re
-import shutil
 import signal
 import socket
 import struct
@@ -77,6 +76,9 @@ import unittest
 import urllib.request
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +105,7 @@ def tearDownModule():  # noqa: N802
         os.environ.pop("GAME_LEASE_DIR", None)
     else:
         os.environ["GAME_LEASE_DIR"] = _STATE["env"]
-    shutil.rmtree(_STATE["lease_dir"], ignore_errors=True)
+    force_rmtree(_STATE["lease_dir"])
 
 
 # --- fixtures ---------------------------------------------------------------
@@ -384,7 +386,7 @@ class SessionMixin:
 
     def start_session(self, cfg_over=None, fake=None, probe=True, **plugin_kw):
         base = Path(tempfile.mkdtemp(prefix="x64dbg-mcp-session-"))
-        self.addCleanup(shutil.rmtree, base, True)
+        self.addCleanup(force_rmtree, base)
         self.work = base / "work"
         self.work.mkdir()
         record, bps = self.work / "stdin.txt", self.work / "bps.json"
@@ -2405,7 +2407,7 @@ class ExceptionHoldTests(ArmingMixin, unittest.TestCase):
 
     def test_exception_hold_session_log_never_takes_the_todo_line_as_a_break_line(self):
         tmp = Path(tempfile.mkdtemp(prefix="x64dbg-mcp-log-"))
-        self.addCleanup(shutil.rmtree, tmp, True)
+        self.addCleanup(force_rmtree, tmp)
         path = tmp / "session.log"
         log = xm.SessionLog(path)
 

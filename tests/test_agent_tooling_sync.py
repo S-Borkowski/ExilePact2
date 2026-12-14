@@ -22,6 +22,9 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[1]
 
 _spec = importlib.util.spec_from_file_location("sync_agent_tooling", REPO / "tools" / "sync_agent_tooling.py")
@@ -206,7 +209,7 @@ class TestTheCheckerItself(unittest.TestCase):
     """Point the sync at a scratch copy and break each derived kind in turn."""
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp(prefix="ep2-sync-"))
         for rel in (".agents", ".claude/skills", ".claude/agents", ".codex"):
             shutil.copytree(REPO / rel, self.tmp / rel, ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy2(REPO / ".mcp.json", self.tmp / ".mcp.json")
@@ -222,7 +225,7 @@ class TestTheCheckerItself(unittest.TestCase):
     def tearDown(self):
         for k, v in self.saved.items():
             setattr(sync, k, v)
-        shutil.rmtree(self.tmp, ignore_errors=True)
+        force_rmtree(self.tmp)
 
     def test_scratch_copy_starts_clean(self):
         self.assertEqual(run_check()[0], 0)

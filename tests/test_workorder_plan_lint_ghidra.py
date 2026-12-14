@@ -14,13 +14,13 @@ mechanism plan skip the decompiler check that would have answered it.
 
 import contextlib
 import io
-import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
 
 import plan_lint  # noqa: E402
 
@@ -50,7 +50,7 @@ TRIGGERS = {
 class GhidraLintTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.mkdtemp(prefix="workorder_plan_lint_ghidra_")
-        self.addCleanup(shutil.rmtree, self._tmp, ignore_errors=True)
+        self.addCleanup(force_rmtree, self._tmp)
         self.dir = Path(self._tmp)
 
     def lint(self, text, context=None, name="x"):

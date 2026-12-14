@@ -23,12 +23,14 @@ invoke, not by importing its functions.
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / ".claude" / "skills" / "workorder" / "round_delta.py"
@@ -80,7 +82,7 @@ class DeltaRepo:
         return self.root / ".claude" / "workorders" / ".rounds" / slug / f"round-{round_}.json"
 
     def destroy(self):
-        shutil.rmtree(self.root, ignore_errors=True)
+        force_rmtree(self.root)
 
 
 class RoundDeltaTestCase(unittest.TestCase):
@@ -223,7 +225,7 @@ class TestSubmodulePrefixing(RoundDeltaTestCase):
     def setUp(self):
         super().setUp()
         self.origin = Path(tempfile.mkdtemp(prefix="ep2-workorder-sub-"))
-        self.addCleanup(shutil.rmtree, self.origin, ignore_errors=True)
+        self.addCleanup(force_rmtree, self.origin)
         _git("init", "-q", cwd=self.origin)
         _git("config", "user.email", "t@example.com", cwd=self.origin)
         _git("config", "user.name", "T", cwd=self.origin)
@@ -449,7 +451,7 @@ class TestCommitTrackingSafety(RoundDeltaTestCase):
         self.assertEqual(snap.returncode, 0, snap.stderr)
 
         origin = Path(tempfile.mkdtemp(prefix="ep2-workorder-late-sub-"))
-        self.addCleanup(shutil.rmtree, origin, ignore_errors=True)
+        self.addCleanup(force_rmtree, origin)
         _git("init", "-q", cwd=origin)
         _git("config", "user.email", "t@example.com", cwd=origin)
         _git("config", "user.name", "T", cwd=origin)
@@ -495,7 +497,7 @@ class TestUnbornHead(unittest.TestCase):
     # must not start from.
     def test_unborn_head_at_snapshot_then_first_commit_lists_its_files(self):
         root = Path(tempfile.mkdtemp(prefix="ep2-workorder-unborn-"))
-        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        self.addCleanup(force_rmtree, root)
         _git("init", "-q", cwd=root)
         _git("config", "user.email", "t@example.com", cwd=root)
         _git("config", "user.name", "T", cwd=root)
@@ -565,7 +567,7 @@ class TestHeadsSubcommand(RoundDeltaTestCase):
 
     def test_unborn_head_prints_empty_sha(self):
         root = Path(tempfile.mkdtemp(prefix="ep2-workorder-heads-unborn-"))
-        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        self.addCleanup(force_rmtree, root)
         _git("init", "-q", cwd=root)
         _git("config", "user.email", "t@example.com", cwd=root)
         _git("config", "user.name", "T", cwd=root)
@@ -694,7 +696,7 @@ class TestHeadsWithSubmodule(RoundDeltaTestCase):
     def setUp(self):
         super().setUp()
         self.origin = Path(tempfile.mkdtemp(prefix="ep2-workorder-heads-sub-"))
-        self.addCleanup(shutil.rmtree, self.origin, ignore_errors=True)
+        self.addCleanup(force_rmtree, self.origin)
         _git("init", "-q", cwd=self.origin)
         _git("config", "user.email", "t@example.com", cwd=self.origin)
         _git("config", "user.name", "T", cwd=self.origin)
@@ -775,11 +777,11 @@ class EnsureSubmoduleRepoSet:
             ["git", "worktree", "remove", "--force", str(self.worktree)],
             cwd=str(self.main), capture_output=True,
         )
-        shutil.rmtree(self.worktree.parent, ignore_errors=True)
+        force_rmtree(self.worktree.parent)
         subprocess.run(["git", "worktree", "prune"], cwd=str(self.main),
                         capture_output=True)
-        shutil.rmtree(self.main, ignore_errors=True)
-        shutil.rmtree(self.origin, ignore_errors=True)
+        force_rmtree(self.main)
+        force_rmtree(self.origin)
 
     def run(self, module="Sub", root=None):
         # The worktree's own gitdir for the module doesn't exist yet, so
@@ -879,7 +881,7 @@ class TestEnsureSubmoduleMainCheckout(unittest.TestCase):
 
     def setUp(self):
         self.origin = Path(tempfile.mkdtemp(prefix="ep2-ensuresub-solo-origin-"))
-        self.addCleanup(shutil.rmtree, self.origin, ignore_errors=True)
+        self.addCleanup(force_rmtree, self.origin)
         _git("init", "-q", cwd=self.origin)
         _git("config", "user.email", "t@example.com", cwd=self.origin)
         _git("config", "user.name", "T", cwd=self.origin)
@@ -888,7 +890,7 @@ class TestEnsureSubmoduleMainCheckout(unittest.TestCase):
         _git("commit", "-qm", "base", cwd=self.origin)
 
         self.repo = Path(tempfile.mkdtemp(prefix="ep2-ensuresub-solo-"))
-        self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
+        self.addCleanup(force_rmtree, self.repo)
         _git("init", "-q", cwd=self.repo)
         _git("config", "user.email", "t@example.com", cwd=self.repo)
         _git("config", "user.name", "T", cwd=self.repo)
@@ -989,11 +991,11 @@ class PrereqsRepoSet:
             ["git", "worktree", "remove", "--force", str(self.worktree)],
             cwd=str(self.main), capture_output=True,
         )
-        shutil.rmtree(self.worktree.parent, ignore_errors=True)
+        force_rmtree(self.worktree.parent)
         subprocess.run(["git", "worktree", "prune"], cwd=str(self.main),
                         capture_output=True)
-        shutil.rmtree(self.main, ignore_errors=True)
-        shutil.rmtree(self.origin, ignore_errors=True)
+        force_rmtree(self.main)
+        force_rmtree(self.origin)
 
     def run(self, module="Sub", root=None):
         env = dict(os.environ, GIT_ALLOW_PROTOCOL="file")

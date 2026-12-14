@@ -12,13 +12,13 @@ question with no default park the pipeline again.
 import contextlib
 import io
 import json
-import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from force_rmtree import force_rmtree  # noqa: E402
 
 import plan_lint  # noqa: E402
 
@@ -63,7 +63,7 @@ reversible: {reversible}
 class OwnerLintTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.mkdtemp(prefix="workorder_plan_lint_owner_")
-        self.addCleanup(shutil.rmtree, self._tmp, ignore_errors=True)
+        self.addCleanup(force_rmtree, self._tmp)
         self.dir = Path(self._tmp)
 
     def lint(self, text, *extra, context=None, name="x"):

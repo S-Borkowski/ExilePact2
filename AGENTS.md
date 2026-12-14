@@ -372,7 +372,11 @@ and out-of-tree output outlives its worktree. Reclaim the space instead with
 after a pull request merges, run the `worktrees` dry run, read it, then
 `py -3 tools/disk_hygiene.py worktrees --apply` to remove the merged worktrees
 (never a locked, dirty or unmerged one; branches are never deleted). `trim`
-cuts an app's `target/` that grew past a cap. `/workorder` refuses to launch
+cuts an app's `target/` that grew past a cap, and `temp` deletes the scratch
+directories our tests left in `%TEMP%` (dry run first, then `--apply`). A
+Python test removes its scratch directory with `tools/force_rmtree.py`, never
+`rmtree(..., ignore_errors=True)`, which leaves git's read-only files behind
+on Windows and hides it (issue #60). `/workorder` refuses to launch
 with `DISK-LOW` when the drive has less than 30 GiB free; free space with the
 tool, and launch anyway only on the owner's word.
 
