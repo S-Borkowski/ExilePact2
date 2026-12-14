@@ -39,6 +39,10 @@ below was measured on 2026-10-24 from one player's log of 818,412 lines
     2026-12-14): braces and the double quote are the only control
     characters, tokens quoted or bare, white space is space, CR, LF and
     tab, and a quoted token may hold `\n`, `\t`, `\\` and `\"`.
+  - A Steam game's folder is `<library>\steamapps\common\<installdir>`,
+    `installdir` being the value in its `steamapps\appmanifest_<appid>.acf`:
+    measured for another game on the same machine, 2026-12-14. Path of
+    Exile 2's own `installdir` (app 2694490) is not measured.
   - A second library as another numbered block of the same shape, the
     game's folder `steamapps\common\Path of Exile 2` under a library, and
     that the Steam build writes `logs\Client.txt` there in the standalone

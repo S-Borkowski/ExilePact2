@@ -354,11 +354,17 @@ fn steam_registry_read_failure_is_noted_with_its_code() {
         steam_path_read(RegistryRead::Failed(5)),
         install_path_read(RegistryRead::NotSet),
     ]);
+    // Both are named: the failure with its code, and the unset one in a note
+    // that claims only that the registry gave no folder, not that Steam is
+    // absent (the failed read leaves that open).
     assert!(c.paths.is_empty(), "{:?}", c.paths);
-    assert_eq!(c.steam.len(), 1, "{:?}", c.steam);
+    assert_eq!(c.steam.len(), 2, "{:?}", c.steam);
     assert!(c.steam[0].contains(discover::STEAM_PATH_VALUE) && c.steam[0].contains('5'), "{:?}", c.steam);
     assert!(!c.steam[0].contains(discover::INSTALL_PATH_VALUE), "{:?}", c.steam);
-    assert!(!c.steam.iter().any(|n| n.contains("neither")), "{:?}", c.steam);
+    assert!(c.steam[1].starts_with("Steam: no folder from the registry"), "{:?}", c.steam);
+    assert!(c.steam[1].contains(&format!("{} is not set", discover::INSTALL_PATH_VALUE)), "{:?}", c.steam);
+    assert!(!c.steam[1].contains(discover::STEAM_PATH_VALUE), "{:?}", c.steam);
+    assert!(!c.steam.iter().any(|n| n.contains("neither") || n.contains("not installed")), "{:?}", c.steam);
 
     // One failed, the other set: the set one's candidates, and the note.
     let dir = tempfile::tempdir().expect("temp dir");
@@ -396,7 +402,7 @@ fn steam_blank_registry_value_is_noted_as_empty() {
     assert!(c.paths.is_empty(), "{:?}", c.paths);
     assert_eq!(c.steam.len(), 1, "{:?}", c.steam);
     let note = &c.steam[0];
-    assert!(note.starts_with("Steam: not installed by the registry"), "{note}");
+    assert!(note.starts_with("Steam: no folder from the registry"), "{note}");
     assert!(note.contains(&format!("{} is set but empty", discover::STEAM_PATH_VALUE)), "{note}");
     assert!(note.contains(&format!("{} is not set", discover::INSTALL_PATH_VALUE)), "{note}");
     assert!(!note.contains("neither"), "{note}");
@@ -420,7 +426,7 @@ fn steam_blank_registry_value_is_noted_beside_a_failed_one() {
     let blank = c
         .steam
         .iter()
-        .find(|n| n.starts_with("Steam: not installed by the registry"))
+        .find(|n| n.starts_with("Steam: no folder from the registry"))
         .unwrap_or_else(|| panic!("no blank-value note: {:?}", c.steam));
     assert!(blank.contains(&format!("{} is set but empty", discover::INSTALL_PATH_VALUE)), "{blank}");
     assert!(!blank.contains(discover::STEAM_PATH_VALUE), "{blank}");

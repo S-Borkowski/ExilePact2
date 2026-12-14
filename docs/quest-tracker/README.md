@@ -524,7 +524,11 @@ named, or `none`. The lines to look for when a quest did not advance:
   `none (... <n> stored characters at its stage, none until a level-up
   names one; rule riverbank-none)`. With no evidence: `character from log:
   none (no level-up or reward line in the lines read back; rule
-  no-evidence)`. When it did not look: `character from log: not read (the
+  no-evidence)`, or `character from log: none (only level-ups of names seen
+  joining or leaving; rule no-evidence)` when every level-up read back
+  belongs to a name seen joining or leaving in its session. When the read
+  back failed: `character from log: none (the log could not be read:
+  <error>)`. When it did not look: `character from log: not read (the
   new character from its record stays current)` (an unnamed new character
   reopened at app start, which a read character would hide), `not read
   (the tailer reads the log from offset 0)` or `not read (the log does not
@@ -534,12 +538,17 @@ named, or `none`. The lines to look for when a quest did not advance:
   line <timestamp>)` for every other log found, `; no log at <paths>` for
   the candidates with no log (a Steam library without the game among
   them), and what reading Steam's registry values and library lists found:
-  `Steam at <folder>: library list read, <n> libraries`, `no library list
-  at <path>`, `library list <path> is malformed (<why>)`, `Steam: the
+  `Steam at <folder>: library list read, <n> libraries`, `Steam at
+  <folder>: no library list at <path>`, `... library list <path> is
+  malformed (<why>)` or `... library list <path> unreadable (<error>)`, the
+  last three followed by `; only the Steam folder is tried`; `Steam: the
   registry value <value> could not be read (Win32 error <code>)` for each
   value whose read failed (access denied, a value that is not a plain
-  string), or `Steam: not installed by the registry` when neither value
-  names a folder, with which value is not set and which is set but empty.
+  string); and, when no value names a folder, `Steam: not installed by the
+  registry (neither SteamPath nor InstallPath is set)` if both are not set,
+  or else `Steam: no folder from the registry (...)`, naming each value
+  that was read as not set or as set but empty (a blank value or a failed
+  read does not show that Steam is absent).
   A log that exists but could not be opened or read is named
   `<path> (unreadable: <error>)`, chosen or also found, in place of its
   last line. `<why>` is `the only log found`, `its last line is the
@@ -2544,6 +2553,12 @@ release already exists, only its assets are replaced.
   leaving the area; a level-up seen before that can make them the active
   character as *unconfirmed* until their join or leave line arrives, which
   hands what was attributed to them back to the hold.
+- **Empty-state text.** With no character, the panel says "Enter any zone
+  and the character is picked up from the log." That is not what the
+  tracker does: a character is named by a level-up or reward line, or read
+  back from the log's history when the tracker starts or the log path
+  changes. Entering a zone alone names nobody, except a brand-new
+  character's entry to The Riverbank.
 - **Character detection.** The log never says which character you logged
   in as. Until your character earns a reward or levels up in a session,
   events are held; if none does by the end of the session they are dropped
