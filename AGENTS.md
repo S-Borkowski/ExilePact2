@@ -261,8 +261,8 @@ mechanism, check what this machine can read, and say what you found.
   list functions and strings, decompile, xrefs, callers, callees and call
   graph, function info). It serves a copy of the research project, so it never
   locks the original. The planner and its effort variants, `implementer`,
-  `implementer-medium`, `consultant`, `consultant-max` and the `-opus` fallback
-  twins of these carry those read tools
+  `implementer-medium`, `implementer-xhigh`, `consultant`, `consultant-max`
+  and the `-opus` fallback twins of these carry those read tools
   and no write or debugger tool; the ban on writes and debugging through a
   Bash `curl` to the REST port or under Codex is a prompt rule, not something
   the tooling enforces ([docs/tools/ghidra-mcp.md](docs/tools/ghidra-mcp.md)).
@@ -398,6 +398,38 @@ happened to verify** — and a correction is not done until every shared
 installer has it too.
 
 Story and evidence: [docs/agents/prove-the-instrument.md](docs/agents/prove-the-instrument.md)
+
+## No Guesswork: Read or Measure Every Link Before You Claim or Ship
+
+The owner, 2026-12-07: guesswork passed off as a finding is forbidden. A
+conclusion is only as strong as its weakest link, and every link must be read
+or measured before the conclusion is labelled measured, written into a shared
+reference, or allowed to change what the game draws, plays or does.
+
+- **List the links.** Before writing "measured" or acting on a conclusion,
+  write down each fact it rests on and how that fact is known: measured, static
+  reading (read in the game's data files, its logs or its code), or not established. A
+  name, an engine's usual default, what the source of another engine version
+  says, or "it is normally so" is none of these: it is a guess.
+- **A guess blocks.** If one link is a guess, either close it (read it in
+  Ghidra, the data files or a log, or measure it) before the change
+  ships, or stop and tell the owner which link is open and what would close
+  it. Do not ship on the guess and label it afterwards.
+- **A label covers its weakest link.** A conclusion resting on a static
+  reading is a static reading, however well the measured links fit; one
+  resting on a guess is not established. Never let a measured ratio stand in
+  for an unread input that the same ratio cannot tell apart (two unknowns that
+  multiply to the measured value).
+- **Say which instrument closed each link**, so a reader can rerun it: the
+  command, the capture, or the function and offset read (in your own words,
+  per § "Legal").
+
+`instrument-blindness-reviewer` enforces this (its § 6): a claim labelled
+measured or shipped whose chain holds an unread link is a BLOCKING finding.
+It is not a mechanical check, because whether a link was read is a judgement
+about the evidence, not a string in a file.
+
+Story and evidence: [docs/agents/no-guesswork.md](docs/agents/no-guesswork.md)
 
 ## Check a Permission Where It Is Used, Not Where It Is Convenient
 

@@ -1550,3 +1550,62 @@ Three corrections came out of it:
   Before, it left every fable transcript unpriced (it printed $20 for this
   workorder) and named effort from the agent's name, so `planner-xhigh`
   (fable/high) showed as `xhigh` and workflow spawns showed none.
+
+## A quarter of the Fable spawns (2026-11-23)
+
+The owner, 2026-11-23: Fable is not really cheaper than Opus in practice,
+even on long tasks, and the Fable allowance runs out fast; it hit its limit
+in the middle of `niagara-vm-read`. About a quarter of the work that ran on
+Fable keeps it, the rest moves to Opus.
+
+Measured on this repository's 1,307 subagent transcripts of the Fable roles
+since 2026-11-09 (fallback twins counted with their primary; tokens are
+input, cache reads and output summed per transcript; "hard rows" are the
+spawns of the 21 sessions that also spawned `planner-xhigh` or
+`planner-max`):
+
+| Role | Spawns | Share of spawns | Share of tokens | Mean tokens | Tier now |
+|---|---|---|---|---|---|
+| `implementer`, other rows | 776 | 59.4% | 64.0% | 5.7M | opus / high |
+| `instrument-blindness-reviewer` | 312 | 23.9% | 3.1% | 0.7M | opus / high |
+| `implementer`, hard rows | 125 | 9.6% | 12.0% | 6.6M | `implementer-xhigh`, fable / medium |
+| `planner` | 68 | 5.2% | 10.7% | 10.8M | fable / medium |
+| `planner-xhigh` | 22 | 1.7% | 9.0% | 27.9M | fable / high |
+| `planner-max` | 4 | 0.3% | 1.2% | 20.7M | fable / high |
+| `consultant`, `consultant-max` | 0 | 0% | 0% | — | opus / xhigh; fable / high |
+
+Fable keeps 16.8% of the spawns and 32.9% of the tokens. The default
+implementer, `instrument-blindness-reviewer` and `consultant` run the opus
+tiers their `-opus` twins had, and those twins are deleted; the hard triage
+rows' implementer is a new variant, `implementer-xhigh` (fable/medium,
+`implementer-xhigh-opus` on fallback; `--implementer-effort xhigh` in
+workflow mode). Detail and what is not measured:
+`.claude/skills/workorder/model-tiers.md` § "A quarter of the Fable spawns".
+
+## A plan of items that ran in a line: `first-person-set-effects` (2026-12-07)
+
+The owner, 2026-12-07, after the launch passed its fifth hour: "Whats taking
+so long?", then "Fold that lesson in".
+
+Measured from the launch's own transcripts (run `wf_b7122ff3-cc8`, 74
+agents, 6.5M subagent tokens, 5h31m wall-clock). The plan had ten items.
+Seven of them (`setup`, `fx`, `nyra`, `sound`, `shake`, `afters`, `record`)
+formed one `after:` chain, and the five code items all edited
+`crates/megabolt/data/weapons.toml`, `run/data.rs` and `run/viewmodel.rs`.
+Only `befores`, `read` and `tables` ever ran at the same time, for their
+first 20 minutes. After that one implementer ran at a time: `fx` 56 min,
+`sound` 59 min (an amendment between its two attempts), `setup` 42 min,
+`nyra` 35 min (likewise). A reviewer fix (`fix-1`, 30 min) then landed on
+the shared sources and re-ran the five done builds, and the gate's first
+run failed six tests that a second fix closed (18 min). The cap of four
+never applied, so the items bought nothing over one larger workorder in
+rounds and paid each item its own cold start and build.
+
+What changed: `planner.md` § "Items only pay when they can run at once"
+(cut the shared file into one early item, or plan fewer, larger items), and
+`.claude/skills/workorder/items.md`, where the driver reads the chain off
+`--items-json` and tells the owner the expected wall-clock before
+launching.
+
+Not measured: how long the same work would take as rounds, or as items cut
+around the shared data file.

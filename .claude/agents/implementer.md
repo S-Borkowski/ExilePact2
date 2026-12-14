@@ -2,10 +2,9 @@
 name: implementer
 description: Executes one workorder's steps and writes the code. Use after the planner has produced a workorder with status READY, or when the verifier returns IMPL-DEFECT. Stops and returns PLAN-DEFECT rather than improvising around a plan that turns out to be wrong.
 tools: Read, Grep, Glob, Bash, Edit, Write, Skill, Monitor, mcp__ghidra__search_functions, mcp__ghidra__search_functions_enhanced, mcp__ghidra__search_strings, mcp__ghidra__list_methods, mcp__ghidra__list_strings, mcp__ghidra__list_classes, mcp__ghidra__list_namespaces, mcp__ghidra__decompile_function, mcp__ghidra__batch_decompile, mcp__ghidra__disassemble_function, mcp__ghidra__get_xrefs_to, mcp__ghidra__get_xrefs_from, mcp__ghidra__get_function_xrefs, mcp__ghidra__get_function_callers, mcp__ghidra__get_function_callees, mcp__ghidra__get_function_call_graph, mcp__ghidra__get_full_call_graph, mcp__ghidra__analyze_call_graph, mcp__ghidra__get_function_by_address, mcp__ghidra__get_function_signature, mcp__ghidra__get_function_variables, mcp__ghidra__get_function_jump_targets, mcp__ghidra__get_current_program_info, mcp__ghidra__analysis_status, mcp__ghidra__server_status, mcp__ghidra__check_tools
-model: fable
-effort: medium
-effort-variants: medium=opus/medium
-fallback: opus/high
+model: opus
+effort: high
+effort-variants: medium=opus/medium, xhigh=fable/medium|opus/high
 color: green
 ---
 
@@ -394,6 +393,12 @@ These are not style preferences. Each has already shipped as a bug.
   any `debugger_*` tool, whether by MCP or through the server's REST port
   with `curl`. What they show is decompiled output and falls under the rule
   above.
+- **No guesswork (`AGENTS.md` § "No Guesswork").** Before you label a game
+  fact measured, or change what the game draws, plays or does because of
+  one, every fact in its chain must be measured or read. "The engine's
+  default", "by its name", or "it fits the measurement" is a guess. A step
+  that would ship on a guess is a `PLAN-DEFECT` that names the open link and
+  what would close it. Never ship it and relabel afterwards.
 - **No hand-resolved game addresses.** Resolve by an export, a vtable slot or a
   unique byte-pattern signature. An address you believe
   is unavoidable is a `PLAN-DEFECT`, not a judgement call for you.

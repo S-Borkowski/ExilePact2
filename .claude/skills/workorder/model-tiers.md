@@ -5,11 +5,14 @@ Read this when choosing or changing a tier, or when a cost question comes up. `S
 Incidents, dates and figures cited here (ForgePact, `forgepact-*` workorder slugs, the UI redesign, the bug batch) are from the sister project hero-siege-offline-toolkit, where this pipeline was calibrated; the procedure itself is engine-independent.
 
 Set in each agent's frontmatter, with an `effort:` beside every tier that
-takes one: `planner` fable/medium, `implementer` fable/medium, `consultant`
-fable/medium, `instrument-blindness-reviewer` fable/medium, the other reviewers
+takes one: `planner` fable/medium, `implementer` opus/high (its
+`implementer-xhigh` variant fable/medium, for the hard triage rows),
+`consultant` opus/xhigh (`consultant-max` fable/high),
+`instrument-blindness-reviewer` opus/high, the other reviewers
 opus/medium, `live-operator` opus/medium, `verifier` haiku/medium, `scribe`
-haiku/low.
-Each fable agent has a generated `-opus` twin at the opus tier it replaced
+haiku/low. Fable is rationed since 2026-11-23 (§ "A quarter of the Fable
+spawns (owner, 2026-11-23)" below).
+Each fable agent has a generated `-opus` twin at an opus tier
 (`fallback:` in its frontmatter), spawned when fable is unavailable.
 Override the model for one run by passing `model` on the Agent call.
 Effort has no per-call override on the Agent tool, which is why it is pinned
@@ -42,6 +45,55 @@ effort is paid on every one of them. Their job is routing by written rules;
 the hard calls already go to `consultant` and replans to the planner, and the
 driver failures the audit recorded (R10) were discipline, not reasoning,
 which more effort does not fix. Chosen 2026-10-06 (#436), not measured.
+
+## A quarter of the Fable spawns (owner, 2026-11-23)
+
+**The owner's reason.** Fable is not really cheaper than Opus in practice,
+even on long tasks, and the Fable allowance runs out fast: it hit its limit
+in the middle of the `niagara-vm-read` workorder. So about a quarter of the
+jobs that ran on Fable keep it, chosen from the pipeline's measured spawn
+mix, and the rest move to Opus at the tier each one's `-opus` twin already
+had. No Fable role was mechanical enough for Haiku (the verifier and scribe
+already are; the reviewers' Haiku trial is measured below).
+
+**Measured** on every subagent transcript of this repository since Fable
+came back (2026-11-09 to 2026-11-23): 1,307 spawns of the roles that ran
+Fable until today, their `-opus` fallbacks counted with them. Tokens are
+each transcript's input, cache reads and output summed. "Hard rows" are the
+implementer and reviewer spawns of the 21 driver sessions that also spawned
+`planner-xhigh` or `planner-max` (the concurrency and unknown-mechanism rows,
+plus second replans): a proxy, since a transcript does not record its
+triage row.
+
+| Role | Spawns | Share of Fable spawns | Tokens | Share of Fable tokens | Mean tokens / spawn | Now |
+|---|---|---|---|---|---|---|
+| `implementer`, other rows | 776 | 59.4% | 4,384M | 64.0% | 5.7M | opus / high |
+| `instrument-blindness-reviewer` | 312 | 23.9% | 214M | 3.1% | 0.7M | opus / high |
+| `implementer`, hard rows | 125 | 9.6% | 825M | 12.0% | 6.6M | **`implementer-xhigh`, fable / medium** |
+| `planner` | 68 | 5.2% | 735M | 10.7% | 10.8M | **fable / medium** |
+| `planner-xhigh` | 22 | 1.7% | 614M | 9.0% | 27.9M | **fable / high** |
+| `planner-max` | 4 | 0.3% | 83M | 1.2% | 20.7M | **fable / high** |
+| `consultant` | 0 | 0% | — | — | — | opus / xhigh |
+| `consultant-max` | 0 | 0% | — | — | — | **fable / high** |
+
+What stays on Fable is **16.8% of the spawns and 32.9% of the tokens**
+(219 of 1,307; 2,257M of 6,854M), about a quarter between the two counts.
+The quota bills tokens, and the planners are few spawns but long ones, so
+by spawn count alone the split looks smaller than it is. Kept: every plan
+but an amendment's (the product every later phase is held to), the
+implementer of the two hard triage rows (where a wrong mechanism costs
+whole sessions), and the one hard consultation. Moved: the default
+implementer, 69% of all Fable spawns, the high-volume reviewer and the
+default consultant, each to the opus tier its twin ran (`implementer`
+opus/high, `instrument-blindness-reviewer` opus/high, `consultant`
+opus/xhigh); their twins are gone, and `implementer-xhigh` has its own
+(`implementer-xhigh-opus`, opus/high). The name follows `planner-xhigh`,
+the same rows' planner; it runs fable at medium, not xhigh effort.
+In workflow mode the hard rows pass `--implementer-effort xhigh`.
+
+Not measured: whether the opus implementer needs more rounds than the fable
+one did on ordinary rows. `--calibrate` per role and model says, and a
+rising round count there is the reason to move the line again.
 
 ## Tiers from score against cost (owner, 2026-11-10)
 
@@ -141,6 +193,30 @@ why some points are never used: Fable xhigh scores what Fable high does for
 $3.46), so opus/high survives only as the fallback twin of the fable
 agents.
 
+## Close points pruned (2026-11-13)
+
+Re-read against the same Intelligence Index table plus two new inputs: Fable
+5.2's list price ($8 / $40 / $0.20 cache read, the same cache read as Opus
+5.5, so on this pipeline's 92-99% cache-read tokens Fable costs Opus's
+price plus its extra output), and Retrobench v0.4.13's binary-to-C
+byte-match accuracy per model family (Fable 5.2 99.9%, Opus 5.5 98.4%,
+Sonnet 5.5 84.2%, Haiku 5.5 56.9%; model-level, no effort breakdown). A
+strict frontier keeps 12 of the 20 points; an operating ladder should not
+visit a point that buys one or two index points for a large step in cost.
+Pairs that sit close, and what each decided:
+
+| Close pair | Score / cost | Decision |
+|---|---|---|
+| Opus max vs Opus xhigh | 59 / $10.04 vs 57 / $6.05 | **changed**: the fable/high fallbacks (`planner-max-opus`, `consultant-max-opus`) run opus/xhigh, not opus/max. +2 for +66% a task, neither reaches Fable high's 62, and max effort is where the measured exploration tail lives (§ "Haiku max reviewers, measured"). `planner-xhigh-opus` was already there, so all three fable/high twins are now one tier |
+| Fable max vs Fable high | 65 / $26.54 vs 62 / $9.08 | not adopted for `planner-max`: 2.9x for +3, nothing measured shows a second replan failing for want of it. The report's own ladder keeps Fable max out of routing |
+| Fable xhigh vs Fable high | 62 / $14.83 vs 62 / $9.08 | unchanged: dominated, never used |
+| Opus xhigh vs Fable medium | 57 / $6.05 vs 56 / $3.80 | unchanged: Fable medium stays the judgement tier; Opus xhigh is only `consultant-opus`'s fallback (low volume, score-matched) |
+| Opus high vs Fable medium | 52 / $3.46 vs 56 / $3.80 | unchanged: the high-volume fable/medium twins (`planner-opus`, `implementer-opus`, `instrument-blindness-reviewer-opus`) stay cost-matched at opus/high, so a lapsed license does not raise the bill |
+| Fable low vs Fable medium | 54 / $3.10 vs 56 / $3.80 | unchanged: -18% a task for the roles every later phase is held to; one lost round costs more. Candidate for `--calibrate` |
+| Fable low vs Opus medium | 54 / $3.10 vs 48 / $2.45 | unchanged for the written-procedure roles (amendments, patch rounds, driver, checklist reviewers, `live-operator`): equal cache-read price makes the real gap smaller than 27%, but these jobs have shown no need for the score. Next candidate if `--calibrate` shows patch rounds failing |
+| Opus medium vs Sonnet high | 48 / $2.45 vs 42 / $1.64 | unchanged: same cache-read price, so no agent runs Sonnet. Retrobench also puts Sonnet 13-16 points under Opus and Fable on decompilation, which every Ghidra-reading role does |
+| Haiku max vs Haiku xhigh | 36 / $0.41 vs 35 / $0.25 | if a role ever goes back to Haiku, xhigh, not max. Haiku stays off every Ghidra-reading role (56.9% on Retrobench) |
+
 Every agent on `fable` keeps an `-opus` twin at the opus tier it replaced
 (`fallback:`, and the `|` half of an `effort-variants:` entry), spawned once
 when fable is unavailable. Opus and sonnet agents have no twin. The chart's
@@ -162,7 +238,7 @@ generated twin (`planner-opus`, `planner-max-opus`, `implementer-opus`,
 `consultant-max-opus`, `instrument-blindness-reviewer-opus`) that the driver
 and `workorder-rounds.js` spawn once when a fable spawn fails for its model,
 so a lapsed license costs one failed spawn, not a stuck pipeline. A source
-names its variants' models in `effort-variants:` (`max=fable/high|opus/max`:
+names its variants' models in `effort-variants:` (`max=fable/high|opus/xhigh`:
 level, its model/effort, its twin) and its own twin in `fallback:`. Not
 measured: `--calibrate` will say whether fable at one effort level down
 earns its price. `workorder_audit.py` has no Fable 5.2 price row yet (the

@@ -89,27 +89,29 @@ class TestDerivedCopiesAreCurrent(unittest.TestCase):
             self.assertNotIn("fallback", fields, path.name)
 
     def test_the_owners_fable_tiers_and_their_opus_fallbacks(self):
-        """Owner, 2026-11-09 and 2026-11-10: every tier but haiku on fable,
-        each with an opus twin at the tier it replaced."""
+        """Owner, 2026-11-23: only the planners, the hard-row implementer and
+        `consultant-max` stay on fable (about a quarter of the measured fable
+        spawns), each with an opus twin; the rest run opus without one."""
         # Owner, 2026-11-10: tiers read off the Artificial Analysis
-        # Engineering Index against cost per task; each fable agent keeps an
-        # opus twin at the tier it replaced.
+        # Engineering Index against cost per task. 2026-11-23: the Fable
+        # allowance ran out mid-workorder, so the high-volume roles left it.
         want = {
             "planner": ("fable", "medium"), "planner-opus": ("opus", "high"),
             "planner-medium": ("opus", "medium"),
             "planner-xhigh": ("fable", "high"), "planner-xhigh-opus": ("opus", "xhigh"),
-            "planner-max": ("fable", "high"), "planner-max-opus": ("opus", "max"),
-            "implementer": ("fable", "medium"), "implementer-opus": ("opus", "high"),
+            "planner-max": ("fable", "high"), "planner-max-opus": ("opus", "xhigh"),
+            "implementer": ("opus", "high"),
+            "implementer-xhigh": ("fable", "medium"), "implementer-xhigh-opus": ("opus", "high"),
             "implementer-medium": ("opus", "medium"),
-            "consultant": ("fable", "medium"), "consultant-opus": ("opus", "xhigh"),
-            "consultant-max": ("fable", "high"), "consultant-max-opus": ("opus", "max"),
-            "instrument-blindness-reviewer": ("fable", "medium"),
-            "instrument-blindness-reviewer-opus": ("opus", "high"),
+            "consultant": ("opus", "xhigh"),
+            "consultant-max": ("fable", "high"), "consultant-max-opus": ("opus", "xhigh"),
+            "instrument-blindness-reviewer": ("opus", "high"),
             "docs-sync-reviewer": ("opus", "medium"), "decompile-output-guard": ("opus", "medium"),
             "live-operator": ("opus", "medium"),
             "verifier": ("haiku", "medium"), "scribe": ("haiku", "low"),
         }
-        for name in ("planner-medium", "implementer-medium", "docs-sync-reviewer", "decompile-output-guard",
+        for name in ("planner-medium", "implementer", "implementer-medium", "consultant",
+                     "instrument-blindness-reviewer", "docs-sync-reviewer", "decompile-output-guard",
                      "live-operator", "verifier", "scribe"):
             self.assertFalse((sync.CLAUDE_AGENTS / f"{name}-opus.md").exists(), f"{name} is not on fable: no twin")
         for name, tier in want.items():
@@ -277,7 +279,7 @@ class TestTheCheckerItself(unittest.TestCase):
 
     def test_dropped_effort_variant_is_caught_and_removed(self):
         src = self.tmp / ".claude" / "agents" / "consultant.md"
-        src.write_text(src.read_text(encoding="utf-8").replace("effort-variants: max=fable/high|opus/max\n", ""), encoding="utf-8")
+        src.write_text(src.read_text(encoding="utf-8").replace("effort-variants: max=fable/high|opus/xhigh\n", ""), encoding="utf-8")
         rc, out = run_check()
         self.assertEqual(rc, 1)
         self.assertIn("consultant-max.md", out)
