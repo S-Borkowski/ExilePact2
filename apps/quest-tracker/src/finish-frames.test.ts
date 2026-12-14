@@ -13,6 +13,10 @@ import { fixtureView } from './test-support';
 // headings. Views are built here from a cloned fixture, so the tests read
 // none of the fixture's names, counts or levels.
 
+/** The help line under the Log file field. */
+const LOG_HELP =
+  'Empty: found automatically, in the standalone folder and every Steam library. A change applies at once.';
+
 const LONG_PATH =
   'D:/Games/A Very Long Library Folder Name/steamapps/common/Path of Exile 2/logs/Client.txt';
 
@@ -85,8 +89,18 @@ describe('finish review: frames', () => {
 
     // The help under the stacked log-file field sits 4 px below it.
     const fieldHelp = root.querySelector('label.field + p.help');
-    expect(fieldHelp?.textContent?.trim()).toBe('Empty: found automatically.');
+    expect(fieldHelp?.textContent?.trim()).toBe(LOG_HELP);
     expect(rule(settingsSource, '.field + .help')).toMatch(/margin-top:\s*4px/);
+  });
+
+  it('settings_log_help_names_steam_and_applies_at_once', () => {
+    // What discovery does (the standalone folder and every Steam library)
+    // and that a change takes effect without a restart.
+    const root = render(Settings, settingsView('edit', null));
+    const help = root.querySelector('label.field + p.help');
+    expect(help?.textContent?.trim()).toBe(LOG_HELP);
+    // Negative control: the old line, which named neither, is gone.
+    expect(root.textContent).not.toContain('Empty: found automatically.');
   });
 
   it('settings_long_log_path_keeps_full_title', () => {

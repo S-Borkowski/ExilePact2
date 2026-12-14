@@ -212,10 +212,21 @@ What it is not:
   overlay is not hidden for a panel. It needs no OCR.
 - **A `Client.txt` the game is writing.** The standalone client's is
   `C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt`
-  (measured). The Steam client's is assumed to be
-  `C:\Program Files (x86)\Steam\steamapps\common\Path of Exile 2\logs\Client.txt`
-  (UNVERIFIED: no Steam install was available to check). Elsewhere, pass
-  `--log` or set the log path in Settings.
+  (measured). For Steam, the tracker reads where Steam is installed (the
+  registry values `HKCU\Software\Valve\Steam` `SteamPath` and
+  `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` `InstallPath`), reads Steam's
+  list of libraries, `<Steam folder>\steamapps\libraryfolders.vdf`, and
+  looks for `<library>\steamapps\common\Path of Exile 2\logs\Client.txt` in
+  each library, on any drive, then in Steam's default folder. The registry
+  values and the list's place and one-library shape were measured on a
+  machine with Steam but no Steam copy of the game; its text format is
+  Valve's own (`KeyValues.h`). The game's folder under `steamapps\common`,
+  a second library's entry in the list, and that the Steam build writes its
+  log there are reported, not measured on a Steam install
+  ([research](quest-tracker-research.md#steam-installs-where-the-log-is)).
+  When several logs exist, the one written to most recently is followed.
+  Elsewhere, or if discovery picks the wrong one, pass `--log` or set the
+  log path in Settings.
 
 To build it from this checkout you also need the Rust toolchain for the MSVC
 target (`cargo`; it was built here with cargo 1.98.1), the Visual Studio C++
@@ -350,9 +361,25 @@ take the running exe's own name, so a build that runs as
 The whole flow, and the release key it checks against:
 [`docs/app-updates.md`](../app-updates.md).
 
-Which log it follows: `--log`, else the Settings log path, else the first of
-the standalone and Steam paths above whose file exists. With none, the panel
-shows the "no log found" state.
+Which log it follows: `--log`, else the Settings log path, else discovery.
+Discovery tries the standalone path above, then for each Steam folder the
+registry names (`SteamPath` and `InstallPath`, the same folder counted
+once) the log under that folder and under every library its
+`steamapps\libraryfolders.vdf` lists, then Steam's default path. Of those
+whose file exists it follows the one whose last line carries the newest
+timestamp; a tie keeps that order. One `log: discovery` line in the
+diagnostic log says which it chose and why (Platforms and prerequisites;
+the Steam layout is reported, not measured on a Steam install). With none,
+the panel shows the "no log found" state. Discovery runs when the app
+starts and when the log path setting is cleared, not while it runs
+otherwise.
+
+A log path set or changed in Settings applies at once, with the game and
+the tracker running: the old log's session ends (its character, and any
+lines still waiting for one, are dropped), and the new log is followed
+from its end, with the area and the character read back from its existing
+history ("How detection works" › "The current area on start" and "The
+character on start"). None of that history's quest progress is applied.
 
 Settings (edit mode, the settings frame) and their defaults:
 
@@ -482,6 +509,34 @@ named, or `none`. The lines to look for when a quest did not advance:
   tailer reads the log from offset 0)` or `area from log: not read (the log
   does not exist yet)`. When the read failed: `error: area from log:
   <error>; the area is unknown`.
+- `character from log: <name> (level <n>, from the newest session; rule
+  history)`: the character read back from the same lines and made current
+  without any of their quest progress, when the tailer starts at the end
+  of a log with no saved position (a first run, or a log path set or
+  changed in Settings). `from an earlier session than the newest` when the
+  newest session names nobody. In a session that has only entered The
+  Riverbank the rule names the branch taken: `rule riverbank-history`,
+  `rule riverbank-stage` (the one stored character at The Riverbank's
+  stage), `none (... <name> stays pinned; rule riverbank-pinned)` or
+  `none (... <n> stored characters at its stage, none until a level-up
+  names one; rule riverbank-none)`. With no evidence: `character from log:
+  none (no level-up or reward line in the lines read back; rule
+  no-evidence)`. When it did not look: `character from log: not read
+  (resuming from the saved position)`, `not read (the tailer reads the log
+  from offset 0)` or `not read (the log does not exist yet)`;
+  `character from log: none (the log is empty)` for an empty log.
+- `log: discovery chose <path> (<why>)`, then `; also found <path> (last
+  line <timestamp>)` for every other log found, `; no log at <paths>` for
+  the candidates with no log (a Steam library without the game among
+  them), and what reading Steam's registry values and library lists found:
+  `Steam at <folder>: library list read, <n> libraries`, `no library list
+  at <path>`, `library list <path> is malformed (<why>)` or `Steam: not
+  installed by the registry`. `<why>` is `the only log found`, `its last
+  line is the newest, <timestamp>`, a tie, or no readable timestamp.
+  Written each time discovery runs; `log: discovery found no log` when
+  nothing exists.
+- `log: the log path changed: the old log's session ended`: a log path set
+  or changed while the tracker runs.
 - `area unknown: refused <quest id>`: a signal of that quest, tied to an
   area, arrived while the area was unknown and was not counted.
 - `catch-up: <n> lines read, character <name>, area <code|unknown>`: after
@@ -891,6 +946,44 @@ session marker follows it (the game restarted, so the area is unknown). The
 diagnostic log says what it found (`area from log: …`, every form in the
 Command reference). When no area line is within that window, or a marker
 follows it, the area stays unknown until the next zone's area line.
+
+**The character on start.** The game logs no line for logging in or for
+character select, so a tailer that starts at the end of a log sees none of
+the lines that named the character being played, and before 1.0.3 the
+panel showed nobody until the next level-up. When the start is "no saved
+position, at the end of the log" (a first run, or a log path set or
+changed in Settings while the game runs), the same bytes read back for the
+area also say who is playing, by the rules of "Characters" below: a
+session starts at each session marker; a name seen joining or leaving in a
+session is not yours there, even for a level-up written before the join;
+the newest level-up of a name not so excluded, or `has received` / `has
+lost` line, names the character, with the class and level of its newest
+level-up, yours when a reward line names it, else unconfirmed. When the
+newest session names nobody, an earlier session's character is taken (the
+diagnostic line says so). That character is made current with **none of
+the history's quest progress**: no line of it is applied, so its stored
+progress is what it was (empty for a character the tracker had not seen),
+and only what its level makes available changes. A pinned character stays
+current, as always; the read character becomes the active one behind it.
+A resumed start reads no character back (the catch-up does it), and a
+start from offset 0 reads every line itself. A log path change first ends
+the old log's session, so nothing of the old log (its character, its held
+lines, the names seen joining) carries over to the new one. The
+diagnostic log says what was read and by which rule (`character from log:
+…`, every form in the Command reference).
+
+In a session that has only entered The Riverbank (its newest area line is
+`G1_1`, and nothing in it names anyone), a fresh character no line names
+yet is standing there, so an earlier character that has progressed beyond
+The Riverbank is never shown in its place. A character has progressed
+beyond it when its stored progress holds a signal tied to any other area
+(or to none), or its level is above the quest data's own Riverbank
+level-up (level 2 today, Reaching Clearfell). Then, in order: the
+history's character when it has not progressed beyond The Riverbank;
+else the pinned character, if any, stays current and nothing is read;
+else the one stored character still at The Riverbank's stage; else
+nobody, and no character shows until the first level-up names one (Known
+limitations).
 
 **Refused signals.** While the area is unknown, a signal tied to an area
 is refused: it is not counted, and you tick the quest by hand if it was
@@ -1675,7 +1768,17 @@ when it ran, the `stop:` line names the panel watcher among the threads.
 What is read:
 
 - `Client.txt`, read-only, in short opens with full sharing, never held,
-  locked, moved or truncated. Nothing else of the game's is opened.
+  locked, moved or truncated. To choose among several, discovery also reads
+  the last 64 KiB of each candidate log that exists, the same way, when the
+  app starts or the log path setting is cleared.
+- To find a Steam install: two registry values, `SteamPath` under
+  `HKCU\Software\Valve\Steam` and `InstallPath` under
+  `HKLM\SOFTWARE\WOW6432Node\Valve\Steam`, and Steam's list of libraries,
+  `steamapps\libraryfolders.vdf` in that folder, all read-only. Nothing is
+  written to the registry or to Steam's folders, and only the library
+  folders' paths are taken from the list (they appear in the diagnostic
+  log as discovery's candidates). Nothing else of the game's or Steam's is
+  opened.
 - With *Read the screen* on, and only then: up to three regions of the
   game's window, copied from the screen as a screenshot would copy them
   (the boss bar's band, the lower-left list of voiced lines and the
@@ -2186,19 +2289,19 @@ project):
 | `crates/qt-logline/` | Parser: one log line to one typed event. |
 | `crates/qt-tailer/` | Log follower thread (poll, fingerprint, never holds the file). |
 | `crates/qt-store/` | App-data folder, atomic JSON, quarantine, diagnostic log. |
-| `crates/qt-engine/` | Quest data contract and validator (`data`), the per-character state machine with character detection, the new character from The Riverbank and the refused-signal count (`engine`), and the area read back from the log before a tailer's start (`area`: `area_from_log`, `LogArea`, seeded with `Engine::seed_area`). |
+| `crates/qt-engine/` | Quest data contract and validator (`data`), the per-character state machine with character detection, the new character from The Riverbank and the refused-signal count (`engine`), and the area read back from the log before a tailer's start (`area`: `area_from_log`, `LogArea`, seeded with `Engine::seed_area`), and who the same lines say is playing (`history`: `history_from_log`, chosen by `Engine::seed_choice` and seeded without evidence by `Engine::seed_character`; tested in `tests/history.rs`). |
 | `crates/qt-viewmodel/` | `View` and `RowChange`: what the panel shows and what changed in a row, built in Rust. |
 | `crates/qt-screen/` | *Read the screen*'s pure logic: the regions and geometry, the fuzzy match (parity with the research instruments, `fixtures/screen/fuzzy_parity.json`), the dialogue window's heading gate, and the bar, QUEST COMPLETE and remark trackers (a boss's kill remark, or a `remark` signal's key) behind a backend trait. *Hide under game panels*' too: the panel table type, the probe test and its counts, and the panel tracker (`panels`), and the shipped table (`panel_table`, its numbers in `fixtures/panels/shipped_panels.json`). |
 | `crates/qt-capture/` | The Windows backend for `qt-screen`: GDI copy of a client-area region and `Windows.Media.Ocr` (en-US) in memory, through the `windows` crate. Also the JPEG decode of a kept capture's frames through WinRT's bitmap decoder (`decode`), and the call that makes a process DPI-aware, for `quest-tracker-replay panels`. |
 | `crates/qt-replay/` | The `quest-tracker-replay` CLI (`src/main.rs`), with `screen` (`src/screen.rs`) and `panels` (`src/panels.rs`: `measure`, `detect`, `grab`, `probe`); it depends on `qt-capture` for the decode and the grab. |
-| `crates/qt-app/` | Shell logic without Tauri: state lock, worker thread, commands, modes, debounced saves, command line, log discovery, the screen reader thread and its demand (`screen`), and the panel watcher thread (`panels`), and the quest tracker's part of the update check and install (`updates.rs`: its product and tray menu over the shared `ep-update`, re-exported there; the commands `check_for_updates`, `install_update` and `cancel_update` in `app.rs`; tested in `tests/updates.rs` with a recording fake transport and a temporary folder). Tested with a fake window, emitter and clock. |
+| `crates/qt-app/` | Shell logic without Tauri: state lock, worker thread, commands, modes, debounced saves, command line, log discovery (`discover.rs`: the standalone folder and every Steam library from the registry and `libraryfolders.vdf`, the newest log chosen; the registry read is Windows-only through `windows-sys`, and `tests/discover.rs` replaces it), the screen reader thread and its demand (`screen`), and the panel watcher thread (`panels`), and the quest tracker's part of the update check and install (`updates.rs`: its product and tray menu over the shared `ep-update`, re-exported there; the commands `check_for_updates`, `install_update` and `cancel_update` in `app.rs`; tested in `tests/updates.rs` with a recording fake transport and a temporary folder). Tested with a fake window, emitter and clock. |
 | `src-tauri/` | Tauri glue: the `overlay` window (its capability `capabilities/default.json`: core events, core window, `allow-start-dragging` and `allow-start-resize-dragging`), `WS_EX_NOACTIVATE`, click-through, edit mode's resizing and the window's minimum size, the shortcut, single instance, the tray icon and its menu, the Settings window (label `settings`, its capability `capabilities/settings.json`), the update transport over the shared `ep-net`, the restart into an installed update and the start-up cleanup, the close request, the command wrappers. |
 | `../shared/` (`apps/shared/`) | Not part of this workspace: the update code both apps share, a Cargo workspace of its own that `qt-app` and `src-tauri` take as path dependencies. `ep-net` is the app's only network code (the release list and a release's two fixed assets over HTTPS through Windows' WinHTTP, no caller-given URL, unsupported elsewhere than Windows; its tests talk only to a server on `127.0.0.1`), and a trade-leagues request only the crafting helper calls; `ep-update` is the check, the install, the signature check, the swap and the Settings window's view and texts. See [`docs/app-updates.md`](../app-updates.md). |
 | `src/` | The Svelte 5 + TypeScript UI and its `*.test.ts`. The Settings window's page is `settings.html` with its own entry under `src/settings/` (`main.ts`, `SettingsWindow.svelte`, one component per section listed in `sections.ts`, `UpdatesSection.svelte`, its view type `view.ts`, bridge and browser preview `settings.html?state=<state>`). |
 | `theme/` | The harvested design: `theme.json`, `tokens.css`, `icons/<id>.svg`, `fonts/`. |
 | `data/quests.json` | The shipped quest data. |
 | `data/remark-ledger/` | The remark ledger: one `<part>.json` per part (`act1` to `act6`), naming every campaign key of poe2db's eight class pages with the step it is attached to or the reason it is not ("Quest data" › "The remark ledger"). Not compiled in: `poe2db remarks --ledger ... --check` reads it against the class pages and `quests.json`, `--apply` writes `quests.json`'s `remarks` rows from it, and `qt-engine`'s `shipped_data` tests pin the shipped `remark` and `kill_remark` signals to its attachments. |
-| `fixtures/` | Synthetic logs, sessions (`sessions/act5_6.txt` is the 1.0 route through Acts 5 and 6), minimal quest data and serialised views shared by the Rust and UI tests; every name in them is invented. |
+| `fixtures/` | Synthetic logs, sessions (`sessions/act5_6.txt` is the 1.0 route through Acts 5 and 6), minimal quest data, serialised views shared by the Rust and UI tests, and Steam library lists (`steam/`, the measured one-library shape and a two-library one built from Valve's format); every name and value in them is invented. |
 
 Tests:
 
@@ -2206,6 +2309,8 @@ Tests:
 cargo test --manifest-path apps/quest-tracker/Cargo.toml --locked -p qt-engine   # one crate
 cargo test --manifest-path apps/shared/Cargo.toml --locked --workspace           # ep-net against 127.0.0.1 only, ep-update with a fake transport
 cargo test --manifest-path apps/quest-tracker/Cargo.toml --locked -p qt-app --test updates  # the update check and install, fake transport
+cargo test --manifest-path apps/quest-tracker/Cargo.toml --locked -p qt-app --test discover # log discovery: temporary Steam folders, the registry replaced
+cargo test --manifest-path apps/quest-tracker/Cargo.toml --locked -p qt-app --test shell log_switch  # a log path change: the character from history
 npm --prefix apps/quest-tracker run build                                        # needed before the workspace build
 cargo test --manifest-path apps/quest-tracker/Cargo.toml --locked --workspace    # every crate
 npm --prefix apps/quest-tracker test                                             # the UI, in jsdom
@@ -2439,6 +2544,19 @@ release already exists, only its assets are replaced.
   no name stored: there each session that ends parks the new character
   rather than dropping it, and the next entry to the same instance resumes
   it.
+- **The character read back from history** when a log path is set or
+  changed, or on a first run ("How detection works" › "The character on
+  start"), is whoever the newest level-up or reward line names, possibly
+  in an earlier session than the newest: if you switched characters since
+  and the new one has not levelled up or earned a reward yet, the old one
+  is shown until it does. Pin the character to be sure. In a session that
+  has only entered The Riverbank, a character that has progressed beyond
+  The Riverbank is never shown; when there is no pin and not exactly one
+  stored character still at The Riverbank's stage, **no character shows
+  until the first level-up** names the fresh one. The unnamed new
+  character a session marker parked does not count as a stored character
+  there. Only identity is read from history, never quest progress: a quest
+  finished in the lines before the switch is not shown done.
 - **"Probably done" is an inference.** A row or step with the
   "probably done" mark was finished by a later signal, not its own, so a player who
   skipped that step is shown it done too early. Secrets in the Dark's
@@ -2468,8 +2586,10 @@ release already exists, only its assets are replaced.
   overlay` in the diagnostic log). So after the game restarts, when the id
   read back is the previous launch's, the overlay is hidden over the new
   game's window for at most 10 s, or until the new client writes its first
-  line. The same bound covers the wrong log: an old standalone
-  `Client.txt` found before the Steam one, or a `log_path` setting naming
+  line. The same bound covers the wrong log: a log discovery chose that the
+  running game does not write to (it follows the most recently written
+  one, which is the running game's once it has written a line, but at
+  start it may be another install's), or a `log_path` setting naming
   a log the running game does not write to, hides the overlay for at most
   10 s, and it is then shown over every window, the game's or not, until
   the right log is set. If the window in front cannot be told, it is shown
@@ -2749,7 +2869,16 @@ release already exists, only its assets are replaced.
   picker instead of "New character", and the status line for log trouble.
 - **Exclusive fullscreen** cannot show the overlay (see "Platforms and
   prerequisites").
-- **Steam install path** is unverified.
+- **The Steam layout** is reported, not measured on a Steam install.
+  Discovery reads the registry values and Steam's library list as measured
+  on a machine with Steam but no Steam copy of the game, and looks for
+  `steamapps\common\Path of Exile 2\logs\Client.txt` in each library: the
+  folder name comes from a player's report, and that the Steam build
+  writes its log there, or how a second library is written in the list,
+  was never measured. If a Steam install's log is not found, set the log
+  path in Settings. A library path with non-ASCII characters is read as
+  UTF-8, which is not established either. Other launchers (Epic) are not
+  looked for.
 - **The update check reads the 30 most recent releases** of the
   repository, all its tools' together. A Quest Tracker release older than
   the 30 newest is not seen, so when the repository has published more
@@ -2884,12 +3013,45 @@ Revisit this feature when:
 - **The signing key changes** (rotated or lost): follow
   [`docs/app-updates.md`](../app-updates.md) § "Rotating the key"; copies
   built with the old key cannot install a release signed with the new one.
-- **Someone verifies the Steam path**: update `crates/qt-app/src/discover.rs`
-  and this guide.
+- **A Steam player reports where the log is** (or that it is not found),
+  or Valve changes `steamapps\libraryfolders.vdf` or the registry values
+  `SteamPath` / `InstallPath`: update `crates/qt-app/src/discover.rs`, the
+  fixtures in `fixtures/steam/`, this guide and
+  [`quest-tracker-research.md`](quest-tracker-research.md) § "Steam
+  installs: where the log is", and turn each link a reading closes from
+  "reported, not measured on a Steam install" into measured. A different
+  layout is a follow-up change; reading Steam's app manifest for the
+  game's folder is its first option.
 - **A new display mode or Windows version** behaves differently over the
   game: record it under "Known limitations".
 
 ## Release notes
+
+### 1.0.3
+
+- **A Steam install is found in any Steam library, on any drive**, with no
+  log path to set. The tracker reads where Steam is installed (two
+  registry values, read-only), reads Steam's list of libraries
+  (`steamapps\libraryfolders.vdf`) and looks for the game's `Client.txt` in
+  each library beside the standalone folder. When more than one log
+  exists it follows the one written to most recently, and the diagnostic
+  log says which it chose and why (`log: discovery …`). The Steam layout is
+  reported, not measured on a Steam install: if your Steam log is not
+  found, set the log path in Settings, and tell us where it is.
+- **Setting or changing the log path in Settings applies at once**, with
+  the game running: the character and the area are read back from the new
+  log's existing history, so the panel shows them within a second instead
+  of waiting for the next level-up. Only who is playing is read, never
+  the history's quest progress, and nothing of the old log's session
+  carries over. A first run on an existing log does the same.
+- **A fresh character in The Riverbank is not shown as an earlier one.**
+  When the newest session has only entered The Riverbank, a character that
+  has progressed beyond it is never the one shown: the pinned character
+  stays, or the one stored character still at The Riverbank's stage is
+  shown, or no character until the first level-up names the new one.
+- The Settings help under the Log file field now reads "Empty: found
+  automatically, in the standalone folder and every Steam library. A
+  change applies at once."
 
 ### 1.0.2
 

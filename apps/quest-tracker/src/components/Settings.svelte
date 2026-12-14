@@ -265,7 +265,7 @@
         onchange={(e) => send('update_settings', { patch: { log_path: e.currentTarget.value.trim() || null } })}
       />
     </label>
-    <p class="help">Empty: found automatically.</p>
+    <p class="help">Empty: found automatically, in the standalone folder and every Steam library. A change applies at once.</p>
   {:else}
     <dl class="values">
       <div class="row"><dt>Theme</dt><dd>{s.theme === 'claude' ? 'Claude' : 'Exile'}</dd></div>
