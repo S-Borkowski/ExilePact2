@@ -2650,14 +2650,17 @@ impl App {
     /// Seeds the engine from the log at `path` before `start`, where the
     /// tailer about to run begins reading (the decision it is handed,
     /// [`qt_tailer::decide`]), before the tailer exists, so before any of
-    /// its lines reaches the engine: the area, and, when the start is "no
-    /// saved position, at the end of the log", the character
-    /// [`qt_engine::Engine::seed_choice`] names from the same bytes, with
-    /// none of their quest progress. A resumed start seeds no character. A
-    /// start at 0, or a log not there yet, seeds nothing: the tailer reads
-    /// the lines itself. A read that fails leaves the area unknown and seeds
-    /// no character. Each outcome is one `area from log:` line and one
-    /// `character from log:` line.
+    /// its lines reaches the engine: the area, and, when the start begins
+    /// mid-log (no saved position, at the end of the log; or resuming a
+    /// saved position), the character [`qt_engine::Engine::seed_choice`]
+    /// names from the same bytes, with none of their quest progress. The
+    /// store keeps no active character, so a relaunch reads it back the same
+    /// way. While an unnamed new character reopened from its record is open,
+    /// no character is seeded: it stays current. A start at 0, or a log not
+    /// there yet, seeds nothing: the tailer reads the lines itself. A read
+    /// that fails leaves the area unknown and seeds no character. Each
+    /// outcome is one `area from log:` line and one `character from log:`
+    /// line.
     fn seed_from_log(&self, path: &std::path::Path, start: Option<qt_tailer::StartAt>) {
         // A new tailer: whether a session waits for an area is what this
         // log says, never what an earlier one did.
@@ -2688,7 +2691,16 @@ impl App {
                 // while its pid is trusted, as if the marker were read now.
                 st.awaiting_area = found.awaiting_area;
                 self.diag(&diag::seeded_area(&found.area, start.offset));
-                if start.reason == Reason::AtEnd {
+                let mid_log = matches!(start.reason, Reason::AtEnd | Reason::Resumed);
+                if mid_log && st.engine.new_character_open() {
+                    // The panel shows the pinned, else the active, else the
+                    // open new character: a seed would hide the new one the
+                    // store reopened. (At a path change the old session's
+                    // end has parked it, so this only holds at app start.)
+                    self.diag(
+                        "character from log: not read (the new character from its record stays current)",
+                    );
+                } else if mid_log {
                     let choice = st.engine.seed_choice(&found.history);
                     let ts = match &choice.seed {
                         Some(who) => st.engine.seed_character(who),

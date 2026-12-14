@@ -11,8 +11,9 @@
 //! the last session has a character in an area yet, so the overlay stays
 //! hidden over character select. The same bytes, read once, also say who is
 //! playing ([`qt_engine::history_from_log`]), which the shell seeds when the
-//! tailer starts at the end of a log with no saved position. A start at 0
-//! needs no seed: the tailer reads the area lines itself.
+//! tailer starts mid-log: at the end of a log with no saved position, or
+//! resuming a saved one. A start at 0 needs no seed: the tailer reads the
+//! area lines itself.
 
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;

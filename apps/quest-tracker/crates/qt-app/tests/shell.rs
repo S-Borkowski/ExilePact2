@@ -3174,27 +3174,83 @@ fn first_start_at_end_seeds_character_from_history_target() {
     assert!(h.app.shutdown(Duration::from_secs(2)));
 }
 
+/// A relaunch over the same folder that follows `Client.txt` from its saved
+/// position.
+fn resume_setup() -> Setup {
+    Setup {
+        options: Options {
+            log: Some(PathBuf::from("Client.txt")),
+            ..Options::default()
+        },
+        ..Setup::default()
+    }
+}
+
 #[test]
-fn resumed_start_reads_no_character_from_history_baseline() {
+fn resumed_start_seeds_character_from_history_target() {
     // First run: the whole log, read from the start.
     let h = harness(log_setup(text(&history_session("19:00", OWN, 9)), true));
     h.app.start();
     h.views.wait_for("naming the character", |v| {
         v.character.as_ref().is_some_and(|c| c.name == OWN)
     });
-    // A relaunch resumes from the saved position: no character is read
-    // back from before it.
-    let setup = Setup {
-        options: Options {
-            log: Some(PathBuf::from("Client.txt")),
-            ..Options::default()
-        },
-        ..Setup::default()
-    };
-    let h = h.rerun(setup);
+    // A relaunch resumes from the saved position: the store keeps no active
+    // character, so who is playing is read back from the lines before it.
+    let h = h.rerun(resume_setup());
+    h.app.start();
+    h.wait_diag(&["log: following", "resuming"]);
+    assert_eq!(shown(&h), Some((OWN.to_string(), 9)));
+    h.wait_diag(&["character from log:", "rule history"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn resumed_start_without_history_evidence_shows_no_character_baseline() {
+    // The lines before the saved position enter an area and name nobody.
+    let other = history_session("19:00", OWN, 9)[..2].to_vec();
+    let h = harness(log_setup(text(&other), true));
+    h.app.start();
+    h.wait_diag(&["catch-up:", "area G1_2"]);
+    let h = h.rerun(resume_setup());
     h.app.start();
     h.wait_diag(&["log: following", "resuming"]);
     assert_eq!(shown(&h), None);
+    h.wait_diag(&["area from log: G1_2"]);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn resumed_start_keeps_the_reopened_new_character() {
+    // An open new character's record, from a run that entered The Riverbank
+    // at level 1 and named nobody.
+    let first = harness(log_setup(text(&riverbank_at("10:00", 31)), true));
+    first.app.start();
+    first.wait_diag(&["catch-up:", "area G1_1"]);
+    first.clock.fetch_add(6_000, Ordering::SeqCst);
+    first.wait_diag(&[NEW_LINE]);
+    assert!(first.app.shutdown(Duration::from_secs(2)));
+    let record = first.store_dir().join("new-character.json");
+    assert!(record.is_file(), "the open record was saved");
+
+    // Another folder: OWN named by a log read from the start, outside a
+    // fresh Riverbank session, its end saved as the position.
+    let h = harness(log_setup(text(&history_session("19:00", OWN, 9)), true));
+    h.app.start();
+    h.views.wait_for("naming the character", |v| {
+        v.character.as_ref().is_some_and(|c| c.name == OWN)
+    });
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert!(h.stored("characters.json").expect("roster").get(OWN).is_some());
+    assert!(h.stored("position.json").is_some());
+    // The open record joins that store, as a relaunch would find it.
+    fs::copy(&record, h.store_dir().join("new-character.json")).expect("record copied");
+
+    let h = harness_in(h._dir, resume_setup());
+    h.app.start();
+    h.wait_diag(&["log: following", "resuming"]);
+    h.wait_diag(&["character from log:"]);
+    let c = h.app.get_view().character.expect("the reopened new character");
+    assert!(c.provisional && c.name.is_empty(), "{c:?}");
     assert!(h.app.shutdown(Duration::from_secs(2)));
 }
 
