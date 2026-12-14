@@ -55,6 +55,18 @@
 //! does it fire the `level_up` signals of its level in the current area for
 //! that character (refused and counted while the area is unknown).
 //!
+//! A tailer that starts at the end of a log it never followed sees none of
+//! the lines that named the character being played. The shell then reads
+//! who the lines before the start name ([`crate::history_from_log`]), asks
+//! [`Engine::seed_choice`] whom to seed, and [`Engine::seed_character`]
+//! makes that character active and nothing else: no line of the history is
+//! applied, so none of its quest progress is. In a session that has only
+//! entered The Riverbank, a character that has already progressed past it
+//! (stored evidence tied to another area, or a level above the data's own
+//! Riverbank level-up) is never the one chosen: the identity when it has
+//! not, else the pin, else the one stored character still at that stage,
+//! else nobody until a level-up names one (Context "The Riverbank case").
+//!
 //! What persists ([`Engine::to_json`]) is the characters, the pin and the
 //! active name. The unnamed new character is a separate record
 //! ([`Engine::new_character_json`]), never among the characters; the user's
@@ -77,6 +89,7 @@ use serde_json::{json, Value};
 use crate::data::{
     classify_stat, Detection, QuestData, ScreenWhat, Signal, Status, DONE_STEP_ID, SCHEMA,
 };
+use crate::history::{HistoryIdentity, LogHistory, NoIdentity, RIVERBANK};
 
 /// Whether a character is known to be the player's own (rule 1, or the
 /// user's confirmation) or only taken to be by a level-up (rule 4).
@@ -452,6 +465,37 @@ pub enum CharacterNote {
     Pinned { name: String },
 }
 
+/// Whom [`Engine::seed_choice`] seeds, and by which rule.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SeedChoice {
+    /// The character to seed ([`Engine::seed_character`]); `None` seeds
+    /// nobody.
+    pub seed: Option<HistoryIdentity>,
+    pub rule: SeedRule,
+}
+
+/// Which branch of [`Engine::seed_choice`] applied, for the shell's
+/// diagnostic line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SeedRule {
+    /// Not a fresh Riverbank session: the identity the lines name.
+    History,
+    /// Not a fresh Riverbank session, and the lines name nobody.
+    NoEvidence(NoIdentity),
+    /// A fresh Riverbank session, and the identity the lines name has no
+    /// progression outside The Riverbank.
+    RiverbankHistory,
+    /// A fresh Riverbank session: the pinned character stays current and
+    /// nobody is seeded.
+    RiverbankPinned,
+    /// A fresh Riverbank session: the one stored character of the
+    /// Riverbank stage.
+    RiverbankStage,
+    /// A fresh Riverbank session and no character to seed: no stored one of
+    /// the Riverbank stage, or more than one.
+    RiverbankNone { stage_characters: usize },
+}
+
 /// How the open new character closes.
 #[derive(Debug, Clone, Copy)]
 enum Close<'a> {
@@ -700,6 +744,159 @@ impl Engine {
     /// The session's current area code, `None` while unknown.
     pub fn current_area(&self) -> Option<&str> {
         self.area.as_deref()
+    }
+
+    // -- the character read back from the log --------------------------------
+
+    /// Makes `who` the active character without evidence, as read back from
+    /// the log before a tailer's start ([`crate::history_from_log`]): it is
+    /// created when not stored, with the class and level given (a level of 0
+    /// leaves the stored ones), and an ownership already own is never
+    /// lowered. No event is routed, no signal fires, no evidence is recorded,
+    /// no held event is handed over and no note is posted; the pin, every
+    /// other character and the named one's evidence and overrides are left
+    /// as they are. An unconfirmed character is revocable by a join or leave
+    /// line, as one a level-up makes active is. What its level changes is
+    /// reported as catch-up transitions.
+    pub fn seed_character(&mut self, who: &HistoryIdentity) -> Vec<Transition> {
+        let mut out = Vec::new();
+        let name = who.name.as_str();
+        if name.is_empty() {
+            return out;
+        }
+        let before = self.chars.get(name).cloned();
+        let created = before.is_none();
+        self.change(name, false, &mut out, |e| {
+            let ch = e
+                .chars
+                .entry(name.to_string())
+                .or_insert_with(|| CharacterState::new(name, who.ownership));
+            let mut changed = created;
+            if who.ownership == Ownership::Own && ch.ownership != Ownership::Own {
+                ch.ownership = Ownership::Own;
+                changed = true;
+            }
+            if who.level > 0 && (ch.level != who.level || ch.class != who.class) {
+                ch.level = who.level;
+                ch.class = who.class.clone();
+                changed = true;
+            }
+            changed
+        });
+        self.active = Some(name.to_string());
+        let own = self.chars.get(name).map(|c| c.ownership) == Some(Ownership::Own);
+        self.pending = (!own).then(|| Pending {
+            name: name.to_string(),
+            before,
+            released: Vec::new(),
+            since: Vec::new(),
+        });
+        out
+    }
+
+    /// Whom to seed from what the log before a tailer's start says
+    /// (Context "The Riverbank case"). Outside a fresh Riverbank session it
+    /// is the identity the lines name, if any. In one, in this order: that
+    /// identity, when it has no progression outside The Riverbank; else,
+    /// with a character pinned, nobody (the pin stays current); else the one
+    /// stored character of the Riverbank stage; else nobody. A character has
+    /// progressed outside The Riverbank when its stored evidence holds a
+    /// signal tied to another area or to none, or its level (stored, or the
+    /// identity's) is above [`Engine::riverbank_level`].
+    pub fn seed_choice(&self, history: &LogHistory) -> SeedChoice {
+        if !history.fresh_riverbank {
+            return match &history.identity {
+                Ok(who) => SeedChoice {
+                    seed: Some(who.clone()),
+                    rule: SeedRule::History,
+                },
+                Err(why) => SeedChoice {
+                    seed: None,
+                    rule: SeedRule::NoEvidence(*why),
+                },
+            };
+        }
+        if let Ok(who) = &history.identity {
+            if !self.progressed_outside_riverbank(&who.name, who.level) {
+                return SeedChoice {
+                    seed: Some(who.clone()),
+                    rule: SeedRule::RiverbankHistory,
+                };
+            }
+        }
+        if self.pinned.is_some() {
+            return SeedChoice {
+                seed: None,
+                rule: SeedRule::RiverbankPinned,
+            };
+        }
+        let stage: Vec<&CharacterState> = self
+            .chars
+            .values()
+            .filter(|c| !self.progressed_outside_riverbank(&c.name, 0))
+            .collect();
+        match stage.as_slice() {
+            [one] => SeedChoice {
+                seed: Some(HistoryIdentity {
+                    name: one.name.clone(),
+                    class: one.class.clone(),
+                    level: one.level,
+                    ownership: one.ownership,
+                    earlier_session: false,
+                }),
+                rule: SeedRule::RiverbankStage,
+            },
+            _ => SeedChoice {
+                seed: None,
+                rule: SeedRule::RiverbankNone {
+                    stage_characters: stage.len(),
+                },
+            },
+        }
+    }
+
+    /// The highest level a character can have reached in The Riverbank: the
+    /// highest `level` of a `level_up` signal tied to `G1_1` in the quest
+    /// data, or 1 (a new character's level there) when the data has none.
+    pub fn riverbank_level(&self) -> u32 {
+        self.compiled
+            .iter()
+            .flatten()
+            .filter_map(|c| match &c.signal {
+                Signal::LevelUp { level, area } if area == RIVERBANK => Some(*level),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(1)
+    }
+
+    /// Whether `name` has progressed outside The Riverbank: `level` (the
+    /// log's) or its stored level is above [`Engine::riverbank_level`], or
+    /// its stored evidence holds a signal whose area is not `G1_1` (one tied
+    /// to no area, or of a quest or signal the data no longer has, counts).
+    fn progressed_outside_riverbank(&self, name: &str, level: u32) -> bool {
+        let cap = self.riverbank_level();
+        if level > cap {
+            return true;
+        }
+        let Some(ch) = self.chars.get(name) else {
+            return false;
+        };
+        if ch.level > cap {
+            return true;
+        }
+        ch.evidence.iter().any(|(quest, ids)| {
+            let signals = self.index.get(quest).map(|&qi| &self.compiled[qi]);
+            ids.iter().any(|id| {
+                let area = signals
+                    .and_then(|s| s.iter().find(|c| &c.id == id))
+                    .and_then(|c| match &c.signal {
+                        Signal::Area { code, .. } => code.as_deref(),
+                        other => signal_area(other),
+                    });
+                area != Some(RIVERBANK)
+            })
+        })
     }
 
     // -- the screen reader ---------------------------------------------------

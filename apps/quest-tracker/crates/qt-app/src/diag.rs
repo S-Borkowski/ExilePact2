@@ -14,7 +14,10 @@
 use std::hash::{BuildHasher, RandomState};
 use std::sync::OnceLock;
 
-use qt_engine::{CharacterNote, Engine, LogArea, Ownership, Transition};
+use qt_engine::{
+    CharacterNote, Engine, HistoryIdentity, LogArea, NoIdentity, Ownership, SeedChoice, SeedRule,
+    Transition,
+};
 use qt_logline::{Event, EventKind};
 use qt_tailer::Reason;
 use qt_viewmodel::RowChange;
@@ -176,6 +179,62 @@ pub fn seeded_area(found: &LogArea, offset: u64) -> String {
             "area from log: none (a session marker follows the last area line)".to_string()
         }
     }
+}
+
+/// The character seeded from the log before a tailer's start, or why none
+/// was, with the rule that decided (`rule <token>`): by its token or as "an
+/// unconfirmed character", never by name. Written after the seed, so the
+/// engine knows the character's ownership.
+pub fn seeded_character(engine: &Engine, choice: &SeedChoice) -> String {
+    let who = |seed: &HistoryIdentity| {
+        let level = if seed.level > 0 {
+            format!("level {}, ", seed.level)
+        } else {
+            String::new()
+        };
+        (character(engine, Some(&seed.name)), level)
+    };
+    let session = |seed: &HistoryIdentity| {
+        if seed.earlier_session {
+            "from an earlier session than the newest"
+        } else {
+            "from the newest session"
+        }
+    };
+    let detail = match (&choice.seed, choice.rule) {
+        (Some(seed), SeedRule::History) => {
+            let (c, level) = who(seed);
+            return format!("character from log: {c} ({level}{}; rule history)", session(seed));
+        }
+        (Some(seed), SeedRule::RiverbankHistory) => {
+            let (c, level) = who(seed);
+            return format!(
+                "character from log: {c} ({level}{}, no progress past The Riverbank; rule riverbank-history)",
+                session(seed)
+            );
+        }
+        (Some(seed), SeedRule::RiverbankStage) => {
+            let (c, level) = who(seed);
+            return format!(
+                "character from log: {c} ({level}the one stored character at The Riverbank's stage; rule riverbank-stage)"
+            );
+        }
+        (_, SeedRule::NoEvidence(NoIdentity::NoEvidence)) => {
+            "no level-up or reward line in the lines read back; rule no-evidence".to_string()
+        }
+        (_, SeedRule::NoEvidence(NoIdentity::OnlyPartyMembers)) => {
+            "only level-ups of names seen joining or leaving; rule no-evidence".to_string()
+        }
+        (_, SeedRule::RiverbankPinned) => format!(
+            "a fresh character's session in The Riverbank, {} stays pinned; rule riverbank-pinned",
+            character(engine, engine.pinned())
+        ),
+        (_, SeedRule::RiverbankNone { stage_characters }) => format!(
+            "a fresh character's session in The Riverbank, {stage_characters} stored characters at its stage, none until a level-up names one; rule riverbank-none"
+        ),
+        (None, rule) => format!("nothing to seed; rule {rule:?}"),
+    };
+    format!("character from log: none ({detail})")
 }
 
 /// A signal refused because the area was unknown.

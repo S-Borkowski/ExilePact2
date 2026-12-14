@@ -67,7 +67,7 @@ use qt_engine::{Engine, QuestAction, QuestData, Transition};
 use qt_screen::{PanelTable, ScreenBackend};
 use qt_logline::{client_pid, parse_line, EventKind, Timestamp};
 use qt_store::{Loaded, Store, StoreError};
-use qt_tailer::{Position, SystemClock as TailerClock, TailEvent};
+use qt_tailer::{Position, Reason, SystemClock as TailerClock, TailEvent};
 use qt_viewmodel::{
     build_view, Frame, LogState, Mode, RowChange, RowChanges, Scale, Settings, StatusKind,
     StatusLine, View, ViewKind,
@@ -2526,8 +2526,10 @@ impl App {
     }
 
     /// Starts the tailer on the log the option, setting or discovery names,
-    /// first stopping one that follows another path. With no log, none runs
-    /// and the view shows `empty-no-log`.
+    /// first stopping one that follows another path and ending the engine's
+    /// session, which was that log's. The new log is then seeded
+    /// ([`App::seed_from_log`]). With no log, none runs and the view shows
+    /// `empty-no-log`.
     fn start_tailer(&self) {
         let (chosen, saved) = {
             let st = self.lock();
@@ -2549,6 +2551,16 @@ impl App {
         if let Some(old) = slot.take() {
             old.stop.store(true, Ordering::Release);
             let _ = join_by(old.handle, Instant::now() + SHUTDOWN_TIMEOUT);
+            // The path changed while the app runs: the old log's session
+            // (its active character, held events, the names seen joining or
+            // leaving, an undecided Riverbank entry) is not the new log's,
+            // so it ends before anything of the new log is seeded.
+            let mut st = self.lock();
+            st.engine.end_session();
+            self.log_character_notes(&mut st);
+            st.dirty = true;
+            drop(st);
+            self.diag("log: the log path changed: the old log's session ended");
         }
         let Some((path, source)) = chosen else {
             let mut st = self.lock();
@@ -2587,13 +2599,14 @@ impl App {
         // exactly where the tailer begins, and the tailer begins there.
         let follower = match qt_tailer::decide(&config) {
             Ok(start) => {
-                self.seed_area(&config.path, start.at());
+                self.seed_from_log(&config.path, start.at());
                 qt_tailer::Follower::with_start(config, start)
             }
             Err(e) => {
                 // The tailer decides on its first poll and reports the
                 // failure itself, as it does for any later read.
                 self.diag(&format!("error: area from log: {e}; the area is unknown"));
+                self.diag(&format!("character from log: none (the log could not be read: {e})"));
                 {
                     let mut st = self.lock();
                     st.engine.seed_area(None);
@@ -2626,24 +2639,35 @@ impl App {
         }
     }
 
-    /// Seeds the engine's area from the log at `path` before `start`, where
-    /// the tailer about to run begins reading (the decision it is handed,
+    /// Seeds the engine from the log at `path` before `start`, where the
+    /// tailer about to run begins reading (the decision it is handed,
     /// [`qt_tailer::decide`]), before the tailer exists, so before any of
-    /// its lines reaches the engine. A start at 0, or a log not there yet,
-    /// seeds nothing: the tailer reads the area lines itself. A read that
-    /// fails leaves the area unknown.
-    fn seed_area(&self, path: &std::path::Path, start: Option<qt_tailer::StartAt>) {
+    /// its lines reaches the engine: the area, and, when the start is "no
+    /// saved position, at the end of the log", the character
+    /// [`qt_engine::Engine::seed_choice`] names from the same bytes, with
+    /// none of their quest progress. A resumed start seeds no character. A
+    /// start at 0, or a log not there yet, seeds nothing: the tailer reads
+    /// the lines itself. A read that fails leaves the area unknown and seeds
+    /// no character. Each outcome is one `area from log:` line and one
+    /// `character from log:` line.
+    fn seed_from_log(&self, path: &std::path::Path, start: Option<qt_tailer::StartAt>) {
         // A new tailer: whether a session waits for an area is what this
         // log says, never what an earlier one did.
         self.lock().awaiting_area = false;
         let start = match start {
             Some(start) if start.offset > 0 => start,
-            Some(_) => {
+            Some(start) => {
                 self.diag("area from log: not read (the tailer reads the log from offset 0)");
+                self.diag(if start.reason == Reason::AtEnd {
+                    "character from log: none (the log is empty)"
+                } else {
+                    "character from log: not read (the tailer reads the log from offset 0)"
+                });
                 return;
             }
             None => {
                 self.diag("area from log: not read (the log does not exist yet)");
+                self.diag("character from log: not read (the log does not exist yet)");
                 return;
             }
         };
@@ -2656,6 +2680,22 @@ impl App {
                 // while its pid is trusted, as if the marker were read now.
                 st.awaiting_area = found.awaiting_area;
                 self.diag(&diag::seeded_area(&found.area, start.offset));
+                if start.reason == Reason::AtEnd {
+                    let choice = st.engine.seed_choice(&found.history);
+                    let ts = match &choice.seed {
+                        Some(who) => st.engine.seed_character(who),
+                        None => Vec::new(),
+                    };
+                    self.diag(&diag::seeded_character(&st.engine, &choice));
+                    if choice.seed.is_some() {
+                        self.engine_changed(&mut st, &ts);
+                    }
+                } else {
+                    self.diag(&format!(
+                        "character from log: not read ({})",
+                        diag::reason(start.reason)
+                    ));
+                }
                 // Before any line of this tailer, so a newer line still wins.
                 if let Some(pid) = found.pid {
                     if st.game_pid != Some(pid) {
@@ -2670,6 +2710,7 @@ impl App {
             Err(e) => {
                 st.engine.seed_area(None);
                 self.diag(&format!("error: area from log: {e}; the area is unknown"));
+                self.diag(&format!("character from log: none (the log could not be read: {e})"));
             }
         }
     }
