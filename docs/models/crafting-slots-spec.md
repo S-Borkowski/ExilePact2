@@ -13,29 +13,39 @@ model or the engine guesses it.
 
 ## Labels and sources
 
-Game: Path of Exile 2 0.5.5 (the latest patch found; the 0.5 league, Runes
-of Aldur). Every fact below was fetched from public pages: GGG's patch
-notes, poe2db's item pages and community guides, most on 2026-10-29; the
-facts from the crafting guides of issue #35 on 2026-10-30 (the Mobalytics
-guides as the owner copied them that day, maxroll's crafting guide as the
-issue reviewed it), each with its own date. Nothing here comes from the
-game client, and no page's text is copied. The official 0.5.5
-notes were not fetched; no crafting change in 0.5.5 was found, so the
-rules are 0.5.0's.
+Game: Path of Exile 2 1.0.0c (read 2026-12-17, up to 1.0.0c Hotfix 3; the
+Conquerors of Wraeclast league). Every fact below was read on public
+pages, each with its own date: GGG's patch notes, poe2db's item pages and
+community guides, most on 2026-10-29 and 2026-10-30 for game version 0.5.5
+(the Mobalytics guides as the owner copied them, maxroll's crafting guide
+as issue #35 reviewed it), and on 2026-12-17 what 1.0 changed. A row with no
+2026-12-17 source was read before 1.0, and the 1.0 notes name no change to
+it; that is "not mentioned", not a check of the game. Every change 1.0 made,
+with its source, is in
+[`patch-1-0.md`](../crafting-helper/patch-1-0.md). Nothing here comes from
+the game client, and no page's text is copied.
+
+Accepted sources for a new fact, since 2026-12-17 (the owner's rule): GGG's
+own sites (pathofexile2.com, pathofexile.com), poe2db, and Craft of Exile 2.
+GGG wins a disagreement; where poe2db and Craft of Exile 2 differ, both are
+recorded with the one used and why. No news site, wiki or community guide
+is a source for a new fact; a fact that rests only on one keeps its label
+until an accepted source or an in-game check confirms it.
 
 Each fact carries one label:
 
 | Label | Means | From the research's label |
 |---|---|---|
 | measured | Observed in the game by this project, with the session named. | (none yet; no crafting rule has been measured) |
-| documented | Stated by GGG's patch notes, poe2db's item text, or the wiki. | `documented` |
+| documented | Stated by GGG's patch notes or poe2db's item and keyword text (before 1.0, the wiki's copy of patch notes too). | `documented` |
+| simulator | What Craft of Exile 2's simulator did, tried repeatedly with the number of tries given. Its full wording, in a fact, a document or the app, is exactly `simulator (Craft of Exile 2), not measured in game`. A site's hard-coded behaviour is not evidence about the game, so this label never becomes documented or measured without another source. | `simulator` |
 | not established | Stated only by a community guide (named in the fact), inferred from other facts, or answered by no source. | `community` and `not established` |
 
-A route may rely on a not-established fact; when it does, its blueprint
-names the fact's id in `relies_on`. `ch-blueprint` knows exactly the ids of
-the rows labelled not established below, and a test fails when the two
-lists differ. A later live session changes a label to measured and names
-the session; it does not change the id.
+A route may rely on a not-established or a simulator fact; when it does,
+its blueprint names the fact's id in `relies_on`. `ch-blueprint` knows
+exactly the ids of the rows labelled not established or simulator below,
+and a test fails when the two lists differ. A later live session changes a
+label to measured and names the session; it does not change the id.
 
 ## Facts
 
@@ -55,29 +65,34 @@ the session; it does not change the id.
 | `whittling-lowest` | documented | Omen of Whittling makes the next Chaos Orb remove the item's lowest-level modifier before it adds a random one. | https://poe2db.tw/us/Omen_of_Whittling, fetched 2026-10-29 |
 | `omen-activation` | documented | An omen works while it is active in the inventory and is used up by the one currency its text names. | https://poe2db.tw/us/Omen_of_Greater_Exaltation and https://poe2db.tw/us/Omen, fetched 2026-10-29 |
 | `essence-magic-to-rare` | documented | A Lesser, plain or Greater essence makes a magic item rare and adds its modifier; Perfect and corrupted essences work on a rare by replacing a modifier. | https://poe2db.tw/us/Essence, fetched 2026-10-29 |
-| `one-crafted-one-desecrated` | documented | Since 0.5 an item has at most one crafted modifier (an essence's among them) and at most one desecrated modifier. Mobalytics' essences guide agrees: one essence modifier per item at a time. | https://www.pathofexile.com/forum/view-thread/3932540, fetched 2026-10-29; https://mobalytics.gg/poe-2/guides/essences, fetched 2026-10-30 |
+| `one-crafted-one-desecrated` | documented | Since 0.5 an item has at most one crafted modifier (an essence's among them) and at most one desecrated modifier. Mobalytics' essences guide agrees: one essence modifier per item at a time. In 1.0 poe2db's keyword text states both limits: one crafted modifier, and no second desecration of an item that has a desecrated modifier. | https://poe2db.tw/us/Keywords, fetched 2026-12-17; https://www.pathofexile.com/forum/view-thread/3932540, fetched 2026-10-29; https://mobalytics.gg/poe-2/guides/essences, fetched 2026-10-30 |
 | `alloy-counts-as-crafted` | documented | An alloy's modifier is the item's one crafted modifier: the 0.5.0 notes have alloys add crafted modifiers by replacing a modifier already on the item, and an item holds at most one crafted modifier. | https://www.pathofexile.com/forum/view-thread/3932540, fetched 2026-10-30 |
-| `side-crystallisation` | documented | Omen of Sinistral (Dextral) Crystallisation makes the next Perfect or corrupted essence remove only a prefix (suffix). Essence of the Abyss is a corrupted essence (poe2db's internal type for it), so both omens apply to it. | https://poe2db.tw/us/Omen, fetched 2026-10-28; https://poe2db.tw/us/Essence_of_the_Abyss and https://poe2db.tw/us/Essence, fetched 2026-10-30 |
+| `side-crystallisation` | documented | Omen of Sinistral (Dextral) Crystallisation makes the next alloy, Perfect essence or corrupted essence remove only a prefix (suffix). The 1.0 notes add alloys to the omens' text and call that a change of description only. Essence of the Abyss is a corrupted essence (poe2db's internal type for it), so both omens apply to it. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Omen, fetched 2026-12-17; https://poe2db.tw/us/Essence_of_the_Abyss and https://poe2db.tw/us/Essence, fetched 2026-10-30 |
 | `hybrid-one-slot` | documented | A hybrid modifier, one modifier with two stat lines, takes one slot on its side like any other. A community guide adds that the plain tooltip folds its value into a matching single-stat line, so one shown line may be two modifiers summed (not measured here). | https://poe2db.tw/us/Boots_dex, fetched 2026-10-28 (a hybrid is listed as one modifier); https://mobalytics.gg/poe-2/guides/crafting-basics-part-1, fetched 2026-10-30 |
-| `fracture-four-mods` | documented | A Fracturing Orb needs a rare item with at least four modifiers and fractures one of them, picked at random. | https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28 |
+| `fracture-four-mods` | documented | A Fracturing Orb needs a rare item with at least four fracturable modifiers and no fractured modifier, and fractures one, picked at random. Before 1.0 any four modifiers were enough. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17 |
+| `breach-contempt-fractured-crafted` | documented | The modifier added by Essence of the Breach, by Potent Liquid Contempt and by Ancient Potent Liquid Contempt is both fractured and crafted (since 1.0). So it never leaves the item, it is the item's one crafted modifier for good (`one-crafted-one-desecrated`), and a Fracturing Orb no longer works on that item (`fracture-four-mods`). GGG's notes call Potent Liquid Contempt "Ancient Liquid Contempt"; poe2db's name is used. | https://pathofexile2.com/community/post/683, https://poe2db.tw/us/Essence and https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17 |
+| `flux-one-random` | documented | A Blazing, Chilling, Crackling or Void Flux converts one random matching resistance modifier to its own type; before 1.0 it converted every matching one. The sources say only "random": that two matching resistances are equally likely is simulator (Craft of Exile 2), not measured in game (100 and 100 of 200 tries, https://beta.craftofexile.com/?game=poe2). | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
 | `desecrate-adds-unrevealed` | documented | A bone adds one unrevealed desecrated modifier to a rare; the Well of Souls reveals it as one of three offered modifiers. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
 | `desecrate-no-free-slot` | documented | A desecration needs no free slot: on a full item it first removes a random modifier. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
+| `mark-desecration-removes-mark` | documented | Desecrating an item that holds the Mark of the Abyssal Lord always removes the mark, and the unrevealed desecrated modifier that replaces it is of a higher tier. | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `side-necromancy` | documented | Omen of Sinistral (Dextral) Necromancy makes the next desecration add only a prefix (suffix). | https://poe2db.tw/us/Omen, fetched 2026-10-29 |
 | `abyssal-echoes` | documented | Omen of Abyssal Echoes rerolls the offered modifiers once at the reveal. | https://poe2db.tw/us/Omen, fetched 2026-10-29 |
 | `reveal-offers-base` | documented | A reveal may offer ordinary (non-desecrated) modifiers unless an omen guarantees a named one. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
 | `armour-no-desecrated-prefix` | documented | Body armours, gloves, boots and helmets have no desecrated prefixes. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
 | `homogenising-standard-only` | documented | The Homogenising Exaltation and Coronation omens stopped dropping in 0.4.0 and since 0.5 are on the Currency Exchange only in Standard. | https://www.pathofexile.com/forum/view-thread/3932540, fetched 2026-10-29 |
-| `legacy-omens` | documented | Omen of Greater Annulment and the Sinistral and Dextral Coronation and Alchemy omens have been unobtainable since 0.3.0. | https://pathofexile2.wiki.fextralife.com/Patch_Notes_040, fetched 2026-10-29 |
+| `legacy-omens` | documented | Omen of Greater Annulment and the Sinistral and Dextral Coronation and Alchemy omens have been unobtainable since 0.3.0. The trade site's static item list of 2026-12-17 has an entry for none of the five (nor for Omen of Recombination), which fits but does not prove it: two ids that look like theirs still occur in the Currency Exchange's hourly data. | https://pathofexile2.wiki.fextralife.com/Patch_Notes_040, fetched 2026-10-29; https://www.pathofexile.com/api/trade2/data/static, fetched 2026-12-17 |
 | `greater-with-side-omen` | not established | Omen of Greater Exaltation together with a Sinistral or Dextral Exaltation omen on one Exalted Orb adds two modifiers, both on that side (maxroll's crafting guide, the domistae codex and a Mobalytics omen guide say so; GGG publishes no stacking rule). | https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2 and https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html, fetched 2026-10-29 |
 | `greater-needs-two-free` | not established | Omen of Greater Exaltation needs two free slots, on the restricted side when a side omen is active too (maxroll's crafting guide states the first half; no source states what happens with one). | https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2, fetched 2026-10-29 |
 | `open-side-landing` | not established | An Exalted Orb or Orb of Augmentation with no side omen, on an item whose one side is full, adds to the other side (inferred from the slot limits; maxroll's crafting guide says a Sinistral exalt cannot add to three prefixes). | https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2, fetched 2026-10-29 |
 | `whittling-mod-level` | not established | The modifier Whittling takes is the one with the lowest modifier level (its required item level), not the lowest tier or value; ties between equal levels are unresolved (the domistae codex and maxroll's crafting guide). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html, fetched 2026-10-29 |
-| `fractured-not-removed` | not established | A fractured modifier is never taken by an Orb of Annulment or a Chaos Orb, Whittling included (the domistae codex; maxroll's overview says only that it cannot be changed). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html and https://maxroll.gg/poe2/resources/path-of-exile-2-crafting-overview, fetched 2026-10-29 |
+| `fractured-not-removed` | documented | A fractured modifier is permanent: nothing removes or alters it, so an Orb of Annulment or a Chaos Orb never takes it, Whittling included. Whether Whittling passes over a fractured lowest-level modifier to the next one is not stated. | https://poe2db.tw/us/Keywords, fetched 2026-12-17; https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html and https://maxroll.gg/poe2/resources/path-of-exile-2-crafting-overview, fetched 2026-10-29 |
 | `omens-active-before-use` | not established | A Necromancy omen must be active before the bone is used and Abyssal Echoes before the reveal (maxroll's Abyss and crafting guides). | https://maxroll.gg/poe2/resources/abyss, fetched 2026-10-29 |
 | `necromancy-without-pool` | not established | What Sinistral Necromancy does on a class with no desecrated prefixes (body armour, gloves, boots, helmets): a reveal of ordinary prefixes, by the wiki's observation; no test of it by this project or a named tester is known. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29; https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50) |
 | `removal-equally-likely` | not established | Each modifier an Orb of Annulment may take is equally likely to go (poe2db says only "random"). | https://poe2db.tw/us/Orb_of_Annulment, fetched 2026-10-29 |
-| `abyss-mark-unfracturable` | not established | The Mark of the Abyssal Lord, the modifier Essence of the Abyss adds, is never the one a Fracturing Orb picks, so on a four-modifier rare holding it the orb picks among the other three: one chance in three for a given wanted one instead of one in four (Mobalytics' SSF and Lightning Arrow crafting guides; its essences guide also says the mark seems to raise the tier of a later reveal, which nothing here relies on). | https://mobalytics.gg/poe-2/guides/ssf-crafting, https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting and https://mobalytics.gg/poe-2/guides/essences, fetched 2026-10-30 |
-| `desecrated-unfracturable` | not established | A Fracturing Orb never picks a desecrated modifier (Mobalytics' SSF crafting guide); that an unrevealed one is skipped too is our reading. | https://mobalytics.gg/poe-2/guides/ssf-crafting, fetched 2026-10-30 |
+| `abyss-mark-unfracturable` | not established | The Mark of the Abyssal Lord, the modifier Essence of the Abyss adds, is never the one a Fracturing Orb picks (Mobalytics' SSF and Lightning Arrow crafting guides, before 1.0). The simulator contradicts them: it picked the mark in 46 of 200 tries on a rare with three other modifiers (simulator (Craft of Exile 2), not measured in game). GGG and poe2db do not say whether the mark is fracturable. So the routes do not count the mark towards the orb's four modifiers, and give the orb's odds as unknown while the mark is on the item. | https://mobalytics.gg/poe-2/guides/ssf-crafting and https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, fetched 2026-10-30; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `desecrated-unfracturable` | documented | A revealed desecrated modifier cannot be fractured, so a Fracturing Orb never picks it. GGG wins over the simulator here, which picked one in 52 of 200 tries. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Keywords, fetched 2026-12-17; https://mobalytics.gg/poe-2/guides/ssf-crafting, fetched 2026-10-30 |
+| `unrevealed-unfracturable` | simulator | A Fracturing Orb never picks an unrevealed desecrated modifier: on a rare with three other modifiers it took one of those in all 200 tries (simulator (Craft of Exile 2), not measured in game). The documented rule names desecrated modifiers without saying whether an unrevealed one is meant. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `fracture-count-excludes-unfracturable` | not established | A modifier that cannot be fractured (a desecrated one, revealed or not) does not count towards the four a Fracturing Orb needs. That is GGG's "four fracturable modifiers" read literally. The simulator counts any four explicit modifiers instead, which contradicts that text, so it is not followed. | https://pathofexile2.com/community/post/683, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `full-desecration-same-side` | not established | On an item whose side is full, a desecration with that side's Necromancy omen removes its random modifier from that side (inferred from `desecrate-no-free-slot` and `side-necromancy`; maxroll's rescue of a full rare relies on it). | https://poe2db.tw/us/Desecrated_Modifiers and https://poe2db.tw/us/Omen, fetched 2026-10-29; https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2, reviewed 2026-10-30 (issue #35) |
 | `essence-full-side-removal` | not established | With no Crystallisation omen, when the side a Perfect or corrupted essence's modifier belongs to is full, the modifier the essence removes comes from that side (Mobalytics' essences guide; the owner states it too, 2026-10-30). | https://mobalytics.gg/poe-2/guides/essences, fetched 2026-10-30 |
 | `lord-with-side-omen` | not established | A lord's omen (Omen of the Sovereign for Ulaman, the Liege for Amanamu, the Blackblooded for Kurgal) and a Sinistral or Dextral Necromancy omen used on one desecration both apply: the desecrated modifier is that lord's, on that side (the domistae codex; poe2db documents each omen alone, a lord's omen guaranteeing that lord's modifier on a weapon or jewellery desecration). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks and https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#abyss, fetched 2026-10-30; https://poe2db.tw/us/Omen, fetched 2026-10-28 |
@@ -89,18 +104,25 @@ the session; it does not change the id.
 
 ### Which blueprint relies on which not-established fact
 
+The simulator rows are listed here too: a simulator result is no evidence
+about the game. A documented fact needs no naming, so `fractured-not-removed`
+and `desecrated-unfracturable` left this table with 1.0. A blueprint that 1.0
+made impossible is retired from the app
+([`blueprints.md`](../crafting-helper/blueprints.md) says which); a row that
+still names it then describes its retired file.
+
 | Fact | Relied on by | Where |
 |---|---|---|
 | `greater-with-side-omen` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | The side slam (and `close-a-side`'s close) resolves `greater-omen` beside `side-omen`; `weapons-physical-generic`'s two suffixes come from Greater with Dextral Exaltation. |
 | `greater-needs-two-free` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic`, `body-armours-single-prefix` | `greater-omen` resolves only where two slots are free; the two listed blueprints name Omen of Greater Exaltation where two are. |
 | `open-side-landing` | `close-a-side`, `magic-augment-essence`, `body-armours-single-prefix`, `weapons-physical-generic`, `amulets-resist-spirit`, `boots-runic-ward`, `caster-cast-speed`, `essence-desecrate-double-slam`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt`, `rare-clean-then-slam`, `rings-flat-attack`, `time-lost-jewel-radius` | `close-a-side`'s slam on the one open side has no side omen; `magic-augment-essence`'s augment lands on the magic item's free side; `body-armours-single-prefix`'s Greater exalt with no side omen adds its two prefixes because the suffixes are full; `weapons-physical-generic`'s augment lands on the magic weapon's free side. Every blueprint whose Exalted Orb action carries a side Exaltation omen (`amulets-resist-spirit`, `boots-runic-ward`, `caster-cast-speed`, `essence-desecrate-double-slam`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt`, `rare-clean-then-slam`, `rings-flat-attack`, `time-lost-jewel-radius`, and `close-a-side`, `magic-augment-essence` and `weapons-physical-generic` beside them) leaves that omen out while the other side has no free slot (§ "A side Exaltation omen with the other side full"), so the exalt lands on the open side by this fact (added 2026-10-31, issue #42). |
 | `whittling-mod-level` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam` | The removal step's whittle alternative is certain only by this reading of "lowest level". |
-| `fractured-not-removed` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `fractured-essence-swap` | A removal's odds and the blocked-side test leave fractured modifiers out; `fracture-first` annuls and Chaos-rolls around its fractured target; `fractured-essence-swap`'s essence removes from the side's other modifiers. |
 | `omens-active-before-use` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `weapons-physical-generic`, `body-armours-single-prefix`, `full-rare-desecration-rescue`, `fractured-essence-swap`, `jewellery-catalyst-exalt` | The desecrations' Necromancy omen and the reveals' Abyssal Echoes; the last-target desecration (§ "The last-target desecration") brings them to the three blueprints that had none. `jewellery-catalyst-exalt`'s Catalysing and side omens are active before each slam. |
 | `necromancy-without-pool` | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` | Desecrating for an ordinary prefix target on an armour class. |
 | `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives. |
-| `abyss-mark-unfracturable` | `fracture-first` | The Fracturing Orb's odds after Essence of the Abyss leave the mark out. |
-| `desecrated-unfracturable` | `fracture-first` | The Fracturing Orb's odds leave a desecrated modifier out. |
+| `abyss-mark-unfracturable` | `fracture-first` | The mark does not count towards the Fracturing Orb's four modifiers, and the orb's odds are unknown while it is on the item. |
+| `unrevealed-unfracturable` | `fracture-first` | The Fracturing Orb's odds leave an unrevealed desecrated modifier out. |
+| `fracture-count-excludes-unfracturable` | `fracture-first` | The Fracturing Orb's step asks four modifiers that can be fractured: a desecrated one, revealed or not, is not counted. |
 | `full-desecration-same-side` | `full-rare-desecration-rescue` | The rescue desecrates a full side; its random removal is taken from that side. |
 | `essence-full-side-removal` | `fractured-essence-swap` | An essence swap's removal side with no Crystallisation omen (§ "What each crafting item does to the slots"): `fractured-essence-swap`'s Essence of Hysteria removes from its modifier's full side. |
 | `lord-with-side-omen` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic` | Each desecration that carries `side-omen` also carries `lord-omen` (§ "`lord-omen`"): for one lord's desecrated target it names that lord's omen beside the Necromancy omen. The plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, so it names the lord's omen alone (added 2026-10-30). |
@@ -179,8 +201,11 @@ of the rarity the item has after the currency.
 | + `omen-of-sinistral-annulment` / `omen-of-dextral-annulment` | A modifier at risk on that side. | The removal is confined to that side. | `side-annulment` |
 | + `omen-of-light` | A desecrated modifier. | The desecrated modifier goes. | `light-removes-desecrated` |
 | `chaos-orb` + `omen-of-whittling` | A rare item. | The lowest-level modifier goes, then one random modifier is added, on a side not established. | `whittling-lowest`, `whittling-mod-level` |
-| `fracturing-orb` (listed blueprints only) | A rare item with at least four modifiers. | No slot changes: one modifier, picked at random among the explicit ones that are not fractured, not desecrated (revealed or not) and not the Mark of the Abyssal Lord, becomes fractured. | `fracture-four-mods`, `abyss-mark-unfracturable`, `desecrated-unfracturable`, `fractured-not-removed` |
-| Perfect and special essences (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach): the essence swap (engine-only in state order) | A rare item, a modifier the removal may take, and room on the added modifier's side once the removal is made. | Like a Chaos Orb whose added modifier is chosen: one modifier goes, then the essence's modifier is added on its side. The removal is taken from the Crystallisation omen's side; with no omen, from the side the essence's modifier belongs to when that side is full; otherwise from either side. It may take any modifier that is not fractured, the Abyss mark and desecrated ones included (they are exclusions of a Fracturing Orb only). Certain when every modifier it may take is a non-target. | `essence-magic-to-rare`, `one-crafted-one-desecrated`, `side-crystallisation`, `essence-full-side-removal`, `fractured-not-removed`, `removal-equally-likely` |
+| `fracturing-orb` (listed blueprints only) | A rare item with no fractured modifier and at least four explicit modifiers that are not desecrated, not unrevealed and not the Mark of the Abyssal Lord. | No slot changes: one of those modifiers, picked at random, becomes fractured. Its odds for a target are the targets among them over their number (equal chance each is how "random" is read here; the simulator's 200 tries fell 50, 51, 44 and 55). With the mark on the item the odds are unknown, because whether the orb can pick it is not established; the in-game check that settles it is in `patch-1-0.md` § "Not established". | `fracture-four-mods`, `desecrated-unfracturable`, `unrevealed-unfracturable`, `fracture-count-excludes-unfracturable`, `abyss-mark-unfracturable` |
+| Perfect and special essences (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach): the essence swap (engine-only in state order) | A rare item, a modifier the removal may take, and room on the added modifier's side once the removal is made. | Like a Chaos Orb whose added modifier is chosen: one modifier goes, then the essence's modifier is added on its side. Essence of the Breach's modifier arrives fractured as well as crafted, so nothing removes it and no later crafted currency fits the item. The removal is taken from the Crystallisation omen's side; with no omen, from the side the essence's modifier belongs to when that side is full; otherwise from either side. It may take any modifier that is not fractured, the Abyss mark and desecrated ones included (they are exclusions of a Fracturing Orb only). Certain when every modifier it may take is a non-target. | `essence-magic-to-rare`, `one-crafted-one-desecrated`, `side-crystallisation`, `essence-full-side-removal`, `fractured-not-removed`, `removal-equally-likely`, `breach-contempt-fractured-crafted` |
+| An alloy (listed blueprints only) | A rare item with no crafted modifier and a modifier the removal may take. | Like the essence swap: one modifier goes, from the Crystallisation omen's side when one is active, then the alloy's crafted modifier is added on its side. | `alloy-counts-as-crafted`, `side-crystallisation`, `fractured-not-removed` |
+| Potent Liquid Contempt, Ancient Potent Liquid Contempt (listed blueprints only) | A rare jewel (a Time-Lost one for the Ancient liquid) with no crafted modifier and a modifier the removal may take. | One modifier goes, then the liquid's modifier is added: fractured, crafted, and allowing one modifier more on the side it is not on. Nothing takes it off again, so the extra slot stays, the liquid's own slot stays used, and no later liquid emotion or other crafted currency fits the jewel. | `breach-contempt-fractured-crafted`, `one-crafted-one-desecrated`, `fractured-not-removed` |
+| `blazing-flux`, `chilling-flux`, `crackling-flux`, `void-flux` (listed blueprints only) | An item with a resistance modifier the flux converts. | No slot changes: one matching resistance modifier, picked at random, becomes the flux's type. With one matching modifier that one is certain; with two it is one chance in two, the equal chance being the simulator's. A fractured resistance is not altered; whether a flux can be spent on it is not established. | `flux-one-random`, `fractured-not-removed` |
 
 **The essence swap and an unrevealed modifier** (since 0.2.0, the shipped
 `fractured-essence-swap`). The removal in the row above may take an
@@ -213,10 +238,10 @@ model has no essence swap (§ "Not covered").
 
 No v2 route uses a Homogenising omen (`homogenising-standard-only`),
 Greater Annulment (`legacy-omens`), the Erasure omens, a Perfect or
-corrupted essence, the Crystallisation omens, an alloy or a Fracturing Orb.
-The two rows above are for the listed blueprints that do (`fracture-first`)
-and for the engine's state-ordered essence swap (§ "Certain removals
-first"); the model has neither. An alloy's modifier counts as the item's one
+corrupted essence, the Crystallisation omens, an alloy, a liquid emotion, a
+flux or a Fracturing Orb. The rows above for them are for the listed
+blueprints that do and for the engine's state-ordered essence swap
+(§ "Certain removals first"); the model has none of them. An alloy's modifier counts as the item's one
 crafted modifier (`alloy-counts-as-crafted`), and a hybrid modifier takes
 one slot (`hybrid-one-slot`), so the accounting above already counts it as
 one modifier.
@@ -414,8 +439,9 @@ alternatives in file order:
   first annulment alternative that would otherwise fit could take a target.
   Certain means: among every modifier on the item, the lowest level is held
   by exactly one, that one is a removable non-target on the resolved side,
-  no fractured modifier is at or below its level (whether Whittling skips a
-  fractured one is not established), and the item holds no unrevealed
+  no fractured modifier is at or below its level (Whittling never removes a
+  fractured one, `fractured-not-removed`, but whether it then takes the next
+  one is not established), and the item holds no unrevealed
   modifier and no projected filler (their levels are not known). A target
   the projection placed has an unknown level too (added 2026-10-29), so a
   whittle is never certain after a projected add.
@@ -1053,9 +1079,9 @@ Invariants over every case and every route:
 - Jewels (no spawn weights; no v2 blueprint names them), Homogenising and
   Catalysing omens, Greater Annulment, the Erasure and Crystallisation
   omens, Perfect and corrupted essences, alloys, Fracturing Orbs, Regal,
-  Alchemy, Vaal and Divine (the two rows of § "What each crafting item
-  does to the slots" for the Fracturing Orb and the essence swap are for
-  the engine and the listed blueprints, not the model).
+  Alchemy, Vaal and Divine, liquid emotions and fluxes (the rows of § "What
+  each crafting item does to the slots" for these are for the engine and the
+  listed blueprints, not the model).
 - Listed-order blueprints beyond the baseline reading above.
 - The two state-ordered blueprints from the guides,
   `weapons-physical-generic` and `body-armours-single-prefix`: they use only

@@ -9,8 +9,8 @@ source = "Discord post 13, owner's paste, 2026-10-28"
 notes = """\
 The cast speed comes from the Transcendent Alloy, which exists for wands, \
 staves and foci in the data and not for sceptres, so sceptres are left out. \
-The exalted prefix is filler the alloy removes: the post relies on Sinistral \
-Crystallisation working with alloys, which the docs mark not established, \
+The exalted prefix is filler the alloy removes: Sinistral Crystallisation \
+works with alloys too, as its text says since 1.0 (documented), \
 and the alloy's modifier is not one a target can name, so that step is \
 manual. The first desecration stays unrevealed: it holds a slot so the next \
 exalts cannot roll the mana modifier. The post does not say what to do when \

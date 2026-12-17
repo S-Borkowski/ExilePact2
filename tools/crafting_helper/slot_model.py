@@ -79,7 +79,7 @@ STEP_CAP = 16
 # Each source names the day it was read: fetched (a page) or reviewed (one
 # an issue records, maxroll's crafting guide in #35).
 FETCHED = re.compile(r"\b(?:fetched|reviewed) \d{4}-\d{2}-\d{2}\b")
-LABELS = ("measured", "documented", "not established")
+LABELS = ("measured", "documented", "simulator", "not established")
 
 EXALTS = ("exalted-orb", "greater-exalted-orb", "perfect-exalted-orb")
 AUGMENTS = ("orb-of-augmentation", "greater-orb-of-augmentation", "perfect-orb-of-augmentation")
@@ -121,10 +121,13 @@ LORD_CLASSES = (
     "Two Hand Maces", "Quarterstaves", "Crossbows", "Talismans", "Amulets", "Rings",
 )
 
-# Every equipment class `fill-desecrate-exalt` names; jewels have no spawn
-# weights and no v2 blueprint names them.
+# Every equipment class `fill-desecrate-exalt` names, its Shields as the three
+# classes 1.0 split them into; jewels have no spawn weights and no v2
+# blueprint names them. 1.0's new weapon classes are not here: which omens
+# and bones cover them is not established (`docs/crafting-helper/patch-1-0.md`).
 EQUIPMENT_CLASSES = (
-    "Gloves", "Boots", "Helmets", "Body Armours", "Shields", "Quivers",
+    "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
+    "Crest Shields", "Targes", "Quivers",
     "Bucklers", "Foci", "Wands", "One Hand Maces", "Sceptres", "Spears",
     "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
     "Talismans", "Belts", "Amulets", "Rings",
@@ -475,7 +478,7 @@ DESECRATE_LAST = Step("desecrate-last", "desecrate", side="target", bind="last-r
                       actions=(Action(DESECRATE, ("side-omen", "lord-omen")),))
 
 ALL_GREATER = ("greater-with-side-omen", "greater-needs-two-free",
-               "whittling-mod-level", "fractured-not-removed")
+               "whittling-mod-level")
 # Every v2 blueprint's desecration carries `lord-omen` (spec § "`lord-omen`").
 LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
 

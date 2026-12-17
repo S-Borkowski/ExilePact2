@@ -36,7 +36,6 @@ relies_on = [
     "greater-with-side-omen",
     "greater-needs-two-free",
     "whittling-mod-level",
-    "fractured-not-removed",
     "omens-active-before-use",
     "necromancy-without-pool",
     "lord-with-side-omen",

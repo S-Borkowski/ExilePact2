@@ -23,7 +23,9 @@ or a mutated record the checker has to refuse.
 """
 import copy
 import json
+import re
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -34,6 +36,31 @@ from tools.crafting_helper import slot_model as sm  # noqa: E402
 
 CASES = ROOT / "apps" / "crafting-helper" / "crates" / "ch-engine" / "tests" / "items" / "slots" / "cases.json"
 SPEC = ROOT / "docs" / "models" / "crafting-slots-spec.md"
+BLUEPRINT_DIR = ROOT / "apps" / "crafting-helper" / "blueprints"
+
+# What Path of Exile 2 1.0 changed in the facts table: each fact's label,
+# words its text must hold, and sources it must name.
+PATCH_1_0 = "https://pathofexile2.com/community/post/683"
+KEYWORDS = "https://poe2db.tw/us/Keywords"
+SIMULATOR = "https://beta.craftofexile.com/?game=poe2"
+SIMULATOR_WORDS = "simulator (Craft of Exile 2), not measured in game"
+FACTS_1_0 = {
+    "fracture-four-mods": ("documented", ["four fracturable", "no fractured modifier"],
+                           [PATCH_1_0, "https://poe2db.tw/us/Fracturing_Orb"]),
+    "fractured-not-removed": ("documented", ["Whittling"], [KEYWORDS]),
+    "desecrated-unfracturable": ("documented", ["desecrated"], [PATCH_1_0, KEYWORDS]),
+    "unrevealed-unfracturable": ("simulator", ["200"], [SIMULATOR]),
+    "fracture-count-excludes-unfracturable": ("not established", ["four"], [PATCH_1_0, SIMULATOR]),
+    "abyss-mark-unfracturable": ("not established", ["46", "200"], [SIMULATOR]),
+    "side-crystallisation": ("documented", ["alloy"], [PATCH_1_0, "https://poe2db.tw/us/Omen"]),
+    "breach-contempt-fractured-crafted": (
+        "documented", ["Essence of the Breach", "Contempt"],
+        [PATCH_1_0, "https://poe2db.tw/us/Essence", "https://poe2db.tw/us/Liquid_Emotions"]),
+    "flux-one-random": ("documented", ["one random"], [PATCH_1_0]),
+    "one-crafted-one-desecrated": ("documented", [], [KEYWORDS]),
+    "mark-desecration-removes-mark": ("documented", ["always"], [KEYWORDS]),
+    "legacy-omens": ("documented", [], ["https://www.pathofexile.com/api/trade2/data/static"]),
+}
 
 V2 = [
     "close-a-side",
@@ -1062,27 +1089,77 @@ class Spec(unittest.TestCase):
                 self.assertEqual(sm.fact_problems(row), [])
         not_established = {r["id"] for r in rows if r["label"] == "not established"}
         self.assertIn("greater-with-side-omen", not_established)
+        # A simulator result is no evidence about the game, so a blueprint
+        # names it as it names a not-established fact.
+        named = not_established | {r["id"] for r in rows if r["label"] == "simulator"}
 
         # each blueprint relies on exactly the facts the spec's table says,
-        # and only on not-established ones
+        # and only on not-established or simulator ones
         table = sm.relied_on_table(text)
-        self.assertEqual(set(table), not_established)
+        self.assertEqual(set(table), named)
         for bp_id in V2:
             with self.subTest(blueprint=bp_id):
                 relies = set(sm.BLUEPRINTS[bp_id].relies_on)
-                self.assertLessEqual(relies, not_established)
+                self.assertLessEqual(relies, named)
                 self.assertEqual(relies, {f for f, bps in table.items() if bp_id in bps})
+        shipped = sorted(BLUEPRINT_DIR.glob("*.toml"))
+        self.assertGreater(len(shipped), 10)
+        for path in shipped:
+            with self.subTest(shipped=path.name):
+                relies = set(tomllib.loads(path.read_text(encoding="utf-8")).get("relies_on", []))
+                self.assertLessEqual(relies, named)
 
         # controls: rows the check must refuse
         good = rows[0]
         for bad in (
             dict(good, label="community"),
+            dict(good, label="simulator (Craft of Exile 2), not measured in game"),
             dict(good, source="https://poe2db.tw/us/Omen"),
             dict(good, source="poe2db, fetched 2026-10-29"),
             dict(good, fact=""),
         ):
             with self.subTest(bad=bad):
                 self.assertTrue(sm.fact_problems(bad))
+
+    def test_1_0_facts_carry_their_labels_and_sources(self):
+        text = SPEC.read_text(encoding="utf-8")
+        rows = {r["id"]: r for r in sm.spec_facts(text)}
+        for fact_id, (label, words, sources) in FACTS_1_0.items():
+            with self.subTest(fact=fact_id):
+                self.assertIn(fact_id, rows)
+                self.assertEqual(rows[fact_id]["label"], label)
+                for w in words:
+                    self.assertIn(w, rows[fact_id]["fact"])
+                for s in sources:
+                    self.assertIn(s, rows[fact_id]["source"])
+        # every simulator row says so in the exact words the app shows, and
+        # no documented or measured row rests on the simulator alone
+        for r in rows.values():
+            with self.subTest(simulator=r["id"]):
+                if r["label"] == "simulator":
+                    self.assertIn(SIMULATOR_WORDS, r["fact"])
+                    self.assertIn(SIMULATOR, r["source"])
+                elif r["label"] in ("documented", "measured"):
+                    others = [u for u in re.findall(r"https://[^\s,;)]+", r["source"]) if not u.startswith(SIMULATOR)]
+                    self.assertTrue(others)
+        labels = text.replace("\r\n", "\n").split("\n## Labels and sources\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("1.0.0c", labels)
+        self.assertIn("| simulator |", labels)
+        self.assertIn(SIMULATOR_WORDS, labels)
+
+    def test_the_old_fracture_rule_is_gone_from_the_routes_relied_on_list(self):
+        # documented in 1.0, so no blueprint names them any more
+        table = sm.relied_on_table(SPEC.read_text(encoding="utf-8"))
+        for fact_id in ("fractured-not-removed", "desecrated-unfracturable"):
+            with self.subTest(fact=fact_id):
+                self.assertNotIn(fact_id, table)
+                for bp in sm.BLUEPRINTS.values():
+                    self.assertNotIn(fact_id, bp.relies_on)
+
+    def test_equipment_classes_are_1_0s(self):
+        self.assertNotIn("Shields", sm.EQUIPMENT_CLASSES)
+        for name in ("Tower Shields", "Crest Shields", "Targes", "Bucklers"):
+            self.assertIn(name, sm.EQUIPMENT_CLASSES)
 
 
 # The reveal's estimate (#49, the spec's "Reveal odds"): hand values worked

@@ -18,14 +18,14 @@ modifiers and fixes one of them at random; Essence of the Abyss first \
 swaps a modifier for the Mark of the Abyssal Lord, which the guides say \
 the orb never picks, so a single target among the other three is one \
 chance in three instead of one in four (abyss-mark-unfracturable, not \
-established; a desecrated modifier is left out the same way, \
-desecrated-unfracturable). The guides guard the target from the essence \
+established; since 1.0 a desecrated modifier is documented as never \
+fractured). The guides guard the target from the essence \
 with the other side's Crystallisation omen; this route cannot name that \
 side, so it uses no omen, and an essence that takes a target off is a \
 miss that gives the item up. With the target fractured, Orbs of \
 Annulment bring the item down to it and one more modifier, and Chaos \
 Orbs reroll that one until a second target is on; the annulments and \
-Chaos Orbs leave the fractured modifier alone (fractured-not-removed). \
+Chaos Orbs leave the fractured modifier alone, which nothing removes. \
 The hardest remaining target is then desecrated on its side with Omen of \
 Sinistral or Dextral Necromancy and revealed with Omen of Abyssal \
 Echoes, both active before use (omens-active-before-use); a wrong reveal \
@@ -35,10 +35,10 @@ moves on. The guides finish with a filler slam and a Perfect essence \
 with Crystallisation instead: no Perfect essence can aim at a target \
 here, so that step is left out."""
 relies_on = [
-    "fractured-not-removed",
     "omens-active-before-use",
     "abyss-mark-unfracturable",
-    "desecrated-unfracturable",
+    "unrevealed-unfracturable",
+    "fracture-count-excludes-unfracturable",
     "lord-with-side-omen",
     "lord-omen-classes",
     "open-side-landing",

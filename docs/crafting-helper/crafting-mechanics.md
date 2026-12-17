@@ -25,6 +25,15 @@ tagged the same way, each naming the codex section it came from by its
 anchor; where the codex disagrees with what is recorded here, the
 disagreement is noted beside the fact and the recorded value stays.
 
+This doc describes Path of Exile 2 1.0.0c. What 1.0 changed was read on
+2026-12-17 and is tagged where it stands, with that date and one more label:
+**simulator (Craft of Exile 2), not measured in game** (what Craft of
+Exile 2's simulator did when tried repeatedly; a site's own behaviour is not
+evidence about the game). An entry without such a tag was read before 1.0,
+and the 1.0 patch notes name no change to it. Since 1.0 a new fact is taken
+only from GGG's own sites, poe2db and Craft of Exile 2. The full list of
+changes, each with its source, is in [`patch-1-0.md`](patch-1-0.md).
+
 `## Crafting patterns seen` paraphrases the crafting routes in the owner's
 Discord paste. They seed the M4 blueprints; they are players' routes, not
 claims about the game, and each step that names a mechanic links back to the
@@ -33,7 +42,7 @@ entry above that describes it.
 `tests/test_crafting_helper_mechanics_doc.py` pins this doc's shape: its
 sections, the terms a blueprint can name, a source on every entry, the
 fourteen posts, the wiki gap, and a label tag at each place a guide's or the
-codex's fact stands.
+codex's fact stands or 1.0 changed a rule.
 
 ## Sources
 
@@ -134,12 +143,27 @@ The other pages of the owner's paste (waystones, Vaal and corruption, gems,
 runes, minion gear, league start, essence farming and the Homogenising
 crafts) were not used: they are out of the helper's scope.
 
+Read 2026-12-17, for what Path of Exile 2 1.0 changed:
+
+- `https://pathofexile2.com/community/post/683`: GGG's 1.0.0 patch notes,
+  posted 2026-12-08.
+- `https://pathofexile2.com/community/post/12865`: GGG's 1.0.0c patch notes,
+  posted 2026-12-17. The sixteen other posts of the series, 1.0.0 Hotfix to
+  1.0.0c Hotfix 3, change no crafting item; `patch-1-0.md` lists them.
+- `https://poe2db.tw/us/Keywords`: the game's own keyword texts on
+  fractured, crafted, desecrated and sanctified items, the Mark of the
+  Abyssal Lord, Forgemarks and Bloodmarks.
+- `https://poe2db.tw/us/Stackable_Currency`, `https://poe2db.tw/us/Omen`,
+  `https://poe2db.tw/us/Essence`, `https://poe2db.tw/us/Liquid_Emotions` and
+  `https://poe2db.tw/us/Fracturing_Orb`: the 1.0 item texts.
+- `https://beta.craftofexile.com/?game=poe2`: Craft of Exile 2's simulator,
+  on its 1.0.0.5.2 data, tried by hand; only the counts are recorded.
+
 The slot rules the crafting helper plans with, and the omen-stacking
 questions no page settles, are written down and labelled in
 [`docs/models/crafting-slots-spec.md`](../models/crafting-slots-spec.md).
 
-Not read: poe2wiki (behind a bot wall agents cannot pass) and craftofexile
-(serves no data in its HTML). Both are listed under Gaps.
+Not read: poe2wiki (behind a bot wall agents cannot pass), listed under Gaps.
 
 ## Item basics
 
@@ -163,12 +187,17 @@ currency's own description, that currency's entry carries the source.
   item fails without being used up (label: community guide;
   https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#anatomy,
   read 2026-10-30). The helper's route engine already refuses such an
-  essence. The codex's rule of thumb that skill-level modifiers are prefixes
-  disagrees with the data, which lists `+# to Level of all Lightning Spell
-  Skills` on wands and staves, and Perfect Essence of Battle's `+# to Level
-  of all Attack Skills` on every class it takes, as suffixes; the data's side
-  is kept (label: documented; poe2db's class pages, fetched 2026-10-28,
-  against the codex read 2026-10-30).
+  essence. Which side a skill-level modifier is on depends on the class. Since
+  1.0 the spell skill levels on staves, wands and foci and the minion skill
+  levels on sceptres are prefixes; they were suffixes before (label:
+  documented; https://pathofexile2.com/community/post/683, posted
+  2026-12-08, read 2026-12-17). poe2db still lists the others as suffixes:
+  those of amulets, helmets, gloves and quivers, the martial weapons' melee
+  and projectile levels, and Perfect Essence of Battle's `+# to Level of all
+  Attack Skills` (label: documented; poe2db's class pages, for example
+  https://poe2db.tw/us/Amulets, fetched 2026-12-17). So the codex's rule of
+  thumb that every such modifier is a prefix (read 2026-10-30) is still not
+  followed.
 - **Bases that change the limits.** Some ring and amulet bases carry an
   implicit that allows one more or one fewer prefix or suffix. In the
   helper's shipped data (poe2db's base rows,
@@ -191,7 +220,12 @@ currency's own description, that currency's entry carries the source.
   an alloy's modifier is that same one crafted modifier (see Alloys)
   (label: documented; the 0.5.0 notes, fetched 2026-10-29 and 2026-10-30;
   the community guide https://mobalytics.gg/poe-2/guides/essences, read
-  2026-10-30, says the same of essences).
+  2026-10-30, says the same of essences). The 1.0 keyword text states both
+  limits and adds that a crafted modifier otherwise behaves like any other
+  (label: documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). A
+  modifier can be crafted and fractured at once, as Essence of the Breach's
+  and Liquid Contempt's are; it then holds the item's one crafted place for
+  good.
 - **Hybrid modifiers.** A hybrid modifier improves two stats and still takes
   one prefix or suffix slot: poe2db lists each hybrid as one modifier, and
   the owner's real magic boots (the helper's fixture
@@ -215,8 +249,11 @@ currency's own description, that currency's entry carries the source.
   how often a random roll picks them. Desecrated modifiers and jewel modifiers
   carry no usable weight on poe2db; the data files mark those as not
   established.
-- **Fractured.** A fractured modifier is locked: later currency does not
-  remove or change it (Fracturing Orb).
+- **Fractured.** A fractured modifier is permanent: nothing removes or alters
+  it, and a desecrated modifier can never become one (label: documented;
+  https://poe2db.tw/us/Keywords, fetched 2026-12-17). It comes from a
+  Fracturing Orb, from Essence of the Breach or Liquid Contempt, or from a
+  Forgemark.
 - **Desecrated and unrevealed.** Desecration adds a hidden modifier that is
   revealed later, choosing from offered options (see Desecration).
 - **Quality.** Armour and weapons take ordinary quality currency. Rings and
@@ -314,18 +351,39 @@ Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
 
 ### Fracturing Orb
 
-On a Rare item with at least four modifiers, picks one at random and fractures
-it, locking it in place for the rest of the craft (label: documented;
-https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28).
+On a Rare item with at least four fracturable modifiers, picks one of them at
+random and fractures it, locking it in place for good (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+2026-12-17). Before 1.0 any four modifiers were enough. It cannot be used on
+an item that already has a fractured modifier (label: documented;
+https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17), so it works once
+per item, and never after Essence of the Breach or Liquid Contempt.
 
-A desecrated modifier is never the one fractured (label: community guide;
-https://mobalytics.gg/poe-2/guides/ssf-crafting, read 2026-10-30). Nor is
-the Mark of the Abyssal Lord that Essence of the Abyss adds, so a
-four-modifier rare carrying the mark fractures the wanted modifier one time
-in three instead of one in four (label: community guide;
+A desecrated modifier cannot be fractured (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, and
+https://poe2db.tw/us/Keywords, both read 2026-12-17). An unrevealed one was
+never picked in 200 tries (label:
+simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, read 2026-12-17). Whether a
+desecrated modifier still counts towards the four is open: read literally,
+the 1.0 text says it does not, and the helper plans by that; the simulator
+counts any four modifiers (label: not established;
+https://pathofexile2.com/community/post/683 against
+https://beta.craftofexile.com/?game=poe2, both read 2026-12-17).
+
+The Mark of the Abyssal Lord that Essence of the Abyss adds is said never to
+be picked, so that a four-modifier rare carrying it fractures the wanted
+modifier one time in three instead of one in four (label: community guide;
 https://mobalytics.gg/poe-2/guides/ssf-crafting and
 https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, read
-2026-10-30). The guides fracture early, on a good base with exactly four
+2026-10-30). The simulator did pick it, 46 times in 200 (label:
+simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, read 2026-12-17), and a mark that
+cannot be fractured would not count towards the four either. So the trick is
+not established for 1.0: the helper does not count the mark, and gives no
+odds for the orb while the mark is on the item.
+
+The guides fracture early, on a good base with exactly four
 modifiers of which one is excellent, and build the rest of the item around
 the locked one (label: community guide;
 https://mobalytics.gg/poe-2/guides/fracturing-orbs, read 2026-10-30).
@@ -333,13 +391,13 @@ https://mobalytics.gg/poe-2/guides/fracturing-orbs, read 2026-10-30).
 A Divine Orb does not change a fractured modifier's values either (label:
 community guide;
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#fracture,
-read 2026-10-30). The codex's isolation trick fractures more than once on
-the same item; whether an item can hold two fractured modifiers is not
-established, and the helper's routes fracture once (label: not established;
-https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks,
-read 2026-10-30).
+read 2026-10-30). The codex's isolation trick
+(https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks,
+read 2026-10-30) used the orb more than once on one item; the 1.0 text rules
+that out. Several fractured modifiers on one item now come from Forgemarks
+(see Forgemarks and Bloodmarks).
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17
 
 ### Orb of Chance
 
@@ -520,6 +578,14 @@ resistance), Alacrity, Opulence and Command. Each essence's modifier depends
 on the item kind it is used on; the data files record which essence adds
 which modifier on which class.
 
+1.0 changed many of their values (life, added damage on two-handed weapons,
+cast speed, critical hit chance, and spell damage, which is now "more"
+instead of "increased"); the data files hold the values and
+[`patch-1-0.md`](patch-1-0.md) lists them. Since 1.0.0c every essence for
+martial weapons works on Traps too; a bug made some of them fail (label:
+documented; https://pathofexile2.com/community/post/12865, posted and read
+2026-12-17).
+
 ### Lesser Essence
 
 Turns a Magic item Rare and adds the family's guaranteed modifier at its
@@ -576,7 +642,10 @@ where the data lists `+# to Level of all Attack Skills` as a suffix; the
 data's side is kept (label: documented; poe2db's essence rows, fetched
 2026-10-28, against the codex
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#essences,
-read 2026-10-30).
+read 2026-10-30). In 1.0 it also works on Traps, adding +3, and Perfect
+Essence of Sorcery's spell skill levels are a prefix, +3 on a staff and +2 on
+a wand (label: documented; https://poe2db.tw/us/Essence, fetched 2026-12-17;
+GGG's notes itemise neither).
 
 Source: https://poe2db.tw/us/Essence, fetched 2026-10-28;
 https://www.pathofexile.com/forum/view-thread/3932540, fetched 2026-10-29
@@ -614,8 +683,7 @@ Source: https://poe2db.tw/us/Essence, fetched 2026-10-28
 ### Essence of the Abyss
 
 A special essence that removes a random modifier and adds the Mark of the
-Abyssal Lord to any equipment. What the mark then enables is not stated on
-the page (see Gaps).
+Abyssal Lord to any equipment.
 
 It is a corrupted essence: poe2db gives its internal type as one, and both
 Crystallisation omens act on a Perfect or corrupted essence, so either omen
@@ -623,24 +691,20 @@ confines this essence's removal to its side (label: documented;
 https://poe2db.tw/us/Essence_of_the_Abyss and https://poe2db.tw/us/Essence,
 fetched 2026-10-30).
 
-The mark cannot be fractured, which turns a four-modifier fracture into a
-one-in-three pick (see Fracturing Orb) (label: community guide;
-https://mobalytics.gg/poe-2/guides/ssf-crafting and
-https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, read
-2026-10-30). The essences guide also suggests the mark makes a later reveal
-of desecrated modifiers likelier to offer a high tier; nothing confirms it
-(label: not established; the community guide
-https://mobalytics.gg/poe-2/guides/essences, read 2026-10-30).
-
-The mark does not stay: the next desecration's desecrated modifier takes
-its place (label: community guide;
-https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#essences,
-read 2026-10-30). The codex repeats the higher-tier claim, so it now has
-two guides behind it and still nothing that confirms it (label: not
-established; the community guides
+Desecrating an item that carries the mark always removes the mark and puts an
+unrevealed desecrated modifier of a higher tier in its place (label:
+documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Two guides
+said so before 1.0 (label: community guide;
 https://mobalytics.gg/poe-2/guides/essences and
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#essences,
-read 2026-10-30).
+read 2026-10-30). How much higher the tier is, is not stated.
+
+The guides also say the mark cannot be fractured, which would turn a
+four-modifier fracture into a one-in-three pick (label: community guide;
+https://mobalytics.gg/poe-2/guides/ssf-crafting and
+https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, read
+2026-10-30). The simulator disagrees, and no accepted source settles it (see
+Fracturing Orb).
 
 Source: https://poe2db.tw/us/Essence, fetched 2026-10-28;
 https://poe2db.tw/us/Essence_of_the_Abyss and https://poe2db.tw/us/Essence,
@@ -651,7 +715,14 @@ fetched 2026-10-30
 A special essence that removes a random modifier and raises the maximum
 quality of jewellery by 20%, which lets catalyst quality go higher.
 
-Source: https://poe2db.tw/us/Essence, fetched 2026-10-28
+Since 1.0 the modifier it adds is fractured (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+2026-12-17), and it is crafted too (label: documented;
+https://poe2db.tw/us/Essence, fetched 2026-12-17). So it keeps its slot for
+good, the item takes no other crafted modifier afterwards, and a Fracturing
+Orb no longer works on it.
+
+Source: https://poe2db.tw/us/Essence, fetched 2026-12-17
 
 ## Desecration
 
@@ -689,7 +760,10 @@ counts as the item's crafted one, so an item can carry one of each. The
 offered options can include ordinary modifiers unless an omen forces a lord.
 Omen of Abyssal Echoes allows one reroll of the offered options at reveal;
 Sinistral and Dextral Necromancy pick the side; Sovereign, Liege and
-Blackblooded force the lord.
+Blackblooded force the lord. The 1.0 keyword text repeats the limits: one
+desecrated modifier, a random removal only when the modifiers are full, and
+no fracturing of a desecrated modifier (label: documented;
+https://poe2db.tw/us/Keywords, fetched 2026-12-17).
 
 When the side a Necromancy omen picks is already full, the modifier the
 desecration removes to make room comes from that same side. No page says so;
@@ -921,18 +995,22 @@ Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
 
 ### Omen of Sinistral Crystallisation
 
-The next Perfect or corrupted essence removes only a prefix to make room for
-its guaranteed modifier. The owner's paste also uses it with alloys; the omen
-text names essences only (see Gaps).
+The next alloy, Perfect essence or corrupted essence removes only a prefix to
+make room for its guaranteed modifier. The 1.0 notes add alloys to the omen's
+text and call it a change of description only, so it worked with them before
+(label: documented; https://pathofexile2.com/community/post/683, posted
+2026-12-08, read 2026-12-17).
 
-Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
+Source: https://poe2db.tw/us/Omen, fetched 2026-12-17
 
 ### Omen of Dextral Crystallisation
 
-The next Perfect or corrupted essence removes only a suffix. Same alloy
-question as the Sinistral one.
+The next alloy, Perfect essence or corrupted essence removes only a suffix;
+alloys are named since 1.0, as for the Sinistral one (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+2026-12-17).
 
-Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
+Source: https://poe2db.tw/us/Omen, fetched 2026-12-17
 
 ### Omen of Sinistral Necromancy
 
@@ -992,13 +1070,15 @@ Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
 
 ### Omen of Sanctification
 
-The next Divine Orb used on a Rare item sanctifies it. What sanctifying does
-to the item is not stated on the page (see Gaps). The codex says each
-modifier's value is multiplied by a random 78% to 122%, the item is marked
-Sanctified, and most crafting no longer applies to it afterwards (label:
-community guide;
+The next Divine Orb used on a Rare item sanctifies it: each modifier's value
+is multiplied by its own random 78% to 122%, and most crafting no longer
+works on the item afterwards (label: documented;
+https://poe2db.tw/us/Keywords, fetched 2026-12-17). The codex said the same
+before 1.0 (label: community guide;
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens,
-read 2026-10-30). The helper names it in no route.
+read 2026-10-30), while a bug then made the real range 80% to 120% (label:
+documented; https://pathofexile2.com/community/post/683, posted 2026-12-08,
+read 2026-12-17). The helper names it in no route.
 
 Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
 
@@ -1075,10 +1155,12 @@ Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
 
 ### Swift Alloy
 
-Cast speed on gloves, attack speed on rings, flask charge gain on belts,
-totem placement speed on shields and foci.
+Cast speed on gloves, attack speed on rings, totem placement speed on shields
+and foci. Since 1.0 it adds nothing on belts, where it gave flask charge gain
+(label: documented; https://pathofexile2.com/community/post/683, posted
+2026-12-08, read 2026-12-17).
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Cyclonic Alloy
 
@@ -1098,9 +1180,12 @@ Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
 ### Mystic Alloy
 
 Spell area on helmets, attack area on gloves, Spirit on boots, extra chains
-on quivers, an extra elemental infusion on caster weapons.
+on quivers, an extra elemental infusion on caster weapons. The quiver line is
+reworded in 1.0 with the same range: projectile attacks have a chance to
+chain (label: documented; https://poe2db.tw/us/Stackable_Currency, fetched
+2026-12-17).
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Sovereign Alloy
 
@@ -1112,24 +1197,30 @@ Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
 ### Celestial Alloy
 
 A two-stat modifier: maximum mana with spell skill levels on staves and
-wands, accuracy with attack speed on martial weapons.
+wands, accuracy with critical hit chance on martial weapons. Before 1.0 the
+second stat there was attack speed (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+2026-12-17).
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Transcendent Alloy
 
-A two-stat modifier: cast speed with extra cold damage on staves, foci and
-wands, physical damage with all attributes on martial weapons.
+A two-stat modifier: extra cold damage with cast speed on staves, foci and
+wands, physical damage with all attributes on martial weapons. The two caster
+lines swapped their order in 1.0; their values are unchanged.
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### The Runebinder's Alloy
 
 Build-specific weapon modifiers: plant overgrowth Archon on staves, elemental
 skill limit on wands, Puppet Master stacks on sceptres, ballista totems on
-crossbows, mark effect on bows.
+crossbows, mark effect on bows. In 1.0 the sceptre value is 3 to 4 stacks (4
+to 5 before) and the crossbow line is reworded (label: documented;
+https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17).
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### The Runefather's Alloy
 
@@ -1148,35 +1239,44 @@ against the community guide
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#aldur,
 read 2026-10-30).
 
+Since 1.0 each of the four resistance fluxes converts one random matching
+modifier, where it converted all of them before, and can no longer make
+several modifiers of one type (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+2026-12-17). So with one matching resistance on the item the conversion is
+certain. With two, each was the one converted in 100 of 200 tries (label:
+simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, read 2026-12-17).
+
 ### Blazing Flux
 
-Turns every cold and lightning resistance modifier on the item into the
-matching fire resistance modifier.
+Turns one random cold or lightning resistance modifier on the item into the
+equivalent fire resistance modifier.
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Chilling Flux
 
-Turns every fire and lightning resistance modifier into the matching cold
-resistance modifier.
+Turns one random fire or lightning resistance modifier into the equivalent
+cold resistance modifier.
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Crackling Flux
 
-Turns every fire and cold resistance modifier into the matching lightning
-resistance modifier.
+Turns one random fire or cold resistance modifier into the equivalent
+lightning resistance modifier.
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Void Flux
 
-Turns every fire, cold and lightning resistance modifier into the matching
-chaos resistance modifier. Players roll a high-tier elemental resistance and
-convert it, because chaos resistance rolls are rarer. How "matching" maps
-tiers and values is not stated (see Gaps).
+Turns one random fire, cold or lightning resistance modifier into the
+equivalent chaos resistance modifier. Players roll a high-tier elemental
+resistance and convert it, because chaos resistance rolls are rarer. How
+"equivalent" maps tiers and values is not stated (see Gaps).
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Perfect Flux
 
@@ -1200,7 +1300,11 @@ Breach Ring, and up to 65% with the Genesis Tree's nodes (label: community
 guide;
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#quality,
 read 2026-10-30). Uul-Netol's Catalyst is one place it disagrees with
-poe2db; see that entry.
+poe2db; see that entry. Since 1.0 an item's own quality is capped at 50%,
+where the hard cap was 40% (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+2026-12-17), so the codex's 65% no longer holds. The 1.0 notes change nothing
+else about catalysts.
 
 ### Flesh Catalyst
 
@@ -1295,6 +1399,11 @@ strength named in its title (Diluted, plain, Concentrated or Potent); the
 strength is part of the item's name, not a choice. Used outside crafting they
 also make an area Delirious, which is out of scope. One entry per family.
 
+1.0 narrowed the ranges of Ire, Guilt, Greed, Paranoia, Envy and Disgust on
+basic jewels (label: documented; https://poe2db.tw/us/Liquid_Emotions,
+fetched 2026-12-17), and changed what Despair, Fear, the Ancient Melancholy
+and Contempt add.
+
 ### Ire
 
 Defences: increased Armour (Ruby), Energy Shield (Sapphire) or Evasion
@@ -1337,17 +1446,24 @@ Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-10-28
 
 ### Despair
 
-Rage on melee hit (Ruby), spell critical chance (Sapphire) or attack
-critical chance (Emerald), all suffixes.
+Rage on melee hit (Ruby suffix), skill effect duration (Sapphire suffix) or
+ailment magnitude (Emerald prefix). Before 1.0 the last two were spell and
+attack critical chance, both suffixes. GGG's notes name the Ancient version
+(label: documented; https://pathofexile2.com/community/post/683, posted
+2026-12-08, read 2026-12-17); poe2db shows the change on both, and the sides
+(label: documented; https://poe2db.tw/us/Liquid_Emotions, fetched
+2026-12-17).
 
-Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-10-28
+Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17
 
 ### Fear
 
-Warcry speed (Ruby), spell critical damage (Sapphire) or attack critical
-damage (Emerald), all suffixes. Concentrated strength.
+Critical damage bonus on Ruby, Sapphire and Emerald alike, a suffix. Before
+1.0 it was warcry speed, spell critical damage or attack critical damage by
+colour (label: documented; https://pathofexile2.com/community/post/683,
+posted 2026-12-08, read 2026-12-17). Concentrated strength.
 
-Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-10-28
+Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17
 
 ### Suffering
 
@@ -1367,11 +1483,14 @@ Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-10-28
 ### Melancholy
 
 On basic jewels, an on-hit debuff that needs the other two colours socketed
-in the tree, a suffix. The Ancient version upgrades a Time-Lost jewel's
-radius to Very Large, a prefix: the "radius" step in the owner's jewel
-routes. Potent strength.
+in the tree, a suffix. The Ancient version, a prefix, upgrades a Time-Lost
+jewel's radius to Large and makes the small passives in it 25% less
+effective; before 1.0 it was Very Large with no penalty (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+2026-12-17). It is the "radius" step in the owner's jewel routes. Potent
+strength.
 
-Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-10-28
+Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17
 
 ### Ferocity
 
@@ -1385,10 +1504,71 @@ Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-10-28
 
 Allows one more modifier on the other side: as a prefix it allows an extra
 suffix, as a suffix an extra prefix. Both the plain and the Ancient versions
-do this. The owner's jewel routes use it to fit a fourth modifier on one side
-and later remove it. Potent strength.
+do this. Potent strength.
 
-Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-10-28
+Since 1.0 the modifier is fractured as well as crafted (label: documented;
+https://pathofexile2.com/community/post/683, posted 2026-12-08, and
+https://poe2db.tw/us/Liquid_Emotions, both read 2026-12-17). So it can no
+longer be taken off: the extra slot and the slot it fills both stay, and no
+other liquid emotion fits that jewel afterwards, because its one crafted
+modifier is spent. The owner's jewel routes, which used it and removed it
+later, no longer work as written.
+
+Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17
+
+## Forgemarks and Bloodmarks
+
+New in 1.0, with the Conquerors of Wraeclast league. These currencies put a
+mark, an unfinished modifier, in place of a modifier the player chooses.
+Reforging the item at the Forgemaster's Bench (called the Reforging Bench
+before 1.0) then turns each mark into a finished modifier. No helper route
+uses them yet; they are described so a reader knows what they do.
+
+A Forgemark becomes a random fractured modifier from the pool that could
+normally appear on the item. An item can hold any number of Forgemarks, but
+one that already has a fractured modifier cannot be forgemarked, so every
+mark goes on before the first reforge. A Bloodmark works the same way but
+becomes an exclusive Bloodforged modifier, and an item holds only one (label:
+documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). By what
+weights a mark rolls, and whether its result counts as crafted, is not stated
+(see Gaps).
+
+### Forgemark currencies
+
+A modifier the player chooses becomes a Forgemark. The three grades differ in
+the Minimum Modifier Level of the result: none for the plain mark, 35 for
+Greater and 50 for Perfect (label: documented; https://poe2db.tw/us/Keywords,
+fetched 2026-12-17).
+
+- Weapons and quivers: Crimson Iron (plain), Sanguine Iron (Greater),
+  Sovereign Iron (Perfect).
+- Armour and belts: Scarlet Hide, Incurable Hide, Undying Hide.
+- Amulets and rings: Vermilion Gold, Auric Gold, Eternal Gold.
+- Jewels: Raw Bloodstone (plain only).
+
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
+
+### Upgrading Forgemarks
+
+Sanguar Resin (weapons and quivers), Sanguar Thread (armour and belts) and
+Sanguar Oil (amulets and rings) mark a chosen modifier so that the bench
+raises it by one tier instead of rolling a new one. They come only from Acts
+1 and 2, and do not work on an item above item level 35 (label: documented;
+https://poe2db.tw/us/Keywords, fetched 2026-12-17). Until 1.0.0c they were
+called Crimson Copper, Crimson Leather and Crimson Silver (label: documented;
+https://pathofexile2.com/community/post/12865, posted and read 2026-12-17).
+
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
+
+### Bloodmark currencies
+
+A suffix the player chooses becomes a Bloodmark: Bloodvial of Komaki on a
+weapon, of Eldra on armour, of Rithva on an amulet or ring, of Sevira on an
+amulet or belt. Bloodstone of Sevira is listed with no effect text (see
+Gaps). poe2db lists no Bloodforged modifier for bucklers, the three shield
+classes, foci, sceptres, quivers or jewels.
+
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ## Out of scope
 
@@ -1429,7 +1609,8 @@ Listed so a reader knows they were seen and left out on purpose, not missed.
 - **Non-crafting stackables**: splinters, artifacts, Rogue's Marker, Gold,
   Verisium, Starlit Ore, crests, Cryptic Key.
 - **Delirium side effect** of liquid emotions (making an area Delirious).
-- **The reforge bench**: three items of the same rarity go in and one new
+- **The reforge bench** (the Forgemaster's Bench since 1.0, which also
+  finishes Forgemarks): three items of the same rarity go in and one new
   unidentified item of that rarity comes out, so three poor rares become
   one fresh try (label: community guide;
   https://mobalytics.gg/poe-2/guides/ssf-crafting, read 2026-10-30). A
@@ -1446,6 +1627,14 @@ counted thirteen; chunk 7 holds no craft and is kept so the numbering matches
 the paste. "Prefix exalt" and the like mean the currency with the omen that
 restricts it to that side. Item kinds marked "inferred" are read from the
 modifiers a post names, not stated in it.
+
+The posts are from 2026-10-28, before 1.0, and are kept as they were. What
+1.0 changed in them: in posts 3 and 6 the Contempt modifier can no longer be
+removed and no second liquid emotion fits after it, so neither route works as
+written; the radius in post 3 is now Large; several critical modifiers left
+jewels and gloves (posts 3, 4 and 9); Essence of the Breach's modifier stays
+for good (posts 2 and 11); and a flux converts one resistance, not all of
+them (post 14). The entries above have the sources.
 
 ### Post 1
 
@@ -1683,8 +1872,12 @@ engine follows them where `docs/models/crafting-slots-spec.md` says so.
   like the other guide, where the data says 65, and the data's 65 stays
   (label: community guide;
   https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#breakpoints,
-  read 2026-10-30). `apps/crafting-helper/crates/ch-data/tests/codex_breakpoints.rs`
-  pins all six against the data and the trade link's item-level floor.
+  read 2026-10-30). In 1.0 the wand breakpoint is gone with its tier: the top
+  lightning spell level is +4, at level 75; the others are unchanged (label:
+  documented; poe2db's class pages, for example https://poe2db.tw/us/Wands,
+  fetched 2026-12-17).
+  `apps/crafting-helper/crates/ch-data/tests/codex_breakpoints.rs` pins them
+  against the data and the trade link's item-level floor.
 - **Alchemy and the reforge fallback.** A magic start that went badly can be
   turned rare by an Orb of Alchemy for a second chance, and poor rares can
   be fed three at a time to the reforge bench for a new unidentified one
@@ -1700,7 +1893,10 @@ a better source or measures it in the game.
 - **poe2wiki was not read.** Its crafting pages sit behind an Anubis bot wall
   that agents cannot pass; they need a browser. Reading them and filling the
   gaps below is the owner's to do (or a later workorder's), as an edit to
-  this doc. craftofexile was not read either: its pages serve no data in HTML.
+  this doc.
+- **What 1.0 left open** (2026-12-17). The full list, with the check that
+  would settle each point and what the helper does until then, is in
+  [`patch-1-0.md`](patch-1-0.md#not-established).
 - **Affix limits** (answered 2026-10-29). A Magic item carries one prefix
   and one suffix, a Rare three and three: poe2db's Greater Orb of
   Augmentation page (https://poe2db.tw/us/Greater_Orb_of_Augmentation) gives
@@ -1710,10 +1906,12 @@ a better source or measures it in the game.
 - **Omen stacking and slot edge cases.** Whether Omen of Greater Exaltation
   with a Sinistral or Dextral Exaltation omen adds two modifiers of that
   side, whether Greater Exaltation needs two free slots, whether an Exalted
-  Orb lands on the open side when the other is full, whether whittling
-  picks by modifier level, and whether a fractured modifier is ever removed
-  are not established (community guides or inference only). They are
-  labelled, with their sources, in `docs/models/crafting-slots-spec.md`.
+  Orb lands on the open side when the other is full, and whether whittling
+  picks by modifier level are not established (community guides or inference
+  only). They are labelled, with their sources, in
+  `docs/models/crafting-slots-spec.md`. That a fractured modifier is never
+  removed is documented since 1.0 (https://poe2db.tw/us/Keywords, fetched
+  2026-12-17).
 - **Omen of Recombination**: listed with no effect text on poe2db. A
   community guide (2026-10-30) describes it as making a recombination
   Lucky; no GGG or poe2db text confirms it, so its entry stays not
@@ -1723,31 +1921,28 @@ a better source or measures it in the game.
   held, and switched the Recombinators off for the Runes of Aldur league;
   if so, the question would not matter to a 0.5 craft (community guide;
   not established).
-- **Crystallisation on alloys.** The omen text names Perfect or corrupted
-  essences only; posts 8, 12 and 13 use it with alloys. Not established
-  whether alloys count.
+- **Crystallisation on alloys** (answered 2026-12-17). Alloys count: the 1.0
+  omen text names them, and GGG calls that a change of description only.
 - **Which essences are "corrupted".** The Crystallisation omens name them;
   the essence page does not label any. Essence of the Abyss is one (poe2db's
   Essence of the Abyss page, fetched 2026-10-30, gives its type).
   Hysteria, Delirium, Horror, Insanity and the Breach, the other single-tier
   ones, are the likely rest of the set, not checked.
 - **Essence of the Abyss**: what the Mark of the Abyssal Lord enables,
-  answered in part. Community guides (2026-10-30) say the mark cannot be
-  fractured, which the helper's fracture route uses; the essences guide's
-  hint that it raises the tier of a later reveal is not established, and
-  the codex
-  (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#essences,
-  read 2026-10-30) is a second guide making the same claim without
-  evidence. The codex also says the next desecration's modifier replaces
-  the mark.
+  answered 2026-12-17 but for one point. The next desecration always
+  replaces the mark with an unrevealed modifier of a higher tier
+  (https://poe2db.tw/us/Keywords). Still open is whether a Fracturing Orb
+  can pick the mark and whether the mark counts towards the orb's four
+  modifiers: community guides say it is never picked, the simulator
+  picked it.
   (Whether an alloy's modifier is the item's crafted one left this list on
   2026-10-30: the 0.5.0 patch notes settle it; see Alloys.)
-- **Omen of Sanctification**: what sanctifying a Rare item does, answered
-  in part. The codex
-  (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens,
-  read 2026-10-30) gives a random 78% to 122% multiplier on each
-  modifier's value and says most crafting stops applying; no GGG or poe2db
-  text confirms it.
+- **Omen of Sanctification** (answered 2026-12-17). The game's keyword text
+  gives the 78% to 122% multiplier and says most crafting stops working on
+  the item (https://poe2db.tw/us/Keywords).
+- **Forgemarks and Bloodmarks**: by what weights a mark rolls, whether its
+  result counts as crafted, whether an Upgrading Forgemark's result is
+  fractured, and what Bloodstone of Sevira does.
 - **Homogenising omens**: what "the same type" matches (family, tag group).
 - **Omen of Whittling**: how a tie between equal-level modifiers is broken,
   and whether fractured or desecrated modifiers can be its target.
@@ -1769,7 +1964,7 @@ a better source or measures it in the game.
   times at 20% quality and seven and a half at 40%. Quality per catalyst,
   and how quality scales a modifier's values, are still open.
 - **Fluxes**: how a converted resistance's tier and value map onto the new
-  element.
+  element, and whether a flux can be spent on a fractured resistance.
 - **Desecration levels.** Gnawed bones are limited to item level 64, yet
   every equipment desecrated modifier on the page is level 65; whether the
   page lists only one tier per modifier is not established. The codex calls

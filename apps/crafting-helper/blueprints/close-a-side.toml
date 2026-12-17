@@ -37,7 +37,6 @@ relies_on = [
     "greater-needs-two-free",
     "open-side-landing",
     "whittling-mod-level",
-    "fractured-not-removed",
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",

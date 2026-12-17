@@ -13,8 +13,8 @@ effect) on a filler prefix of its own, but since 0.5 an item holds at most \
 one crafted modifier and the alloy's is it, so the Horror step and its \
 filler are left out: keep the one you want more, the Runic Ward here. The \
 Sovereign Alloy (Runic Ward) adds a modifier a target cannot name, so its \
-step is manual; the alloy with Sinistral Crystallisation rests on a \
-mechanic the docs mark not established. The two attributes are your \
+step is manual; Sinistral Crystallisation works with the alloy, as its \
+text says since 1.0 (documented). The two attributes are your \
 targets: the Chaos Orb lands one, the desecration the other. Rune sockets \
 are manual: the helper does not read them."""
 relies_on = ["open-side-landing"]
