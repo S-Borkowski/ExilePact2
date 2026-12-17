@@ -19,6 +19,7 @@ use ch_blueprint::{Action, Binding, Goal, Rarity as BpRarity, SideRule, Spanned,
 use ch_data::{Kind, Section};
 
 use crate::catalogue::data_entries;
+use crate::conflict;
 use crate::context::{
     condition_failures, item_rarity, kind_of, side_of, Ctx, ModInfo, Role, State,
 };
@@ -922,14 +923,18 @@ fn first_removable(st: &State, side: Option<Kind>) -> Option<usize> {
 
 /// The position in `st.mods` of the non-target an essence swap adding
 /// target `t` takes if it hits, on its removal's side.
+/// Under a `forced` conflict value, the conflicting modifier
+/// ([`conflict::forced_removal`]).
 fn swap_takes(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Option<usize> {
-    first_removable(st, swap_removal_side(ctx, st, action, t))
+    conflict::forced_removal(ctx, st, &action.uses, Some(t))
+        .or_else(|| first_removable(st, swap_removal_side(ctx, st, action, t)))
 }
 
 /// Whether the candidate is a certain removal (the spec's "Certain removals
 /// first"): a removal whose chosen alternative may take only non-targets
 /// (a whittle fits only when certain), or an essence swap whose removal
-/// may take only non-targets.
+/// may take only non-targets (under a `forced` conflict, the one
+/// conflicting modifier).
 fn certain_removal(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
     let only_non_targets = |takes: Takes| {
         at_risk(st, takes)
@@ -941,7 +946,10 @@ fn certain_removal(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
             is_whittle(&pick.action) || only_non_targets(takes(&pick.action))
         }
         Goal::AddWanted if is_essence_swap(&pick.action) => pick.target.is_some_and(|t| {
-            only_non_targets(Takes::Any(swap_removal_side(ctx, st, &pick.action, t)))
+            match conflict::forced_removal(ctx, st, &pick.action.uses, Some(t)) {
+                Some(i) => !matches!(st.mods[i].role, Role::Wanted(_)),
+                None => only_non_targets(Takes::Any(swap_removal_side(ctx, st, &pick.action, t))),
+            }
         }),
         _ => false,
     }
@@ -978,6 +986,11 @@ pub(crate) fn apply_hit(
                     new.mods.remove(i);
                 }
                 place(ctx, &mut new, t);
+                // The swap's modifier is the item's one crafted modifier
+                // (`one-crafted-one-desecrated`).
+                if let Some(m) = new.mods.last_mut() {
+                    m.crafted = true;
+                }
             }
         }
         Effect::Add | Effect::Augment | Effect::Transmute => {

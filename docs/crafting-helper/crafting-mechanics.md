@@ -183,11 +183,41 @@ currency's own description, that currency's entry carries the source.
   the per-side split; both fetched 2026-10-29). The liquid emotions that
   grant "+1 prefix/suffix modifier allowed" are the way past those limits.
 - **Modifier groups.** An item holds at most one modifier of each group
-  (the data files' `family`), and an essence whose group is already on the
-  item fails without being used up (label: community guide;
+  (the data files' `family`). What a crafting item does when its
+  modifier's group is already on the item depends on its kind. A Lesser,
+  plain or Greater essence (Magic to Rare) fails without being used up
+  (label: community guide;
   https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#anatomy,
-  read 2026-10-30). The helper's route engine already refuses such an
-  essence. Which side a skill-level modifier is on depends on the class. Since
+  read 2026-10-30), and the route engine never plans one there. A swap
+  currency (a Perfect essence; a corrupted essence: Hysteria, Delirium,
+  Horror, Insanity, the Abyss, the Breach; an alloy; a liquid emotion)
+  removes a random modifier and then adds its own; GGG's 1.0 notes and
+  poe2db's item texts say nothing of a group already on the item (label:
+  not established; https://pathofexile2.com/community/post/683 and
+  https://poe2db.tw/us/Stackable_Currency, read 2026-12-17). Craft of
+  Exile 2 refuses it every time and leaves the item unchanged, for every
+  kind, at any tier of the group, when that modifier is fractured and when
+  it is on the side a Crystallisation omen excludes; its own code drops
+  the currency before any removal, so its tries confirm that code, not the
+  game (label: simulator (Craft of Exile 2), not measured in game;
+  https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17, its
+  1.0.0.5.2 data). The helper keeps one value per kind (Perfect essence,
+  corrupted essence, alloy, liquid emotion) in `ch-blueprint`'s
+  catalogue, and every one ships `refused`: while the group is on the item
+  the currency is not planned, in listed and in state order, and the route
+  says to remove that modifier first; with that modifier fractured the
+  currency is never usable on the item. In-game checks 4 and 5
+  (`patch-1-0.md` § "Not established") can turn a kind to `forced`, where
+  the removal takes that modifier for certain; that behaviour is built and
+  tested behind the value, which no setting reaches. Perfect Essence of the
+  Infinite, which has three outcomes, was not refused by the simulator; no
+  route aims at it. A swap currency on an item that already holds a
+  crafted modifier is refused too, even when that modifier is fractured
+  (label: simulator (Craft of Exile 2), not measured in game;
+  https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17, its
+  1.0.0.5.2 data); the limit of one crafted modifier is documented (see
+  "Crafted and desecrated modifiers" below). Which side a skill-level
+  modifier is on depends on the class. Since
   1.0 the spell skill levels on staves, wands and foci and the minion skill
   levels on sceptres are prefixes; they were suffixes before (label:
   documented; https://pathofexile2.com/community/post/683, posted

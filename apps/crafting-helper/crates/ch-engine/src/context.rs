@@ -4,6 +4,7 @@
 
 use std::fmt;
 
+use ch_blueprint::catalogue::ConflictValue;
 use ch_blueprint::{Condition, Rarity as BpRarity, Side};
 use ch_data::{AffixLimits, ClassData, Join, Kind, Section, VariantUnknown};
 use ch_item::{Form, Item, Rarity};
@@ -149,6 +150,9 @@ pub(crate) struct Ctx<'a> {
     pub item_level: u32,
     pub targets: Vec<TargetInfo>,
     pub blocked: &'a [String],
+    /// The swap currencies' conflict values a test handed the engine;
+    /// empty, the shipped ones (`ch_blueprint::catalogue::conflict_value`).
+    pub conflicts: &'static [ConflictValue],
 }
 
 impl<'a> Ctx<'a> {
@@ -158,6 +162,7 @@ impl<'a> Ctx<'a> {
         item: &'a Item,
         targets: &[Target],
         blocked: &'a [String],
+        conflicts: &'static [ConflictValue],
     ) -> Result<Ctx<'a>, Refusal> {
         let (data, variant) = ch_data::variant_of(item).map_err(|why| match why {
             VariantUnknown::ClassOutOfScope { class } => Refusal::ClassOutOfScope { class },
@@ -242,6 +247,7 @@ impl<'a> Ctx<'a> {
             item_level,
             targets: infos,
             blocked,
+            conflicts,
         })
     }
 

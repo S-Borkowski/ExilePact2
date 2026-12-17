@@ -1,0 +1,182 @@
+//! A swap currency on the item as it stands (docs/models/crafting-slots-spec.md,
+//! "Swap currency and modifier conflicts"): a Perfect or corrupted essence,
+//! an alloy or a liquid emotion removes a random modifier and adds a known
+//! one. Whether it can be used, and what its removal takes when the item
+//! already holds a modifier sharing a family with the one it adds (a
+//! conflict), which `ch-blueprint`'s conflict value decides: `refused` as
+//! shipped, `forced` only through values a test hands the engine.
+//!
+//! Both orders read this: a listed step's alternative and a state-ordered
+//! one go through the same alternative check, and the state-ordered essence
+//! swap's removal, odds and hit ask [`forced_removal`].
+
+use ch_blueprint::catalogue::{conflict_value, Conflict, ConflictValue};
+use ch_data::Kind;
+
+use crate::catalogue::data_entries;
+use crate::context::{side_word, Ctx, ModInfo, State};
+
+/// The label of the one-crafted refusal, in the words a route shows.
+const CRAFTED_SECOND: &str =
+    "crafted-second-refused: simulator (Craft of Exile 2), not measured in game";
+/// The label of the full-side removal, in the words a route shows.
+const FULL_SIDE: &str =
+    "essence-full-side-removal: simulator (Craft of Exile 2), not measured in game";
+
+/// What `currency` adds on the item's variant: the families of its
+/// modifier and its side (`None` when its entries name both sides). With
+/// `t`, the modifier is target `t`'s.
+fn added(ctx: &Ctx, currency: &str, t: Option<usize>) -> (Vec<String>, Option<Kind>) {
+    if let Some(t) = t {
+        let target = &ctx.targets[t];
+        return (target.family.clone(), Some(target.side));
+    }
+    let entries: Vec<_> = data_entries(ctx.data, currency)
+        .into_iter()
+        .filter(|e| e.essence.variants.iter().any(|v| v == ctx.variant))
+        .collect();
+    let mut families: Vec<String> = Vec::new();
+    for e in &entries {
+        for f in &e.essence.family {
+            if !families.contains(f) {
+                families.push(f.clone());
+            }
+        }
+    }
+    let side = entries.first().map(|e| e.essence.kind);
+    let side = side.filter(|s| entries.iter().all(|e| e.essence.kind == *s));
+    (families, side)
+}
+
+/// The positions in `st.mods` of the modifiers sharing a family with what
+/// `currency` adds (`family-excludes`): any tier, a target's own lower tier
+/// included. A modifier whose family is not read (it did not join, or is
+/// unrevealed) shares none.
+fn conflicts(ctx: &Ctx, st: &State, currency: &str, t: Option<usize>) -> Vec<usize> {
+    let (families, _) = added(ctx, currency, t);
+    st.mods
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m.family.iter().any(|f| families.contains(f)))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// The modifier as a route names it.
+fn named(m: &ModInfo) -> String {
+    if !m.texts.is_empty() {
+        return m.shown();
+    }
+    match &m.mod_id {
+        Some(id) => id.clone(),
+        None => format!("the {} an earlier step placed", side_word(m.side)),
+    }
+}
+
+/// The conflict value `ctx` reads for `currency`; `None` for a currency
+/// that is not a swap.
+fn value(ctx: &Ctx, currency: &str) -> Option<&'static ConflictValue> {
+    conflict_value(ctx.conflicts, currency)
+}
+
+/// Why swap currency `currency` (adding target `t`, when the step is bound
+/// to one) cannot be used on the item, with its Crystallisation omen's side
+/// when one is active; `None` when it can, and for a currency that is not a
+/// swap.
+pub(crate) fn swap_unfit(
+    ctx: &Ctx,
+    st: &State,
+    currency: &str,
+    t: Option<usize>,
+    omen_side: Option<Kind>,
+) -> Option<String> {
+    let value = value(ctx, currency)?;
+    let label = format!("{}: {}", value.fact, value.label);
+    // One crafted modifier per item: a second crafted currency is refused,
+    // not a replacement of the first.
+    if let Some(m) = st.mods.iter().find(|m| m.crafted) {
+        return Some(format!(
+            "`{currency}` adds a crafted modifier, and the item already holds one, `{}`: a second \
+             crafted currency is refused ({CRAFTED_SECOND})",
+            named(m)
+        ));
+    }
+    let (_, side) = added(ctx, currency, t);
+    let found = conflicts(ctx, st, currency, t);
+    if let Some(&i) = found.iter().find(|&&i| st.mods[i].fractured) {
+        return Some(format!(
+            "`{currency}` adds a modifier of the family of `{}`, which is fractured: never usable \
+             on this item ({label})",
+            named(&st.mods[i])
+        ));
+    }
+    if let Some(&first) = found.first() {
+        let m = &st.mods[first];
+        return match value.value {
+            Conflict::Refused => Some(format!(
+                "`{currency}` is refused while `{}` shares its modifier's family: remove `{}` \
+                 first ({label})",
+                named(m),
+                named(m)
+            )),
+            Conflict::Forced if found.len() > 1 => Some(format!(
+                "`{currency}`: {} modifiers share its modifier's family, and a forced removal \
+                 takes one ({label})",
+                found.len()
+            )),
+            Conflict::Forced if omen_side.is_some_and(|s| s != m.side) => Some(format!(
+                "`{currency}` is refused: `{}` shares its modifier's family on the side its \
+                 Crystallisation omen excludes ({label})",
+                named(m)
+            )),
+            Conflict::Forced => {
+                let no_room = side.is_some_and(|s| st.free(s) == 0 && m.side != s);
+                no_room.then(|| {
+                    format!(
+                        "`{currency}`: no room for its modifier once its forced removal takes \
+                         `{}` from the other side ({label})",
+                        named(m)
+                    )
+                })
+            }
+        };
+    }
+    // No conflict and no Crystallisation omen: with the added modifier's
+    // side full the removal comes from that side, and with every modifier
+    // there fractured the currency is refused. Nothing a listed step does
+    // first can change that: a full side takes no add, and nothing removes
+    // a fractured modifier.
+    let full = side.filter(|&s| omen_side.is_none() && st.free(s) == 0 && st.count(s) > 0);
+    if let Some(s) = full {
+        if st.mods.iter().filter(|m| m.side == s).all(|m| m.fractured) {
+            return Some(format!(
+                "`{currency}`: its modifier's {} side is full and every modifier there is \
+                 fractured, so its removal has nothing to take ({FULL_SIDE})",
+                side_word(s)
+            ));
+        }
+    }
+    None
+}
+
+/// The position in `st.mods` of the modifier the removal of swap currency
+/// `currency` (adding target `t`) takes for certain: the one conflicting
+/// modifier, when the conflict value is `forced`. `None` otherwise.
+pub(crate) fn forced_removal(ctx: &Ctx, st: &State, currency: &str, t: Option<usize>) -> Option<usize> {
+    if value(ctx, currency)?.value != Conflict::Forced {
+        return None;
+    }
+    match conflicts(ctx, st, currency, t).as_slice() {
+        [only] if !st.mods[*only].fractured => Some(*only),
+        _ => None,
+    }
+}
+
+/// The basis words of a forced removal's certain odds.
+pub(crate) fn forced_basis(ctx: &Ctx, st: &State, currency: &str, i: usize) -> String {
+    let label = value(ctx, currency).map_or_else(String::new, |v| format!("{}: {}", v.fact, v.label));
+    format!(
+        "its removal takes `{}`, which shares its modifier's family (conflict value forced; {label})",
+        named(&st.mods[i])
+    )
+}

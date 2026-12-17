@@ -192,7 +192,7 @@ impl Engine {
                 blueprint: blueprint.to_string(),
             })?;
         let ctx =
-            Ctx::new(item, targets, blocked).map_err(|refusal| GuideError::Refused { refusal })?;
+            Ctx::new(item, targets, blocked, self.conflicts()).map_err(|refusal| GuideError::Refused { refusal })?;
         let route =
             route_for(&ctx, resolved).map_err(|rejection| GuideError::Rejected { rejection })?;
         let st = State::new(item, &ctx.targets);
@@ -224,7 +224,7 @@ impl Engine {
     /// The guide's current step on the item: its action and odds.
     pub fn current(&self, guide: &Guide, item: &Item) -> Result<StepView, GuideError> {
         let (steps, index, order) = self.locate(guide)?;
-        let ctx = Ctx::new(item, &guide.targets, &guide.blocked)
+        let ctx = Ctx::new(item, &guide.targets, &guide.blocked, self.conflicts())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st = State::new(item, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -249,7 +249,7 @@ impl Engine {
         let step = steps[index].get_ref();
         // The contexts borrow these while the guide moves on.
         let (targets, blocked) = (guide.targets.clone(), guide.blocked.clone());
-        let ctx = Ctx::new(before, &targets, &blocked)
+        let ctx = Ctx::new(before, &targets, &blocked, self.conflicts())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st_before = State::new(before, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -317,7 +317,7 @@ impl Engine {
             });
         }
 
-        let ctx_after = Ctx::new(after, &targets, &blocked)
+        let ctx_after = Ctx::new(after, &targets, &blocked, self.conflicts())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let aims: Vec<usize> = view
             .targets

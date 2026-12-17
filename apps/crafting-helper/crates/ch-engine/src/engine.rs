@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use ch_blueprint::catalogue::{Currency, Kind};
+use ch_blueprint::catalogue::{ConflictValue, Currency, Kind};
 use ch_blueprint::{Binding, Blueprint, Checked, Diagnostic};
 
 use crate::catalogue::data_entries;
@@ -147,6 +147,9 @@ pub fn toml_files(path: &Path) -> io::Result<Vec<PathBuf>> {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Engine {
     blueprints: Vec<Resolved>,
+    /// Conflict values that override the shipped ones; empty in every
+    /// engine but a test's ([`Engine::with_conflicts`]).
+    conflicts: &'static [ConflictValue],
 }
 
 impl Engine {
@@ -241,7 +244,10 @@ impl Engine {
             }
         }
         if errors.is_empty() {
-            Ok(Engine { blueprints })
+            Ok(Engine {
+                blueprints,
+                conflicts: &[],
+            })
         } else {
             Err(errors)
         }
@@ -253,5 +259,20 @@ impl Engine {
 
     pub fn blueprint(&self, id: &str) -> Option<&Resolved> {
         self.blueprints.iter().find(|b| b.id() == id)
+    }
+
+    /// The same engine planning with `conflicts` over the shipped conflict
+    /// values (docs/models/crafting-slots-spec.md, "Swap currency and
+    /// modifier conflicts"): a currency's own value, then its kind's, then
+    /// the shipped one. For tests only: no setting, blueprint key or
+    /// command reaches it, and `tests/conflicts.rs` fails when code outside
+    /// the tests calls it.
+    pub fn with_conflicts(mut self, conflicts: &'static [ConflictValue]) -> Engine {
+        self.conflicts = conflicts;
+        self
+    }
+
+    pub(crate) fn conflicts(&self) -> &'static [ConflictValue] {
+        self.conflicts
     }
 }

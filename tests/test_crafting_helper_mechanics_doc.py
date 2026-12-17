@@ -201,6 +201,11 @@ PATCH_TAG = re.compile(
 )
 PATCH_PLACES = [
     (("Item basics", "- **Modifier groups"), "documented", PATCH_NOTES_100),
+    # A swap currency on its own group (the routes workorder): nothing in
+    # GGG's or poe2db's text, refused by the simulator.
+    (("Item basics", "- **Modifier groups"), "not established", PATCH_NOTES_100),
+    (("Item basics", "- **Modifier groups"), "not established", STACKABLE),
+    (("Item basics", "- **Modifier groups"), SIMULATOR_LABEL, SIMULATOR),
     (("Item basics", "- **Crafted and desecrated modifiers"), "documented", KEYWORDS),
     (("Item basics", "- **Fractured."), "documented", KEYWORDS),
     (("Currency", "Fracturing Orb"), "documented", PATCH_NOTES_100),

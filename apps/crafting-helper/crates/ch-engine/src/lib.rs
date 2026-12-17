@@ -94,6 +94,7 @@ pub use ch_item;
 
 mod blocker;
 mod catalogue;
+mod conflict;
 mod context;
 mod engine;
 mod flux;

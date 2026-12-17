@@ -666,6 +666,159 @@ pub const PERMANENT_CRAFTED: &[&str] = &[
     "ancient-potent-liquid-contempt",
 ];
 
+/// The kinds of swap currency: each removes a random modifier and then adds
+/// a known one (docs/models/crafting-slots-spec.md, "Swap currency and
+/// modifier conflicts").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SwapKind {
+    /// A Perfect essence.
+    PerfectEssence,
+    /// Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach.
+    CorruptedEssence,
+    Alloy,
+    LiquidEmotion,
+}
+
+impl SwapKind {
+    pub const ALL: [SwapKind; 4] = [
+        SwapKind::PerfectEssence,
+        SwapKind::CorruptedEssence,
+        SwapKind::Alloy,
+        SwapKind::LiquidEmotion,
+    ];
+
+    /// The kind of a data-backed currency id, by its shape; `None` for any
+    /// currency that is not a swap.
+    pub fn of(id: &str) -> Option<SwapKind> {
+        let shape = data_backed(id)?;
+        match (shape.kind, shape.tier) {
+            (Kind::Essence, Some(EssenceTier::Perfect)) => Some(SwapKind::PerfectEssence),
+            (Kind::Essence, Some(EssenceTier::Special)) => Some(SwapKind::CorruptedEssence),
+            (Kind::Alloy, _) => Some(SwapKind::Alloy),
+            (Kind::Liquid, _) => Some(SwapKind::LiquidEmotion),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            SwapKind::PerfectEssence => "perfect-essence",
+            SwapKind::CorruptedEssence => "corrupted-essence",
+            SwapKind::Alloy => "alloy",
+            SwapKind::LiquidEmotion => "liquid-emotion",
+        }
+    }
+}
+
+/// What a swap currency does when the item already holds a modifier that
+/// shares a family with the one it adds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Conflict {
+    /// It is not used: nothing is removed and the item stays as it was.
+    Refused,
+    /// Its removal takes the conflicting modifier, for certain.
+    Forced,
+}
+
+/// What a conflict value is for: a whole kind, or one currency overriding
+/// its kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ConflictScope {
+    Kind(SwapKind),
+    Currency(&'static str),
+}
+
+/// One conflict value, with how it is known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+pub struct ConflictValue {
+    pub scope: ConflictScope,
+    pub value: Conflict,
+    /// The fact id in the spec's facts table.
+    pub fact: &'static str,
+    /// The fact's label, in the words a route shows.
+    pub label: &'static str,
+    pub source: &'static str,
+    /// The day the source was read.
+    pub date: &'static str,
+    /// The tries behind it, in our own words.
+    pub tries: &'static str,
+}
+
+/// The simulator's label, in the words a route shows.
+pub const SIMULATOR_LABEL: &str = "simulator (Craft of Exile 2), not measured in game";
+
+const COE2: &str = "https://beta.craftofexile.com/?game=poe2 (its 1.0.0.5.2 data)";
+
+/// The shipped conflict values, one per swap kind. Every one is `refused`:
+/// the simulator refused every conflict it was given, and its own code drops
+/// the candidate before any removal, so the tries confirm that path, not the
+/// game. GGG's 1.0 notes and poe2db's item texts say only that the
+/// currency removes a random modifier and adds one; what the game does is
+/// not established (in-game checks 4 and 5 of
+/// docs/crafting-helper/patch-1-0.md). A positive in-game result flips one
+/// value here and relabels the fact measured; nothing else changes. No
+/// setting, blueprint key or command reaches these: `forced` is reached
+/// only through values a test hands the engine. Recorded, not routed:
+/// Perfect Essence of the Infinite, which has three outcomes, was not
+/// refused by the simulator; no route aims at it.
+pub const SWAP_CONFLICTS: &[ConflictValue] = &[
+    ConflictValue {
+        scope: ConflictScope::Kind(SwapKind::PerfectEssence),
+        value: Conflict::Refused,
+        fact: "swap-family-refused",
+        label: SIMULATOR_LABEL,
+        source: COE2,
+        date: "2026-12-17",
+        tries: "five Perfect essences (Battle, Sorcery, Enhancement, the Body, Flames), 100 tries each, refused in all 500",
+    },
+    ConflictValue {
+        scope: ConflictScope::Kind(SwapKind::CorruptedEssence),
+        value: Conflict::Refused,
+        fact: "swap-family-refused",
+        label: SIMULATOR_LABEL,
+        source: COE2,
+        date: "2026-12-17",
+        tries: "Essence of Hysteria on ten items of eight classes (1,200 tries), Delirium 100, Horror 200, \
+                Insanity 100, the Abyss 400 (its mark on either side), the Breach 100: refused in all 2,100",
+    },
+    ConflictValue {
+        scope: ConflictScope::Kind(SwapKind::Alloy),
+        value: Conflict::Refused,
+        fact: "swap-family-refused",
+        label: SIMULATOR_LABEL,
+        source: COE2,
+        date: "2026-12-17",
+        tries: "seven alloys (Adaptive, Swift, Celestial, Transcendent, Mystic, Prismatic, Cyclonic), \
+                100 to 300 tries per case: refused in all 1,400",
+    },
+    ConflictValue {
+        scope: ConflictScope::Kind(SwapKind::LiquidEmotion),
+        value: Conflict::Refused,
+        fact: "swap-family-refused",
+        label: SIMULATOR_LABEL,
+        source: COE2,
+        date: "2026-12-17",
+        tries: "Diluted Guilt on a Ruby jewel, 100 tries: refused in all 100",
+    },
+];
+
+/// The conflict value for swap currency `id`: from `overrides` first (a
+/// currency's own entry, then its kind's), else the shipped one
+/// ([`SWAP_CONFLICTS`]). `None` when `id` is not a swap currency.
+pub fn conflict_value(overrides: &'static [ConflictValue], id: &str) -> Option<&'static ConflictValue> {
+    let kind = SwapKind::of(id)?;
+    let find = |table: &'static [ConflictValue]| {
+        table
+            .iter()
+            .find(|c| matches!(c.scope, ConflictScope::Currency(own) if own == id))
+            .or_else(|| table.iter().find(|c| c.scope == ConflictScope::Kind(kind)))
+    };
+    find(overrides).or_else(|| find(SWAP_CONFLICTS))
+}
+
 /// The facts a blueprint may name in `relies_on`: exactly the ids of the
 /// rows labelled not established or simulator in
 /// docs/models/crafting-slots-spec.md's facts table, in its order: what
@@ -689,6 +842,14 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "lord-with-side-omen",
     "lord-omen-classes",
     "catalysing-with-side-omen",
+    "family-excludes",
+    "chaos-replacement-family",
+    "chaos-replacement-side",
+    "swap-family-refused",
+    "crafted-second-refused",
+    "fracture-equally-likely",
+    "fracture-any-class",
+    "rare-jewel-two-two",
     "reveal-exclusive-row",
     "reveal-ordinary-exalt-weights",
     "exclusive-weights-unknown",

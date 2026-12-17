@@ -12,6 +12,7 @@ use ch_blueprint::{Goal, Rarity as BpRarity};
 use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
 
 use crate::catalogue::data_entries;
+use crate::conflict;
 use crate::context::{item_rarity, kind_of, side_word, Ctx, ModInfo, Role, State};
 use crate::flux::flux_odds;
 use crate::fracture::fracture_odds;
@@ -356,7 +357,7 @@ pub(crate) fn is_essence_swap(action: &ChosenAction) -> bool {
 
 /// The side an essence swap that adds target `t` removes from: its
 /// Crystallisation omen's; with none, `t`'s side when that side is full
-/// (not established: `essence-full-side-removal`); otherwise either side
+/// (simulator: `essence-full-side-removal`); otherwise either side
 /// (`None`).
 pub(crate) fn swap_removal_side(
     ctx: &Ctx,
@@ -493,6 +494,11 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                     true,
                     format!("{} adds {} at T{tier}", action.name, target.mod_id),
                 );
+                if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
+                    let wanted = matches!(st.mods[i].role, Role::Wanted(_));
+                    let basis = conflict::forced_basis(ctx, st, &action.uses, i);
+                    return add.times(&Odds::certain(!wanted, basis));
+                }
                 return if is_essence_swap(action) {
                     let side = swap_removal_side(ctx, st, action, t);
                     add.times(&removal_odds(st, side, Removal::Random))

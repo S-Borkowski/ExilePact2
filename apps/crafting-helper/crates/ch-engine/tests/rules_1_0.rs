@@ -178,13 +178,22 @@ fn breach_modifier_is_fractured_and_crafted() {
     );
 
     // Crafted, so the ring takes no second crafted modifier: Essence of
-    // Hysteria's swap fits before it and not after.
+    // Hysteria's swap fits before it and not after. The start ring holds
+    // Hysteria's own family (Mana Regeneration Rate T4), which refuses the
+    // swap by itself (tests/conflicts.rs); without it the swap fits.
     let hysteria = engine(&["rules/test-swap-plain.toml"]);
     let list = targets(&[
         (PHYS_ATTACK, Some(5)),
         ("suffix-increased-mana-regeneration-rate", Some(2)),
     ]);
-    assert_eq!(hysteria.plan(&before, &list, &[]).unwrap().routes.len(), 1);
+    let refused = hysteria.plan(&before, &list, &[]).unwrap();
+    assert!(refused.routes.is_empty(), "{:?}", refused.routes);
+    assert!(refused.rejected[0].reason.to_string().contains("swap-family-refused"));
+    let no_regen = parse(&item_text("gear/rings-flat-attack/01-start.txt").replace(
+        "{ Suffix Modifier \"of Elation\" (Tier: 4) — Mana }\n34(30-39)% increased Mana Regeneration Rate\n",
+        "",
+    ));
+    assert_eq!(hysteria.plan(&no_regen, &list, &[]).unwrap().routes.len(), 1);
     let plan = hysteria.plan(&after, &list, &[]).unwrap();
     assert!(plan.routes.is_empty(), "{:?}", plan.routes);
     let why = plan.rejected[0].reason.to_string();

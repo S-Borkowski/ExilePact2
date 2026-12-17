@@ -16,6 +16,7 @@ use ch_item::{Item, Rarity};
 use serde::Serialize;
 
 use crate::catalogue::data_entries;
+use crate::conflict;
 use crate::context::{
     condition_failures, kind_of, side_of, side_word, Ctx, Refusal, Role, State, Target, TargetInfo,
 };
@@ -318,7 +319,7 @@ impl Engine {
         targets: &[Target],
         blocked: &[String],
     ) -> Result<Plan, Refusal> {
-        let ctx = Ctx::new(item, targets, blocked)?;
+        let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
         let mut routes: Vec<(usize, usize, Route)> = Vec::new();
         let mut rejected = Vec::new();
         for (order, resolved) in self.blueprints().iter().enumerate() {
@@ -1359,6 +1360,16 @@ fn alternative_on(
         }
         omens.push(entry.id.to_string());
         omen_names.push(entry.name.to_string());
+    }
+
+    // A swap currency: its conflict value, the one-crafted limit and its
+    // removal's side decide whether it can be used here (the spec's "Swap
+    // currency and modifier conflicts"), in listed and in state order.
+    if data_backed && effect == Effect::Swap {
+        let side = omen_side.map(kind_of);
+        if let Some(why) = conflict::swap_unfit(ctx, st, written, essence_for, side) {
+            return Err(AltProblem::Unfit(why));
+        }
     }
 
     Ok(ChosenAction {
