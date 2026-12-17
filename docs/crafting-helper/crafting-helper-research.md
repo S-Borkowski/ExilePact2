@@ -8,46 +8,55 @@ the rest) are described in [`crafting-mechanics.md`](crafting-mechanics.md).
 
 The data is poe2db's reference data about item classes, not a structure of
 the game client, so nothing here goes into `docs/RUNTIME_DATA_MODELS.md`. No
-decompiler was used. The sources are poe2db.tw's item-class pages, fetched
-2026-10-28 by the tool below (52 pages and robots.txt, one request at a time,
-3 s apart). poe2wiki and craftofexile are not read. The trade search's
-stat ids come from the trade site's public stat list, fetched 2026-10-30
+decompiler was used. The sources are poe2db.tw's item-class pages and five
+of its item lists, fetched 2026-12-17 by the tool below (61 pages and
+robots.txt, one request at a time, 3 s apart), when they showed Path of
+Exile 2 1.0 ([`patch-1-0.md`](patch-1-0.md) § "Is each poe2db page 1.0" has
+the evidence per page); the first data was fetched 2026-10-28, before 1.0.
+poe2wiki is not read, and the tool reads nothing of Craft of Exile. What the
+refresh changed is in § "The 1.0 refresh". The trade search's
+stat ids come from the trade site's public stat list, fetched 2026-12-17
 (§ "Trade stat ids"); the trade site's ids and query format are a
 website's interface, not a fact about the game client either.
 
 ## poe2db ModsView pages
 
-Read from poe2db.tw on 2026-10-28. Its robots.txt disallows only
-`/*/marked` and `/*/markdown_history`.
+Counted on the pages of 2026-12-17. Its robots.txt disallowed only
+`/*/marked` and `/*/markdown_history` when it was read on 2026-10-28; `fetch`
+reads it again on every run.
 
 - **Which pages.** The class pages (`/us/Gloves`, `/us/Boots`, `/us/Helmets`,
-  `/us/Body_Armours`, `/us/Shields`, `/us/Jewels`) carry text only: no
-  ModsView, no weights, no levels, and no link to the attribute pages. The
-  data lives on one page per attribute variant for armour
+  `/us/Body_Armours`, `/us/Jewels`) carry text only: no
+  ModsView, no weights, no levels, and no link to the attribute pages (read
+  2026-10-28). The
+  data lives on one page per attribute variant for four armour classes
   (`/us/Gloves_str` … `/us/Gloves_dex_int`; Body Armours add
-  `Body_Armours_str_dex_int`; Shields have `str`, `str_dex`, `str_int`), one
-  page per class for weapons, offhands and jewellery (`/us/Quivers`,
-  `/us/Rings`, …), and one page per jewel base (`/us/Ruby`,
-  `/us/Time-Lost_Diamond`, …). The tool's class table names all 52; every one
-  answered 200 and carried a ModsView on 2026-10-28, including the four
-  Time-Lost jewels the planning run had not opened.
+  `Body_Armours_str_dex_int`), one
+  page per class for weapons, shields, offhands and jewellery
+  (`/us/Tower_Shields`, `/us/Daggers`, `/us/Rings`, …), and one page per
+  jewel base (`/us/Ruby`, `/us/Time-Lost_Diamond`, …). The tool's class table
+  names all 56; every one answered 200 and carried a ModsView on 2026-12-17.
+  The three `Shields_*` pages of before 1.0 answer 404 since.
 - **The ModsView object.** Each page calls `new ModsView({...})` exactly once;
   the argument is a JSON object, read with `json.JSONDecoder().raw_decode`
-  from its opening brace. Top-level keys seen across the 52 pages: `opt`,
+  from its opening brace. Top-level keys seen across the 56 pages: `opt`,
   `baseitem`, `config`, `gen`, `ids` (jewel pages: a list of integers, not a
-  row group) and 42 row groups. `opt.ItemClassesCode` is the class's code
-  (`Gloves`, `Helmet`, `Body Armour`, `Warstaff` for Quarterstaves, `Jewel`,
-  …); `baseitem.opts` lists the attribute variants on armour pages and is
-  absent or empty elsewhere; on a jewel page `baseitem.Code` is the jewel's
-  own base name.
-- **Row groups kept.** Totals over the 52 pages: `normal` 7355 rows,
-  `essence` 1749, `desecrated` 827, `perfect_essence` 438, `liquid` 96
+  row group) and 43 row groups. `opt.ItemClassesCode` is the class's code
+  (`Gloves`, `Helmet`, `Body Armour`, `Warstaff` for Quarterstaves,
+  `TrapTool` for Traps, `Jewel`, …); `baseitem.opts` lists the attribute
+  variants on armour pages and is absent or empty elsewhere; on a jewel page
+  `baseitem.Code` is the jewel's own base name.
+- **Row groups kept.** Totals over the 56 pages: `normal` 7921 rows,
+  `essence` 1864, `desecrated` 870, `perfect_essence` 487, `liquid` 96
   (jewel pages only; empty on every equipment page).
 - **Row groups counted and dropped.** Non-empty on some page, with their
-  totals: `socketable` 4384, `bonded` 3445, `corruption_upgrade` 790,
-  `corrupted` 514, `berserking` 180, `marksman` 168, `soul` 147, `decay` 138,
-  `chronomancy` 102, `destruction` 90, `breach_caster` 89, `breach_minion`
-  74, `breach_otherworldly` 36. Empty on every page: `bestiary`, `crusader`,
+  totals: `socketable` 4710, `bonded` 3675, `corrupted` 553,
+  `corruption_upgrade` 521, `berserking` 180, `bloodmark` 173, `marksman`
+  168, `soul` 147, `decay` 138, `destruction` 126, `chronomancy` 102,
+  `breach_caster` 89, `breach_minion` 74, `breach_otherworldly` 36.
+  `bloodmark` is new with 1.0, on 41 of the 56 pages: what the Bloodmark
+  currencies set through the Forgemaster's Bench, not a modifier a route can
+  aim at. Empty on every page: `bestiary`, `crusader`,
   `delve`, `eater`, `elder`, `enchant`, `graft_corrupted`, `haunted`,
   `hunter`, `incursion`, `infamous`, `master`, `redeemer`, `rotmother`,
   `scourgedown`, `scourgeup`, `searing`, `sentinel`, `shaper`, `synthesis`,
@@ -69,18 +78,20 @@ Read from poe2db.tw on 2026-10-28. Its robots.txt disallows only
   (`Diluted_Liquid_Ire` and the like).
 - **The text.** Values are `span.mod-value`; a range is two numbers joined by
   an em dash (U+2014) in a `span.ndash`, possibly negative or decimal; lone
-  numbers occur too. Keyword links keep their text. `<br>` separates lines:
-  637 kept rows have more than one. 16 kept rows carry a `span.secondary`
-  (a hidden internal stat, not item text); the tool drops it, as the
-  waystone tool does.
-- **Weights.** On equipment pages the `normal` rows carry real spawn weights
-  (1000, 800, 500, 250, 125 …). Every `desecrated` row has 1 or nothing, and
-  every jewel page's `normal` rows are all 1: the site's placeholder, not a
-  weight. One equipment page, `Body_Armours_str_dex_int`, also has every
-  `normal` row at 1. On pages that do carry weights, 26 normal tiers still
-  show 1 (energy shield recharge on int body armours, the Surpassing extra
-  arrow on quivers, physical leech on bows and crossbows, cast speed on
-  amulets and rings).
+  numbers occur too. Since 1.0 a range may be printed high end first: 138 value
+  pairs of the shipped modifier tiers are, on "reduced" and "faster" lines
+  (none before). The files keep the page's order, and `ch-data` reads a pair
+  lower end first. Keyword links keep their text. `<br>` separates lines:
+  681 kept rows have more than one. 16 kept rows carry a `span.secondary` (a
+  hidden internal stat, not item text); the tool drops it, as the waystone
+  tool does.
+- **Weights.** On 40 of the 56 pages the `normal` rows carry real spawn
+  weights (1000, 800, 500, 250, 125 …). Every `desecrated` row has 1 or
+  nothing, and every `normal` row is 1 on 16 pages: the eight jewels,
+  `Body_Armours_str_dex_int` and the seven classes new in 1.0. A 1 is the
+  site's placeholder, not a weight. It also stands on 265 of the 5,999
+  `normal` tiers of the 40 other pages, in 24 of them (§ "The 1.0 refresh",
+  "The weight trap").
 - **Base types.** Armour variant pages hold them in a tab `#<X>BaseItem`
   whose header reads like "Gloves BaseItem /35", single-class pages in
   `#<Class>Item` ("Rings Item /29"). Each base is a card whose name link has
@@ -89,27 +100,103 @@ Read from poe2db.tw on 2026-10-28. Its robots.txt disallows only
   the card count on every page. No drop level is on these pages.
 - **Families with several templates.** One family can hold modifiers with
   different text in one class (the socketed-skill levels for melee, spell,
-  minion and projectile skills share one family, as do the weapon damage
-  type prefixes on wands, staves and foci). Shipped counts of families with
-  more than one template: 149 on jewels, 0 to 6 per other class.
+  minion and projectile skills share one family). Shipped counts of families
+  with more than one template: 147 on jewels, 0 to 8 per other class.
+- **Item lists.** Five more pages list items by name in tabs whose header
+  carries a count, checked like the base tabs: `/us/Stackable_Currency`,
+  `/us/Omen`, `/us/Catalysts`, `/us/Essence` and `/us/Liquid_Emotions`, 326
+  names in all. Listed is not obtainable: poe2db still lists items GGG made
+  unobtainable ([`patch-1-0.md`](patch-1-0.md) says which).
 
-Counts from this run, after grouping (`extract`'s summary): 1570 base
-entries (one per base and variant page), 900 normal and 380 desecrated
-modifiers holding 8180 tiers, 790 essence entries and 75 liquid-emotion
+Counts from this run, after grouping (`extract`'s summary): 1775 base
+entries (one per base and variant page), 1056 normal and 480 desecrated
+modifiers holding 8789 tiers, 1016 essence entries and 71 liquid-emotion
 entries. Sceptres have no desecrated rows; jewels have no essences.
+
+## The 1.0 refresh
+
+The pages of 2026-12-17 against those of 2026-10-28. The tier-by-tier
+difference is [`patch-1-0-data-diff.md`](patch-1-0-data-diff.md), as `diff`
+printed it; what GGG announced, against what poe2db shows, is
+[`patch-1-0.md`](patch-1-0.md). What follows was counted on the cached pages
+and the shipped files, offline.
+
+- **What stopped the old tool**, and what it does now:
+  - the `Shields_*` pages answer 404. The class table names `Tower_Shields`,
+    `Crest_Shields` and `Targes` in their place, and the four new weapon
+    pages;
+  - the new row group `bloodmark` (173 rows on 41 pages) is neither kept nor
+    known. It is on the ignored list now, and counted;
+  - two bases marked `[DNT-UNUSED]`, one on Staves and one on Targes, broke
+    the rule that a name holds no bracket. They are not in the game, so they
+    are dropped and counted in the page's `unused_bases`.
+- **A reworded modifier is a new id.** An id comes from the modifier's text,
+  so a changed word or capital is one modifier removed and one added. That
+  is by design: the trade text changes with it. `diff` is how to see it.
+- **The weight trap.** poe2db did not refresh its spawn weights. Of the 5,947
+  `normal` equipment tiers that kept their text, name and item level, 5,943
+  show the weight they had before; the other four, physical leech's best
+  tiers on bows and crossbows, went from the placeholder to 1000. The
+  modifiers that are new, reworded or moved to the other side show the
+  placeholder 1 on 245 of their 254 tiers on those pages; the other nine are
+  two reworded ones (a quiver's chance to pierce, a bow's chance of one more
+  projectile) that have real weights. A page like that still tests as
+  `spawn`, and counting its 1 as a weight made the pool's total too small,
+  so every surviving modifier's chance read too high. Each page now records
+  its placeholder rows (`placeholders`), and `ch-data` calls a pool with one
+  in it unknown. `normal` placeholder rows on the pages that carry weights:
+
+  | Page | Placeholder rows | Side |
+  |---|---|---|
+  | Wands | 51 of 152 | both |
+  | Staves | 57 of 158 | both |
+  | One Hand Maces, Two Hand Maces | 17 of 155 each | suffix |
+  | Talismans | 15 of 161 | suffix |
+  | Crossbows | 11 of 151 | suffix |
+  | Spears | 10 of 160 | suffix |
+  | Bows | 10 of 144 | suffix |
+  | Amulets | 9 of 212 | suffix |
+  | Quarterstaves | 7 of 153 | suffix |
+  | Foci | 6 of 108 | prefix |
+  | Gloves | 5 on each of the 6 pages | suffix |
+  | Belts | 5 of 140 | prefix |
+  | Rings | 5 of 203 | suffix |
+  | Sceptres | 4 of 150 | prefix |
+  | Body Armours `int`, `str_int`, `dex_int` | 3 each | suffix |
+  | Quivers | 2 of 97 | suffix |
+
+  None on Boots, Helmets, Bucklers and Body Armours `str`, `dex` and
+  `str_dex`. Whether the numbers from before 1.0 still hold is not
+  established; every known chance says where they come from.
+- **The `family` check.** `family` is copied from each row's `ModFamilyList`,
+  so it cannot differ from poe2db's by construction: all 8,791 `normal` and
+  `desecrated` rows of the pages were looked up in the built files, and none
+  has a family that is missing there. No modifier that kept its text and side
+  changed family in 1.0. One modifier has no family name at all, the
+  desecrated Dagger suffix on maximum Impales, so nothing can conflict with
+  it. Against Craft of Exile 2, looked at by hand on 2026-12-17, one family
+  differed on the old data: Ancient Concentrated Liquid Fear on the Time-Lost
+  Sapphire. Re-read on the refreshed data it agrees: poe2db now gives it the
+  critical damage bonus and the family `CriticalStrikeMultiplier` on the
+  Time-Lost Ruby, Emerald and Sapphire, so the difference was 1.0's change,
+  not the sources'. That the game's own rule is "two modifiers that share a
+  family name exclude each other" is how both sites model it, not
+  established.
 
 ## Data extractor
 
 `tools/crafting_helper/poe2db.py`, standard library only, developer-only.
-Three commands:
+Four commands:
 
 ```
 py -3 -m tools.crafting_helper.poe2db fetch [--cache DIR] [--delay S] [--max-age DAYS]
 py -3 -m tools.crafting_helper.poe2db extract [--cache DIR] [--out DIR]
 py -3 -m tools.crafting_helper.poe2db check [--data DIR]
+py -3 -m tools.crafting_helper.poe2db diff OLD NEW [--out FILE]
 ```
 
-- **`fetch`** reads robots.txt, then every page of the class table not fresh
+- **`fetch`** reads robots.txt, then every page of the class table and the
+  five item lists not fresh
   in the cache, one request at a time, `--delay` seconds apart (default 3,
   minimum 2, raised to robots.txt's `Crawl-delay` when that is longer), with
   a User-Agent naming the tool and this repository, and only to poe2db.tw.
@@ -120,25 +207,32 @@ py -3 -m tools.crafting_helper.poe2db check [--data DIR]
   per page). It refuses: a `--delay` under the minimum (exit 2), a cache
   folder inside a git checkout (raw pages are never tracked), a run with a
   page robots.txt disallows (nothing is fetched), and any answer other than HTTP 200 (the run stops
-  and that page's cache entry is left as it was). The real run took 52
-  requests plus robots.txt, about three minutes.
-- **`extract`** works offline from the cache and writes `index.json` and
-  `classes/<class>.json` under `--out` (default `apps/crafting-helper/data`).
-  It builds every class, checks each with `check_data`, and writes nothing
-  unless all pass. It refuses, naming the page, when: a page of the table is
-  not in the cache; a page has no `new ModsView(` call, more than one, or an
-  argument that is not JSON; `opt.ItemClassesCode` is not the table's code;
-  `baseitem.opts` is present and differs from the table's variants;
-  `normal` is missing or empty; a kept row lacks a required key
-  (`DropChance` is optional); a kept row's generation type is not 1 or 2; a
-  value does not parse; the base tab's card count differs from its header's
-  `/N`; or a non-empty row group is neither kept nor on the known-ignored
-  list. The 2026-10-28 pages extracted without a refusal and without a
-  change to the tool.
-- **`check`** loads `index.json` and every class file it names, prints each
+  and that page's cache entry is left as it was). A full run is 61
+  requests plus robots.txt.
+- **`extract`** works offline from the cache and writes `index.json`,
+  `classes/<class>.json` and `catalogue-seen.json` under `--out` (default
+  `apps/crafting-helper/data`). It builds every class, checks each with
+  `check_data`, and writes nothing unless all pass. It refuses, naming the
+  page, when: a page of the table is not in the cache; a page has no `new
+  ModsView(` call, more than one, or an argument that is not JSON;
+  `opt.ItemClassesCode` is not the table's code; `baseitem.opts` is present
+  and differs from the table's variants; `normal` is missing or empty; a
+  kept row lacks a required key (`DropChance` is optional); a kept row's
+  generation type is not 1 or 2; a value does not parse; the base tab's card
+  count differs from its header's `/N`; or a non-empty row group is neither
+  kept nor on the known-ignored list. Run again on the cached pages of
+  2026-12-17, it wrote the shipped files byte for byte.
+- **`check`** loads `index.json`, every class file it names and
+  `catalogue-seen.json`, and `weight-overrides.json` when it is there (only
+  that its `rows` are objects; `ch-data` checks what a row says), prints each
   problem and exits 1 on any, 0 when the files keep the schema below and are
   byte for byte what `extract` would write. `tests/test_crafting_helper_data.py`
   holds the shipped files to the same rules plus the facts pinned below.
+- **`diff`** compares two data folders and prints, as Markdown, what changed
+  per class: modifiers added, removed and moved to the other side, tier
+  values, bases, and placeholder rows. The older folder may lack a class or a
+  field. Essences, liquid emotions and a base's level and implicits are not
+  compared.
 
 The tool's fixture tests (`tests/test_crafting_helper_poe2db.py`) run on
 synthetic pages in the site's shape with invented modifier lines, an
@@ -154,21 +248,28 @@ page order, so a refresh diffs cleanly.
 **`index.json`**: `schema` (1), `source_note` (names poe2db, its CC BY-NC-SA
 3.0 licence and GGG's game text quoted under the owner's 2026-10-24
 decision), and `classes`, one `{class, file, variants}` per item class in
-the class table's order: Gloves, Boots, Helmets, Body Armours, Shields
-(6, 6, 6, 7 and 3 variants), Quivers, Bucklers, Foci, Wands, One Hand Maces,
-Sceptres, Spears, Bows, Staves, Two Hand Maces, Quarterstaves, Crossbows,
-Talismans, Belts, Amulets, Rings (variant `all`), and Jewels (8 variants,
-one per jewel base, the slug in kebab case: `ruby` … `time-lost-diamond`).
+the class table's order: Gloves, Boots, Helmets, Body Armours
+(6, 6, 6 and 7 variants), Tower Shields, Crest Shields, Targes, Quivers,
+Bucklers, Foci, Wands, One Hand Maces, One Hand Swords, Daggers,
+Sceptres, Spears, Bows, Staves, Two Hand Maces, Two Hand Swords,
+Quarterstaves, Crossbows,
+Talismans, Traps, Belts, Amulets, Rings (variant `all`), and Jewels (8
+variants, one per jewel base, the slug in kebab case: `ruby` …
+`time-lost-diamond`).
 `class` is the game's "Item Class:" text, the key the item parser and the
-blueprints join on.
+blueprints join on; for the seven classes new in 1.0 it is poe2db's plural
+name, and what the game prints is not established.
 
 **`classes/<class>.json`**: `schema`, `class`, `code` (poe2db's class code),
 `source_note`, then:
 
-- `pages`: one `{variant, url, fetched, weights, ignored}` per page.
+- `pages`: one `{variant, url, fetched, weights, ignored, unused_bases,
+  placeholders}` per page.
   `weights` has `normal` and `desecrated`, each `spawn` (some row has an
   integer weight above 1), `not-established` (rows present, none above 1) or
-  `none` (no rows). `ignored` counts the dropped row groups by name.
+  `none` (no rows). `ignored` counts the dropped row groups by name,
+  `unused_bases` the bases dropped for poe2db's `[DNT-UNUSED]` mark, and
+  `placeholders` the `normal` and `desecrated` tiers whose weight is 1.
 - `bases`: `{name, variant, req_level, implicits}`; `req_level` is an
   integer or null (no requirement shown), `implicits` a list of
   `{lines, values}`.
@@ -177,7 +278,8 @@ blueprints join on.
   `tiers` maps each variant the modifier appears on to its tiers,
   `{tier, name, ilvl, weight, values}`, numbered 1..n without gaps from the
   highest item level down (equal levels: higher values first). `weight` is
-  the page's number, or null when the row has none.
+  the page's number, the placeholder 1 included (`ch-data` reads a 1 as no
+  weight), or null when the row has none.
 - `essences`: `{name, slug, group, perfect, alloy, removes, kind, ilvl,
   family, lines, values, variants, matches}`; `group` is `essence` or
   `perfect_essence`; `variants` lists the pages it appeared on; `matches`
@@ -185,6 +287,18 @@ blueprints join on.
   or null.
 - `liquid`: the essence shape without `group`, `perfect`, `alloy` and
   `removes`.
+
+**`catalogue-seen.json`**: `schema`, `source_note`, `fetched` (an ISO date),
+`pages` (each item list's URL and fetch date) and `names`, the item names the
+five lists showed. `tests/test_crafting_helper_data.py` holds every name of
+the app's catalogue to it.
+
+**`weight-overrides.json`**: `schema`, `source_note` and `rows`, spawn
+weights from a source other than poe2db for tiers poe2db has none for. No
+tool writes it: each row is looked up one by one and added by hand, with its
+source, URL and date
+([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md),
+"Overrides"). It ships with no row.
 
 `lines` are templates: every number or range is `#`, so no digit, `<`, `>`
 or `[` is left; `values` holds one `[min, max]` per `#` across the lines, in
@@ -196,11 +310,14 @@ liquid emotion is matched, per variant, to the modifier with the same kind
 and family that has a tier of the same item level, the values deciding
 between several candidates; it is null when none fits.
 
-Facts the tests pin from this run: 22 classes with variant counts 3, 6, 6,
-6, 7 and 8 for the multi-page ones; Gloves pages all `spawn` for normal and `not-established` for desecrated; the Gloves `+# to maximum Life` prefix has 9 tiers on the
-int page, tier 1 at item level 60, and Lesser Essence of the Body matches its
-tier 7; every jewel page is `not-established` for normal weights, jewels
-have liquid emotions and no essences; Sceptres have no desecrated rows.
+Facts the tests pin from this run: 28 classes with variant counts 6, 6,
+6, 7 and 8 for the multi-page ones; no `Shields` class; Gloves pages all
+`spawn` for normal and `not-established` for desecrated; the Gloves `+# to
+maximum Life` prefix has 9 tiers on the int page, tier 1 at item level 60,
+and Lesser Essence of the Body matches its tier 7; every page of the jewels
+and the seven new classes is `not-established` for normal weights, and each
+page's `placeholders` is its rows' own count; jewels have liquid emotions
+and no essences; Sceptres have no desecrated rows.
 
 ## Trade stat ids
 
@@ -216,10 +333,10 @@ with a User-Agent naming the tool and this repository and keeps the raw
 answer outside every checkout
 (`%LOCALAPPDATA%\ExilePact2\crafting-helper\trade-cache\`, `stats.json` and
 `index.json`); it is never committed. The shipped file was mapped from the
-fetch of 2026-10-30 (HTTP 200). The answer's `result` is a list of groups
+fetch of 2026-12-17 (HTTP 200). The answer's `result` is a list of groups
 (`pseudo`, `explicit`, `implicit`, `fractured`, `crafted`, `enchant`,
 `rune`, `desecrated`, `sanctum`, `skill`), each with `entries` of `{id,
-text, type}`. Only `explicit` is read: 3108 entries, ids of the form
+text, type}`. Only `explicit` is read: 3752 entries, ids of the form
 `explicit.stat_<number>`, texts written as templates like ours but without
 a leading `+` (`# to maximum Life` where the class files have `+# to
 maximum Life`). `trade-stats.json` keeps the source URL, the fetch date, a
@@ -244,44 +361,77 @@ base is bought for those, so desecrated modifiers are left out.
   stat`). Nothing is rewritten to make it match (a `reduced` read as a
   negative `increased`, say): a guess is a wrong search.
 - A text listed under several ids keeps every id, and the search lists
-  each in the same group. The list held 26 such texts; the shipped mapping
-  uses three of them (`# to Spirit`, `# to all Attributes`, `#% increased
-  Spirit`), in five class entries.
+  each in the same group. The list held 32 such texts; the shipped mapping
+  uses five of them (`#% increased Critical Hit Chance`, `#% more Spell
+  Damage`, `# to Spirit`, `# to all Attributes`, `#% increased Spirit`), in
+  22 class entries.
 - **Local stats**, a static reading of the site's list and the game's
   local-modifier convention, not measured: the `explicit` group carries
   eight texts ending ` (Local)` (such as `# to Armour (Local)` and `# to
   Accuracy Rating (Local)`) beside their plain twins. An armour class
-  (Gloves, Boots, Helmets, Body Armours, Shields, Bucklers, Foci) takes the
+  (Gloves, Boots, Helmets, Body Armours, Tower Shields, Crest Shields,
+  Targes, Bucklers, Foci) takes the
   `(Local)` id where the site lists one, except for Accuracy Rating, which
   is global on armour; a martial weapon (Bows, Crossbows, One Hand Maces,
-  Two Hand Maces, Quarterstaves, Spears, Talismans) takes it too. Every
+  Two Hand Maces, One Hand Swords, Two Hand Swords, Daggers, Quarterstaves,
+  Spears, Talismans, Traps) takes it too. `map` refuses a class that is in
+  none of its three sets. Every
   other class (Rings, Amulets, Belts, Quivers, Jewels, Wands, Sceptres,
   Staves) takes the plain id. The live checks `gloves-local` and
   `gloves-global` test the rule on Gloves.
 
-**Coverage**, as `trade_stats map` printed it for the 2026-10-30 list: 900
-normal modifiers over the 22 classes, 791 searchable (42 of them by a
-`(Local)` id), 77 hybrid and 32 with no trade stat. Quivers, Belts and
-Amulets are fully searchable; Rings lose one hybrid, Jewels 11 modifiers
-with no trade stat; Helmets (16 hybrids) and Body Armours (15 hybrids, 3
-with no trade stat) lose the most.
+**Coverage**, as `trade_stats map` printed it for the 2026-12-17 list: 1056
+normal modifiers over the 28 classes, 923 searchable (52 of them by a
+`(Local)` id), 86 hybrid and 47 with no trade stat (900, 791, 42, 77 and 32
+on the data and list of October). Belts and
+Amulets are fully searchable; Rings lose one hybrid, Jewels one hybrid and 9
+modifiers with no trade stat; Helmets (16 hybrids) and Body Armours (15
+hybrids, 3 with no trade stat) lose the most.
 
-**Not matched, and why.** The 32 with no trade stat are:
+**Modifiers whose stat ids changed with 1.0.** `map` prints each modifier
+that was in the replaced file under other ids. Against the file of
+2026-10-30 it printed three, and each is right by the rules above:
 
-- `#% reduced Attribute Requirements`, on all 17 weapon and armour classes
+- `#% increased Critical Hit Chance` on Helmets and on Amulets: the site now
+  lists this text under a second id (`explicit.stat_2375316951`) beside the
+  one it had (`explicit.stat_587431675`). Both are searched. Right: 1.0 made
+  the martial weapons' critical hit chance an increase with the same words,
+  and the list does not say which id is which, so one id alone could miss
+  the item. The Gloves' and the martial weapons' new modifiers take both too.
+- The jewel modifier that upgrades the radius to Large: from
+  `explicit.stat_3891355829|2` to not searchable (hybrid). Right: 1.0 gave it
+  a second line, the penalty to small passives, and a hybrid is never mapped
+  by one line. The plain text is still on the site's list.
+
+The change to fear is silent: the site can give one stat's old text to
+another stat, and the same modifier then matches the wrong one. The list of
+2026-12-17 did that to the jewels' chance to inflict Bleeding on hit, seen by
+mapping the class files of before 1.0 against it. The 1.0 data no longer has
+that modifier, so nothing shipped rests on it. This is why `map` prints every
+changed id, and why a refresh is read line by line.
+
+**Not matched, and why.** The 47 with no trade stat have 19 wordings:
+
+- `#% reduced Attribute Requirements`, on all 23 weapon and armour classes
   that roll it. The site lists `#% increased Attribute Requirements` only.
 - `#% reduced Duration of Bleeding on You` and `#% reduced Poison Duration
   on you` (Body Armours): the site lists the `increased` forms.
-- `Loads # additional bolts` (Crossbows): the site lists `Loads an
-  additional bolt`, a different template.
+- `#% reduced Movement Speed Penalty from using Skills while moving` (Spears,
+  Bows, Crossbows), new in 1.0.
+- `Loads # additional bolts` and `Grenade Skills have +# Cooldown Uses`
+  (Crossbows).
+- `Bow Attacks have +#% Surpassing chance to fire an additional Projectile`
+  (Quivers, Bows).
+- `#% chance for Spell Skills to fire # additional Projectiles` (Wands,
+  Staves) and `Warcries Empower # additional Attacks` (One Hand Maces, Two
+  Hand Maces, Talismans).
 - `Allies in your Presence have +#% to all Elemental Resistances`
   (Sceptres).
-- 11 jewel modifiers: `#% chance to Daze on Hit` and `#% chance for Attack
-  Hits to apply Incision` (the site words them `Dazes on Hit` and `Attack
-  Hits apply Incision`, with no number), `#% reduced Slowing Potency of
-  Debuffs on You`, the minions' elemental and chaos resistances, and six
-  "Notable/Small Passive Skills in Radius also grant ..." lines (of those
-  and of `+# to maximum Rage`).
+- 9 jewel modifiers: `#% reduced Slowing Potency of Debuffs on You`, the
+  minions' elemental and chaos resistances, `You can apply +# Maximum Impales
+  on targets`, and five "Notable/Small Passive Skills in Radius also grant
+  ..." lines (of the first three, of `+# to Maximum Rage` and of the
+  Surpassing chance to Pierce).
 
 Each would need a rewrite of the text, or of its sign, that the site's list
 does not confirm, so each stays not searchable, and the panel lists it as
@@ -290,7 +440,10 @@ such, until a refreshed list carries its text. A refresh is `fetch` then
 
 ## Not established and negatives
 
-Measured since (M4, the owner's five real item texts of 2026-10-28):
+Measured since (M4, the owner's five real item texts of 2026-10-28, against
+the data of that day; on the 1.0 data 16 of the 18 modifiers below still
+join, at the same tiers, and the other two are lines 1.0 reworded or
+removed):
 
 - **The derived tier number equals the game's `Tier:`.** The tier number
   the data files carry (derived by the extractor from poe2db's levels, tier
@@ -311,14 +464,18 @@ Not established:
 - **Desecrated and jewel weights.** The pages show 1 or nothing; shipped as
   `not-established`, with a null `weight` where the row had none (48
   desecrated jewel tiers).
-- **`Body_Armours_str_dex_int` normal weights.** Every row shows 1 on
-  2026-10-28; the page is labelled `not-established` while the other six
-  body-armour pages carry spawn weights. Whether the site lacks the numbers
-  for that base set or the game rolls them evenly is not established.
-- **Weight 1 on a page that has spawn weights** (26 tiers, listed above
-  under "Weights"). Shipped as the number 1, which may be a real low weight
-  or the same placeholder; M4 should treat those odds as unknown until a
-  second source agrees.
+- **The normal weights of `Body_Armours_str_dex_int` and the seven new
+  classes.** Every row shows 1 on 2026-12-17; the pages are labelled
+  `not-established`. Whether the site lacks the numbers
+  for them or the game rolls them evenly is not established.
+- **Weight 1 on a page that has spawn weights** (265 tiers, by page in
+  § "The 1.0 refresh"). Shipped as the number 1 and read as no weight, so a
+  pool that holds one is unknown. That the 1 is a placeholder is a reading:
+  nearly every modifier 1.0 added or moved got it at once.
+- **Whether the weights from before 1.0 still hold.** poe2db shows them
+  unchanged beside 1.0's values.
+- **The text after "Item Class:"** for the seven new classes; poe2db's plural
+  names are used.
 - **Base drop level.** Not on these pages; it would take one request per
   base. Only the required level ships.
 - **Unmatched essences.** Many essence entries match no modifier tier on
@@ -327,7 +484,7 @@ Not established:
   Essence of the Infinite family, whose generic "Strength, Dexterity or
   Intelligence" line found no modifier of the same kind, family and item
   level. Each is
-  `null` rather than a guess; 41 liquid-emotion matches on jewels are null
+  `null` rather than a guess; 37 liquid-emotion matches on jewels are null
   likewise.
 
 Negatives and rejected alternatives:
@@ -336,13 +493,15 @@ Negatives and rejected alternatives:
   only, no weights or levels, and no links to the variant pages, so the
   variants are fixed in the tool's class table and checked against each
   page's `baseitem.opts`.
-- **One data file per page**: 52 files, while M4 looks modifiers up per
+- **One data file per page**: 56 files, while M4 looks modifiers up per
   class. Per-class files with per-variant tiers instead.
 - **Refusing a page on `DropChance` 1**: it is the site's placeholder, so the
   page is labelled, not refused.
 - **A warning, not a refusal, for an unknown row group**: rejected, because a
   new group may be a new crafting mechanic; the developer adds it to the kept
-  or the ignored list.
+  or the ignored list. 1.0's `bloodmark` was one.
+- **An upper bound for a pool with a placeholder** ("at most X%"): rejected,
+  because it is a number made from an unknown.
 - **Dropped groups.** Corruption outcomes (`corrupted`,
   `corruption_upgrade`) are outside the owner's scope; rune and soul-core
   augments (`socketable`, `bonded`) are socketing, not modifier crafting;
@@ -351,10 +510,20 @@ Negatives and rejected alternatives:
   source. Their counts stay under each page's `ignored` so a refresh shows
   drift. Uniques are not read. (The crafting codex of 2026-10-30 names a
   source for four of them; see the review below.)
-- **poe2wiki and craftofexile**: not fetched. poe2wiki sits behind an
-  anti-bot wall and craftofexile serves no data in its HTML.
+- **poe2wiki and craftofexile**: not fetched by any tool. poe2wiki sits
+  behind an anti-bot wall and craftofexile serves no data in its HTML. Craft
+  of Exile 2 was used by hand on 2026-12-17, for what its simulator does
+  ([`crafting-mechanics.md`](crafting-mechanics.md), the facts labelled
+  simulator) and to compare families; its data is not copied.
 
 ## Crafting Codex review (issue #40)
+
+This review is of 2026-10-30, before 1.0, and is kept as it was written. 1.0
+has settled some of what it left open ([`patch-1-0.md`](patch-1-0.md)): a
+Fracturing Orb cannot be used on an item that has a fractured modifier, so
+Trick I works once per item; the Crystallisation omens name alloys beside
+Perfect and corrupted essences; spell skill levels on caster weapons are
+prefixes; and a desecration always removes the Mark of the Abyssal Lord.
 
 Source: the community *PoE2 Crafting Codex*,
 `https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html`, read

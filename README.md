@@ -119,7 +119,8 @@ each step's currency, omens and rough odds. *Start crafting* guides you:
 take the step in the game and hover the item, and the app reads the item's
 tooltip from the game's window with Windows' own OCR and says whether the
 step hit or missed and what is next; when it cannot read the item, you
-grab it again. While a craft is guided and the game is in front, a
+grab it again. Its modifier data and crafting rules are Path of Exile 2
+1.0's. While a craft is guided and the game is in front, a
 click-through overlay over the game shows the current step, where a hit
 and a miss go, the last outcome and what the screen watch is doing, at the
 place chosen in Settings. It
@@ -168,12 +169,12 @@ npm --prefix apps/crafting-helper run release
 | `apps/waystone-roller/` | The waystone roller: the search-string engine and app logic as Rust crates, the Tauri glue, the Svelte UI and the mod data. |
 | `tools/waystone_roller/` | Developer-only: the release cutter and the poe2db Waystones data tool. |
 | `apps/crafting-helper/` | The crafting helper: the app logic, the item text parser, the crafting engine and the screen watch as Rust crates (the screen watch takes the quest tracker's `qt-screen` and `qt-capture` by path), the Tauri glue, the Svelte UI, the blueprints and the modifier data. |
-| `tools/crafting_helper/` | Developer-only: the poe2db modifier data extractor, the trade stat mapper (`trade_stats.py`, which writes `data/trade-stats.json`), the slot model (`slot_model.py`, a stdlib model of how crafting routes use an item's free slots, checked against the engine's case file), and the release cutter (`release.py`). |
+| `tools/crafting_helper/` | Developer-only: the poe2db modifier data extractor (`poe2db.py`, which also prints what a refresh changed), the trade stat mapper (`trade_stats.py`, which writes `data/trade-stats.json`), the slot model (`slot_model.py`, a stdlib model of how crafting routes use an item's free slots, checked against the engine's case file), and the release cutter (`release.py`). |
 | `apps/shared/` | The update code the three apps share, a Cargo workspace of its own: `ep-net`, the only network code, and `ep-update`, the check, the install and the signature check ([`docs/app-updates.md`](docs/app-updates.md)). |
 | `.github/workflows/` | The three release builds (the quest tracker's, the waystone roller's and the crafting helper's), and the opt-in AI review. |
 | `docs/quest-tracker/` | The quest tracker's guide, research note and design. |
 | `docs/waystone-roller/` | The waystone roller's guide, research note and UI design. |
-| `docs/crafting-helper/` | The crafting helper's guide, UI design, research note and crafting mechanics. |
+| `docs/crafting-helper/` | The crafting helper's guide, UI design, research note and crafting mechanics, and what Path of Exile 2 1.0 changed for crafting ([`patch-1-0.md`](docs/crafting-helper/patch-1-0.md)). |
 | `docs/RUNTIME_DATA_MODELS.md` | Facts about the game that every mod can use, each labelled measured or read. |
 | `tools/`, `tests/` | The tests for all of the above, and the agent tooling's own tools. |
 | `AGENTS.md`, `.claude/`, `.codex/`, `docs/agents/`, `docs/tools/` | The rules and tooling for coding agents. |

@@ -792,6 +792,18 @@ otherwise, and adds to the waystone text layout in § "Item search box
   ranges included (one item; the owner confirmed which key each copy used).
 - **Class strings**: `Item Class: Gloves`, `Boots`, `Rings`, `Crossbows`,
   `Jewels` (the plural class name, as `Waystones`).
+- **The item classes of 1.0** (documented: GGG's 1.0.0 patch notes,
+  https://pathofexile2.com/community/post/683, posted 2026-12-08, read
+  2026-12-17; not measured). The Shields class is gone: it was split into
+  Tower Shields, Crest Shields and Targes, existing items moved, and all
+  three still count as shields, as Bucklers do. One Hand Swords, Two Hand
+  Swords, Daggers and Traps are new; Traps count as martial weapons
+  (https://pathofexile2.com/community/post/12865, posted and read
+  2026-12-17). What the game prints after `Item Class:` for these seven, and
+  the word on their tooltips, is not established: no such item has been
+  copied. The crafting helper expects poe2db's plural names in the copy
+  (`Tower Shields`, `One Hand Swords`, `Traps`) and one item of them on the
+  tooltip (`Tower Shield`).
 - **Requirements are one line**: `Requires: Level 80, 101 Int`,
   `Requires: Level 79, 89 Str, 89 (unmet) Dex`, or `Requires: Level 20`
   alone, in their own section. An attribute the copying character does not
@@ -833,9 +845,13 @@ otherwise, and adds to the waystone text layout in § "Item search box
   an implicit, which is not joined). Numbering a modifier's tiers on the
   item's base variant from the highest item level down (tier 1 the best),
   as the crafting helper's data does, gave the same number as the header on
-  all 18 explicit modifiers the four items carry; test
+  all 18 explicit modifiers the four items carry, on poe2db's pages of
+  2026-10-28; test
   `real_fixture_tiers_equal_game_tiers` in
-  `apps/crafting-helper/crates/ch-data/tests/data.rs`. Rings, the other
+  `apps/crafting-helper/crates/ch-data/tests/data.rs`. On poe2db's 1.0 pages
+  (2026-12-17) 16 of the 18 still join, at the same tiers; the other two are
+  lines 1.0 reworded or removed, and how 1.0 shows them on an item made
+  before it is not established. Rings, the other
   classes and the other modifiers have not been compared.
 - **A revealed desecrated modifier can be a normal-pool modifier**
   (measured, five items, two carrying one): the crossbow's `Incinerating`
@@ -845,12 +861,14 @@ otherwise, and adds to the waystone text layout in § "Item search box
   may yield a normal-pool modifier; how many options a reveal offers is not
   established.
 - Not established (no real text has shown it): a fractured modifier, a
-  crafted modifier, an enchant, `Mirrored`, `Unidentified`, the class
-  strings of the other equipment classes, a requirements block, negative
-  roll ranges, and any text form without headers and roll ranges (no copy
-  key has been seen to give one). An unrevealed desecrated modifier and a
-  high-to-low range have since been copied: § "Item tooltip (on screen)"
-  below.
+  crafted modifier, one that is both (1.0's Essence of the Breach and Liquid
+  Contempts add such a modifier: documented, GGG's 1.0.0 notes and
+  https://poe2db.tw/us/Essence, read 2026-12-17), an enchant, `Mirrored`,
+  `Unidentified`, the class strings of the other equipment classes, a
+  requirements block, negative roll ranges, and any text form without
+  headers and roll ranges (no copy key has been seen to give one). An
+  unrevealed desecrated modifier and a high-to-low range have since been
+  copied: § "Item tooltip (on screen)" below.
 
 ## Item tooltip (on screen)
 

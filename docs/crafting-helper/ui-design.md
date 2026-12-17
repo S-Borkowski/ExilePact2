@@ -306,10 +306,10 @@ the panel never grows past 168):
    them.
 3. **Uses**: the label "Uses" (small caps, muted), the currency and omen
    names, then the odds as Rust sends them (`~12% (8000 of 69500
-   weight)`, a reveal's estimate `~24% (an estimate: …)` since 0.3.0,
-   `odds unknown: <reason>`); the odds lead with the percent, so
-   an ellipsis keeps the number. No fallback line: it is in the main
-   window.
+   weight, pre-1.0 weights from poe2db fetched 2026-12-17)`, a reveal's
+   estimate `~12% (an estimate: …)` since 0.3.0, `odds unknown: <reason>`);
+   the odds lead with the percent, so an ellipsis keeps the number. No
+   fallback line: it is in the main window.
 4. `On a hit: <where it goes>`, as Rust sends it.
 5. `On a miss: <where it goes>`, as Rust sends it.
 6. **Last**: once a change has been observed, "Last:", the outcome word
@@ -542,31 +542,30 @@ then:
   the target modifiers a hit of the step may place (left out for a step
   that places none, such as a quality or removal step), a "Uses" line with
   the currency and omen names, its odds as sent (`~12% (8000 of 69500
-  weight)`, a reveal's estimate `~24% (an estimate: …; rests on the
-  not-established …)` since 0.3.0, or `odds unknown: <reason>` with the words "odds unknown" kept,
+  weight, pre-1.0 weights from poe2db fetched 2026-12-17)`, a reveal's
+  estimate `~12% (an estimate: …; rests on the not-established …)` since
+  0.3.0, or `odds unknown: <reason>` with the words "odds unknown" kept,
   never a blank or a dash), on a reveal that a same-side exalt follows the
   **blocker line** under the odds, labelled "Blocker" (small caps, as
-  Fallback), as sent (since 0.2.0: which desecrated modifier to take if
-  the target is not offered, and the exalt's chance before and after,
-  § "Rust-produced copy"; null and not drawn on every other step), on a
-  state-ordered essence swap whose removal may take an unrevealed
-  desecrated modifier the **survival line** under the odds, labelled
-  "Survival" (small caps, as Blocker), as sent (since 0.2.0: that
-  modifier's chance of surviving the swap and the next step if it stays
-  and if it goes; null and not drawn on every other step), and,
-  when an earlier alternative was passed
-  over, the fallback line under the label "Fallback" (small caps), as sent:
-  `<used name> instead of <first alternative's name>: <names> blocked`
+  Fallback), as sent (since 0.2.0: which desecrated modifier to take if the
+  target is not offered, and the exalt's chance before and after, §
+  "Rust-produced copy"; null and not drawn on every other step), on a
+  state-ordered essence swap whose removal may take an unrevealed desecrated
+  modifier the **survival line** under the odds, labelled "Survival" (small
+  caps, as Blocker), as sent (since 0.2.0: that modifier's chance of
+  surviving the swap and the next step if it stays and if it goes; null and
+  not drawn on every other step), and, when an earlier alternative was
+  passed over, the fallback line under the label "Fallback" (small caps), as
+  sent: `<used name> instead of <first alternative's name>: <names> blocked`
   (§ "Rust-produced copy" for a state-ordered step's). On a state-ordered
   route the same line says why a step was taken in place of the last
   target's desecration (0.1.2): when the item is rare with no desecrated
-  modifier and one target missing, the route desecrates for it on its
-  side and reveals it, and where it cannot, the step it takes instead
-  reads `<used, with its omens> instead of a desecration: <reason>`
-  (`Perfect Exalted Orb instead of a desecration: Omen of Sinistral
-  Necromancy blocked`). No new element: the existing "Fallback" line
-  carries it, and the blocked list above opens for it as for any
-  fallback line.
+  modifier and one target missing, the route desecrates for it on its side
+  and reveals it, and where it cannot, the step it takes instead reads
+  `<used, with its omens> instead of a desecration: <reason>` (`Perfect
+  Exalted Orb instead of a desecration: Omen of Sinistral Necromancy
+  blocked`). No new element: the existing "Fallback" line carries it, and
+  the blocked list above opens for it as for any fallback line.
 - With no route: "No route reaches these targets.", then the **tier
   relaxation** when the view's `relaxation` carries one (since 0.2.0),
   then one line per
@@ -753,8 +752,8 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 
 | What | Form |
 |---|---|
-| Known odds | `~12% (8000 of 69500 weight)`: the percent as an integer from 10 up, with one decimal from 1 to under 10, `under 1%` above 0 and under 1; then the basis in brackets. 100 % is `certain (<basis>)`. Since 0.2.0 an exalt with Omen of Catalysing Exaltation shows the plain slam's numbers, its basis ending `, the catalyst's favour is not counted (Omen of Catalysing Exaltation)`: the helper reads no catalyst quality. Since 0.3.0 a Well of Souls reveal shows an estimate in the same form, its basis saying so and naming the not-established facts it rests on in place of a weight (`~24% (an estimate: the first option one of 8 exclusive prefix modifiers; …; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)`); it is styled like any other known odds |
-| Unknown odds | `odds unknown: <reason>` |
+| Known odds | `~12% (8000 of 69500 weight, pre-1.0 weights from poe2db fetched 2026-12-17)`: the percent as an integer from 10 up, with one decimal from 1 to under 10, `under 1%` above 0 and under 1; then the basis in brackets. 100 % is `certain (<basis>)`. Since 1.1.0 a basis that counts poe2db's weights says they are from before 1.0 and when the page was fetched, and one that counts a weight from another source says `<n> of <m> tier weights from <source> read <date>` (none ships yet). A flux's and a Fracturing Orb's chance counts modifiers, not weights, and its basis says what it leaves out. Since 0.2.0 an exalt with Omen of Catalysing Exaltation shows the plain slam's numbers, its basis ending `, the catalyst's favour is not counted (Omen of Catalysing Exaltation)`: the helper reads no catalyst quality. Since 0.3.0 a Well of Souls reveal shows an estimate in the same form, its basis saying so and naming the not-established facts it rests on in place of a weight (`~12% (an estimate: the first option one of 12 exclusive suffix modifiers; …; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)`); it is styled like any other known odds |
+| Unknown odds | `odds unknown: <reason>`. Since 1.1.0 a side with a modifier that has no real weight reads `odds unknown: no real weight for <n> of the <m> tiers the add can roll, such as <modifier id> tier <t> (poe2db shows its placeholder 1)` |
 | Fallback | `<used name> instead of <first alternative's name>: <names> blocked`, or `<used name> instead of <first alternative's name>: does not fit this item` when no passed-over alternative names a blocked id. None on a whittle-or-annul step the app named by the modifier levels: the whittle it passed over is not blocked. A state-ordered step's engine passes alternatives over by its own rules too (a whittle that is not certain, a Sinistral or Dextral omen with nothing on the other side to protect), and that is no fallback: the line shows only when a blocked id made it pass one over, which Rust tells by asking the engine for the same step with those ids unblocked, and reads `<used, with its omens> instead of <that alternative, with its omens>: <names> blocked` (`Orb of Annulment instead of Orb of Annulment with Omen of Sinistral Annulment: Omen of Sinistral Annulment blocked`). A state-ordered step taken in place of the last target's desecration (a rare with no desecrated modifier, an unrevealed one included, and exactly one target missing; since 0.1.2) reads `<used, with its omens> instead of a desecration: <reason>` (`Perfect Exalted Orb instead of a desecration: Omen of Sinistral Necromancy blocked`), the reason the engine's: `no desecrated <prefix or suffix> modifier on <class> at item level <n>` when the class has no desecrated modifier on that side at the item's level (`no desecrated prefix modifier on Body Armours at item level 82`), `<names> blocked` when the bone or the Necromancy omen is (`a`, `a and b`, `a, b and c`), otherwise the engine's own reason. With a passed-over alternative's line too, the desecration's comes first, joined by `; `. A reveal, Omen of Light or a removal that comes before the desecration clears the way for it and carries no such line |
 | Target choice disabled | `<Prefixes or Suffixes> full: <a> on the item + <b> chosen = <a+b> of <limit>` (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`): a choice's `disabled`, the row's tooltip and the checkbox's description. `<a>` counts the chosen targets already on the item and the item's unchosen modifiers on that side a route cannot take off (fractured, unrevealed — an unrevealed one only when no chosen target missing on its side takes its slot); `<b>` the chosen targets not on the item; `<limit>` the item's limit on that side as a rare, read from the item. None on a chosen choice, or on one whose ticking would not raise the count (an unticked fractured target) |
 | Target list over a limit | `<Prefixes or Suffixes> over the limit: <a> on the item + <b> chosen = <a+b> of <limit>`, the status line when `set_targets` refuses a list whole |
@@ -941,8 +940,10 @@ is one line:
   with any "default" tag, a row without one keeps the tag's room empty, so
   every number ends on one right edge); unpicked rows show theirs too, so
   the player can compare before picking;
-- when the weight is the **default** (the data gives this modifier no
-  usable spawn weight on this base: every jewel, some tiers), the word
+- when the weight is the **default** (some modifier of that side has no
+  real spawn weight on this base, so since 1.1.0 every row of the side has
+  the same `1.0`: every jewel, the seven classes new in 1.0, one side of most
+  other classes), the word
   "default" after the number, as an outlined caption-size tag (the
   "target" tag's style), never a colour or a mark alone.
 
@@ -986,6 +987,10 @@ Rust-produced copy"). No count line before the first pick.
 **League**: one line, "League" (small caps, muted) and the view's league,
 then a small secondary **Change** button that sends `open_settings {}`
 (the league is set in Settings, Trade; the panel holds no league field).
+While the saved league is in neither the shipped nor the refreshed list, the
+view carries a `league_note` (since 1.1.0), Rust's line, shown under the two
+on a line of its own in muted label-size text, with no mark and no control of
+its own: the search still works.
 
 **Trade link**, shown only when the view carries a link: the label "Trade
 link", then the link in a **read-only** multi-line field (a `textarea` with
@@ -1048,10 +1053,11 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Count line | `The search asks for two: one prefix and one suffix.`, `The search asks for at least one of your picks.`, `Your picks are all suffixes and a magic item holds one, so the search asks for one.` (prefixes alike) |
 | Why there is no link | `Choose an item class.`, `Choose a base type.`, `Pick at least one modifier.`, `! Too many modifiers for one link: remove one.` |
 | Pick limit | `At most 8 modifiers in one search.` |
-| League | the saved league's id (`Forbidden Rites`) |
+| League | the saved league's id (`Conquerors of Wraeclast`) |
+| League note (since 1.1.0) | `The saved league is not in the current list and may have ended.`; null while a list holds the league. It names no league |
 | The link | `https://www.pathofexile.com/trade2/search/poe2/<league>?q=<query>`, both percent-encoded |
 | Status lines | `Opened the trade search in your browser.`, `! Couldn't open the browser: <error>`, the refusal reasons, the count of picks a new base dropped |
-| Settings, Trade note | `Refreshed: 6 leagues from the trade site.`, `Refreshed: 5 leagues from the trade site; 1 skipped.`, `! Not refreshed: <reason>. The list and your league are unchanged.`, `! League not saved: <reason>.` |
+| Settings, Trade note | `Refreshed: 6 leagues from the trade site.`, `Refreshed: 5 leagues from the trade site; 1 skipped.`, `! Not refreshed: <reason>. The list and your league are unchanged.`, `! League not saved: <reason>.`; while the saved league may have ended, the league note above, alone or after one of these |
 
 ### The trade panel's UI-owned copy
 
@@ -1137,17 +1143,17 @@ From the top:
   - **League**, a native select labelled "League", and beside it, on the
     same row, the **refresh icon button**. The select's options are the
     view's offered leagues, in the view's order, each option's text and
-    value the league's id as the site writes it ("Forbidden Rites", "HC
-    Forbidden Rites"); the saved `trade_league` is selected. A change
-    sends `update_settings { trade_league }`. The row is the theme's
-    40 px row height; the select stretches to the icon button's 32 px,
-    so the two controls share one height, 8 px apart.
-  - What the select offers, all Rust's: **before any refresh**, the six
-    leagues this version shipped with (`SHIPPED_TRADE_LEAGUES`: Forbidden
-    Rites, HC Forbidden Rites, Runes of Aldur, HC Runes of Aldur, Standard,
+    value the league's id as the site writes it ("Conquerors of Wraeclast",
+    "HC Conquerors of Wraeclast"); the saved `trade_league` is selected. A
+    change sends `update_settings { trade_league }`. The row is the theme's
+    40 px row height; the select stretches to the icon button's 32 px, so
+    the two controls share one height, 8 px apart.
+  - What the select offers, all Rust's: **before any refresh**, the four
+    leagues this version shipped with (`SHIPPED_TRADE_LEAGUES`: Conquerors of
+    Wraeclast, HC Conquerors of Wraeclast, Standard,
     Hardcore, in the site's order); **after a refresh**, the site's poe2
     leagues from the answer, in its order, for this run only (the list is
-    never saved; the next start offers the shipped six again and sends
+    never saved; the next start offers the shipped four again and sends
     nothing). In both, **the saved league is always offered**: appended
     last when the list lacks it, so a league saved from an older list
     never disappears and is never refused for being missing.
@@ -1169,15 +1175,16 @@ From the top:
     nothing is sent until you click it, and the new list lasts until the
     app closes."
   - The **note line** (polite live region, as Grab's status): empty until
-    something happens this run; after a refresh, Rust's note, how many
-    leagues the list now holds and how many entries were skipped (§ "The
-    trade panel's Rust-produced copy"); after a refused refresh,
-    Rust's reason starting with `!` and in the warning colour, saying the
-    list and the league are unchanged. A refused `trade_league` patch (a
-    name over 64 characters, empty after trimming, or with a control
-    character; the select cannot send one, but the shell refuses it all
-    the same) shows its reason here too, and the saved league stays
-    selected.
+    something happens this run, unless the saved league may have ended: then
+    it carries the league note from the start, unmarked (since 1.1.0); after
+    a refresh, Rust's note, how many leagues the list now holds and how many
+    entries were skipped (§ "The trade panel's Rust-produced copy"); after a
+    refused refresh, Rust's reason starting with `!` and in the warning
+    colour, saying the list and the league are unchanged. A refused
+    `trade_league` patch (a name over 64 characters, empty after trimming,
+    or with a control character; the select cannot send one, but the shell
+    refuses it all the same) shows its reason here too, and the saved league
+    stays selected.
   **Nothing is requested until the icon is clicked**: not at start, not
   on opening Settings or the trade panel, not on a timer, after an update
   check or on a settings patch. The section sits after Blocked
@@ -1214,14 +1221,14 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `overlay-active` | Guiding with the game in front: the overlay is visible with every row of an active guide, `top-center` |
 | `overlay-not-in-front` | Guiding with another window in front: the overlay is hidden |
 | `craft-prefilled` | Planning right after the grab: the item's own two modifiers ticked as targets at their tier and tagged "target", the route the engine previews for them |
-| `craft-planning` | Targets chosen with their floors, listed again above the route's steps; steps that name their target modifiers and show known and unknown odds; Start crafting enabled |
+| `craft-planning` | Targets chosen with their floors, listed again above the route's steps; steps that name their target modifiers and show their odds, all unknown since the 1.0 data (a ring suffix has a modifier with no real weight); Start crafting enabled |
 | `craft-fallback` | A blocked currency and the step's fallback line; Blocked for this craft open, the entry tagged with its source |
 | `craft-no-route` | Targets no blueprint reaches (Chaos Orbs and Orbs of Annulment blocked): one line per rejected blueprint; Start crafting disabled with its reason |
 | `craft-close-side` | The owner's 2P/1S belt on the state-ordered `close-a-side`: the fill step `Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation, for any modifier`, then the slam on the one open side with no side omen and no side phrase (`Perfect Exalted Orb for +# to Armour`), Omen of Sinistral Necromancy blocked for the craft, so each step carries the Fallback line `… instead of a desecration: Omen of Sinistral Necromancy blocked`; the source line without its web addresses |
-| `craft-last-desecration` | The same belt with nothing blocked: Armour, the last target missing, is desecrated on the prefix side (`Use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to Armour`), then revealed with Omen of Abyssal Echoes; the desecration "odds unknown", the reveal an estimate since 0.3.0 (`~24% (an estimate: …; rests on the not-established reveal-exclusive-row, …)`), no Fallback line |
+| `craft-last-desecration` | The same belt with nothing blocked: Armour, the last target missing, is desecrated on the prefix side (`Use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to Armour`), then revealed with Omen of Abyssal Echoes; the desecration "odds unknown", and the reveal too since the 1.0 data (a belt prefix has a modifier with no real weight), no Fallback line |
 | `craft-side-full` | The belt right after its targets are set: two prefixes on it and Armour chosen fill the prefix side, so every other prefix choice, desecrated prefixes included, is greyed with the tooltip `Prefixes full: 2 on the item + 1 chosen = 3 of 3`; the chosen prefixes and every suffix choice stay enabled. The state to look at the greyed rows in |
 | `craft-relaxation` | A magic Heavy Belt with Fire, Cold and Lightning Resistance at T2: no route, and under "No route reaches these targets." the tier relaxation `Lower +#% to Fire Resistance from T2 to T3: Greater Essence of Insulation adds it at T3, which unlocks a route.` with **Lower to T3** and **Keep T2**, above the rejections |
-| `craft-blocker` | The same belt with the relaxation accepted (Fire at T3) and the essence-and-desecration route chosen: the reveal step's Blocker line under its odds, naming the two Strength desecrated suffixes and the suffix exalt's chance before and after; every other step without one |
+| `craft-blocker` | The same belt with the relaxation accepted (Fire at T3) and the essence-and-desecration route chosen: the reveal step's Blocker line under its odds, naming the two Strength desecrated suffixes and the suffix exalt's chance before and after; every other step without one. Every belt suffix has a real weight, so this is the view with known odds: the reveal's estimate (`~12% (an estimate: …)`) and the exalt's chance with its pre-1.0 weights |
 | `craft-essence-swap` | A rare ring whose suffix side is full (a fractured Fire Resistance, an unrevealed desecrated suffix, Dexterity) on the fractured essence swap: the essence step names what it removes and the fractured suffix that stays, and its Survival line under its odds gives the unrevealed suffix's 1 in 2 and the step if it stays and if it goes; the reveal step without one |
 | `craft-refused` | A grab the engine refuses: "Can't plan this item", the reason, the grabbed text |
 | `craft-guiding` | The guide on its first step: instruction, odds, both branch lines, try 1, "No step taken yet." |
@@ -1235,7 +1242,7 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `craft-watch-off` | `screen_watch` off: `Screen reading is off: …`; grabs drive the guide as in M5 |
 | `craft-watch-unavailable` | No English OCR: `Can't read the screen (no English OCR): …` |
 | `trade-empty` | The trade panel just opened over a planning craft: no class chosen, the Search button disabled with `Choose an item class.` |
-| `trade-picking` | Rings, Sapphire Ring, item level 75, one prefix and one suffix picked at Any tier, Both slots: the count line asks for two, every row's weight, the link shown, Search enabled |
+| `trade-picking` | Rings, Sapphire Ring, item level 75, one prefix and one suffix picked at Any tier, Both slots: the count line asks for two, every row's weight (each suffix's the default, with the picked one's reason), the link shown, Search enabled |
 | `trade-one-side` | Two suffixes picked: the count line says the search asks for one and why; the link shown |
 | `trade-default-weight` | A jewel base: every weight tagged "default", the picked rows' `default: <reason>` lines, the legend above the groups |
 | `trade-floor` | Boots, Bangled Sandals, the item level blank, movement speed picked at least T2: the field's placeholder `65`, the help line saying the search uses item level 65 and up, the link's item-level filter 65 |
