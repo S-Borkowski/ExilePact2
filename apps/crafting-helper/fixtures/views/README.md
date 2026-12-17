@@ -129,12 +129,15 @@ Resistance as the targets:
   Intelligence`, which keep the ordinary `+# to Strength` out of the
   exalt's pool, and that exalt's chance of a target before and after.
   Every belt suffix has a real weight, so this view carries the known
-  odds: the reveal's are an estimate naming the facts it rests on and the
-  Echoes reroll (`~12% (an estimate: …; rests on the not-established
-  reveal-exclusive-row, reveal-ordinary-exalt-weights, …)`), and the
-  exalt's a chance whose basis says the weights are poe2db's from before
-  1.0 (`~9.9% (2000 of 20150 weight, pre-1.0 weights from poe2db fetched
-  …)`).
+  odds, and the reveal's estimate, the exalt's chance and the Blocker line
+  all say the weights are poe2db's from before 1.0. The reveal's estimate
+  also names the facts it rests on and the Echoes reroll (`~12% (an
+  estimate: …, each a target 3.19% of the time (2000 of 62700 weight,
+  pre-1.0 weights from poe2db fetched …); …; rests on the not-established
+  reveal-exclusive-row, reveal-ordinary-exalt-weights, …)`); the exalt's
+  chance is `~9.9% (2000 of 20150 weight, pre-1.0 weights from poe2db
+  fetched …)`, and the Blocker line ends `from ~17% to ~20% (pre-1.0
+  weights from poe2db fetched …)`.
   Every other step line of every view carries `blocker: null`.
 
 One craft state uses the essence swap ring

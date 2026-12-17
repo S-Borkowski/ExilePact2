@@ -1517,6 +1517,16 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
         "{before} {after}"
     );
     assert_ne!(before, after);
+    // Where the weights both chances count come from: the engine's words,
+    // after the count in the chance's basis.
+    let Odds::Known { basis, .. } = &advice.before else {
+        panic!("a known chance: {:?}", advice.before);
+    };
+    let (_, source) = basis.split_once(" weight, ").expect("a weight count");
+    assert!(
+        source.contains("pre-1.0 weights from poe2db fetched 20"),
+        "{source}"
+    );
 
     let line = steps[2]
         .blocker
@@ -1526,7 +1536,7 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
     assert_eq!(
         line,
         format!(
-            "If {COLD_TEXT} is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from {before} to {after}"
+            "If {COLD_TEXT} is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from {before} to {after} ({source})"
         )
     );
     // Every other step has none.
@@ -1557,6 +1567,84 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
     assert_eq!(step.id, "reveal", "{:?}", guiding(&view).history);
     assert_eq!(step.blocker.as_deref(), Some(line));
     app.shutdown();
+}
+
+#[test]
+fn blocker_line_says_once_where_its_weights_come_from() {
+    use ch_app::ch_engine::ch_blueprint::Side;
+    use ch_app::ch_engine::{BlockerAdvice, BlockerMod, BlockerPick};
+    use ch_app::craft::blocker_line;
+    const POE2DB: &str = "pre-1.0 weights from poe2db fetched 2026-12-17";
+    const OVERRIDE: &str = "40 of 40 tier weights from Test Source read 2026-12-18";
+    let named = |text: &str| BlockerMod {
+        mod_id: text.to_string(),
+        lines: vec![text.to_string()],
+    };
+    let line = |before: &Odds, afters: &[&Odds]| {
+        blocker_line(&BlockerAdvice {
+            step: "reveal".to_string(),
+            position: 2,
+            target: Some(named("Target")),
+            side: Side::Suffix,
+            exalt_step: "slam".to_string(),
+            exalt_position: 3,
+            before: before.clone(),
+            picks: ["A", "B", "C"]
+                .iter()
+                .zip(afters)
+                .map(|(m, after)| BlockerPick {
+                    mods: vec![named(m)],
+                    keeps_out: Vec::new(),
+                    after: (*after).clone(),
+                })
+                .collect(),
+        })
+    };
+    let weighed = |hits, source: &str| Odds::known(hits, 100, &format!("weight, {source}"));
+    let start = "If Target is not offered, take A: the suffix exalt's chance of a target goes from";
+    let (low, mid, high) = (
+        weighed(10, POE2DB),
+        weighed(20, POE2DB),
+        weighed(30, POE2DB),
+    );
+    let certain = Odds::certain(true, "the pool holds only targets, each tier counting");
+    let none = Odds::certain(false, "no target is in the pool");
+
+    // Two picks that count the same weights: said once, after the last one.
+    assert_eq!(
+        line(&low, &[&high, &mid]),
+        format!("{start} ~10% to ~30%; else B: from ~10% to ~20% ({POE2DB})")
+    );
+    // One chance from weights is enough, whichever it is.
+    assert_eq!(
+        line(&low, &[&certain]),
+        format!("{start} ~10% to certain ({POE2DB})")
+    );
+    assert_eq!(
+        line(&none, &[&high]),
+        format!("{start} no chance to ~30% ({POE2DB})")
+    );
+    // Two sources, each once, in the order the line counts them.
+    assert_eq!(
+        line(&low, &[&weighed(30, OVERRIDE), &mid]),
+        format!("{start} ~10% to ~30%; else B: from ~10% to ~20% ({POE2DB}; {OVERRIDE})")
+    );
+    // No chance counts a weight: nothing to say.
+    assert_eq!(
+        line(&none, &[&certain]),
+        format!("{start} no chance to certain")
+    );
+    // A count of something else is not a count of weights.
+    let modifiers = Odds::known(1, 4, "modifiers, each equally likely");
+    assert_eq!(
+        line(&none, &[&modifiers]),
+        format!("{start} no chance to ~25%")
+    );
+    // An unknown chance stays in words and adds no source.
+    assert_eq!(
+        line(&low, &[&Odds::unknown("no real weight")]),
+        format!("{start} ~10% to odds unknown ({POE2DB})")
+    );
 }
 
 /// The shipped route that swaps a full side's throwaway for Essence of

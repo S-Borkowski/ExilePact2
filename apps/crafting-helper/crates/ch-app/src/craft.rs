@@ -2203,7 +2203,9 @@ pub fn odds_percent(odds: &Odds) -> String {
 /// is not offered, take <modifiers> (keeps out <competitors>): the <side>
 /// exalt's chance of a target goes from <before> to <after>`, then `; else
 /// <modifiers> (keeps out …): from <before> to <after>` for each further
-/// pick, best first, in [`odds_percent`]'s forms.
+/// pick, best first, in [`odds_percent`]'s forms. Where the weights those
+/// chances count come from ends the line in brackets, each source said
+/// once; a line none of whose chances counts a weight has no brackets.
 pub fn blocker_line(advice: &BlockerAdvice) -> String {
     let target = advice
         .target
@@ -2235,7 +2237,30 @@ pub fn blocker_line(advice: &BlockerAdvice) -> String {
             line.push_str(&format!("; else {}: from {before} to {after}", pick(p)));
         }
     }
+    let mut sources: Vec<&str> = Vec::new();
+    for odds in std::iter::once(&advice.before).chain(advice.picks.iter().map(|p| &p.after)) {
+        if let Some(source) = weight_source(odds) {
+            if !sources.contains(&source) {
+                sources.push(source);
+            }
+        }
+    }
+    if !sources.is_empty() {
+        line.push_str(&format!(" ({})", sources.join("; ")));
+    }
     line
+}
+
+/// Where the weights a chance counts come from: what its basis says after
+/// `<hits> of <total> weight, ` (`ch-data`'s `Pool::share`). `None` for an
+/// unknown chance and for one that counts no weight.
+fn weight_source(odds: &Odds) -> Option<&str> {
+    match odds {
+        Odds::Known {
+            hits, total, basis, ..
+        } => basis.strip_prefix(&format!("{hits} of {total} weight, ")),
+        Odds::Unknown { .. } => None,
+    }
 }
 
 /// A target's floor options: `As high as possible (T<best>)`, then

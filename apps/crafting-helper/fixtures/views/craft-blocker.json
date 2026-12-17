@@ -1234,7 +1234,7 @@
               ]
             },
             {
-              "blocker": "If +#% to Cold Resistance is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from ~17% to ~20%",
+              "blocker": "If +#% to Cold Resistance is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-17)",
               "fallback": null,
               "id": "reveal",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold Resistance (suffix)",

@@ -331,7 +331,9 @@ the floor), q the side's plain exalt chance for the ordinary aims
 `EXCLUSIVE_EQUAL_WEIGHT` is the switch that takes exclusive modifiers as
 equally likely (off, an exclusive aim is unknown). The result is
 `ch_data::Odds::estimate`, known, its basis saying `an estimate`, what it
-counted and the not-established facts it `rests on`:
+counted, for an ordinary aim that exalt draw's weight count and its source
+(`pre-1.0 weights` from poe2db, or an override's), and the not-established
+facts it `rests on`:
 `reveal-exclusive-row` always, `reveal-ordinary-exalt-weights` when an
 ordinary aim counted, `exclusive-weights-unknown` when an exclusive one
 did, `necromancy-without-pool` when the class has no exclusive modifier on
@@ -565,7 +567,10 @@ two exalt draws and reroll, an exclusive target's one in the side's pool,
 three draws with no pool on the side or below its level, no reroll
 without Omen of Abyssal Echoes, a jewel's ordinary target and one beside a
 modifier with no real weight unknown, and a
-listed reveal before its desecration taking its aims' side.
+listed reveal before its desecration taking its aims' side. Two unit tests
+in `src/odds.rs` hold what the estimate says of its weights:
+`a_reveal_of_an_ordinary_target_says_where_its_weights_come_from` and
+`a_reveal_of_an_exclusive_target_names_no_weights`.
 `tests/rules_1_0.rs` (1.0) covers a flux on one, two and unclear matching
 resistances, the Breach and Contempt modifiers that nothing removes, and a
 Crystallisation omen with an alloy. `tests/shipped.rs` also holds the

@@ -464,7 +464,7 @@ describe('the trade panel', () => {
     const mods = root.querySelector('.modifiers')!;
 
     // The word explained once, above the groups.
-    expect(text(mods.querySelector('.legend'))).toBe('“default” marks a weight the data does not give; a picked modifier says why.');
+    expect(text(mods.querySelector('.legend'))).toBe('“default” marks a side where some modifier has no known weight, so all its modifiers count the same; a picked modifier says why.');
     for (const m of all) {
       const row = mods.querySelector(`li[data-mod="${m.mod_id}"]`)!;
       // The tag in words, inside the label, after the number; a screen reader

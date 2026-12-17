@@ -64,8 +64,8 @@ from a bought base.
   Foci, Quivers, Wands, Staves, Sceptres, One Hand Maces, Two Hand Maces,
   One Hand Swords, Two Hand Swords, Daggers, Spears, Quarterstaves, Bows,
   Crossbows, Talismans, Traps, Belts, Amulets, Rings and Jewels. Tower
-  Shields, Crest Shields and Targes take the place of the old Shields class;
-  they, the swords, Daggers and Traps are new in 1.0. No route covers
+  Shields, Crest Shields and Targes take the place of the old single shield
+  class; they, the swords, Daggers and Traps are new in 1.0. No route covers
   swords, Daggers or Traps yet (Known limitations).
 - **Grabbing an item.** In the game, hover the item and press
   `Ctrl+Alt+C`, the game's own copy of the item's text. Then either:
@@ -302,9 +302,12 @@ from a bought base.
     show it), under its odds: `Blocker: If +#% to Cold Resistance is not offered,
     take +# to Strength and Dexterity or +# to Strength and Intelligence
     (keeps out +# to Strength): the suffix exalt's chance of a target goes
-    from ~17% to ~20%`. It names at most three desecrated modifiers, best
-    first, those of equal chance together, and only those that raise the
-    exalt's chance; with none, there is no Blocker line. Only desecrated
+    from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-17)`.
+    The brackets mean that both chances are worked from weights that date
+    from before 1.0 (What the odds are based on, above). It names at most
+    three desecrated modifiers, best first, those of equal chance together,
+    and only those that raise the exalt's chance; with none, there is no
+    Blocker line. Only desecrated
     modifiers are candidates, and the app does not read the Well of Souls
     screen, so it cannot tell which of them were offered (Known
     limitations). Listed-order routes give no blocker advice.
@@ -1291,7 +1294,9 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   `accepting_the_relaxation_previews_a_route`); and the reveal step
   names the blocker with the exalt's chance before and after
   (`reveal_step_names_the_blocker_with_before_and_after`, beside
-  `no_blocker_line_on_a_last_desecration_baseline`). `ch-engine`'s
+  `no_blocker_line_on_a_last_desecration_baseline`) and says once where
+  their weights come from
+  (`blocker_line_says_once_where_its_weights_come_from`). `ch-engine`'s
   `tests/relax.rs` (the belt's baseline with no route, Greater Essence of
   Insulation proposed, a blocked essence moving the proposal to the next
   target, none for a selection that already routes) and
@@ -1738,9 +1743,9 @@ release already exists, only its assets are replaced.
   - **Known odds use weights from before 1.0.** poe2db did not refresh them:
     of the 5,947 equipment tiers that kept their text, name and level, 5,943
     show the number they had on 2026-10-28. Whether the game still uses them
-    is not established. An add's odds say so; a reveal's estimate, the
-    Blocker line's chances and the trade panel's weights use the same
-    numbers without saying it.
+    is not established. An add's odds, a reveal's estimate with an ordinary
+    target and the Blocker line all say `pre-1.0 weights`; only the trade
+    panel's weights still use the same numbers without saying so.
   - **A flux's chance leaves out the tier.** It is the chance that the flux
     converts a resistance you can spare. How it maps the old tier to the new
     one is not established, and neither is whether it counts a modifier of
@@ -2234,8 +2239,9 @@ Crafting for Path of Exile 2 1.0 (#70).
   see "odds unknown" more often, most of all on wands, staves, weapon
   suffixes and the new item classes.
 - **A chance says how old its weights are.** The weights the app does have
-  are from before 1.0, and whether they still hold is not known, so an
-  orb's chance that counts them says "pre-1.0 weights".
+  are from before 1.0, and whether they still hold is not known. So an
+  orb's chance, a reveal's estimate and the Blocker line say "pre-1.0
+  weights" whenever they count them.
 - **Find a base on trade** gives every modifier of a side the same default
   weight when one of them has no real weight, and says so, instead of
   mixing real weights with guessed ones.

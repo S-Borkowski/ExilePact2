@@ -1352,7 +1352,7 @@ describe('the craft window', () => {
     expect(steps.map((s) => s.id)).toEqual(['essence', 'desecrate', 'reveal', 'side-slam']);
     const blocker = steps[2].blocker!;
     expect(blocker.startsWith('If +#% to Cold Resistance is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength)')).toBe(true);
-    expect(blocker).toMatch(/goes from ~\d+(\.\d)?% to ~\d+(\.\d)?%$/);
+    expect(blocker).toMatch(/goes from ~\d+(\.\d)?% to ~\d+(\.\d)?% \(pre-1\.0 weights from poe2db fetched \d{4}-\d{2}-\d{2}\)$/);
     expect(steps.filter((s) => s.blocker !== null)).toHaveLength(1);
     const { root } = await render(view);
     const shown = [...root.querySelectorAll('.route ol.steps > li')];
@@ -1420,7 +1420,7 @@ describe('the craft window', () => {
     // Known odds and unknown ones, each as sent; never a blank or a dash. The
     // ring's are all unknown (a ring suffix has only poe2db's placeholder
     // weight); on the belt the reveal's estimate and the exalt's chance are
-    // known, and the exalt says its weights are from before 1.0.
+    // known, and both say their weights are from before 1.0.
     const shown: Record<string, string[]> = {};
     for (const name of ['craft-planning', 'craft-blocker']) {
       const view = fixtureView(name);
@@ -1437,6 +1437,7 @@ describe('the craft window', () => {
     const belt = shown['craft-blocker'];
     expect(belt.filter((o) => o.startsWith('~'))).toHaveLength(2);
     expect(belt.filter((o) => o.startsWith('odds unknown: '))).toHaveLength(1);
+    expect(belt[2]).toContain('pre-1.0 weights from poe2db fetched ');
     expect(belt[3]).toContain('pre-1.0 weights from poe2db fetched ');
 
     // A manual step (no odds, no currency) shows no odds or Uses line rather than an empty one.

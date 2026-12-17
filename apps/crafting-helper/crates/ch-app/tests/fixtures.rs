@@ -732,13 +732,19 @@ fn fixtures_are_current() {
     // The reveal names the blocker; no other step of any route does.
     let blocker = preview("craft-blocker").route.as_ref().unwrap();
     assert_eq!(blocker.blueprint, "essence-desecrate-double-slam");
-    // Every belt suffix has a real weight: the exalt's odds are known, and
-    // say the weights are from before 1.0.
+    // Every belt suffix has a real weight: the exalt's odds, the reveal's
+    // estimate and its blocker line are known, and all three say the weights
+    // are from before 1.0.
     let exalt = blocker.steps.last().unwrap().odds.as_deref().unwrap();
     assert!(
         exalt.starts_with('~') && exalt.contains("pre-1.0 weights from poe2db"),
         "{exalt}"
     );
+    let reveal = &blocker.steps[2];
+    for said in [&reveal.odds, &reveal.blocker] {
+        let said = said.as_deref().unwrap();
+        assert!(said.contains("pre-1.0 weights from poe2db"), "{said}");
+    }
     for (name, v) in &views {
         let steps = v
             .craft

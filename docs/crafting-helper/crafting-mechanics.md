@@ -246,9 +246,14 @@ currency's own description, that currency's entry carries the source.
   with rising level and value ranges. Players say "T1" for the best tier an
   item can roll; the data files keep each tier's level and range.
 - **Spawn weight.** Equipment modifiers carry a relative weight that decides
-  how often a random roll picks them. Desecrated modifiers and jewel modifiers
-  carry no usable weight on poe2db; the data files mark those as not
-  established.
+  how often a random roll picks them. poe2db's 1.0 pages publish no usable
+  weight for desecrated modifiers, for jewels, for the seven new classes
+  (Tower Shields, Crest Shields, Targes, One Hand Swords, Two Hand Swords,
+  Daggers, Traps) and for the body armours of all three attributes; nor for
+  265 tiers on the other equipment pages, which show the placeholder 1
+  (label: documented; poe2db's modifier pages, such as
+  https://poe2db.tw/us/Wands, fetched 2026-12-17). The weights that remain
+  are from before 1.0; whether they still hold is not established.
 - **Fractured.** A fractured modifier is permanent: nothing removes or alters
   it, and a desecrated modifier can never become one (label: documented;
   https://poe2db.tw/us/Keywords, fetched 2026-12-17). It comes from a
@@ -1311,10 +1316,13 @@ guide;
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#quality,
 read 2026-10-30). Uul-Netol's Catalyst is one place it disagrees with
 poe2db; see that entry. Since 1.0 an item's own quality is capped at 50%,
-where the hard cap was 40% (label: documented;
+where the hard cap was 40%, and the cap leaves out quality granted by
+another source (label: documented;
 https://pathofexile2.com/community/post/683, posted 2026-12-08, read
-2026-12-17), so the codex's 65% no longer holds. The 1.0 notes change nothing
-else about catalysts.
+2026-12-17). The codex's 65% is from before 1.0, and whether the Genesis
+Tree's extra counts as the item's own quality was not read, so whether 65%
+still holds is not established. The 1.0 notes change nothing else about
+catalysts.
 
 ### Flesh Catalyst
 
@@ -1954,8 +1962,11 @@ a better source or measures it in the game.
   result counts as crafted, whether an Upgrading Forgemark's result is
   fractured, and what Bloodstone of Sevira does.
 - **Homogenising omens**: what "the same type" matches (family, tag group).
-- **Omen of Whittling**: how a tie between equal-level modifiers is broken,
-  and whether fractured or desecrated modifiers can be its target.
+- **Omen of Whittling**: a fractured modifier is never removed (label:
+  documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Still
+  open: how a tie between equal-level modifiers is broken, whether Whittling
+  takes the next-lowest modifier when the lowest is fractured, and whether a
+  desecrated modifier can be its target.
 - **Divine Orb** on fractured and desecrated modifiers, answered in part:
   the codex
   (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#fracture,
@@ -1971,7 +1982,12 @@ a better source or measures it in the game.
   (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#quality
   and its #omens section, read 2026-10-30): a 20% normal cap (50% on a
   Breach Ring, 65% with Genesis Tree nodes) and a favour of about five
-  times at 20% quality and seven and a half at 40%. Quality per catalyst,
+  times at 20% quality and seven and a half at 40%. Those caps are from
+  before 1.0: GGG's 1.0.0 notes cap an item's own quality at 50% (40%
+  before), leaving out quality granted by another source
+  (https://pathofexile2.com/community/post/683, read 2026-12-17). Whether
+  the Genesis Tree's extra counts as the item's own quality was not read, so
+  whether 65% still holds is not established. Quality per catalyst,
   and how quality scales a modifier's values, are still open.
 - **Fluxes**: how a converted resistance's tier and value map onto the new
   element, and whether a flux can be spent on a fractured resistance.
@@ -1979,6 +1995,11 @@ a better source or measures it in the game.
   every equipment desecrated modifier on the page is level 65; whether the
   page lists only one tier per modifier is not established. The codex calls
   the Gnawed limit a modifier level in one section and an item level in
-  another (see Desecration). Desecrated and
-  jewel modifiers publish no usable spawn weight.
+  another (see Desecration). On poe2db's 1.0 pages (fetched 2026-12-17) no
+  usable spawn weight is published for desecrated modifiers, jewels, the
+  seven new classes (Tower Shields, Crest Shields, Targes, One Hand Swords,
+  Two Hand Swords, Daggers, Traps) and the body armours of all three
+  attributes, nor for 265 tiers on the other equipment pages, which show
+  the placeholder 1. The weights that remain are from before 1.0; whether
+  they still hold is not established.
 - **Altered Collarbone**: which modifiers are "otherworldly".

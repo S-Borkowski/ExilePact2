@@ -769,8 +769,11 @@ an estimate: it always contains `estimate` and `rests on`, and names
 ordinary target counted, `exclusive-weights-unknown` and the word `equal`
 when an exclusive target counted, `necromancy-without-pool` when the class
 has no exclusive modifier on S at any level, and `Abyssal Echoes` when the
-reroll counted. The basis does not read as a count of hits in a total
-weight: the estimate is a formula, not one weighted draw.
+reroll counted. When an ordinary target counted, the basis also carries
+that Exalted Orb draw's own basis: its weight count and where the weights
+come from (poe2db's from before 1.0, or an override's source). With only an
+exclusive target it names no weights. The estimate as a whole is a formula,
+not one weighted draw, though it quotes that draw's count.
 
 **Defaults** for what the sources leave open. Each is reversible, and each
 rests on the fact named:

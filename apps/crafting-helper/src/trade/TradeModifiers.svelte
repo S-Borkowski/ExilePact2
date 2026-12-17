@@ -64,7 +64,7 @@
     </p>
     <input class="field filter" type="search" aria-label="Filter modifiers" placeholder="Filter modifiers" bind:value={filter} />
     {#if anyDefault}
-      <p class="help legend">“default” marks a weight the data does not give; a picked modifier says why.</p>
+      <p class="help legend">“default” marks a side where some modifier has no known weight, so all its modifiers count the same; a picked modifier says why.</p>
     {/if}
     {#if trade.pick_limit}
       <p class="limit">{trade.pick_limit}</p>
