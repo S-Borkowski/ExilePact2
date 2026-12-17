@@ -199,7 +199,7 @@ const BELT_REVEAL_FACTS: [&str; 4] = [
 
 /// `odds` is an estimate's line: the percent first, then a basis that says
 /// it is an estimate, names the facts it rests on and the Echoes reroll,
-/// and does not read as a weight count.
+/// and says the ordinary draws' weights are from before 1.0.
 fn assert_belt_estimate(odds: &str) {
     assert!(
         odds.starts_with('~') || odds.starts_with("under 1%"),
@@ -214,7 +214,7 @@ fn assert_belt_estimate(odds: &str) {
     for absent in ["exclusive-weights-unknown", "necromancy-without-pool"] {
         assert!(!odds.contains(absent), "{absent}: {odds}");
     }
-    assert!(!odds.contains(" weight"), "{odds}");
+    assert!(odds.contains("pre-1.0 weights from poe2db fetched 20"), "{odds}");
 }
 
 /// The belt's targets on it, with Cold Resistance T2 the one missing in
