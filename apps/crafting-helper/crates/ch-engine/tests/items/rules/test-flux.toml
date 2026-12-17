@@ -1,0 +1,18 @@
+# A test blueprint (engine tests only): a Blazing Flux makes fire resistance
+# out of a cold or lightning one.
+id = "test-flux"
+name = "Test: a flux for a missing resistance"
+classes = ["Rings"]
+source = "ch-engine tests"
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "flux"
+say = "Blazing Flux: a resistance becomes fire resistance"
+goal = "convert"
+bind = "any-remaining"
+
+[[step.action]]
+currency = "blazing-flux"

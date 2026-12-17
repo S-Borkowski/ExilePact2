@@ -1,7 +1,7 @@
 # Equipment seed walks
 
-The item states `tests/seeds_gear.rs` walks the five equipment seed
-blueprints over (four shipped in `apps/crafting-helper/blueprints/`, and
+The item states `tests/seeds_gear.rs` walks the four equipment seed
+blueprints over (three shipped in `apps/crafting-helper/blueprints/`, and
 `fill-desecrate-exalt`, now a test blueprint), one folder per blueprint
 id. **Every file here is constructed**, not copied from the game:
 it is written in the measured advanced layout (docs/RUNTIME_DATA_MODELS.md
@@ -11,15 +11,9 @@ How a flux maps tiers and what a reveal offers are not established; the
 flux and reveal results below are picked to exercise the guide, not
 measured.
 
-Real fixtures used beside these, from `crates/ch-item/fixtures/real/`:
-
-- `gloves-rare-rune-desecrated-ctrl-alt-c.txt`, the owner's Sirenscale
-  Gloves: a reveal in `gloves-crit-melee`'s miss path. The `gloves-crit-melee`
-  files copy its layout (quality, rune socket, item level 81), and files 16
-  and 17 are it with its desecrated "of Exile" still unrevealed, then gone.
-- `rings-normal-implicit-advanced.txt`, the Amethyst Ring: the ring files
-  copy its base, item level 76 and chaos resistance implicit. It is Normal,
-  so no ring walk starts on it.
+The ring files copy the base, item level 76 and chaos resistance implicit of
+`crates/ch-item/fixtures/real/rings-normal-implicit-advanced.txt`, the
+owner's Amethyst Ring. It is Normal, so no ring walk starts on it.
 
 A file used twice in a walk is the same item reached again (a miss loop
 that lands where it started).
@@ -38,7 +32,9 @@ Orb on the owner's craft and rejecting a rare with one target
 again, move the file back to `apps/crafting-helper/blueprints/` and add it
 to `tests/shipped.rs`'s list.
 
-Targets: maximum Life T3, fire and cold resistance T4, chaos resistance T3.
+Targets, in this order: maximum Life T3, chaos resistance T3, fire and cold
+resistance T4. The order matters: one ring suffix has no real weight, so the
+odds of every suffix target are unknown and the hardest is the first listed.
 
 | File | State |
 |---|---|
@@ -73,46 +69,20 @@ Targets: fire, cold and lightning resistance, each T3.
 
 ## rings-flat-attack (Amethyst Ring, item level 76)
 
-Targets: physical, lightning and cold damage to attacks, each T5; fire
-resistance T4.
+Targets: physical and lightning damage to attacks, each T5; fire resistance
+T4. The quality-cap modifier is fractured and crafted since 1.0
+(documented); how the game heads it is not measured, so its header here,
+`{ Fractured Crafted Prefix Modifier }`, is ours.
 
 | File | State |
 |---|---|
-| `01-start.txt` | Rare: physical damage to attacks T4, Strength T5, Mana Regeneration T4. |
-| `02-breach.txt` | Strength swapped for Essence of the Breach's quality-cap prefix (it joins no data modifier). |
+| `01-start.txt` | Rare: physical damage to attacks T4, Strength T5, Mana Regeneration T4, Dexterity T5. |
+| `02-breach.txt` | Strength swapped for Essence of the Breach's quality-cap prefix (it joins no data modifier, and stays to the end). |
 | `03-catalysts.txt` | The same at 40% quality. |
-| `04-chaos-lightning.txt` | The quality-cap prefix chaosed into lightning damage to attacks T4. |
-| `05-slam-cold.txt` | Plus cold damage to attacks T4. |
-| `06-whittle-fire.txt` | Mana Regeneration whittled into fire resistance T4. |
-| `07-chaos-miss.txt` | `03` with the quality-cap prefix chaosed into Accuracy T3. |
-| `08-slam-miss.txt` | `04` plus maximum Mana T5: a slam that misses. |
-
-## gloves-crit-melee (Sirenscale Gloves, item level 81)
-
-Hit path targets: critical damage bonus T2, lightning damage to attacks T3,
-attack speed T2. Miss path targets: increased Energy Shield T2, attack
-speed T2.
-
-| File | State |
-|---|---|
-| `01-start.txt` | Rare: maximum Energy Shield T1; lightning resistance T3, cold resistance T5. |
-| `02-exalt-suffix.txt` | Plus Intelligence T5. |
-| `03-hysteria.txt` | Intelligence swapped for critical damage bonus T2 (Essence of Hysteria). |
-| `04-block-prefix.txt` | Plus an unrevealed prefix. |
-| `05-blocker-revealed.txt` | Revealed as the desecrated energy shield and life hybrid T4. |
-| `06-slam-lightning.txt` | Plus lightning damage to attacks T3. |
-| `07-light.txt` | The desecrated blocker gone. |
-| `08-slam-again.txt` | Plus maximum Mana T1. |
-| `09-desecrate-suffix.txt` | Cold resistance gone, an unrevealed suffix in its place. |
-| `10-reveal-attack-speed.txt` | Revealed: desecrated attack speed T1. |
-| `11-miss-block-prefix.txt` | `02` plus an unrevealed prefix. |
-| `12-miss-blocker-revealed.txt` | Revealed as the desecrated hybrid T4. |
-| `13-miss-slam-mana.txt` | Plus maximum Mana T1: the slam misses. |
-| `14-miss-light.txt` | The desecrated blocker gone. |
-| `15-miss-slam-again.txt` | Plus increased Energy Shield T2. |
-| `16-miss-desecrate-suffix.txt` | Intelligence gone, an unrevealed suffix: the real gloves before their reveal. |
-| `17-miss-light-again.txt` | The real gloves with "of Exile" gone (Omen of Light). |
-| `18-miss-reveal-attack-speed.txt` | `16` revealed as desecrated attack speed T1. |
+| `04-chaos-lightning.txt` | Mana Regeneration chaosed into lightning damage to attacks T4. |
+| `05-whittle-fire.txt` | Dexterity, the lowest level, whittled into fire resistance T4. |
+| `06-chaos-miss.txt` | `03` with Mana Regeneration chaosed into Accuracy T3. |
+| `07-whittle-miss.txt` | `04` with Dexterity whittled into lightning resistance T4. |
 
 ## amulets-resist-spirit (Jade Amulet, item level 82)
 

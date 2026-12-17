@@ -63,7 +63,7 @@ pub struct EssenceSwap {
     /// established); `None`, either side.
     pub side: Option<Side>,
     /// The modifiers it may take, in the item's order: every one there that
-    /// is not fractured (`fractured-not-removed`, not established).
+    /// is not fractured (`fractured-not-removed`, documented).
     pub removes: Vec<SwapMod>,
     /// The fractured modifiers there, which it leaves.
     pub fractured: Vec<SwapMod>,

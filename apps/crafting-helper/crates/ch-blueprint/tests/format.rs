@@ -628,7 +628,9 @@ fn relies_on_names_only_known_facts() {
         );
         check("case.toml", &text).map(|_| ()).map_err(|l| l.len())
     };
-    assert_eq!(listed("relies_on = [\"fractured-not-removed\"]"), Ok(()));
+    assert_eq!(listed("relies_on = [\"unrevealed-unfracturable\"]"), Ok(()));
+    // Documented since 1.0, so naming it is refused.
+    assert_eq!(listed("relies_on = [\"fractured-not-removed\"]"), Err(1));
     assert_eq!(listed("relies_on = [\"rare-slots\"]"), Err(1));
     // Every id the crate knows is kebab case and listed once.
     let mut seen = HashSet::new();
@@ -706,10 +708,13 @@ fn lord_omen_needs_a_desecration() {
         assert_eq!(spec.change, catalogue::OmenChange::Lord, "{omen}");
     }
     // The lord classes: the jawbone classes but Quivers, Amulets and Rings.
+    // The weapon classes 1.0 added are left out until one is seen to take it.
     for class in catalogue::LORD_CLASSES {
         assert!(catalogue::CLASSES.contains(class), "{class}");
     }
-    for class in ["Quivers", "Belts", "Gloves", "Body Armours", "Jewels"] {
+    for class in [
+        "Quivers", "Belts", "Gloves", "Body Armours", "Jewels", "One Hand Swords", "Two Hand Swords", "Daggers", "Traps",
+    ] {
         assert!(!catalogue::LORD_CLASSES.contains(&class), "{class}");
     }
     assert!(catalogue::LORD_CLASSES.contains(&"Rings") && catalogue::LORD_CLASSES.contains(&"Amulets"));
@@ -787,7 +792,7 @@ fn facts_match_the_spec_table() {
         assert!(is_kebab(id), "{id}");
         assert!(all.insert(id), "{id} twice in the table");
         let label = row[1];
-        assert!(["measured", "documented", "not established"].contains(&label), "{id}: label `{label}`");
+        assert!(["measured", "documented", "simulator", "not established"].contains(&label), "{id}: label `{label}`");
         // Every source is a URL with the date it was read: fetched, or, for
         // a page only an issue records, reviewed.
         let source = row[3];
@@ -795,7 +800,13 @@ fn facts_match_the_spec_table() {
             source.contains("https://") && (source.contains("fetched 2026-") || source.contains("reviewed 2026-")),
             "{id}: source `{source}`"
         );
-        if label == "not established" {
+        // A simulator's result is not measured in game, so a route that
+        // leans on one says so as well.
+        if label == "simulator" {
+            let wording = "simulator (Craft of Exile 2), not measured in game";
+            assert!(row[2].contains(wording), "{id}: the fact does not say `{wording}`");
+        }
+        if ["not established", "simulator"].contains(&label) {
             not_established.push(id);
         }
     }
@@ -803,7 +814,7 @@ fn facts_match_the_spec_table() {
     assert_eq!(
         catalogue::NOT_ESTABLISHED,
         not_established.as_slice(),
-        "the crate's fact ids differ from the spec's not-established rows"
+        "the crate's fact ids differ from the spec's not-established and simulator rows"
     );
 }
 
@@ -894,7 +905,7 @@ fn a_crafted_step_that_repeats_on_a_miss_is_refused() {
             format!("{shown}:64:9: step `alloy`: `until` repeats {holds}"),
         ]
     );
-    // The manual Breach step repeats by default and drew none. Nor does a
+    // The manual Horror step repeats by default and drew none. Nor does a
     // state-ordered essence step, which has no transitions.
     let state = "id = \"case\"\nname = \"Case\"\nclasses = [\"Rings\"]\nsource = \"roadmap\"\norder = \"state\"\nrelies_on = []\n\n[[start]]\nrarity = [\"magic\"]\n\n[[step]]\nid = \"essence\"\nsay = \"Essence\"\ngoal = \"add-wanted\"\nbind = \"essence\"\n[[step.action]]\ncurrency = \"greater-essence-of-the-body\"\n";
     assert!(check("case.toml", state).is_ok());
@@ -918,4 +929,148 @@ fn greater_and_perfect_currencies_are_refused_on_a_jewel_blueprint() {
         .unwrap()
         .replace("[\"Jewels\"]", "[\"Jewels\", \"Rings\"]");
     assert!(check("jewel-grades.toml", &text).is_ok());
+}
+
+// ---------------------------------------------------------------------------
+// Game version 1.0: the classes, the mark currencies, the modifiers that
+// arrive fractured, the Fracturing Orb's count and the alloys' omens.
+
+#[test]
+fn new_classes_take_their_item_groups() {
+    use catalogue::ItemGroup::{Armour, WeaponsAndQuivers};
+    for (class, group) in [
+        ("Tower Shields", Armour),
+        ("Crest Shields", Armour),
+        ("Targes", Armour),
+        ("One Hand Swords", WeaponsAndQuivers),
+        ("Two Hand Swords", WeaponsAndQuivers),
+        ("Daggers", WeaponsAndQuivers),
+        ("Traps", WeaponsAndQuivers),
+    ] {
+        assert_eq!(catalogue::ItemGroup::of_class(class), Some(group), "{class}");
+        assert!(catalogue::CLASSES.contains(&class), "{class}");
+    }
+    // Every class is in one group, and no group names a class there is not.
+    let groups = [WeaponsAndQuivers, Armour, catalogue::ItemGroup::Jewellery, catalogue::ItemGroup::Jewels];
+    let grouped: Vec<&str> = groups.iter().flat_map(|g| g.classes()).copied().collect();
+    assert_eq!(grouped.len(), catalogue::CLASSES.len());
+    for class in catalogue::CLASSES {
+        assert_eq!(grouped.iter().filter(|c| *c == class).count(), 1, "{class}");
+    }
+
+    // The classes are the data's, in its order.
+    let index = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/index.json");
+    let text = std::fs::read_to_string(&index).unwrap_or_else(|e| panic!("{}: {e}", index.display()));
+    let mut at = 0;
+    for class in catalogue::CLASSES {
+        let key = format!("\"class\": \"{class}\"");
+        let found = text[at..].find(&key).unwrap_or_else(|| panic!("{class}: not in data/index.json in this order"));
+        at += found + key.len();
+    }
+    assert_eq!(text.matches("\"class\": \"").count(), catalogue::CLASSES.len());
+
+    // The class 1.0 took away is refused, with what to name instead.
+    let old = one_step("id = \"s\"\nsay = \"Exalt\"\ngoal = \"fill\"\n[[step.action]]\ncurrency = \"exalted-orb\"")
+        .replace("classes = [\"Rings\"]", "classes = [\"Shields\"]");
+    let list: Vec<String> = check("case.toml", &old).unwrap_err().iter().map(|d| d.to_string()).collect();
+    assert_eq!(list.len(), 1, "{list:#?}");
+    assert!(list[0].contains("unknown class `Shields`: since 1.0 the game has `Tower Shields`"), "{list:#?}");
+}
+
+#[test]
+fn a_mark_currency_is_refused_on_every_goal_with_the_reason() {
+    let marks: Vec<&str> = catalogue::CATALOGUE
+        .iter()
+        .filter(|e| e.effect == ch_blueprint::Effect::Mark)
+        .map(|e| e.id)
+        .collect();
+    assert_eq!(marks.len(), 18, "{marks:?}");
+    for id in &marks {
+        for goal in ["manual", "fill", "fracture"] {
+            let list = step_errors(&format!(
+                "id = \"s\"\nsay = \"Mark\"\ngoal = \"{goal}\"\n[[step.action]]\ncurrency = \"{id}\""
+            ));
+            assert_eq!(list.len(), 1, "{id}: {list:#?}");
+            assert!(
+                list[0].contains(&format!("`{id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench"))
+                    && list[0].ends_with("is not established"),
+                "{list:#?}"
+            );
+        }
+    }
+}
+
+/// `first`, then an annulment, then `second`, on a jewel.
+fn after_an_annulment(first: &str, second: &str) -> Vec<String> {
+    let text = format!(
+        "id = \"case\"\nname = \"Case\"\nclasses = [\"Jewels\"]\nsource = \"roadmap\"\n\n[[start]]\nrarity = [\"rare\"]\n\n[[step]]\nid = \"a\"\nsay = \"First\"\ngoal = \"manual\"\n[[step.action]]\ncurrency = \"{first}\"\n\n[[step]]\nid = \"between\"\nsay = \"Remove\"\ngoal = \"remove-unwanted\"\n[[step.action]]\ncurrency = \"orb-of-annulment\"\n\n[[step]]\nid = \"b\"\n{second}\n"
+    );
+    match check("case.toml", &text) {
+        Ok(_) => Vec::new(),
+        Err(list) => list.iter().map(|d| d.to_string()).collect(),
+    }
+}
+
+#[test]
+fn nothing_crafted_follows_a_modifier_that_arrives_fractured() {
+    let crafted = "say = \"Liquid\"\ngoal = \"manual\"\n[[step.action]]\ncurrency = \"potent-liquid-melancholy\"";
+    let said = "say = \"Use an Ancient Potent Liquid Melancholy for the radius\"\ngoal = \"manual\"";
+    let orb = "say = \"Fracture\"\ngoal = \"fracture\"\non_miss = \"abandon\"\n[[step.action]]\ncurrency = \"fracturing-orb\"";
+    // Control: after a liquid whose modifier an annulment can take, each is
+    // allowed.
+    for second in [crafted, said, orb] {
+        assert_eq!(after_an_annulment("potent-liquid-ire", second), Vec::<String>::new(), "{second}");
+    }
+    for first in catalogue::PERMANENT_CRAFTED {
+        for (second, named) in [(crafted, "potent-liquid-melancholy"), (said, "ancient-potent-liquid-melancholy")] {
+            let list = after_an_annulment(first, second);
+            assert_eq!(list.len(), 1, "{first}: {list:#?}");
+            assert!(
+                list[0].contains(&format!(
+                    "`{named}` places a crafted modifier after step `a`, whose `{first}` modifier is fractured as well as crafted since 1.0: nothing removes it"
+                )),
+                "{list:#?}"
+            );
+        }
+        let list = after_an_annulment(first, orb);
+        assert_eq!(list.len(), 1, "{first}: {list:#?}");
+        assert!(list[0].contains("the orb needs an item with no fractured modifier"), "{list:#?}");
+    }
+}
+
+#[test]
+fn an_orb_after_the_abyss_mark_needs_more_than_four_modifiers() {
+    let case = |most: &str, between: &str| {
+        let text = format!(
+            "id = \"case\"\nname = \"Case\"\nclasses = [\"Boots\"]\nsource = \"roadmap\"\n\n[[start]]\nrarity = [\"rare\"]\n{most}\n\n[[step]]\nid = \"abyss\"\nsay = \"Abyss\"\ngoal = \"fill\"\non_miss = \"abandon\"\n[[step.action]]\ncurrency = \"essence-of-the-abyss\"\n{between}\n[[step]]\nid = \"fracture\"\nsay = \"Fracture\"\ngoal = \"fracture\"\non_miss = \"abandon\"\n[[step.action]]\ncurrency = \"fracturing-orb\"\n"
+        );
+        match check("case.toml", &text) {
+            Ok(_) => Vec::new(),
+            Err(list) => list.iter().map(|d| d.to_string()).collect::<Vec<_>>(),
+        }
+    };
+    let list = case("modifiers_at_most = 4", "");
+    assert_eq!(list.len(), 1, "{list:#?}");
+    assert!(
+        list[0].contains("needs 4 fracturable modifiers since 1.0, and after step `abyss` at most 3 are left"),
+        "{list:#?}"
+    );
+    // Five modifiers leave four beside the mark, and so does a slam between.
+    assert_eq!(case("modifiers_at_most = 5", ""), Vec::<String>::new());
+    assert_eq!(case("", ""), Vec::<String>::new());
+    let slam = "\n[[step]]\nid = \"slam\"\nsay = \"Exalt\"\ngoal = \"fill\"\n[[step.action]]\ncurrency = \"exalted-orb\"\n";
+    assert_eq!(case("modifiers_at_most = 4", slam), Vec::<String>::new());
+}
+
+#[test]
+fn every_flux_is_in_the_flux_table() {
+    use ch_blueprint::{Effect, Kind};
+    for e in catalogue::CATALOGUE.iter().filter(|e| e.kind == Kind::Flux) {
+        let spec = catalogue::flux_spec(e.id);
+        assert_eq!(spec.is_some(), e.effect == Effect::Convert, "{}", e.id);
+        if let Some(spec) = spec {
+            assert!(!spec.from.contains(&spec.makes) && !spec.from.is_empty(), "{}", e.id);
+        }
+    }
+    assert!(catalogue::flux_spec("chaos-orb").is_none());
 }

@@ -390,15 +390,25 @@ fn necromancy_omen_kept_beside_a_full_side() {
 /// and the listed literal step its own odds with the omen blocked.
 #[test]
 fn dropped_omen_leaves_the_odds_of_the_open_side_slam() {
+    // Boots: every weight is known there, and not on a ring's suffixes.
     let engine = shipped();
-    let list = prefixes_full_targets();
-    let clean = route_of(&engine, "rare-clean-then-slam", PREFIXES_FULL, &list, &[]);
-    let close = route_of(&engine, "close-a-side", PREFIXES_FULL, &list, &[]);
+    let boots = "fracture/boots-prefixes-full.txt";
+    let list = targets(&[
+        ("prefix-increased-movement-speed", Some(2)),
+        (LIFE, Some(3)),
+        (MANA, Some(3)),
+        (FIRE, Some(3)),
+        (COLD, Some(3)),
+        (LIGHTNING, Some(3)),
+    ]);
+    let clean = route_of(&engine, "rare-clean-then-slam", boots, &list, &[]);
+    let close = route_of(&engine, "close-a-side", boots, &list, &[]);
     let odds = clean.steps[0].odds.clone().expect("odds");
     let percent = odds.percent().expect("a chance");
     assert!(percent > 0.0 && percent < 100.0, "{odds:?}");
     assert_eq!(Some(odds), close.steps[0].odds);
 
+    let list = prefixes_full_targets();
     let literal = engine_literal();
     let free = route_of(&literal, "test-literal-exalt", PREFIXES_FULL, &list, &[]);
     let open = route_of(

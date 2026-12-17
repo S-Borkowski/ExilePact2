@@ -1,20 +1,20 @@
 //! The rough single-step odds of a step's first try on the item: never a
 //! simulation, and "unknown" with the reason where the weights are not
-//! established (every jewel page, desecration, fluxes). A reveal's are an
+//! established (every jewel page, a pool with a placeholder weight in it,
+//! desecration). A Fracturing Orb's are in `fracture.rs` and a flux's in
+//! `flux.rs`. A reveal's are an
 //! estimate from the spec's model ("Reveal odds"), its basis naming the
 //! not-established facts it rests on.
 
 use ch_blueprint::catalogue::{self, Effect, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
-use ch_data::{Kind, Odds, Removal, Section, WeightBasis, PLACEHOLDER_WEIGHT};
+use ch_data::{Kind, Odds, Removal, Section, WeightBasis};
 
 use crate::catalogue::data_entries;
 use crate::context::{item_rarity, kind_of, side_word, Ctx, ModInfo, Role, State};
+use crate::flux::flux_odds;
+use crate::fracture::fracture_odds;
 use crate::route::ChosenAction;
-
-/// The data-backed id of Essence of the Abyss, whose modifier (the Mark of
-/// the Abyssal Lord) a Fracturing Orb does not pick.
-const ABYSS_ESSENCE: &str = "essence-of-the-abyss";
 
 /// The odds basis note of a slam with Omen of Catalysing Exaltation.
 pub const CATALYST_NOTE: &str =
@@ -178,20 +178,21 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
 
     let mut rests_on = vec![REVEAL_ROW];
     let mut said: Vec<String> = Vec::new();
-    let exalt = |count: &str| {
-        match q {
+    let exalt = |count: &str| match q {
         Some(q) if !ordinary.is_empty() => format!(
             "{count} drawn like an Exalted Orb over the ordinary {word}es, each a target {:.2}% \
              of the time",
             q * 100.0
         ),
         _ => format!("{count} drawn like an Exalted Orb over the ordinary {word}es, none a target"),
-    }
     };
     if n > 0 {
         let aimed = if hits > 0.0 {
             rests_on.push(EXCLUSIVE_WEIGHTS);
-            format!(", {} of them aimed, each taken as equally likely", trim(hits))
+            format!(
+                ", {} of them aimed, each taken as equally likely",
+                trim(hits)
+            )
         } else {
             String::new()
         };
@@ -268,7 +269,7 @@ pub(crate) fn step_odds(
         }
         Effect::Desecrate => return Some(Odds::unknown(DESECRATION_UNKNOWN)),
         Effect::Reveal => return Some(reveal_odds(ctx, st, aims, action)),
-        Effect::Convert => return Some(Odds::unknown("how a flux maps tiers is not established")),
+        Effect::Convert if goal == Goal::Convert => return Some(flux_odds(ctx, st, aims, action)),
         _ => {}
     }
     Some(match goal {
@@ -289,43 +290,6 @@ pub(crate) fn step_odds(
         Goal::Fracture => fracture_odds(ctx, st),
         Goal::Manual => return None,
     })
-}
-
-/// A Fracturing Orb's odds: the share of targets among the modifiers it
-/// may pick. It never picks a fractured modifier, and (not established) a
-/// desecrated one, revealed or not, or the Mark of the Abyssal Lord, the
-/// modifier Essence of the Abyss adds (read from the data's lines for it).
-fn fracture_odds(ctx: &Ctx, st: &State) -> Odds {
-    let mark: Vec<Vec<String>> = data_entries(ctx.data, ABYSS_ESSENCE)
-        .iter()
-        .map(|e| e.essence.lines.clone())
-        .collect();
-    let pool: Vec<&ModInfo> = st
-        .mods
-        .iter()
-        .filter(|m| !m.fractured && !m.desecrated && !m.unrevealed && !mark.contains(&m.templates))
-        .collect();
-    let left_out = "the Mark of the Abyssal Lord and desecrated modifiers left out, \
-                    not established: abyss-mark-unfracturable, desecrated-unfracturable";
-    if pool.is_empty() {
-        return Odds::unknown(format!("no modifier the orb can fracture ({left_out})"));
-    }
-    let hits = pool
-        .iter()
-        .filter(|m| matches!(m.role, Role::Wanted(_)))
-        .count() as u64;
-    let total = pool.len() as u64;
-    if hits == total {
-        return Odds::certain(
-            true,
-            format!("every modifier the orb can fracture is a target ({left_out})"),
-        );
-    }
-    Odds::known(
-        hits,
-        total,
-        &format!("modifiers the orb can fracture are targets ({left_out})"),
-    )
 }
 
 /// A desecration with a Necromancy omen on an item whose omen side is full
@@ -585,7 +549,8 @@ pub(crate) fn with_basis_note(odds: Odds, note: &str) -> Odds {
 /// rules are `ch-data`'s (`ClassData::add_pool`, `Pool::odds`), widened to
 /// several targets: certain, weights aside, when the pool's exclusions
 /// leave only aims whose every tier counts, and certain not to hit when
-/// they leave every aim out and the weights cannot say so.
+/// they leave every aim out and the weights cannot say so; unknown when a
+/// tier in the pool has no real weight (`Pool::unweighed`).
 pub(crate) fn add_chance(
     ctx: &Ctx,
     st: &State,
@@ -654,46 +619,26 @@ pub(crate) fn add_chance(
     }
     let no_aim = !pool.entries.iter().any(|e| floor_of(e.id).is_some());
     let left_out = || Odds::certain(false, "no target is in the pool");
-    if !spawn {
+    // Without spawn weights a pool still has them when an override gives
+    // every tier in it one.
+    if !spawn && pool.unweighed().is_some() {
         return if no_aim { left_out() } else { no_spawn() };
     }
-    let mut total: u64 = 0;
-    for entry in &pool.entries {
-        for tier in &entry.tiers {
-            match tier.weight {
-                Some(w) => total += u64::from(w),
-                None if no_aim => return left_out(),
-                None => {
-                    return Odds::unknown(format!(
-                        "{} tier {} has no weight in the data",
-                        entry.id, tier.tier
-                    ))
-                }
-            }
-        }
+    if no_aim && pool.unweighed().is_some() {
+        return left_out();
     }
-    let mut hits: u64 = 0;
-    for &t in aims {
-        let target = &ctx.targets[t];
-        let Some(entry) = pool.entries.iter().find(|e| e.id == target.mod_id) else {
-            continue;
-        };
-        for tier in entry.tiers.iter().filter(|x| x.tier <= target.floor) {
-            match tier.weight {
-                Some(w) if w != PLACEHOLDER_WEIGHT => hits += u64::from(w),
-                _ => {
-                    return Odds::unknown(format!(
-                        "{} tier {} has no real weight in the data",
-                        target.mod_id, tier.tier
-                    ))
-                }
-            }
-        }
+    if let Some(reason) = pool.unweighed() {
+        return Odds::unknown(reason);
     }
-    if total == 0 {
-        return Odds::unknown("the pool is empty");
-    }
-    Odds::known(hits, total, "weight")
+    let hits = pool
+        .entries
+        .iter()
+        .filter_map(|entry| floor_of(entry.id).map(|floor| (entry, floor)))
+        .flat_map(|(entry, floor)| entry.tiers.iter().filter(move |t| t.tier <= floor))
+        .filter_map(|t| t.weight)
+        .map(u64::from)
+        .sum();
+    pool.share(hits)
 }
 
 /// A target's add odds on its own side, slots aside: what "hardest"

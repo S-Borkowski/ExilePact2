@@ -5,8 +5,9 @@
 id = "magic-augment-essence"
 name = "Magic with two good modifiers, then an essence"
 classes = [
-    "Gloves", "Boots", "Helmets", "Body Armours", "Shields", "Quivers",
-    "Bucklers", "Foci", "Wands", "One Hand Maces", "Sceptres", "Spears",
+    "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
+    "Crest Shields", "Targes", "Quivers", "Bucklers", "Foci", "Wands",
+    "One Hand Maces", "Sceptres", "Spears",
     "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
     "Talismans", "Belts", "Amulets", "Rings",
 ]

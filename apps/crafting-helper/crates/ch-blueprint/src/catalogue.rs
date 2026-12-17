@@ -12,8 +12,8 @@
 //! used with it.
 //!
 //! Everything here is from docs/crafting-helper/crafting-mechanics.md, which
-//! read poe2db on 2026-10-28; what that doc marks not established is said
-//! beside the entry.
+//! read poe2db for game version 1.0.0c on 2026-12-17; what that doc marks
+//! not established is said beside the entry.
 
 use serde::Serialize;
 
@@ -75,13 +75,20 @@ pub enum Effect {
     Manual,
     /// An omen: it changes the next use of another currency.
     Omen,
+    /// A modifier the player chooses becomes a Forgemark or a Bloodmark, or
+    /// is marked to be raised a tier; the Forgemaster's Bench finishes it.
+    /// In the catalogue only: no goal takes it ([`Effect::serves`]), because
+    /// by what weights a mark rolls, and whether its result counts as
+    /// crafted, is not stated (crafting-mechanics.md § "Forgemarks and
+    /// Bloodmarks").
+    Mark,
 }
 
 impl Effect {
     /// Whether a step with `goal` can be taken with something of this
     /// effect: a removal-only currency cannot add a wanted modifier, only a
     /// Fracturing Orb fractures, and a manual one cannot be checked by any
-    /// goal but `manual`.
+    /// goal but `manual`. A mark currency serves no goal, `manual` included.
     pub fn serves(self, goal: Goal) -> bool {
         use Effect::*;
         match goal {
@@ -94,12 +101,13 @@ impl Effect {
             Goal::RemoveDesecrated => self == Remove,
             Goal::Convert => self == Convert,
             Goal::Fracture => self == Fracture,
-            Goal::Manual => self != Omen,
+            Goal::Manual => !matches!(self, Omen | Mark),
         }
     }
 }
 
-/// The item groups a bone desecrates.
+/// The item groups a bone desecrates, a catalyst fits and a mark currency
+/// marks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ItemGroup {
@@ -116,19 +124,31 @@ pub enum ItemGroup {
 impl ItemGroup {
     /// The data classes in the group. Which group Sceptres, Foci and
     /// Bucklers fall in is a reading of the class names, not measured.
+    ///
+    /// Of the classes 1.0 added, Traps count as martial weapons
+    /// (documented: GGG's 1.0.0c notes), and Tower Shields, Crest Shields
+    /// and Targes still count as shields (documented: GGG's 1.0.0 notes).
+    /// That the bones cover the swords, the daggers, the Traps and the three
+    /// shield classes is not established, since the bones' text says only
+    /// Weapon or Armour: each follows the group poe2db puts the class's
+    /// essences under.
     pub fn classes(self) -> &'static [&'static str] {
         match self {
             Self::WeaponsAndQuivers => &[
                 "Wands",
                 "One Hand Maces",
+                "One Hand Swords",
+                "Daggers",
                 "Sceptres",
                 "Spears",
                 "Bows",
                 "Staves",
                 "Two Hand Maces",
+                "Two Hand Swords",
                 "Quarterstaves",
                 "Crossbows",
                 "Talismans",
+                "Traps",
                 "Quivers",
             ],
             Self::Armour => &[
@@ -136,7 +156,9 @@ impl ItemGroup {
                 "Boots",
                 "Helmets",
                 "Body Armours",
-                "Shields",
+                "Tower Shields",
+                "Crest Shields",
+                "Targes",
                 "Bucklers",
                 "Foci",
             ],
@@ -153,26 +175,33 @@ impl ItemGroup {
     }
 }
 
-/// Every data `class` string (apps/crafting-helper/data/index.json, M1).
+/// Every data `class` string, in the order of
+/// apps/crafting-helper/data/index.json.
 pub const CLASSES: &[&str] = &[
     "Gloves",
     "Boots",
     "Helmets",
     "Body Armours",
-    "Shields",
+    "Tower Shields",
+    "Crest Shields",
+    "Targes",
     "Quivers",
     "Bucklers",
     "Foci",
     "Wands",
     "One Hand Maces",
+    "One Hand Swords",
+    "Daggers",
     "Sceptres",
     "Spears",
     "Bows",
     "Staves",
     "Two Hand Maces",
+    "Two Hand Swords",
     "Quarterstaves",
     "Crossbows",
     "Talismans",
+    "Traps",
     "Belts",
     "Amulets",
     "Rings",
@@ -185,8 +214,8 @@ pub const CLASSES: &[&str] = &[
 pub enum OmenFits {
     /// One of these currency ids.
     Currencies(&'static [&'static str]),
-    /// A Perfect or special ("corrupted") essence, or an alloy (the owner's
-    /// posts use Crystallisation with alloys; not established).
+    /// A Perfect or special ("corrupted") essence, or an alloy (documented
+    /// since 1.0: GGG's 1.0.0 notes and the omens' own text).
     SwapEssences,
     /// A bone, or the `desecrate` placeholder.
     Desecration,
@@ -322,6 +351,25 @@ const fn flux(id: &'static str, name: &'static str, effect: Effect) -> Entry {
     }
 }
 
+const fn mark(
+    id: &'static str,
+    name: &'static str,
+    groups: &'static [ItemGroup],
+    mml: Option<u32>,
+    max_ilvl: Option<u32>,
+) -> Entry {
+    Entry {
+        id,
+        name,
+        kind: Kind::Currency,
+        effect: Effect::Mark,
+        min_modifier_level: mml,
+        groups,
+        max_item_level: max_ilvl,
+        omen: None,
+    }
+}
+
 const fn catalyst(id: &'static str, name: &'static str, group: &'static [ItemGroup]) -> Entry {
     Entry {
         id,
@@ -347,6 +395,8 @@ const WEAPONS: &[ItemGroup] = &[ItemGroup::WeaponsAndQuivers];
 const ARMOUR: &[ItemGroup] = &[ItemGroup::Armour];
 const JEWELLERY: &[ItemGroup] = &[ItemGroup::Jewellery];
 const JEWELS: &[ItemGroup] = &[ItemGroup::Jewels];
+/// The mark currencies' "armour and belts".
+const ARMOUR_AND_BELTS: &[ItemGroup] = &[ItemGroup::Armour, ItemGroup::Jewellery];
 
 const P: Option<Side> = Some(Side::Prefix);
 const S: Option<Side> = Some(Side::Suffix);
@@ -389,6 +439,31 @@ pub const CATALOGUE: &[Entry] = &[
     currency("perfect-exalted-orb", "Perfect Exalted Orb", E::Add, Some(50)),
     currency("greater-chaos-orb", "Greater Chaos Orb", E::Swap, Some(35)),
     currency("perfect-chaos-orb", "Perfect Chaos Orb", E::Swap, Some(50)),
+    // The mark currencies 1.0 added (§ "Forgemarks and Bloodmarks"): in the
+    // catalogue only, no blueprint action may name one. The groups are the
+    // nearest this crate has: a Hide or Sanguar Thread also marks belts but
+    // no amulet or ring, a Gold or Sanguar Oil amulets and rings but no
+    // belt, Komaki's Bloodvial no quiver, Rithva's no belt and Sevira's no
+    // ring.
+    mark("crimson-iron", "Crimson Iron", WEAPONS, None, None),
+    mark("sanguine-iron", "Sanguine Iron", WEAPONS, Some(35), None),
+    mark("sovereign-iron", "Sovereign Iron", WEAPONS, Some(50), None),
+    mark("scarlet-hide", "Scarlet Hide", ARMOUR_AND_BELTS, None, None),
+    mark("incurable-hide", "Incurable Hide", ARMOUR_AND_BELTS, Some(35), None),
+    mark("undying-hide", "Undying Hide", ARMOUR_AND_BELTS, Some(50), None),
+    mark("vermilion-gold", "Vermilion Gold", JEWELLERY, None, None),
+    mark("auric-gold", "Auric Gold", JEWELLERY, Some(35), None),
+    mark("eternal-gold", "Eternal Gold", JEWELLERY, Some(50), None),
+    mark("raw-bloodstone", "Raw Bloodstone", JEWELS, None, None),
+    mark("sanguar-resin", "Sanguar Resin", WEAPONS, None, Some(35)),
+    mark("sanguar-thread", "Sanguar Thread", ARMOUR_AND_BELTS, None, Some(35)),
+    mark("sanguar-oil", "Sanguar Oil", JEWELLERY, None, Some(35)),
+    mark("bloodvial-of-komaki", "Bloodvial of Komaki", WEAPONS, None, None),
+    mark("bloodvial-of-eldra", "Bloodvial of Eldra", ARMOUR, None, None),
+    mark("bloodvial-of-rithva", "Bloodvial of Rithva", JEWELLERY, None, None),
+    mark("bloodvial-of-sevira", "Bloodvial of Sevira", JEWELLERY, None, None),
+    // Listed for a rare jewel with no effect text.
+    mark("bloodstone-of-sevira", "Bloodstone of Sevira", JEWELS, None, None),
     // Omens (§ "Omens").
     omen("omen-of-whittling", "Omen of Whittling", F::Currencies(CHAOS), None, C::RemoveLowestLevel),
     omen("omen-of-sinistral-erasure", "Omen of Sinistral Erasure", F::Currencies(CHAOS), P, C::Side),
@@ -432,7 +507,8 @@ pub const CATALOGUE: &[Entry] = &[
     bone("ancient-collarbone", "Ancient Collarbone", JEWELLERY, Some(40), None),
     bone("altered-collarbone", "Altered Collarbone", JEWELLERY, None, None),
     bone("preserved-cranium", "Preserved Cranium", JEWELS, None, None),
-    // Fluxes (§ "Fluxes"). How a flux maps tiers is not established.
+    // Fluxes (§ "Fluxes"): what each converts is in [`FLUXES`]. How a flux
+    // maps tiers is not established.
     flux("blazing-flux", "Blazing Flux", E::Convert),
     flux("chilling-flux", "Chilling Flux", E::Convert),
     flux("crackling-flux", "Crackling Flux", E::Convert),
@@ -501,7 +577,10 @@ pub const LORD_OMENS: &[(&str, &str)] = &[
 /// The classes a lord omen works on (not established,
 /// `lord-omen-classes`): poe2db names weapons and jewellery, read as the
 /// jawbone classes but Quivers, and Amulets and Rings; Belts and Quivers
-/// are left out (the owner's default, 2026-10-30).
+/// are left out (the owner's default, 2026-10-30). One Hand Swords, Two Hand
+/// Swords, Daggers and Traps, which 1.0 added, are left out as well: that
+/// they are jawbone classes is itself not established, and an omen the game
+/// refuses would cost the player more than one not named.
 pub const LORD_CLASSES: &[&str] = &[
     "Wands",
     "One Hand Maces",
@@ -523,22 +602,88 @@ pub const CHAOS_ORBS: &[&str] = CHAOS;
 /// The Orb of Annulment.
 pub const ANNULMENT: &str = "orb-of-annulment";
 
+/// The resistances a flux tells apart, as poe2db's plain resistance
+/// modifiers name them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Resistance {
+    Fire,
+    Cold,
+    Lightning,
+    Chaos,
+}
+
+/// One flux: the resistance it makes, and the ones it makes it from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+pub struct FluxSpec {
+    pub id: &'static str,
+    pub makes: Resistance,
+    pub from: &'static [Resistance],
+}
+
+/// What each flux converts (documented, `flux-one-random`: one of the
+/// matching modifiers, picked at random). With a modifier of the flux's own
+/// type on the item it has nothing it can convert.
+pub const FLUXES: &[FluxSpec] = &[
+    FluxSpec {
+        id: "blazing-flux",
+        makes: Resistance::Fire,
+        from: &[Resistance::Cold, Resistance::Lightning],
+    },
+    FluxSpec {
+        id: "chilling-flux",
+        makes: Resistance::Cold,
+        from: &[Resistance::Fire, Resistance::Lightning],
+    },
+    FluxSpec {
+        id: "crackling-flux",
+        makes: Resistance::Lightning,
+        from: &[Resistance::Fire, Resistance::Cold],
+    },
+    FluxSpec {
+        id: "void-flux",
+        makes: Resistance::Chaos,
+        from: &[Resistance::Fire, Resistance::Cold, Resistance::Lightning],
+    },
+];
+
+/// What a flux converts; `None` for any other id.
+pub fn flux_spec(id: &str) -> Option<&'static FluxSpec> {
+    FLUXES.iter().find(|f| f.id == id)
+}
+
+/// The essence whose modifier arrives fractured as well as crafted
+/// (documented since 1.0, `breach-contempt-fractured-crafted`).
+pub const ESSENCE_OF_THE_BREACH: &str = "essence-of-the-breach";
+/// The essence that adds the Mark of the Abyssal Lord.
+pub const ESSENCE_OF_THE_ABYSS: &str = "essence-of-the-abyss";
+/// The crafting items whose modifier arrives fractured as well as crafted:
+/// nothing removes it, and it is the item's one crafted modifier, so no
+/// later crafted currency fits the item.
+pub const PERMANENT_CRAFTED: &[&str] = &[
+    ESSENCE_OF_THE_BREACH,
+    "potent-liquid-contempt",
+    "ancient-potent-liquid-contempt",
+];
+
 /// The facts a blueprint may name in `relies_on`: exactly the ids of the
-/// rows labelled not established in docs/models/crafting-slots-spec.md's
-/// facts table, in its order. A documented fact needs no naming. A test
-/// reads the table and fails when the two lists differ; a live session that
-/// measures one of these relabels its row, and its id leaves this list.
+/// rows labelled not established or simulator in
+/// docs/models/crafting-slots-spec.md's facts table, in its order: what
+/// neither a source documents nor the game was measured to do. A documented
+/// fact needs no naming. A test reads the table and fails when the two lists
+/// differ; a live session that measures one of these relabels its row, and
+/// its id leaves this list.
 pub const NOT_ESTABLISHED: &[&str] = &[
     "greater-with-side-omen",
     "greater-needs-two-free",
     "open-side-landing",
     "whittling-mod-level",
-    "fractured-not-removed",
     "omens-active-before-use",
     "necromancy-without-pool",
     "removal-equally-likely",
     "abyss-mark-unfracturable",
-    "desecrated-unfracturable",
+    "unrevealed-unfracturable",
+    "fracture-count-excludes-unfracturable",
     "full-desecration-same-side",
     "essence-full-side-removal",
     "lord-with-side-omen",

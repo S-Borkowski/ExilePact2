@@ -862,6 +862,7 @@ fn projected_mod(side: Kind, role: Role) -> ModInfo {
         fractured: false,
         desecrated: false,
         unrevealed: false,
+        crafted: false,
         mod_id: None,
         tier: None,
         family: Vec::new(),

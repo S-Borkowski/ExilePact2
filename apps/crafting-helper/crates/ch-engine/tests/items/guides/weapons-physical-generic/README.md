@@ -17,7 +17,7 @@ Speed, Critical Damage Bonus and Strength, T3 each (suffixes).
 | `magic.txt` | Magic: increased Physical Damage T2, a top-two tier, and no suffix. The start. |
 | `magic-weak.txt` | Magic: increased Physical Damage T3, below its top two: `weak-magic-start`. |
 | `augmented.txt` | `magic` after an augment: Attack Speed T3. |
-| `augment-miss.txt` | `magic` after an augment that landed Stun Duration: the miss. |
+| `augment-miss.txt` | `magic` after an augment that landed Stun Buildup: the miss. |
 | `rare.txt` | `augmented` after Greater Essence of Abrasion: flat Physical Damage T3, rare. |
 | `slammed.txt` | `rare` with Critical Damage Bonus and Strength from the Greater, Dextral exalt. |
 | `desecrated.txt` | `slammed` with an unrevealed desecrated prefix. |

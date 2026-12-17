@@ -14,9 +14,9 @@ Item Level: 76
 --------
 { Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
 Adds 8(6-10) to 14(12-17) Physical Damage to Attacks
+{ Fractured Crafted Prefix Modifier }
++20% to Maximum Quality
 { Prefix Modifier "Arcing" (Tier: 4) — Damage, Elemental, Lightning, Attack }
 Adds 2(1-2) to 36(33-40) Lightning damage to Attacks
-{ Prefix Modifier "Gentian" (Tier: 5) — Mana }
-+95(90-104) to maximum Mana
-{ Suffix Modifier "of Elation" (Tier: 4) — Mana }
-34(30-39)% increased Mana Regeneration Rate
+{ Suffix Modifier "of the Furnace" (Tier: 4) — Elemental, Fire, Resistance }
++28(26-30)% to Fire Resistance

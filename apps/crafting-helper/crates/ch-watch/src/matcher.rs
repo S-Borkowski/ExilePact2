@@ -490,25 +490,32 @@ struct Own {
 
 /// The item class as the tooltip names it under the name lines, one item of
 /// it (`Amulet`, `Quarterstaff`, `Two Hand Mace` in the shots; the others by
-/// the same rule). The Alt-held form writes `Amulet: Item Level 12`.
+/// the same rule; what the tooltip writes for the seven classes new in patch
+/// 1.0 is not established). The Alt-held form writes `Amulet: Item Level 12`.
 fn class_name(class: &ItemClass) -> String {
     let one = match class {
         ItemClass::BodyArmours => "Body Armour",
         ItemClass::Helmets => "Helmet",
         ItemClass::Quivers => "Quiver",
-        ItemClass::Shields => "Shield",
+        ItemClass::TowerShields => "Tower Shield",
+        ItemClass::CrestShields => "Crest Shield",
+        ItemClass::Targes => "Targe",
         ItemClass::Bucklers => "Buckler",
         ItemClass::Foci => "Focus",
         ItemClass::Wands => "Wand",
         ItemClass::OneHandMaces => "One Hand Mace",
+        ItemClass::OneHandSwords => "One Hand Sword",
+        ItemClass::Daggers => "Dagger",
         ItemClass::Sceptres => "Sceptre",
         ItemClass::Spears => "Spear",
         ItemClass::Bows => "Bow",
         ItemClass::Staves => "Staff",
         ItemClass::TwoHandMaces => "Two Hand Mace",
+        ItemClass::TwoHandSwords => "Two Hand Sword",
         ItemClass::Quarterstaves => "Quarterstaff",
         ItemClass::Crossbows => "Crossbow",
         ItemClass::Talismans => "Talisman",
+        ItemClass::Traps => "Trap",
         ItemClass::Jewels => "Jewel",
         ItemClass::Belts => "Belt",
         ItemClass::Amulets => "Amulet",
@@ -1312,7 +1319,7 @@ mod tests {
         const HUNTERS: &str =
             "{ Prefix Modifier \"Hunter's\" (Tier: 4) — Attack }\n+237(237-346) to Accuracy Rating\n";
         const SQUIRES: &str = "{ Prefix Modifier \"Squire's\" (Tier: 8) — Damage, Physical, Attack }\n15(15-19)% increased Physical Damage\n+16(16-20) to Accuracy Rating\n";
-        const CALAMITY: &str = "\n{ Suffix Modifier \"of Calamity\" (Tier: 3) — Attack, Critical }\n+3.52(3.11-3.8)% to Critical Hit Chance";
+        const CALAMITY: &str = "\n{ Suffix Modifier \"of Calamity\" (Tier: 3) — Attack, Critical }\n40(37-46)% increased Critical Hit Chance";
         let held = swap(
             &swap(
                 &swap(
@@ -1337,7 +1344,7 @@ mod tests {
         );
         let actual = parse(&after);
         assert!(key_has(&actual, "prefix-increased-physical-damage-2", 8));
-        assert!(!key_has(&actual, "suffix-to-critical-hit-chance", 3));
+        assert!(!key_has(&actual, "suffix-increased-critical-hit-chance", 3));
 
         // Positive control: the hybrid on lines of its own reads as the
         // change it is.

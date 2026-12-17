@@ -38,7 +38,7 @@ the same way as the shipped ones:
 - `test-slam.toml` (Rings): exalt for any remaining target (Perfect, then
   Greater, then plain), a miss goes to an annulment, a hit to a manual
   finish.
-- `test-desecrate.toml` (Rings): desecrate on the hardest target's side
+- `test-desecrate.toml` (Boots, Rings): desecrate on the hardest target's side
   (`side-omen`), then reveal.
 - `test-essence.toml` (Gloves): an essence step bound by `essence` and
   taken only when bound, then an exalt; a Magic start needs an essence

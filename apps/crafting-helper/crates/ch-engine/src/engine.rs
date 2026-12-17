@@ -1,13 +1,14 @@
 //! Loading blueprints: the structural check is `ch-blueprint`'s; this adds
-//! the data-backed one (an essence, alloy or liquid emotion id must exist
-//! for at least one of the blueprint's classes) and holds the result.
+//! the data-backed ones (an essence, alloy or liquid emotion id must exist
+//! for at least one of the blueprint's classes, and an essence a step binds
+//! to must add a modifier a target can name on one) and holds the result.
 
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use ch_blueprint::catalogue::{Currency, Kind};
-use ch_blueprint::{Blueprint, Checked, Diagnostic};
+use ch_blueprint::{Binding, Blueprint, Checked, Diagnostic};
 
 use crate::catalogue::data_entries;
 
@@ -32,8 +33,11 @@ impl Resolved {
 }
 
 /// Checks that every essence, alloy and liquid emotion id the blueprint
-/// names exists in the data of at least one of its classes. Every failure
-/// names the id's line and column.
+/// names exists in the data of at least one of its classes, and that a step
+/// with `bind = "essence"` has one that adds a modifier a target can name on
+/// one of them: an essence may add a line that rolls in no other way, which
+/// no target can be, and a step with only such essences never binds. Every
+/// failure names the id's line and column.
 pub fn resolve(checked: Checked) -> Result<Resolved, Vec<Diagnostic>> {
     let blueprint = &checked.blueprint;
     let classes: Vec<_> = blueprint
@@ -74,6 +78,33 @@ pub fn resolve(checked: Checked) -> Result<Resolved, Vec<Diagnostic>> {
                 format!(
                     "step `{}`: no {what} `{id}` in the data of {}",
                     step.id.get_ref(),
+                    class_names.join(", ")
+                ),
+            ));
+        }
+        if step.bind.as_ref().map(|b| *b.get_ref()) != Some(Binding::Essence) {
+            continue;
+        }
+        let entries: Vec<_> = step
+            .actions
+            .iter()
+            .flat_map(|a| {
+                let id = a.get_ref().currency.get_ref();
+                classes.iter().flat_map(|data| data_entries(data, id))
+            })
+            .collect();
+        let binds = entries
+            .iter()
+            .any(|e| e.essence.matches.values().any(Option::is_some));
+        if let (Some(first), Some(action), false) = (entries.first(), step.actions.first(), binds) {
+            errors.push(checked.at(
+                action.get_ref().currency.span(),
+                format!(
+                    "step `{}`: `bind = \"essence\"` never binds: what {} adds ({}) is no \
+                     modifier a target can name on {}",
+                    step.id.get_ref(),
+                    first.essence.name,
+                    first.essence.lines.join(", "),
                     class_names.join(", ")
                 ),
             ));

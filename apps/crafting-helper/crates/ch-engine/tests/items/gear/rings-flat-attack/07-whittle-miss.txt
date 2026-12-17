@@ -14,9 +14,9 @@ Item Level: 76
 --------
 { Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
 Adds 8(6-10) to 14(12-17) Physical Damage to Attacks
+{ Fractured Crafted Prefix Modifier }
++20% to Maximum Quality
 { Prefix Modifier "Arcing" (Tier: 4) — Damage, Elemental, Lightning, Attack }
 Adds 2(1-2) to 36(33-40) Lightning damage to Attacks
-{ Prefix Modifier "Frozen" (Tier: 4) — Damage, Elemental, Cold, Attack }
-Adds 12(11-13) to 19(18-21) Cold damage to Attacks
-{ Suffix Modifier "of the Furnace" (Tier: 4) — Elemental, Fire, Resistance }
-+28(26-30)% to Fire Resistance
+{ Suffix Modifier "of the Tempest" (Tier: 4) — Elemental, Lightning, Resistance }
++28(26-30)% to Lightning Resistance

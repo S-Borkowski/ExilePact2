@@ -14,10 +14,11 @@
 //!    currency and omen ids, omens against their currency, goals against
 //!    what the action can produce, step ids and go-tos, empty lists, the
 //!    keys only one order takes, `relies_on` against the known facts, a
-//!    step's `say` against the omens its actions carry, and the one-crafted
+//!    step's `say` against the omens its actions carry, the one-crafted
 //!    rules (two crafted steps with no removal between them, a crafted step
-//!    a miss repeats) and the jewel one (no Greater or Perfect currency on a
-//!    jewel blueprint).
+//!    a miss repeats, anything crafted after a modifier nothing removes),
+//!    the Fracturing Orb's four fracturable modifiers, and the jewel rule
+//!    (no Greater or Perfect currency on a jewel blueprint).
 //!
 //! What needs the modifier data (an essence, alloy or liquid that exists
 //! for none of the blueprint's classes) is `ch-engine`'s check.
@@ -30,8 +31,8 @@ use serde::Deserialize;
 use toml::de::{DeTable, DeValue};
 
 use crate::catalogue::{
-    self, Currency, Kind, ANNULMENT, CHAOS_ORBS, CLASSES, EXALTED_ORBS, GREATER_EXALTATION, GREATER_OMEN,
-    LORD_OMEN, LORD_OMENS, NOT_ESTABLISHED, SIDE_OMEN,
+    self, Currency, Effect, Kind, ANNULMENT, CHAOS_ORBS, CLASSES, ESSENCE_OF_THE_ABYSS, EXALTED_ORBS,
+    GREATER_EXALTATION, GREATER_OMEN, LORD_OMEN, LORD_OMENS, NOT_ESTABLISHED, PERMANENT_CRAFTED, SIDE_OMEN,
 };
 use crate::model::{Action, Binding, Blueprint, Goal, Order, Rarity, Side, Span, Spanned, Step, Transition, When};
 
@@ -387,12 +388,16 @@ fn meaning(errors: &mut Errors<'_>, b: &Blueprint) {
         errors.push(b.classes.span(), "`classes` names no class");
     }
     for class in b.classes.get_ref() {
-        if !CLASSES.contains(&class.get_ref().as_str()) {
-            errors.push(
-                class.span(),
-                format!("unknown class `{}` (the data's classes: {})", class.get_ref(), CLASSES.join(", ")),
-            );
+        let class_name = class.get_ref().as_str();
+        if CLASSES.contains(&class_name) {
+            continue;
         }
+        let retired = RETIRED_CLASSES.iter().find(|(name, _)| format!("`{class_name}`") == *name);
+        let message = match retired {
+            Some((name, why)) => format!("unknown class {name}: {why}"),
+            None => format!("unknown class `{class_name}` (the data's classes: {})", CLASSES.join(", ")),
+        };
+        errors.push(class.span(), message);
     }
 
     let order = b.order();
@@ -449,8 +454,18 @@ fn meaning(errors: &mut Errors<'_>, b: &Blueprint) {
         check_step(errors, step, &first, order);
     }
     check_crafted(errors, b, order);
+    check_permanent_crafted(errors, b);
+    check_fracture_count(errors, b);
     check_jewel_grades(errors, b);
 }
+
+/// The classes a game version took away, each with what to name instead;
+/// the name as the error shows it, so a search for the quoted class finds
+/// only code that still uses it.
+const RETIRED_CLASSES: &[(&str, &str)] = &[(
+    "`Shields`",
+    "since 1.0 the game has `Tower Shields`, `Crest Shields` and `Targes` in its place; name those the blueprint is for",
+)];
 
 /// The first action of a step that places a crafted modifier: an essence
 /// of any grade (the special ones too), an alloy or a liquid emotion. Since
@@ -478,7 +493,9 @@ fn has_removal(step: &Step) -> bool {
 /// neither a miss that goes to `repeat` (written or by default) nor an
 /// `until`, since the second use finds the first one's modifier on the item.
 fn check_crafted(errors: &mut Errors<'_>, b: &Blueprint, order: Order) {
-    let mut previous: Option<&str> = None;
+    // The last crafted step, and whether its modifier never comes off: that
+    // one's error is `check_permanent_crafted`'s.
+    let mut previous: Option<(&str, bool)> = None;
     let mut removal_since = false;
     for step in &b.steps {
         let s = step.get_ref();
@@ -488,7 +505,7 @@ fn check_crafted(errors: &mut Errors<'_>, b: &Blueprint, order: Order) {
             continue;
         };
         let currency = &crafted.get_ref().currency;
-        if let (Some(before), false) = (previous, removal_since) {
+        if let (Some((before, false)), false) = (previous, removal_since) {
             errors.push(
                 currency.span(),
                 format!(
@@ -497,7 +514,7 @@ fn check_crafted(errors: &mut Errors<'_>, b: &Blueprint, order: Order) {
                 ),
             );
         }
-        previous = Some(id.as_str());
+        previous = Some((id.as_str(), PERMANENT_CRAFTED.contains(&currency.get_ref().as_str())));
         removal_since = false;
 
         if order != Order::Listed || *s.goal.get_ref() == Goal::Manual {
@@ -520,6 +537,141 @@ fn check_crafted(errors: &mut Errors<'_>, b: &Blueprint, order: Order) {
                     "step `{id}`: a miss repeats{how} a step that places a crafted modifier; an item holds one, so say where a miss goes (`on_miss`)"
                 ),
             );
+        }
+    }
+}
+
+/// What a step places as a crafted modifier, with the span to blame: an
+/// action's currency, or, on a step with no action, a currency its `say`
+/// names, since the player is told to use it all the same.
+fn crafted_by(step: &Step) -> Option<(String, Span)> {
+    if let Some(action) = crafted_action(step) {
+        let currency = &action.get_ref().currency;
+        return Some((currency.get_ref().clone(), currency.span()));
+    }
+    if !step.actions.is_empty() {
+        return None;
+    }
+    said_crafted(step.say.get_ref()).map(|id| (id, step.say.span()))
+}
+
+/// The essence, alloy or liquid emotion a text names, as the game writes
+/// them: capitalised words, `of` and `the` allowed inside (`Essence of the
+/// Breach`, `Ancient Potent Liquid Melancholy`).
+fn said_crafted(text: &str) -> Option<String> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    for start in 0..words.len() {
+        if !words[start].starts_with(char::is_uppercase) {
+            continue;
+        }
+        let mut named = None;
+        let mut name = String::new();
+        for word in &words[start..] {
+            let bare = word.trim_end_matches(|c: char| !c.is_alphanumeric());
+            let inside = !name.is_empty() && (bare == "of" || bare == "the");
+            if !inside && !bare.starts_with(char::is_uppercase) {
+                break;
+            }
+            name.push_str(bare);
+            if !inside && catalogue::data_backed(&catalogue::id_from_name(&name)).is_some() {
+                named = Some(catalogue::id_from_name(&name));
+            }
+            // A comma or a bracket ends the name.
+            if bare.len() != word.len() {
+                break;
+            }
+            name.push(' ');
+        }
+        if named.is_some() {
+            return named;
+        }
+    }
+    None
+}
+
+/// The modifiers that arrive fractured as well as crafted
+/// ([`PERMANENT_CRAFTED`]): nothing removes one, so after the step that
+/// places it no later step may place a crafted modifier, whatever removal is
+/// between them, and no later Fracturing Orb works.
+fn check_permanent_crafted(errors: &mut Errors<'_>, b: &Blueprint) {
+    let mut permanent: Option<(&str, String)> = None;
+    for step in &b.steps {
+        let s = step.get_ref();
+        let id = s.id.get_ref();
+        let crafted = crafted_by(s);
+        if let Some((before, placed)) = &permanent {
+            if let Some((currency, span)) = crafted {
+                errors.push(
+                    span,
+                    format!(
+                        "step `{id}`: `{currency}` places a crafted modifier after step `{before}`, whose `{placed}` modifier is fractured as well as crafted since 1.0: nothing removes it, and an item holds one crafted modifier"
+                    ),
+                );
+            } else if let Some(orb) = fracture_action(s) {
+                errors.push(
+                    orb.get_ref().currency.span(),
+                    format!(
+                        "step `{id}`: `{}` after step `{before}`, whose `{placed}` modifier is fractured since 1.0; the orb needs an item with no fractured modifier",
+                        orb.get_ref().currency.get_ref()
+                    ),
+                );
+            }
+            continue;
+        }
+        if let Some((currency, _)) = crafted.filter(|(c, _)| PERMANENT_CRAFTED.contains(&c.as_str())) {
+            permanent = Some((id.as_str(), currency));
+        }
+    }
+}
+
+/// The first action of a step that fractures.
+fn fracture_action(step: &Step) -> Option<&Spanned<Action>> {
+    step.actions
+        .iter()
+        .find(|a| Currency::of(a.get_ref().currency.get_ref()).map(Currency::effect) == Some(Effect::Fracture))
+}
+
+/// The modifiers a Fracturing Orb needs that it could fracture (documented
+/// since 1.0, the spec's `fracture-four-mods`).
+const FRACTURABLE_NEEDED: u32 = 4;
+
+/// An Essence of the Abyss swaps a modifier for its mark, and the mark is
+/// not counted towards the orb's four fracturable modifiers
+/// (`abyss-mark-unfracturable`). So when every start allows four modifiers at
+/// most and nothing between the essence and the orb adds one, the orb never
+/// has its four.
+fn check_fracture_count(errors: &mut Errors<'_>, b: &Blueprint) {
+    let few = |start: &Spanned<crate::model::Condition>| {
+        start.get_ref().modifiers_at_most.as_ref().is_some_and(|n| *n.get_ref() <= FRACTURABLE_NEEDED)
+    };
+    if b.starts.is_empty() || !b.starts.iter().all(few) {
+        return;
+    }
+    let mut marked: Option<&str> = None;
+    for step in &b.steps {
+        let s = step.get_ref();
+        let id = s.id.get_ref();
+        if let (Some(abyss), Some(orb)) = (marked, fracture_action(s)) {
+            errors.push(
+                orb.get_ref().currency.span(),
+                format!(
+                    "step `{id}`: `{}` needs {FRACTURABLE_NEEDED} fracturable modifiers since 1.0, and after step `{abyss}` at most {} are left: the start allows {FRACTURABLE_NEEDED} at most, and the Mark of the Abyssal Lord is not counted (`abyss-mark-unfracturable`)",
+                    orb.get_ref().currency.get_ref(),
+                    FRACTURABLE_NEEDED - 1
+                ),
+            );
+            return;
+        }
+        for action in &s.actions {
+            let currency = action.get_ref().currency.get_ref().as_str();
+            if currency == ESSENCE_OF_THE_ABYSS {
+                marked = Some(id.as_str());
+            } else if matches!(
+                Currency::of(currency).map(Currency::effect),
+                Some(Effect::Add | Effect::Upgrade | Effect::Alchemy | Effect::Augment)
+            ) {
+                marked = None;
+            }
         }
     }
 }
@@ -752,6 +904,12 @@ fn check_action(errors: &mut Errors<'_>, step: &Step, action: &crate::model::Act
             action.currency.span(),
             format!("step `{id}`: unknown currency `{currency_id}`"),
         ),
+        Some(Currency::Static(e)) if e.effect == Effect::Mark => errors.push(
+            action.currency.span(),
+            format!(
+                "step `{id}`: `{currency_id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench; no blueprint may use one, because by what weights a mark rolls, and whether its result counts as crafted, is not established"
+            ),
+        ),
         Some(c) if !c.effect().serves(goal) => errors.push(
             action.currency.span(),
             format!(
@@ -885,6 +1043,7 @@ fn effect_words(effect: catalogue::Effect) -> &'static str {
         Fracture => "fractures",
         Manual => "is manual",
         Omen => "is an omen",
+        Mark => "leaves a mark for the Forgemaster's Bench",
     }
 }
 
@@ -933,6 +1092,19 @@ mod tests {
         assert!(has_phrase("exalt (dextral exaltation)", "dextral exaltation"));
         assert!(!has_phrase("sinistral or dextral exaltations", "dextral exaltation"));
         assert!(!has_phrase("omen of lights", "omen of light"));
+    }
+
+    #[test]
+    fn a_say_names_a_crafted_currency_by_its_capitalised_name() {
+        let named = |text: &str| said_crafted(text);
+        assert_eq!(
+            named("Use an Ancient Potent Liquid Melancholy for the Very Large radius").as_deref(),
+            Some("ancient-potent-liquid-melancholy")
+        );
+        assert_eq!(named("Essence of the Breach, for quality").as_deref(), Some("essence-of-the-breach"));
+        assert_eq!(named("Use a Transcendent Alloy").as_deref(), Some("transcendent-alloy"));
+        assert_eq!(named("Last, the final liquid: an essence or an alloy"), None);
+        assert_eq!(named("Reaver Catalysts up to 40% attack quality"), None);
     }
 
     #[test]

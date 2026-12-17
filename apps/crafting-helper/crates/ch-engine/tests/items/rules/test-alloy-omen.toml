@@ -1,0 +1,21 @@
+# A test blueprint (engine tests only): the Celestial Alloy swaps a prefix for
+# its own on a rare wand, held to the prefixes by Omen of Sinistral
+# Crystallisation.
+id = "test-alloy-omen"
+name = "Test: a crystallised alloy swap"
+classes = ["Wands"]
+source = "ch-engine tests"
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "alloy"
+say = "Celestial Alloy with Omen of Sinistral Crystallisation"
+goal = "add-wanted"
+bind = "essence"
+on_miss = "next"
+
+[[step.action]]
+currency = "celestial-alloy"
+omens = ["omen-of-sinistral-crystallisation"]

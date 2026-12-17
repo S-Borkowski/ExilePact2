@@ -8,11 +8,13 @@ source = "Discord post 11, owner's paste, 2026-10-28"
 notes = """
 The quality steps rest on catalyst quality, which the helper cannot read: \
 they are manual, and the Essence of the Breach is there only to raise the \
-quality cap (since 1.0 its modifier is fractured, documented, so the Chaos \
-Orbs after it cannot take it off and it keeps its slot). The \
-poster names a desecration as the other way to the last flat modifier, and \
-says nothing about a missed slam; here a miss is annulled from the prefix \
-side and slammed again. The poster warns that rings get expensive on bad \
+quality cap. Since 1.0 its modifier is fractured and crafted (documented): \
+the Chaos Orbs after it cannot take it off, and it keeps a prefix slot for \
+good, so the ring has room for two flat damage targets, not the post's \
+three, and the post's last slam (or desecration) for the third is left \
+out. The post stopped at 40% attack quality, the hard cap then; 1.0 \
+raised that cap to 50% (documented), and what a ring reaches is its own \
+cap plus the essence's 20%. The poster warns that rings get expensive on bad \
 luck."""
 relies_on = ["open-side-landing"]
 
@@ -29,7 +31,7 @@ currency = "essence-of-the-breach"
 
 [[step]]
 id = "catalyst"
-say = "Reaver Catalysts up to 40% attack quality"
+say = "Reaver Catalysts up to the ring's quality cap, for attack quality"
 goal = "manual"
 
 [[step.action]]
@@ -37,7 +39,7 @@ currency = "reaver-catalyst"
 
 [[step]]
 id = "chaos"
-say = "Chaos Orb until a second flat attack damage prefix is on"
+say = "Chaos Orb until the second flat attack damage prefix is on"
 goal = "add-wanted"
 side = "prefix"
 bind = "any-remaining"
@@ -45,19 +47,6 @@ until = { wanted_prefixes_at_least = 2 }
 
 [[step.action]]
 currency = "chaos-orb"
-
-[[step]]
-id = "last-flat"
-say = "Perfect Exalted Orb on the prefix side for the last flat damage"
-goal = "add-wanted"
-side = "prefix"
-bind = "any-remaining"
-requires = { free_prefixes_at_least = 1 }
-on_miss = "goto:clean-prefix"
-
-[[step.action]]
-currency = "perfect-exalted-orb"
-omens = ["side-omen"]
 
 [[step]]
 id = "suffixes"
@@ -70,18 +59,3 @@ until = { wanted_remaining_at_most = 0 }
 [[step.action]]
 currency = "chaos-orb"
 omens = ["omen-of-whittling"]
-
-# Reached only from a missed slam; left out once nothing remains (its
-# binding is only there for that).
-[[step]]
-id = "clean-prefix"
-say = "Annul the missed prefix (Sinistral Annulment), then slam again"
-goal = "remove-unwanted"
-side = "prefix"
-bind = "last-remaining"
-when = "bound"
-on_hit = "goto:last-flat"
-
-[[step.action]]
-currency = "orb-of-annulment"
-omens = ["omen-of-sinistral-annulment"]

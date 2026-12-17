@@ -2,7 +2,7 @@
 # side, then reveal it.
 id = "test-desecrate"
 name = "Test: desecrate the hardest target"
-classes = ["Rings"]
+classes = ["Boots", "Rings"]
 source = "ch-engine tests"
 
 [[start]]

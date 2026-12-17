@@ -112,14 +112,16 @@ omen, the currency it modifies, its side and its change.
   are what `relies_on` may name. `facts_match_the_spec_table` reads the
   table and fails when the two differ, so a relabelled or added row means
   editing this list. 0.1.4 added `abyss-mark-unfracturable`,
-  `desecrated-unfracturable`, `full-desecration-same-side` and
-  `essence-full-side-removal`; `alloy-counts-as-crafted` is documented,
+  `full-desecration-same-side` and `essence-full-side-removal`; `alloy-counts-as-crafted` is documented,
   so it is not among them. 0.2.0 added `lord-with-side-omen`,
-  `lord-omen-classes` and `catalysing-with-side-omen` (issue #40).
+  `lord-omen-classes` and `catalysing-with-side-omen` (issue #40). 1.0 made
+  `fractured-not-removed` and `desecrated-unfracturable` documented, so they
+  left the list, and added `unrevealed-unfracturable` (labelled `simulator`,
+  which `relies_on` may name too) and `fracture-count-excludes-unfracturable`.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers
-  belong to for the bones, the Refined catalysts' spelling, and
-  Crystallisation fitting alloys (the doc marks it not established; the
-  owner's posts use it) are this crate's readings. Shards are left out:
+  belong to for the bones and the Refined catalysts' spelling are this
+  crate's readings. The new weapon classes of 1.0 are left out of
+  `LORD_CLASSES`: whether a lord omen works on them is not established. Shards are left out:
   they are not used on an item.
 
 ## The error format
@@ -169,7 +171,13 @@ next starts:
    its `on_miss`) or by default (at its currency); and, on a blueprint
    whose every class is `Jewels`, a currency with a Minimum Modifier
    Level (`check_jewel_grades`). A `fracture` step whose action cannot
-   fracture is the existing goal check (`Effect::serves`).
+   fracture is the existing goal check (`Effect::serves`). Since 1.0 pass 3
+   refuses the class `Shields` with the three names that took its place,
+   a Forgemark or Bloodmark currency in an action (`Effect::Mark`, in the
+   catalogue and for no goal), anything crafted or a Fracturing Orb after
+   a Breach or Contempt step (`check_permanent_crafted`), and the orb
+   after Essence of the Abyss where every start allows four modifiers at
+   most (`check_fracture_count`).
 
 ```text
 tests/fixtures/invalid/unknown-currency.toml:15:12: step `slam`: unknown currency `exalted-orbb`

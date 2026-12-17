@@ -2,7 +2,7 @@
 # Souls, aimed at every remaining target.
 id = "test-reveal"
 name = "Test: reveal for any remaining target"
-classes = ["Belts", "Body Armours", "Jewels", "Rings"]
+classes = ["Belts", "Boots", "Body Armours", "Jewels", "Rings"]
 source = "ch-engine tests"
 
 [[start]]

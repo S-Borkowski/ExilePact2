@@ -2,7 +2,7 @@
 # Echoes, aimed at every remaining target.
 id = "test-reveal-echoes"
 name = "Test: reveal with a reroll for any remaining target"
-classes = ["Belts", "Body Armours", "Jewels", "Rings"]
+classes = ["Belts", "Boots", "Body Armours", "Jewels", "Rings"]
 source = "ch-engine tests"
 
 [[start]]

@@ -8,7 +8,8 @@ id = "fractured-essence-swap"
 name = "Fractured essence swap"
 classes = [
     "Amulets", "Belts", "Body Armours", "Boots", "Bucklers", "Foci",
-    "Gloves", "Helmets", "Quivers", "Rings", "Shields",
+    "Helmets", "Quivers", "Rings",
+    "Tower Shields", "Crest Shields", "Targes",
 ]
 source = "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others"
 notes = """
@@ -28,7 +29,8 @@ Annulment frees a slot first (it may take the essence's modifier, and the \
 route then plans again from the item), then the last target is \
 desecrated on its side with Omen of Sinistral or Dextral Necromancy and \
 revealed. The essences whose modifier can be a target are Essence of \
-Hysteria's; no Perfect essence adds a class modifier. The preview \
+Hysteria's; no Perfect essence adds a class modifier. Gloves are left \
+out: what the essence adds to them is no longer a gloves modifier. The preview \
 assumes every step hits."""
 order = "state"
 relies_on = [

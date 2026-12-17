@@ -59,7 +59,7 @@
 //! let text = r#"
 //! id = "slam"
 //! name = "Slam"
-//! classes = ["Rings"]
+//! classes = ["Boots"]
 //! source = "roadmap"
 //!
 //! [[start]]
@@ -77,7 +77,7 @@
 //! let engine = Engine::new(vec![checked]).unwrap();
 //!
 //! let item = ch_item::parse(
-//!     "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n",
+//!     "Item Class: Boots\nRarity: Rare\nDoom Loop\nCavalry Boots\n--------\nItem Level: 76\n",
 //! )
 //! .unwrap();
 //! let targets = [Target::new("prefix-to-maximum-life", Some(8))];
@@ -96,6 +96,8 @@ mod blocker;
 mod catalogue;
 mod context;
 mod engine;
+mod flux;
+mod fracture;
 mod guide;
 mod odds;
 mod relax;
@@ -118,4 +120,4 @@ pub use route::{
     ChosenAction, Plan, Rejected, Rejection, Route, Skipped, Stall, StepView, WaitingLordOmen,
 };
 pub use state_order::STEP_CAP;
-pub use swap::{EssenceSwap, SwapMod, Survival};
+pub use swap::{EssenceSwap, Survival, SwapMod};

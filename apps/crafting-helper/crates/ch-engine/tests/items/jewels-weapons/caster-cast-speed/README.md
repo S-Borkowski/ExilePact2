@@ -10,14 +10,14 @@ or tier) is ours: how the game heads an alloy's modifier is not measured. It
 joins nothing, and the engine accepts it because its lines are the alloy's
 own.
 
-A Rare Volatile Wand, item level 82. Targets: increased Spell Damage at T4
+A Rare Volatile Wand, item level 82. Targets: more Spell Damage at T4
 or better (on the wand from the start), increased Critical Hit Chance for
 Spells at T4 or better, and the desecrated increased Elemental Damage
 prefix.
 
 | File | What it is |
 |---|---|
-| `0-start.txt` | Increased Spell Damage at T3. |
+| `0-start.txt` | More Spell Damage at T3. |
 | `1-filler.txt` | A Sinistral exalt added an extra Fire Damage prefix (filler). |
 | `2-cast-speed.txt` | The Transcendent Alloy took the filler and added its cast speed and extra cold suffix. |
 | `3-blocked.txt` | An unrevealed desecrated prefix holds a slot. |

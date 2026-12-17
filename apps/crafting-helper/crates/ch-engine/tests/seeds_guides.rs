@@ -146,25 +146,15 @@ fn fracture_first_hit_path() {
     let list = fracture_targets();
     let four = ff("rare-four");
 
-    // The essence first, with no side omen.
+    // The orb first: one target among the four it can fracture.
     let (mut guide, first) = start(&engine, FRACTURE, &four, &list, &[]);
-    is(&first, "abyss", None, "essence-of-the-abyss", &[]);
+    is(&first, "fracture", None, "fracturing-orb", &[]);
+    let (hits, total, basis) = known(&first.odds);
+    assert_eq!((hits, total), (1, 4), "{basis}");
 
-    // The mark took Life's place. The Fracturing Orb's odds leave it out:
-    // the one target among the three it can pick is one in three, not one
-    // in four.
-    let abyss = ff("abyss");
-    let out = observe(&engine, &mut guide, &four, &abyss);
-    let fracture = then(&out, Hit).clone();
-    is(&fracture, "fracture", None, "fracturing-orb", &[]);
-    let (hits, total, basis) = known(&fracture.odds);
-    assert_eq!((hits, total), (1, 3), "{basis}");
-    assert!(basis.contains("abyss-mark-unfracturable"), "{basis}");
-
-    // Movement Speed fractured; annulled down to it and one more modifier,
-    // the mark included.
+    // Movement Speed fractured; annulled down to it and one more modifier.
     let fractured = ff("fractured");
-    let out = observe(&engine, &mut guide, &abyss, &fractured);
+    let out = observe(&engine, &mut guide, &four, &fractured);
     is(then(&out, Hit), "annul", None, "orb-of-annulment", &[]);
     let once = ff("annulled-once");
     let out = observe(&engine, &mut guide, &fractured, &once);
@@ -217,14 +207,13 @@ fn fracture_first_miss_path() {
     let list = fracture_targets();
     let four = ff("rare-four");
 
-    // With no side omen the essence took Movement Speed, the one target:
-    // a miss, and the item is given up.
+    // The orb fractured Life, which is no target: nothing takes it off
+    // again, so the item is given up.
     let (mut guide, _) = start(&engine, FRACTURE, &four, &list, &[]);
-    let lost = ff("abyss-lost-target");
-    let out = observe(&engine, &mut guide, &four, &lost);
+    let other = ff("fractured-other");
+    let out = observe(&engine, &mut guide, &four, &other);
     assert_eq!(out.result, Miss, "{out:?}");
-    assert_eq!(out.lost.len(), 1, "{out:?}");
-    assert_eq!(out.lost[0].mod_id, SPEED);
+    assert!(out.lost.is_empty(), "{out:?}");
     assert_eq!(out.transition.as_deref(), Some("abandon"));
     assert_eq!(out.next, Next::Abandon);
 }
@@ -232,12 +221,25 @@ fn fracture_first_miss_path() {
 #[test]
 fn fracture_first_start_refuses() {
     let engine = guides();
-    // Five modifiers: the orb's one-in-four (one-in-three) reading needs
-    // exactly four.
+    // Five modifiers: the guides' one in four is on a rare with exactly
+    // four.
     assert_eq!(
         no_start(&engine, &ff("rare-five"), &fracture_targets(), FRACTURE),
         vec![vec!["5 modifiers, at most 4 allowed".to_string()]]
     );
+    // Four, one of them desecrated: the orb has three to fracture.
+    match rejection(
+        &engine,
+        &ff("rare-four-desecrated"),
+        &targets(&[(SPEED, Some(2)), (FIRE, Some(3))]),
+        FRACTURE,
+    ) {
+        Rejection::NoAlternativeFits { step, reasons } => {
+            assert_eq!(step, "fracture");
+            assert!(reasons[0].contains("the item has 3"), "{reasons:?}");
+        }
+        other => panic!("expected the orb not to fit, got {other}"),
+    }
     // Control: the same boots with four fit.
     let plan = engine
         .plan(&ff("rare-four"), &fracture_targets(), &[])
@@ -465,7 +467,7 @@ fn weapons_physical_generic_miss_path() {
     let list = weapon_targets();
     let magic = wp("magic");
 
-    // The augment lands Stun Duration: the suffix is blocked, and the next
+    // The augment lands Stun Buildup: the suffix is blocked, and the next
     // step, picked from the item, is a Dextral annulment (the prefix holds
     // a target).
     let (mut guide, _) = start(&engine, WEAPON, &magic, &list, &[]);

@@ -21,6 +21,7 @@ use crate::context::{
     condition_failures, kind_of, rarity_name, side_word, Ctx, ModInfo, Refusal, Role, State, Target,
 };
 use crate::engine::Engine;
+use crate::fracture;
 use crate::odds::has_omen_change;
 use crate::route::{
     essence_binds_any, pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick,
@@ -704,8 +705,10 @@ fn fit_reasons(
     }
     let action = action.expect("an effect other than manual comes from an action");
 
+    // Essence of the Breach's and Contempt's own modifier arrives fractured.
+    let arrived = |m: &ModInfo| fracture::arrives_fractured(ctx, &action.uses, m);
     if effect != Effect::Fracture
-        && (removed.iter().any(|m| m.fractured) || added.iter().any(|m| m.fractured))
+        && (removed.iter().any(|m| m.fractured) || added.iter().any(|m| m.fractured && !arrived(m)))
     {
         reasons.push("a fractured modifier changed".to_string());
     }
@@ -772,7 +775,8 @@ fn effect_misfit(
         t
     };
     let (fits, expected): (bool, String) = match action.effect {
-        Effect::Manual | Effect::Omen => (true, String::new()),
+        // A mark currency is in no blueprint (`ch-blueprint` refuses it).
+        Effect::Manual | Effect::Omen | Effect::Mark => (true, String::new()),
         Effect::Add => {
             let n = if has_omen_change(action, OmenChange::AddTwo) {
                 2

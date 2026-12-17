@@ -1,0 +1,25 @@
+# A test blueprint (engine tests only): Essence of the Breach on a rare ring.
+id = "test-breach"
+name = "Test: the Breach essence"
+classes = ["Rings"]
+source = "ch-engine tests"
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "breach"
+say = "Essence of the Breach"
+goal = "manual"
+
+[[step.action]]
+currency = "essence-of-the-breach"
+
+[[step]]
+id = "slam"
+say = "Exalt for a remaining target"
+goal = "add-wanted"
+bind = "any-remaining"
+
+[[step.action]]
+currency = "exalted-orb"

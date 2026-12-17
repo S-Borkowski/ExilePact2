@@ -1,0 +1,20 @@
+# A test blueprint (engine tests only): fracture a target on a rare with four
+# modifiers or more, so one of them may be a modifier the orb leaves out.
+id = "test-fracture-any"
+name = "Test: fracture a target on a fuller rare"
+classes = ["Boots"]
+source = "ch-engine tests"
+relies_on = ["abyss-mark-unfracturable", "unrevealed-unfracturable", "fracture-count-excludes-unfracturable"]
+
+[[start]]
+rarity = ["rare"]
+modifiers_at_least = 4
+
+[[step]]
+id = "fracture"
+say = "Fracture a target"
+goal = "fracture"
+on_miss = "abandon"
+
+[[step.action]]
+currency = "fracturing-orb"

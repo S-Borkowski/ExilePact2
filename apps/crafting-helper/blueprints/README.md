@@ -15,11 +15,13 @@ The crafting helper's crafting techniques, one TOML file each, named
   Each error is one `<path>:<line>:<col>: <message>` line. Then run
   `cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test shipped`.
 
-The eighteen files here are paraphrases, in our own words, of the source
+The sixteen files here are paraphrases, in our own words, of the source
 each names in its `source` key; never paste a post's or a guide's text into
 one. Each places at most one crafted modifier (an essence, alloy or
-liquid emotion) on the item, as 0.5 allows, and the check refuses one
-that places two with no removal between them.
+liquid emotion) on the item, as the game allows, and the check refuses one
+that places two with no removal between them, or a second one after a
+modifier nothing removes (Essence of the Breach's and the Contempt
+liquids', since 1.0).
 
 Seven of them are state-ordered (`order = "state"`): `close-a-side`,
 `essence-desecrate-double-slam`, `magic-augment-essence` and
@@ -33,8 +35,8 @@ its fetch date are in each `source`); `fractured-essence-swap` paraphrases
 the owner's statement of 2026-10-30 (an essence that must remove from a
 full side never takes its fractured modifier, so with only throwaways
 beside it there, one of them goes). Each names in `relies_on` the facts its route leans on
-that no official source states. The other eleven are listed:
-eight from the owner's Discord paste of 2026-10-28, `fracture-first`
+that no official source states. The other nine are listed:
+six from the owner's Discord paste of 2026-10-28, `fracture-first`
 and `full-rare-desecration-rescue` from the guides (0.1.4), and
 `jewellery-catalyst-exalt` from the domistae PoE2 Crafting Codex (0.2.0,
 issue #40: catalysts before a slam with Omen of Catalysing Exaltation and
@@ -49,8 +51,15 @@ with no desecrated modifier by a desecration on its side and a reveal
 (`desecrate-last`, and `reveal-last` and `light-last` where the blueprint
 has no reveal of its own, all bound to `last-remaining`), where the class has a desecrated modifier on that side
 at the item's level and neither the bone nor the Necromancy omen is
-blocked; otherwise the step taken instead says why. The rules they follow
-and the facts table are
+blocked; otherwise the step taken instead says why.
+
+Two more of the owner's posts shipped until 1.0, `gloves-crit-melee` and
+`time-lost-jewel-radius`: the game no longer allows their crafts, and the
+files are kept as tests under
+`crates/ch-engine/tests/items/retired-1-0/` (its README says why each is
+refused).
+
+The rules the files here follow and the facts table are
 [`docs/models/crafting-slots-spec.md`](../../../docs/models/crafting-slots-spec.md);
 `crates/ch-engine/tests/slots.rs` holds the engine to the slot model on
 the spec's representative crafts for the first four, and

@@ -2,7 +2,8 @@
 
 What `tests/reveal_odds.rs` plans over (issue #49;
 docs/models/crafting-slots-spec.md, "Reveal odds"), beside the owner's belt
-in `../last-desecration/` and the ring in `../engine/`. **Every item text
+in `../last-desecration/`, the rings in `../engine/` and `../lord-omen/` and
+the boots in `../fracture/`. **Every item text
 here is constructed**, not copied from the game, in the measured advanced
 layout (docs/RUNTIME_DATA_MODELS.md § "Item text"), with affix names, tiers
 and value ranges taken from `apps/crafting-helper/data/` so each modifier
@@ -12,7 +13,8 @@ joins its data modifier.
 
 | File | What it is |
 |---|---|
-| `belt-unrevealed-level-64.txt` | `../last-desecration/belt-2p1s-level-64.txt` with an unrevealed desecrated prefix: below every belt exclusive modifier's level 65, so its reveal is three exalt-like draws. |
+| `ring-unrevealed-prefix.txt` | `../lord-omen/ring-2p1s.txt` with an unrevealed desecrated prefix: every ring prefix has a real weight, so an ordinary target's reveal has an estimate (a belt's has none: one belt prefix has only poe2db's placeholder). |
+| `ring-unrevealed-prefix-level-64.txt` | The same at item level 64: below every ring exclusive modifier's level 65, so its reveal is three exalt-like draws. |
 | `body-armour-unrevealed-prefix.txt` | `../slots/body-armour-prefix-no-pool.txt` with an unrevealed desecrated prefix: body armours have no exclusive prefix at any level (`necromancy-without-pool`). |
 | `jewel-unrevealed-prefix.txt` | `../engine/jewels-rare-sapphire.txt` with an unrevealed desecrated prefix: a jewel's ordinary target has no spawn weight, its exclusive one needs none. |
 

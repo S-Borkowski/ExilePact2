@@ -20,6 +20,8 @@ use crate::context::{
     condition_failures, kind_of, side_of, side_word, Ctx, Refusal, Role, State, Target, TargetInfo,
 };
 use crate::engine::{Engine, Resolved};
+use crate::flux;
+use crate::fracture;
 use crate::odds::{step_odds, target_difficulty};
 use crate::slots::SIDES;
 use crate::state_order;
@@ -658,8 +660,14 @@ fn bind(
     match binding {
         Binding::Essence => essence_binding(ctx, st, &step.actions, &free)
             .map(Some)
-            .ok_or_else(|| {
-                "no unblocked essence of the step adds a remaining target at its floor".to_string()
+            .ok_or_else(|| match fracture::permanent_crafted(ctx, st) {
+                Some(m) => format!(
+                    "the item's crafted modifier, `{}`, is fractured: nothing removes it, and an \
+                     item holds one",
+                    m.shown()
+                ),
+                None => "no unblocked essence of the step adds a remaining target at its floor"
+                    .to_string(),
             }),
         Binding::Hardest => {
             if goal == Goal::Reveal {
@@ -767,13 +775,17 @@ pub(crate) fn essence_adds(
 }
 
 /// The first target (in the actions' preference order) an unblocked
-/// essence among `actions` adds at its floor.
+/// essence among `actions` adds at its floor; none with a crafted modifier
+/// on the item that nothing removes.
 fn essence_binding(
     ctx: &Ctx,
     st: &State,
     actions: &[Spanned<Action>],
     free: &[usize],
 ) -> Option<usize> {
+    if fracture::permanent_crafted(ctx, st).is_some() {
+        return None;
+    }
     for action in actions {
         let action = action.get_ref();
         let id = action.currency.get_ref().as_str();
@@ -804,6 +816,9 @@ fn essence_binding(
 /// Whether any unblocked essence or liquid emotion of the class adds a
 /// remaining target at its floor: a start's `essence_binds`.
 pub(crate) fn essence_binds_any(ctx: &Ctx, st: &State, lenient: bool) -> bool {
+    if fracture::permanent_crafted(ctx, st).is_some() {
+        return false;
+    }
     let missing: Vec<usize> = eligible_missing(ctx, st, Goal::AddWanted);
     let all = ctx.data.essences.iter().chain(ctx.data.liquid.iter());
     for essence in all {
@@ -844,13 +859,32 @@ fn goal_met(
             ctx.targets[t].mod_id
         )
     });
+    let currencies: Vec<&str> = step
+        .actions
+        .iter()
+        .map(|a| a.get_ref().currency.get_ref().as_str())
+        .collect();
+    if let Some(m) = fracture::already_placed(ctx, st, &currencies) {
+        return Some(format!(
+            "its modifier `{}` is already on the item",
+            m.shown()
+        ));
+    }
     match goal {
         Goal::AddWanted => match target {
             Some(_) => target_present,
             None if eligible.is_empty() => Some("no target this step can add remains".to_string()),
             None => None,
         },
-        Goal::Convert | Goal::Reveal => target_present,
+        // Skipped when no flux of the step can convert anything here.
+        Goal::Convert => target_present.or_else(|| {
+            let held: Vec<String> = currencies
+                .iter()
+                .filter_map(|c| flux::own_type_on(st, c))
+                .collect();
+            (!held.is_empty() && held.len() == currencies.len()).then(|| held.join("; "))
+        }),
+        Goal::Reveal => target_present,
         Goal::Desecrate => target_present.or_else(|| {
             st.has_unrevealed()
                 .then(|| "an unrevealed desecrated modifier is already on the item".to_string())
@@ -866,8 +900,17 @@ fn goal_met(
             (!st.has_desecrated()).then(|| "no desecrated modifier".to_string())
         }
         Goal::Fracture => {
-            if st.mods.iter().any(|m| m.fractured) {
+            // Another fractured modifier leaves the orb nothing to do, which
+            // is no fracture of a target: the orb does not fit (`orb_unfit`).
+            let fractured = |wanted: bool| {
+                st.mods
+                    .iter()
+                    .any(|m| m.fractured && matches!(m.role, Role::Wanted(_)) == wanted)
+            };
+            if fractured(true) {
                 Some("a fractured modifier is already on the item".to_string())
+            } else if fractured(false) {
+                None
             } else if fracturable_targets(st).is_empty() {
                 Some("no target is on the item to fracture".to_string())
             } else {
@@ -1165,6 +1208,14 @@ fn alternative_on(
                     "`{written}` has a minimum modifier level, which only adds cost on a jewel"
                 )));
             }
+            let unfit = match e.effect {
+                Effect::Fracture => fracture::orb_unfit(ctx, st),
+                Effect::Convert => flux::own_type_on(st, e.id),
+                _ => None,
+            };
+            if let Some(why) = unfit {
+                return Err(AltProblem::Unfit(why));
+            }
             (
                 e.id.to_string(),
                 e.name.to_string(),
@@ -1182,6 +1233,16 @@ fn alternative_on(
             let Some(first) = entries.first() else {
                 return Err(AltProblem::Unfit(format!("no `{written}` for {class}")));
             };
+            if let Some(m) = fracture::permanent_crafted(ctx, st) {
+                return Err(AltProblem::Unfit(format!(
+                    "`{written}` adds a crafted modifier, and the item's one, `{}`, is fractured: \
+                     nothing removes it",
+                    m.shown()
+                )));
+            }
+            if let Some(why) = fracture::no_room_beside(ctx, written) {
+                return Err(AltProblem::Unfit(why));
+            }
             if let Some(t) = essence_for {
                 if !essence_fits_rarity(shape.effect, st.rarity, false)
                     || essence_adds(ctx, st, &entries, shape.effect, t).is_none()

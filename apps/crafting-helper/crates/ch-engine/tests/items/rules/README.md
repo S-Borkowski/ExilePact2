@@ -28,3 +28,13 @@ its data modifier. The tests also read `../engine/` and `../slots/` items.
 | `test-swap-omen.toml` | Listed: Essence of Hysteria (a special essence) with Omen of Dextral Crystallisation on a rare ring. |
 | `test-swap-plain.toml` | Listed: the same essence with no Crystallisation omen. |
 | `test-swap-order.toml` | State-ordered: an annulment, then the crystallised Essence of Hysteria, then a slam. |
+
+The 1.0 rules (`tests/rules_1_0.rs`, which builds its items from the rings,
+jewels and wands of the other folders) use:
+
+- `test-flux.toml` (Rings): a Blazing Flux for a missing fire resistance.
+- `test-annul.toml` (Jewels, Rings): an annulment, plain and then held to
+  the suffixes.
+- `test-breach.toml` (Rings): Essence of the Breach, then an exalt.
+- `test-alloy-omen.toml` (Wands): the Celestial Alloy with Omen of Sinistral
+  Crystallisation.

@@ -13,6 +13,7 @@ const FIRE: &str = "suffix-to-fire-resistance";
 const CHAOS: &str = "suffix-to-chaos-resistance";
 const ES: &str = "prefix-increased-energy-shield";
 const COLD: &str = "suffix-to-cold-resistance";
+const EVASION: &str = "prefix-to-evasion-rating";
 const SKILL_SPEED: &str = "desecrated-suffix-increased-skill-speed";
 
 /// Life at T5 or better is missing; fire resistance at T5 is on the ring.
@@ -99,8 +100,8 @@ fn desecration_takes_the_hardest_target() {
     let engine = engine(&["engine/test-desecrate.toml"]);
     let ring = item(RING);
 
-    // Chaos resistance at T3 (500 of 75855 suffix weight) is harder than
-    // life at T8 (8000 of 57500 prefix weight), wherever it is listed.
+    // One ring suffix has no real weight, so a suffix target's odds are
+    // unknown and count as harder than life's, wherever it is listed.
     for list in [
         [(LIFE, Some(8)), (CHAOS, Some(3))],
         [(CHAOS, Some(3)), (LIFE, Some(8))],
@@ -120,17 +121,31 @@ fn desecration_takes_the_hardest_target() {
         );
     }
 
-    // Control: life at T1 (1000 of 57500) is harder than cold resistance
-    // at T8 (7000 of 75855): the prefix side's omen.
-    let plan = engine
-        .plan(&ring, &targets(&[(COLD, Some(8)), (LIFE, Some(1))]), &[])
-        .unwrap();
-    let desecrate = &plan.routes[0].steps[0];
-    assert_eq!(desecrate.target.as_deref(), Some(LIFE));
-    assert_eq!(
-        desecrate.action.as_ref().unwrap().omens,
-        ["omen-of-sinistral-necromancy"]
-    );
+    // Of two ring suffixes neither odds are known: the first one listed.
+    for (first, second) in [(COLD, CHAOS), (CHAOS, COLD)] {
+        let plan = engine
+            .plan(&ring, &targets(&[(first, Some(3)), (second, Some(3))]), &[])
+            .unwrap();
+        let desecrate = &plan.routes[0].steps[0];
+        assert_eq!(desecrate.target.as_deref(), Some(first));
+    }
+
+    // Control: on boots every weight is known, and the odds decide. Chaos
+    // resistance at T3 (250 a tier) is harder than cold resistance at T3,
+    // and evasion rating at T1 than cold resistance at T8.
+    let boots = item("fracture/boots-four.txt");
+    let aims = |list: &[(&str, Option<u32>)]| {
+        let plan = engine.plan(&boots, &targets(list), &[]).unwrap();
+        let step = &plan.routes[0].steps[0];
+        (
+            step.target.clone().unwrap(),
+            step.action.as_ref().unwrap().omens.clone(),
+        )
+    };
+    assert_eq!(aims(&[(COLD, Some(3)), (CHAOS, Some(3))]).0, CHAOS);
+    let (target, omens) = aims(&[(COLD, Some(8)), (EVASION, Some(1))]);
+    assert_eq!(target, EVASION);
+    assert_eq!(omens, ["omen-of-sinistral-necromancy"]);
 }
 
 #[test]
@@ -398,8 +413,13 @@ fn lost_wanted_mod_is_reported() {
 fn odds_unknown_for_desecration_and_jewels() {
     let ring = item(RING);
     let desecrate = engine(&["engine/test-desecrate.toml"]);
+    let boots = item("fracture/boots-four.txt");
     let plan = desecrate
-        .plan(&ring, &targets(&[(LIFE, Some(8)), (CHAOS, Some(3))]), &[])
+        .plan(
+            &boots,
+            &targets(&[(EVASION, Some(5)), (CHAOS, Some(3))]),
+            &[],
+        )
         .unwrap();
     let steps = &plan.routes[0].steps;
     assert!(unknown(&steps[0].odds).contains("desecration"));
@@ -421,15 +441,21 @@ fn odds_unknown_for_desecration_and_jewels() {
         .unwrap();
     assert!(unknown(&plan.routes[0].steps[0].odds).contains("spawn weights"));
 
-    // Control: an exalt on the ring has known odds.
+    // An exalt on the ring with no side omen: both sides roll, and one
+    // suffix has no real weight.
     let slam = engine(&["engine/test-slam.toml"]);
     let blocked = blocked(&["perfect-exalted-orb", "greater-exalted-orb"]);
     let plan = slam.plan(&ring, &ring_targets(), &blocked).unwrap();
-    let odds = plan.routes[0].steps[0].odds.as_ref().unwrap();
-    // Life T5 or better, with no side omen both sides roll: the prefix
-    // pool without mana (57500) and the suffix pool without fire (75855).
-    match odds {
-        Odds::Known { hits, total, .. } => assert_eq!((*hits, *total), (5000, 57500 + 75855)),
+    let why = unknown(&plan.routes[0].steps[0].odds);
+    assert!(why.contains("suffix-increased-cast-speed"), "{why}");
+
+    // Control: held to the prefixes, whose weights are all known, the same
+    // exalt has known odds: Life T5 or better in the prefix pool without
+    // mana.
+    let prefix = engine(&["reveal-odds/test-prefix-exalt.toml"]);
+    let plan = prefix.plan(&ring, &ring_targets(), &[]).unwrap();
+    match plan.routes[0].steps[0].odds.as_ref().unwrap() {
+        Odds::Known { hits, total, .. } => assert_eq!((*hits, *total), (5000, 57500)),
         other => panic!("expected known odds, got {other:?}"),
     }
 }
@@ -584,8 +610,9 @@ fn legacy_fill_names_a_plain_exalted_orb_on_two_prefixes_and_a_suffix() {
     // Unrestricted, so it may land on the suffix side as well as in the
     // one prefix slot the missing target needs.
     assert_eq!(action.side, None);
-    let p = first.odds.as_ref().unwrap().percent().unwrap();
-    assert!(p > 0.0 && p < 100.0, "{p}");
+    // Both sides roll, and one ring suffix has no real weight.
+    let why = unknown(&first.odds);
+    assert!(why.contains("no real weight"), "{why}");
 }
 
 #[test]

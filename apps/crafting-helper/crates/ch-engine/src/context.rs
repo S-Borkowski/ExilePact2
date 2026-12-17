@@ -49,7 +49,7 @@ pub struct TargetInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "refusal", rename_all = "kebab-case")]
 pub enum Refusal {
-    /// Not one of the 22 equipment classes.
+    /// Not one of the 28 classes of the data.
     ClassOutOfScope {
         class: String,
     },
@@ -276,6 +276,7 @@ pub(crate) struct ModInfo {
     pub fractured: bool,
     pub desecrated: bool,
     pub unrevealed: bool,
+    pub crafted: bool,
     /// The data modifier it joined to.
     pub mod_id: Option<String>,
     pub tier: Option<u32>,
@@ -352,6 +353,7 @@ impl State {
                     fractured: jm.fractured,
                     desecrated: jm.desecrated,
                     unrevealed: jm.unrevealed,
+                    crafted: m.crafted,
                     mod_id: matched.map(|f| f.mod_id.clone()),
                     tier: matched.map(|f| f.tier),
                     family: matched.map(|f| f.family.clone()).unwrap_or_default(),
