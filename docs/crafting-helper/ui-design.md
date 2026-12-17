@@ -22,7 +22,9 @@ Command reference ([`README.md`](README.md)). The direction was critiqued
 before any component existed: [`design/review-direction.md`](design/review-direction.md)
 for the craft window, [`design/review-overlay.md`](design/review-overlay.md)
 for the overlay, the screen watch's lines and the Settings window's
-Overlay section.
+Overlay section. The chance, reroll, refused-swap, fractured-search and
+cost lines of 1.1.0 were reviewed the same way before they were built:
+[`design/review-chance-cost.md`](design/review-chance-cost.md).
 
 The [proposed shared UI design system](../ui-design-system.md) explores a
 future visual direction. This document's app-specific behavior and export
@@ -309,7 +311,16 @@ the panel never grows past 168):
    weight, pre-1.0 weights from poe2db fetched 2026-12-17)`, a reveal's
    estimate `~12% (an estimate: …)` since 0.3.0, `odds unknown: <reason>`);
    the odds lead with the percent, so an ellipsis keeps the number. No
-   fallback line: it is in the main window.
+   fallback line: it is in the main window. Since 1.1.0, on a step the
+   route repeats, Rust puts the average tries right after the percent and
+   before the basis (`~12%, on average 8.3 tries (8000 of 69500 weight,
+   …)`), so the ellipsis cuts the basis and keeps both numbers. On a
+   removal or swap that may take a target, the risk is read where the
+   player acts: Rust leads the odds with its short form, `takes a target 1
+   in 3; ~33% (…)`, and the row takes `--color-warning` (the words carry
+   it; the colour repeats them). The overlay gains no row: the route's
+   chance, the full risk and note lines and the average cost stay in the
+   main window, and the panel keeps its seven rows in 168 px.
 4. `On a hit: <where it goes>`, as Rust sends it.
 5. `On a miss: <where it goes>`, as Rust sends it.
 6. **Last**: once a change has been observed, "Last:", the outcome word
@@ -522,7 +533,11 @@ then:
   not shown: the route ("close the finished side, then slam the open
   one") is the app's recipe, not something the player has to read. With more than one applicable route, a select
   labelled "Route" lists every one (the view's `routes`), its option
-  reading "Route <n>" with `<n>` the route's `number` from Rust (its place
+  reading "Route <n>" and, since 1.1.0, the route's chance in Rust's short
+  form after a middle dot ("Route 2 · ~34%", "Route 3 · chance unknown",
+  and "· recommended" after the one the reroll recommendation names, §
+  "Chance, tries and the reroll routes" below), so routes are compared
+  without opening each one, with `<n>` the route's `number` from Rust (its place
   in the engine's order, from 1), in that order, the previewed one
   selected where it stands; each option's value is its blueprint id, and
   its change sends `choose_route { blueprint }`. A route keeps its number
@@ -584,6 +599,126 @@ then:
   different one (another target, tier or currency). Rust never proposes
   while a route exists, two targets at once or a raised floor.
 
+**Chance, tries and the reroll routes** (since 1.1.0). Chance is always
+shown: it needs no network and has no Settings row (the owner's answer of
+2026-12-17). Every line below is Rust's, in the forms of § "Rust-produced
+copy"; the page places them, adds the labels and judges nothing. No new
+token, colour or element kind comes with them: the labels are the
+Fallback label's (small caps under Claude, bold Alegreya Sans under
+Exile, § "Theme"), the lines take the existing text colours and the
+warning colour, and numbers use tabular figures, so both themes carry
+them as they carry the Blocker and Survival lines. The order in the Route
+part, top to bottom:
+
+1. **The fractured notice**, only when the item holds a fractured modifier
+   that is not a target: Rust's line saying which modifier holds which
+   side's slot for good and whether the targets still fit beside it (`+10
+   to Dexterity is fractured and not a target: it holds a suffix slot for
+   good. Your targets still fit: 2 of the 3 suffixes.`). In
+   `--color-text-secondary` while they fit; in `--color-warning`, starting
+   with `!`, when they do not, and then the route part shows no route, as
+   for any list that cannot be reached. The item panel's "fractured" tag
+   stays as it is.
+2. **The recommendation**, only when the two reroll routes of an item with
+   no fractured modifier are both offered: the label "Recommended" (small
+   caps, as Fallback) and Rust's sentence naming the route by its number
+   and what it does, the numbers that decided it for both routes, and the
+   assumption behind them (`Route 4, fracture a target first: on average
+   23 currency uses per finished item, against 41 for Route 5, annul down
+   to one modifier. A failed attempt counts as starting again on a like
+   item.`). When either route's chance or uses are unknown the label is
+   "No recommendation" and the sentence says what is missing for which
+   route and gives the other's numbers. The page previews nothing on its
+   own: the select is how the player takes either route, and the
+   recommended one's option carries "· recommended". Never coloured: it is
+   our rule, not a fact about the game, and the sentence says so by
+   giving its numbers.
+3. The source line and the route select, as above.
+4. **The route's chance**: the label "Chance" (small caps, as Fallback)
+   and Rust's line, the chance that the craft finishes with misses and
+   loops counted, then the label its weakest link gives, in brackets
+   (`~34% that the craft finishes, misses and loops counted (pre-1.0
+   weights from poe2db fetched 2026-12-17)`). When a step's odds are
+   unknown the line names that step by its number and instruction, the
+   reason, and the partial total, the average uses up to the first time
+   the route reaches it (`unknown: step 3, Chaos Orb for +# to maximum Life
+   (prefix), has odds unknown: <reason>. Up to step 3, on average: 2 Orb
+   of Annulment, 1 Fracturing Orb.`). "unknown" is a word, never a dash or
+   a blank, as for a step's odds.
+5. **Average uses**: under the chance, Rust's line of the average number
+   of each currency and omen one attempt spends (`On average per attempt:
+   8.3 Chaos Orb, 2 Orb of Annulment, 1 Fracturing Orb.`), in
+   `--color-text-secondary`; left out with the chance unknown, where the
+   partial total says it. The cost workorder's lines go under it, only
+   with *Show average cost* on (§ "Average cost" below).
+6. The route's Targets and its steps, as above.
+
+Each **step** gains, under its odds (which stay the chance of one try, in
+the form they have today):
+
+- the **average tries**, on a step the route repeats until it lands (a
+  Chaos Orb reroll of the one free modifier, any step the chain returns
+  to): Rust's `On average 8.3 tries.` in `--color-text-secondary`, with
+  tabular figures. A step taken once, a certain step or one with unknown
+  odds has none: an unknown never becomes a number.
+- the **risk line**, on a removal or a swap that may take a target:
+  labelled "Risk" (small caps, as Fallback), Rust's line in
+  `--color-warning` with the chance in words and numbers and the targets
+  it may take, then the alternative that keeps them or why this point of
+  the route was chosen (`Takes a target 1 in 3: +# to maximum Life or +#%
+  to Fire Resistance. Route 2 keeps them.`). The words carry it; the
+  colour only repeats them. Nothing is annulled on a route without it.
+- the **note line**, on a step that rests on a simulator reading or is
+  refused for now: labelled "Note" (small caps, as Fallback), Rust's
+  sentence with the label `simulator (Craft of Exile 2), not measured in
+  game` written out (a Fracturing Orb's step: every class is taken as
+  fracturable on that reading; a swap Rust refuses: what would make it
+  usable). In `--color-text-secondary`.
+
+A **swap currency that is refused** (its modifier's family is already on
+the item) is never a step. Where it was the route's first choice, the
+step taken instead carries the Fallback line in its existing form, the
+reason Rust's; where no route is left, the refusal is one of the
+rejection lines under "No route reaches these targets.", saying which
+modifier blocks it, that removing that modifier first makes it usable (or
+that a fractured one makes it unusable on this item for good), and the
+label as a sentence of its own (`Essence of Hysteria is refused while
++15% increased Mana Regeneration Rate is on the item: they share a
+family. Remove that modifier first to use it. The refusal is a simulator
+reading (Craft of Exile 2), not measured in game.`).
+
+On a **reroll route** with a fractured target, the removal steps name the
+fractured modifier as staying, in the swap's existing form (`…; +23(21-25)%
+to Fire Resistance is fractured and stays`), and the Chaos Orb step that
+follows carries the average tries.
+
+**Average cost** (`crafting-helper-1-0-cost`; shown only with *Show
+average cost* on in Settings, and with it off no element of it is drawn,
+not even an empty one). Rust's words, the page placing them:
+
+- Under the average uses, labelled "Cost" (small caps, as Fallback): the
+  average spend per attempt and, when the route's chance is known and
+  below certain, per finished item with the base price counted, each with
+  its unit written out (`about 41 Exalted Orbs per attempt; about 118
+  Exalted Orbs per finished item with the base at 5 Exalted Orbs`), then
+  where the prices are from, as a freshness stamp in muted text: `Prices:
+  Conquerors of Wraeclast, the hour to 15:00 UTC, 2026-12-17.` A partial
+  total names what it leaves out (`about 30 Exalted Orbs, not counting
+  Omen of Whittling (no price) and everything from step 3 (odds
+  unknown)`). A league with no trades that hour, or a failed fetch, gives
+  no number and one line saying so and when prices are asked for again
+  (`No prices: <reason>. They are asked for again the next time the helper
+  opens.`); after a league change the stamp says the prices belong to the
+  old league. A total built on an estimate or on pre-1.0 weights says so
+  in the same words as the chance.
+- **Base price**: a number field labelled "Base price (Exalted Orbs)"
+  beside the cost line, empty by default, not saved; the help line "What
+  you paid for the base. Counted once per finished item." Empty counts as
+  no base price, and the per-item line says it leaves the base out.
+- On each step, after its average tries, Rust's `about 12.5 Exalted Orbs on
+  average` in `--color-text-secondary`; a step with an unpriced currency
+  names it instead of a number.
+
 **The Start bar** (fixed at the right column's foot): the primary button
 **Start crafting**, which sends `accept_craft {}`, enabled only when the
 view's `can_accept` is true; while it is disabled, a line beside it says
@@ -614,7 +749,13 @@ active and stuck, a sunken card with:
   list; the overlay does not show it); the survival line when the
   current step is an essence swap that may take an unrevealed
   desecrated modifier (as in the route's step list; the overlay does not
-  show it); the fallback line when there is one.
+  show it); the fallback line when there is one. Since 1.1.0, as in the
+  route's step list: the average tries under the odds on a step the route
+  repeats, beside the card's own "try <n>", so the player sees how far
+  into an average run of the step this try is; the risk line before a
+  removal or swap that may take a target; the note line; and, with *Show
+  average cost* on, the step's average cost. The route's chance and the
+  reroll recommendation are planning's and are not repeated here.
   In a state-ordered route the engine picks each step from the item, so
   "Step <n>" counts the steps in the order this craft takes them, not
   their place in the blueprint or the preview: the first is 1, a step taken
@@ -753,6 +894,15 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | What | Form |
 |---|---|
 | Known odds | `~12% (8000 of 69500 weight, pre-1.0 weights from poe2db fetched 2026-12-17)`: the percent as an integer from 10 up, with one decimal from 1 to under 10, `under 1%` above 0 and under 1; then the basis in brackets. 100 % is `certain (<basis>)`. Since 1.1.0 a basis that counts poe2db's weights says they are from before 1.0 and when the page was fetched, and one that counts a weight from another source says `<n> of <m> tier weights from <source> read <date>` (none ships yet). A flux's and a Fracturing Orb's chance counts modifiers, not weights, and its basis says what it leaves out. Since 0.2.0 an exalt with Omen of Catalysing Exaltation shows the plain slam's numbers, its basis ending `, the catalyst's favour is not counted (Omen of Catalysing Exaltation)`: the helper reads no catalyst quality. Since 0.3.0 a Well of Souls reveal shows an estimate in the same form, its basis saying so, naming the not-established facts it rests on and, when an ordinary target counts, also giving that Exalted Orb draw's weight count and where its weights come from (`~12% (an estimate: the first option one of 12 exclusive suffix modifiers; …, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-17); …; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)`); it is styled like any other known odds |
+| Average tries (since 1.1.0) | a step line's `tries`, on a step the route repeats until it lands: `On average <n> tries.`, `<n>` the solver's expected tries for the step, one decimal under 10, a whole number from 10 up with a thousands separator past 999 (`On average 8.3 tries.`, `On average 145 tries.`). Null on a step taken once, a certain step and a step with unknown odds |
+| Route chance (since 1.1.0) | the preview's `chance`: `~<p> that the craft finishes, misses and loops counted (<label>)`, `<p>` in the odds' percent forms (`certain` without `~`), `<label>` the weakest link of every chance it counts, in the odds' own words for their sources (as the Blocker line ends): `an estimate: <what>`, then weights from Craft of Exile 2 (with poe2db's own where both are counted, joined by `; `), then `pre-1.0 weights from poe2db fetched <date>`. Unknown: `unknown: step <n>, <instruction>, has odds unknown: <reason>. Up to step <n>, on average: <uses>.`, or `unknown: the route has more than <cap> states to count.` The route select's short form is `~<p>` or `chance unknown` |
+| Average uses (since 1.1.0) | `On average per attempt: <n> <name>, …` over every catalogue item one attempt spends, omens counted once per use of their currency, in the route's order of first use, the numbers in the tries' form (`On average per attempt: 8.3 Chaos Orb, 2 Orb of Annulment, 1 Fracturing Orb.`); null with the chance unknown (the partial total says it) |
+| Recommendation (since 1.1.0) | the preview's `recommendation`, only with both reroll routes of an unfractured item offered: `Route <a>, <what it does>: on average <x> currency uses per finished item, against <y> for Route <b>, <what it does>. A failed attempt counts as starting again on a like item.`; with a number missing, the label "No recommendation" and `Route <a>'s chance is unknown (<why>). Route <b>: on average <y> currency uses per finished item.`; the route numbers are the select's. What each route does: `fracture a target first`, `annul down to one modifier` |
+| Fractured not a target (since 1.1.0) | `<modifier> is fractured and not a target: it holds a <prefix or suffix> slot for good. Your targets still fit: <a> of the <limit> <side>s.`, or `! <modifier> is fractured and not a target: it holds a <prefix or suffix> slot for good, and your targets need <a> of the <limit> <side>s, so they no longer fit.`; with a family conflict, `… and it shares a family with <target>, which can no longer be added.` |
+| Risk (since 1.1.0) | a step line's `risk`, on a removal or swap that may take a target: `Takes a target <h> in <n>: <targets>.` then `Route <k> keeps them.`, `No route keeps them.`, or for a swap placed at the least risky point of its route `No point of the route leaves only non-targets for it to take; this one risks least.` Null on every other step |
+| Note (since 1.1.0) | a step line's `note`: a sentence naming a fact the step rests on that is a simulator reading, with `simulator (Craft of Exile 2), not measured in game` written out (`That every class can be fractured is a simulator reading (Craft of Exile 2), not measured in game.`) |
+| Refused swap (since 1.1.0) | the reason in a Fallback line or a rejection: `<currency> is refused while <modifier> is on the item: they share a family. Remove that modifier first to use it. The refusal is a simulator reading (Craft of Exile 2), not measured in game.`; with the modifier fractured, `<currency> cannot be used on this item: <modifier> is fractured and shares a family with its modifier. The refusal is a simulator reading (Craft of Exile 2), not measured in game.` |
+| Average cost (`crafting-helper-1-0-cost`) | only with *Show average cost* on: `about <x> Exalted Orbs per attempt`, then `; about <y> Exalted Orbs per finished item with the base at <b> Exalted Orbs` (or `, the base not counted`) when the chance is known and below certain; a step's `about <x> Exalted Orbs on average`; a partial total `about <x> Exalted Orbs, not counting <names> (no price) and everything from step <n> (odds unknown)`; the stamp `Prices: <league>, the hour to <hh>:00 UTC, <date>.`, `(prices from <old league>; the next open asks for <new league>)` after a league change; `No prices: <reason>. They are asked for again the next time the helper opens.`. The numbers in the tries' form; the unit always written out |
 | Unknown odds | `odds unknown: <reason>`. Since 1.1.0 a side with a modifier that has no real weight reads `odds unknown: no real weight for <n> of the <m> tiers the add can roll, such as <modifier id> tier <t> (poe2db shows its placeholder 1)` |
 | Fallback | `<used name> instead of <first alternative's name>: <names> blocked`, or `<used name> instead of <first alternative's name>: does not fit this item` when no passed-over alternative names a blocked id. None on a whittle-or-annul step the app named by the modifier levels: the whittle it passed over is not blocked. A state-ordered step's engine passes alternatives over by its own rules too (a whittle that is not certain, a Sinistral or Dextral omen with nothing on the other side to protect), and that is no fallback: the line shows only when a blocked id made it pass one over, which Rust tells by asking the engine for the same step with those ids unblocked, and reads `<used, with its omens> instead of <that alternative, with its omens>: <names> blocked` (`Orb of Annulment instead of Orb of Annulment with Omen of Sinistral Annulment: Omen of Sinistral Annulment blocked`). A state-ordered step taken in place of the last target's desecration (a rare with no desecrated modifier, an unrevealed one included, and exactly one target missing; since 0.1.2) reads `<used, with its omens> instead of a desecration: <reason>` (`Perfect Exalted Orb instead of a desecration: Omen of Sinistral Necromancy blocked`), the reason the engine's: `no desecrated <prefix or suffix> modifier on <class> at item level <n>` when the class has no desecrated modifier on that side at the item's level (`no desecrated prefix modifier on Body Armours at item level 82`), `<names> blocked` when the bone or the Necromancy omen is (`a`, `a and b`, `a, b and c`), otherwise the engine's own reason. With a passed-over alternative's line too, the desecration's comes first, joined by `; `. A reveal, Omen of Light or a removal that comes before the desecration clears the way for it and carries no such line |
 | Target choice disabled | `<Prefixes or Suffixes> full: <a> on the item + <b> chosen = <a+b> of <limit>` (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`): a choice's `disabled`, the row's tooltip and the checkbox's description. `<a>` counts the chosen targets already on the item and the item's unchosen modifiers on that side a route cannot take off (fractured, unrevealed — an unrevealed one only when no chosen target missing on its side takes its slot); `<b>` the chosen targets not on the item; `<limit>` the item's limit on that side as a rare, read from the item. None on a chosen choice, or on one whose ticking would not raise the count (an unticked fractured target) |
@@ -769,7 +919,7 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Refusal, rejection, stuck and replan reasons, the status line | Rust's words. No status line names the blueprint (`Route chosen.`, `Craft started.`) |
 | Catalogue group labels and currency names | Rust's (English) |
 | The watch line (guiding card and overlay) | § "The screen watch's line", with whether it takes the warning colour |
-| The overlay's rows | the step number and try count, the instruction, the uses, the odds, both branch lines, the last outcome's word, source and summary, the stuck and replan reason and the watch line: Rust's, in the overlay part of the view; whether it shows and its position too. The blocker and survival lines are not among them |
+| The overlay's rows | the step number and try count, the instruction, the uses, the odds, both branch lines, the last outcome's word, source and summary, the stuck and replan reason and the watch line: Rust's, in the overlay part of the view; whether it shows and its position too. The blocker and survival lines are not among them. Since 1.1.0 the overlay's odds carry the average tries after the percent, `~12%, on average 8.3 tries (<basis>)`, on a step that has them, and a step with a risk leads them with `takes a target <h> in <n>; ` and the view marks the row for the warning colour; the full risk line, the note, the route chance and the cost lines are not among the rows |
 
 ### UI-owned copy
 
@@ -781,7 +931,7 @@ crafting on Craft of Exile", "Settings", "Start crafting", "End craft",
 T<n>" and "Keep T<n>" (their numbers the view's `to` and `from`).
 Labels: "Filter modifiers",
 "Filter currencies", "Blocked only", "Floor for <modifier text>", "Route",
-the route select's options "Route <n>" (`<n>` Rust's route number), "Uses", "Targets" (a step's line), "Blocker", "Survival", "Fallback", "Last:", "best T<n>", "Step <n>", "try <n>", the tags "fractured", "desecrated",
+the route select's options "Route <n>" (`<n>` Rust's route number) with " · " and Rust's short chance after it and " · recommended" after the recommended one, "Uses", "Targets" (a step's line), "Blocker", "Survival", "Fallback", since 1.1.0 "Recommended", "No recommendation", "Chance", "Risk" and "Note", and with *Show average cost* on "Cost", "Base price (Exalted Orbs)" and its help line "What you paid for the base. Counted once per finished item.", "Last:", "best T<n>", "Step <n>", "try <n>", the tags "fractured", "desecrated",
 "unrevealed", "target", "Settings", "this craft", "allowed for this craft",
 the status words "Crafting", "Stuck", "Replan", "Done", the watch line's
 label "Screen", the sources "from the screen" and "from a grab", and the
@@ -821,7 +971,9 @@ player picks an item class, a base type, an optional minimum item level and
 the modifiers they want, sees how rare each is to roll on that base, and
 one button opens a trade site search for a **magic** item of that base
 carrying them, ranked by their rarity. Its one question is *"which magic
-bases on trade already carry what I want?"*. The app sends the trade site
+bases on trade already carry what I want?"*. Since 1.1.0 it can instead
+search for a **rare** base with one chosen modifier **fractured**, the
+start of a Chaos reroll route (§ "The controls", Search for). The app sends the trade site
 nothing for it: Rust builds the link from its fixed prefix, the league
 (Settings, Trade) and the query, and the default browser loads it. The
 panel never buys, whispers, copies to the clipboard or touches the game.
@@ -923,8 +1075,11 @@ selection as it was and says why in the status line with `!`.
 **Modifiers** (right column, heading "Modifiers"): the help line "Weight:
 higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of
 this base is this one, at the floor or better. The search ranks results by
-these weights." (the design critique's finding: a bare number has no
-scale, and 1 in N is what the weight is) and a filter field "Filter modifiers" that narrows the rows by
+these weights. Most weights are poe2db's, from before 1.0; where poe2db
+has none, Craft of Exile 2's; a picked modifier says which." (the design
+critique's finding: a bare number has no scale, and 1 in N is what the
+weight is; since 1.1.0 the last sentence, because the weights now come
+from two sources) and a filter field "Filter modifiers" that narrows the rows by
 text as the player types (the page's own state, as the craft's filter;
 with no match, "No modifier matches “<text>”."). Then two groups,
 "Prefixes" and "Suffixes", each heading with its count of picks
@@ -953,6 +1108,10 @@ A picked row adds, under its text:
   options are Rust's: `Any tier` (the default), then `At least T<n>` per
   tier reachable at the item level. A stricter floor raises the row's
   weight (a better tier is rarer), so the number changes with the floor;
+- since 1.1.0, for a real weight, the line `weight: <source>` in muted
+  text, Rust's (`weight: pre-1.0, poe2db fetched 2026-12-17`, `weight:
+  Craft of Exile 2 read 2026-12-17, poe2db shows only its placeholder`),
+  so the help line's "a picked modifier says which" holds;
 - for a default weight, the line `default: <reason>` in muted text, the
   reason as Rust sends it (why the data has no weight here). Above the
   groups, when any row's weight is the default, one muted line explains
@@ -971,6 +1130,38 @@ closed by default and narrowed by the same filter, each entry its text,
 its side ("prefix", "suffix") and
 Rust's reason, with no checkbox, so the keyboard never stops on a row it
 cannot pick. A base with none leaves the disclosure out.
+
+**Search for** (since 1.1.0; a group headed "Search for", a native radio
+group in the Base column, under Minimum item level): "A magic base" (the
+default, the search as it was) and "A rare base with a fractured
+modifier", each with a muted line under its label, "Carries your picks;
+you craft it from magic." and "Has your one pick fractured, so a Chaos
+reroll keeps it.". Its value rides in `set_trade_search` as `fractured`
+(`false` by default). The fractured choice carries the outlined
+caption-size tag "not verified on results" (the "default" tag's style)
+after its label, and while it is chosen one muted line under the group
+says what that means and what to check: "Not verified on results yet:
+check that the items the trade site lists show this modifier as
+fractured." The tag goes when the owner's check of the link comes back;
+its words are the design's.
+
+In the fractured mode:
+
+- the search is for a **rare**, fractured item and uses the fractured stat
+  of **one** pick; the **Match** group is left out (one pick has no
+  slots to match) and the count line says what the search asks for
+  (`The search asks for a rare item with +# to maximum Life fractured.`);
+- switching keeps the picks: with more than one, nothing is dropped, the
+  Search button is disabled and the line beside it is Rust's `! A fractured
+  search takes one modifier: remove <n>.`, so a slip of the radio loses
+  nothing and switching back restores the magic search as it was;
+- a row whose modifier has no fractured stat on the trade site is
+  disabled, not hidden, as a full side's choice is in the craft window:
+  muted name, the not-allowed cursor, its checkbox disabled, and Rust's
+  reason `no fractured stat for this modifier on the trade site` as the
+  row's tooltip and the checkbox's description;
+- the weights, the floors, the item level and the league work as in the
+  magic search, and the link and the Search button are the same controls.
 
 **Match** (a group headed "Match", a native radio group): "Both slots"
 (the default) and "At least one", each with a muted line under its label
@@ -1037,6 +1228,15 @@ A failure to open shows in the status line with `!`.
   click writes `trade: opened, <n> modifiers, at least <k>` to the
   diagnostic log (counts only) and the status line says the search opened
   in the browser.
+- **Fractured, one pick** (since 1.1.0; the view fixture
+  `trade-fractured`): "A rare base with a fractured modifier" chosen, its
+  "not verified on results" tag and line shown, no Match group, rows
+  without a fractured stat disabled with their reason, one pick: the count
+  line asks for that modifier fractured, the link is shown and the Search
+  button is enabled.
+- **Fractured, several picks**: the same, with the Search button disabled
+  beside Rust's `! A fractured search takes one modifier: remove <n>.` and
+  no link; the picks are all kept.
 
 ### The trade panel's Rust-produced copy
 
@@ -1046,7 +1246,8 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 |---|---|
 | Class and base names | Rust's, from the shipped data (`Rings`, `Sapphire Ring`) |
 | Modifier text | as the data writes it, a line each (`+# to maximum Life`) |
-| Weight | one decimal, `12.4`; the source `spawn` or `default`, and for a default its reason |
+| Weight | one decimal, `12.4`; the source `spawn` or `default`, and for a default its reason. Since 1.1.0 a real weight's source line, `weight: pre-1.0, poe2db fetched <date>` or `weight: Craft of Exile 2 read <date>, poe2db shows only its placeholder` |
+| Fractured search (since 1.1.0) | the count line `The search asks for a rare item with <modifier> fractured.`; why there is no link, `! A fractured search takes one modifier: remove <n>.`; a disabled row's reason, `no fractured stat for this modifier on the trade site` |
 | Floor options | `Any tier` (the default), then `At least T<n>` per reachable tier |
 | Suggested item level | a whole number, the level the most demanding picked floor tier needs (`65`); none with no floor picked. The page writes it into the field's placeholder and the help line |
 | Not searchable reason | `more than one line; the trade site lists each line as its own stat`, `no trade site stat for this text` |
@@ -1066,7 +1267,13 @@ site", "Change". Headings and labels: "Find a base on trade", "Base",
 "Item class", "Base type", "Minimum item level", "Modifiers", "Filter
 modifiers", "Prefixes", "Suffixes", "<n> picked", "Floor for <modifier
 text>", the tag "default", "Not searchable on trade: <n>", "prefix",
-"suffix", "Match", "Both slots", "At least one", "League", "Trade link".
+"suffix", "Match", "Both slots", "At least one", "League", "Trade link",
+and since 1.1.0 "Search for", "A magic base", "A rare base with a
+fractured modifier", the tag "not verified on results", and the lines
+"Carries your picks; you craft it from magic.", "Has your one pick
+fractured, so a Chaos reroll keeps it." and "Not verified on results yet:
+check that the items the trade site lists show this modifier as
+fractured.".
 Placeholders, hints and help: "Choose a class", "Choose a base", "Optional.
 Empty searches any item level; a higher level reaches better tiers." (no
 floor picked), "Optional. Empty searches item level <n> and up, which your
@@ -1076,7 +1283,9 @@ placeholder),
 "A prefix and a suffix from your picks.", "Any one of your picks.",
 "Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that
 side of this base is this one, at the floor or better. The search ranks
-results by these weights.", "“default” marks a side where some modifier
+results by these weights. Most weights are poe2db's, from before 1.0;
+where poe2db has none, Craft of Exile 2's; a picked modifier says
+which.", "“default” marks a side where some modifier
 has no known weight, so all its modifiers count the same; a picked modifier
 says why.", "Choose an item class to see its modifiers.",
 "Choose a base type to see its modifiers.", "No modifier matches
@@ -1084,7 +1293,10 @@ says why.", "Choose an item class to see its modifiers.",
 description "Opens the trade site in your web browser". The Settings
 window's Trade section: "Trade", "League", the refresh button's
 accessible name "Refresh the league list from the trade site", "Refreshing
-the league list…" and its help line.
+the league list…" and its help line; from 1.1.0 the refresh's new name
+and help line, and the Cost section's "Cost", "Show average cost", its help
+line and "Prices are asked for the next time the helper opens." (§
+"Settings window").
 
 ## Settings window
 
@@ -1190,6 +1402,30 @@ From the top:
   on opening Settings or the trade panel, not on a timer, after an update
   check or on a settings patch. The section sits after Blocked
   currencies and before Updates, so Updates stays the last section.
+  - **The refresh's wording from 1.1.0** (`crafting-helper-1-0-cost`,
+    which moves the refresh to GGG's documented exchange data and reads
+    league names only): the button's accessible name and `title` become
+    "Refresh the league list from GGG's exchange data"; the help line
+    becomes "The league the trade search opens in, and the one prices
+    are for. The refresh button asks GGG's public exchange data
+    (pathofexile.com) which leagues traded in the last full hour and adds
+    them to the list; it reads league names, never prices. Nothing is
+    sent until you click it, and the new list lasts until the app
+    closes."; Rust's note says what was added, not replaced (`Refreshed:
+    9 leagues, 2 of them added from GGG's exchange data.`), and a
+    refused refresh keeps its form with the new source's reason. Busy,
+    the mark, the row and the note line stay as above.
+- **Cost** (`crafting-helper-1-0-cost`; after Trade, before Updates): one
+  switch row, *Show average cost*, styled as Updates' switch and saving
+  itself like every other control here, **off by default** and off
+  unless saved as on. Its help line: "Off: the helper sends no price
+  request and shows no cost. On: each time the helper opens, it asks
+  GGG's public exchange data (pathofexile.com) once for the last full
+  hour's prices in your trade league, and shows the average cost beside
+  each step and the craft." Turned on mid-run, the line under it (polite
+  live region, as Grab's status) reads "Prices are asked for the next
+  time the helper opens."; the price fetch's failure is not shown here
+  but beside the costs. Chance has no row: it is always shown.
 - **Updates**: the waystone roller's section, word for word with the app's
   name: the *Automatically check for updates* switch (off), its help line,
   the check's and the install's status lines, the download bar with its
@@ -1204,7 +1440,11 @@ browser. The app opens two pages, both from the main window: Craft of
 Exile, from its header button, and the trade site's search, from the trade
 panel's search button (§ "Find a base on trade"). Two sections here send
 requests: Updates (its check and its install), and Trade, whose refresh
-icon asks the trade site for its league list and nothing else.
+icon asks the trade site for its league list and nothing else. From 1.1.0
+(`crafting-helper-1-0-cost`) the refresh asks GGG's exchange data
+instead, and Cost's switch, when on, adds one price request each time the
+helper opens; with it off, the refresh stays the only thing that contacts
+that data.
 
 ## States
 
@@ -1231,6 +1471,9 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `craft-relaxation` | A magic Heavy Belt with Fire, Cold and Lightning Resistance at T2: no route, and under "No route reaches these targets." the tier relaxation `Lower +#% to Fire Resistance from T2 to T3: Greater Essence of Insulation adds it at T3, which unlocks a route.` with **Lower to T3** and **Keep T2**, above the rejections |
 | `craft-blocker` | The same belt with the relaxation accepted (Fire at T3) and the essence-and-desecration route chosen: the reveal step's Blocker line under its odds, naming the two Strength desecrated suffixes and the suffix exalt's chance before and after; every other step without one. Every belt suffix has a real weight, so this is the view with known odds: the reveal's estimate (`~12% (an estimate: …)`), the exalt's chance and the Blocker line, all three saying `pre-1.0 weights from poe2db` |
 | `craft-essence-swap` | A rare ring whose suffix side is full (a fractured Fire Resistance, an unrevealed desecrated suffix, Dexterity) on the fractured essence swap: the essence step names what it removes and the fractured suffix that stays, and its Survival line under its odds gives the unrevealed suffix's 1 in 2 and the step if it stays and if it goes; the reveal step without one |
+| `craft-reroll-fractured` (since 1.1.0) | A rare with a fractured target: the Chaos reroll route, its annulment steps naming the fractured modifier that stays, the Chaos Orb step with its average tries, the route's Chance line and its Average uses line |
+| `craft-reroll-choice` (since 1.1.0) | A rare with no fractured modifier and a target at its floor: both reroll routes in the select with their short chances and "· recommended" on one, the Recommended line with both routes' numbers and its assumption, a removal step's Risk line, the Fracturing Orb step's Note line |
+| `craft-swap-refused` (since 1.1.0) | A swap currency whose modifier's family is on the item: the step taken instead with the Fallback line naming the refusal, what would make it usable and the simulator label |
 | `craft-refused` | A grab the engine refuses: "Can't plan this item", the reason, the grabbed text |
 | `craft-guiding` | The guide on its first step: instruction, odds, both branch lines, try 1, "No step taken yet." |
 | `craft-miss` | After a miss: the "Last:" line and History's Miss entry with its summary, the step the miss led to |
@@ -1248,6 +1491,7 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `trade-default-weight` | A jewel base: every weight tagged "default", the picked rows' `default: <reason>` lines, the legend above the groups |
 | `trade-floor` | Boots, Bangled Sandals, the item level blank, movement speed picked at least T2: the field's placeholder `65`, the help line saying the search uses item level 65 and up, the link's item-level filter 65 |
 | `trade-refused` | After `trade-picking`, a `set_trade_search` naming a base the class does not have: `!` the reason in the status line, the selection and the link kept |
+| `trade-fractured` (since 1.1.0) | "A rare base with a fractured modifier" with one pick: the "not verified on results" tag and line, no Match group, the count line asking for it fractured, the link shown, rows without a fractured stat disabled with their reason |
 
 | Settings window (`fixtures/app-settings/`) | What it shows |
 |---|---|
