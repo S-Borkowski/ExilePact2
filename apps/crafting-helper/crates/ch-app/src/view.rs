@@ -634,7 +634,8 @@ pub struct SettingsView {
     pub trade_leagues: Vec<String>,
     /// A refresh of the list is running: the refresh button is busy.
     pub trade_leagues_refreshing: bool,
-    /// What the last refresh, or a refused league, said; `None` until
-    /// something happened this run.
+    /// What the last refresh, or a refused league, said, and that the saved
+    /// league may have ended while neither the shipped nor the refreshed
+    /// list holds it; `None` with nothing to say.
     pub trade_league_note: Option<StatusLine>,
 }

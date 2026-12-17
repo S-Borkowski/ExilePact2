@@ -658,6 +658,39 @@
             "mod_id": "prefix-to-maximum-mana",
             "side": "prefix",
             "text": "+# to maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "prefix-flasks-gain-charges-per-second",
+            "side": "prefix",
+            "text": "Flasks gain # charges per Second"
           }
         ],
         "suffixes": [
@@ -1222,7 +1255,7 @@
               "id": "side-slam",
               "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance",
               "number": 4,
-              "odds": "~9.9% (2000 of 20150 weight, if the earlier steps hit)",
+              "odds": "~9.9% (2000 of 20150 weight, pre-1.0 weights from poe2db fetched 2026-12-17, if the earlier steps hit)",
               "survival": null,
               "targets": [
                 "+#% to Lightning Resistance"
@@ -1303,7 +1336,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,

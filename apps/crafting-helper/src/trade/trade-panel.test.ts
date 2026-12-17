@@ -160,6 +160,8 @@ describe('the trade panel', () => {
       // League, and Change, which opens Settings.
       expect(text(panel.querySelector('.league-label')), name).toBe('League');
       expect(text(panel.querySelector('.league-name')), name).toBe(t.league);
+      expect(t.league_note, name).toBeNull();
+      expect(panel.querySelector('.league-note'), name).toBeNull();
       expect(button(panel, 'Change'), name).toBeDefined();
 
       // The link, only when the view carries one.
@@ -440,6 +442,19 @@ describe('the trade panel', () => {
     });
   });
 
+  it('trade_league_line_says_the_league_may_have_ended', async () => {
+    const view = fixtureView('trade-picking');
+    view.trade.league = 'Settlers';
+    view.trade.league_note = 'The saved league is not in the current list and may have ended.';
+    const { root } = await render(view);
+    const line = root.querySelector('.league-link .league')!;
+    expect(text(line.querySelector('.league-name'))).toBe('Settlers');
+    expect(text(line.querySelector('.league-note'))).toBe(view.trade.league_note);
+    // Text alone: the line's one control is still Change, and the search works.
+    expect(line.querySelectorAll('button, a, input, select')).toHaveLength(1);
+    expect(button(root, 'Search on the trade site')!.disabled).toBe(false);
+  });
+
   it('trade_default_weight_is_labelled_with_its_reason', async () => {
     const view = fixtureView('trade-default-weight');
     const t = view.trade;
@@ -464,8 +479,10 @@ describe('the trade panel', () => {
     }
     expect(mods.querySelectorAll('.picked .reason')).toHaveLength(all.filter((m) => m.picked).length);
 
-    // A ring mixes the two: only the rows whose weight is the default carry
-    // the tag; a spawn weight is the number alone.
+    // A ring mixes the two (its prefixes have spawn weights; a suffix tier has
+    // only poe2db's placeholder, so its suffixes have the default): only the
+    // rows whose weight is the default carry the tag; a spawn weight is the
+    // number alone.
     const ring = tradeOf('trade-picking');
     const ringMods = [...ring.prefixes, ...ring.suffixes];
     const defaults = ringMods.filter((m) => m.weight_source === 'default');
@@ -480,7 +497,7 @@ describe('the trade panel', () => {
     const life = ring.prefixes.find((m) => m.mod_id === 'prefix-to-maximum-life')!;
     expect(life.weight_source).toBe('spawn');
     expect(text(mixed.querySelector(`li[data-mod="${life.mod_id}"] label`))).toBe(`${life.text}, weight ${life.weight}`);
-    expect(mixed.querySelectorAll('.picked .reason')).toHaveLength(0);
+    expect(texts(mixed, '.picked .reason')).toEqual(defaults.filter((m) => m.picked).map((m) => `default: ${m.default_reason}`));
 
     // Spawn weights alone: no tag, no legend, no reason.
     const spawnOnly = fixtureView('trade-picking');

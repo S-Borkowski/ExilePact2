@@ -14,16 +14,48 @@
         "name": "Artificer's Orb"
       },
       {
+        "id": "auric-gold",
+        "name": "Auric Gold"
+      },
+      {
         "id": "blacksmiths-whetstone",
         "name": "Blacksmith's Whetstone"
+      },
+      {
+        "id": "bloodstone-of-sevira",
+        "name": "Bloodstone of Sevira"
+      },
+      {
+        "id": "bloodvial-of-eldra",
+        "name": "Bloodvial of Eldra"
+      },
+      {
+        "id": "bloodvial-of-komaki",
+        "name": "Bloodvial of Komaki"
+      },
+      {
+        "id": "bloodvial-of-rithva",
+        "name": "Bloodvial of Rithva"
+      },
+      {
+        "id": "bloodvial-of-sevira",
+        "name": "Bloodvial of Sevira"
       },
       {
         "id": "chaos-orb",
         "name": "Chaos Orb"
       },
       {
+        "id": "crimson-iron",
+        "name": "Crimson Iron"
+      },
+      {
         "id": "divine-orb",
         "name": "Divine Orb"
+      },
+      {
+        "id": "eternal-gold",
+        "name": "Eternal Gold"
       },
       {
         "id": "exalted-orb",
@@ -56,6 +88,10 @@
       {
         "id": "hinekoras-lock",
         "name": "Hinekora's Lock"
+      },
+      {
+        "id": "incurable-hide",
+        "name": "Incurable Hide"
       },
       {
         "id": "mirror-of-kalandra",
@@ -102,12 +138,48 @@
         "name": "Perfect Regal Orb"
       },
       {
+        "id": "raw-bloodstone",
+        "name": "Raw Bloodstone"
+      },
+      {
         "id": "regal-orb",
         "name": "Regal Orb"
       },
       {
+        "id": "sanguar-oil",
+        "name": "Sanguar Oil"
+      },
+      {
+        "id": "sanguar-resin",
+        "name": "Sanguar Resin"
+      },
+      {
+        "id": "sanguar-thread",
+        "name": "Sanguar Thread"
+      },
+      {
+        "id": "sanguine-iron",
+        "name": "Sanguine Iron"
+      },
+      {
+        "id": "scarlet-hide",
+        "name": "Scarlet Hide"
+      },
+      {
         "id": "scroll-of-wisdom",
         "name": "Scroll of Wisdom"
+      },
+      {
+        "id": "sovereign-iron",
+        "name": "Sovereign Iron"
+      },
+      {
+        "id": "undying-hide",
+        "name": "Undying Hide"
+      },
+      {
+        "id": "vermilion-gold",
+        "name": "Vermilion Gold"
       }
     ],
     "kind": "currency",

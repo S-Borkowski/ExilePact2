@@ -8,8 +8,9 @@ the files named `install-<state>`: `install-unsigned`,
 own Ctrl+Alt+C), `blocked-currencies` (a list of three catalogue ids) and
 `overlay-settings` (the overlay at `bottom-right`, not the default
 `top-center`, and the screen watch off; every other view has the defaults),
-then the Trade section's three: `trade-league` (`Runes of Aldur` chosen,
-not the default `Forbidden Rites`, the shipped list offered, no note),
+then the Trade section's three: `trade-league` (`HC Conquerors of
+Wraeclast` chosen, not the default `Conquerors of Wraeclast`, the shipped
+list offered, no note),
 `trade-league-refreshing` (`refresh_trade_leagues` answered at once while
 the fake shell holds the league request in flight: refreshing, the list as
 it was) and `trade-league-refresh-refused` (the site answered 503: the

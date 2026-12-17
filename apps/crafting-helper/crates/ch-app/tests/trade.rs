@@ -162,7 +162,7 @@ fn open_trade_search_opens_only_the_trade_address_built_from_the_state() {
     // The link: the fixed prefix, the league, and the query ch-data builds
     // for the same selection.
     let (league, query) = split_link(&link);
-    assert_eq!(league, "Forbidden%20Rites");
+    assert_eq!(league, "Conquerors%20of%20Wraeclast");
     let want = trade_query(&TradeSearch {
         class: RINGS.to_string(),
         base: SAPPHIRE_RING.to_string(),
@@ -313,7 +313,10 @@ fn open_trade_search_opens_only_the_trade_address_built_from_the_state() {
 #[test]
 fn trade_league_is_percent_encoded_into_one_path_segment() {
     // Only A-Z a-z 0-9 - . _ ~ stay literal.
-    assert_eq!(percent_encode("Forbidden Rites"), "Forbidden%20Rites");
+    assert_eq!(
+        percent_encode("Conquerors of Wraeclast"),
+        "Conquerors%20of%20Wraeclast"
+    );
     assert_eq!(percent_encode("../x?y#z"), "..%2Fx%3Fy%23z");
     assert_eq!(percent_encode("a/b\\c&d=e+f%"), "a%2Fb%5Cc%26d%3De%2Bf%25");
     assert_eq!(percent_encode("Liga é"), "Liga%20%C3%A9");
@@ -323,7 +326,10 @@ fn trade_league_is_percent_encoded_into_one_path_segment() {
     let app = start(tmp.path(), &shell);
     choose(&app, RINGS, SAPPHIRE_RING, Some(75), &ring_picks());
     for (league, segment) in [
-        ("HC Forbidden Rites", "HC%20Forbidden%20Rites"),
+        (
+            "HC Conquerors of Wraeclast",
+            "HC%20Conquerors%20of%20Wraeclast",
+        ),
         ("../x?y#z", "..%2Fx%3Fy%23z"),
         ("a/b/../../c", "a%2Fb%2F..%2F..%2Fc"),
         ("50% off & more", "50%25%20off%20%26%20more"),

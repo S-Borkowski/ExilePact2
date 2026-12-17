@@ -122,7 +122,7 @@ fn app_settings_views() -> Vec<(&'static str, SettingsView)> {
     out.push((
         "trade-league",
         h.app
-            .update_settings(&json!({ "trade_league": "Runes of Aldur" }))
+            .update_settings(&json!({ "trade_league": "HC Conquerors of Wraeclast" }))
             .unwrap(),
     ));
     h.app.shutdown();
@@ -611,7 +611,10 @@ fn fixtures_are_current() {
         .all(|(_, v)| v.screen_watch && v.overlay_position == OverlayPosition::TopCenter));
     // The Trade section: the default league and the shipped list everywhere
     // but its own states.
-    assert_eq!(by("trade-league").trade_league, "Runes of Aldur");
+    assert_eq!(
+        by("trade-league").trade_league,
+        "HC Conquerors of Wraeclast"
+    );
     assert_eq!(by("trade-league").trade_leagues, SHIPPED_TRADE_LEAGUES);
     assert!(by("trade-league").trade_league_note.is_none());
     assert!(by("trade-league-refreshing").trade_leagues_refreshing);
@@ -688,14 +691,17 @@ fn fixtures_are_current() {
     let plan = |n: &str| view(n).craft.planning.as_ref().unwrap();
     let preview = |n: &str| plan(n).preview.as_ref().unwrap();
     let route = preview("craft-planning").route.as_ref().unwrap();
-    assert!(route
-        .steps
-        .iter()
-        .any(|s| s.odds.as_deref().is_some_and(|o| o.starts_with('~'))));
-    assert!(route.steps.iter().any(|s| s
+    // A ring suffix has only poe2db's placeholder weight, so every step's
+    // odds are unknown, the orbs' with that reason; `craft-blocker` below
+    // has known ones.
+    assert!(route.steps.iter().all(|s| s
         .odds
         .as_deref()
         .is_some_and(|o| o.starts_with("odds unknown: "))));
+    assert!(route.steps[0]
+        .odds
+        .as_deref()
+        .is_some_and(|o| o.contains("poe2db shows its placeholder 1")));
     assert!(plan("craft-planning").can_accept);
     // No route carries the blueprint's notes; every step line carries its
     // target modifiers.
@@ -726,6 +732,13 @@ fn fixtures_are_current() {
     // The reveal names the blocker; no other step of any route does.
     let blocker = preview("craft-blocker").route.as_ref().unwrap();
     assert_eq!(blocker.blueprint, "essence-desecrate-double-slam");
+    // Every belt suffix has a real weight: the exalt's odds are known, and
+    // say the weights are from before 1.0.
+    let exalt = blocker.steps.last().unwrap().odds.as_deref().unwrap();
+    assert!(
+        exalt.starts_with('~') && exalt.contains("pre-1.0 weights from poe2db"),
+        "{exalt}"
+    );
     for (name, v) in &views {
         let steps = v
             .craft
@@ -782,8 +795,8 @@ fn fixtures_are_current() {
         );
     }
     // Nothing blocked: the route's last two steps are the desecration on
-    // the prefix side, odds unknown, and the reveal, an estimate naming the
-    // facts it rests on; no fallback line.
+    // the prefix side, odds unknown, and the reveal, unknown too: a belt
+    // prefix has only poe2db's placeholder weight; no fallback line.
     let last = preview("craft-last-desecration").route.as_ref().unwrap();
     assert_eq!(last.blueprint, CLOSE);
     let ids: Vec<&str> = last.steps.iter().map(|s| s.id.as_str()).collect();
@@ -797,10 +810,7 @@ fn fixtures_are_current() {
         .collect();
     assert!(odds[0].starts_with("odds unknown: "), "{}", odds[0]);
     assert!(
-        odds[1].starts_with('~')
-            && ["estimate", "rests on", "reveal-exclusive-row"]
-                .iter()
-                .all(|f| odds[1].contains(f)),
+        odds[1].starts_with("odds unknown: no real weight for "),
         "{}",
         odds[1]
     );

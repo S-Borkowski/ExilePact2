@@ -10,7 +10,11 @@
 //! The list: [`SHIPPED_TRADE_LEAGUES`] until the player refreshes it, then,
 //! for this run only (never saved), the poe2 leagues of the trade site's
 //! answer ([`read_answer`]); the saved league is always offered, appended
-//! last when the list lacks it ([`offered`]). The answer is refused whole,
+//! last when the list lacks it ([`offered`]). A saved league in neither the
+//! shipped list nor this run's refreshed one is kept and flagged
+//! ([`saved_league_ended`], [`ENDED_LEAGUE_NOTE`]): the file cannot tell a
+//! league the player chose from an older version's default, so it is never
+//! changed for them. The answer is refused whole,
 //! keeping the list offered before, for a status other than 200, a body
 //! over [`MAX_TRADE_LEAGUES_BODY`], JSON that is not `{"result": [{"id",
 //! "realm", ...}, ...]}`, more than [`MAX_TRADE_LEAGUES`] entries, or no
@@ -25,18 +29,20 @@ use serde_json::Value;
 /// The `trade_league` key of a patch and of the file.
 pub const TRADE_LEAGUE_KEY: &str = "trade_league";
 /// The league the search opens in until the player chooses another: the
-/// first softcore non-permanent league the trade site listed on 2026-10-29.
-pub const DEFAULT_TRADE_LEAGUE: &str = "Forbidden Rites";
+/// first softcore non-permanent league the trade site listed on 2026-12-17.
+pub const DEFAULT_TRADE_LEAGUE: &str = "Conquerors of Wraeclast";
 /// The leagues the Settings window offers before any refresh: the trade
-/// site's poe2 leagues on 2026-10-29 and 2026-10-30, in its order.
-pub const SHIPPED_TRADE_LEAGUES: [&str; 6] = [
-    "Forbidden Rites",
-    "HC Forbidden Rites",
-    "Runes of Aldur",
-    "HC Runes of Aldur",
+/// site's poe2 leagues on 2026-12-17, in its order.
+pub const SHIPPED_TRADE_LEAGUES: [&str; 4] = [
+    "Conquerors of Wraeclast",
+    "HC Conquerors of Wraeclast",
     "Standard",
     "Hardcore",
 ];
+/// What the Settings window's Trade note and the trade panel's league line
+/// say of a saved league [`saved_league_ended`] flags. Names no league.
+pub const ENDED_LEAGUE_NOTE: &str =
+    "The saved league is not in the current list and may have ended.";
 /// The longest league name, in characters.
 pub const MAX_TRADE_LEAGUE_CHARS: usize = 64;
 /// The largest league list read (as `ep-net` caps it; checked again here).
@@ -95,6 +101,14 @@ pub fn offered(refreshed: Option<&[String]>, saved: &str) -> Vec<String> {
         list.push(saved.to_string());
     }
     list
+}
+
+/// Whether `saved` is in neither the shipped list nor this run's refreshed
+/// one, so it may have ended. It may also be a private league or one newer
+/// than the list, which is why it is only flagged, never replaced.
+pub fn saved_league_ended(refreshed: Option<&[String]>, saved: &str) -> bool {
+    !SHIPPED_TRADE_LEAGUES.contains(&saved)
+        && !refreshed.is_some_and(|list| list.iter().any(|l| l == saved))
 }
 
 /// A refresh's list: the leagues kept, in the site's order, and how many
@@ -187,10 +201,24 @@ mod tests {
         let shipped = offered(None, "Standard");
         assert_eq!(shipped, SHIPPED_TRADE_LEAGUES);
         let old = offered(None, "Old League");
-        assert_eq!(old.len(), 7);
+        assert_eq!(old.len(), SHIPPED_TRADE_LEAGUES.len() + 1);
         assert_eq!(old.last().unwrap(), "Old League");
         let refreshed = vec!["A".to_string(), "B".to_string()];
         assert_eq!(offered(Some(&refreshed), "B"), ["A", "B"]);
         assert_eq!(offered(Some(&refreshed), "C"), ["A", "B", "C"]);
+    }
+
+    #[test]
+    fn a_league_in_neither_list_may_have_ended() {
+        let refreshed = vec!["A".to_string(), "Standard".to_string()];
+        assert!(saved_league_ended(None, "Forbidden Rites"));
+        assert!(saved_league_ended(Some(&refreshed), "Forbidden Rites"));
+        // A refresh can clear the flag, and either list is enough.
+        assert!(saved_league_ended(None, "A"));
+        assert!(!saved_league_ended(Some(&refreshed), "A"));
+        assert!(!saved_league_ended(Some(&refreshed), DEFAULT_TRADE_LEAGUE));
+        for shipped in SHIPPED_TRADE_LEAGUES {
+            assert!(!saved_league_ended(None, shipped), "{shipped}");
+        }
     }
 }

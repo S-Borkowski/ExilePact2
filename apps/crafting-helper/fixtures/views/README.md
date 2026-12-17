@@ -22,11 +22,12 @@ the targets and the whittling route chosen:
   before any target is changed: the item's own two modifiers (mana and
   strength, each at T5) ticked as targets and met, and the route the
   engine previews for them.
-- `craft-planning`: planning, the route previewed with known odds for the
-  orbs, `odds unknown: …` for the desecration, and an estimate for the
-  reveal (`~15% (an estimate: …; rests on the not-established
-  reveal-exclusive-row, reveal-ordinary-exalt-weights)`, since 0.3.0). Each step
-  line carries the target modifiers a hit of it may place (`targets`) and
+- `craft-planning`: planning, the route previewed with `odds unknown: …`
+  on every step: the desecration's point at the reveal, and the orbs' and
+  the reveal's say that a ring suffix has only poe2db's placeholder weight
+  (`no real weight for 5 of the 178 tiers the add can roll, such as …`,
+  since the 1.0 data). `craft-blocker` has known ones. Each step line
+  carries the target modifiers a hit of it may place (`targets`) and
   an instruction composed from its data (the currency, its omens, the side
   and those modifiers); the route carries no blueprint notes. The
   whittle's desecration names Omen of Dextral Necromancy (all three
@@ -98,10 +99,8 @@ chosen:
   desecrated modifier will be a prefix, for +# to Armour` (the wording
   since 0.2.0), then the reveal with Omen of Abyssal Echoes, neither with
   a Fallback line. The desecration's odds are `odds unknown: …`, its
-  reason pointing at the reveal; the reveal's are an estimate naming the
-  facts it rests on and the Echoes reroll (0.3.0). Every other view's
-  route says the same: a reveal's odds an estimate, a desecration's
-  unknown.
+  reason pointing at the reveal; the reveal's are unknown too, a belt
+  prefix having only poe2db's placeholder weight.
 - `craft-miss-clean`: the same craft started, the suffix side closed (a
   hit) and the slam on the prefix side missed (Flask Life Recovery): on
   `remove`, numbered as the craft's third step. Mana, a target, is the
@@ -129,6 +128,13 @@ Resistance as the targets:
   offered, take `+# to Strength and Dexterity` or `+# to Strength and
   Intelligence`, which keep the ordinary `+# to Strength` out of the
   exalt's pool, and that exalt's chance of a target before and after.
+  Every belt suffix has a real weight, so this view carries the known
+  odds: the reveal's are an estimate naming the facts it rests on and the
+  Echoes reroll (`~12% (an estimate: …; rests on the not-established
+  reveal-exclusive-row, reveal-ordinary-exalt-weights, …)`), and the
+  exalt's a chance whose basis says the weights are poe2db's from before
+  1.0 (`~9.9% (2000 of 20150 weight, pre-1.0 weights from poe2db fetched
+  …)`).
   Every other step line of every view carries `blocker: null`.
 
 One craft state uses the essence swap ring
@@ -185,17 +191,20 @@ screenshots):
 
 Every view carries the trade panel's part (`trade`), closed in all of them
 but the `trade-*` ones (a closed part carries the selection and the league
-alone). The trade views open the panel over the ring's planning craft,
+with its note alone; `league_note` is `null` in every view, the league
+being a shipped one). The trade views open the panel over the ring's planning craft,
 which stays as `craft-planning` shows it, each through `set_trade_search`
 as the page sends it (the whole selection), with the default league
-`Forbidden Rites`:
+`Conquerors of Wraeclast`:
 
 - `trade-empty`: the panel just opened: no class chosen, every class
   offered, no rows, no link; the search disabled beside `Choose an item
   class.`
 - `trade-picking`: Rings, Sapphire Ring, item level 75, `+# to maximum
   Life` (prefix) and `+#% to Fire Resistance` (suffix) picked at Any tier,
-  Both slots: every row with its weight from the spawn weights, the hybrid
+  Both slots: every prefix row with its weight from the spawn weights,
+  every suffix row with the default (1.0) and its reason (a ring suffix has
+  only poe2db's placeholder weight), the hybrid
   in the not-searchable list, the count line asking for two, the link built
   and the search enabled.
 - `trade-one-side`: the same base with two suffixes picked (fire and cold

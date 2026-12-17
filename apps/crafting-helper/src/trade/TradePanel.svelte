@@ -201,6 +201,7 @@
           <span class="league-label caps">League</span>
           <span class="league-name">{trade.league}</span>
           <button type="button" class="btn small" onclick={() => send('open_settings', {})}>Change</button>
+          {#if trade.league_note}<span class="league-note">{trade.league_note}</span>{/if}
         </p>
         {#if trade.link !== null}
           <label class="label" for="{uid}-link">Trade link</label>
@@ -416,6 +417,14 @@
     overflow-wrap: anywhere;
     color: var(--color-text-primary);
     font-size: var(--size-step);
+    line-height: var(--line-step);
+  }
+
+  /* On a line of its own under the league and Change. */
+  .league-note {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+    font-size: var(--size-label);
     line-height: var(--line-step);
   }
 

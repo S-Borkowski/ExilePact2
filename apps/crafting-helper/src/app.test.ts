@@ -644,8 +644,8 @@ describe('the craft window', () => {
     // a rare with no desecrated modifier: the route's steps are Omen of
     // Sinistral Necromancy then the bone, the desecrated modifier a prefix,
     // then the reveal with Omen of Abyssal Echoes, and no Fallback line.
-    // The desecration's odds are unknown, in words; the reveal's are an
-    // estimate that names the not-established facts it rests on.
+    // The desecration's odds are unknown, in words, and the reveal's with
+    // them: a belt prefix has only poe2db's placeholder weight.
     const view = fixtureView('craft-last-desecration');
     const previewed = view.craft.planning!.preview!.route!;
     const { root } = await render(view);
@@ -664,9 +664,16 @@ describe('the craft window', () => {
     expect(desecrateOdds.getAttribute('data-known')).toBe('false');
     const revealOdds = reveal.querySelector('.odds')!;
     expect(text(revealOdds)).toBe(previewed.steps[1].odds);
-    expect(text(revealOdds)).toMatch(/^~\d+% \(an estimate: .*; rests on the not-established reveal-exclusive-row, /);
-    expect(revealOdds.getAttribute('data-known')).toBe('true');
+    expect(text(revealOdds)).toMatch(/^odds unknown: no real weight for /);
+    expect(revealOdds.getAttribute('data-known')).toBe('false');
     expect(root.querySelector('.route .fallback')).toBeNull();
+
+    // `craft-blocker`: every belt suffix has a real weight, so the reveal of
+    // one has an estimate that names the not-established facts it rests on.
+    const suffix = await render(fixtureView('craft-blocker'));
+    const estimated = suffix.root.querySelectorAll('.route ol.steps > li')[2].querySelector('.odds')!;
+    expect(text(estimated)).toMatch(/^~\d+% \(an estimate: .*; rests on the not-established reveal-exclusive-row, /);
+    expect(estimated.getAttribute('data-known')).toBe('true');
 
     // `craft-close-side`: Omen of Sinistral Necromancy blocked, the close
     // and the slam taken in the desecration's place, each saying why under
@@ -1410,19 +1417,27 @@ describe('the craft window', () => {
   });
 
   it('unknown_odds_are_said_in_words', async () => {
-    const view = fixtureView('craft-planning');
-    const steps = view.craft.planning!.preview!.route!.steps;
-    const { root } = await render(view);
-    const shown = texts(root, 'ol.steps > li .odds');
-    expect(shown).toEqual(steps.map((s) => s.odds));
-    // Known odds and unknown ones, each as sent; never a blank or a dash.
-    // The orbs' and the reveal's estimate known, the desecration's unknown.
-    expect(shown.filter((o) => o.startsWith('~'))).toHaveLength(3);
-    expect(shown.filter((o) => o.startsWith('odds unknown: '))).toHaveLength(1);
-    for (const odds of shown) {
-      expect(odds.trim()).not.toBe('');
-      expect(odds).not.toMatch(/^[-—–]$/);
+    // Known odds and unknown ones, each as sent; never a blank or a dash. The
+    // ring's are all unknown (a ring suffix has only poe2db's placeholder
+    // weight); on the belt the reveal's estimate and the exalt's chance are
+    // known, and the exalt says its weights are from before 1.0.
+    const shown: Record<string, string[]> = {};
+    for (const name of ['craft-planning', 'craft-blocker']) {
+      const view = fixtureView(name);
+      const steps = view.craft.planning!.preview!.route!.steps;
+      const { root } = await render(view);
+      shown[name] = texts(root, 'ol.steps > li .odds');
+      expect(shown[name], name).toEqual(steps.map((s) => s.odds));
+      for (const odds of shown[name]) {
+        expect(odds.trim(), name).not.toBe('');
+        expect(odds, name).not.toMatch(/^[-—–]$/);
+      }
     }
+    expect(shown['craft-planning'].filter((o) => o.startsWith('odds unknown: '))).toHaveLength(4);
+    const belt = shown['craft-blocker'];
+    expect(belt.filter((o) => o.startsWith('~'))).toHaveLength(2);
+    expect(belt.filter((o) => o.startsWith('odds unknown: '))).toHaveLength(1);
+    expect(belt[3]).toContain('pre-1.0 weights from poe2db fetched ');
 
     // A manual step (no odds, no currency) shows no odds or Uses line rather than an empty one.
     const manual = fixtureView('craft-planning');

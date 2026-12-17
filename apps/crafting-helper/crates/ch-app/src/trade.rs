@@ -131,8 +131,8 @@ pub struct TradeUnsearchableView {
 }
 
 /// The trade panel's part of the main view. With the panel closed it
-/// carries the selection and the league alone, every list empty and no
-/// link; open, everything below.
+/// carries the selection and the league (with its note) alone, every list
+/// empty and no link; open, everything below.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TradeView {
@@ -157,6 +157,9 @@ pub struct TradeView {
     pub suggested_item_level: Option<u32>,
     /// The league the search opens in (Settings, Trade).
     pub league: String,
+    /// Says the league may have ended ([`crate::league::ENDED_LEAGUE_NOTE`]);
+    /// `None` while the shipped or the refreshed list holds it.
+    pub league_note: Option<String>,
     /// The link the search button opens.
     pub link: Option<String>,
     /// `open_trade_search` would open the link.
@@ -472,8 +475,9 @@ impl Trade {
         })
     }
 
-    /// The panel's view with the search opening in `league`.
-    pub fn view(&self, league: &str) -> TradeView {
+    /// The panel's view with the search opening in `league`, its line saying
+    /// `league_note`.
+    pub fn view(&self, league: &str, league_note: Option<String>) -> TradeView {
         let sel = &self.sel;
         let mut view = TradeView {
             selection: sel.clone(),
@@ -488,6 +492,7 @@ impl Trade {
             count_line: None,
             suggested_item_level: None,
             league: league.to_string(),
+            league_note,
             link: None,
             can_search: false,
             why_not: None,

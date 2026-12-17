@@ -5,18 +5,22 @@
 //! releases): nothing is asked for unless `refresh_trade_leagues` is sent,
 //! a refresh replaces the offered list for this run only, a refused one
 //! keeps the list and the league and says why, a second refresh while one
-//! runs asks nothing, the saved league is always offered, and the log
+//! runs asks nothing, the saved league is always offered, one in neither
+//! the shipped nor the refreshed list is kept and flagged, and the log
 //! carries counts only. No test reaches the network; each waits on the
 //! Settings view the app sends, never a fixed sleep.
 
 mod common;
 
 use ch_app::{
-    Answer, SettingsView, StatusKind, TradeSelection, DEFAULT_TRADE_LEAGUE, MAX_TRADE_LEAGUES,
-    MAX_TRADE_LEAGUES_BODY, SHIPPED_TRADE_LEAGUES,
+    Answer, SettingsView, StatusKind, TradeSelection, DEFAULT_TRADE_LEAGUE, ENDED_LEAGUE_NOTE,
+    MAX_TRADE_LEAGUES, MAX_TRADE_LEAGUES_BODY, SHIPPED_TRADE_LEAGUES,
 };
 use common::*;
 use serde_json::json;
+
+/// A league that ended with 1.0: the default this app shipped with before it.
+const ENDED_LEAGUE: &str = "Forbidden Rites";
 
 fn strings(v: &[&str]) -> Vec<String> {
     lines(v)
@@ -174,7 +178,11 @@ fn trade_leagues_refresh_fills_the_list_from_the_answer() {
     let mut want = strings(&SHIPPED_TRADE_LEAGUES);
     want.push("Dawn of the Hunt".to_string());
     assert_eq!(view.trade_leagues, want);
-    assert_eq!(view.trade_league_note, None);
+    // The shipped list lacks it, so the note says it may have ended.
+    assert_eq!(
+        note(&view),
+        (StatusKind::Info, ENDED_LEAGUE_NOTE.to_string())
+    );
     again.shutdown();
     assert_eq!(shell.league_calls(), 1);
 }
@@ -184,7 +192,7 @@ fn trade_leagues_refresh_keeps_the_list_and_saved_league_on_a_failed_fetch() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = start(tmp.path(), &shell);
-    app.update_settings(&json!({ "trade_league": "Runes of Aldur" }))
+    app.update_settings(&json!({ "trade_league": "HC Conquerors of Wraeclast" }))
         .unwrap();
 
     // No answer: the transport's words, the shipped list and the league kept.
@@ -193,14 +201,14 @@ fn trade_leagues_refresh_keeps_the_list_and_saved_league_on_a_failed_fetch() {
     let view = wait_refreshed(&app, &shell);
     assert_eq!(note(&view), refused("the server could not be reached"));
     assert_eq!(view.trade_leagues, SHIPPED_TRADE_LEAGUES);
-    assert_eq!(view.trade_league, "Runes of Aldur");
+    assert_eq!(view.trade_league, "HC Conquerors of Wraeclast");
 
     // A refreshed list survives a later failure, a status other than 200
     // and a redirect alike.
     shell.answer_leagues(Ok(site_leagues()));
     app.refresh_trade_leagues();
     let view = wait_refreshed(&app, &shell);
-    assert_eq!(view.trade_leagues, site_and("Runes of Aldur"));
+    assert_eq!(view.trade_leagues, site_and("HC Conquerors of Wraeclast"));
     for (code, why) in [
         (503, "the trade site answered 503"),
         (302, "the trade site answered 302"),
@@ -212,18 +220,25 @@ fn trade_leagues_refresh_keeps_the_list_and_saved_league_on_a_failed_fetch() {
         app.refresh_trade_leagues();
         let view = wait_refreshed(&app, &shell);
         assert_eq!(note(&view), refused(why));
-        assert_eq!(view.trade_leagues, site_and("Runes of Aldur"), "{code}");
-        assert_eq!(view.trade_league, "Runes of Aldur");
+        assert_eq!(
+            view.trade_leagues,
+            site_and("HC Conquerors of Wraeclast"),
+            "{code}"
+        );
+        assert_eq!(view.trade_league, "HC Conquerors of Wraeclast");
     }
     // A shell with nothing to answer is a failure too.
     shell.rec().league_answer = None;
     app.refresh_trade_leagues();
     let view = wait_refreshed(&app, &shell);
     assert_eq!(note(&view), refused(NO_LEAGUE_ANSWER));
-    assert_eq!(view.trade_league, "Runes of Aldur");
+    assert_eq!(view.trade_league, "HC Conquerors of Wraeclast");
     assert_eq!(shell.league_calls(), 6);
     app.shutdown();
-    assert_eq!(saved_settings(tmp.path())["trade_league"], "Runes of Aldur");
+    assert_eq!(
+        saved_settings(tmp.path())["trade_league"],
+        "HC Conquerors of Wraeclast"
+    );
 }
 
 #[test]
@@ -427,7 +442,7 @@ fn trade_leagues_log_lines_carry_counts_only() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = start(tmp.path(), &shell);
-    app.update_settings(&json!({ "trade_league": "HC Forbidden Rites" }))
+    app.update_settings(&json!({ "trade_league": ENDED_LEAGUE }))
         .unwrap();
     shell.answer_leagues(Ok(site_leagues()));
     app.refresh_trade_leagues();
@@ -458,12 +473,143 @@ fn trade_leagues_log_lines_carry_counts_only() {
         ]
     );
     let all = diag_lines(tmp.path()).join("\n");
-    for name in
-        SITE_LEAGUES
-            .iter()
-            .chain(&SHIPPED_TRADE_LEAGUES)
-            .chain(&["Settlers", "Forbidden", "Hunt"])
-    {
+    for name in SITE_LEAGUES.iter().chain(&SHIPPED_TRADE_LEAGUES).chain(&[
+        "Settlers",
+        "Forbidden",
+        "Wraeclast",
+        "Hunt",
+    ]) {
         assert!(!all.contains(name), "{name} reached the log:\n{all}");
     }
+}
+
+#[test]
+fn saved_ended_league_is_kept_baseline() {
+    // A copy that saved a league of before 1.0 keeps it: it is the league
+    // the search opens in, it is offered, and a save of another setting or
+    // a refresh that lacks it changes neither.
+    let tmp = tempfile::tempdir().unwrap();
+    save_settings(
+        tmp.path(),
+        &json!({ "schema": 1, "trade_league": ENDED_LEAGUE }),
+    );
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    let view = app.get_app_settings();
+    assert_eq!(view.trade_league, ENDED_LEAGUE);
+    assert!(view.trade_leagues.iter().any(|l| l == ENDED_LEAGUE));
+    assert_eq!(app.get_view().trade.league, ENDED_LEAGUE);
+    app.update_settings(&json!({ "screen_watch": false }))
+        .unwrap();
+    shell.answer_leagues(Ok(site_leagues()));
+    app.refresh_trade_leagues();
+    let view = wait_refreshed(&app, &shell);
+    assert_eq!(view.trade_league, ENDED_LEAGUE);
+    assert_eq!(view.trade_leagues, site_and(ENDED_LEAGUE));
+    app.shutdown();
+    assert_eq!(saved_settings(tmp.path())["trade_league"], ENDED_LEAGUE);
+}
+
+#[test]
+fn saved_ended_league_is_flagged() {
+    let tmp = tempfile::tempdir().unwrap();
+    save_settings(
+        tmp.path(),
+        &json!({ "schema": 1, "trade_league": ENDED_LEAGUE }),
+    );
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    let panel_note = |app: &ch_app::App| app.get_view().trade.league_note;
+
+    // From the start, with no request: the Settings note and the trade
+    // panel's league line both say so, the panel closed or open.
+    let flag = Some(ENDED_LEAGUE_NOTE.to_string());
+    let info = (StatusKind::Info, ENDED_LEAGUE_NOTE.to_string());
+    assert_eq!(note(&app.get_app_settings()), info);
+    assert_eq!(panel_note(&app), flag);
+    let open = app.set_trade_search(&TradeSelection {
+        open: true,
+        ..TradeSelection::default()
+    });
+    assert_eq!(open.trade.league_note, flag);
+    assert_eq!(shell.league_calls(), 0);
+
+    // A refresh that lacks it, one that fails and a refused name say what
+    // happened, then the flag.
+    shell.answer_leagues(Ok(site_leagues()));
+    app.refresh_trade_leagues();
+    let view = wait_refreshed(&app, &shell);
+    assert_eq!(
+        note(&view),
+        (
+            StatusKind::Info,
+            format!("Refreshed: 3 leagues from the trade site. {ENDED_LEAGUE_NOTE}")
+        )
+    );
+    assert_eq!(panel_note(&app), flag);
+    shell.answer_leagues(Err("the request timed out".to_string()));
+    app.refresh_trade_leagues();
+    let view = wait_refreshed(&app, &shell);
+    let (kind, text) = refused("the request timed out");
+    assert_eq!(note(&view), (kind, format!("{text} {ENDED_LEAGUE_NOTE}")));
+    assert!(app.update_settings(&json!({ "trade_league": "" })).is_err());
+    assert_eq!(
+        note(&app.get_app_settings()),
+        (
+            StatusKind::Error,
+            format!("League not saved: the league name is empty. {ENDED_LEAGUE_NOTE}")
+        )
+    );
+
+    // Choosing a listed league clears it in both windows.
+    let view = app
+        .update_settings(&json!({ "trade_league": DEFAULT_TRADE_LEAGUE }))
+        .unwrap();
+    assert_eq!(view.trade_league_note, None);
+    assert_eq!(shell.last_view().trade.league_note, None);
+    app.shutdown();
+}
+
+#[test]
+fn a_listed_league_is_not_flagged() {
+    // Every shipped league, before a refresh and after one that lacks it.
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    shell.answer_leagues(Ok(site_leagues()));
+    let app = start(tmp.path(), &shell);
+    let each_shipped = || {
+        for league in SHIPPED_TRADE_LEAGUES {
+            let view = app
+                .update_settings(&json!({ "trade_league": league }))
+                .unwrap();
+            let said = view.trade_league_note.map(|n| n.text).unwrap_or_default();
+            assert!(!said.contains(ENDED_LEAGUE_NOTE), "{league}: {said}");
+            assert_eq!(app.get_view().trade.league_note, None, "{league}");
+        }
+    };
+    each_shipped();
+    app.refresh_trade_leagues();
+    wait_refreshed(&app, &shell);
+    each_shipped();
+    app.shutdown();
+
+    // A league only the trade site's list holds is flagged until this run's
+    // refresh lists it; the main window hears that without being asked.
+    let tmp = tempfile::tempdir().unwrap();
+    save_settings(
+        tmp.path(),
+        &json!({ "schema": 1, "trade_league": SITE_LEAGUES[0] }),
+    );
+    let app = start(tmp.path(), &shell);
+    assert!(app.get_view().trade.league_note.is_some());
+    app.refresh_trade_leagues();
+    let view = wait_refreshed(&app, &shell);
+    assert_eq!(
+        note(&view).1,
+        "Refreshed: 3 leagues from the trade site.".to_string()
+    );
+    assert_eq!(app.get_view().trade.league_note, None);
+    assert_eq!(shell.last_view().trade.league, SITE_LEAGUES[0]);
+    assert_eq!(shell.last_view().trade.league_note, None);
+    app.shutdown();
 }

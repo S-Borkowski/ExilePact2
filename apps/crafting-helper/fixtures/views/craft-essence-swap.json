@@ -1616,7 +1616,7 @@
             "desecrated": false,
             "fractured": false,
             "lines": [
-              "+20(18-22)% increased Cold Damage"
+              "+25(23-28)% increased Cold Damage"
             ],
             "meets_target": false,
             "side": "prefix",
@@ -1786,7 +1786,7 @@
     "line_count": 23,
     "looks_like_item": true,
     "source": "paste",
-    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nRequires: Level 20\n--------\nItem Level: 76\n--------\n{ Implicit Modifier — Chaos, Resistance }\n+7(7-13)% to Chaos Resistance\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating\n{ Prefix Modifier \"Snowy\" (Tier: 3) — Elemental, Cold, Damage }\n+20(18-22)% increased Cold Damage\n{ Fractured Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance (fractured)\n{ Unrevealed Desecrated Suffix Modifier }\n{ Suffix Modifier \"of the Lynx\" (Tier: 7) — Attribute }\n+10(9-12) to Dexterity"
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nRequires: Level 20\n--------\nItem Level: 76\n--------\n{ Implicit Modifier — Chaos, Resistance }\n+7(7-13)% to Chaos Resistance\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating\n{ Prefix Modifier \"Snowy\" (Tier: 3) — Elemental, Cold, Damage }\n+25(23-28)% increased Cold Damage\n{ Fractured Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance (fractured)\n{ Unrevealed Desecrated Suffix Modifier }\n{ Suffix Modifier \"of the Lynx\" (Tier: 7) — Attribute }\n+10(9-12) to Dexterity"
   },
   "hotkey": "Ctrl+Alt+X",
   "overlay": {
@@ -1805,7 +1805,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,

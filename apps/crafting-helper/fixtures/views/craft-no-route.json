@@ -1662,7 +1662,7 @@
           },
           {
             "blueprint": "fracture-first",
-            "name": "Fracture a target first, after Essence of the Abyss",
+            "name": "Fracture a target first",
             "reason": "no start fits the item (0 wanted modifiers, at least 1 needed; 2 modifiers, at least 4 needed)"
           },
           {
@@ -1674,11 +1674,6 @@
             "blueprint": "full-rare-desecration-rescue",
             "name": "Rescue a full rare with one target missing by desecration",
             "reason": "no start fits the item (2 modifiers, at least 6 needed)"
-          },
-          {
-            "blueprint": "gloves-crit-melee",
-            "name": "Gloves: critical damage, melee levels and attack speed",
-            "reason": "not a blueprint for Rings"
           },
           {
             "blueprint": "jewellery-catalyst-exalt",
@@ -1709,11 +1704,6 @@
             "blueprint": "rings-resist-whittle",
             "name": "Rings: resistances by whittling",
             "reason": "step `chaos`: every alternative is blocked"
-          },
-          {
-            "blueprint": "time-lost-jewel-radius",
-            "name": "Time-Lost jewels: suffixes, a desecration and the radius",
-            "reason": "not a blueprint for Rings"
           },
           {
             "blueprint": "weapons-physical-generic",
@@ -1781,7 +1771,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,

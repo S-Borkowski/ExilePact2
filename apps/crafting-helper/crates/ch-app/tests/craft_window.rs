@@ -446,8 +446,9 @@ fn targets_plan_a_route_with_odds_in_words() {
     assert!(preview.rejected.is_empty());
     assert!(p.can_accept);
 
-    // The whittling route: chaos, whittle, desecrate, reveal, with known
-    // odds for the orbs and unknown odds, in words, for the desecration.
+    // The whittling route: chaos, whittle, desecrate, reveal. Since 1.0 a
+    // ring suffix has only poe2db's placeholder weight, so the orbs' odds
+    // are unknown too, with that reason.
     let view = app.choose_route(WHITTLE);
     // The status line names no blueprint (the diag line names its id).
     assert_eq!(status(&view).1, "Route chosen.");
@@ -467,7 +468,8 @@ fn targets_plan_a_route_with_odds_in_words() {
     assert_eq!(route.steps[1].uses, ["Chaos Orb", "Omen of Whittling"]);
     let first = route.steps[0].odds.as_deref().unwrap();
     assert!(
-        first.starts_with('~') && first.contains("% (") && first.contains("weight"),
+        first.starts_with("odds unknown: no real weight for ")
+            && first.contains("poe2db shows its placeholder 1"),
         "{first}"
     );
     let desecrate = route.steps[2].odds.as_deref().unwrap();
@@ -755,7 +757,7 @@ const NECROMANCY: [(&str, &str, &str); 2] = [
 /// The magic Heavy Belt `ch-engine`'s relaxation tests read
 /// (`crates/ch-engine/tests/items/relax/belt-magic-life.txt`, constructed):
 /// maximum Life T2, no suffix.
-const MAGIC_BELT: &str = "Item Class: Belts\nRarity: Magic\nAthlete's Heavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots \u{2014} Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) \u{2014} Life }\n+130(120-149) to maximum Life\n";
+const MAGIC_BELT: &str = "Item Class: Belts\nRarity: Magic\nAthlete's Heavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots \u{2014} Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) \u{2014} Life }\n+150(140-159) to maximum Life\n";
 
 /// Fire Resistance at floor T3, Cold and Lightning Resistance at T2: the
 /// magic belt's list that routes on its Greater Essence of Insulation.
@@ -768,6 +770,30 @@ fn magic_belt_targets() -> Vec<Target> {
     .iter()
     .map(|(id, floor)| Target::new(*id, Some(*floor)))
     .collect()
+}
+
+/// Where every modifier an orb can roll has a real weight (a belt's
+/// suffixes), the odds are a chance, and the line says the weights are from
+/// before 1.0.
+#[test]
+fn known_odds_say_their_weights_are_pre_1_0() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(MAGIC_BELT));
+    app.set_targets(&magic_belt_targets());
+    let view = app.choose_route("essence-desecrate-double-slam");
+    let route = planning(&view).preview.as_ref().unwrap().route.clone();
+    let steps = route.expect("the essence route").steps;
+    let slam = steps
+        .iter()
+        .find(|s| s.uses[0] == "Perfect Exalted Orb")
+        .unwrap_or_else(|| panic!("no exalt: {steps:?}"));
+    let odds = slam.odds.as_deref().unwrap();
+    assert!(
+        odds.starts_with('~') && odds.contains(" weight, pre-1.0 weights from poe2db fetched 20"),
+        "{odds}"
+    );
+    app.shutdown();
 }
 
 #[test]
@@ -784,7 +810,7 @@ fn an_unsided_desecration_names_no_omen_baseline() {
         .replace("\r\n", "\n");
     let item = ch_app::ch_item::parse(&text).unwrap();
     let targets: Vec<Target> = [
-        ("prefix-increased-spell-damage", Some(4)),
+        ("prefix-more-spell-damage", Some(4)),
         ("suffix-increased-critical-hit-chance-for-spells", Some(4)),
         ("desecrated-prefix-increased-elemental-damage", None),
     ]
@@ -1743,7 +1769,12 @@ fn accept_starts_the_guide_on_the_previewed_route() {
     assert_eq!((step.step.id.as_str(), step.step.number), ("chaos", 1));
     assert_eq!(step.try_number, 1);
     assert_eq!(step.step.uses, ["Chaos Orb"]);
-    assert!(step.step.odds.as_deref().unwrap().starts_with('~'));
+    assert!(step
+        .step
+        .odds
+        .as_deref()
+        .unwrap()
+        .starts_with("odds unknown: no real weight for "));
     // The next step by its composed instruction, never the blueprint's text.
     assert_eq!(
         step.on_hit,

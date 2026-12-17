@@ -102,7 +102,11 @@ export interface SettingsView extends AppSettingsView {
   trade_leagues: string[];
   /** A refresh of the list is running: the refresh button is busy. */
   trade_leagues_refreshing: boolean;
-  /** What the last refresh, or a refused league, said; null until something happened this run. */
+  /**
+   * What the last refresh, or a refused league, said, and that the saved
+   * league may have ended while neither the shipped nor the refreshed list
+   * holds it; null with nothing to say.
+   */
   trade_league_note: StatusLine | null;
 }
 

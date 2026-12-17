@@ -505,7 +505,7 @@ fn trade_league_defaults_and_is_patched_as_a_trimmed_string() {
         let app = start(tmp.path(), &FakeShell::default());
         let view = app.get_app_settings();
         assert_eq!(view.trade_league, DEFAULT_TRADE_LEAGUE, "{saved:?}");
-        assert_eq!(DEFAULT_TRADE_LEAGUE, "Forbidden Rites");
+        assert_eq!(DEFAULT_TRADE_LEAGUE, "Conquerors of Wraeclast");
         assert_eq!(view.trade_leagues, SHIPPED_TRADE_LEAGUES, "{saved:?}");
         assert!(!view.trade_leagues_refreshing);
         assert_eq!(view.trade_league_note, None);
@@ -519,12 +519,12 @@ fn trade_league_defaults_and_is_patched_as_a_trimmed_string() {
     let shell = FakeShell::default();
     let app = start(tmp.path(), &shell);
     let view = app
-        .update_settings(&json!({ "trade_league": "  Runes of Aldur  " }))
+        .update_settings(&json!({ "trade_league": "  Hardcore  " }))
         .unwrap();
-    assert_eq!(view.trade_league, "Runes of Aldur");
+    assert_eq!(view.trade_league, "Hardcore");
     assert_eq!(view.trade_leagues, SHIPPED_TRADE_LEAGUES);
     assert_eq!(shell.rec().app_settings.last(), Some(&view));
-    assert_eq!(shell.last_view().trade.league, "Runes of Aldur");
+    assert_eq!(shell.last_view().trade.league, "Hardcore");
     // Any valid name is taken, not only one the list offers; it is then
     // offered too, last.
     let view = app
@@ -540,20 +540,26 @@ fn trade_league_defaults_and_is_patched_as_a_trimmed_string() {
         .unwrap();
     assert_eq!(view.trade_league, long);
     assert!(!view.screen_watch);
-    app.update_settings(&json!({ "trade_league": "HC Runes of Aldur" }))
+    app.update_settings(&json!({ "trade_league": "HC Conquerors of Wraeclast" }))
         .unwrap();
     app.shutdown();
     assert_eq!(
         saved_settings(tmp.path())["trade_league"],
-        "HC Runes of Aldur"
+        "HC Conquerors of Wraeclast"
     );
     let again = start(tmp.path(), &FakeShell::default());
-    assert_eq!(again.get_app_settings().trade_league, "HC Runes of Aldur");
-    assert_eq!(again.get_view().trade.league, "HC Runes of Aldur");
+    assert_eq!(
+        again.get_app_settings().trade_league,
+        "HC Conquerors of Wraeclast"
+    );
+    assert_eq!(again.get_view().trade.league, "HC Conquerors of Wraeclast");
     again.shutdown();
     // The league never reaches the log.
     let log = diag_lines(tmp.path()).join("\n");
-    assert!(!log.contains("Aldur") && !log.contains("Older"), "{log}");
+    assert!(
+        !log.contains("Wraeclast") && !log.contains("Older"),
+        "{log}"
+    );
 }
 
 #[test]

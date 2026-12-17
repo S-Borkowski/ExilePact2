@@ -11,7 +11,7 @@ Item Level: 82
 Has 2 Charm Slots — Unscalable Value
 --------
 { Prefix Modifier "Athlete's" (Tier: 2) — Life }
-+130(120-149) to maximum Life
++150(140-159) to maximum Life
 { Unrevealed Desecrated Suffix Modifier }
 { Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
 +33(31-35)% to Fire Resistance

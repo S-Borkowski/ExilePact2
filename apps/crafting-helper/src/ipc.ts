@@ -410,7 +410,7 @@ export interface TradeUnsearchableView {
   reason: string;
 }
 
-/** The trade panel's part of the view; closed, it carries the selection and the league alone. */
+/** The trade panel's part of the view; closed, it carries the selection and the league (with its note) alone. */
 export interface TradeView {
   selection: TradeSelection;
   /** Every item class, in the data's order. */
@@ -434,6 +434,8 @@ export interface TradeView {
   suggested_item_level: number | null;
   /** The league the search opens in (Settings, Trade). */
   league: string;
+  /** Says the league may have ended, or null while the shipped or the refreshed list holds it. */
+  league_note: string | null;
   /** The link the search button opens, shown read-only; never made a link by the page. */
   link: string | null;
   /** `open_trade_search` would open the link. */
@@ -681,6 +683,7 @@ const trade = record<TradeView>({
   count_line: nullable(str),
   suggested_item_level: nullable(uint),
   league: str,
+  league_note: nullable(str),
   link: nullable(str),
   can_search: bool,
   why_not: nullable(statusLine),

@@ -120,7 +120,7 @@ const refreshButton = (root: HTMLElement): HTMLButtonElement =>
 /** The Trade section's note line. */
 const leagueNote = (root: HTMLElement): HTMLElement => tradeSection(root).querySelector('[role="status"]') as HTMLElement;
 /** The leagues the app shipped with, offered before any refresh (`SHIPPED_TRADE_LEAGUES`). */
-const SHIPPED_LEAGUES = ['Forbidden Rites', 'HC Forbidden Rites', 'Runes of Aldur', 'HC Runes of Aldur', 'Standard', 'Hardcore'];
+const SHIPPED_LEAGUES = ['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'];
 
 /** The install states that write their own status line (all but `none` and `ready`). */
 const INSTALL_LINE_STATES = ['unsigned', 'downloading', 'verifying', 'restarting', 'failed'];
@@ -804,14 +804,14 @@ describe('the Settings window', () => {
     for (const name of PREVIEW_STATES.filter((n) => !n.startsWith('trade-league'))) {
       const v = fixture(name);
       expect([v.trade_league, v.trade_leagues, v.trade_leagues_refreshing, v.trade_league_note], name).toEqual([
-        'Forbidden Rites',
+        'Conquerors of Wraeclast',
         SHIPPED_LEAGUES,
         false,
         null,
       ]);
     }
     const saved = fixture('trade-league');
-    expect(saved.trade_league).toBe('Runes of Aldur');
+    expect(saved.trade_league).toBe('HC Conquerors of Wraeclast');
     const bridge = fakeBridge(saved);
     const root = await render(bridge);
 
@@ -824,7 +824,7 @@ describe('the Settings window', () => {
     const select = leagueSelect(root);
     expect(select.tagName).toBe('SELECT');
     expect(text(document.querySelector(`label[for="${select.id}"]`))).toBe('League');
-    expect(select.value).toBe('Runes of Aldur');
+    expect(select.value).toBe('HC Conquerors of Wraeclast');
     const describedBy = select.getAttribute('aria-describedby')!.split(' ');
     expect(text(document.getElementById(describedBy[0]))).toBe(
       'The league the trade search opens in. The refresh button asks the trade site (pathofexile.com) for its current leagues; nothing is sent until you click it, and the new list lasts until the app closes.',
@@ -834,13 +834,13 @@ describe('the Settings window', () => {
     // A change sends the one key, and the select shows the saved league until the next view.
     choose(select, 'Standard');
     expect(bridge.calls).toEqual([{ name: 'update_settings', args: { patch: { trade_league: 'Standard' } } }]);
-    expect(select.value).toBe('Runes of Aldur');
+    expect(select.value).toBe('HC Conquerors of Wraeclast');
     bridge.push({ ...saved, trade_league: 'Standard' });
     expect(select.value).toBe('Standard');
 
     // A refused name keeps the saved league selected and says why.
     bridge.push({ ...saved, trade_league_note: { kind: 'error', text: 'League not saved: the league name is empty.' } });
-    expect(select.value).toBe('Runes of Aldur');
+    expect(select.value).toBe('HC Conquerors of Wraeclast');
     expect(text(leagueNote(root))).toBe('!League not saved: the league name is empty.');
     expect(bridge.calls).toHaveLength(1);
 
@@ -855,7 +855,7 @@ describe('the Settings window', () => {
   });
 
   it('trade_league_dropdown_lists_the_offered_leagues', async () => {
-    // Before any refresh: the shipped six, in the site's order, each option's
+    // Before any refresh: the shipped four, in the site's order, each option's
     // text and value the league's id.
     const view = fixture('trade-league');
     expect(view.trade_leagues).toEqual(SHIPPED_LEAGUES);
@@ -863,7 +863,7 @@ describe('the Settings window', () => {
     const root = await render(bridge);
     const select = leagueSelect(root);
     expect([...select.options].map((o) => [o.value, o.textContent])).toEqual(SHIPPED_LEAGUES.map((l) => [l, l]));
-    expect(select.selectedOptions[0].textContent).toBe('Runes of Aldur');
+    expect(select.selectedOptions[0].textContent).toBe('HC Conquerors of Wraeclast');
 
     // A saved league the list lacks is offered last, and selected.
     bridge.push({ ...view, trade_league: 'Settlers', trade_leagues: [...SHIPPED_LEAGUES, 'Settlers'] });
@@ -871,14 +871,14 @@ describe('the Settings window', () => {
     expect(select.value).toBe('Settlers');
 
     // After a refresh: the list the view now offers replaces the old one.
-    const refreshed = ['Dawn of the Hunt', 'HC Dawn of the Hunt', 'Standard', 'Hardcore', 'Runes of Aldur'];
+    const refreshed = ['Dawn of the Hunt', 'HC Dawn of the Hunt', 'Standard', 'Hardcore', 'HC Conquerors of Wraeclast'];
     bridge.push({
       ...view,
       trade_leagues: refreshed,
       trade_league_note: { kind: 'info', text: 'Refreshed: 4 leagues from the trade site.' },
     });
     expect([...select.options].map((o) => o.value)).toEqual(refreshed);
-    expect(select.value).toBe('Runes of Aldur');
+    expect(select.value).toBe('HC Conquerors of Wraeclast');
     choose(select, 'Dawn of the Hunt');
     expect(bridge.calls).toEqual([{ name: 'update_settings', args: { patch: { trade_league: 'Dawn of the Hunt' } } }]);
   });
@@ -979,6 +979,18 @@ describe('the Settings window', () => {
     expect(note.getAttribute('data-kind')).toBe('info');
     expect(text(note)).toBe('Refreshed: 5 leagues from the trade site; 1 skipped.');
     expect(note.querySelector('.mark')).toBeNull();
+
+    // A saved league neither list holds: Rust's line, from the start, with no mark.
+    const ended = 'The saved league is not in the current list and may have ended.';
+    bridge.push({
+      ...fixture('idle'),
+      trade_league: 'Settlers',
+      trade_leagues: [...SHIPPED_LEAGUES, 'Settlers'],
+      trade_league_note: { kind: 'info', text: ended },
+    });
+    expect(text(note)).toBe(ended);
+    expect(note.querySelector('.mark')).toBeNull();
+    expect(leagueSelect(root).value).toBe('Settlers');
     expect(bridge.calls).toEqual([]);
   });
 

@@ -187,8 +187,9 @@ fn the_last_step_is_a_desecration_and_reveal() {
 // --- Issue #49, Part B: a reveal's estimate --------------------------------
 
 /// The facts every estimate of the belt's reveal rests on: the guaranteed
-/// exclusive row (the belt has desecrated prefixes at its level) and the
-/// ordinary rows drawn like an Exalted Orb (Armour is an ordinary prefix).
+/// exclusive row (the belt has desecrated modifiers of both sides at its
+/// level) and the ordinary rows drawn like an Exalted Orb (the target is an
+/// ordinary modifier).
 const BELT_REVEAL_FACTS: [&str; 4] = [
     "estimate",
     "rests on",
@@ -207,23 +208,35 @@ fn assert_belt_estimate(odds: &str) {
     for fact in BELT_REVEAL_FACTS.iter().chain(&["Abyssal Echoes"]) {
         assert!(odds.contains(fact), "{fact}: {odds}");
     }
-    // Armour is an ordinary target, so no exclusive weight is assumed, and
-    // the belt has desecrated prefixes, so Necromancy has a pool.
+    // Cold Resistance is an ordinary target, so no exclusive weight is
+    // assumed, and the belt has desecrated suffixes, so Necromancy has a
+    // pool.
     for absent in ["exclusive-weights-unknown", "necromancy-without-pool"] {
         assert!(!odds.contains(absent), "{absent}: {odds}");
     }
     assert!(!odds.contains(" weight"), "{odds}");
 }
 
-/// The belt's reveal shows an estimated chance instead of `odds unknown`,
+/// The belt's targets on it, with Cold Resistance T2 the one missing in
+/// Armour's place: every ordinary belt suffix has a real weight, so the
+/// reveal has an estimate. (A belt prefix has only poe2db's placeholder
+/// since 1.0: Armour's reveal is unknown.)
+fn cold_missing() -> Vec<Target> {
+    let mut targets = belt_targets();
+    targets.retain(|t| t.mod_id != "prefix-to-armour");
+    targets.push(Target::new("suffix-to-cold-resistance", Some(2)));
+    targets
+}
+
+/// A belt suffix's reveal shows an estimated chance instead of `odds unknown`,
 /// in the route preview and on the guide's current step once the
-/// desecration has left its unrevealed prefix; the basis names the
+/// desecration has left its unrevealed suffix; the basis names the
 /// not-established facts it rests on.
 #[test]
 fn reveal_step_shows_an_estimate_that_names_its_facts() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
-    let app = planned(tmp.path(), &shell, &belt("belt-2p1s"), &belt_targets(), &[]);
+    let app = planned(tmp.path(), &shell, &belt("belt-2p1s"), &cold_missing(), &[]);
     let view = app.get_view();
     let reveal = route(&view)
         .steps
@@ -233,13 +246,37 @@ fn reveal_step_shows_an_estimate_that_names_its_facts() {
         .clone();
     assert_belt_estimate(reveal.odds.as_deref().unwrap_or_default());
 
-    // The guide: the desecration done, the belt holds an unrevealed prefix
+    // The guide: the desecration done, the belt holds an unrevealed suffix
     // and the reveal is the current step, with the same kind of estimate.
     app.accept_craft();
-    let view = app.grab_text(Some(&engine_item("last-desecration", "belt-unrevealed")));
+    let unrevealed = format!(
+        "{}\n{{ Unrevealed Desecrated Suffix Modifier }}\n",
+        belt("belt-2p1s").trim_end()
+    );
+    let view = app.grab_text(Some(&unrevealed));
     let current = step(&view);
     assert_eq!(current.step.id, "reveal-last");
     assert_belt_estimate(current.step.odds.as_deref().unwrap_or_default());
+    app.shutdown();
+}
+
+/// Armour's reveal draws from the belt's prefixes, one of which has only
+/// poe2db's placeholder weight: unknown, naming that and the fact it would
+/// rest on, never a number.
+#[test]
+fn reveal_beside_an_unweighed_modifier_says_unknown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = planned(tmp.path(), &shell, &belt("belt-2p1s"), &belt_targets(), &[]);
+    let view = app.get_view();
+    let reveal = route(&view).steps.last().unwrap();
+    assert_eq!(reveal.id, "reveal-last");
+    let odds = reveal.odds.as_deref().unwrap_or_default();
+    assert!(
+        odds.starts_with("odds unknown: no real weight for "),
+        "{odds}"
+    );
+    assert!(odds.contains("reveal-ordinary-exalt-weights"), "{odds}");
     app.shutdown();
 }
 
@@ -249,7 +286,7 @@ fn reveal_step_shows_an_estimate_that_names_its_facts() {
 fn desecration_step_odds_stay_unknown_beside_the_reveal_estimate() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
-    let app = planned(tmp.path(), &shell, &belt("belt-2p1s"), &belt_targets(), &[]);
+    let app = planned(tmp.path(), &shell, &belt("belt-2p1s"), &cold_missing(), &[]);
     let check = |odds: &str| {
         assert!(odds.starts_with("odds unknown: "), "{odds}");
         assert!(odds.contains("reveal"), "{odds}");

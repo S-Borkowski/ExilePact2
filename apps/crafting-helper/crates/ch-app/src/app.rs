@@ -80,7 +80,9 @@
 //! Its end replaces the offered list for this run (never saved) or keeps
 //! it and says why, logs `trade: leagues refreshed, <n> leagues, <s>
 //! skipped` or `trade: league refresh refused: <reason>`, and sends the
-//! Settings window its view; an answer after shutdown began is dropped.
+//! Settings window its view (a taken list also sends the main view, whose
+//! trade panel flags a saved league neither list holds); an answer after
+//! shutdown began is dropped.
 //! Nothing else sends the request: not the start, a timer, opening a
 //! window, a patch or an update check.
 //!
@@ -122,7 +124,7 @@ use crate::craft::{
 };
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
-use crate::league::{self, load_league, TRADE_LEAGUE_KEY};
+use crate::league::{self, load_league, ENDED_LEAGUE_NOTE, TRADE_LEAGUE_KEY};
 use crate::overlay::{overlay_guide, overlay_origin};
 use crate::screen::{
     self, item_unreadable_line, unreadable_line, ClientRect, Demand, GameWindow, OcrReadiness,
@@ -389,7 +391,8 @@ struct State {
     trade_leagues: Option<Vec<String>>,
     /// A refresh of the league list is running.
     leagues_refreshing: bool,
-    /// The Settings window's Trade note.
+    /// What the last refresh or refused league said, for the Settings
+    /// window's Trade note.
     league_note: Option<StatusLine>,
 }
 
@@ -1170,7 +1173,7 @@ impl App {
                     st.trade_league.clone(),
                     league::offered(st.trade_leagues.as_deref(), &st.trade_league),
                     st.leagues_refreshing,
-                    st.league_note.clone(),
+                    settings_league_note(&st),
                 ),
             )
         };
@@ -1400,6 +1403,10 @@ impl App {
         };
         self.settings_seq.fetch_add(1, Ordering::AcqRel);
         self.diag(&line);
+        if result.is_ok() {
+            // The new list decides whether the trade panel flags the league.
+            self.emit();
+        }
         self.emit_app_settings();
     }
 
@@ -1949,8 +1956,32 @@ fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>
             guide,
         },
         update_available,
-        trade: st.trade.view(&st.trade_league),
+        trade: st.trade.view(
+            &st.trade_league,
+            league_ended(st).then(|| ENDED_LEAGUE_NOTE.to_string()),
+        ),
     }
+}
+
+/// The saved league is in neither the shipped list nor this run's refreshed
+/// one.
+fn league_ended(st: &State) -> bool {
+    league::saved_league_ended(st.trade_leagues.as_deref(), &st.trade_league)
+}
+
+/// The Settings window's Trade note: what the last refresh or refusal said,
+/// then [`ENDED_LEAGUE_NOTE`] while the saved league may have ended.
+fn settings_league_note(st: &State) -> Option<StatusLine> {
+    if !league_ended(st) {
+        return st.league_note.clone();
+    }
+    Some(match &st.league_note {
+        None => StatusLine::info(ENDED_LEAGUE_NOTE),
+        Some(said) => StatusLine {
+            kind: said.kind,
+            text: format!("{} {ENDED_LEAGUE_NOTE}", said.text),
+        },
+    })
 }
 
 /// The watch's state line for `st`, or `None` when it has nothing new to
