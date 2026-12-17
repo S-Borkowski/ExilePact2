@@ -86,40 +86,67 @@ is not established. Of those that join, the two revealed desecrated ones
   modifier whose every reachable tier is below it keeps its highest
   reachable tier.
 - **Add odds**: the target's weight (only its tiers at the floor or better)
-  over the pool's. Unknown when any tier that can roll has no real weight,
-  when the variant's page weights are not `spawn` (every jewel page,
-  `Body_Armours_str_dex_int`, the seven classes new in patch 1.0), or when a
-  modifier already on the item did not join (its family is then unknown).
+  over the pool's. Unknown when any tier that can roll has no real weight
+  (after the overrides below, that is every jewel pool), when the variant's
+  page weights are not `spawn` (every jewel page,
+  `Body_Armours_str_dex_int`, the seven classes new in patch 1.0) unless an
+  override gives every tier in the pool a weight, or when a modifier
+  already on the item did not join (its family is then unknown).
 - **No real weight**: poe2db prints a weight of 1 where it has none, and
   since patch 1.0 it does so for every new or moved modifier. Reading a
   class file turns that 1 into no weight (`Tier::weight` is `None`), so
   nothing can count it. One such tier makes the pool unknown
   (`Pool::unweighed`), and the reason says how many there are and names one:
   counted as 1, as it was until 1.0, it made every other modifier's chance
-  read too high. It is the pool that counts, not the page: a ring's prefixes
-  are all weighted and known, its suffixes hold cast speed's placeholders
-  and are not, unless cast speed cannot roll.
-- **The age of a weight**: poe2db has not refreshed the weights it does have,
-  so a known chance says so in its basis (`Pool::share`), with the page's
-  fetch date. Whether they still hold in 1.0 is not established.
+  read too high. It is the pool that counts, not the page: in the class
+  file a ring's prefixes are all weighted, its suffixes hold cast speed's
+  placeholders, which the overrides below fill.
+- **The age of a weight**: what was counted on 2026-12-17 is that 5,943 of
+  the 5,947 ordinary equipment tiers that kept their text, name and item
+  level show the weight they had before 1.0
+  (`docs/crafting-helper/crafting-helper-research.md`, "The weight trap").
+  That fits poe2db not having refreshed them, and it fits weights the game
+  did not change; which it is is not established. So a known chance that
+  counts poe2db's weights calls them `pre-1.0 weights from poe2db fetched
+  <date>` (`Pool::share`), never this patch's.
 - **Certain from the shape**: the pool's shape can settle an add whatever the
   weights (`Pool::certainty`, since 0.1.4). When the exclusions leave the
   target alone and each of its tiers counts at the floor, the add is certain
   (`Odds::certain(true, ...)`); when the target is not in the pool, it is
   certain not to hit. So an add its exclusions make certain reads 100% on a
   jewel or in a mixed pool too.
-- **Overrides**: `data/weight-overrides.json` holds weights from another
-  source for tiers poe2db has none for, each looked up one by one; it ships
-  with no row. A row is `class`, `variant`, `mod` (the modifier id), `tier`,
-  `weight`, `source`, `url`, `read` (ISO date) and `poe2db` (the value poe2db
-  prints for that tier, 1 being its placeholder). `weight_overrides()` reads
-  it, and a class file's rows are applied when the file is first parsed
-  (`ClassData::apply_overrides`), so every pool counts them; the basis then
-  says how many of the pool's tier weights came from which source, read when.
-  A row that names no tier, gives no weight, names no source, repeats a tier
-  or disagrees with the class file about poe2db's value is refused, and
-  `tests/weights.rs` loads every class, so a refresh that outdates a row
-  fails there.
+- **Overrides**: `data/weight-overrides.json` holds Craft of Exile 2's
+  weight for 1,485 tiers that poe2db shows only its placeholder for: every
+  such tier outside the jewels (whose pools no source weighs) in the
+  shipped data, so no pool but a jewel's is left partly weighted. It is
+  written by `py -3 -m tools.crafting_helper.weight_overrides import` from
+  the looked-up research files and checked by its `check` (ADR 0002,
+  `docs/adr/0002-crafting-helper-weight-sources.md`). A row is `class`,
+  `variant`, `mod` (the modifier id), `tier`, `weight` (the site's value),
+  `source`, `url`, `read` (ISO date), `poe2db` (the value poe2db prints
+  for that tier, always its placeholder 1) and, on 98 rows, `estimate`:
+  every looked-up tier of that modifier in that pool reads 500 and poe2db
+  weighs the modifier 500 in no other pool, so the value may be the site's
+  flat default. `weight_overrides()` reads the file, and a class file's
+  rows are applied when the file is first parsed
+  (`ClassData::apply_overrides`), so every pool counts them. A row that
+  names no tier, gives no weight, names no source, repeats a tier, aims at
+  a tier poe2db has a real weight for, or disagrees with the class file
+  about poe2db's value is refused there, the installer every pool reads
+  through, and `tests/weights.rs` loads every class, so a refresh that
+  outdates a row fails there.
+- **Which weights a chance counted**: a known chance carries them as data
+  beside its basis (`Odds::weights`, `WeightSources`): poe2db's fetch date
+  when it counts poe2db's weights, each override source with its read
+  date, whether a counted tier is flagged `estimate`, and, from those,
+  whether poe2db has no weight in the pool at all. The basis says the
+  same in words: `<hits> of <total> weight, pre-1.0 weights from poe2db
+  fetched <date>, <n> of <rows> tier weights from Craft of Exile 2 read
+  <date>`, then `, <k> of them an estimate` and, when every counted weight
+  is an override, `, poe2db has no weight for this pool`. A product
+  (`Odds::times`) and a reveal's estimate keep the weights of what they
+  were made from. A reader that needs the sources (the Blocker line) reads
+  the data, never the text, which holds a count per pool.
 - Anchor: a Rare `Amethyst Ring`, item level 76, prefix side, `+# to maximum
   Life` at floor T8 is 8000 of 69500 (11.5%), at T1 1000 of 69500 (1.4%), and
   with a Minimum Modifier Level of 50 at T1 1000 of 22200 (4.5%). The refresh

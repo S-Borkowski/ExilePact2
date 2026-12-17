@@ -91,7 +91,7 @@ use ch_engine::ch_blueprint::catalogue::{
     LORD_OMEN, SIDE_OMEN,
 };
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
-use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod};
+use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources};
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::{
     catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChosenAction, Engine, EssenceSwap,
@@ -2205,7 +2205,9 @@ pub fn odds_percent(odds: &Odds) -> String {
 /// <modifiers> (keeps out …): from <before> to <after>` for each further
 /// pick, best first, in [`odds_percent`]'s forms. Where the weights those
 /// chances count come from ends the line in brackets, each source said
-/// once; a line none of whose chances counts a weight has no brackets.
+/// once whatever count of its tiers each chance holds, and `some of them
+/// an estimate` when a chance counts a flagged weight; a line none of whose
+/// chances counts a weight has no brackets.
 pub fn blocker_line(advice: &BlockerAdvice) -> String {
     let target = advice
         .target
@@ -2237,30 +2239,47 @@ pub fn blocker_line(advice: &BlockerAdvice) -> String {
             line.push_str(&format!("; else {}: from {before} to {after}", pick(p)));
         }
     }
-    let mut sources: Vec<&str> = Vec::new();
+    let mut sources: Vec<String> = Vec::new();
+    let mut estimate = false;
     for odds in std::iter::once(&advice.before).chain(advice.picks.iter().map(|p| &p.after)) {
-        if let Some(source) = weight_source(odds) {
+        let Some(weights) = odds.weights() else {
+            continue;
+        };
+        estimate |= weights.estimate;
+        for source in weight_sources(weights) {
             if !sources.contains(&source) {
                 sources.push(source);
             }
         }
     }
     if !sources.is_empty() {
-        line.push_str(&format!(" ({})", sources.join("; ")));
+        let estimate = if estimate {
+            ", some of them an estimate"
+        } else {
+            ""
+        };
+        line.push_str(&format!(" ({}{estimate})", sources.join("; ")));
     }
     line
 }
 
-/// Where the weights a chance counts come from: what its basis says after
-/// `<hits> of <total> weight, ` (`ch-data`'s `Pool::share`). `None` for an
-/// unknown chance and for one that counts no weight.
-fn weight_source(odds: &Odds) -> Option<&str> {
-    match odds {
-        Odds::Known {
-            hits, total, basis, ..
-        } => basis.strip_prefix(&format!("{hits} of {total} weight, ")),
-        Odds::Unknown { .. } => None,
-    }
+/// Where the weights a chance counts come from, one phrase per source, read
+/// from the chance's data (`ch-data`'s `WeightSources`), never from its
+/// basis text, which also holds a count of the pool's tiers: poe2db's
+/// pre-1.0 weights with their fetch date, then each other source with the
+/// date it was read. Nothing for a chance that counts no weight.
+fn weight_sources(weights: &WeightSources) -> Vec<String> {
+    weights
+        .poe2db
+        .iter()
+        .map(|fetched| format!("pre-1.0 weights from poe2db fetched {fetched}"))
+        .chain(
+            weights
+                .overrides
+                .iter()
+                .map(|s| format!("weights from {} read {}", s.name, s.read)),
+        )
+        .collect()
 }
 
 /// A target's floor options: `As high as possible (T<best>)`, then

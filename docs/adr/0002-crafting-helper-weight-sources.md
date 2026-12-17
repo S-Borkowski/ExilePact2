@@ -1,0 +1,115 @@
+# 0002: Crafting Helper odds count a weight only where a source gives one, row by row
+
+## Status
+
+Accepted, 2026-12-17. Ships with the Crafting Helper release after 1.0.0
+(the `crafting-helper-1-0` feature).
+
+## Context
+
+The helper's chances are one weighted draw: a target's spawn weight over the
+pool's. Its weights come from poe2db's item-class pages
+(`tools/crafting_helper/poe2db.py`). Patch 1.0 broke two things about them
+(`docs/crafting-helper/crafting-helper-research.md`, "The weight trap"):
+
+1. **Placeholders.** poe2db prints a weight of 1 where it has none. Since 1.0
+   it does so for every new, reworded or moved modifier: 2,187 tiers of the
+   ordinary pools in the shipped data, 702 of them jewels'. Counted as 1, as
+   the helper did before, a placeholder makes the pool's total too small, so
+   every other modifier's chance reads too high.
+2. **Age.** On 2026-12-17, 5,943 of the 5,947 ordinary equipment tiers that
+   kept their text, name and item level showed the weight they had before
+   1.0. That fits poe2db not having refreshed them, and it fits weights the
+   game did not change; which it is is not established.
+
+Part 1 of the feature made a pool with a placeholder unknown, said in every
+known chance that its weights are from before 1.0, and built
+`data/weight-overrides.json` empty: one row per tier, another source's weight
+for a tier poe2db has none for. The owner then asked for the missing weights
+to be looked up (2026-12-17, "Look up all ~200", and "look them up" for the
+jewels). GGG's sites publish no weights. Craft of Exile 2's simulator
+(beta.craftofexile.com, data patch 1.0.0.5.2, read 2026-12-17) gives a value
+for 1,485 of the placeholder tiers; for the jewels it gives 1 on every
+modifier, as poe2db does, and for desecrated modifiers it flags its own
+weights unknown. Its About page credits community-gathered data for its Path
+of Exile 2 weights.
+
+What backs the looked-up values, counted when they were read:
+
+- In the 24 pools of the first research file, the site's value for every
+  tier poe2db does weigh equals poe2db's (342 of 342).
+- On the three shield classes, 375 of 389 looked-up rows equal the
+  pre-1.0 Shields weights that part 1's data replaced, matched by modifier
+  id and level; the other 14 match no old row by id.
+- On the three-attribute body armours, Daggers, both Swords and Traps there
+  is no control at all: the values are on the scale of the nearest class,
+  and where the site has them from is not established.
+- Daggers' critical hit chance reads 250, 500, 500 on its three best tiers
+  where One Hand Swords' reads 125, 250, 500: possibly a slip on the site.
+- 98 rows, in 59 (class, variant, modifier) entries, read 500 on every
+  looked-up tier where poe2db weighs the same modifier 500 in no other pool:
+  possibly the site's flat default rather than a gathered value.
+
+## Options
+
+1. **Keep every pool with a placeholder unknown.** Honest, but it leaves
+   most weapon classes, the new classes and several jewellery sides without
+   any chance, while a source the owner chose has a value for each tier.
+2. **Replace the data's weights with the site's wholesale.** One source
+   throughout, but it would overwrite poe2db's real weights with values that
+   have no better standing, lose the record of which number came from where,
+   and import the jewels' and desecrated pools' 1 as if it were a weight.
+3. **A second data file per source, or a field per pool saying how its
+   weights were checked.** More structure, but the data folder is a closed
+   set of files with one reader, and a per-pool verdict would restate the
+   evidence above as if it were a measurement of each pool.
+4. **Row by row, only where poe2db has none, labelled.** One file, one
+   installer; another source's weight enters for one tier at a time, never
+   over a real poe2db weight, and every chance says which weights it
+   counted.
+5. **Drop the flat-500 rows.** Fewer doubtful values, but the owner's rule is
+   to import them and label them.
+
+## Decision
+
+Option 4, with the flat-500 rows imported and flagged (not option 5):
+
+- **A placeholder makes its pool unknown.** A pool is known only when every
+  tier that can roll in it has a weight. After the import that leaves every
+  jewel pool unknown, and desecrated pools stay unknown by their own rule.
+- **Another source's weight enters only through `weight-overrides.json`,
+  one row per tier, never over a real poe2db weight.** A row keeps both
+  values (`weight` the site's, `poe2db` the placeholder 1), its source, URL
+  and read date, and `estimate` where it is flagged. The file is written by
+  `py -3 -m tools.crafting_helper.weight_overrides import` from the research
+  files, never by hand; the import stops on any row that does not fit the
+  data, and `check` holds the shipped file to the same rules.
+  `ClassData::apply_overrides`, the installer every pool reads through,
+  refuses a row aimed at a tier with a real poe2db weight as it refuses
+  every other misfit, so the rule holds whoever writes the file.
+- **Every chance says which weights it counted**, as data beside its basis
+  text (`ch_data::WeightSources`) and in its words: poe2db's `pre-1.0
+  weights from poe2db fetched <date>` when it counts any; `<n> of <rows> tier
+  weights from Craft of Exile 2 read <date>` for the looked-up ones, never
+  called game data; `<k> of them an estimate` when a counted tier is
+  flagged; and `poe2db has no weight for this pool` when every counted
+  weight is an override. A product of two chances and a reveal's estimate
+  keep the weights of what they were made from. A chance that counts no
+  weight (a count of modifiers, a certainty) carries none.
+
+## Consequences
+
+- Every non-jewel pool is fully weighted: 42 pools by side gain chances, 54
+  had them. The jewels' 16 pools and every desecrated pool stay unknown,
+  with the reason; only a roll sample, or a source GGG or one of these sites
+  names later, would change that.
+- A number the player sees may rest on the site's community-gathered value
+  rather than poe2db's, and says so; whether either holds in the game is not
+  established, and the guide says that too.
+- A poe2db refresh that gives one of these tiers a real weight makes its row
+  a misfit: `tests/weights.rs` and `weight_overrides check` fail, and the
+  research has to be looked up again rather than the file adjusted.
+- Readers of a chance's sources read the data, not the text: the Blocker line
+  once repeated a source because the text holds a per-pool count.
+- The Dagger critical hit chance values are imported as given, with the note
+  in the file's `source_note` and the guide.

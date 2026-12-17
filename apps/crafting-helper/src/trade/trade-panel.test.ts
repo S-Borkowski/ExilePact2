@@ -479,16 +479,26 @@ describe('the trade panel', () => {
     }
     expect(mods.querySelectorAll('.picked .reason')).toHaveLength(all.filter((m) => m.picked).length);
 
-    // A ring mixes the two (its prefixes have spawn weights; a suffix tier has
-    // only poe2db's placeholder, so its suffixes have the default): only the
-    // rows whose weight is the default carry the tag; a spawn weight is the
-    // number alone.
-    const ring = tradeOf('trade-picking');
+    // A base that mixes the two (spawn weights on one side, a placeholder
+    // left on the other, so that side has the default): only the rows whose
+    // weight is the default carry the tag; a spawn weight is the number
+    // alone. Since the looked-up weights no shipped base but a jewel has a
+    // placeholder left, so the mix is made here: the ring's suffixes given
+    // the jewel's default weight and reason.
+    const jewelDefault = all[0];
+    const mixedView = fixtureView('trade-picking');
+    mixedView.trade.suffixes = mixedView.trade.suffixes.map((m) => ({
+      ...m,
+      weight: jewelDefault.weight,
+      weight_source: jewelDefault.weight_source,
+      default_reason: jewelDefault.default_reason,
+    }));
+    const ring = mixedView.trade;
     const ringMods = [...ring.prefixes, ...ring.suffixes];
     const defaults = ringMods.filter((m) => m.weight_source === 'default');
     expect(defaults.length).toBeGreaterThan(0);
     expect(defaults.length).toBeLessThan(ringMods.length);
-    const picking = await render(fixtureView('trade-picking'));
+    const picking = await render(mixedView);
     const mixed = picking.root.querySelector('.modifiers')!;
     expect(mixed.querySelector('.legend')).not.toBeNull();
     expect([...mixed.querySelectorAll('.mod-group li')].filter((li) => li.querySelector('.tag')).map((li) => li.getAttribute('data-mod'))).toEqual(

@@ -1256,7 +1256,7 @@
               "id": "reveal-last",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +# to Armour (prefix)",
               "number": 2,
-              "odds": "odds unknown: no real weight for 5 of the 39 tiers the add can roll, such as prefix-flasks-gain-charges-per-second tier 1 (poe2db shows its placeholder 1), and a reveal's ordinary options are drawn like an Exalted Orb's (not established: reveal-ordinary-exalt-weights)",
+              "odds": "~21% (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time (2000 of 34600 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 39 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit)",
               "survival": null,
               "targets": [
                 "+# to Armour"

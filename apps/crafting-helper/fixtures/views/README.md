@@ -22,11 +22,14 @@ the targets and the whittling route chosen:
   before any target is changed: the item's own two modifiers (mana and
   strength, each at T5) ticked as targets and met, and the route the
   engine previews for them.
-- `craft-planning`: planning, the route previewed with `odds unknown: …`
-  on every step: the desecration's point at the reveal, and the orbs' and
-  the reveal's say that a ring suffix has only poe2db's placeholder weight
-  (`no real weight for 5 of the 178 tiers the add can roll, such as …`,
-  since the 1.0 data). `craft-blocker` has known ones. Each step line
+- `craft-planning`: planning, the route previewed: the orbs' odds and the
+  reveal's estimate known, each naming poe2db's pre-1.0 weights and Craft
+  of Exile 2's for the five ring suffix tiers poe2db shows only its
+  placeholder for (`5 of 178 tier weights from Craft of Exile 2 read
+  2026-12-17`), and the desecration's `odds unknown: …`, pointing at the
+  reveal. This is the view the pages' tests read `odds unknown` from:
+  since the looked-up weights, no other route step of these views is
+  unknown but a desecration's. Each step line
   carries the target modifiers a hit of it may place (`targets`) and
   an instruction composed from its data (the currency, its omens, the side
   and those modifiers); the route carries no blueprint notes. The
@@ -99,8 +102,9 @@ chosen:
   desecrated modifier will be a prefix, for +# to Armour` (the wording
   since 0.2.0), then the reveal with Omen of Abyssal Echoes, neither with
   a Fallback line. The desecration's odds are `odds unknown: …`, its
-  reason pointing at the reveal; the reveal's are unknown too, a belt
-  prefix having only poe2db's placeholder weight.
+  reason pointing at the reveal; the reveal's are an estimate, which names
+  Craft of Exile 2's weights for the belt prefix tiers poe2db shows only
+  its placeholder for.
 - `craft-miss-clean`: the same craft started, the suffix side closed (a
   hit) and the slam on the prefix side missed (Flask Life Recovery): on
   `remove`, numbered as the craft's third step. Mana, a target, is the
@@ -205,9 +209,9 @@ as the page sends it (the whole selection), with the default league
   class.`
 - `trade-picking`: Rings, Sapphire Ring, item level 75, `+# to maximum
   Life` (prefix) and `+#% to Fire Resistance` (suffix) picked at Any tier,
-  Both slots: every prefix row with its weight from the spawn weights,
-  every suffix row with the default (1.0) and its reason (a ring suffix has
-  only poe2db's placeholder weight), the hybrid
+  Both slots: every row with its weight from the spawn weights (poe2db's,
+  and Craft of Exile 2's for the ring suffix tiers poe2db shows only its
+  placeholder for), the hybrid
   in the not-searchable list, the count line asking for two, the link built
   and the search enabled.
 - `trade-one-side`: the same base with two suffixes picked (fire and cold

@@ -55,7 +55,7 @@
           "id": "chaos",
           "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
           "number": 1,
-          "odds": "odds unknown: no real weight for 5 of the 179 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1)",
+          "odds": "~2.9% ((4000 of 138350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 179 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
           "survival": null,
           "targets": [
             "+#% to Fire Resistance",
@@ -95,7 +95,7 @@
         "step": "chaos",
         "summary": "+#% to Fire Resistance (T5) below its floor T3"
       },
-      "odds": "odds unknown: no real weight for 5 of the 179 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1)",
+      "odds": "~2.9% ((4000 of 138350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 179 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
       "on_hit": "On a hit: Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
       "on_miss": "On a miss: this step again",
       "route_name": "Rings: resistances by whittling",

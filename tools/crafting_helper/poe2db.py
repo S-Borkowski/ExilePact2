@@ -56,15 +56,20 @@ also lists items the game no longer drops.
 
 `check` loads `index.json`, every class file it names and `catalogue-seen.json`,
 prints each problem and exits 1 on any, 0 when the files keep the schema. When
-`weight-overrides.json` lies beside them (written by hand, never by `extract`),
-its `rows` must be a list of objects; what a row holds is for its reader,
-`ch-data`, to check.
+`weight-overrides.json` lies beside them (Craft of Exile 2's weights for tiers
+poe2db shows only its placeholder for, written by `py -3 -m
+tools.crafting_helper.weight_overrides import`, never by `extract`), it must
+hold `schema` 1, `source_note` and `rows`, each row exactly the keys
+`OVERRIDE_ROW_KEYS` plus an optional `estimate`, written as the import writes
+it; whether each row fits the class data is `weight_overrides check`'s rule,
+and `ch-data`'s when it loads the file.
 
 `diff` compares two data folders (the older may predate a field or a class) and
 prints, as Markdown, what changed per class: modifiers added, removed and moved
 to the other side, tier values, bases added and removed, and placeholder rows.
-A modifier is compared by its text, so a reworded one is one removed and one
-added. `--out` writes the same text to a file as UTF-8.
+Its header names the site the pages came from, read from their URLs, and their
+fetch dates. A modifier is compared by its text, so a reworded one is one
+removed and one added. `--out` writes the same text to a file as UTF-8.
 
 The data files keep modifier lines as `#` templates, affix and essence names,
 and the source URL and fetch date of every page, nothing else, under the
@@ -107,6 +112,8 @@ CACHE_INDEX = "index.json"
 DATA_INDEX = "index.json"
 CATALOGUE_FILE = "catalogue-seen.json"
 OVERRIDES_FILE = "weight-overrides.json"
+# A row of OVERRIDES_FILE holds these keys, and may hold `estimate` (true) besides.
+OVERRIDE_ROW_KEYS = ("class", "variant", "mod", "tier", "weight", "source", "url", "read", "poe2db")
 DEFAULT_DATA = Path(__file__).resolve().parents[2] / "apps" / "crafting-helper" / "data"
 
 SCHEMA = 1
@@ -1138,11 +1145,25 @@ def check_catalogue(data: dict, lists=LIST_PAGES) -> list[str]:
 
 
 def check_overrides(data: dict) -> list[str]:
-    """The one rule `weight-overrides.json` is held to here: `rows` is a list of objects."""
-    rows = data.get("rows") if isinstance(data, dict) else None
+    """The shape `weight-overrides.json` is held to here: `schema` 1, `source_note` and `rows`, each row
+    the keys `OVERRIDE_ROW_KEYS` and at most `estimate` (true) besides. Whether a row fits the class data
+    is `tools.crafting_helper.weight_overrides check`'s rule."""
+    if not isinstance(data, dict) or set(data) != {"schema", "source_note", "rows"}:
+        return ["the file holds exactly schema, source_note and rows"]
+    problems = []
+    if data["schema"] != SCHEMA:
+        problems.append("schema is %r, not %d" % (data["schema"], SCHEMA))
+    rows = data["rows"]
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-        return ["rows is not a list of objects"]
-    return []
+        return problems + ["rows is not a list of objects"]
+    for i, row in enumerate(rows):
+        extra = set(row) - set(OVERRIDE_ROW_KEYS) - {"estimate"}
+        missing = set(OVERRIDE_ROW_KEYS) - set(row)
+        if extra or missing:
+            problems.append("rows[%d]: keys missing %s, unknown %s" % (i, sorted(missing), sorted(extra)))
+        elif "estimate" in row and row["estimate"] is not True:
+            problems.append("rows[%d]: estimate is true or absent" % i)
+    return problems
 
 
 def dumps(data: dict) -> str:
@@ -1184,12 +1205,13 @@ def check_dir(data_dir: Path, table=CLASS_TABLE, lists=LIST_PAGES) -> list[str]:
         problems.extend("%s: %s" % (entry["file"], p) for p in check_data(data, by_name.get(entry.get("class"))))
         if text != dumps(data):
             problems.append("%s: not written as extract writes it" % entry["file"])
-    # `extract` writes the catalogue; the overrides are written by hand and optional.
-    for name, by_extract, rules in ((CATALOGUE_FILE, True, lambda data: check_catalogue(data, lists)),
-                                    (OVERRIDES_FILE, False, check_overrides)):
+    # `extract` writes the catalogue; `weight_overrides import` writes the overrides, which are optional.
+    for name, required, writer, rules in (
+            (CATALOGUE_FILE, True, "extract", lambda data: check_catalogue(data, lists)),
+            (OVERRIDES_FILE, False, "weight_overrides import", check_overrides)):
         file = data_dir / name
         if not file.is_file():
-            if by_extract and lists:
+            if required and lists:
                 problems.append("%s: missing" % name)
             continue
         try:
@@ -1198,8 +1220,8 @@ def check_dir(data_dir: Path, table=CLASS_TABLE, lists=LIST_PAGES) -> list[str]:
             problems.append("%s: %s" % (name, err))
             continue
         problems.extend("%s: %s" % (name, p) for p in rules(data))
-        if by_extract and text != dumps(data):
-            problems.append("%s: not written as extract writes it" % name)
+        if text != dumps(data):
+            problems.append("%s: not written as %s writes it" % (name, writer))
     return problems
 
 
@@ -1420,11 +1442,16 @@ def diff_text(old: dict[str, dict], new: dict[str, dict]) -> str:
         found = sorted({p["fetched"] for data in classes.values() for p in data["pages"]})
         return " to ".join(dict.fromkeys([found[0], found[-1]])) if found else "never"
 
+    def sites(classes: dict[str, dict]) -> str:
+        found = sorted({"%s://%s" % urllib.parse.urlsplit(p["url"])[:2]
+                        for data in classes.values() for p in data["pages"] if p.get("url")})
+        return " and ".join(found) if found else "no site"
+
     out = [
         "# What changed in the crafting data",
         "",
-        "Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages fetched %s, new pages fetched %s."
-        % (dates(old), dates(new)),
+        "Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages from %s, fetched %s; new pages "
+        "from %s, fetched %s." % (sites(old), dates(old), sites(new), dates(new)),
         "",
         "Modifiers are matched by their text: a reworded one is one removed and one added. Side flips are "
         "modifiers of unchanged text that moved between prefix and suffix. A base is counted once per "

@@ -644,8 +644,9 @@ describe('the craft window', () => {
     // a rare with no desecrated modifier: the route's steps are Omen of
     // Sinistral Necromancy then the bone, the desecrated modifier a prefix,
     // then the reveal with Omen of Abyssal Echoes, and no Fallback line.
-    // The desecration's odds are unknown, in words, and the reveal's with
-    // them: a belt prefix has only poe2db's placeholder weight.
+    // The desecration's odds are unknown, in words; the reveal's are an
+    // estimate, naming Craft of Exile 2's weights for the belt prefix tiers
+    // poe2db shows only its placeholder for.
     const view = fixtureView('craft-last-desecration');
     const previewed = view.craft.planning!.preview!.route!;
     const { root } = await render(view);
@@ -664,8 +665,9 @@ describe('the craft window', () => {
     expect(desecrateOdds.getAttribute('data-known')).toBe('false');
     const revealOdds = reveal.querySelector('.odds')!;
     expect(text(revealOdds)).toBe(previewed.steps[1].odds);
-    expect(text(revealOdds)).toMatch(/^odds unknown: no real weight for /);
-    expect(revealOdds.getAttribute('data-known')).toBe('false');
+    expect(text(revealOdds)).toMatch(/^~\d+% \(an estimate: /);
+    expect(text(revealOdds)).toContain('tier weights from Craft of Exile 2 read ');
+    expect(revealOdds.getAttribute('data-known')).toBe('true');
     expect(root.querySelector('.route .fallback')).toBeNull();
 
     // `craft-blocker`: every belt suffix has a real weight, so the reveal of
@@ -1417,10 +1419,12 @@ describe('the craft window', () => {
   });
 
   it('unknown_odds_are_said_in_words', async () => {
-    // Known odds and unknown ones, each as sent; never a blank or a dash. The
-    // ring's are all unknown (a ring suffix has only poe2db's placeholder
-    // weight); on the belt the reveal's estimate and the exalt's chance are
-    // known, and both say their weights are from before 1.0.
+    // Known odds and unknown ones, each as sent; never a blank or a dash. On
+    // the ring only the desecration's are unknown; the orbs' and the
+    // reveal's count Craft of Exile 2's weights for the ring suffix tiers
+    // poe2db shows only its placeholder for, and say so. On the belt the
+    // reveal's estimate and the exalt's chance are known, and both say their
+    // weights are from before 1.0.
     const shown: Record<string, string[]> = {};
     for (const name of ['craft-planning', 'craft-blocker']) {
       const view = fixtureView(name);
@@ -1433,7 +1437,9 @@ describe('the craft window', () => {
         expect(odds, name).not.toMatch(/^[-—–]$/);
       }
     }
-    expect(shown['craft-planning'].filter((o) => o.startsWith('odds unknown: '))).toHaveLength(4);
+    const ring = shown['craft-planning'];
+    expect(ring.filter((o) => o.startsWith('odds unknown: '))).toHaveLength(1);
+    expect(ring.filter((o) => o.includes('tier weights from Craft of Exile 2 read '))).toHaveLength(3);
     const belt = shown['craft-blocker'];
     expect(belt.filter((o) => o.startsWith('~'))).toHaveLength(2);
     expect(belt.filter((o) => o.startsWith('odds unknown: '))).toHaveLength(1);

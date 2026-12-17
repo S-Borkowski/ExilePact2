@@ -244,10 +244,12 @@ fn a_catalysing_slam_says_the_favour_is_not_counted() {
     assert!(basis.ends_with(CATALYST_NOTE), "{basis}");
 }
 
-/// The suffix slam of the walk: unknown, with the modifier that has no real
-/// weight named, and no note on the favour, which changes no number here.
+/// The suffix slam of the walk: known, counting poe2db's weights and Craft
+/// of Exile 2's for cast speed, which poe2db has none for, and naming both;
+/// with Omen of Catalysing Exaltation, its basis ends with the note that the
+/// favour is not counted, as every catalysing slam's does.
 #[test]
-fn a_suffix_slam_on_a_ring_has_unknown_odds() {
+fn a_suffix_slam_on_a_ring_counts_both_weight_sources() {
     let engine = codex();
     let plan = engine
         .plan(&state("01-start"), &ring_targets(), &[])
@@ -257,10 +259,11 @@ fn a_suffix_slam_on_a_ring_has_unknown_odds() {
         .iter()
         .find(|s| s.id == "slam")
         .unwrap();
-    match &step.odds {
-        Some(Odds::Unknown { reason }) => {
-            assert!(reason.contains("suffix-increased-cast-speed"), "{reason}")
-        }
-        other => panic!("expected unknown odds, got {other:?}"),
-    }
+    let (_, _, basis) = known(&step.odds);
+    assert!(basis.contains("pre-1.0 weights from poe2db"), "{basis}");
+    assert!(
+        basis.contains("tier weights from Craft of Exile 2 read"),
+        "{basis}"
+    );
+    assert!(basis.ends_with(CATALYST_NOTE), "{basis}");
 }

@@ -72,7 +72,8 @@ fn route(engine: &Engine, blueprint: &str, it: &Item, list: &[Target]) -> Route 
 
 /// `(percent, basis)` of known odds, after checking that `hits` and `total`
 /// agree with the percent within 0.01 percentage points and the basis is
-/// not a weight count; panics on unknown odds.
+/// not a weight count, and that the weights it carries as data are the ones
+/// its words name (the exalt draw's); panics on unknown odds.
 fn estimate(odds: &Option<Odds>) -> (f64, String) {
     match odds {
         Some(Odds::Known {
@@ -80,7 +81,22 @@ fn estimate(odds: &Option<Odds>) -> (f64, String) {
             hits,
             total,
             basis,
+            weights,
         }) => {
+            assert_eq!(
+                basis.contains("pre-1.0 weights from poe2db fetched"),
+                weights.poe2db.is_some(),
+                "{basis} / {weights:?}"
+            );
+            for source in &weights.overrides {
+                assert!(
+                    basis.contains(&format!(
+                        "tier weights from {} read {}",
+                        source.name, source.read
+                    )),
+                    "{basis}"
+                );
+            }
             assert!(*total > 0 && hits <= total, "{hits} of {total}");
             let ratio = *hits as f64 * 100.0 / *total as f64;
             assert!((ratio - percent).abs() <= 0.01, "{ratio} vs {percent}");
@@ -335,17 +351,32 @@ fn reveal_of_an_ordinary_target_is_two_exalt_draws_and_a_reroll() {
 }
 
 /// The owner's belt with its unrevealed prefix, Armour the ordinary target:
-/// one belt prefix has only poe2db's placeholder weight since 1.0, so an
-/// exalt's odds on that side are unknown and the reveal's are with them.
+/// one belt prefix has only poe2db's placeholder weight since 1.0, and
+/// Craft of Exile 2's weight stands in for it, so the exalt draw on that
+/// side is known and the reveal's estimate counts it: it carries both
+/// sources as data and names them. (A pool with a placeholder left is
+/// unknown, and the reveal with it: `ch-data`'s
+/// `pool_with_a_placeholder_left_stays_unknown`, and
+/// `reveal_with_no_spawn_weights_stays_unknown` below on a jewel.)
 #[test]
-fn reveal_of_an_ordinary_target_beside_an_unweighed_modifier_is_unknown() {
+fn reveal_of_an_ordinary_target_counts_the_looked_up_weights() {
     let engine = test_engine();
     let it = item("last-desecration/belt-unrevealed.txt");
     let step = first_step(&engine, "test-reveal-echoes", &it, &belt_targets());
     assert_eq!(step.targets, [ARMOUR]);
-    let reason = unknown(&step.odds);
-    assert!(reason.contains("no real weight for"), "{reason}");
-    assert!(reason.contains("reveal-ordinary-exalt-weights"), "{reason}");
+    let (_, basis) = estimate(&step.odds);
+    assert_words(
+        &basis,
+        &["reveal-ordinary-exalt-weights", "Abyssal Echoes"],
+        &[],
+    );
+    assert!(
+        basis.contains("tier weights from Craft of Exile 2 read"),
+        "{basis}"
+    );
+    let weights = step.odds.as_ref().unwrap().weights().unwrap();
+    assert!(weights.poe2db.is_some(), "{weights:?}");
+    assert_eq!(weights.overrides[0].name, "Craft of Exile 2");
 }
 
 /// The belt with its unrevealed prefix, an exclusive prefix the target:

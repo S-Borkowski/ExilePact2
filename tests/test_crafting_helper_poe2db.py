@@ -982,10 +982,21 @@ class Catalogue(Poe2dbTestCase):
         path.write_text(json.dumps(good), encoding="utf-8")
         self.assertIn("catalogue-seen.json: not written as extract writes it", check()[1])
         path.write_text(poe2db.dumps(good), encoding="utf-8", newline="\n")
-        # The overrides are optional, hand-written, and no formatting rule holds them.
+        # The overrides are optional and written by `weight_overrides import`:
+        # their shape and its bytes are held here, whether a row fits the
+        # class data is that tool's check.
         overrides = out_dir / "weight-overrides.json"
-        for text, code in (('{"rows": []}', 0), ('{"schema": 1, "rows": [{"class": "Rings"}]}', 0),
-                           ('{"rows": {}}', 1), ('{"rows": [1]}', 1), ("[]", 1), ("{", 1)):
+        row = {"class": "Rings", "variant": "all", "mod": "suffix-x", "tier": 1, "weight": 800,
+               "source": "Craft of Exile 2", "url": "https://example.invalid", "read": "2026-12-17", "poe2db": 1}
+        empty = {"schema": 1, "source_note": "a note", "rows": []}
+        for data, code in ((empty, 0), (dict(empty, rows=[row]), 0), (dict(empty, rows=[dict(row, estimate=True)]), 0),
+                           (dict(empty, rows=[{"class": "Rings"}]), 1), (dict(empty, rows=[dict(row, text="x")]), 1),
+                           (dict(empty, rows=[dict(row, estimate=False)]), 1), (dict(empty, schema=2), 1),
+                           ({"rows": []}, 1), (dict(empty, rows={}), 1), (dict(empty, rows=[1]), 1), ([], 1)):
+            with self.subTest(data):
+                overrides.write_text(poe2db.dumps(data), encoding="utf-8", newline="\n")
+                self.assertEqual(check()[0], code)
+        for text, code in ((json.dumps(empty), 1), ("{", 1)):
             with self.subTest(text):
                 overrides.write_text(text, encoding="utf-8")
                 self.assertEqual(check()[0], code)
@@ -1060,7 +1071,23 @@ class Diff(Poe2dbTestCase):
         # Control: the class nothing happened to says so, apart from its placeholders.
         gloves = self.section(out, "Gloves")
         self.assertEqual([line for line in gloves if not line.startswith("- placeholder rows")], [])
-        self.assertIn("Old pages fetched 2026-10-28, new pages fetched 2026-10-28.", out)
+        self.assertIn("fetched 2026-10-28; new pages from https://poe2db.tw, fetched 2026-10-28.", out)
+
+    def test_diff_header_names_its_source(self):
+        out = self.report(None)
+        header = out.split("\n\n")[1]
+        self.assertEqual(header, "Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages from "
+                                 "https://poe2db.tw, fetched 2026-10-28; new pages from https://poe2db.tw, "
+                                 "fetched 2026-10-28.")
+        # The site is read from the pages' own URLs, not written in: pages
+        # from elsewhere name elsewhere.
+        old, new = poe2db.load_data(self.tmp / "old"), poe2db.load_data(self.tmp / "new")
+        for data in new.values():
+            for page in data["pages"]:
+                page["url"] = page["url"].replace("https://poe2db.tw", "https://mirror.example.invalid")
+        moved = poe2db.diff_text(old, new).split("\n\n")[1]
+        self.assertIn("Old pages from https://poe2db.tw, fetched", moved)
+        self.assertIn("new pages from https://mirror.example.invalid, fetched", moved)
 
     def test_a_class_on_one_side_only(self):
         out = self.report(None)

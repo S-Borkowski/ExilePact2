@@ -1652,7 +1652,7 @@
               "id": "chaos",
               "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "number": 1,
-              "odds": "odds unknown: no real weight for 5 of the 178 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1)",
+              "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
@@ -1669,7 +1669,7 @@
               "id": "whittle",
               "instruction": "Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "number": 2,
-              "odds": "odds unknown: no real weight for 5 of the 178 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1)",
+              "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (the lowest modifier level (33) is unique))",
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
@@ -1705,7 +1705,7 @@
               "id": "reveal",
               "instruction": "Reveal at the Well of Souls for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "number": 4,
-              "odds": "odds unknown: no real weight for 5 of the 90 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1), and a reveal's ordinary options are drawn like an Exalted Orb's (not established: reveal-ordinary-exalt-weights)",
+              "odds": "~14% (an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.51% of the time (6000 of 79850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 90 tier weights from Craft of Exile 2 read 2026-12-17); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)",
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
@@ -1861,7 +1861,7 @@
     "count_line": "The search asks for two: one prefix and one suffix.",
     "league": "Conquerors of Wraeclast",
     "league_note": null,
-    "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A75%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A2%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22weight%22%3A0.0625%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%2C%22value%22%3A%7B%22weight%22%3A0.025%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%20Ring%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
+    "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A75%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A2%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22weight%22%3A0.0625%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%2C%22value%22%3A%7B%22weight%22%3A0.3138%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%20Ring%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
     "not_searchable": [
       {
         "mod_id": "suffix-increased-mana-regeneration-rate-2",
@@ -2500,7 +2500,7 @@
     },
     "suffixes": [
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2540,11 +2540,11 @@
         "picked": false,
         "side": "suffix",
         "text": "# Life Regeneration per second",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "12.6",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2576,11 +2576,11 @@
         "picked": false,
         "side": "suffix",
         "text": "#% increased Cast Speed",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "17.6",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2612,11 +2612,11 @@
         "picked": false,
         "side": "suffix",
         "text": "#% increased Mana Regeneration Rate",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "17.6",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2640,11 +2640,11 @@
         "picked": false,
         "side": "suffix",
         "text": "#% increased Rarity of Items found",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "29.3",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2672,11 +2672,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to all Attributes",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "54.9",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2720,11 +2720,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to Dexterity",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "11.0",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2768,11 +2768,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to Intelligence",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "11.0",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2816,11 +2816,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to Strength",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "11.0",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2852,11 +2852,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+#% to all Elemental Resistances",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "22.0",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2888,11 +2888,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+#% to Chaos Resistance",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "70.3",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2932,11 +2932,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+#% to Cold Resistance",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "12.6",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -2976,11 +2976,11 @@
         "picked": true,
         "side": "suffix",
         "text": "+#% to Fire Resistance",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "12.6",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -3020,11 +3020,11 @@
         "picked": false,
         "side": "suffix",
         "text": "+#% to Lightning Resistance",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "12.6",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -3060,11 +3060,11 @@
         "picked": false,
         "side": "suffix",
         "text": "Gain # Life per enemy killed",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "19.5",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -3100,11 +3100,11 @@
         "picked": false,
         "side": "suffix",
         "text": "Gain # Mana per enemy killed",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "19.5",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -3124,11 +3124,11 @@
         "picked": false,
         "side": "suffix",
         "text": "Leech #% of Physical Attack Damage as Life",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "43.9",
+        "weight_source": "spawn"
       },
       {
-        "default_reason": "no real weight for 5 of the 98 tiers the add can roll, such as suffix-increased-cast-speed tier 1 (poe2db shows its placeholder 1); the default is 1.0, the same for every suffix on this base",
+        "default_reason": null,
         "floor": null,
         "floors": [
           {
@@ -3148,8 +3148,8 @@
         "picked": false,
         "side": "suffix",
         "text": "Leech #% of Physical Attack Damage as Mana",
-        "weight": "1.0",
-        "weight_source": "default"
+        "weight": "43.9",
+        "weight_source": "spawn"
       }
     ],
     "suggested_item_level": null,

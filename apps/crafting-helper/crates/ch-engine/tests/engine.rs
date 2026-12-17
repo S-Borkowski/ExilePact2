@@ -100,8 +100,9 @@ fn desecration_takes_the_hardest_target() {
     let engine = engine(&["engine/test-desecrate.toml"]);
     let ring = item(RING);
 
-    // One ring suffix has no real weight, so a suffix target's odds are
-    // unknown and count as harder than life's, wherever it is listed.
+    // Chaos resistance at T3 is harder to roll than life at T8 on the
+    // ring's weights (poe2db's, and Craft of Exile 2's for the suffixes
+    // poe2db has none for), wherever it is listed.
     for list in [
         [(LIFE, Some(8)), (CHAOS, Some(3))],
         [(CHAOS, Some(3)), (LIFE, Some(8))],
@@ -121,11 +122,27 @@ fn desecration_takes_the_hardest_target() {
         );
     }
 
-    // Of two ring suffixes neither odds are known: the first one listed.
+    // Of two ring suffixes the odds decide too: chaos resistance at T3 is
+    // the harder, whichever is listed first.
     for (first, second) in [(COLD, CHAOS), (CHAOS, COLD)] {
         let plan = engine
             .plan(&ring, &targets(&[(first, Some(3)), (second, Some(3))]), &[])
             .unwrap();
+        let desecrate = &plan.routes[0].steps[0];
+        assert_eq!(desecrate.target.as_deref(), Some(CHAOS));
+    }
+
+    // Where neither odds are known (a jewel: no source weighs one), the
+    // first one listed.
+    let on_jewel = common::engine(&["weights/test-desecrate-jewel.toml"]);
+    let jewel = item("engine/jewels-rare-sapphire.txt");
+    const JEWEL_COLD: &str = "prefix-increased-cold-damage";
+    const JEWEL_CHAOS: &str = "prefix-increased-chaos-damage";
+    for (first, second) in [(JEWEL_COLD, JEWEL_CHAOS), (JEWEL_CHAOS, JEWEL_COLD)] {
+        let plan = on_jewel
+            .plan(&jewel, &targets(&[(first, None), (second, None)]), &[])
+            .unwrap();
+        assert!(plan.rejected.is_empty(), "{:?}", plan.rejected);
         let desecrate = &plan.routes[0].steps[0];
         assert_eq!(desecrate.target.as_deref(), Some(first));
     }
@@ -441,13 +458,22 @@ fn odds_unknown_for_desecration_and_jewels() {
         .unwrap();
     assert!(unknown(&plan.routes[0].steps[0].odds).contains("spawn weights"));
 
-    // An exalt on the ring with no side omen: both sides roll, and one
-    // suffix has no real weight.
+    // An exalt on the ring with no side omen: both sides roll, and the
+    // suffixes poe2db has no weight for count Craft of Exile 2's, named.
     let slam = engine(&["engine/test-slam.toml"]);
     let blocked = blocked(&["perfect-exalted-orb", "greater-exalted-orb"]);
     let plan = slam.plan(&ring, &ring_targets(), &blocked).unwrap();
-    let why = unknown(&plan.routes[0].steps[0].odds);
-    assert!(why.contains("suffix-increased-cast-speed"), "{why}");
+    match plan.routes[0].steps[0].odds.as_ref().unwrap() {
+        Odds::Known { basis, weights, .. } => {
+            assert!(
+                basis.contains("tier weights from Craft of Exile 2 read"),
+                "{basis}"
+            );
+            assert!(weights.poe2db.is_some(), "{weights:?}");
+            assert_eq!(weights.overrides[0].name, "Craft of Exile 2");
+        }
+        other => panic!("expected known odds, got {other:?}"),
+    }
 
     // Control: held to the prefixes, whose weights are all known, the same
     // exalt has known odds: Life T5 or better in the prefix pool without
@@ -610,9 +636,15 @@ fn legacy_fill_names_a_plain_exalted_orb_on_two_prefixes_and_a_suffix() {
     // Unrestricted, so it may land on the suffix side as well as in the
     // one prefix slot the missing target needs.
     assert_eq!(action.side, None);
-    // Both sides roll, and one ring suffix has no real weight.
-    let why = unknown(&first.odds);
-    assert!(why.contains("no real weight"), "{why}");
+    // Both sides roll; the ring suffixes poe2db has no weight for count
+    // Craft of Exile 2's, and the chance names both sources.
+    match first.odds.as_ref().unwrap() {
+        Odds::Known { basis, .. } => {
+            assert!(basis.contains("pre-1.0 weights from poe2db"), "{basis}");
+            assert!(basis.contains("from Craft of Exile 2 read"), "{basis}");
+        }
+        other => panic!("expected known odds, got {other:?}"),
+    }
 }
 
 #[test]

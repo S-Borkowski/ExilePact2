@@ -9,7 +9,7 @@
 
 use ch_blueprint::catalogue::{self, Effect, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
-use ch_data::{Kind, Odds, Removal, Section, WeightBasis};
+use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
 
 use crate::catalogue::data_entries;
 use crate::context::{item_rarity, kind_of, side_word, Ctx, ModInfo, Role, State};
@@ -156,12 +156,17 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
         })
         .sum();
     // q: one Exalted Orb draw on the side, as an exalt's add odds, with
-    // that draw's basis: it says where the weights come from.
-    let (q, draw_basis) = if ordinary.is_empty() {
-        (0.0, None)
+    // that draw's basis and weights: they say where the weights come from.
+    let (q, draw_basis, draw_weights) = if ordinary.is_empty() {
+        (0.0, None, WeightSources::default())
     } else {
         match add_chance(ctx, st, &ordinary, &[side], None) {
-            Odds::Known { percent, basis, .. } => (percent / 100.0, Some(basis)),
+            Odds::Known {
+                percent,
+                basis,
+                weights,
+                ..
+            } => (percent / 100.0, Some(basis), weights),
             Odds::Unknown { reason } => {
                 return Odds::unknown(format!(
                     "{reason}, and a reveal's ordinary options are drawn like an Exalted Orb's \
@@ -238,6 +243,7 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
             rests_on.join(", ")
         ),
     )
+    .with_weights(draw_weights)
 }
 
 /// `0.5`, `1`: a tier share without trailing zeros.
@@ -538,11 +544,13 @@ pub(crate) fn with_basis_note(odds: Odds, note: &str) -> Odds {
             hits,
             total,
             basis,
+            weights,
         } => Odds::Known {
             percent,
             hits,
             total,
             basis: format!("{basis}, {note}"),
+            weights,
         },
         unknown => unknown,
     }

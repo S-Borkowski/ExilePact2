@@ -154,6 +154,57 @@ fn limit_change(template: &str, value: Option<&ch_item::Value>) -> Option<(Kind,
     Some((side, sign * amount))
 }
 
+/// An override source a chance counted: its name and the date it was read.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct CountedSource {
+    pub name: String,
+    pub read: String,
+}
+
+/// Which weights a known chance counted, as data beside its basis text, so
+/// a reader never has to take them out of the words. Empty for a chance
+/// that counts no weight (modifiers, a certainty).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct WeightSources {
+    /// The fetch date of the poe2db page whose pre-1.0 weights the chance
+    /// counts; `None` when it counts none of poe2db's.
+    pub poe2db: Option<String>,
+    /// Each other source whose weights it counts, in name and date order.
+    pub overrides: Vec<CountedSource>,
+    /// A counted tier is flagged an estimate (`weight-overrides.json`'s
+    /// `estimate`).
+    pub estimate: bool,
+}
+
+impl WeightSources {
+    /// Counts no weight at all.
+    pub fn is_empty(&self) -> bool {
+        self.poe2db.is_none() && self.overrides.is_empty()
+    }
+
+    /// Every weight it counts is an override: poe2db has no weight for the
+    /// pool.
+    pub fn poe2db_has_none(&self) -> bool {
+        self.poe2db.is_none() && !self.overrides.is_empty()
+    }
+
+    /// The weights of both: a product of two chances counts each.
+    pub fn and(&self, other: &WeightSources) -> WeightSources {
+        let mut overrides = self.overrides.clone();
+        for source in &other.overrides {
+            if !overrides.contains(source) {
+                overrides.push(source.clone());
+            }
+        }
+        overrides.sort();
+        WeightSources {
+            poe2db: self.poe2db.clone().or_else(|| other.poe2db.clone()),
+            overrides,
+            estimate: self.estimate || other.estimate,
+        }
+    }
+}
+
 /// A rough single-step chance: known, with its basis, or unknown, with the
 /// reason.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -166,6 +217,9 @@ pub enum Odds {
         total: u64,
         /// What `hits` and `total` count (`8000 of 69500 weight`).
         basis: String,
+        /// Which weights it counted; what `basis` says of them in words.
+        #[serde(skip_serializing_if = "WeightSources::is_empty")]
+        weights: WeightSources,
     },
     Unknown {
         reason: String,
@@ -184,6 +238,36 @@ impl Odds {
             hits,
             total,
             basis: format!("{hits} of {total} {unit}"),
+            weights: WeightSources::default(),
+        }
+    }
+
+    /// The same chance, saying it counted `weights` (a reveal's estimate
+    /// over an exalt's draw). An unknown chance stays as it is.
+    pub fn with_weights(self, weights: WeightSources) -> Odds {
+        match self {
+            Odds::Known {
+                percent,
+                hits,
+                total,
+                basis,
+                ..
+            } => Odds::Known {
+                percent,
+                hits,
+                total,
+                basis,
+                weights,
+            },
+            unknown => unknown,
+        }
+    }
+
+    /// Which weights a known chance counted; `None` for an unknown one.
+    pub fn weights(&self) -> Option<&WeightSources> {
+        match self {
+            Odds::Known { weights, .. } => Some(weights),
+            Odds::Unknown { .. } => None,
         }
     }
 
@@ -194,6 +278,7 @@ impl Odds {
             hits: u64::from(yes),
             total: 1,
             basis: basis.into(),
+            weights: WeightSources::default(),
         }
     }
 
@@ -214,6 +299,7 @@ impl Odds {
             hits: (fraction * MILLIONTHS as f64).round() as u64,
             total: MILLIONTHS,
             basis: basis.into(),
+            weights: WeightSources::default(),
         }
     }
 
@@ -230,8 +316,8 @@ impl Odds {
         }
     }
 
-    /// Both known: their product (an add times a removal factor). Unknown
-    /// if either is.
+    /// Both known: their product (an add times a removal factor), counting
+    /// the weights of both. Unknown if either is.
     pub fn times(&self, other: &Odds) -> Odds {
         match (self, other) {
             (
@@ -240,18 +326,21 @@ impl Odds {
                     hits: ha,
                     total: ta,
                     basis: ba,
+                    weights: wa,
                 },
                 Odds::Known {
                     percent: b,
                     hits: hb,
                     total: tb,
                     basis: bb,
+                    weights: wb,
                 },
             ) => Odds::Known {
                 percent: a * b / 100.0,
                 hits: ha * hb,
                 total: ta * tb,
                 basis: format!("({ba}) times ({bb})"),
+                weights: wa.and(wb),
             },
             (Odds::Unknown { reason }, _) | (_, Odds::Unknown { reason }) => {
                 Odds::unknown(reason.clone())
@@ -300,10 +389,12 @@ impl Pool<'_> {
         ))
     }
 
-    /// `hits` of the pool's whole weight, its basis saying where the weights
-    /// come from: poe2db's are from before 1.0 (whether they still hold is
-    /// not established), an override names its own source. For a pool
-    /// [`Pool::unweighed`] finds nothing in.
+    /// `hits` of the pool's whole weight, saying where the weights come
+    /// from, as data ([`WeightSources`]) and in its basis: poe2db's are from
+    /// before 1.0 (whether they still hold is not established), an override
+    /// names its own source and date, how many of its weights are flagged an
+    /// estimate, and, when every weight counted is one, that poe2db has none
+    /// for the pool. For a pool [`Pool::unweighed`] finds nothing in.
     pub fn share(&self, hits: u64) -> Odds {
         self.share_of(hits, "weight")
     }
@@ -315,18 +406,34 @@ impl Pool<'_> {
             .map(u64::from)
             .sum();
         let rows = self.tiers().count();
-        let mut from: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+        // Per source: its tiers in the pool, and how many are estimates.
+        let mut from: BTreeMap<(&str, &str), (usize, usize)> = BTreeMap::new();
         for source in self.tiers().filter_map(|(_, t)| t.weight_source.as_ref()) {
-            *from.entry((&source.name, &source.read)).or_default() += 1;
+            let counts = from.entry((&source.name, &source.read)).or_default();
+            counts.0 += 1;
+            counts.1 += usize::from(source.estimate);
         }
+        let mut weights = WeightSources::default();
         let mut unit = unit.to_string();
-        if from.values().sum::<usize>() < rows {
+        if from.values().map(|(count, _)| count).sum::<usize>() < rows {
             unit += &format!(", pre-1.0 weights from poe2db fetched {}", self.fetched);
+            weights.poe2db = Some(self.fetched.to_string());
         }
-        for ((name, read), count) in from {
+        for ((name, read), (count, estimates)) in from {
             unit += &format!(", {count} of {rows} tier weights from {name} read {read}");
+            if estimates > 0 {
+                unit += &format!(", {estimates} of them an estimate");
+                weights.estimate = true;
+            }
+            weights.overrides.push(CountedSource {
+                name: name.to_string(),
+                read: read.to_string(),
+            });
         }
-        Odds::known(hits, total, &unit)
+        if weights.poe2db_has_none() {
+            unit += ", poe2db has no weight for this pool";
+        }
+        Odds::known(hits, total, &unit).with_weights(weights)
     }
 
     /// Certain to hit when the pool is `target` alone and each of its tiers

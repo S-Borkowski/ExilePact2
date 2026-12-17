@@ -380,7 +380,9 @@ fn an_estimate_is_known_with_a_small_ratio_and_its_basis() {
                 hits,
                 total,
                 basis,
+                weights,
             } => {
+                assert!(weights.is_empty(), "{weights:?}");
                 assert!((percent - fraction * 100.0).abs() < 1e-9, "{fraction}");
                 assert!(total > 0 && hits <= total, "{hits} of {total}");
                 let ratio = hits as f64 * 100.0 / total as f64;
@@ -406,7 +408,9 @@ fn odds_unknown_without_spawn_weights() {
     }
     // Positive control through the same call: a ring's prefixes, which all
     // have a spawn weight. An add that can roll a suffix too meets cast
-    // speed's placeholders, and is unknown for that reason.
+    // speed's tiers, poe2db's placeholders, which Craft of Exile 2's
+    // weights fill: known, naming both. (A placeholder left in a pool keeps
+    // it unknown: `weights.rs`, on the class file without those rows.)
     let ring = bare_item("Rings", "Rare", "Amethyst Ring", 76);
     let life = "prefix-to-maximum-life";
     let prefix = AddOptions {
@@ -415,16 +419,21 @@ fn odds_unknown_without_spawn_weights() {
     };
     assert!(add_odds(&ring, life, 8, &prefix).percent().is_some());
     match add_odds(&ring, life, 8, &AddOptions::default()) {
-        Odds::Unknown { reason } => assert!(reason.contains("placeholder"), "{reason}"),
-        known => panic!("a mixed pool should be unknown, got {known:?}"),
+        Odds::Known { basis, weights, .. } => {
+            assert!(basis.contains("pre-1.0 weights from poe2db"), "{basis}");
+            assert!(basis.contains("from Craft of Exile 2 read"), "{basis}");
+            assert!(weights.poe2db.is_some() && weights.overrides.len() == 1);
+        }
+        unknown => panic!("both sources weigh the pool, got {unknown:?}"),
     }
 }
 
 /// The seven classes patch 1.0 added: their constructed texts join to the
-/// data, tier by tier, and every add on them is unknown, as poe2db has no
-/// weight for any of their rows.
+/// data, tier by tier. poe2db has no weight for any of their rows, so an
+/// add on them counts Craft of Exile 2's weights alone and says so; without
+/// those rows it is unknown, for want of spawn weights.
 #[test]
-fn new_1_0_classes_join_and_have_no_odds() {
+fn new_1_0_classes_join_and_count_only_looked_up_weights() {
     for (file, class_name) in [
         ("tower-shields-rare-corrupted.txt", "Tower Shields"),
         ("crest-shields-rare.txt", "Crest Shields"),
@@ -457,8 +466,15 @@ fn new_1_0_classes_join_and_have_no_odds() {
             .find(|v| v.family.iter().all(|f| !carried.contains(f)))
             .unwrap();
         match add_odds(&item, target.id, 1, &AddOptions::default()) {
-            Odds::Unknown { reason } => assert!(reason.contains("spawn weights"), "{reason}"),
-            known => panic!("{file}: expected unknown odds, got {known:?}"),
+            Odds::Known { basis, weights, .. } => {
+                assert!(
+                    basis.ends_with(", poe2db has no weight for this pool"),
+                    "{file}: {basis}"
+                );
+                assert!(weights.poe2db_has_none(), "{file}: {weights:?}");
+                assert_eq!(weights.overrides[0].name, "Craft of Exile 2");
+            }
+            unknown => panic!("{file}: expected known odds, got {unknown:?}"),
         }
     }
 }

@@ -281,7 +281,9 @@ fn overlay_lines_follow_the_step_and_the_last_outcome() {
     assert_eq!(guide.instruction, CHAOS_STEP);
     assert_eq!(guide.uses, ["Chaos Orb"]);
     assert_eq!(guide.odds, step.step.odds);
-    assert!(guide.odds.as_deref().unwrap().starts_with("odds unknown: "));
+    // The ring's suffixes count Craft of Exile 2's weights where poe2db has
+    // none: known odds, in words.
+    assert!(guide.odds.as_deref().unwrap().starts_with('~'));
     assert_eq!(guide.on_hit.as_deref(), Some(step.on_hit.as_str()));
     assert_eq!(guide.on_miss.as_deref(), Some("On a miss: this step again"));
     assert_eq!(guide.why, None);

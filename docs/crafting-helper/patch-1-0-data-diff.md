@@ -1,6 +1,6 @@
 # What changed in the crafting data
 
-Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages fetched 2026-10-28, new pages fetched 2026-12-17.
+Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages from https://poe2db.tw, fetched 2026-10-28; new pages from https://poe2db.tw, fetched 2026-12-17.
 
 Modifiers are matched by their text: a reworded one is one removed and one added. Side flips are modifiers of unchanged text that moved between prefix and suffix. A base is counted once per attribute variant. A placeholder row is a tier whose weight on poe2db is 1, which stands for a weight poe2db does not have; the table counts the ordinary pool only. Essences, liquid emotions and a base's own level and modifiers are not compared.
 

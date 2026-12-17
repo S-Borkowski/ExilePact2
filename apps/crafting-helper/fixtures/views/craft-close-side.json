@@ -1256,7 +1256,7 @@
               "id": "slam-open-side",
               "instruction": "Perfect Exalted Orb for +# to Armour",
               "number": 2,
-              "odds": "odds unknown: no real weight for 2 of the 14 tiers the add can roll, such as prefix-flasks-gain-charges-per-second tier 1 (poe2db shows its placeholder 1)",
+              "odds": "~16% (2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, if the earlier steps hit)",
               "survival": null,
               "targets": [
                 "+# to Armour"

@@ -7,7 +7,7 @@
 mod common;
 
 use ch_data::{class_data_by_name, ClassData, Kind, Odds, Pool, PoolEntry, Tier};
-use common::{hits, raw_rows, raw_tier, total, weight_basis};
+use common::{bare_class, hits, raw_rows, raw_tier, total, weight_basis};
 
 fn class(name: &str) -> &'static ClassData {
     class_data_by_name(name).unwrap_or_else(|| panic!("no data for {name}"))
@@ -117,14 +117,14 @@ fn a_pool_without_the_target_is_certain_not_to_hit() {
     );
 }
 
-/// A mixed pool (some tiers with poe2db's placeholder) is unknown, but what
-/// its shape alone settles stays certain: the target alone, and the target
-/// absent.
+/// A mixed pool (some tiers with poe2db's placeholder, as the rings' class
+/// file holds them without the shipped rows) is unknown, but what its shape
+/// alone settles stays certain: the target alone, and the target absent.
 #[test]
 fn isolation_stays_certain_in_a_mixed_pool() {
     const CAST_SPEED: &str = "suffix-increased-cast-speed";
     const COLD: &str = "suffix-to-cold-resistance";
-    let rings = class("Rings");
+    let rings = bare_class("Rings");
     let mixed = rings.add_pool("all", 82, &[Kind::Suffix], &[], None);
     assert!(mixed.unweighed().is_some());
     assert_eq!(percent(&mixed.odds(COLD, 1)), None);

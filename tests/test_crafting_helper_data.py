@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.crafting_helper import poe2db, trade_stats  # noqa: E402
+from tools.crafting_helper import poe2db, trade_stats, weight_overrides  # noqa: E402
 
 DATA = ROOT / "apps" / "crafting-helper" / "data"
 # The catalogue the app shows, as ch-app writes it for the pages' tests.
@@ -67,7 +67,8 @@ class ShippedData(unittest.TestCase):
         self.assertNotIn("Shields", names)
         # The folder holds the files the index names, the item names of
         # poe2db's lists, the trade stat mapping (trade_stats.py writes it
-        # beside them), the hand-written weight overrides, and nothing else.
+        # beside them), the weight overrides (`weight_overrides import`
+        # writes them), and nothing else.
         on_disk = sorted(p.relative_to(DATA).as_posix() for p in DATA.rglob("*") if p.is_file())
         self.assertEqual(on_disk, sorted([poe2db.DATA_INDEX, poe2db.CATALOGUE_FILE, poe2db.OVERRIDES_FILE,
                                           trade_stats.DATA_FILE]
@@ -201,6 +202,34 @@ class ShippedData(unittest.TestCase):
         self.assertTrue(broken(lambda d: d["essences"][0]["matches"].__setitem__(
             "int", {"mod": "no-such-mod", "tier": 1})))
         self.assertTrue(broken(lambda d: d.__setitem__("class", "Boots")))
+
+    def test_every_override_row_names_a_placeholder_tier_of_the_data(self):
+        # weight-overrides.json, as `weight_overrides import` wrote it: each
+        # row a tier of a class file's ordinary pool that poe2db shows only
+        # its placeholder for, the site's weight beside poe2db's 1, and no
+        # jewel (no source has a jewel weight).
+        text, shipped = _read(DATA / poe2db.OVERRIDES_FILE)
+        self.assertEqual(weight_overrides.check_file(shipped, text, self.files), [])
+        rows = shipped["rows"]
+        self.assertGreater(len(rows), 0)
+        placeholders = {(name, variant, m["id"], t["tier"])
+                        for name, data in self.files.items() for m in data["mods"] if m["section"] == "normal"
+                        for variant, tiers in m["tiers"].items() for t in tiers
+                        if t["weight"] == poe2db.PLACEHOLDER_WEIGHT}
+        for row in rows:
+            self.assertIn((row["class"], row["variant"], row["mod"], row["tier"]), placeholders, row)
+            self.assertEqual(row["poe2db"], poe2db.PLACEHOLDER_WEIGHT, row)
+            self.assertGreater(row["weight"], poe2db.PLACEHOLDER_WEIGHT, row)
+            self.assertEqual(row["source"], "Craft of Exile 2", row)
+            self.assertNotEqual(row["class"], "Jewels", row)
+        # Negative control: a row moved onto a tier with a real weight fails.
+        real = next((name, variant, m["id"], t["tier"])
+                    for name, data in self.files.items() for m in data["mods"] if m["section"] == "normal"
+                    for variant, tiers in m["tiers"].items() for t in tiers if t["weight"] == 1000)
+        moved = copy.deepcopy(shipped)
+        moved["rows"][0].update(zip(("class", "variant", "mod", "tier"), real))
+        self.assertTrue(any("not its placeholder" in p
+                            for p in weight_overrides.check_file(moved, poe2db.dumps(moved), self.files)))
 
 
 class ShippedTradeStats(unittest.TestCase):

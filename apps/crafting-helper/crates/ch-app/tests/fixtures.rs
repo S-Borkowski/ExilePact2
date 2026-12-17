@@ -691,17 +691,24 @@ fn fixtures_are_current() {
     let plan = |n: &str| view(n).craft.planning.as_ref().unwrap();
     let preview = |n: &str| plan(n).preview.as_ref().unwrap();
     let route = preview("craft-planning").route.as_ref().unwrap();
-    // A ring suffix has only poe2db's placeholder weight, so every step's
-    // odds are unknown, the orbs' with that reason; `craft-blocker` below
-    // has known ones.
-    assert!(route.steps.iter().all(|s| s
-        .odds
-        .as_deref()
-        .is_some_and(|o| o.starts_with("odds unknown: "))));
-    assert!(route.steps[0]
-        .odds
-        .as_deref()
-        .is_some_and(|o| o.contains("poe2db shows its placeholder 1")));
+    // A ring suffix has only poe2db's placeholder weight, and Craft of
+    // Exile 2's stands in for it: the orbs' odds are known and name both
+    // sources. The desecration's own odds stay unknown: this is the view
+    // the pages read `odds unknown` from (fixtures README).
+    assert!(route.steps[0].odds.as_deref().is_some_and(
+        |o| o.starts_with('~') && o.contains("tier weights from Craft of Exile 2 read")
+    ));
+    let unknown: Vec<&str> = route
+        .steps
+        .iter()
+        .filter(|s| {
+            s.odds
+                .as_deref()
+                .is_some_and(|o| o.starts_with("odds unknown: "))
+        })
+        .map(|s| s.id.as_str())
+        .collect();
+    assert_eq!(unknown, ["desecrate"]);
     assert!(plan("craft-planning").can_accept);
     // No route carries the blueprint's notes; every step line carries its
     // target modifiers.
@@ -801,8 +808,9 @@ fn fixtures_are_current() {
         );
     }
     // Nothing blocked: the route's last two steps are the desecration on
-    // the prefix side, odds unknown, and the reveal, unknown too: a belt
-    // prefix has only poe2db's placeholder weight; no fallback line.
+    // the prefix side, odds unknown, and the reveal, an estimate that names
+    // Craft of Exile 2's weight for the belt prefix poe2db has none for; no
+    // fallback line.
     let last = preview("craft-last-desecration").route.as_ref().unwrap();
     assert_eq!(last.blueprint, CLOSE);
     let ids: Vec<&str> = last.steps.iter().map(|s| s.id.as_str()).collect();
@@ -816,7 +824,9 @@ fn fixtures_are_current() {
         .collect();
     assert!(odds[0].starts_with("odds unknown: "), "{}", odds[0]);
     assert!(
-        odds[1].starts_with("odds unknown: no real weight for "),
+        odds[1].starts_with('~')
+            && odds[1].contains("an estimate")
+            && odds[1].contains("tier weights from Craft of Exile 2 read"),
         "{}",
         odds[1]
     );

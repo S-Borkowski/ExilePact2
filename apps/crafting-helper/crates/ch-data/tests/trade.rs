@@ -9,7 +9,7 @@ use ch_data::{
     ClassData, Kind, Odds, StartWeight, TradePick, TradeQuery, TradeSearch, WeightSource,
     DEFAULT_WEIGHT, MAX_TRADE_PICKS,
 };
-use common::{hits, raw_fetched, raw_level, raw_pair, raw_rows, total, weight_basis};
+use common::{bare_class, hits, raw_fetched, raw_level, raw_pair, raw_rows, total, weight_basis};
 use serde_json::{json, Value};
 
 fn class(name: &str) -> &'static ClassData {
@@ -175,28 +175,27 @@ fn start_weight_without_spawn_weights_uses_the_default_and_says_why() {
     assert!(reason.contains("no established spawn weights"), "{reason}");
     assert!(matches!(jewel.odds, Odds::Unknown { .. }));
 
-    // A spawn page where some suffix tiers carry poe2db's placeholder: every
-    // suffix of the base is unknown, whether the placeholder is its own
-    // (cast speed) or another's (cold resistance), and takes the default.
-    let cast_speed = weight(
-        "Rings",
-        "all",
-        Some(82),
-        "suffix-increased-cast-speed",
-        None,
-    );
+    // A spawn page where some suffix tiers carry poe2db's placeholder (the
+    // rings' class file without the shipped rows): every suffix of the base
+    // is unknown, whether the placeholder is its own (cast speed) or
+    // another's (cold resistance), and takes the default.
+    let bare = bare_class("Rings");
+    let cast_speed =
+        start_weight(bare, "all", Some(82), "suffix-increased-cast-speed", None).unwrap();
     assert_eq!(cast_speed.source, WeightSource::Default);
     let reason = cast_speed.reason.as_deref().unwrap();
     assert!(reason.contains("no real weight"), "{reason}");
     assert!(reason.contains("the default is 1.0"), "{reason}");
     assert_eq!(cast_speed.weight, DEFAULT_WEIGHT);
-    let cold = weight("Rings", "all", Some(82), RING_COLD_RES, None);
+    let cold = start_weight(bare, "all", Some(82), RING_COLD_RES, None).unwrap();
     assert_eq!(cold.source, WeightSource::Default);
     assert_eq!(cold.weight, DEFAULT_WEIGHT);
     assert_eq!(cold.reason, cast_speed.reason);
+    // The shipped rows give cast speed Craft of Exile 2's weights, so the
+    // rings' suffixes, as the app offers them, have spawn weights.
     let rings = trade_offer("Rings", "Amethyst Ring", Some(82)).unwrap();
     let all = |mods: &[ch_data::OfferedMod], source| mods.iter().all(|m| m.weight.source == source);
-    assert!(all(&rings.suffixes, WeightSource::Default));
+    assert!(all(&rings.suffixes, WeightSource::Spawn));
     assert!(all(&rings.prefixes, WeightSource::Spawn));
 
     // Negative control: an ordinary ring modifier is not defaulted.
@@ -281,7 +280,8 @@ fn trade_query_has_magic_rarity_the_base_and_one_entry_per_modifier() {
         "the worst life tier's minimum"
     );
     assert_eq!(q.entries[0].weight.source, WeightSource::Spawn);
-    assert_eq!(q.entries[1].weight.source, WeightSource::Default);
+    // Cold resistance's pool holds cast speed, weighed by Craft of Exile 2.
+    assert_eq!(q.entries[1].weight.source, WeightSource::Spawn);
 
     // No item level: no ilvl filter.
     let open = query(&search(

@@ -41,6 +41,7 @@ fn known(odds: &Option<Odds>) -> (u64, u64, f64, String) {
             total,
             percent,
             basis,
+            ..
         }) => (*hits, *total, *percent, basis.clone()),
         other => panic!("expected known odds, got {other:?}"),
     }

@@ -214,13 +214,17 @@ fn assert_belt_estimate(odds: &str) {
     for absent in ["exclusive-weights-unknown", "necromancy-without-pool"] {
         assert!(!odds.contains(absent), "{absent}: {odds}");
     }
-    assert!(odds.contains("pre-1.0 weights from poe2db fetched 20"), "{odds}");
+    assert!(
+        odds.contains("pre-1.0 weights from poe2db fetched 20"),
+        "{odds}"
+    );
 }
 
 /// The belt's targets on it, with Cold Resistance T2 the one missing in
 /// Armour's place: every ordinary belt suffix has a real weight, so the
 /// reveal has an estimate. (A belt prefix has only poe2db's placeholder
-/// since 1.0: Armour's reveal is unknown.)
+/// since 1.0, and Craft of Exile 2's weight stands in for it: Armour's
+/// reveal is an estimate too, naming both sources.)
 fn cold_missing() -> Vec<Target> {
     let mut targets = belt_targets();
     targets.retain(|t| t.mod_id != "prefix-to-armour");
@@ -261,10 +265,12 @@ fn reveal_step_shows_an_estimate_that_names_its_facts() {
 }
 
 /// Armour's reveal draws from the belt's prefixes, one of which has only
-/// poe2db's placeholder weight: unknown, naming that and the fact it would
-/// rest on, never a number.
+/// poe2db's placeholder weight, and Craft of Exile 2's weight stands in for
+/// it: an estimate, naming both sources and the fact it rests on. (A pool
+/// with a placeholder left stays unknown: `ch-data`'s
+/// `pool_with_a_placeholder_left_stays_unknown`.)
 #[test]
-fn reveal_beside_an_unweighed_modifier_says_unknown() {
+fn reveal_beside_an_overridden_modifier_names_both_sources() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = planned(tmp.path(), &shell, &belt("belt-2p1s"), &belt_targets(), &[]);
@@ -272,8 +278,14 @@ fn reveal_beside_an_unweighed_modifier_says_unknown() {
     let reveal = route(&view).steps.last().unwrap();
     assert_eq!(reveal.id, "reveal-last");
     let odds = reveal.odds.as_deref().unwrap_or_default();
+    assert!(odds.starts_with('~'), "{odds}");
+    assert!(odds.contains("an estimate"), "{odds}");
     assert!(
-        odds.starts_with("odds unknown: no real weight for "),
+        odds.contains("pre-1.0 weights from poe2db fetched 20"),
+        "{odds}"
+    );
+    assert!(
+        odds.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
         "{odds}"
     );
     assert!(odds.contains("reveal-ordinary-exalt-weights"), "{odds}");

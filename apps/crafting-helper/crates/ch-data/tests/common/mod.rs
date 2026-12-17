@@ -31,6 +31,13 @@ pub fn raw_class(name: &str) -> Value {
     serde_json::from_str(text).unwrap()
 }
 
+/// The class file of `name` read as `ch-data` reads it, but with no row of
+/// `weight-overrides.json` applied: the pools as poe2db alone weighs them,
+/// placeholders and all, for a test of what a placeholder does.
+pub fn bare_class(name: &str) -> &'static ch_data::ClassData {
+    Box::leak(Box::new(serde_json::from_value(raw_class(name)).unwrap()))
+}
+
 /// The fetch date of the page `variant` came from.
 pub fn raw_fetched(name: &str, variant: &str) -> String {
     raw_class(name)["pages"]
