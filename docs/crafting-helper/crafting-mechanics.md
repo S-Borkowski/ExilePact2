@@ -1243,10 +1243,20 @@ Since 1.0 each of the four resistance fluxes converts one random matching
 modifier, where it converted all of them before, and can no longer make
 several modifiers of one type (label: documented;
 https://pathofexile2.com/community/post/683, posted 2026-12-08, read
-2026-12-17). So with one matching resistance on the item the conversion is
-certain. With two, each was the one converted in 100 of 200 tries (label:
-simulator (Craft of Exile 2), not measured in game;
-https://beta.craftofexile.com/?game=poe2, read 2026-12-17).
+2026-12-17). The second half is read here as: an item that already holds a
+resistance modifier of the flux's own type (fire for Blazing, cold for
+Chilling, lightning for Crackling, chaos for Void) has nothing the flux can
+convert, whatever else it holds. So which resistance is converted is certain
+only when the item has exactly one matching resistance, that one is not
+fractured, and none of the flux's own type is on the item.
+
+The simulator agrees with that reading. With one of its own type on the item
+the flux was refused in every try: Blazing on fire and cold in 100 of 100,
+Chilling and Crackling on cold and lightning in 200 of 200 each. Void with a
+chaos resistance already on the item was not tried. With two matching
+resistances and none of its own type, Blazing on cold and lightning converted
+each in 100 of 200 tries (label: simulator (Craft of Exile 2), not measured in
+game; https://beta.craftofexile.com/?game=poe2, read 2026-12-17).
 
 ### Blazing Flux
 
