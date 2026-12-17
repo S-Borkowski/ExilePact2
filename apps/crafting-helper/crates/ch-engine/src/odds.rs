@@ -4,7 +4,8 @@
 //! desecration). A Fracturing Orb's are in `fracture.rs` and a flux's in
 //! `flux.rs`. A reveal's are an
 //! estimate from the spec's model ("Reveal odds"), its basis naming the
-//! not-established facts it rests on.
+//! not-established facts it rests on and, with an ordinary target, where
+//! the weights behind it come from.
 
 use ch_blueprint::catalogue::{self, Effect, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
@@ -154,12 +155,13 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
             Some(counting as f64 / m.tiers.len() as f64)
         })
         .sum();
-    // q: one Exalted Orb draw on the side, as an exalt's add odds.
-    let q = if ordinary.is_empty() {
-        Some(0.0)
+    // q: one Exalted Orb draw on the side, as an exalt's add odds, with
+    // that draw's basis: it says where the weights come from.
+    let (q, draw_basis) = if ordinary.is_empty() {
+        (0.0, None)
     } else {
         match add_chance(ctx, st, &ordinary, &[side], None) {
-            Odds::Known { percent, .. } => Some(percent / 100.0),
+            Odds::Known { percent, basis, .. } => (percent / 100.0, Some(basis)),
             Odds::Unknown { reason } => {
                 return Odds::unknown(format!(
                     "{reason}, and a reveal's ordinary options are drawn like an Exalted Orb's \
@@ -169,7 +171,7 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
         }
     };
     let echoes = has_omen_change(action, OmenChange::RerollOptions);
-    let Some(chance) = reveal_chance(n, hits, q, echoes) else {
+    let Some(chance) = reveal_chance(n, hits, Some(q), echoes) else {
         return Odds::unknown(format!(
             "the weights among the exclusive {word} modifiers are not established \
              ({EXCLUSIVE_WEIGHTS})"
@@ -178,13 +180,15 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
 
     let mut rests_on = vec![REVEAL_ROW];
     let mut said: Vec<String> = Vec::new();
-    let exalt = |count: &str| match q {
-        Some(q) if !ordinary.is_empty() => format!(
+    let exalt = |count: &str| match &draw_basis {
+        Some(basis) => format!(
             "{count} drawn like an Exalted Orb over the ordinary {word}es, each a target {:.2}% \
-             of the time",
+             of the time ({basis})",
             q * 100.0
         ),
-        _ => format!("{count} drawn like an Exalted Orb over the ordinary {word}es, none a target"),
+        None => {
+            format!("{count} drawn like an Exalted Orb over the ordinary {word}es, none a target")
+        }
     };
     if n > 0 {
         let aimed = if hits > 0.0 {
@@ -645,4 +649,88 @@ pub(crate) fn add_chance(
 /// compares.
 pub(crate) fn target_difficulty(ctx: &Ctx, st: &State, t: usize) -> Option<f64> {
     add_chance(ctx, st, &[t], &[ctx.targets[t].side], None).percent()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Engine, Odds, Target};
+    use std::path::{Path, PathBuf};
+
+    fn items_path(rel: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/items")
+            .join(rel)
+    }
+
+    /// The basis of the first step `blueprint` (`tests/items/<file>`) plans
+    /// on the item (`tests/items/<item>`); panics on unknown odds.
+    fn first_basis(file: &str, blueprint: &str, item: &str, targets: &[(&str, u32)]) -> String {
+        let engine = Engine::load(&[items_path(file)]).unwrap();
+        let text = std::fs::read_to_string(items_path(item)).unwrap();
+        let item = ch_item::parse(&text.replace("\r\n", "\n")).unwrap();
+        let targets: Vec<Target> = targets
+            .iter()
+            .map(|(id, floor)| Target::new(*id, Some(*floor)))
+            .collect();
+        let plan = engine.plan(&item, &targets, &[]).unwrap();
+        let route = plan
+            .routes
+            .iter()
+            .find(|r| r.blueprint == blueprint)
+            .unwrap_or_else(|| panic!("{blueprint} has no route"));
+        match &route.steps[0].odds {
+            Some(Odds::Known { basis, .. }) => basis.clone(),
+            other => panic!("expected known odds, got {other:?}"),
+        }
+    }
+
+    const RING: [(&str, u32); 4] = [
+        ("prefix-to-maximum-mana", 5),
+        ("prefix-to-maximum-life", 4),
+        ("prefix-to-accuracy-rating", 3),
+        ("suffix-to-fire-resistance", 5),
+    ];
+
+    /// A reveal whose ordinary target counts rests on the weights the prefix
+    /// exalt of the same ring counts, so its basis carries the exalt's words
+    /// for them, with and without an exclusive pool.
+    #[test]
+    fn a_reveal_of_an_ordinary_target_says_where_its_weights_come_from() {
+        let exalt = first_basis(
+            "reveal-odds/test-prefix-exalt.toml",
+            "test-prefix-exalt",
+            "lord-omen/ring-2p1s.txt",
+            &RING,
+        );
+        assert!(
+            exalt.contains("pre-1.0 weights from poe2db fetched 20"),
+            "{exalt}"
+        );
+        let reveal = |item| first_basis("reveal-odds/test-reveal.toml", "test-reveal", item, &RING);
+        let with_pool = reveal("reveal-odds/ring-unrevealed-prefix.txt");
+        assert!(with_pool.contains(&exalt), "{with_pool}\nlacks\n{exalt}");
+        // At item level 64 the pool, and so the count, is another.
+        let without = reveal("reveal-odds/ring-unrevealed-prefix-level-64.txt");
+        assert!(
+            without.contains("pre-1.0 weights from poe2db fetched 20"),
+            "{without}"
+        );
+    }
+
+    /// With only an exclusive target no spawn weight is counted, so none is
+    /// named.
+    #[test]
+    fn a_reveal_of_an_exclusive_target_names_no_weights() {
+        let basis = first_basis(
+            "reveal-odds/test-reveal.toml",
+            "test-reveal",
+            "last-desecration/belt-unrevealed.txt",
+            &[(
+                "desecrated-prefix-chance-for-charms-you-use-to-not-consume-charges",
+                1,
+            )],
+        );
+        assert!(basis.contains("exclusive-weights-unknown"), "{basis}");
+        assert!(!basis.contains("poe2db"), "{basis}");
+    }
 }
