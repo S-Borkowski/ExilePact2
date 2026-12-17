@@ -2217,8 +2217,10 @@ Crafting for Path of Exile 2 1.0 (#70).
   new modifiers, changed values, spell and minion skill levels as prefixes
   on caster weapons, and critical damage gone from gloves. Tower Shields,
   Crest Shields and Targes take the place of Shields, and One Hand Swords,
-  Two Hand Swords, Daggers and Traps can be grabbed and searched on trade.
-  Swords, Daggers and Traps have no crafting route yet.
+  Two Hand Swords, Daggers and Traps are new and can be searched on trade.
+  Grabbing an item of these seven classes has not been tried in the game
+  yet: if the app refuses one as an unknown class, please report it. Swords,
+  Daggers and Traps have no crafting route yet.
 - **The routes follow 1.0's crafting rules.** A Fracturing Orb is offered
   only on a rare with no fractured modifier and four modifiers it can
   fracture. Essence of the Breach and the Liquid Contempts leave a modifier
