@@ -1,0 +1,153 @@
+{
+  "spec": "docs/models/crafting-slots-spec.md",
+  "about": "The route chain's contract between the slot model's solver (solve_chain and recommend in tools/crafting_helper/slot_model.py) and the engine's (docs/models/crafting-slots-spec.md, 'Route chance and expected uses'). Each chain is abstract: a start state and states, each with its step (the goal it stands for), the catalogue items one use spends ('uses', an omen counted once per use of its currency; 'desecrate' and 'reveal' stand for a bone and a Well of Souls reveal), an optional weakest-link 'label' of its odds (estimate, simulator-weights or pre-1.0-weights), and either its outcomes (each a next state, or done or failed, with its chance; the chances sum to 1) or 'unknown', the reason its odds are unknown. 'expect' gives, worked by hand from the spec: the chance of reaching done (null when a reachable step is unknown); the route's label (unknown, or the weakest of its reachable steps', or null); the expected uses of every catalogue item over one attempt (null when unknown); the average tries of every reachable step whose odds are known (its expected uses on an attempt that reaches it); the unknown step a breadth-first walk from the start meets first, with its state, step and reason (else null); and the partial total, the expected uses up to that step (else null). Values match within 1e-9. A recommendation compares two chains as the two routes of an unfractured start: per finished craft, the expected uses of every catalogue item of one attempt over its chance (null when the chance is unknown or 0), the lower recommended, nothing while either is unknown, and 'missing' lists the chains whose chance or uses are unknown. Never edit an expectation to match the model or the engine: a difference is a spec or model defect.",
+  "chains": [
+    {
+      "id": "reroll-fractured-start",
+      "about": "The chaos-reroll route of reroll-cases.json's reroll-fractured-start with chances given by hand: two certain annulments, a Chaos Orb that rolls a target 1 time in 25, the last-target desecration and a reveal that offers it 1 time in 2, a wrong reveal taken off with Omen of Light and desecrated again. The route always finishes (chance 1), while the product of its steps' chances is 0.04 x 0.5 = 0.02: the baseline a route with a loop differs from. The Chaos Orb is used 1 / 0.04 = 25 times; the desecration and the reveal D = 1 + D / 2 = 2 times; Light once; Annulment 2 + 1 = 3 times. The weakest label is the reveal's estimate.",
+      "start": "annul-suffix",
+      "states": [
+        {"id": "annul-suffix", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "annul-prefix", "chance": 1.0}]},
+        {"id": "annul-prefix", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "chaos", "chance": 1.0}]},
+        {"id": "chaos", "step": "reroll", "uses": {"perfect-chaos-orb": 1}, "label": "pre-1.0-weights", "outcomes": [{"to": "desecrate", "chance": 0.04}, {"to": "chaos", "chance": 0.96}]},
+        {"id": "desecrate", "step": "desecrate", "uses": {"desecrate": 1, "omen-of-dextral-necromancy": 1}, "outcomes": [{"to": "reveal", "chance": 1.0}]},
+        {"id": "reveal", "step": "reveal", "uses": {"reveal": 1, "omen-of-abyssal-echoes": 1}, "label": "estimate", "outcomes": [{"to": "done", "chance": 0.5}, {"to": "light", "chance": 0.5}]},
+        {"id": "light", "step": "remove-desecrated", "uses": {"orb-of-annulment": 1, "omen-of-light": 1}, "outcomes": [{"to": "desecrate", "chance": 1.0}]}
+      ],
+      "expect": {
+        "chance": 1.0,
+        "label": "estimate",
+        "uses": {"orb-of-annulment": 3.0, "perfect-chaos-orb": 25.0, "desecrate": 2.0, "omen-of-dextral-necromancy": 2.0, "reveal": 2.0, "omen-of-abyssal-echoes": 2.0, "omen-of-light": 1.0},
+        "tries": {"annul-suffix": 1.0, "annul-prefix": 1.0, "chaos": 25.0, "desecrate": 2.0, "reveal": 2.0, "light": 2.0},
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "uncertain-removal",
+      "about": "An uncertain removal that takes the target it needs 1 time in 4 (failed), then a slam that adds the missing target 1 time in 4; a miss leaves a filler that a certain side annulment takes before the slam is tried again. Chance 3/4. The slam is reached 3/4 of the time and tried 4 times when it is, so 3 uses; the clean-up 3 x 3/4 = 2.25 uses; Annulment 1 + 2.25 = 3.25.",
+      "start": "annul",
+      "states": [
+        {"id": "annul", "step": "remove-unwanted", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "slam", "chance": 0.75}, {"to": "failed", "chance": 0.25}]},
+        {"id": "slam", "step": "add-wanted", "uses": {"perfect-exalted-orb": 1, "omen-of-sinistral-exaltation": 1}, "label": "simulator-weights", "outcomes": [{"to": "done", "chance": 0.25}, {"to": "clean", "chance": 0.75}]},
+        {"id": "clean", "step": "remove-unwanted", "uses": {"orb-of-annulment": 1, "omen-of-sinistral-annulment": 1}, "outcomes": [{"to": "slam", "chance": 1.0}]}
+      ],
+      "expect": {
+        "chance": 0.75,
+        "label": "simulator-weights",
+        "uses": {"orb-of-annulment": 3.25, "perfect-exalted-orb": 3.0, "omen-of-sinistral-exaltation": 3.0, "omen-of-sinistral-annulment": 2.25},
+        "tries": {"annul": 1.0, "slam": 4.0, "clean": 4.0},
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "unknown-reveal",
+      "about": "A Chaos Orb loop (1 time in 10), a certain desecration, then a reveal whose odds are unknown. The route's chance is unknown and names the reveal; the partial total is what is spent before it: 10 Chaos Orbs, one bone and one Necromancy omen.",
+      "start": "chaos",
+      "states": [
+        {"id": "chaos", "step": "reroll", "uses": {"perfect-chaos-orb": 1}, "label": "pre-1.0-weights", "outcomes": [{"to": "desecrate", "chance": 0.1}, {"to": "chaos", "chance": 0.9}]},
+        {"id": "desecrate", "step": "desecrate", "uses": {"desecrate": 1, "omen-of-sinistral-necromancy": 1}, "outcomes": [{"to": "reveal", "chance": 1.0}]},
+        {"id": "reveal", "step": "reveal", "uses": {"reveal": 1, "omen-of-abyssal-echoes": 1}, "unknown": "an ordinary target is aimed and the side's pool has no weights"}
+      ],
+      "expect": {
+        "chance": null,
+        "label": "unknown",
+        "uses": null,
+        "tries": {"chaos": 10.0, "desecrate": 1.0},
+        "unknown": {"state": "reveal", "step": "reveal", "reason": "an ordinary target is aimed and the side's pool has no weights"},
+        "partial": {"perfect-chaos-orb": 10.0, "desecrate": 1.0, "omen-of-sinistral-necromancy": 1.0}
+      }
+    },
+    {
+      "id": "fracture-then-reroll",
+      "about": "An unfractured start's first route: a Fracturing Orb that fractures the target 1 time in 4 (otherwise a fractured non-target leaves the targets no room: failed), a certain annulment, then the Chaos Orb loop (1 time in 20). Chance 1/4; the annulment is used 1/4 of a time, the Chaos Orb 1/4 x 20 = 5 times; 6.25 uses an attempt, 25 per finished craft.",
+      "start": "fracture",
+      "states": [
+        {"id": "fracture", "step": "fracture", "uses": {"fracturing-orb": 1}, "outcomes": [{"to": "annul", "chance": 0.25}, {"to": "failed", "chance": 0.75}]},
+        {"id": "annul", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "chaos", "chance": 1.0}]},
+        {"id": "chaos", "step": "reroll", "uses": {"perfect-chaos-orb": 1}, "label": "pre-1.0-weights", "outcomes": [{"to": "done", "chance": 0.05}, {"to": "chaos", "chance": 0.95}]}
+      ],
+      "expect": {
+        "chance": 0.25,
+        "label": "pre-1.0-weights",
+        "uses": {"fracturing-orb": 1.0, "orb-of-annulment": 0.25, "perfect-chaos-orb": 5.0},
+        "tries": {"fracture": 1.0, "annul": 1.0, "chaos": 20.0},
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "annul-down-then-reroll",
+      "about": "The same start's second route: three certain annulments down to one modifier, then the Chaos Orb loop (1 time in 20). Chance 1; 3 + 20 = 23 uses an attempt and per finished craft.",
+      "start": "annul-1",
+      "states": [
+        {"id": "annul-1", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "annul-2", "chance": 1.0}]},
+        {"id": "annul-2", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "annul-3", "chance": 1.0}]},
+        {"id": "annul-3", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "chaos", "chance": 1.0}]},
+        {"id": "chaos", "step": "reroll", "uses": {"perfect-chaos-orb": 1}, "label": "pre-1.0-weights", "outcomes": [{"to": "done", "chance": 0.05}, {"to": "chaos", "chance": 0.95}]}
+      ],
+      "expect": {
+        "chance": 1.0,
+        "label": "pre-1.0-weights",
+        "uses": {"orb-of-annulment": 3.0, "perfect-chaos-orb": 20.0},
+        "tries": {"annul-1": 1.0, "annul-2": 1.0, "annul-3": 1.0, "chaos": 20.0},
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "swap-replaces-loop",
+      "about": "reroll-cases.json's reroll-safe-swap: a certain annulment, then a certain swap in place of the Chaos Orb loop. Chance 1, one use of each, no weighted step, so no label.",
+      "start": "annul",
+      "states": [
+        {"id": "annul", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "swap", "chance": 1.0}]},
+        {"id": "swap", "step": "add-wanted", "uses": {"essence-of-hysteria": 1}, "outcomes": [{"to": "done", "chance": 1.0}]}
+      ],
+      "expect": {
+        "chance": 1.0,
+        "label": null,
+        "uses": {"orb-of-annulment": 1.0, "essence-of-hysteria": 1.0},
+        "tries": {"annul": 1.0, "swap": 1.0},
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "fracture-never-hits",
+      "about": "A Fracturing Orb whose every outcome leaves the targets no room: the route never finishes. Chance 0, one use.",
+      "start": "fracture",
+      "states": [
+        {"id": "fracture", "step": "fracture", "uses": {"fracturing-orb": 1}, "outcomes": [{"to": "failed", "chance": 1.0}]}
+      ],
+      "expect": {
+        "chance": 0.0,
+        "label": null,
+        "uses": {"fracturing-orb": 1.0},
+        "tries": {"fracture": 1.0},
+        "unknown": null,
+        "partial": null
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "unfractured-start",
+      "about": "Fracture first costs 6.25 / 0.25 = 25 uses per finished craft, annulling down 23 / 1 = 23: annulling down is recommended.",
+      "routes": ["fracture-then-reroll", "annul-down-then-reroll"],
+      "expect": {"recommended": "annul-down-then-reroll", "per_craft": {"fracture-then-reroll": 25.0, "annul-down-then-reroll": 23.0}, "missing": []}
+    },
+    {
+      "id": "unfractured-start-unknown",
+      "about": "One route's chance is unknown: both are shown, the unknown one named as missing, and nothing is recommended.",
+      "routes": ["fracture-then-reroll", "unknown-reveal"],
+      "expect": {"recommended": null, "per_craft": {"fracture-then-reroll": 25.0, "unknown-reveal": null}, "missing": ["unknown-reveal"]}
+    },
+    {
+      "id": "unfractured-start-one-never-finishes",
+      "about": "A route that never finishes has no number per craft and is never recommended; the other is.",
+      "routes": ["fracture-never-hits", "annul-down-then-reroll"],
+      "expect": {"recommended": "annul-down-then-reroll", "per_craft": {"fracture-never-hits": null, "annul-down-then-reroll": 23.0}, "missing": []}
+    }
+  ]
+}

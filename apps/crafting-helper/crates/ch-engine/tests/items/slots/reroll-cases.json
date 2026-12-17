@@ -1,0 +1,877 @@
+{
+  "spec": "docs/models/crafting-slots-spec.md",
+  "about": "The chaos reroll's contract between the slot model (tools/crafting_helper/slot_model.py) and the engine (docs/models/crafting-slots-spec.md, 'Chaos reroll', 'Swap currency and modifier conflicts' and 'Safe swaps'). Each case is an abstract item in the form cases.json uses, plus: a modifier's and a target's 'family', an abstract family tag (two that are equal share a family; null shares none); a modifier's 'crafted'; a target's 'swap', the swap currency that adds it, with 'swap_kind' (perfect-essence, corrupted-essence, alloy or liquid-emotion); the case's 'limits', the rare item's prefix and suffix limits when they are not three and three; and 'conflict', the conflict value the case's swaps run under (refused or forced; absent: each kind's shipped value, refused). 'expect' gives, for each of the two chaos reroll blueprints (chaos-reroll and chaos-reroll-fracture-first), the route the model previews, or its rejection's kind. A route records 'complete', 'fractured_slot' (the side a fractured non-target holds for good, else null) and its steps; a step is goal, resolved side (null when none; a swap's is its modifier's side), currency (a swap's resolved to its currency), omens resolved in order; a removal, a fracture and a swap also say whether they are certain (a removal or a swap: every modifier it may take is a non-target; a fracture: every modifier it may pick is a target), a swap says why it was taken there ('placed': certain or lowest-loss); and every step says what a hit leads to ('hit': next, or done for the last step of a complete route) and what a miss leads to ('miss': none, repeat, filler, target-lost, fractured-non-target or wrong-reveal). Never edit an expectation to match the engine: a difference is settled by the spec.",
+  "cases": [
+    {
+      "id": "reroll-fractured-start",
+      "about": "A ring whose prefixes are a fractured target and a junk modifier and whose two suffixes are junk; a second prefix target and a suffix target are missing. The route annuls down to the fractured target and one more (every removal certain: no unfractured target), Chaos-rolls the one until it is a target, then places the last target with the last-target desecration.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-jp1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 45,
+          "family": "fam-js1"
+        },
+        {
+          "alias": "junk-s2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js2"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p2"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "remove-down",
+              "side": "suffix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "remove-down",
+              "side": "prefix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reroll",
+              "side": null,
+              "currency": "perfect-chaos-orb",
+              "omens": [],
+              "hit": "next",
+              "miss": "repeat"
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ],
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ],
+              "hit": "done",
+              "miss": "wrong-reveal"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-unfractured-start",
+      "about": "The same ring with its prefix target not fractured: both routes are offered. chaos-reroll-fracture-first fractures a target first (one target among four modifiers, so not certain; a miss fractures a non-target) and goes on as the fractured start. chaos-reroll annuls down to one modifier: the target stays, the side annulments on the junk suffixes are certain, the last removal may take the target, and the one kept is then a target, so no Chaos Orb is needed.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-jp1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 45,
+          "family": "fam-js1"
+        },
+        {
+          "alias": "junk-s2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js2"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p2"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "remove-down",
+              "side": "suffix",
+              "currency": "orb-of-annulment",
+              "omens": [
+                "omen-of-dextral-annulment"
+              ],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "remove-down",
+              "side": "suffix",
+              "currency": "orb-of-annulment",
+              "omens": [
+                "omen-of-dextral-annulment"
+              ],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "remove-down",
+              "side": "prefix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": false,
+              "hit": "next",
+              "miss": "target-lost"
+            },
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": [
+                "omen-of-sinistral-exaltation"
+              ],
+              "hit": "next",
+              "miss": "filler"
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ],
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ],
+              "hit": "done",
+              "miss": "wrong-reveal"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "fracture",
+              "side": null,
+              "currency": "fracturing-orb",
+              "omens": [],
+              "certain": false,
+              "hit": "next",
+              "miss": "fractured-non-target"
+            },
+            {
+              "goal": "remove-down",
+              "side": "suffix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "remove-down",
+              "side": "prefix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reroll",
+              "side": null,
+              "currency": "perfect-chaos-orb",
+              "omens": [],
+              "hit": "next",
+              "miss": "repeat"
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ],
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ],
+              "hit": "done",
+              "miss": "wrong-reveal"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "reroll-bought-fractured-base",
+      "about": "A bought fractured base: a rare dagger with a fractured target prefix and one junk suffix, the suffix target missing. It is the reroll state already: the Chaos Orb loop alone finishes it. No v2 blueprint names the class.",
+      "class": "Daggers",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js1"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "reroll",
+              "side": null,
+              "currency": "perfect-chaos-orb",
+              "omens": [],
+              "hit": "done",
+              "miss": "repeat"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-jewel-two-two",
+      "about": "A rare jewel, two slots a side: a fractured target and a junk prefix, two junk suffixes (the suffix side full), the suffix target missing. On a jewel a grade with a minimum modifier level is passed over, so the reroll names the plain Chaos Orb; its odds are unknown in the engine (a jewel's pools have no weights).",
+      "class": "Jewels",
+      "rarity": "rare",
+      "limits": {
+        "prefix": 2,
+        "suffix": 2
+      },
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 1,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 1,
+          "family": "fam-jp1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 1,
+          "family": "fam-js1"
+        },
+        {
+          "alias": "junk-s2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 1,
+          "family": "fam-js2"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "remove-down",
+              "side": "suffix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "remove-down",
+              "side": "prefix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reroll",
+              "side": null,
+              "currency": "chaos-orb",
+              "omens": [],
+              "hit": "done",
+              "miss": "repeat"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-fractured-non-target",
+      "about": "A ring whose fractured prefix is junk: it holds a prefix slot for good (fractured_slot). The two prefix targets and the fractured junk fit the three prefix slots and share no family, so the route goes on: annul down to the fractured junk and one more, Chaos-roll the one, then slam and desecrate.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-jp1"
+        },
+        {
+          "alias": "junk-p2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 45,
+          "family": "fam-jp2"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js1"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p2"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": "prefix",
+          "steps": [
+            {
+              "goal": "remove-down",
+              "side": "prefix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reroll",
+              "side": null,
+              "currency": "perfect-chaos-orb",
+              "omens": [],
+              "hit": "next",
+              "miss": "repeat"
+            },
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": [
+                "omen-of-sinistral-exaltation"
+              ],
+              "hit": "next",
+              "miss": "filler"
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ],
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ],
+              "hit": "done",
+              "miss": "wrong-reveal"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-safe-swap",
+      "about": "A ring whose prefix is a fractured target and whose suffixes are the suffix target's lower tier (same family) and a junk; the suffix target has Essence of Hysteria as its swap. Under refused the swap is not a candidate while the lower tier is on the item; the annulment down takes it first, and at the reroll state the swap's removal is certain, so the swap replaces the Chaos loop.",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "refused",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "low-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 30,
+          "family": "fam-s1"
+        },
+        {
+          "alias": "junk-s2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js2"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "remove-down",
+              "side": "suffix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "next",
+              "miss": "none"
+            },
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "essence-of-hysteria",
+              "omens": [],
+              "certain": true,
+              "placed": "certain",
+              "hit": "done",
+              "miss": "none"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-safe-swap-forced",
+      "about": "The same ring under the forced conflict value a test supplies: the swap's removal is the lower tier, certain, so the swap comes first.",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "forced",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "low-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 30,
+          "family": "fam-s1"
+        },
+        {
+          "alias": "junk-s2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js2"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "essence-of-hysteria",
+              "omens": [],
+              "certain": true,
+              "placed": "certain",
+              "hit": "done",
+              "miss": "none"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-swap-lowest-loss",
+      "about": "A ring with an unfractured prefix target, a junk prefix and a junk suffix; the suffix target has Essence of Hysteria. No state of the route makes the swap's removal certain (the prefix target is always at risk), so it is taken where the chance of losing a target is lowest, the item as it stands (one in three).",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "refused",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-jp1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 45,
+          "family": "fam-js1"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "essence-of-hysteria",
+              "omens": [],
+              "certain": false,
+              "placed": "lowest-loss",
+              "hit": "done",
+              "miss": "target-lost"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    }
+  ]
+}
