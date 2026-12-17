@@ -12,7 +12,9 @@
 //! - [`join`]: each explicit modifier of a parsed item matched to its data
 //!   modifier and tier.
 //! - [`add_odds`], [`removal_odds`], [`AFFIX_LIMITS`]: slots, pools and the
-//!   chance of one random add or removal.
+//!   chance of one random add or removal. A pool holding a tier with no real
+//!   weight is unknown; a known chance says its weights are from before 1.0
+//!   ([`Pool::unweighed`], [`Pool::share`], [`weight_overrides`]).
 //! - [`start_weight`], [`trade_offer`], [`trade_query`],
 //!   [`suggested_item_level`]: how rare a modifier is to roll on a base, what
 //!   a base offers a trade search, the trade site's search query for a pick
@@ -34,25 +36,27 @@ mod join;
 mod lookup;
 mod model;
 mod odds;
+mod overrides;
 mod trade;
 
 pub use embedded::{
-    class_data, class_data_by_name, embedded_class, index, trade_stats, EMBEDDED_CLASSES,
-    TRADE_STATS_JSON,
+    class_data, class_data_by_name, embedded_class, index, trade_stats, weight_overrides,
+    EMBEDDED_CLASSES, TRADE_STATS_JSON,
 };
 pub use join::{join, join_one, Join, JoinResult, JoinedMod, Matched, TierRule, Unmatched};
 pub use lookup::{variant_of, EssenceFor, ValidMod, ValidMods, VariantUnknown};
 pub use model::{
-    Base, ClassData, DataMod, Essence, EssenceMatch, Implicit, Index, IndexClass, Kind, Page,
-    PageWeights, Section, Tier, WeightBasis,
+    low_high, Base, ClassData, DataMod, Essence, EssenceMatch, Implicit, Index, IndexClass, Kind,
+    Page, PageWeights, Section, Tier, WeightBasis, PLACEHOLDER_WEIGHT,
 };
 pub use odds::{
     add_odds, affix_limits, item_affix_limits, removal_odds, AddOptions, AffixLimits, LimitClasses,
     LimitRow, Odds, Pool, PoolEntry, Removal, AFFIX_LIMITS, CONTEMPT_EXTRA_PREFIX_LINE,
-    CONTEMPT_EXTRA_SUFFIX_LINE, PLACEHOLDER_WEIGHT,
+    CONTEMPT_EXTRA_SUFFIX_LINE,
 };
+pub use overrides::{OverrideSource, WeightOverride, WeightOverrides};
 pub use trade::{
     searchability, start_weight, suggested_item_level, trade_offer, trade_query, OfferedMod,
     Searchability, StartWeight, TradeEntry, TradeOffer, TradePick, TradeQuery, TradeSearch,
-    TradeStat, TradeStats, WeightSource, DEFAULT_WEIGHT_WITHOUT_PEERS, MAX_TRADE_PICKS,
+    TradeStat, TradeStats, WeightSource, DEFAULT_WEIGHT, MAX_TRADE_PICKS,
 };

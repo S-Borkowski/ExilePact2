@@ -4,7 +4,13 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+
+use crate::overrides::OverrideSource;
+
+/// poe2db prints a weight of 1 where it has no real one. Reading a class
+/// file turns it into no weight ([`Tier::weight`]), so nothing can count it.
+pub const PLACEHOLDER_WEIGHT: u32 = 1;
 
 /// `data/index.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -52,6 +58,10 @@ pub struct Page {
     pub weights: PageWeights,
     /// Modifier groups the extractor left out, with their counts.
     pub ignored: BTreeMap<String, u32>,
+    /// Bases poe2db marks as not in the game, left out.
+    pub unused_bases: u32,
+    /// Tier rows per section whose weight is poe2db's placeholder.
+    pub placeholders: BTreeMap<String, u32>,
 }
 
 /// What the weights of each section on a page mean.
@@ -160,11 +170,32 @@ pub struct Tier {
     pub name: String,
     /// The modifier level: the lowest item level that can roll it.
     pub ilvl: u32,
-    /// Spawn weight where the page's basis is `spawn`; poe2db writes 1 as a
-    /// placeholder and some tiers have none.
+    /// The spawn weight, where one is known: poe2db's on a page whose basis
+    /// is `spawn`, or an override's. `None` where poe2db prints its
+    /// placeholder ([`PLACEHOLDER_WEIGHT`]) or nothing.
+    #[serde(deserialize_with = "known_weight")]
     pub weight: Option<u32>,
-    /// One `[min, max]` per `#` across the modifier's lines, in order.
+    /// One pair per `#` across the modifier's lines, in order, as poe2db
+    /// prints it: the high end comes first on some lines ("reduced",
+    /// "faster"). Read an end through [`low_high`].
     pub values: Vec<[f64; 2]>,
+    /// Where `weight` came from when it is not poe2db's
+    /// (`data/weight-overrides.json`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight_source: Option<OverrideSource>,
+}
+
+fn known_weight<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+    Ok(Option::<u32>::deserialize(d)?.filter(|w| *w != PLACEHOLDER_WEIGHT))
+}
+
+/// A value pair's lower and higher end, whichever way round it is written.
+pub fn low_high([a, b]: [f64; 2]) -> (f64, f64) {
+    if a <= b {
+        (a, b)
+    } else {
+        (b, a)
+    }
 }
 
 /// An essence, perfect essence, alloy or liquid emotion: an item that adds

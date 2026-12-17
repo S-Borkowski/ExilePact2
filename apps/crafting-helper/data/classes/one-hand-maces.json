@@ -7,17 +7,23 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/One_Hand_Maces",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 74,
-        "corrupted": 13,
-        "corruption_upgrade": 20,
+        "corrupted": 12,
+        "corruption_upgrade": 12,
         "destruction": 9,
         "socketable": 101
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 17,
+        "desecrated": 16
       }
     }
   ],
@@ -29,9 +35,14 @@
       "implicits": [
         {
           "lines": [
-            "Always Hits"
+            "Generate # Glory when you kill an enemy"
           ],
-          "values": []
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
         }
       ]
     },
@@ -63,7 +74,19 @@
       "name": "Brigand Mace",
       "variant": "all",
       "req_level": 33,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "Breaks # Armour on Hit"
+          ],
+          "values": [
+            [
+              15,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Calescent Hammer",
@@ -78,12 +101,12 @@
       "implicits": [
         {
           "lines": [
-            "#% chance to Daze on Hit"
+            "#% chance for Slam Skills to create Jagged Ground"
           ],
           "values": [
             [
-              40,
-              40
+              25,
+              25
             ]
           ]
         }
@@ -93,13 +116,37 @@
       "name": "Crown Mace",
       "variant": "all",
       "req_level": 72,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "#% Surpassing chance for Empowered Slams to cause an Aftershock"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Execratus Hammer",
       "variant": "all",
-      "req_level": 55,
-      "implicits": []
+      "req_level": 57,
+      "implicits": [
+        {
+          "lines": [
+            "Gain # Reckoning when Hit by an Enemy"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Flanged Mace",
@@ -120,12 +167,12 @@
       "implicits": [
         {
           "lines": [
-            "#% chance to Daze on Hit"
+            "#% chance for Slam Skills to create Jagged Ground"
           ],
           "values": [
             [
-              40,
-              40
+              25,
+              25
             ]
           ]
         }
@@ -138,9 +185,14 @@
       "implicits": [
         {
           "lines": [
-            "Always Hits"
+            "Generate # Glory when you kill an enemy"
           ],
-          "values": []
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
         }
       ]
     },
@@ -165,20 +217,56 @@
     {
       "name": "Lumen Mace",
       "variant": "all",
-      "req_level": 52,
-      "implicits": []
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Your Strikes are Holyflame Boosted once every # seconds"
+          ],
+          "values": [
+            [
+              8,
+              8
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Marauding Mace",
       "variant": "all",
       "req_level": 77,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "Breaks # Armour on Hit"
+          ],
+          "values": [
+            [
+              150,
+              250
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Marching Mace",
       "variant": "all",
       "req_level": 54,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "#% Surpassing chance for Empowered Slams to cause an Aftershock"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Molten Hammer",
@@ -190,13 +278,37 @@
       "name": "Morning Star",
       "variant": "all",
       "req_level": 45,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "#% chance to Sunder Fully Broken Armour on hit"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Plated Mace",
       "variant": "all",
       "req_level": 26,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "#% Surpassing chance for Empowered Slams to cause an Aftershock"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runeforged Kalguuran Forgehammer",
@@ -249,7 +361,19 @@
       "name": "Runeforged Marching Mace",
       "variant": "all",
       "req_level": 65,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "#% Surpassing chance for Empowered Slams to cause an Aftershock"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runeforged Morning Star",
@@ -267,13 +391,36 @@
       "name": "Runeforged Spiked Club",
       "variant": "all",
       "req_level": 40,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Melee Strike Range with this weapon"
+          ],
+          "values": [
+            [
+              25,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runeforged Warpick",
       "variant": "all",
       "req_level": 38,
       "implicits": [
+        {
+          "lines": [
+            "+#% to Critical Damage Bonus"
+          ],
+          "values": [
+            [
+              5,
+              10
+            ]
+          ]
+        },
         {
           "lines": [
             "#% increased effect of Fully Broken Armour"
@@ -439,7 +586,19 @@
       "name": "Spiked Club",
       "variant": "all",
       "req_level": 16,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Melee Strike Range with this weapon"
+          ],
+          "values": [
+            [
+              25,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Strife Pick",
@@ -480,7 +639,7 @@
     {
       "name": "Torment Club",
       "variant": "all",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -1659,6 +1818,33 @@
       }
     },
     {
+      "id": "suffix-chance-when-you-gain-an-endurance-charge-to-gain-an-additional-endurance-charge",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AdditionalChargeChance"
+      ],
+      "lines": [
+        "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Endurance",
+            "ilvl": 50,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                50
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-increased-attack-speed",
       "section": "normal",
       "kind": "suffix",
@@ -1770,86 +1956,86 @@
       }
     },
     {
-      "id": "suffix-increased-stun-duration",
+      "id": "suffix-increased-critical-hit-chance",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "StunDurationIncreasePercent"
+        "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "#% increased Stun Duration"
+        "#% increased Critical Hit Chance"
       ],
       "tiers": {
         "all": [
           {
             "tier": 1,
-            "name": "of the Concussion",
-            "ilvl": 71,
-            "weight": 1000,
+            "name": "of Unmaking",
+            "ilvl": 73,
+            "weight": 1,
             "values": [
               [
-                27,
-                30
+                57,
+                66
               ]
             ]
           },
           {
             "tier": 2,
-            "name": "of Staggering",
-            "ilvl": 58,
-            "weight": 1000,
+            "name": "of Ruin",
+            "ilvl": 59,
+            "weight": 1,
             "values": [
               [
-                23,
-                26
+                47,
+                56
               ]
             ]
           },
           {
             "tier": 3,
-            "name": "of Slamming",
+            "name": "of Calamity",
             "ilvl": 44,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                20,
-                22
+                37,
+                46
               ]
             ]
           },
           {
             "tier": 4,
-            "name": "of Stunning",
+            "name": "of Disaster",
             "ilvl": 30,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                17,
-                19
+                27,
+                36
               ]
             ]
           },
           {
             "tier": 5,
-            "name": "of Dazing",
-            "ilvl": 18,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
-                14,
-                16
+                17,
+                26
               ]
             ]
           },
           {
             "tier": 6,
-            "name": "of Impact",
-            "ilvl": 5,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 1,
+            "weight": 1,
             "values": [
               [
-                11,
-                13
+                10,
+                16
               ]
             ]
           }
@@ -1925,6 +2111,45 @@
               [
                 15,
                 15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-surpassing-chance-for-slam-skills-you-use-yourself-to-cause-an-aftershock",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AftershockChance"
+      ],
+      "lines": [
+        "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Earthquake",
+            "ilvl": 70,
+            "weight": 1,
+            "values": [
+              [
+                21,
+                30
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Tremors",
+            "ilvl": 50,
+            "weight": 1,
+            "values": [
+              [
+                11,
+                20
               ]
             ]
           }
@@ -2052,6 +2277,45 @@
               [
                 1,
                 1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-maximum-rage",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MaximumRage"
+      ],
+      "lines": [
+        "+# to Maximum Rage"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Berserking",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Raging",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                5,
+                8
               ]
             ]
           }
@@ -2257,86 +2521,38 @@
       }
     },
     {
-      "id": "suffix-to-critical-hit-chance",
+      "id": "suffix-break-increased-armour",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "CriticalStrikeChanceIncrease"
+        "ArmourBreak"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "Break #% increased Armour"
       ],
       "tiers": {
         "all": [
           {
             "tier": 1,
-            "name": "of Unmaking",
-            "ilvl": 73,
-            "weight": 125,
+            "name": "of Shattering",
+            "ilvl": 70,
+            "weight": 1,
             "values": [
               [
-                4.41,
-                5
+                76,
+                100
               ]
             ]
           },
           {
             "tier": 2,
-            "name": "of Ruin",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Cracking",
+            "ilvl": 55,
+            "weight": 1,
             "values": [
               [
-                3.81,
-                4.4
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Calamity",
-            "ilvl": 44,
-            "weight": 500,
-            "values": [
-              [
-                3.11,
-                3.8
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Disaster",
-            "ilvl": 30,
-            "weight": 1000,
-            "values": [
-              [
-                2.11,
-                2.7
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "of Havoc",
-            "ilvl": 20,
-            "weight": 1000,
-            "values": [
-              [
-                1.51,
-                2.1
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "of Menace",
-            "ilvl": 1,
-            "weight": 1000,
-            "values": [
-              [
-                1.01,
-                1.5
+                50,
+                75
               ]
             ]
           }
@@ -2653,6 +2869,45 @@
       }
     },
     {
+      "id": "suffix-generate-glory-when-you-kill-an-enemy",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "GloryGeneration"
+      ],
+      "lines": [
+        "Generate # Glory when you kill an enemy"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Champion",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Arena",
+            "ilvl": 45,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-grants-life-per-enemy-hit",
       "section": "normal",
       "kind": "suffix",
@@ -2842,6 +3097,60 @@
       }
     },
     {
+      "id": "suffix-skills-which-create-fissures-have-a-chance-to-create-an-additional-fissure",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "FissureChance"
+      ],
+      "lines": [
+        "Skills which create Fissures have a #% chance to create an additional Fissure"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Earthshattering",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                40,
+                60
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-warcries-empower-additional-attacks",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "WarcriesExertAnAdditionalAttack"
+      ],
+      "lines": [
+        "Warcries Empower # additional Attacks"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Roaring",
+            "ilvl": 45,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "desecrated-prefix-increased-damage-against-enemies-with-fully-broken-armour",
       "section": "desecrated",
       "kind": "prefix",
@@ -2928,68 +3237,14 @@
       }
     },
     {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-cold-resistance",
+      "id": "desecrated-prefix-to-maximum-number-of-summoned-totems-which-use-melee-attacks",
       "section": "desecrated",
       "kind": "prefix",
       "family": [
-        "ColdResistancePenetration"
+        "AdditionalTotems"
       ],
       "lines": [
-        "Attacks with this Weapon Penetrate #% Cold Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Kurgal's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-fire-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "FireResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Fire Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Amanamu's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-lightning-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "LightningResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Lightning Resistance"
+        "+# to maximum number of Summoned Totems which use Melee Attacks"
       ],
       "tiers": {
         "all": [
@@ -3000,8 +3255,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                1,
+                1
               ]
             ]
           }
@@ -3036,14 +3291,68 @@
       }
     },
     {
-      "id": "desecrated-prefix-melee-attack-skills-have-to-maximum-number-of-summoned-totems",
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
       "section": "desecrated",
       "kind": "prefix",
       "family": [
-        "AdditionalTotems"
+        "ColdResistancePenetration"
       ],
       "lines": [
-        "Melee Attack Skills have +# to maximum number of Summoned Totems"
+        "Hits with this Weapon Penetrate #% Cold Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Kurgal's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-fire-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "FireResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Fire Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Amanamu's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-lightning-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "LightningResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Lightning Resistance"
       ],
       "tiers": {
         "all": [
@@ -3054,35 +3363,8 @@
             "weight": 1,
             "values": [
               [
-                1,
-                1
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-suffix-chance-for-mace-slam-skills-you-use-yourself-to-cause-an-additional-aftershock",
-      "section": "desecrated",
-      "kind": "suffix",
-      "family": [
-        "AftershockChance"
-      ],
-      "lines": [
-        "#% chance for Mace Slam Skills you use yourself to cause an additional Aftershock"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                16
+                15,
+                25
               ]
             ]
           }
@@ -3225,6 +3507,33 @@
       }
     },
     {
+      "id": "desecrated-suffix-surpassing-chance-for-mace-slam-skills-you-use-yourself-to-cause-an-aftershock",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "AftershockChance"
+      ],
+      "lines": [
+        "#% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                14,
+                20
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "desecrated-suffix-break-armour-equal-to-of-physical-damage-dealt",
       "section": "desecrated",
       "kind": "suffix",
@@ -3294,7 +3603,7 @@
       ],
       "lines": [
         "+# to Accuracy Rating",
-        "#% increased Attack Speed"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
@@ -3528,12 +3837,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          2.11,
-          2.7
+          27,
+          36
         ]
       ],
       "variants": [
@@ -3541,7 +3850,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 4
         }
       }
@@ -3894,12 +4203,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          3.11,
-          3.8
+          37,
+          46
         ]
       ],
       "variants": [
@@ -3907,7 +4216,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 3
         }
       }
@@ -4214,12 +4523,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          1.51,
-          2.1
+          17,
+          26
         ]
       ],
       "variants": [
@@ -4227,7 +4536,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 5
         }
       }

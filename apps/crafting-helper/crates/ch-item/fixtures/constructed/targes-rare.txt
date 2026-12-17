@@ -1,0 +1,20 @@
+Item Class: Targes
+Rarity: Rare
+Storm Guard
+Carved Targe
+--------
+Block chance: 25%
+Armour: 98
+Evasion Rating: 90
+--------
+Requires: Level 51, 47 Str, 47 Dex
+--------
+Item Level: 62
+--------
+{ Implicit Modifier }
+Grants Skill: Parry
+--------
+{ Prefix Modifier "Virile" (Tier: 4) — Life }
++125(120-139) to maximum Life
+{ Suffix Modifier "of the Leopard" (Tier: 3) — Attribute }
++26(25-27) to Dexterity

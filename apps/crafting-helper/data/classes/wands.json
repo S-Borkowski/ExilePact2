@@ -7,17 +7,23 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Wands",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 3,
         "bonded": 78,
         "corrupted": 14,
-        "corruption_upgrade": 21,
+        "corruption_upgrade": 14,
         "destruction": 9,
         "socketable": 100
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 51,
+        "desecrated": 15
       }
     }
   ],
@@ -64,7 +70,7 @@
     {
       "name": "Critical Wand",
       "variant": "all",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": [
         {
           "lines": [
@@ -77,7 +83,7 @@
     {
       "name": "Dueling Wand",
       "variant": "all",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": [
         {
           "lines": [
@@ -94,7 +100,7 @@
       "implicits": [
         {
           "lines": [
-            "Grants Skill: Chaos Bolt"
+            "Grants Skill: Shard of Winter"
           ],
           "values": []
         }
@@ -129,7 +135,7 @@
     {
       "name": "Primordial Wand",
       "variant": "all",
-      "req_level": 56,
+      "req_level": 57,
       "implicits": [
         {
           "lines": [
@@ -204,6 +210,19 @@
       "implicits": []
     },
     {
+      "name": "Searing Wand",
+      "variant": "all",
+      "req_level": 45,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Burning Effigy"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
       "name": "Siphoning Wand",
       "variant": "all",
       "req_level": 11,
@@ -271,458 +290,14 @@
   ],
   "mods": [
     {
-      "id": "prefix-increased-chaos-damage",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "WeaponDamageTypePrefix"
-      ],
-      "lines": [
-        "#% increased Chaos Damage"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Malevolent",
-            "ilvl": 81,
-            "weight": 50,
-            "values": [
-              [
-                105,
-                119
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "Twisted",
-            "ilvl": 70,
-            "weight": 100,
-            "values": [
-              [
-                90,
-                104
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "Vile",
-            "ilvl": 60,
-            "weight": 200,
-            "values": [
-              [
-                75,
-                89
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "Malignant",
-            "ilvl": 46,
-            "weight": 300,
-            "values": [
-              [
-                65,
-                74
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "Darkened",
-            "ilvl": 33,
-            "weight": 400,
-            "values": [
-              [
-                55,
-                64
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "Clouded",
-            "ilvl": 16,
-            "weight": 500,
-            "values": [
-              [
-                45,
-                54
-              ]
-            ]
-          },
-          {
-            "tier": 7,
-            "name": "Tainted",
-            "ilvl": 8,
-            "weight": 500,
-            "values": [
-              [
-                35,
-                44
-              ]
-            ]
-          },
-          {
-            "tier": 8,
-            "name": "Impure",
-            "ilvl": 2,
-            "weight": 500,
-            "values": [
-              [
-                25,
-                34
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "prefix-increased-cold-damage",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "WeaponDamageTypePrefix"
-      ],
-      "lines": [
-        "#% increased Cold Damage"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Cryomancer's",
-            "ilvl": 81,
-            "weight": 50,
-            "values": [
-              [
-                105,
-                119
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "Crystalline",
-            "ilvl": 70,
-            "weight": 100,
-            "values": [
-              [
-                90,
-                104
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "Arctic",
-            "ilvl": 60,
-            "weight": 200,
-            "values": [
-              [
-                75,
-                89
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "Hailing",
-            "ilvl": 46,
-            "weight": 300,
-            "values": [
-              [
-                65,
-                74
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "Snowy",
-            "ilvl": 33,
-            "weight": 400,
-            "values": [
-              [
-                55,
-                64
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "Alpine",
-            "ilvl": 16,
-            "weight": 500,
-            "values": [
-              [
-                45,
-                54
-              ]
-            ]
-          },
-          {
-            "tier": 7,
-            "name": "Biting",
-            "ilvl": 8,
-            "weight": 500,
-            "values": [
-              [
-                35,
-                44
-              ]
-            ]
-          },
-          {
-            "tier": 8,
-            "name": "Bitter",
-            "ilvl": 2,
-            "weight": 500,
-            "values": [
-              [
-                25,
-                34
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "prefix-increased-fire-damage",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "WeaponDamageTypePrefix"
-      ],
-      "lines": [
-        "#% increased Fire Damage"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Pyromancer's",
-            "ilvl": 81,
-            "weight": 50,
-            "values": [
-              [
-                105,
-                119
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "Volcanic",
-            "ilvl": 70,
-            "weight": 100,
-            "values": [
-              [
-                90,
-                104
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "Magmatic",
-            "ilvl": 60,
-            "weight": 200,
-            "values": [
-              [
-                75,
-                89
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "Smoldering",
-            "ilvl": 46,
-            "weight": 300,
-            "values": [
-              [
-                65,
-                74
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "Cauterising",
-            "ilvl": 33,
-            "weight": 400,
-            "values": [
-              [
-                55,
-                64
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "Blistering",
-            "ilvl": 16,
-            "weight": 500,
-            "values": [
-              [
-                45,
-                54
-              ]
-            ]
-          },
-          {
-            "tier": 7,
-            "name": "Sizzling",
-            "ilvl": 8,
-            "weight": 500,
-            "values": [
-              [
-                35,
-                44
-              ]
-            ]
-          },
-          {
-            "tier": 8,
-            "name": "Searing",
-            "ilvl": 2,
-            "weight": 500,
-            "values": [
-              [
-                25,
-                34
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "prefix-increased-lightning-damage",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "WeaponDamageTypePrefix"
-      ],
-      "lines": [
-        "#% increased Lightning Damage"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Electromancer's",
-            "ilvl": 81,
-            "weight": 50,
-            "values": [
-              [
-                105,
-                119
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "Ionising",
-            "ilvl": 70,
-            "weight": 100,
-            "values": [
-              [
-                90,
-                104
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "Smiting",
-            "ilvl": 60,
-            "weight": 200,
-            "values": [
-              [
-                75,
-                89
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "Striking",
-            "ilvl": 46,
-            "weight": 300,
-            "values": [
-              [
-                65,
-                74
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "Coursing",
-            "ilvl": 33,
-            "weight": 400,
-            "values": [
-              [
-                55,
-                64
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "Bolting",
-            "ilvl": 16,
-            "weight": 500,
-            "values": [
-              [
-                45,
-                54
-              ]
-            ]
-          },
-          {
-            "tier": 7,
-            "name": "Hissing",
-            "ilvl": 8,
-            "weight": 500,
-            "values": [
-              [
-                35,
-                44
-              ]
-            ]
-          },
-          {
-            "tier": 8,
-            "name": "Charged",
-            "ilvl": 2,
-            "weight": 500,
-            "values": [
-              [
-                25,
-                34
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "prefix-increased-spell-damage",
+      "id": "prefix-more-spell-damage",
       "section": "normal",
       "kind": "prefix",
       "family": [
         "WeaponCasterDamagePrefix"
       ],
       "lines": [
-        "#% increased Spell Damage"
+        "#% more Spell Damage"
       ],
       "tiers": {
         "all": [
@@ -730,11 +305,11 @@
             "tier": 1,
             "name": "Runic",
             "ilvl": 80,
-            "weight": 50,
+            "weight": 1,
             "values": [
               [
-                105,
-                119
+                52,
+                57
               ]
             ]
           },
@@ -742,11 +317,11 @@
             "tier": 2,
             "name": "Glyphic",
             "ilvl": 70,
-            "weight": 100,
+            "weight": 1,
             "values": [
               [
-                90,
-                104
+                47,
+                51
               ]
             ]
           },
@@ -754,11 +329,11 @@
             "tier": 3,
             "name": "Incanter's",
             "ilvl": 60,
-            "weight": 200,
+            "weight": 1,
             "values": [
               [
-                75,
-                89
+                42,
+                46
               ]
             ]
           },
@@ -766,11 +341,11 @@
             "tier": 4,
             "name": "Occultist's",
             "ilvl": 46,
-            "weight": 400,
+            "weight": 1,
             "values": [
               [
-                65,
-                74
+                37,
+                41
               ]
             ]
           },
@@ -778,11 +353,11 @@
             "tier": 5,
             "name": "Professor's",
             "ilvl": 33,
-            "weight": 600,
+            "weight": 1,
             "values": [
               [
-                55,
-                64
+                32,
+                36
               ]
             ]
           },
@@ -790,11 +365,11 @@
             "tier": 6,
             "name": "Scholar's",
             "ilvl": 16,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                45,
-                54
+                27,
+                31
               ]
             ]
           },
@@ -802,11 +377,11 @@
             "tier": 7,
             "name": "Adept's",
             "ilvl": 8,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                35,
-                44
+                24,
+                26
               ]
             ]
           },
@@ -814,11 +389,11 @@
             "tier": 8,
             "name": "Apprentice's",
             "ilvl": 1,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                25,
-                34
+                20,
+                23
               ]
             ]
           }
@@ -826,14 +401,14 @@
       }
     },
     {
-      "id": "prefix-increased-spell-damage-2",
+      "id": "prefix-more-spell-damage-2",
       "section": "normal",
       "kind": "prefix",
       "family": [
         "SpellDamageAndMana"
       ],
       "lines": [
-        "#% increased Spell Damage",
+        "#% more Spell Damage",
         "+# to maximum Mana"
       ],
       "tiers": {
@@ -842,11 +417,11 @@
             "tier": 1,
             "name": "Lich's",
             "ilvl": 80,
-            "weight": 100,
+            "weight": 1,
             "values": [
               [
-                45,
-                49
+                25,
+                28
               ],
               [
                 42,
@@ -858,11 +433,11 @@
             "tier": 2,
             "name": "Archmage's",
             "ilvl": 60,
-            "weight": 200,
+            "weight": 1,
             "values": [
               [
-                40,
-                44
+                22,
+                24
               ],
               [
                 38,
@@ -874,11 +449,11 @@
             "tier": 3,
             "name": "Mage's",
             "ilvl": 46,
-            "weight": 400,
+            "weight": 1,
             "values": [
               [
-                35,
-                39
+                19,
+                21
               ],
               [
                 34,
@@ -890,11 +465,11 @@
             "tier": 4,
             "name": "Warlock's",
             "ilvl": 38,
-            "weight": 600,
+            "weight": 1,
             "values": [
               [
-                30,
-                34
+                16,
+                18
               ],
               [
                 29,
@@ -906,11 +481,11 @@
             "tier": 5,
             "name": "Wizard's",
             "ilvl": 23,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                25,
-                29
+                13,
+                15
               ],
               [
                 25,
@@ -922,11 +497,11 @@
             "tier": 6,
             "name": "Conjuror's",
             "ilvl": 11,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                20,
-                24
+                11,
+                12
               ],
               [
                 21,
@@ -938,11 +513,11 @@
             "tier": 7,
             "name": "Caster's",
             "ilvl": 2,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                15,
-                19
+                9,
+                10
               ],
               [
                 17,
@@ -954,110 +529,365 @@
       }
     },
     {
-      "id": "prefix-increased-spell-physical-damage",
+      "id": "prefix-to-level-of-all-chaos-spell-skills",
       "section": "normal",
       "kind": "prefix",
       "family": [
-        "WeaponDamageTypePrefix"
+        "IncreaseSocketedGemLevel"
       ],
       "lines": [
-        "#% increased Spell Physical Damage"
+        "+# to Level of all Chaos Spell Skills"
       ],
       "tiers": {
         "all": [
           {
             "tier": 1,
-            "name": "Torturer's",
-            "ilvl": 81,
-            "weight": 50,
+            "name": "Annihilating",
+            "ilvl": 75,
+            "weight": 1,
             "values": [
               [
-                105,
-                119
+                4,
+                4
               ]
             ]
           },
           {
             "tier": 2,
-            "name": "Oppressor's",
-            "ilvl": 70,
-            "weight": 100,
+            "name": "Cataclysmic",
+            "ilvl": 48,
+            "weight": 1,
             "values": [
               [
-                90,
-                104
+                3,
+                3
               ]
             ]
           },
           {
             "tier": 3,
-            "name": "Agonising",
-            "ilvl": 60,
-            "weight": 200,
+            "name": "Ruinous",
+            "ilvl": 24,
+            "weight": 1,
             "values": [
               [
-                75,
-                89
+                2,
+                2
               ]
             ]
           },
           {
             "tier": 4,
-            "name": "Pitiless",
-            "ilvl": 46,
-            "weight": 300,
-            "values": [
-              [
-                65,
-                74
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "Sadistic",
-            "ilvl": 33,
-            "weight": 400,
-            "values": [
-              [
-                55,
-                64
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "Vengeful",
-            "ilvl": 16,
-            "weight": 500,
-            "values": [
-              [
-                45,
-                54
-              ]
-            ]
-          },
-          {
-            "tier": 7,
-            "name": "Unforgiving",
-            "ilvl": 8,
-            "weight": 500,
-            "values": [
-              [
-                35,
-                44
-              ]
-            ]
-          },
-          {
-            "tier": 8,
-            "name": "Punishing",
+            "name": "Chaotic",
             "ilvl": 2,
-            "weight": 500,
+            "weight": 1,
             "values": [
               [
-                25,
-                34
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-to-level-of-all-cold-spell-skills",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Cold Spell Skills"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Glacial",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Frostbitten",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Snowing",
+            "ilvl": 24,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Icy",
+            "ilvl": 2,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-to-level-of-all-fire-spell-skills",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Fire Spell Skills"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Immolating",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Blazing",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Searing",
+            "ilvl": 24,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Scorching",
+            "ilvl": 2,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-to-level-of-all-lightning-spell-skills",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Lightning Spell Skills"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Storming",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Electric",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Static",
+            "ilvl": 24,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Sparking",
+            "ilvl": 2,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-to-level-of-all-physical-spell-skills",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Physical Spell Skills"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Desolating",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Tormenting",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Torturous",
+            "ilvl": 24,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Agonising",
+            "ilvl": 2,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-to-level-of-all-spell-skills",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Spell Skills"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Sorceror's",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Enchanter's",
+            "ilvl": 35,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Mage's",
+            "ilvl": 5,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
               ]
             ]
           }
@@ -1473,6 +1303,80 @@
       }
     },
     {
+      "id": "suffix-chance-for-spell-skills-to-fire-additional-projectiles",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "SpellsFire2AdditionalProjectileChance"
+      ],
+      "lines": [
+        "#% chance for Spell Skills to fire # additional Projectiles"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Abundance",
+            "ilvl": 78,
+            "weight": 1,
+            "values": [
+              [
+                16,
+                20
+              ],
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Splintering",
+            "ilvl": 45,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                15
+              ],
+              [
+                2,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-chance-when-you-gain-a-power-charge-to-gain-an-additional-power-charge",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AdditionalChargeChance"
+      ],
+      "lines": [
+        "#% chance when you gain a Power Charge to gain an additional Power Charge"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Power",
+            "ilvl": 50,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                50
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-increased-cast-speed",
       "section": "normal",
       "kind": "suffix",
@@ -1491,8 +1395,8 @@
             "weight": 250,
             "values": [
               [
-                33,
-                35
+                28,
+                30
               ]
             ]
           },
@@ -1503,8 +1407,8 @@
             "weight": 500,
             "values": [
               [
-                29,
-                32
+                25,
+                27
               ]
             ]
           },
@@ -1515,8 +1419,8 @@
             "weight": 1000,
             "values": [
               [
-                25,
-                28
+                22,
+                24
               ]
             ]
           },
@@ -1527,8 +1431,8 @@
             "weight": 1000,
             "values": [
               [
-                21,
-                24
+                19,
+                21
               ]
             ]
           },
@@ -1539,8 +1443,8 @@
             "weight": 1000,
             "values": [
               [
-                17,
-                20
+                16,
+                18
               ]
             ]
           },
@@ -1552,7 +1456,7 @@
             "values": [
               [
                 13,
-                16
+                15
               ]
             ]
           },
@@ -1814,6 +1718,123 @@
               [
                 10,
                 14
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-increased-curse-magnitudes",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "CurseEffectiveness"
+      ],
+      "lines": [
+        "#% increased Curse Magnitudes"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Torment",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                19,
+                25
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Affliction",
+            "ilvl": 45,
+            "weight": 1,
+            "values": [
+              [
+                13,
+                18
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-increased-decay-inflicted",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "IncreasedDecay"
+      ],
+      "lines": [
+        "#% increased Decay inflicted"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Putrefaction",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                41,
+                57
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Rot",
+            "ilvl": 45,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                37
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-increased-exposure-effect",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ExposureEffect"
+      ],
+      "lines": [
+        "#% increased Exposure Effect"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Storms",
+            "ilvl": 70,
+            "weight": 1,
+            "values": [
+              [
+                41,
+                55
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Decline",
+            "ilvl": 40,
+            "weight": 1,
+            "values": [
+              [
+                25,
+                40
               ]
             ]
           }
@@ -2122,6 +2143,45 @@
       }
     },
     {
+      "id": "suffix-increased-withered-magnitude",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "WitheredEffect"
+      ],
+      "lines": [
+        "#% increased Withered Magnitude"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Entropy",
+            "ilvl": 78,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                37
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Turmoil",
+            "ilvl": 50,
+            "weight": 1,
+            "values": [
+              [
+                19,
+                29
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-reduced-attribute-requirements",
       "section": "normal",
       "kind": "suffix",
@@ -2308,58 +2368,22 @@
       }
     },
     {
-      "id": "suffix-to-level-of-all-chaos-spell-skills",
+      "id": "suffix-to-maximum-number-of-elemental-infusions",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "IncreaseSocketedGemLevel"
+        "ElementalInfusion"
       ],
       "lines": [
-        "+# to Level of all Chaos Spell Skills"
+        "+# to maximum number of Elemental Infusions"
       ],
       "tiers": {
         "all": [
           {
             "tier": 1,
-            "name": "of Armageddon",
-            "ilvl": 81,
-            "weight": 100,
-            "values": [
-              [
-                5,
-                5
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "of Havoc",
-            "ilvl": 55,
-            "weight": 250,
-            "values": [
-              [
-                4,
-                4
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Ruin",
-            "ilvl": 36,
-            "weight": 500,
-            "values": [
-              [
-                3,
-                3
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Turmoil",
-            "ilvl": 18,
-            "weight": 750,
+            "name": "of Hording",
+            "ilvl": 79,
+            "weight": 1,
             "values": [
               [
                 2,
@@ -2368,373 +2392,10 @@
             ]
           },
           {
-            "tier": 5,
-            "name": "of Anarchy",
-            "ilvl": 2,
-            "weight": 1000,
-            "values": [
-              [
-                1,
-                1
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-to-level-of-all-cold-spell-skills",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "IncreaseSocketedGemLevel"
-      ],
-      "lines": [
-        "+# to Level of all Cold Spell Skills"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Frostbite",
-            "ilvl": 81,
-            "weight": 100,
-            "values": [
-              [
-                5,
-                5
-              ]
-            ]
-          },
-          {
             "tier": 2,
-            "name": "of Rime",
-            "ilvl": 55,
-            "weight": 250,
-            "values": [
-              [
-                4,
-                4
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Ice",
-            "ilvl": 36,
-            "weight": 500,
-            "values": [
-              [
-                3,
-                3
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Sleet",
-            "ilvl": 18,
-            "weight": 750,
-            "values": [
-              [
-                2,
-                2
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "of Snow",
-            "ilvl": 2,
-            "weight": 1000,
-            "values": [
-              [
-                1,
-                1
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-to-level-of-all-fire-spell-skills",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "IncreaseSocketedGemLevel"
-      ],
-      "lines": [
-        "+# to Level of all Fire Spell Skills"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Inferno",
-            "ilvl": 81,
-            "weight": 100,
-            "values": [
-              [
-                5,
-                5
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "of Immolation",
-            "ilvl": 55,
-            "weight": 250,
-            "values": [
-              [
-                4,
-                4
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Flames",
-            "ilvl": 36,
-            "weight": 500,
-            "values": [
-              [
-                3,
-                3
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Cinders",
-            "ilvl": 18,
-            "weight": 750,
-            "values": [
-              [
-                2,
-                2
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "of Coals",
-            "ilvl": 2,
-            "weight": 1000,
-            "values": [
-              [
-                1,
-                1
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-to-level-of-all-lightning-spell-skills",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "IncreaseSocketedGemLevel"
-      ],
-      "lines": [
-        "+# to Level of all Lightning Spell Skills"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Thunder",
-            "ilvl": 81,
-            "weight": 100,
-            "values": [
-              [
-                5,
-                5
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "of Voltage",
-            "ilvl": 55,
-            "weight": 250,
-            "values": [
-              [
-                4,
-                4
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Electricity",
-            "ilvl": 36,
-            "weight": 500,
-            "values": [
-              [
-                3,
-                3
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Static",
-            "ilvl": 18,
-            "weight": 750,
-            "values": [
-              [
-                2,
-                2
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "of Sparks",
-            "ilvl": 2,
-            "weight": 1000,
-            "values": [
-              [
-                1,
-                1
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-to-level-of-all-physical-spell-skills",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "IncreaseSocketedGemLevel"
-      ],
-      "lines": [
-        "+# to Level of all Physical Spell Skills"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Grief",
-            "ilvl": 81,
-            "weight": 100,
-            "values": [
-              [
-                5,
-                5
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "of Desolation",
-            "ilvl": 55,
-            "weight": 250,
-            "values": [
-              [
-                4,
-                4
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Torment",
-            "ilvl": 36,
-            "weight": 500,
-            "values": [
-              [
-                3,
-                3
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Suffering",
-            "ilvl": 18,
-            "weight": 750,
-            "values": [
-              [
-                2,
-                2
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "of Agony",
-            "ilvl": 2,
-            "weight": 1000,
-            "values": [
-              [
-                1,
-                1
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-to-level-of-all-spell-skills",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "IncreaseSocketedGemLevel"
-      ],
-      "lines": [
-        "+# to Level of all Spell Skills"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of the Wizard",
-            "ilvl": 78,
-            "weight": 50,
-            "values": [
-              [
-                4,
-                4
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "of the Sorcerer",
-            "ilvl": 55,
-            "weight": 100,
-            "values": [
-              [
-                3,
-                3
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of the Enchanter",
-            "ilvl": 25,
-            "weight": 150,
-            "values": [
-              [
-                2,
-                2
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of the Mage",
-            "ilvl": 5,
-            "weight": 200,
+            "name": "of Collection",
+            "ilvl": 65,
+            "weight": 1,
             "values": [
               [
                 1,
@@ -2968,6 +2629,33 @@
       }
     },
     {
+      "id": "desecrated-prefix-increased-damage-over-time",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "DamageOverTime"
+      ],
+      "lines": [
+        "#% increased Damage over Time"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Ulaman's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                74,
+                89
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "desecrated-prefix-increased-elemental-damage",
       "section": "desecrated",
       "kind": "prefix",
@@ -2995,34 +2683,7 @@
       }
     },
     {
-      "id": "desecrated-prefix-increased-magnitude-of-bleeding-you-inflict",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "BleedingDamage"
-      ],
-      "lines": [
-        "#% increased Magnitude of Bleeding you inflict"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Ulaman's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                27,
-                38
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-increased-spell-damage",
+      "id": "desecrated-prefix-more-spell-damage",
       "section": "desecrated",
       "kind": "prefix",
       "family": [
@@ -3030,7 +2691,7 @@
         "WeaponCasterDamagePrefix"
       ],
       "lines": [
-        "#% increased Spell Damage",
+        "#% more Spell Damage",
         "Minions deal #% increased Damage"
       ],
       "tiers": {
@@ -3042,8 +2703,8 @@
             "weight": 1,
             "values": [
               [
-                55,
-                64
+                33,
+                37
               ],
               [
                 55,
@@ -3055,14 +2716,14 @@
       }
     },
     {
-      "id": "desecrated-prefix-increased-spell-damage-with-spells-that-cost-life",
+      "id": "desecrated-prefix-more-spell-damage-with-spells-that-cost-life",
       "section": "desecrated",
       "kind": "prefix",
       "family": [
         "WeaponCasterDamagePrefix"
       ],
       "lines": [
-        "#% increased Spell Damage with Spells that cost Life"
+        "#% more Spell Damage with Spells that cost Life"
       ],
       "tiers": {
         "all": [
@@ -3073,8 +2734,8 @@
             "weight": 1,
             "values": [
               [
-                74,
-                89
+                43,
+                49
               ]
             ]
           }
@@ -3109,14 +2770,14 @@
       }
     },
     {
-      "id": "desecrated-prefix-invocated-spells-deal-increased-damage",
+      "id": "desecrated-prefix-invocated-spells-deal-more-damage",
       "section": "desecrated",
       "kind": "prefix",
       "family": [
         "WeaponCasterDamagePrefix"
       ],
       "lines": [
-        "Invocated Spells deal #% increased Damage"
+        "Invocated Spells deal #% more Damage"
       ],
       "tiers": {
         "all": [
@@ -3127,8 +2788,8 @@
             "weight": 1,
             "values": [
               [
-                75,
-                89
+                45,
+                55
               ]
             ]
           }
@@ -3467,8 +3128,8 @@
       ],
       "values": [
         [
-          17,
-          20
+          16,
+          18
         ]
       ],
       "variants": [
@@ -3525,12 +3186,12 @@
         "WeaponCasterDamagePrefix"
       ],
       "lines": [
-        "#% increased Spell Damage"
+        "#% more Spell Damage"
       ],
       "values": [
         [
-          55,
-          64
+          32,
+          36
         ]
       ],
       "variants": [
@@ -3538,7 +3199,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "prefix-increased-spell-damage",
+          "mod": "prefix-more-spell-damage",
           "tier": 5
         }
       }
@@ -3693,8 +3354,8 @@
       ],
       "values": [
         [
-          25,
-          28
+          22,
+          24
         ]
       ],
       "variants": [
@@ -3751,12 +3412,12 @@
         "WeaponCasterDamagePrefix"
       ],
       "lines": [
-        "#% increased Spell Damage"
+        "#% more Spell Damage"
       ],
       "values": [
         [
-          75,
-          89
+          42,
+          46
         ]
       ],
       "variants": [
@@ -3764,7 +3425,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "prefix-increased-spell-damage",
+          "mod": "prefix-more-spell-damage",
           "tier": 3
         }
       }
@@ -3874,7 +3535,7 @@
       "values": [
         [
           13,
-          16
+          15
         ]
       ],
       "variants": [
@@ -3931,12 +3592,12 @@
         "WeaponCasterDamagePrefix"
       ],
       "lines": [
-        "#% increased Spell Damage"
+        "#% more Spell Damage"
       ],
       "values": [
         [
-          35,
-          44
+          24,
+          26
         ]
       ],
       "variants": [
@@ -3944,7 +3605,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "prefix-increased-spell-damage",
+          "mod": "prefix-more-spell-damage",
           "tier": 7
         }
       }
@@ -4099,7 +3760,7 @@
       "perfect": true,
       "alloy": false,
       "removes": true,
-      "kind": "suffix",
+      "kind": "prefix",
       "ilvl": 72,
       "family": [
         "IncreaseSocketedGemLevel"
@@ -4109,8 +3770,8 @@
       ],
       "values": [
         [
-          3,
-          3
+          2,
+          2
         ]
       ],
       "variants": [
@@ -4245,17 +3906,17 @@
         "IncreasedCastSpeed"
       ],
       "lines": [
-        "#% increased Cast Speed",
-        "Gain #% of Elemental Damage as Extra Cold Damage"
+        "Gain #% of Elemental Damage as Extra Cold Damage",
+        "#% increased Cast Speed"
       ],
       "values": [
         [
-          26,
-          31
-        ],
-        [
           7,
           11
+        ],
+        [
+          26,
+          31
         ]
       ],
       "variants": [

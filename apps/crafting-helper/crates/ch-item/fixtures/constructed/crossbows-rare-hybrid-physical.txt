@@ -27,4 +27,4 @@ Adds 27(23-35) to 48(39-59) Physical Damage
 { Suffix Modifier "of the Jaguar" (Tier: 2) — Attribute }
 +29(28-30) to Dexterity
 { Suffix Modifier "of Calamity" (Tier: 3) — Attack, Critical }
-+3.52(3.11-3.8)% to Critical Hit Chance
+40(37-46)% increased Critical Hit Chance

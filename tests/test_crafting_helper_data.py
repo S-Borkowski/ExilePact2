@@ -2,10 +2,11 @@
 
 `tests/test_crafting_helper_poe2db.py` holds the extractor to its rules on
 synthetic pages; this module holds the files actually shipped to the same
-rules, plus the facts about the real pages the milestone pins: the 22 item
+rules, plus the facts about the real pages the milestone pins: the 28 item
 classes of the class table and their variant counts, every page's source on
 poe2db.tw with an ISO fetch date, the Gloves life prefix and the essence that
-adds it, and the jewels' weights and liquid emotions. Each rule keeps a
+adds it, the jewels' weights and liquid emotions, and that every currency the
+helper's catalogue names is on poe2db's item lists. Each rule keeps a
 negative control beside it: the same file with one defect fails the check.
 
 When a refresh changes the site's content, `extract` rewrites these files and
@@ -27,6 +28,8 @@ sys.path.insert(0, str(ROOT))
 from tools.crafting_helper import poe2db, trade_stats  # noqa: E402
 
 DATA = ROOT / "apps" / "crafting-helper" / "data"
+# The catalogue the app shows, as ch-app writes it for the pages' tests.
+CATALOGUE = ROOT / "apps" / "crafting-helper" / "fixtures" / "catalogue.json"
 
 
 def _read(path: Path) -> tuple[str, dict]:
@@ -52,17 +55,37 @@ class ShippedData(unittest.TestCase):
         self.assertEqual(poe2db.check_index(self.index), [])
         self.assertEqual(self.index, poe2db.build_index())
         self.assertIn("CC BY-NC-SA 3.0", self.index["source_note"])
-        self.assertEqual(len(self.index["classes"]), 22)
+        self.assertEqual(len(self.index["classes"]), 28)
         counts = sorted(len(c["variants"]) for c in self.index["classes"] if len(c["variants"]) > 1)
-        self.assertEqual(counts, [3, 6, 6, 6, 7, 8])
+        self.assertEqual(counts, [6, 6, 6, 7, 8])
         names = [c["class"] for c in self.index["classes"]]
-        self.assertEqual(names[:5], ["Gloves", "Boots", "Helmets", "Body Armours", "Shields"])
+        self.assertEqual(names[:5], ["Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields"])
         self.assertEqual(names[-1], "Jewels")
-        # The folder holds the files the index names, the trade stat mapping
-        # (trade_stats.py writes it beside them), and nothing else.
+        # Patch 1.0's split and its four new weapon classes.
+        for name in ("Crest Shields", "Targes", "One Hand Swords", "Two Hand Swords", "Daggers", "Traps"):
+            self.assertIn(name, names)
+        self.assertNotIn("Shields", names)
+        # The folder holds the files the index names, the item names of
+        # poe2db's lists, the trade stat mapping (trade_stats.py writes it
+        # beside them), the hand-written weight overrides, and nothing else.
         on_disk = sorted(p.relative_to(DATA).as_posix() for p in DATA.rglob("*") if p.is_file())
-        self.assertEqual(on_disk, sorted([poe2db.DATA_INDEX, trade_stats.DATA_FILE]
+        self.assertEqual(on_disk, sorted([poe2db.DATA_INDEX, poe2db.CATALOGUE_FILE, poe2db.OVERRIDES_FILE,
+                                          trade_stats.DATA_FILE]
                                          + [c["file"] for c in self.index["classes"]]))
+
+    def test_every_catalogue_name_is_on_poe2db(self):
+        # No route may name an item that no longer exists: every name of the
+        # app's catalogue is on poe2db's item lists as fetched.
+        _, seen = _read(DATA / poe2db.CATALOGUE_FILE)
+        listed = set(seen["names"])
+        _, catalogue = _read(CATALOGUE)
+        names = [entry["name"] for group in catalogue for entry in group["entries"]]
+        self.assertGreater(len(names), 100)
+        self.assertEqual([name for name in names if name not in listed], [])
+        # Controls: the lists do not hold just any name, and 1.0.0c's rename
+        # shows they are the current ones.
+        self.assertNotIn("Orb of No Such Thing", listed)
+        self.assertIn("Sanguar Resin", listed)
 
     def test_every_class_file_passes_check_data(self):
         by_name = {c.name: c for c in poe2db.CLASS_TABLE}
@@ -103,14 +126,23 @@ class ShippedData(unittest.TestCase):
                 self.assertNotRegex(self.texts[name], r"data-hover|<span|<a |<br|class=")
 
     def test_weight_labels(self):
-        # Desecrated rows never carry a real weight, and every jewel page's
-        # normal rows are all 1: both are labelled, never shipped as spawn.
+        # Desecrated rows never carry a real weight, and the normal rows of
+        # every jewel page and of the seven 1.0 classes are all 1: labelled,
+        # never shipped as spawn.
+        unweighted = {"Jewels", "Tower Shields", "Crest Shields", "Targes", "One Hand Swords", "Two Hand Swords",
+                      "Daggers", "Traps"}
         for name, data in self.files.items():
             for page in data["pages"]:
                 with self.subTest(item_class=name, variant=page["variant"]):
                     self.assertIn(page["weights"]["desecrated"], ("not-established", "none"))
-                    if name == "Jewels":
-                        self.assertEqual(page["weights"]["normal"], "not-established")
+                    whole = name in unweighted or page["variant"] == "str_dex_int"
+                    self.assertEqual(page["weights"]["normal"], "not-established" if whole else "spawn")
+                    # A spawn page may still hold placeholder rows; the
+                    # count it records is the rows' own.
+                    rows = [tier["weight"] for m in data["mods"] if m["section"] == "normal"
+                            for tier in m["tiers"].get(page["variant"], [])]
+                    self.assertEqual(page["placeholders"]["normal"], rows.count(poe2db.PLACEHOLDER_WEIGHT))
+                    self.assertEqual(whole, rows.count(poe2db.PLACEHOLDER_WEIGHT) == len(rows))
         sceptres = {p["weights"]["desecrated"] for p in self.files["Sceptres"]["pages"]}
         self.assertEqual(sceptres, {"none"})
 
@@ -172,13 +204,17 @@ class ShippedData(unittest.TestCase):
 
 
 class ShippedTradeStats(unittest.TestCase):
-    """`trade-stats.json` as `trade_stats.py map` wrote it from the trade site's 2026-10-30 stat list.
+    """`trade-stats.json` as `trade_stats.py map` wrote it from the trade site's 2026-12-17 stat list.
 
-    The coverage floors are the counts measured in planning over the shipped
-    class data and the site's list (900 ordinary-pool modifiers: 77 hybrids,
-    32 lines the site does not list). A refresh that maps fewer is a change
-    to review, not a floor to lower.
+    The modifier and hybrid counts are the class files' own. The ceiling is
+    what the 1.0 refresh left without a stat, reviewed line by line: 47
+    modifiers of 19 wordings, 23 of them `#% reduced Attribute Requirements`
+    (one per class that rolls it), the rest lines the site words otherwise or
+    does not list. A refresh that maps fewer is a change to review, not a
+    ceiling to raise.
     """
+
+    UNLISTED = 47
 
     @classmethod
     def setUpClass(cls):
@@ -197,14 +233,20 @@ class ShippedTradeStats(unittest.TestCase):
 
     def test_coverage_is_at_least_the_measured_counts(self):
         counts = trade_stats.coverage(self.mapping)
-        self.assertEqual(counts["modifiers"], 900)
-        self.assertGreaterEqual(counts["searchable"], 900 - 77 - 32)
-        self.assertLessEqual(counts["no trade stat"], 32)
-        self.assertEqual(counts["hybrid"], 77)
+        _, index = _read(DATA / poe2db.DATA_INDEX)
+        ordinary = [m for c in index["classes"] for m in _read(DATA / c["file"])[1]["mods"]
+                    if m["section"] == "normal"]
+        hybrids = sum(len(m["lines"]) > 1 for m in ordinary)
+        self.assertGreater(len(ordinary), 1000)
+        self.assertEqual(counts["modifiers"], len(ordinary))
+        self.assertEqual(counts["hybrid"], hybrids)
+        self.assertLessEqual(counts["no trade stat"], self.UNLISTED)
+        floor = len(ordinary) - hybrids - self.UNLISTED
+        self.assertGreaterEqual(counts["searchable"], floor)
         self.assertGreater(counts["local"], 0)
         # Control: the floors are not met by an empty mapping.
         empty = {"classes": {name: {} for name in self.mapping["classes"]}}
-        self.assertLess(trade_stats.coverage(empty)["searchable"], 900 - 77 - 32)
+        self.assertLess(trade_stats.coverage(empty)["searchable"], floor)
 
     def test_anchor_modifiers(self):
         classes = self.mapping["classes"]

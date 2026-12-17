@@ -1,14 +1,19 @@
-//! ch-data against the embedded data (2026-10-28 extraction) and the real
+//! ch-data against the embedded data (2026-12-17 extraction) and the real
 //! item texts in `ch-item`'s `fixtures/real/`, read in place.
+
+mod common;
 
 use std::fs;
 use std::path::PathBuf;
 
 use ch_data::{
     add_odds, class_data, index, join, variant_of, AddOptions, ClassData, JoinResult, Kind, Odds,
-    Section, TierRule, VariantUnknown, EMBEDDED_CLASSES,
+    Section, TierRule, Unmatched, VariantUnknown, EMBEDDED_CLASSES,
 };
 use ch_item::{Item, ItemClass};
+use common::{
+    at_least_level, hits, placeholders, raw_fetched, raw_level, raw_rows, total, weight_basis,
+};
 
 fn real_fixture(name: &str) -> Item {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -29,6 +34,27 @@ const REAL: [&str; 5] = [
     "jewels-rare-corrupted-enhancement-advanced.txt",
     "rings-normal-implicit-advanced.txt",
 ];
+
+/// The real texts were copied before patch 1.0, which reworded or removed
+/// these two modifiers (a weapon's critical hit chance is an increase now;
+/// the jewels' critical spell damage is gone). How the game shows them on an
+/// item made before 1.0 is not established; as copied, they do not join.
+const REWORDED_IN_1_0: [(&str, &str); 2] = [
+    (
+        "crossbows-rare-desecrated-damage-advanced.txt",
+        "of Calamity",
+    ),
+    (
+        "jewels-rare-corrupted-enhancement-advanced.txt",
+        "of Unmaking",
+    ),
+];
+
+fn reworded(file: &str, affix: Option<&str>) -> bool {
+    REWORDED_IN_1_0
+        .iter()
+        .any(|(f, a)| *f == file && Some(*a) == affix)
+}
 
 /// A constructed item: class, rarity, base type and item level, nothing
 /// else.
@@ -54,7 +80,7 @@ fn assert_percent(odds: &Odds, expected: f64, basis: &str) {
             ..
         } => {
             assert!(
-                (percent - expected).abs() < 0.1,
+                (percent - expected).abs() < 1e-9,
                 "expected {expected}%, got {percent}% ({got})"
             );
             assert_eq!(got, basis);
@@ -66,7 +92,7 @@ fn assert_percent(odds: &Odds, expected: f64, basis: &str) {
 #[test]
 fn embedded_classes_match_index() {
     let idx = index();
-    assert_eq!(idx.classes.len(), 22);
+    assert_eq!(idx.classes.len(), ItemClass::ALL.len());
     let embedded: Vec<&str> = EMBEDDED_CLASSES.iter().map(|(file, _)| *file).collect();
     let listed: Vec<&str> = idx.classes.iter().map(|c| c.file.as_str()).collect();
     assert_eq!(embedded, listed);
@@ -82,6 +108,8 @@ fn embedded_classes_match_index() {
         assert_eq!(class_data(c).map(|d| d.class.as_str()), Some(c.as_str()));
     }
     assert!(class_data(&ItemClass::Other("Waystones".into())).is_none());
+    // Patch 1.0 split this class; a text that still names it is refused.
+    assert!(class_data(&ItemClass::from_text("Shields")).is_none());
 }
 
 #[test]
@@ -92,6 +120,8 @@ fn variant_comes_from_the_base_type() {
         ("Crossbows", "Siege Crossbow", "all"),
         ("Jewels", "Sapphire", "sapphire"),
         ("Rings", "Amethyst Ring", "all"),
+        ("Tower Shields", "Vaal Tower Shield", "all"),
+        ("Traps", "Conduit Trap", "all"),
     ] {
         let item = bare_item(class_name, "Normal", base, 80);
         let (data, found) = variant_of(&item).unwrap();
@@ -115,6 +145,13 @@ fn variant_comes_from_the_base_type() {
         variant_of(&other),
         Err(VariantUnknown::ClassOutOfScope { .. })
     ));
+    let old_shield = bare_item("Shields", "Normal", "Vaal Tower Shield", 80);
+    assert_eq!(
+        variant_of(&old_shield),
+        Err(VariantUnknown::ClassOutOfScope {
+            class: "Shields".into()
+        })
+    );
     // An item whose variant is unknown joins nothing.
     let mut real = real_fixture("gloves-rare-rune-desecrated-ctrl-alt-c.txt");
     real.base_type = Some("Gloves".into());
@@ -125,7 +162,7 @@ fn variant_comes_from_the_base_type() {
 
 #[test]
 fn real_fixture_mods_join_to_data() {
-    let mut total = 0;
+    let (mut total, mut unjoined) = (0, 0);
     for name in REAL {
         let item = real_fixture(name);
         let joined = join(&item);
@@ -144,13 +181,19 @@ fn real_fixture_mods_join_to_data() {
                     assert_eq!(dm.kind, m.kind);
                 }
                 JoinResult::Unmatched { reason } => {
-                    panic!("{name} {:?} did not join: {reason:?}", m.affix_name)
+                    assert!(
+                        reworded(name, m.affix_name.as_deref()),
+                        "{name} {:?} did not join: {reason:?}",
+                        m.affix_name
+                    );
+                    assert_eq!(reason, &Unmatched::NoCandidate, "{name}");
+                    unjoined += 1;
                 }
             }
         }
         total += joined.mods.len();
     }
-    assert_eq!(total, 18);
+    assert_eq!((total, unjoined), (18, REWORDED_IN_1_0.len()));
     // The implicit, the rune and the corruption enhancement are not joined.
     let gloves = real_fixture("gloves-rare-rune-desecrated-ctrl-alt-c.txt");
     assert_eq!(gloves.modifiers.len(), 7);
@@ -166,6 +209,9 @@ fn real_fixture_tiers_equal_game_tiers() {
         let joined = join(&item);
         for m in &joined.mods {
             let derived = m.matched().map(|f| f.tier);
+            if reworded(name, m.affix_name.as_deref()) {
+                continue;
+            }
             if derived.is_none() || derived != m.game_tier {
                 mismatches.push(format!(
                     "{name} {:?}: game {:?}, derived {derived:?}",
@@ -218,8 +264,16 @@ fn desecrated_mods_join_to_normal_section() {
 #[test]
 fn valid_mods_respect_ilvl_and_variant() {
     let gloves = class("Gloves");
-    // Int gloves at item level 58: energy shield tiers 1 (level 65) and 2
-    // (60) are out of reach, 3 (54) is the best.
+    // Int gloves at item level 58: the top energy shield tiers are out of
+    // reach.
+    const ES: &str = "prefix-increased-energy-shield";
+    let reachable = |level: u32| -> Vec<u32> {
+        raw_rows("Gloves", "int", level, "prefix")
+            .iter()
+            .filter(|r| r.id == ES)
+            .map(|r| r.tier)
+            .collect()
+    };
     let valid = gloves.valid_mods("int", 58);
     let es = valid
         .normal
@@ -227,11 +281,11 @@ fn valid_mods_respect_ilvl_and_variant() {
         .find(|m| m.id == "prefix-increased-energy-shield")
         .expect("energy shield on int gloves");
     let tiers: Vec<u32> = es.tiers.iter().map(|t| t.tier).collect();
-    assert_eq!(tiers, [3, 4, 5, 6, 7]);
-    assert_eq!(es.best_tier, 3);
+    assert_eq!(tiers, reachable(58));
+    assert!(es.best_tier > 1 && Some(&es.best_tier) == reachable(58).iter().min());
     assert!(es.tiers.iter().all(|t| t.ilvl <= 58));
-    // At 65 the first tier is in.
-    let high = gloves.valid_mods("int", 65);
+    // At the first tier's own level it is in.
+    let high = gloves.valid_mods("int", raw_level("Gloves", "int", ES, 1));
     let es65 = high
         .normal
         .iter()
@@ -260,7 +314,7 @@ fn valid_mods_respect_ilvl_and_variant() {
         gloves
             .mod_tiers("prefix-increased-energy-shield", "int")
             .map(|t| t.len()),
-        Some(7)
+        Some(reachable(100).len())
     );
     assert_eq!(
         gloves
@@ -279,25 +333,25 @@ fn ring_life_exalt_odds_match_the_weights() {
         ..Default::default()
     };
     let life = "prefix-to-maximum-life";
-    assert_percent(
-        &add_odds(&ring, life, 8, &prefix),
-        11.5,
-        "8000 of 69500 weight",
-    );
-    assert_percent(
-        &add_odds(&ring, life, 1, &prefix),
-        1.4,
-        "1000 of 69500 weight",
-    );
+    let rows = raw_rows("Rings", "all", 76, "prefix");
+    let fetched = raw_fetched("Rings", "all");
+    assert_eq!(placeholders(&rows), 0);
+    let expect = |rows: &[common::Row], floor: u32| {
+        let (h, t) = (hits(rows, life, floor), total(rows));
+        (h as f64 * 100.0 / t as f64, weight_basis(h, t, &fetched))
+    };
+    for floor in [8, 1] {
+        let (percent, basis) = expect(&rows, floor);
+        assert_percent(&add_odds(&ring, life, floor, &prefix), percent, &basis);
+    }
     let perfect = AddOptions {
         min_modifier_level: Some(50),
         ..prefix.clone()
     };
-    assert_percent(
-        &add_odds(&ring, life, 1, &perfect),
-        4.5,
-        "1000 of 22200 weight",
-    );
+    let high = at_least_level(&rows, 50);
+    assert!(high.len() < rows.len());
+    let (percent, basis) = expect(&high, 1);
+    assert_percent(&add_odds(&ring, life, 1, &perfect), percent, &basis);
     // A family already on the item takes the target out of the pool.
     let with_life = ch_item::parse(
         "Item Class: Rings\nRarity: Rare\nTest Name\nAmethyst Ring\n--------\nItem Level: 76\n--------\n{ Prefix Modifier \"Hale\" (Tier: 8) — Life }\n+12(10-14) to maximum Life\n",
@@ -350,13 +404,63 @@ fn odds_unknown_without_spawn_weights() {
         Odds::Unknown { reason } => assert!(reason.contains("spawn weights"), "{reason}"),
         known => panic!("jewel odds should be unknown, got {known:?}"),
     }
-    // Positive control through the same call: a ring with spawn weights.
+    // Positive control through the same call: a ring's prefixes, which all
+    // have a spawn weight. An add that can roll a suffix too meets cast
+    // speed's placeholders, and is unknown for that reason.
     let ring = bare_item("Rings", "Rare", "Amethyst Ring", 76);
-    assert!(
-        add_odds(&ring, "prefix-to-maximum-life", 8, &AddOptions::default())
-            .percent()
-            .is_some()
-    );
+    let life = "prefix-to-maximum-life";
+    let prefix = AddOptions {
+        side: Some(Kind::Prefix),
+        ..Default::default()
+    };
+    assert!(add_odds(&ring, life, 8, &prefix).percent().is_some());
+    match add_odds(&ring, life, 8, &AddOptions::default()) {
+        Odds::Unknown { reason } => assert!(reason.contains("placeholder"), "{reason}"),
+        known => panic!("a mixed pool should be unknown, got {known:?}"),
+    }
+}
+
+/// The seven classes patch 1.0 added: their constructed texts join to the
+/// data, tier by tier, and every add on them is unknown, as poe2db has no
+/// weight for any of their rows.
+#[test]
+fn new_1_0_classes_join_and_have_no_odds() {
+    for (file, class_name) in [
+        ("tower-shields-rare-corrupted.txt", "Tower Shields"),
+        ("crest-shields-rare.txt", "Crest Shields"),
+        ("targes-rare.txt", "Targes"),
+        ("one-hand-swords-rare.txt", "One Hand Swords"),
+        ("two-hand-swords-rare.txt", "Two Hand Swords"),
+        ("daggers-rare.txt", "Daggers"),
+        ("traps-rare.txt", "Traps"),
+    ] {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../ch-item/fixtures/constructed")
+            .join(file);
+        let item = ch_item::parse(&fs::read_to_string(&path).unwrap()).unwrap();
+        let (data, variant) = variant_of(&item).unwrap();
+        assert_eq!((data.class.as_str(), variant), (class_name, "all"));
+        let joined = join(&item);
+        assert!(joined.mods.len() >= 2, "{file}");
+        let mut carried = Vec::new();
+        for m in &joined.mods {
+            let found = m
+                .matched()
+                .unwrap_or_else(|| panic!("{file} {:?}: {:?}", m.affix_name, m.result));
+            assert_eq!(Some(found.tier), m.game_tier, "{file} {:?}", m.affix_name);
+            carried.extend(found.family.clone());
+        }
+        let valid = data.valid_mods(variant, 82);
+        let target = valid
+            .normal
+            .iter()
+            .find(|v| v.family.iter().all(|f| !carried.contains(f)))
+            .unwrap();
+        match add_odds(&item, target.id, 1, &AddOptions::default()) {
+            Odds::Unknown { reason } => assert!(reason.contains("spawn weights"), "{reason}"),
+            known => panic!("{file}: expected unknown odds, got {known:?}"),
+        }
+    }
 }
 
 #[test]

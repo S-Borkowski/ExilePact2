@@ -31,8 +31,9 @@ modifier line at all, such as a plain normal item).
 `ch_item::parse(text)` returns an `Item`, or `ParseError::NotItemText` when
 the first non-blank line is not `Item Class: …`. The item holds:
 
-- the item class (an enum of the 22 equipment classes in scope, or
-  `Other(text)`), rarity, the rare's name, the base type and the raw name
+- the item class (an enum of the 28 equipment classes in scope, or
+  `Other(text)`; `Shields`, which patch 1.0 split into Tower Shields, Crest
+  Shields and Targes, is `Other` now), rarity, the rare's name, the base type and the raw name
   lines;
 - item level, quality (with its augmented flag), requirements (level and
   each attribute, which of them the text marks `(unmet)`, anything else kept

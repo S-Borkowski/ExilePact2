@@ -7,17 +7,23 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Belts",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 8,
         "breach_caster": 40,
         "breach_minion": 38,
         "breach_otherworldly": 16,
         "corrupted": 12,
-        "corruption_upgrade": 19
+        "corruption_upgrade": 12
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 5,
+        "desecrated": 21
       }
     }
   ],
@@ -54,7 +60,7 @@
     {
       "name": "Fine Belt",
       "variant": "all",
-      "req_level": 62,
+      "req_level": 61,
       "implicits": [
         {
           "lines": [
@@ -73,8 +79,8 @@
           ],
           "values": [
             [
-              0.17,
-              0.17
+              0.25,
+              0.33
             ]
           ]
         }
@@ -244,8 +250,48 @@
           ],
           "values": [
             [
-              20,
-              30
+              30,
+              40
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Loaded Belt",
+      "variant": "all",
+      "req_level": 60,
+      "implicits": [
+        {
+          "lines": [
+            "Has # Charm Slots"
+          ],
+          "values": [
+            [
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "lines": [
+            "Grenade Skills have +# Cooldown Uses"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "lines": [
+            "Ammunition Skills load #% increased number of Bolts"
+          ],
+          "values": [
+            [
+              100,
+              150
             ]
           ]
         }
@@ -302,8 +348,8 @@
           ],
           "values": [
             [
-              10,
-              15
+              15,
+              10
             ]
           ]
         }
@@ -331,8 +377,8 @@
           ],
           "values": [
             [
-              10,
-              15
+              15,
+              10
             ]
           ]
         }
@@ -389,8 +435,8 @@
           ],
           "values": [
             [
-              20,
-              30
+              30,
+              40
             ]
           ]
         }
@@ -629,7 +675,7 @@
     {
       "name": "Utility Belt",
       "variant": "all",
-      "req_level": 55,
+      "req_level": 54,
       "implicits": [
         {
           "lines": [
@@ -1001,7 +1047,7 @@
           },
           {
             "tier": 2,
-            "name": "Galvanizing",
+            "name": "Galvanising",
             "ilvl": 54,
             "weight": 800,
             "values": [
@@ -1216,8 +1262,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -1228,8 +1274,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -1240,8 +1286,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -1252,8 +1298,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -1264,8 +1310,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -1277,7 +1323,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -1449,6 +1495,81 @@
               [
                 10,
                 14
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-flasks-gain-charges-per-second",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "FlaskChargeGeneration"
+      ],
+      "lines": [
+        "Flasks gain # charges per Second"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Sylvan",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                0.57,
+                0.62
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Verdant",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                0.5,
+                0.55
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Fecund",
+            "ilvl": 32,
+            "weight": 1,
+            "values": [
+              [
+                0.43,
+                0.48
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Flourishing",
+            "ilvl": 16,
+            "weight": 1,
+            "values": [
+              [
+                0.37,
+                0.42
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "Lush",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                0.3,
+                0.35
               ]
             ]
           }
@@ -1771,8 +1892,8 @@
             "weight": 800,
             "values": [
               [
-                23,
-                25
+                25,
+                23
               ]
             ]
           },
@@ -1783,8 +1904,8 @@
             "weight": 800,
             "values": [
               [
-                20,
-                22
+                22,
+                20
               ]
             ]
           },
@@ -1795,8 +1916,8 @@
             "weight": 800,
             "values": [
               [
-                17,
-                19
+                19,
+                17
               ]
             ]
           },
@@ -1807,8 +1928,8 @@
             "weight": 800,
             "values": [
               [
-                14,
-                16
+                16,
+                14
               ]
             ]
           },
@@ -1819,8 +1940,8 @@
             "weight": 800,
             "values": [
               [
-                11,
-                13
+                13,
+                11
               ]
             ]
           },
@@ -1831,8 +1952,8 @@
             "weight": 800,
             "values": [
               [
-                8,
-                10
+                10,
+                8
               ]
             ]
           }
@@ -1858,8 +1979,8 @@
             "weight": 800,
             "values": [
               [
-                23,
-                25
+                25,
+                23
               ]
             ]
           },
@@ -1870,8 +1991,8 @@
             "weight": 800,
             "values": [
               [
-                20,
-                22
+                22,
+                20
               ]
             ]
           },
@@ -1882,8 +2003,8 @@
             "weight": 800,
             "values": [
               [
-                17,
-                19
+                19,
+                17
               ]
             ]
           },
@@ -1894,8 +2015,8 @@
             "weight": 800,
             "values": [
               [
-                14,
-                16
+                16,
+                14
               ]
             ]
           },
@@ -1906,8 +2027,8 @@
             "weight": 800,
             "values": [
               [
-                11,
-                13
+                13,
+                11
               ]
             ]
           },
@@ -1918,8 +2039,8 @@
             "weight": 800,
             "values": [
               [
-                8,
-                10
+                10,
+                8
               ]
             ]
           }
@@ -2886,8 +3007,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -2940,8 +3061,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -2967,8 +3088,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -3410,8 +3531,8 @@
       ],
       "values": [
         [
-          85,
-          99
+          100,
+          119
         ]
       ],
       "variants": [
@@ -3683,8 +3804,8 @@
       ],
       "values": [
         [
-          100,
-          119
+          120,
+          139
         ]
       ],
       "variants": [
@@ -4191,34 +4312,6 @@
         [
           20,
           30
-        ]
-      ],
-      "variants": [
-        "all"
-      ],
-      "matches": {
-        "all": null
-      }
-    },
-    {
-      "name": "Swift Alloy",
-      "slug": "Swift_Alloy",
-      "group": "perfect_essence",
-      "perfect": false,
-      "alloy": true,
-      "removes": true,
-      "kind": "suffix",
-      "ilvl": 45,
-      "family": [
-        "FlaskChargeGeneration"
-      ],
-      "lines": [
-        "Flasks gain # charges per Second"
-      ],
-      "values": [
-        [
-          0.75,
-          1
         ]
       ],
       "variants": [

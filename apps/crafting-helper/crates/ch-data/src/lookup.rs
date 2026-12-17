@@ -13,7 +13,7 @@ use crate::model::{ClassData, DataMod, Essence, Kind, Page, Section, Tier};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "reason", rename_all = "kebab-case")]
 pub enum VariantUnknown {
-    /// The item's class is not one of the 22 (`ItemClass::Other`).
+    /// The item's class is not one of the 28 (`ItemClass::Other`).
     ClassOutOfScope { class: String },
     /// The text gave no base type (a magic item in the short form).
     NoBaseType,

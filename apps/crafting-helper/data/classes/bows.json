@@ -7,17 +7,23 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Bows",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 71,
-        "corrupted": 12,
-        "corruption_upgrade": 19,
+        "corrupted": 11,
+        "corruption_upgrade": 11,
         "destruction": 9,
         "socketable": 99
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 10,
+        "desecrated": 17
       }
     }
   ],
@@ -35,7 +41,7 @@
       "implicits": [
         {
           "lines": [
-            "#% reduced Projectile Range"
+            "Bow Rain Skills fire #% increased number of Projectiles"
           ],
           "values": [
             [
@@ -51,6 +57,24 @@
       "variant": "all",
       "req_level": 72,
       "implicits": []
+    },
+    {
+      "name": "Chieftain Bow",
+      "variant": "all",
+      "req_level": 76,
+      "implicits": [
+        {
+          "lines": [
+            "Targets can be affected by +# of your Poisons at the same time"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Composite Bow",
@@ -73,8 +97,20 @@
     {
       "name": "Double Limb Bow",
       "variant": "all",
-      "req_level": 56,
-      "implicits": []
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Repeatable Attacks have #% chance to Repeat an additional time"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Dualstring Bow",
@@ -83,7 +119,7 @@
       "implicits": [
         {
           "lines": [
-            "+#% Surpassing chance to fire an additional Arrow"
+            "Bow Attacks have +#% Surpassing chance to fire an additional Projectile"
           ],
           "values": [
             [
@@ -107,7 +143,7 @@
       "implicits": [
         {
           "lines": [
-            "+#% Surpassing chance to fire an additional Arrow"
+            "Bow Attacks have +#% Surpassing chance to fire an additional Projectile"
           ],
           "values": [
             [
@@ -121,8 +157,25 @@
     {
       "name": "Greatbow",
       "variant": "all",
-      "req_level": 52,
-      "implicits": []
+      "req_level": 58,
+      "implicits": [
+        {
+          "lines": [
+            "+#% to Maximum Quality",
+            "#% reduced Projectile Range"
+          ],
+          "values": [
+            [
+              20,
+              20
+            ],
+            [
+              50,
+              50
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Guardian Bow",
@@ -131,7 +184,7 @@
       "implicits": [
         {
           "lines": [
-            "#% chance to Chain an additional time"
+            "Projectile Attacks have #% chance to Chain"
           ],
           "values": [
             [
@@ -151,8 +204,20 @@
     {
       "name": "Heavy Bow",
       "variant": "all",
-      "req_level": 65,
-      "implicits": []
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Mark Skills have +# to Limit"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Ironwood Shortbow",
@@ -173,7 +238,7 @@
       "implicits": [
         {
           "lines": [
-            "#% reduced Projectile Range"
+            "Bow Rain Skills fire #% increased number of Projectiles"
           ],
           "values": [
             [
@@ -191,7 +256,7 @@
       "implicits": [
         {
           "lines": [
-            "#% chance to Chain an additional time"
+            "Projectile Attacks have #% chance to Chain"
           ],
           "values": [
             [
@@ -233,7 +298,7 @@
       "implicits": [
         {
           "lines": [
-            "+#% Surpassing chance to fire an additional Arrow"
+            "Bow Attacks have +#% Surpassing chance to fire an additional Projectile"
           ],
           "values": [
             [
@@ -281,7 +346,7 @@
       "implicits": [
         {
           "lines": [
-            "#% chance to Chain an additional time"
+            "Projectile Attacks have #% chance to Chain"
           ],
           "values": [
             [
@@ -314,7 +379,19 @@
       "name": "Tribal Bow",
       "variant": "all",
       "req_level": 50,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "Targets can be affected by +# of your Poisons at the same time"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Twin Bow",
@@ -323,9 +400,32 @@
       "implicits": [
         {
           "lines": [
-            "+#% Surpassing chance to fire an additional Arrow"
+            "Bow Attacks have +#% Surpassing chance to fire an additional Projectile"
           ],
           "values": [
+            [
+              50,
+              50
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Warbow",
+      "variant": "all",
+      "req_level": 75,
+      "implicits": [
+        {
+          "lines": [
+            "+#% to Maximum Quality",
+            "#% reduced Projectile Range"
+          ],
+          "values": [
+            [
+              20,
+              20
+            ],
             [
               50,
               50
@@ -341,7 +441,7 @@
       "implicits": [
         {
           "lines": [
-            "#% chance to Chain an additional time"
+            "Projectile Attacks have #% chance to Chain"
           ],
           "values": [
             [
@@ -1528,6 +1628,33 @@
       }
     },
     {
+      "id": "suffix-chance-when-you-gain-a-frenzy-charge-to-gain-an-additional-frenzy-charge",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AdditionalChargeChance"
+      ],
+      "lines": [
+        "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Frenzy",
+            "ilvl": 50,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                50
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-increased-attack-speed",
       "section": "normal",
       "kind": "suffix",
@@ -1603,6 +1730,132 @@
       }
     },
     {
+      "id": "suffix-increased-critical-hit-chance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "CriticalStrikeChanceIncrease"
+      ],
+      "lines": [
+        "#% increased Critical Hit Chance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Unmaking",
+            "ilvl": 73,
+            "weight": 1,
+            "values": [
+              [
+                57,
+                66
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Ruin",
+            "ilvl": 59,
+            "weight": 1,
+            "values": [
+              [
+                47,
+                56
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Calamity",
+            "ilvl": 44,
+            "weight": 1,
+            "values": [
+              [
+                37,
+                46
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of Disaster",
+            "ilvl": 30,
+            "weight": 1,
+            "values": [
+              [
+                27,
+                36
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
+            "values": [
+              [
+                17,
+                26
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of Menace",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                16
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-increased-magnitude-of-damaging-ailments-you-inflict",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AilmentEffect"
+      ],
+      "lines": [
+        "#% increased Magnitude of Damaging Ailments you inflict"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Degeneration",
+            "ilvl": 70,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                45
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Slow Demise",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                30
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-reduced-attribute-requirements",
       "section": "normal",
       "kind": "suffix",
@@ -1671,6 +1924,33 @@
               [
                 15,
                 15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-reduced-movement-speed-penalty-from-using-skills-while-moving",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MovementVelocityPenalty"
+      ],
+      "lines": [
+        "#% reduced Movement Speed Penalty from using Skills while moving"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Unencumbrance",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                10
               ]
             ]
           }
@@ -1916,69 +2196,6 @@
       }
     },
     {
-      "id": "suffix-surpassing-chance-to-fire-an-additional-arrow",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "AdditionalArrows"
-      ],
-      "lines": [
-        "+#% Surpassing chance to fire an additional Arrow"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Many",
-            "ilvl": 82,
-            "weight": 125,
-            "values": [
-              [
-                175,
-                200
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "of Shards",
-            "ilvl": 66,
-            "weight": 200,
-            "values": [
-              [
-                125,
-                150
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Splintering",
-            "ilvl": 55,
-            "weight": 300,
-            "values": [
-              [
-                75,
-                100
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Surplus",
-            "ilvl": 46,
-            "weight": 400,
-            "values": [
-              [
-                25,
-                50
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "suffix-to-critical-damage-bonus",
       "section": "normal",
       "kind": "suffix",
@@ -2066,86 +2283,62 @@
       }
     },
     {
-      "id": "suffix-to-critical-hit-chance",
+      "id": "suffix-bow-attacks-have-surpassing-chance-to-fire-an-additional-projectile",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "CriticalStrikeChanceIncrease"
+        "AdditionalArrows"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "Bow Attacks have +#% Surpassing chance to fire an additional Projectile"
       ],
       "tiers": {
         "all": [
           {
             "tier": 1,
-            "name": "of Unmaking",
-            "ilvl": 73,
+            "name": "of Many",
+            "ilvl": 82,
             "weight": 125,
             "values": [
               [
-                4.41,
-                5
+                175,
+                200
               ]
             ]
           },
           {
             "tier": 2,
-            "name": "of Ruin",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Shards",
+            "ilvl": 66,
+            "weight": 200,
             "values": [
               [
-                3.81,
-                4.4
+                125,
+                150
               ]
             ]
           },
           {
             "tier": 3,
-            "name": "of Calamity",
-            "ilvl": 44,
-            "weight": 500,
+            "name": "of Splintering",
+            "ilvl": 55,
+            "weight": 300,
             "values": [
               [
-                3.11,
-                3.8
+                75,
+                100
               ]
             ]
           },
           {
             "tier": 4,
-            "name": "of Disaster",
-            "ilvl": 30,
-            "weight": 1000,
+            "name": "of Surplus",
+            "ilvl": 46,
+            "weight": 400,
             "values": [
               [
-                2.11,
-                2.7
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "of Havoc",
-            "ilvl": 20,
-            "weight": 1000,
-            "values": [
-              [
-                1.51,
-                2.1
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "of Menace",
-            "ilvl": 1,
-            "weight": 1000,
-            "values": [
-              [
-                1.01,
-                1.5
+                25,
+                50
               ]
             ]
           }
@@ -2453,7 +2646,7 @@
             "tier": 1,
             "name": "of the Vampire",
             "ilvl": 65,
-            "weight": 1,
+            "weight": 1000,
             "values": [
               [
                 9,
@@ -2516,7 +2709,7 @@
             "tier": 1,
             "name": "of the Desperate",
             "ilvl": 65,
-            "weight": 1,
+            "weight": 1000,
             "values": [
               [
                 8,
@@ -2618,87 +2811,6 @@
       }
     },
     {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-cold-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "ColdResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Cold Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Kurgal's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-fire-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "FireResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Fire Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Amanamu's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-lightning-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "LightningResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Lightning Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Ulaman's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "desecrated-prefix-companions-deal-increased-damage",
       "section": "desecrated",
       "kind": "prefix",
@@ -2724,6 +2836,87 @@
               [
                 40,
                 59
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "ColdResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Cold Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Kurgal's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-fire-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "FireResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Fire Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Amanamu's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-lightning-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "LightningResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Lightning Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Ulaman's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
               ]
             ]
           }
@@ -2782,33 +2975,6 @@
               [
                 25,
                 35
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-suffix-chance-to-pierce-an-enemy",
-      "section": "desecrated",
-      "kind": "suffix",
-      "family": [
-        "ChanceToPierce"
-      ],
-      "lines": [
-        "#% chance to Pierce an Enemy"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                40,
-                60
               ]
             ]
           }
@@ -2916,7 +3082,7 @@
         "Immobilise"
       ],
       "lines": [
-        "#% increased Immobilisation buildup"
+        "#% increased Immobilisation Buildup"
       ],
       "tiers": {
         "all": [
@@ -2983,6 +3149,33 @@
               [
                 15,
                 20
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-surpassing-chance-to-pierce-a-target",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "ChanceToPierce"
+      ],
+      "lines": [
+        "+#% Surpassing chance to Pierce a target"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                40,
+                60
               ]
             ]
           }
@@ -3063,7 +3256,7 @@
       ],
       "lines": [
         "+# to Accuracy Rating",
-        "#% increased Attack Speed"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
@@ -3297,12 +3490,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          2.11,
-          2.7
+          27,
+          36
         ]
       ],
       "variants": [
@@ -3310,7 +3503,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 4
         }
       }
@@ -3663,12 +3856,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          3.11,
-          3.8
+          37,
+          46
         ]
       ],
       "variants": [
@@ -3676,7 +3869,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 3
         }
       }
@@ -3983,12 +4176,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          1.51,
-          2.1
+          17,
+          26
         ]
       ],
       "variants": [
@@ -3996,7 +4189,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 5
         }
       }

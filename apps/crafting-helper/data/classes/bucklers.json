@@ -7,16 +7,21 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Bucklers",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 75,
+        "bonded": 85,
         "corrupted": 7,
-        "corruption_upgrade": 14,
-        "socketable": 88
+        "corruption_upgrade": 7,
+        "socketable": 98
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 14
       }
     }
   ],
@@ -24,7 +29,7 @@
     {
       "name": "Aegis Buckler",
       "variant": "all",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": [
         {
           "lines": [
@@ -50,7 +55,7 @@
     {
       "name": "Array Buckler",
       "variant": "all",
-      "req_level": 55,
+      "req_level": 59,
       "implicits": [
         {
           "lines": [
@@ -193,7 +198,7 @@
     {
       "name": "Ornate Buckler",
       "variant": "all",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": [
         {
           "lines": [
@@ -284,7 +289,7 @@
     {
       "name": "Runeforged Aegis Buckler",
       "variant": "all",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": [
         {
           "lines": [
@@ -310,7 +315,7 @@
     {
       "name": "Runeforged Array Buckler",
       "variant": "all",
-      "req_level": 55,
+      "req_level": 59,
       "implicits": [
         {
           "lines": [
@@ -427,7 +432,7 @@
     {
       "name": "Runeforged Ornate Buckler",
       "variant": "all",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": [
         {
           "lines": [
@@ -627,19 +632,6 @@
         {
           "lines": [
             "Grants Skill: Parry"
-          ],
-          "values": []
-        }
-      ]
-    },
-    {
-      "name": "Runemastered Venerable Defender",
-      "variant": "all",
-      "req_level": 65,
-      "implicits": [
-        {
-          "lines": [
-            "Grants Skill: Raise Shield"
           ],
           "values": []
         }
@@ -1254,8 +1246,8 @@
             "weight": 1000,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -1266,8 +1258,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -1278,8 +1270,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -1290,8 +1282,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -1302,8 +1294,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -1314,8 +1306,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -1327,7 +1319,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -2580,8 +2572,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -2826,8 +2818,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -3085,8 +3077,8 @@
       ],
       "values": [
         [
-          85,
-          99
+          100,
+          119
         ]
       ],
       "variants": [
@@ -3358,8 +3350,8 @@
       ],
       "values": [
         [
-          100,
-          119
+          120,
+          139
         ]
       ],
       "variants": [

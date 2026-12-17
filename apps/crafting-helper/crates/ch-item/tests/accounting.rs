@@ -67,7 +67,7 @@ fn unknown_line_in_a_modifier_section_is_reported_once() {
 
 #[test]
 fn unknown_line_after_the_last_section_is_reported_once() {
-    let base = constructed("shields-rare-corrupted.txt");
+    let base = constructed("tower-shields-rare-corrupted.txt");
     let same_section = insert_after(&base, "Corrupted", ODD);
     assert_reported_once(&base, &same_section, ODD);
     let own_section = format!("{}--------\n{ODD}\n", base.replace("\r\n", "\n"));

@@ -52,12 +52,24 @@
       ]
     },
     {
-      "class": "Shields",
-      "file": "classes/shields.json",
+      "class": "Tower Shields",
+      "file": "classes/tower-shields.json",
       "variants": [
-        "str",
-        "str_dex",
-        "str_int"
+        "all"
+      ]
+    },
+    {
+      "class": "Crest Shields",
+      "file": "classes/crest-shields.json",
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "class": "Targes",
+      "file": "classes/targes.json",
+      "variants": [
+        "all"
       ]
     },
     {
@@ -91,6 +103,20 @@
     {
       "class": "One Hand Maces",
       "file": "classes/one-hand-maces.json",
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "class": "One Hand Swords",
+      "file": "classes/one-hand-swords.json",
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "class": "Daggers",
+      "file": "classes/daggers.json",
       "variants": [
         "all"
       ]
@@ -131,6 +157,13 @@
       ]
     },
     {
+      "class": "Two Hand Swords",
+      "file": "classes/two-hand-swords.json",
+      "variants": [
+        "all"
+      ]
+    },
+    {
       "class": "Quarterstaves",
       "file": "classes/quarterstaves.json",
       "variants": [
@@ -147,6 +180,13 @@
     {
       "class": "Talismans",
       "file": "classes/talismans.json",
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "class": "Traps",
+      "file": "classes/traps.json",
       "variants": [
         "all"
       ]

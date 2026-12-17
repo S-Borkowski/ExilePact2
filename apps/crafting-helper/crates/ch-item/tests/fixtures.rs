@@ -11,7 +11,7 @@ use common::{constructed, constructed_dir, parse_ok, read, real_dir, txt_files};
 #[test]
 fn every_constructed_fixture_parses_without_unparsed_lines() {
     let files = txt_files(&constructed_dir());
-    assert!(files.len() >= 23, "constructed fixtures: {}", files.len());
+    assert!(files.len() >= 30, "constructed fixtures: {}", files.len());
     for f in files {
         let item = parse_ok(&read(&f));
         assert!(
@@ -262,6 +262,59 @@ fn constructed_file_names_match_class_and_rarity() {
         assert!(
             name.starts_with(&format!("{class}-{rarity}")),
             "{name}: {class} {rarity}"
+        );
+    }
+}
+
+/// The seven classes patch 1.0 added, each with a constructed text.
+#[test]
+fn every_class_new_in_1_0_has_a_fixture() {
+    for (file, class, base, prefixes, suffixes) in [
+        (
+            "tower-shields-rare-corrupted.txt",
+            ItemClass::TowerShields,
+            "Aged Tower Shield",
+            1,
+            1,
+        ),
+        (
+            "crest-shields-rare.txt",
+            ItemClass::CrestShields,
+            "Descry Crest Shield",
+            1,
+            1,
+        ),
+        ("targes-rare.txt", ItemClass::Targes, "Carved Targe", 1, 1),
+        (
+            "one-hand-swords-rare.txt",
+            ItemClass::OneHandSwords,
+            "Kopis",
+            1,
+            1,
+        ),
+        (
+            "two-hand-swords-rare.txt",
+            ItemClass::TwoHandSwords,
+            "Arming Longsword",
+            2,
+            1,
+        ),
+        (
+            "daggers-rare.txt",
+            ItemClass::Daggers,
+            "Obsidian Dagger",
+            1,
+            2,
+        ),
+        ("traps-rare.txt", ItemClass::Traps, "Conduit Trap", 1, 1),
+    ] {
+        let item = parse_ok(&constructed(file));
+        assert_eq!(item.class, class, "{file}");
+        assert_eq!(item.base_type.as_deref(), Some(base), "{file}");
+        assert_eq!(
+            (item.prefix_count(), item.suffix_count()),
+            (prefixes, suffixes),
+            "{file}"
         );
     }
 }

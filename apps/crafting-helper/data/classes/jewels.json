@@ -7,7 +7,7 @@
     {
       "variant": "ruby",
       "url": "https://poe2db.tw/us/Ruby",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -15,12 +15,17 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 53,
+        "desecrated": 30
       }
     },
     {
       "variant": "emerald",
       "url": "https://poe2db.tw/us/Emerald",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -28,12 +33,17 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 76,
+        "desecrated": 30
       }
     },
     {
       "variant": "sapphire",
       "url": "https://poe2db.tw/us/Sapphire",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -41,12 +51,17 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 60,
+        "desecrated": 30
       }
     },
     {
       "variant": "diamond",
       "url": "https://poe2db.tw/us/Diamond",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -54,12 +69,17 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 158,
+        "desecrated": 30
       }
     },
     {
       "variant": "time-lost-ruby",
       "url": "https://poe2db.tw/us/Time-Lost_Ruby",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -67,12 +87,17 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 56,
+        "desecrated": 0
       }
     },
     {
       "variant": "time-lost-emerald",
       "url": "https://poe2db.tw/us/Time-Lost_Emerald",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -80,12 +105,17 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 78,
+        "desecrated": 0
       }
     },
     {
       "variant": "time-lost-sapphire",
       "url": "https://poe2db.tw/us/Time-Lost_Sapphire",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -93,12 +123,17 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 63,
+        "desecrated": 0
       }
     },
     {
       "variant": "time-lost-diamond",
       "url": "https://poe2db.tw/us/Time-Lost_Diamond",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -106,6 +141,11 @@
       "ignored": {
         "corrupted": 11,
         "corruption_upgrade": 7
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 158,
+        "desecrated": 0
       }
     }
   ],
@@ -160,88 +200,6 @@
     }
   ],
   "mods": [
-    {
-      "id": "prefix-chance-for-attack-hits-to-apply-incision",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "IncisionChance"
-      ],
-      "lines": [
-        "#% chance for Attack Hits to apply Incision"
-      ],
-      "tiers": {
-        "ruby": [
-          {
-            "tier": 1,
-            "name": "Incise",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "Incise",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "prefix-chance-to-inflict-bleeding-on-hit",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "BleedChanceIncrease"
-      ],
-      "lines": [
-        "#% chance to inflict Bleeding on Hit"
-      ],
-      "tiers": {
-        "ruby": [
-          {
-            "tier": 1,
-            "name": "Bleeding",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "Bleeding",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ]
-      }
-    },
     {
       "id": "prefix-faster-start-of-energy-shield-recharge",
       "section": "normal",
@@ -302,8 +260,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -316,8 +274,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -343,8 +301,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -357,8 +315,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -480,8 +438,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -494,8 +452,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -521,8 +479,8 @@
             "weight": 1,
             "values": [
               [
-                18,
-                32
+                20,
+                30
               ]
             ]
           }
@@ -535,8 +493,8 @@
             "weight": 1,
             "values": [
               [
-                18,
-                32
+                20,
+                30
               ]
             ]
           }
@@ -562,8 +520,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -576,8 +534,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -590,8 +548,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -617,8 +575,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -631,8 +589,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -658,8 +616,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -672,8 +630,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -740,8 +698,8 @@
             "weight": 1,
             "values": [
               [
-                7,
-                13
+                8,
+                12
               ]
             ]
           }
@@ -754,8 +712,8 @@
             "weight": 1,
             "values": [
               [
-                7,
-                13
+                8,
+                12
               ]
             ]
           }
@@ -781,8 +739,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -795,8 +753,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -863,8 +821,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -877,8 +835,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -904,8 +862,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -918,8 +876,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1000,8 +958,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1014,8 +972,49 @@
             "weight": 1,
             "values": [
               [
+                12,
+                18
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-damage-with-ambushing-skills",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "AmbushDamage"
+      ],
+      "lines": [
+        "#% increased Damage with Ambushing Skills"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "Surprising",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
                 10,
-                20
+                15
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "Surprising",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                15
               ]
             ]
           }
@@ -1041,8 +1040,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1055,8 +1054,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1082,8 +1081,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1096,8 +1095,49 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-damage-with-daggers",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "SpecificWeaponDamage"
+      ],
+      "lines": [
+        "#% increased Damage with Daggers"
+      ],
+      "tiers": {
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "Lethal",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "Lethal",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
               ]
             ]
           }
@@ -1123,8 +1163,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1137,8 +1177,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1164,8 +1204,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1178,8 +1218,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1274,8 +1314,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1288,8 +1328,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1315,8 +1355,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -1329,8 +1369,49 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-damage-with-swords",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "SpecificWeaponDamage"
+      ],
+      "lines": [
+        "#% increased Damage with Swords"
+      ],
+      "tiers": {
+        "ruby": [
+          {
+            "tier": 1,
+            "name": "Vicious",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "Vicious",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
               ]
             ]
           }
@@ -1356,8 +1437,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1370,8 +1451,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1438,8 +1519,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1452,8 +1533,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1466,8 +1547,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1480,8 +1561,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1507,8 +1588,8 @@
             "weight": 1,
             "values": [
               [
-                30,
-                50
+                32,
+                48
               ]
             ]
           }
@@ -1521,8 +1602,8 @@
             "weight": 1,
             "values": [
               [
-                30,
-                50
+                32,
+                48
               ]
             ]
           }
@@ -1548,8 +1629,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1562,8 +1643,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1589,8 +1670,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1603,8 +1684,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1630,8 +1711,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1644,8 +1725,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1671,8 +1752,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1685,8 +1766,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1712,8 +1793,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1726,8 +1807,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1740,8 +1821,49 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-impale-magnitude",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "ImpaleEffect"
+      ],
+      "lines": [
+        "#% increased Impale Magnitude"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "Shanking",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                12
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "Shanking",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                12
               ]
             ]
           }
@@ -1767,8 +1889,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1781,8 +1903,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1808,8 +1930,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1822,8 +1944,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1836,8 +1958,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1863,8 +1985,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1877,8 +1999,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1896,6 +2018,20 @@
         "#% increased Magnitude of Damaging Ailments you inflict with Critical Hits"
       ],
       "tiers": {
+        "ruby": [
+          {
+            "tier": 1,
+            "name": "Rancorous",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                12,
+                18
+              ]
+            ]
+          }
+        ],
         "emerald": [
           {
             "tier": 1,
@@ -1904,8 +2040,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1918,8 +2054,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1932,8 +2068,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -1959,8 +2095,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -1973,8 +2109,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2055,8 +2191,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2069,8 +2205,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2096,8 +2232,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2110,8 +2246,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2137,8 +2273,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2151,8 +2287,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2178,8 +2314,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -2192,8 +2328,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -2219,8 +2355,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -2233,8 +2369,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -2247,8 +2383,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -2274,8 +2410,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2288,8 +2424,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2315,8 +2451,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2329,8 +2465,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2397,8 +2533,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2411,8 +2547,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2438,8 +2574,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2452,8 +2588,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2479,8 +2615,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                18
+                12,
+                16
               ]
             ]
           }
@@ -2493,8 +2629,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                18
+                12,
+                16
               ]
             ]
           }
@@ -2520,8 +2656,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2534,8 +2670,49 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-trap-damage",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "TrapDamage"
+      ],
+      "lines": [
+        "#% increased Trap Damage"
+      ],
+      "tiers": {
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "Trapping",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "Trapping",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
               ]
             ]
           }
@@ -2561,8 +2738,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -2575,7 +2752,48 @@
             "weight": 1,
             "values": [
               [
-                5,
+                6,
+                9
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-surpassing-chance-to-extract-an-additional-impale",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "ImpaleSurpassingChanceExtraction"
+      ],
+      "lines": [
+        "#% Surpassing chance to extract an additional Impale"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "Sadistic",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "Sadistic",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
                 10
               ]
             ]
@@ -2643,8 +2861,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -2657,8 +2875,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -2684,8 +2902,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2698,8 +2916,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -2725,8 +2943,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2739,8 +2957,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2766,8 +2984,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2780,8 +2998,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2807,8 +3025,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -2821,8 +3039,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -2848,8 +3066,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -2862,8 +3080,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -2889,8 +3107,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -2903,8 +3121,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -2930,8 +3148,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -2944,8 +3162,63 @@
             "weight": 1,
             "values": [
               [
+                12,
+                18
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-fragment-skills-deal-increased-damage",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "HazardRearmChance"
+      ],
+      "lines": [
+        "Fragment Skills deal #% increased Damage"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "Clustered",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
                 10,
-                20
+                15
+              ]
+            ]
+          }
+        ],
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "Clustered",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                15
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "Clustered",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                15
               ]
             ]
           }
@@ -2971,8 +3244,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -2985,8 +3258,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -3012,8 +3285,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -3026,8 +3299,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -3094,8 +3367,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -3108,8 +3381,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -3231,7 +3504,7 @@
             "weight": 1,
             "values": [
               [
-                3,
+                4,
                 6
               ]
             ]
@@ -3245,7 +3518,7 @@
             "weight": 1,
             "values": [
               [
-                3,
+                4,
                 6
               ]
             ]
@@ -3272,8 +3545,8 @@
             "weight": 1,
             "values": [
               [
-                8,
-                15
+                9,
+                14
               ]
             ]
           }
@@ -3286,8 +3559,8 @@
             "weight": 1,
             "values": [
               [
-                8,
-                15
+                9,
+                14
               ]
             ]
           }
@@ -3518,8 +3791,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -3532,8 +3805,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -3559,8 +3832,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3573,8 +3846,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3587,8 +3860,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3614,8 +3887,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3628,8 +3901,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3642,8 +3915,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3669,8 +3942,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3683,8 +3956,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3702,6 +3975,20 @@
         "Notable Passive Skills in Radius also grant #% increased Magnitude of Damaging Ailments you inflict with Critical Hits"
       ],
       "tiers": {
+        "time-lost-ruby": [
+          {
+            "tier": 1,
+            "name": "Rancorous",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                9
+              ]
+            ]
+          }
+        ],
         "time-lost-emerald": [
           {
             "tier": 1,
@@ -3710,8 +3997,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -3724,8 +4011,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -3738,8 +4025,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -3765,8 +4052,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -3779,8 +4066,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -4080,8 +4367,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -4094,90 +4381,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "prefix-small-passive-skills-in-radius-also-grant-chance-for-attack-hits-to-apply-incision",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "IncisionChance"
-      ],
-      "lines": [
-        "Small Passive Skills in Radius also grant #% chance for Attack Hits to apply Incision"
-      ],
-      "tiers": {
-        "time-lost-ruby": [
-          {
-            "tier": 1,
-            "name": "Incise",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                5
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "Incise",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                5
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "prefix-small-passive-skills-in-radius-also-grant-chance-to-inflict-bleeding-on-hit",
-      "section": "normal",
-      "kind": "prefix",
-      "family": [
-        "BleedChanceIncrease"
-      ],
-      "lines": [
-        "Small Passive Skills in Radius also grant #% chance to inflict Bleeding on Hit"
-      ],
-      "tiers": {
-        "time-lost-ruby": [
-          {
-            "tier": 1,
-            "name": "Bleeding",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                1
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "Bleeding",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                1
+                16,
+                24
               ]
             ]
           }
@@ -4463,7 +4668,7 @@
             "weight": 1,
             "values": [
               [
-                2,
+                3,
                 4
               ]
             ]
@@ -4477,7 +4682,7 @@
             "weight": 1,
             "values": [
               [
-                2,
+                3,
                 4
               ]
             ]
@@ -4623,6 +4828,47 @@
       }
     },
     {
+      "id": "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-ambushing-skills",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "AmbushDamage"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant #% increased Damage with Ambushing Skills"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "Surprising",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Surprising",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-bows",
       "section": "normal",
       "kind": "prefix",
@@ -4641,8 +4887,8 @@
             "weight": 1,
             "values": [
               [
-                2,
-                3
+                1,
+                2
               ]
             ]
           }
@@ -4655,8 +4901,8 @@
             "weight": 1,
             "values": [
               [
-                2,
-                3
+                1,
+                2
               ]
             ]
           }
@@ -4682,8 +4928,8 @@
             "weight": 1,
             "values": [
               [
-                2,
-                3
+                1,
+                2
               ]
             ]
           }
@@ -4696,8 +4942,49 @@
             "weight": 1,
             "values": [
               [
-                2,
-                3
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-daggers",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "SpecificWeaponDamage"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant #% increased Damage with Daggers"
+      ],
+      "tiers": {
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "Lethal",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Lethal",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
               ]
             ]
           }
@@ -4925,6 +5212,47 @@
           {
             "tier": 1,
             "name": "Spearheaded",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-swords",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "SpecificWeaponDamage"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant #% increased Damage with Swords"
+      ],
+      "tiers": {
+        "time-lost-ruby": [
+          {
+            "tier": 1,
+            "name": "Vicious",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Vicious",
             "ilvl": 1,
             "weight": 1,
             "values": [
@@ -5199,6 +5527,47 @@
           {
             "tier": 1,
             "name": "Hazardous",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-small-passive-skills-in-radius-also-grant-increased-impale-magnitude",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "ImpaleEffect"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant #% increased Impale Magnitude"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "Shanking",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Shanking",
             "ilvl": 1,
             "weight": 1,
             "values": [
@@ -5663,6 +6032,47 @@
       }
     },
     {
+      "id": "prefix-small-passive-skills-in-radius-also-grant-increased-trap-damage",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "TrapDamage"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant #% increased Trap Damage"
+      ],
+      "tiers": {
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "Trapping",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Trapping",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "prefix-small-passive-skills-in-radius-also-grant-banner-skills-have-increased-area-of-effect",
       "section": "normal",
       "kind": "prefix",
@@ -5991,6 +6401,61 @@
       }
     },
     {
+      "id": "prefix-small-passive-skills-in-radius-also-grant-fragment-skills-deal-increased-damage",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "HazardRearmChance"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant Fragment Skills deal #% increased Damage"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "Clustered",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "Clustered",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Clustered",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "prefix-small-passive-skills-in-radius-also-grant-herald-skills-deal-increased-damage",
       "section": "normal",
       "kind": "prefix",
@@ -6214,8 +6679,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                18
+                12,
+                16
               ]
             ]
           }
@@ -6228,8 +6693,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                18
+                12,
+                16
               ]
             ]
           }
@@ -6244,7 +6709,8 @@
         "JewelRadiusLargerRadius"
       ],
       "lines": [
-        "Upgrades Radius to Large"
+        "Upgrades Radius to Large",
+        "#% reduced Effect of Small Passive Skills in Radius"
       ],
       "tiers": {
         "time-lost-ruby": [
@@ -6253,7 +6719,12 @@
             "name": "Grand",
             "ilvl": 1,
             "weight": 1,
-            "values": []
+            "values": [
+              [
+                25,
+                25
+              ]
+            ]
           }
         ],
         "time-lost-emerald": [
@@ -6262,7 +6733,12 @@
             "name": "Grand",
             "ilvl": 1,
             "weight": 1,
-            "values": []
+            "values": [
+              [
+                25,
+                25
+              ]
+            ]
           }
         ],
         "time-lost-sapphire": [
@@ -6271,7 +6747,12 @@
             "name": "Grand",
             "ilvl": 1,
             "weight": 1,
-            "values": []
+            "values": [
+              [
+                25,
+                25
+              ]
+            ]
           }
         ],
         "time-lost-diamond": [
@@ -6280,7 +6761,12 @@
             "name": "Grand",
             "ilvl": 1,
             "weight": 1,
-            "values": []
+            "values": [
+              [
+                25,
+                25
+              ]
+            ]
           }
         ]
       }
@@ -6335,170 +6821,6 @@
       }
     },
     {
-      "id": "suffix-chance-to-blind-enemies-on-hit-with-attacks",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "BlindOnHit"
-      ],
-      "lines": [
-        "#% chance to Blind Enemies on Hit with Attacks"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Blinding",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Blinding",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-chance-to-daze-on-hit",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "DazeBuildup"
-      ],
-      "lines": [
-        "#% chance to Daze on Hit"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Dazing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Dazing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-chance-to-pierce-an-enemy",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "ChanceToPierce"
-      ],
-      "lines": [
-        "#% chance to Pierce an Enemy"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Piercing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Piercing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-chance-to-poison-on-hit",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "PoisonChanceIncrease"
-      ],
-      "lines": [
-        "#% chance to Poison on Hit"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Poisoning",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Poisoning",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "suffix-faster-curse-activation",
       "section": "normal",
       "kind": "suffix",
@@ -6517,8 +6839,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                8
               ]
             ]
           }
@@ -6531,8 +6853,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                8
               ]
             ]
           }
@@ -6558,8 +6880,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -6572,8 +6894,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -6599,8 +6921,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -6613,8 +6935,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -6635,13 +6957,13 @@
         "ruby": [
           {
             "tier": 1,
-            "name": "Resonating",
+            "name": "of Resonating",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -6649,13 +6971,13 @@
         "diamond": [
           {
             "tier": 1,
-            "name": "Resonating",
+            "name": "of Resonating",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -6704,170 +7026,6 @@
       }
     },
     {
-      "id": "suffix-increased-attack-speed-with-bows",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpecificWeaponSpeed"
-      ],
-      "lines": [
-        "#% increased Attack Speed with Bows"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Nocking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Nocking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-attack-speed-with-crossbows",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CrossbowSpeed"
-      ],
-      "lines": [
-        "#% increased Attack Speed with Crossbows"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Rapidity",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Rapidity",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-attack-speed-with-quarterstaves",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpecificWeaponSpeed"
-      ],
-      "lines": [
-        "#% increased Attack Speed with Quarterstaves"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Sequencing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Sequencing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-attack-speed-with-spears",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpearAttackSpeed"
-      ],
-      "lines": [
-        "#% increased Attack Speed with Spears"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Spearing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Spearing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "suffix-increased-bleeding-duration",
       "section": "normal",
       "kind": "suffix",
@@ -6886,8 +7044,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -6900,8 +7058,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -6968,8 +7126,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -6982,8 +7140,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -6996,8 +7154,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -7023,8 +7181,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7037,8 +7195,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7051,8 +7209,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7078,8 +7236,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -7092,8 +7250,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -7119,8 +7277,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -7133,8 +7291,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -7160,8 +7318,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7174,8 +7332,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7224,6 +7382,61 @@
       }
     },
     {
+      "id": "suffix-increased-cooldown-recovery-rate-for-throwing-traps",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "TrapCooldownRecovery"
+      ],
+      "lines": [
+        "#% increased Cooldown Recovery Rate for throwing Traps"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "of Scavenging",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ],
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "of Scavenging",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Scavenging",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-increased-critical-damage-bonus",
       "section": "normal",
       "kind": "suffix",
@@ -7234,6 +7447,34 @@
         "#% increased Critical Damage Bonus"
       ],
       "tiers": {
+        "ruby": [
+          {
+            "tier": 1,
+            "name": "of Potency",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                12,
+                18
+              ]
+            ]
+          }
+        ],
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "of Potency",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                12,
+                18
+              ]
+            ]
+          }
+        ],
         "sapphire": [
           {
             "tier": 1,
@@ -7242,8 +7483,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7256,254 +7497,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-critical-damage-bonus-for-attack-damage",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CriticalStrikeMultiplier"
-      ],
-      "lines": [
-        "#% increased Critical Damage Bonus for Attack Damage"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Demolishing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Demolishing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-critical-damage-bonus-with-spears",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpearCriticalDamage"
-      ],
-      "lines": [
-        "#% increased Critical Damage Bonus with Spears"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Hunting",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Hunting",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-critical-hit-chance",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CriticalStrikeChanceIncrease"
-      ],
-      "lines": [
-        "#% increased Critical Hit Chance"
-      ],
-      "tiers": {
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "of Annihilation",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                15
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Annihilation",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                15
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-critical-hit-chance-for-attacks",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CriticalStrikeChanceIncrease"
-      ],
-      "lines": [
-        "#% increased Critical Hit Chance for Attacks"
-      ],
-      "tiers": {
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "of Deadliness",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                6,
-                16
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Deadliness",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                6,
-                16
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-critical-hit-chance-for-spells",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpellCriticalStrikeChanceIncrease"
-      ],
-      "lines": [
-        "#% increased Critical Hit Chance for Spells"
-      ],
-      "tiers": {
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "of Annihilating",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                15
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Annihilating",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                15
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-critical-spell-damage-bonus",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "FormCritMultiplier"
-      ],
-      "lines": [
-        "#% increased Critical Spell Damage Bonus"
-      ],
-      "tiers": {
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "of Unmaking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Unmaking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7518,7 +7513,7 @@
         "CrossbowReloadSpeed"
       ],
       "lines": [
-        "#% increased Crossbow Reload Speed"
+        "#% increased Crossbow Reload speed"
       ],
       "tiers": {
         "emerald": [
@@ -7570,8 +7565,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7584,8 +7579,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7611,8 +7606,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7625,8 +7620,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7639,8 +7634,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7666,8 +7661,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7680,8 +7675,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7707,8 +7702,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7721,8 +7716,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7735,8 +7730,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7749,8 +7744,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7776,8 +7771,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7790,8 +7785,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7804,8 +7799,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7818,8 +7813,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -7845,8 +7840,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7859,8 +7854,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7886,8 +7881,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7900,8 +7895,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7914,8 +7909,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -7941,8 +7936,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7955,8 +7950,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7982,8 +7977,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -7996,8 +7991,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -8023,8 +8018,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8037,8 +8032,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8064,8 +8059,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8078,8 +8073,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8092,8 +8087,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8119,8 +8114,8 @@
             "weight": 1,
             "values": [
               [
-                18,
-                32
+                20,
+                30
               ]
             ]
           }
@@ -8133,8 +8128,8 @@
             "weight": 1,
             "values": [
               [
-                18,
-                32
+                20,
+                30
               ]
             ]
           }
@@ -8160,8 +8155,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                20
+                14,
+                21
               ]
             ]
           }
@@ -8174,8 +8169,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                20
+                14,
+                21
               ]
             ]
           }
@@ -8201,8 +8196,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8215,8 +8210,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8242,8 +8237,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8256,8 +8251,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8283,8 +8278,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8297,8 +8292,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8324,8 +8319,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -8338,8 +8333,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -8365,8 +8360,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8379,8 +8374,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8406,8 +8401,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8420,8 +8415,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8447,8 +8442,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8461,8 +8456,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -8570,8 +8565,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8584,8 +8579,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8611,8 +8606,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -8625,8 +8620,118 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-increased-sand-disk-travel-distance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "SanddiskTravelDistance"
+      ],
+      "lines": [
+        "#% increased Sand Disk Travel Distance"
+      ],
+      "tiers": {
+        "ruby": [
+          {
+            "tier": 1,
+            "name": "of Hurling",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                6
+              ]
+            ]
+          }
+        ],
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "of Hurling",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                6
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Hurling",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                6
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-increased-shade-duration",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ShadeDuration"
+      ],
+      "lines": [
+        "#% increased Shade duration"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "of Night",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                15
+              ]
+            ]
+          }
+        ],
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "of Night",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                15
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Night",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                15
               ]
             ]
           }
@@ -8652,8 +8757,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8666,8 +8771,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8680,8 +8785,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8707,8 +8812,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -8721,8 +8826,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -8735,63 +8840,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-increased-skill-speed-while-shapeshifted",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpecificWeaponSpeed"
-      ],
-      "lines": [
-        "#% increased Skill Speed while Shapeshifted"
-      ],
-      "tiers": {
-        "ruby": [
-          {
-            "tier": 1,
-            "name": "of the Wild",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ],
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "of the Wild",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of the Wild",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                2,
-                4
+                6,
+                9
               ]
             ]
           }
@@ -8817,8 +8867,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8831,8 +8881,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -8858,8 +8908,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8872,8 +8922,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8899,8 +8949,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -8913,8 +8963,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -8940,8 +8990,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8954,8 +9004,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8981,8 +9031,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -8995,8 +9045,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -9022,8 +9072,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -9036,8 +9086,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -9063,8 +9113,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -9077,8 +9127,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -9104,8 +9154,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -9118,8 +9168,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                20
+                12,
+                18
               ]
             ]
           }
@@ -9145,8 +9195,8 @@
             "weight": 1,
             "values": [
               [
-                2,
-                4
+                6,
+                6
               ]
             ]
           }
@@ -9159,8 +9209,8 @@
             "weight": 1,
             "values": [
               [
-                2,
-                4
+                6,
+                6
               ]
             ]
           }
@@ -9268,8 +9318,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                6
               ]
             ]
           }
@@ -9282,8 +9332,90 @@
             "weight": 1,
             "values": [
               [
-                5,
+                6,
+                6
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-surpassing-chance-to-create-an-additional-fissure",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "SurpassingChanceFissure"
+      ],
+      "lines": [
+        "#% Surpassing Chance to create an additional Fissure"
+      ],
+      "tiers": {
+        "ruby": [
+          {
+            "tier": 1,
+            "name": "of Apocalypse",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
                 10
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Apocalypse",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-surpassing-chance-to-pierce-a-target",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ChanceToPierce"
+      ],
+      "lines": [
+        "+#% Surpassing chance to Pierce a target"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "of Piercing",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                12,
+                18
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Piercing",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                12,
+                18
               ]
             ]
           }
@@ -9414,6 +9546,88 @@
       }
     },
     {
+      "id": "suffix-add-of-maximum-energy-shield-to-your-ailment-threshold",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AilmentThresholdfromEnergyShield"
+      ],
+      "lines": [
+        "Add #% of maximum Energy Shield to your Ailment Threshold"
+      ],
+      "tiers": {
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "of Inuring",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                12
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Inuring",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                12
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-add-of-maximum-energy-shield-to-your-stun-threshold",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "StunThresholdfromEnergyShield"
+      ],
+      "lines": [
+        "Add #% of maximum Energy Shield to your Stun Threshold"
+      ],
+      "tiers": {
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "of Barriers",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                12
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Barriers",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                12
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-banner-skills-have-increased-duration",
       "section": "normal",
       "kind": "suffix",
@@ -9432,8 +9646,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -9446,8 +9660,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -9473,8 +9687,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -9487,8 +9701,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -9501,8 +9715,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -9528,8 +9742,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -9542,8 +9756,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -9556,8 +9770,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -9647,26 +9861,40 @@
       }
     },
     {
-      "id": "suffix-gain-additional-ailment-threshold-equal-to-of-maximum-energy-shield",
+      "id": "suffix-hazards-have-surpassing-chance-to-rearm",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "AilmentThresholdfromEnergyShield"
+        "HazardRearmChance"
       ],
       "lines": [
-        "Gain additional Ailment Threshold equal to #% of maximum Energy Shield"
+        "Hazards have #% Surpassing Chance to Rearm"
       ],
       "tiers": {
-        "sapphire": [
+        "emerald": [
           {
             "tier": 1,
-            "name": "of Inuring",
+            "name": "of Rearming",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                4,
+                6
+              ]
+            ]
+          }
+        ],
+        "sapphire": [
+          {
+            "tier": 1,
+            "name": "of Rearming",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                6
               ]
             ]
           }
@@ -9674,54 +9902,13 @@
         "diamond": [
           {
             "tier": 1,
-            "name": "of Inuring",
+            "name": "of Rearming",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                5,
-                15
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-gain-additional-stun-threshold-equal-to-of-maximum-energy-shield",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "StunThresholdfromEnergyShield"
-      ],
-      "lines": [
-        "Gain additional Stun Threshold equal to #% of maximum Energy Shield"
-      ],
-      "tiers": {
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "of Barriers",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                15
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Barriers",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                15
+                4,
+                6
               ]
             ]
           }
@@ -9747,8 +9934,8 @@
             "weight": 1,
             "values": [
               [
-                18,
-                32
+                20,
+                30
               ]
             ]
           }
@@ -9761,8 +9948,8 @@
             "weight": 1,
             "values": [
               [
-                18,
-                32
+                20,
+                30
               ]
             ]
           }
@@ -9788,8 +9975,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -9802,8 +9989,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                15
+                8,
+                12
               ]
             ]
           }
@@ -9870,8 +10057,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -9884,8 +10071,8 @@
             "weight": 1,
             "values": [
               [
-                6,
-                16
+                9,
+                12
               ]
             ]
           }
@@ -9952,8 +10139,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -9966,49 +10153,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-minions-have-increased-critical-hit-chance",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "MinionCriticalStrikeChance"
-      ],
-      "lines": [
-        "Minions have #% increased Critical Hit Chance"
-      ],
-      "tiers": {
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "of Marshalling",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "of Marshalling",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
+                16,
+                24
               ]
             ]
           }
@@ -10034,8 +10180,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -10048,8 +10194,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -10075,8 +10221,8 @@
             "weight": 1,
             "values": [
               [
-                7,
-                13
+                8,
+                12
               ]
             ]
           }
@@ -10089,49 +10235,8 @@
             "weight": 1,
             "values": [
               [
-                7,
-                13
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-chance-to-pierce-an-enemy",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "ChanceToPierce"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% chance to Pierce an Enemy"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Piercing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Piercing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
+                8,
+                12
               ]
             ]
           }
@@ -10152,13 +10257,13 @@
         "time-lost-ruby": [
           {
             "tier": 1,
-            "name": "Resonating",
+            "name": "of Resonating",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -10166,13 +10271,13 @@
         "time-lost-diamond": [
           {
             "tier": 1,
-            "name": "Resonating",
+            "name": "of Resonating",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -10221,170 +10326,6 @@
       }
     },
     {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-bows",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpecificWeaponSpeed"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Attack Speed with Bows"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Nocking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Nocking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-crossbows",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CrossbowSpeed"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Attack Speed with Crossbows"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Rapidity",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Rapidity",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-quarterstaves",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpecificWeaponSpeed"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Attack Speed with Quarterstaves"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Sequencing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Sequencing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-spears",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpearAttackSpeed"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Attack Speed with Spears"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Spearing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Spearing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-bleeding-duration",
       "section": "normal",
       "kind": "suffix",
@@ -10403,8 +10344,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -10417,8 +10358,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -10485,8 +10426,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -10499,8 +10440,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -10513,8 +10454,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -10540,8 +10481,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -10554,8 +10495,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -10581,7 +10522,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -10595,7 +10536,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -10645,6 +10586,61 @@
       }
     },
     {
+      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-cooldown-recovery-rate-for-throwing-traps",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "TrapCooldownRecovery"
+      ],
+      "lines": [
+        "Notable Passive Skills in Radius also grant #% increased Cooldown Recovery Rate for throwing Traps"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "of Scavenging",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "of Scavenging",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Scavenging",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus",
       "section": "normal",
       "kind": "suffix",
@@ -10655,6 +10651,34 @@
         "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus"
       ],
       "tiers": {
+        "time-lost-ruby": [
+          {
+            "tier": 1,
+            "name": "of Potency",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                9
+              ]
+            ]
+          }
+        ],
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "of Potency",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                9
+              ]
+            ]
+          }
+        ],
         "time-lost-sapphire": [
           {
             "tier": 1,
@@ -10663,8 +10687,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -10677,254 +10701,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus-for-attack-damage",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CriticalStrikeMultiplier"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus for Attack Damage"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Demolishing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Demolishing",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus-with-spears",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpearCriticalDamage"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus with Spears"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Hunting",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Hunting",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CriticalStrikeChanceIncrease"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance"
-      ],
-      "tiers": {
-        "time-lost-sapphire": [
-          {
-            "tier": 1,
-            "name": "of Annihilation",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Annihilation",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance-for-attacks",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CriticalStrikeChanceIncrease"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Attacks"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Deadliness",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Deadliness",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance-for-spells",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpellCriticalStrikeChanceIncrease"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Spells"
-      ],
-      "tiers": {
-        "time-lost-sapphire": [
-          {
-            "tier": 1,
-            "name": "of Annihilating",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Annihilating",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                3,
-                7
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-spell-damage-bonus",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "FormCritMultiplier"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Spell Damage Bonus"
-      ],
-      "tiers": {
-        "time-lost-sapphire": [
-          {
-            "tier": 1,
-            "name": "of Unmaking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Unmaking",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -10939,7 +10717,7 @@
         "CrossbowReloadSpeed"
       ],
       "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Crossbow Reload Speed"
+        "Notable Passive Skills in Radius also grant #% increased Crossbow Reload speed"
       ],
       "tiers": {
         "time-lost-emerald": [
@@ -10991,7 +10769,7 @@
             "weight": 1,
             "values": [
               [
-                3,
+                4,
                 5
               ]
             ]
@@ -11005,7 +10783,7 @@
             "weight": 1,
             "values": [
               [
-                3,
+                4,
                 5
               ]
             ]
@@ -11019,7 +10797,7 @@
             "weight": 1,
             "values": [
               [
-                3,
+                4,
                 5
               ]
             ]
@@ -11128,8 +10906,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11142,8 +10920,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11169,8 +10947,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11183,8 +10961,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11197,8 +10975,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11265,8 +11043,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -11279,8 +11057,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -11306,8 +11084,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11320,8 +11098,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11388,8 +11166,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11402,8 +11180,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11470,8 +11248,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11484,8 +11262,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11511,8 +11289,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11525,8 +11303,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11552,8 +11330,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -11566,8 +11344,63 @@
             "weight": 1,
             "values": [
               [
+                4,
+                6
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-sand-disk-travel-distance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "SanddiskTravelDistance"
+      ],
+      "lines": [
+        "Notable Passive Skills in Radius also grant #% increased Sand Disk Travel Distance"
+      ],
+      "tiers": {
+        "time-lost-ruby": [
+          {
+            "tier": 1,
+            "name": "of Hurling",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
                 3,
-                7
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "of Hurling",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Hurling",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
               ]
             ]
           }
@@ -11630,61 +11463,6 @@
       }
     },
     {
-      "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-skill-speed-while-shapeshifted",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "SpecificWeaponSpeed"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Skill Speed while Shapeshifted"
-      ],
-      "tiers": {
-        "time-lost-ruby": [
-          {
-            "tier": 1,
-            "name": "of the Wild",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-sapphire": [
-          {
-            "tier": 1,
-            "name": "of the Wild",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of the Wild",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "suffix-notable-passive-skills-in-radius-also-grant-increased-stun-buildup",
       "section": "normal",
       "kind": "suffix",
@@ -11703,8 +11481,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11717,8 +11495,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -11744,7 +11522,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -11758,7 +11536,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -11826,8 +11604,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -11840,8 +11618,8 @@
             "weight": 1,
             "values": [
               [
-                3,
-                7
+                4,
+                6
               ]
             ]
           }
@@ -11990,8 +11768,8 @@
             "weight": 1,
             "values": [
               [
-                2,
-                5
+                5,
+                2
               ]
             ]
           }
@@ -12004,8 +11782,131 @@
             "weight": 1,
             "values": [
               [
-                2,
-                5
+                5,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-notable-passive-skills-in-radius-also-grant-surpassing-chance-to-create-an-additional-fissure",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "SurpassingChanceFissure"
+      ],
+      "lines": [
+        "Notable Passive Skills in Radius also grant #% Surpassing Chance to create an additional Fissure"
+      ],
+      "tiers": {
+        "time-lost-ruby": [
+          {
+            "tier": 1,
+            "name": "of Apocalypse",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Apocalypse",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-notable-passive-skills-in-radius-also-grant-surpassing-chance-to-extract-an-additional-impale",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ImpaleSurpassingChanceExtraction"
+      ],
+      "lines": [
+        "Notable Passive Skills in Radius also grant #% Surpassing chance to extract an additional Impale"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "Sadistic",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Sadistic",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-notable-passive-skills-in-radius-also-grant-surpassing-chance-to-pierce-a-target",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ChanceToPierce"
+      ],
+      "lines": [
+        "Notable Passive Skills in Radius also grant +#% Surpassing chance to Pierce a target"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "of Piercing",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                9
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Piercing",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                9
               ]
             ]
           }
@@ -12205,6 +12106,61 @@
       }
     },
     {
+      "id": "suffix-notable-passive-skills-in-radius-also-grant-hazards-have-surpassing-chance-to-rearm",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "HazardRearmChance"
+      ],
+      "lines": [
+        "Notable Passive Skills in Radius also grant Hazards have #% Surpassing Chance to Rearm"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "of Rearming",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                5
+              ]
+            ]
+          }
+        ],
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "of Rearming",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                5
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Rearming",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                5
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-notable-passive-skills-in-radius-also-grant-meta-skills-gain-increased-energy",
       "section": "normal",
       "kind": "suffix",
@@ -12305,7 +12261,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -12319,7 +12275,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -12346,8 +12302,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -12360,8 +12316,8 @@
             "weight": 1,
             "values": [
               [
-                5,
-                10
+                6,
+                9
               ]
             ]
           }
@@ -12387,7 +12343,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -12401,7 +12357,7 @@
             "weight": 1,
             "values": [
               [
-                6,
+                8,
                 12
               ]
             ]
@@ -12574,6 +12530,61 @@
       }
     },
     {
+      "id": "suffix-notable-passive-skills-in-radius-also-grant-sand-disks-have-increased-area-of-effect",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "SanddiskArea"
+      ],
+      "lines": [
+        "Notable Passive Skills in Radius also grant Sand Disks have #% increased Area of Effect"
+      ],
+      "tiers": {
+        "time-lost-ruby": [
+          {
+            "tier": 1,
+            "name": "of Kinesis",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "of Kinesis",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Kinesis",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-offering-skills-have-increased-duration",
       "section": "normal",
       "kind": "suffix",
@@ -12592,8 +12603,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -12606,8 +12617,8 @@
             "weight": 1,
             "values": [
               [
-                15,
-                25
+                16,
+                24
               ]
             ]
           }
@@ -12779,40 +12790,54 @@
       }
     },
     {
-      "id": "suffix-small-passive-skills-in-radius-also-grant-chance-to-blind-enemies-on-hit-with-attacks",
+      "id": "suffix-sand-disks-have-increased-area-of-effect",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "BlindOnHit"
+        "SanddiskArea"
       ],
       "lines": [
-        "Small Passive Skills in Radius also grant #% chance to Blind Enemies on Hit with Attacks"
+        "Sand Disks have #% increased Area of Effect"
       ],
       "tiers": {
-        "time-lost-emerald": [
+        "ruby": [
           {
             "tier": 1,
-            "name": "of Blinding",
+            "name": "of Kinesis",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                1,
-                1
+                4,
+                6
               ]
             ]
           }
         ],
-        "time-lost-diamond": [
+        "emerald": [
           {
             "tier": 1,
-            "name": "of Blinding",
+            "name": "of Kinesis",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                1,
-                1
+                4,
+                6
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Kinesis",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                6
               ]
             ]
           }
@@ -12820,81 +12845,54 @@
       }
     },
     {
-      "id": "suffix-small-passive-skills-in-radius-also-grant-chance-to-daze-on-hit",
+      "id": "suffix-shades-have-increased-maximum-life",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "DazeBuildup"
+        "ShadeLife"
       ],
       "lines": [
-        "Small Passive Skills in Radius also grant #% chance to Daze on Hit"
+        "Shades have #% increased maximum Life"
       ],
       "tiers": {
-        "time-lost-emerald": [
+        "emerald": [
           {
             "tier": 1,
-            "name": "of Dazing",
+            "name": "Deepening",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                1,
-                1
+                10,
+                15
               ]
             ]
           }
         ],
-        "time-lost-diamond": [
+        "sapphire": [
           {
             "tier": 1,
-            "name": "of Dazing",
+            "name": "Deepening",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                1,
-                1
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-small-passive-skills-in-radius-also-grant-chance-to-poison-on-hit",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "PoisonChanceIncrease"
-      ],
-      "lines": [
-        "Small Passive Skills in Radius also grant #% chance to Poison on Hit"
-      ],
-      "tiers": {
-        "time-lost-emerald": [
-          {
-            "tier": 1,
-            "name": "of Poisoning",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                1
+                10,
+                15
               ]
             ]
           }
         ],
-        "time-lost-diamond": [
+        "diamond": [
           {
             "tier": 1,
-            "name": "of Poisoning",
+            "name": "Deepening",
             "ilvl": 1,
             "weight": 1,
             "values": [
               [
-                1,
-                1
+                10,
+                15
               ]
             ]
           }
@@ -13422,6 +13420,61 @@
       }
     },
     {
+      "id": "suffix-small-passive-skills-in-radius-also-grant-increased-shade-duration",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ShadeDuration"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant #% increased Shade duration"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "of Night",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "of Night",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Night",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-small-passive-skills-in-radius-also-grant-increased-shock-duration",
       "section": "normal",
       "kind": "suffix",
@@ -13641,6 +13694,88 @@
       }
     },
     {
+      "id": "suffix-small-passive-skills-in-radius-also-grant-add-of-maximum-energy-shield-to-your-ailment-threshold",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AilmentThresholdfromEnergyShield"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Ailment Threshold"
+      ],
+      "tiers": {
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "of Inuring",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Inuring",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-small-passive-skills-in-radius-also-grant-add-of-maximum-energy-shield-to-your-stun-threshold",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "StunThresholdfromEnergyShield"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Stun Threshold"
+      ],
+      "tiers": {
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "of Barriers",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "of Barriers",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-small-passive-skills-in-radius-also-grant-banner-skills-have-increased-duration",
       "section": "normal",
       "kind": "suffix",
@@ -13675,88 +13810,6 @@
               [
                 3,
                 4
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-small-passive-skills-in-radius-also-grant-gain-additional-ailment-threshold-equal-to-of-maximum-energy-shield",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "AilmentThresholdfromEnergyShield"
-      ],
-      "lines": [
-        "Small Passive Skills in Radius also grant Gain additional Ailment Threshold equal to #% of maximum Energy Shield"
-      ],
-      "tiers": {
-        "time-lost-sapphire": [
-          {
-            "tier": 1,
-            "name": "of Inuring",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Inuring",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-small-passive-skills-in-radius-also-grant-gain-additional-stun-threshold-equal-to-of-maximum-energy-shield",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "StunThresholdfromEnergyShield"
-      ],
-      "lines": [
-        "Small Passive Skills in Radius also grant Gain additional Stun Threshold equal to #% of maximum Energy Shield"
-      ],
-      "tiers": {
-        "time-lost-sapphire": [
-          {
-            "tier": 1,
-            "name": "of Barriers",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
-              ]
-            ]
-          }
-        ],
-        "time-lost-diamond": [
-          {
-            "tier": 1,
-            "name": "of Barriers",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                1,
-                2
               ]
             ]
           }
@@ -13956,6 +14009,102 @@
           {
             "tier": 1,
             "name": "of Righteousness",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-small-passive-skills-in-radius-also-grant-shades-have-increased-maximum-life",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ShadeLife"
+      ],
+      "lines": [
+        "Small Passive Skills in Radius also grant Shades have #% increased maximum Life"
+      ],
+      "tiers": {
+        "time-lost-emerald": [
+          {
+            "tier": 1,
+            "name": "Deepening",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-sapphire": [
+          {
+            "tier": 1,
+            "name": "Deepening",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "time-lost-diamond": [
+          {
+            "tier": 1,
+            "name": "Deepening",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-you-can-apply-maximum-impales-on-targets",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AdditionalMaximumImpale"
+      ],
+      "lines": [
+        "You can apply +# Maximum Impales on targets"
+      ],
+      "tiers": {
+        "emerald": [
+          {
+            "tier": 1,
+            "name": "of Suffering",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ],
+        "diamond": [
+          {
+            "tier": 1,
+            "name": "of Suffering",
             "ilvl": 1,
             "weight": 1,
             "values": [
@@ -14306,92 +14455,6 @@
               [
                 4,
                 8
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-increased-chance-to-poison",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "AbyssJewelMod"
-      ],
-      "lines": [
-        "#% increased chance to Poison",
-        "#% increased Magnitude of Poison you inflict"
-      ],
-      "tiers": {
-        "ruby": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                15
-              ],
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                15
-              ],
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                15
-              ],
-              [
-                5,
-                10
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                15
-              ],
-              [
-                5,
-                10
               ]
             ]
           }
@@ -15390,92 +15453,6 @@
               [
                 10,
                 20
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-increased-magnitude-of-bleeding-you-inflict",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "AbyssJewelMod"
-      ],
-      "lines": [
-        "#% increased Magnitude of Bleeding you inflict",
-        "#% increased chance to inflict Bleeding"
-      ],
-      "tiers": {
-        "ruby": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ],
-              [
-                15,
-                15
-              ]
-            ]
-          }
-        ],
-        "emerald": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ],
-              [
-                15,
-                15
-              ]
-            ]
-          }
-        ],
-        "sapphire": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ],
-              [
-                15,
-                15
-              ]
-            ]
-          }
-        ],
-        "diamond": [
-          {
-            "tier": 1,
-            "name": "Lightless",
-            "ilvl": 1,
-            "weight": 1,
-            "values": [
-              [
-                5,
-                10
-              ],
-              [
-                15,
-                15
               ]
             ]
           }
@@ -17046,7 +17023,7 @@
         "time-lost-ruby": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17060,7 +17037,7 @@
         "time-lost-emerald": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17074,7 +17051,7 @@
         "time-lost-sapphire": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17088,7 +17065,7 @@
         "time-lost-diamond": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17115,7 +17092,7 @@
         "time-lost-ruby": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17129,7 +17106,7 @@
         "time-lost-emerald": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17143,7 +17120,7 @@
         "time-lost-sapphire": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17157,7 +17134,7 @@
         "time-lost-diamond": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17184,13 +17161,13 @@
         "time-lost-ruby": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                3,
-                5
+                5,
+                3
               ]
             ]
           }
@@ -17198,13 +17175,13 @@
         "time-lost-emerald": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                3,
-                5
+                5,
+                3
               ]
             ]
           }
@@ -17212,13 +17189,13 @@
         "time-lost-sapphire": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                3,
-                5
+                5,
+                3
               ]
             ]
           }
@@ -17226,13 +17203,13 @@
         "time-lost-diamond": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                3,
-                5
+                5,
+                3
               ]
             ]
           }
@@ -17253,7 +17230,7 @@
         "time-lost-ruby": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17267,7 +17244,7 @@
         "time-lost-emerald": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17281,7 +17258,7 @@
         "time-lost-sapphire": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17295,7 +17272,7 @@
         "time-lost-diamond": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17322,7 +17299,7 @@
         "time-lost-ruby": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17336,7 +17313,7 @@
         "time-lost-emerald": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17350,7 +17327,7 @@
         "time-lost-sapphire": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17364,7 +17341,7 @@
         "time-lost-diamond": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
@@ -17391,13 +17368,13 @@
         "time-lost-ruby": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                0.03,
-                0.07
+                0.1,
+                0.15
               ]
             ]
           }
@@ -17405,13 +17382,13 @@
         "time-lost-emerald": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                0.03,
-                0.07
+                0.1,
+                0.15
               ]
             ]
           }
@@ -17419,13 +17396,13 @@
         "time-lost-sapphire": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                0.03,
-                0.07
+                0.1,
+                0.15
               ]
             ]
           }
@@ -17433,13 +17410,13 @@
         "time-lost-diamond": [
           {
             "tier": 1,
-            "name": "Lightless",
+            "name": "of the Lightless",
             "ilvl": 1,
             "weight": null,
             "values": [
               [
-                0.03,
-                0.07
+                0.1,
+                0.15
               ]
             ]
           }
@@ -17458,74 +17435,30 @@
         "CriticalStrikeMultiplier"
       ],
       "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus for Attack Damage"
+        "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus"
       ],
       "values": [
         [
-          5,
-          10
+          6,
+          9
         ]
       ],
       "variants": [
-        "time-lost-emerald"
-      ],
-      "matches": {
-        "time-lost-emerald": {
-          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus-for-attack-damage",
-          "tier": 1
-        }
-      }
-    },
-    {
-      "name": "Ancient Concentrated Liquid Fear",
-      "slug": "Ancient_Concentrated_Liquid_Fear",
-      "kind": "suffix",
-      "ilvl": 1,
-      "family": [
-        "FormCritMultiplier"
-      ],
-      "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Spell Damage Bonus"
-      ],
-      "values": [
-        [
-          5,
-          10
-        ]
-      ],
-      "variants": [
+        "time-lost-ruby",
+        "time-lost-emerald",
         "time-lost-sapphire"
       ],
       "matches": {
-        "time-lost-sapphire": {
-          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-spell-damage-bonus",
-          "tier": 1
-        }
-      }
-    },
-    {
-      "name": "Ancient Concentrated Liquid Fear",
-      "slug": "Ancient_Concentrated_Liquid_Fear",
-      "kind": "suffix",
-      "ilvl": 1,
-      "family": [
-        "WarcrySpeed"
-      ],
-      "lines": [
-        "Small Passive Skills in Radius also grant #% increased Warcry Speed"
-      ],
-      "values": [
-        [
-          2,
-          3
-        ]
-      ],
-      "variants": [
-        "time-lost-ruby"
-      ],
-      "matches": {
         "time-lost-ruby": {
-          "mod": "suffix-small-passive-skills-in-radius-also-grant-increased-warcry-speed",
+          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus",
+          "tier": 1
+        },
+        "time-lost-emerald": {
+          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus",
+          "tier": 1
+        },
+        "time-lost-sapphire": {
+          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus",
           "tier": 1
         }
       }
@@ -17917,18 +17850,18 @@
     {
       "name": "Ancient Liquid Despair",
       "slug": "Ancient_Liquid_Despair",
-      "kind": "suffix",
+      "kind": "prefix",
       "ilvl": 1,
       "family": [
-        "CriticalStrikeChanceIncrease"
+        "AilmentEffect"
       ],
       "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Attacks"
+        "Notable Passive Skills in Radius also grant #% increased Magnitude of Ailments you inflict"
       ],
       "values": [
         [
-          3,
-          7
+          4,
+          6
         ]
       ],
       "variants": [
@@ -17936,7 +17869,7 @@
       ],
       "matches": {
         "time-lost-emerald": {
-          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance-for-attacks",
+          "mod": "prefix-notable-passive-skills-in-radius-also-grant-increased-magnitude-of-ailments-you-inflict",
           "tier": 1
         }
       }
@@ -17947,15 +17880,15 @@
       "kind": "suffix",
       "ilvl": 1,
       "family": [
-        "SpellCriticalStrikeChanceIncrease"
+        "SkillEffectDuration"
       ],
       "lines": [
-        "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Spells"
+        "Notable Passive Skills in Radius also grant #% increased Skill Effect Duration"
       ],
       "values": [
         [
           3,
-          7
+          5
         ]
       ],
       "variants": [
@@ -17963,7 +17896,7 @@
       ],
       "matches": {
         "time-lost-sapphire": {
-          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance-for-spells",
+          "mod": "suffix-notable-passive-skills-in-radius-also-grant-increased-skill-effect-duration",
           "tier": 1
         }
       }
@@ -18400,9 +18333,15 @@
         "JewelRadiusLargerRadius"
       ],
       "lines": [
-        "Upgrades Radius to Very Large"
+        "Upgrades Radius to Large",
+        "#% reduced Effect of Small Passive Skills in Radius"
       ],
-      "values": [],
+      "values": [
+        [
+          25,
+          25
+        ]
+      ],
       "variants": [
         "time-lost-ruby",
         "time-lost-emerald",
@@ -18410,10 +18349,22 @@
         "time-lost-diamond"
       ],
       "matches": {
-        "time-lost-ruby": null,
-        "time-lost-emerald": null,
-        "time-lost-sapphire": null,
-        "time-lost-diamond": null
+        "time-lost-ruby": {
+          "mod": "prefix-upgrades-radius-to-large",
+          "tier": 1
+        },
+        "time-lost-emerald": {
+          "mod": "prefix-upgrades-radius-to-large",
+          "tier": 1
+        },
+        "time-lost-sapphire": {
+          "mod": "prefix-upgrades-radius-to-large",
+          "tier": 1
+        },
+        "time-lost-diamond": {
+          "mod": "prefix-upgrades-radius-to-large",
+          "tier": 1
+        }
       }
     },
     {
@@ -18425,74 +18376,30 @@
         "CriticalStrikeMultiplier"
       ],
       "lines": [
-        "#% increased Critical Damage Bonus for Attack Damage"
+        "#% increased Critical Damage Bonus"
       ],
       "values": [
         [
-          10,
-          20
+          12,
+          18
         ]
       ],
       "variants": [
-        "emerald"
-      ],
-      "matches": {
-        "emerald": {
-          "mod": "suffix-increased-critical-damage-bonus-for-attack-damage",
-          "tier": 1
-        }
-      }
-    },
-    {
-      "name": "Concentrated Liquid Fear",
-      "slug": "Concentrated_Liquid_Fear",
-      "kind": "suffix",
-      "ilvl": 1,
-      "family": [
-        "FormCritMultiplier"
-      ],
-      "lines": [
-        "#% increased Critical Spell Damage Bonus"
-      ],
-      "values": [
-        [
-          10,
-          20
-        ]
-      ],
-      "variants": [
+        "ruby",
+        "emerald",
         "sapphire"
       ],
       "matches": {
-        "sapphire": {
-          "mod": "suffix-increased-critical-spell-damage-bonus",
-          "tier": 1
-        }
-      }
-    },
-    {
-      "name": "Concentrated Liquid Fear",
-      "slug": "Concentrated_Liquid_Fear",
-      "kind": "suffix",
-      "ilvl": 1,
-      "family": [
-        "WarcrySpeed"
-      ],
-      "lines": [
-        "#% increased Warcry Speed"
-      ],
-      "values": [
-        [
-          10,
-          20
-        ]
-      ],
-      "variants": [
-        "ruby"
-      ],
-      "matches": {
         "ruby": {
-          "mod": "suffix-increased-warcry-speed",
+          "mod": "suffix-increased-critical-damage-bonus",
+          "tier": 1
+        },
+        "emerald": {
+          "mod": "suffix-increased-critical-damage-bonus",
+          "tier": 1
+        },
+        "sapphire": {
+          "mod": "suffix-increased-critical-damage-bonus",
           "tier": 1
         }
       }
@@ -18696,8 +18603,8 @@
       ],
       "values": [
         [
-          7,
-          13
+          8,
+          12
         ]
       ],
       "variants": [
@@ -18723,8 +18630,8 @@
       ],
       "values": [
         [
-          5,
-          15
+          8,
+          12
         ]
       ],
       "variants": [
@@ -18750,8 +18657,8 @@
       ],
       "values": [
         [
-          5,
-          15
+          8,
+          12
         ]
       ],
       "variants": [
@@ -18777,8 +18684,8 @@
       ],
       "values": [
         [
-          5,
-          15
+          8,
+          12
         ]
       ],
       "variants": [
@@ -18804,8 +18711,8 @@
       ],
       "values": [
         [
-          5,
-          15
+          8,
+          12
         ]
       ],
       "variants": [
@@ -18831,8 +18738,8 @@
       ],
       "values": [
         [
-          5,
-          15
+          8,
+          12
         ]
       ],
       "variants": [
@@ -18858,8 +18765,8 @@
       ],
       "values": [
         [
-          10,
-          20
+          12,
+          18
         ]
       ],
       "variants": [
@@ -18885,8 +18792,8 @@
       ],
       "values": [
         [
-          10,
-          20
+          12,
+          18
         ]
       ],
       "variants": [
@@ -18912,8 +18819,8 @@
       ],
       "values": [
         [
-          10,
-          20
+          12,
+          18
         ]
       ],
       "variants": [
@@ -18929,18 +18836,18 @@
     {
       "name": "Liquid Despair",
       "slug": "Liquid_Despair",
-      "kind": "suffix",
+      "kind": "prefix",
       "ilvl": 1,
       "family": [
-        "CriticalStrikeChanceIncrease"
+        "AilmentEffect"
       ],
       "lines": [
-        "#% increased Critical Hit Chance for Attacks"
+        "#% increased Magnitude of Ailments you inflict"
       ],
       "values": [
         [
-          6,
-          16
+          8,
+          12
         ]
       ],
       "variants": [
@@ -18948,7 +18855,7 @@
       ],
       "matches": {
         "emerald": {
-          "mod": "suffix-increased-critical-hit-chance-for-attacks",
+          "mod": "prefix-increased-magnitude-of-ailments-you-inflict",
           "tier": 1
         }
       }
@@ -18959,15 +18866,15 @@
       "kind": "suffix",
       "ilvl": 1,
       "family": [
-        "SpellCriticalStrikeChanceIncrease"
+        "SkillEffectDuration"
       ],
       "lines": [
-        "#% increased Critical Hit Chance for Spells"
+        "#% increased Skill Effect Duration"
       ],
       "values": [
         [
-          5,
-          15
+          6,
+          9
         ]
       ],
       "variants": [
@@ -18975,7 +18882,7 @@
       ],
       "matches": {
         "sapphire": {
-          "mod": "suffix-increased-critical-hit-chance-for-spells",
+          "mod": "suffix-increased-skill-effect-duration",
           "tier": 1
         }
       }
@@ -19020,8 +18927,8 @@
       ],
       "values": [
         [
-          5,
-          10
+          6,
+          9
         ]
       ],
       "variants": [
@@ -19098,8 +19005,8 @@
       ],
       "values": [
         [
-          5,
-          15
+          8,
+          12
         ]
       ],
       "variants": [
@@ -19179,8 +19086,8 @@
       ],
       "values": [
         [
-          5,
-          15
+          8,
+          12
         ]
       ],
       "variants": [

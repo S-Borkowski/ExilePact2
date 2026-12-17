@@ -4,14 +4,17 @@
 //! and a placeholder weight still show it. A pool the weights decide keeps
 //! its percent.
 
+mod common;
+
 use ch_data::{class_data_by_name, ClassData, Kind, Odds, Pool, PoolEntry, Tier};
+use common::{hits, raw_rows, raw_tier, total, weight_basis};
 
 fn class(name: &str) -> &'static ClassData {
     class_data_by_name(name).unwrap_or_else(|| panic!("no data for {name}"))
 }
 
-/// A jewel modifier's tiers on the Ruby: poe2db's placeholder weight 1 and
-/// no spawn basis, so the weights decide nothing.
+/// A jewel modifier's tiers on the Ruby: poe2db prints its placeholder, so
+/// there is no weight and the weights decide nothing.
 fn jewel_entry<'a>(jewels: &'a ClassData, id: &'a str) -> PoolEntry<'a> {
     let m = jewels
         .find_mod(id)
@@ -23,8 +26,8 @@ fn jewel_entry<'a>(jewels: &'a ClassData, id: &'a str) -> PoolEntry<'a> {
     }
 }
 
-const INCISION: &str = "prefix-chance-for-attack-hits-to-apply-incision";
-const BLEEDING: &str = "prefix-chance-to-inflict-bleeding-on-hit";
+const FIRE: &str = "prefix-increased-fire-damage";
+const TOTEMS: &str = "prefix-increased-totem-life";
 
 fn percent(odds: &Odds) -> Option<f64> {
     odds.percent()
@@ -35,26 +38,29 @@ fn a_pool_of_one_is_certain_without_weights() {
     let jewels = class("Jewels");
     let alone = Pool {
         sides: vec![Kind::Prefix],
-        entries: vec![jewel_entry(jewels, INCISION)],
+        fetched: "2026-12-17",
+        entries: vec![jewel_entry(jewels, FIRE)],
     };
     let weights: Vec<Option<u32>> = alone.entries[0].tiers.iter().map(|t| t.weight).collect();
     assert!(
-        weights.iter().all(|w| *w == Some(1)),
-        "the fixture's weights are placeholders: {weights:?}"
+        weights.iter().all(|w| w.is_none()),
+        "the jewel's weights are placeholders: {weights:?}"
     );
-    let odds = alone.odds(INCISION, 1);
+    assert_eq!(raw_tier("Jewels", "ruby", FIRE, 1)["weight"], 1);
+    let odds = alone.odds(FIRE, 1);
     assert_eq!(percent(&odds), Some(100.0), "{odds:?}");
 
     // Negative control: a second modifier in the pool, and the placeholder
     // weight decides again (unknown).
     let two = Pool {
         sides: vec![Kind::Prefix],
-        entries: vec![jewel_entry(jewels, INCISION), jewel_entry(jewels, BLEEDING)],
+        fetched: "2026-12-17",
+        entries: vec![jewel_entry(jewels, FIRE), jewel_entry(jewels, TOTEMS)],
     };
     assert!(
-        matches!(two.odds(INCISION, 1), Odds::Unknown { .. }),
+        matches!(two.odds(FIRE, 1), Odds::Unknown { .. }),
         "{:?}",
-        two.odds(INCISION, 1)
+        two.odds(FIRE, 1)
     );
 
     // A tier below the floor is not a hit: the pool is the target alone
@@ -64,6 +70,7 @@ fn a_pool_of_one_is_certain_without_weights() {
     let worst = tiers.iter().map(|t| t.tier).max().unwrap();
     let life_alone = Pool {
         sides: vec![Kind::Prefix],
+        fetched: "2026-12-17",
         entries: vec![PoolEntry {
             id: &life.id,
             kind: life.kind,
@@ -80,7 +87,8 @@ fn a_pool_without_the_target_is_certain_not_to_hit() {
     let jewels = class("Jewels");
     let without = Pool {
         sides: vec![Kind::Prefix],
-        entries: vec![jewel_entry(jewels, BLEEDING)],
+        fetched: "2026-12-17",
+        entries: vec![jewel_entry(jewels, TOTEMS)],
     };
     // A missing weight in the pool no longer hides the miss.
     let mut missing = without.clone();
@@ -88,7 +96,7 @@ fn a_pool_without_the_target_is_certain_not_to_hit() {
     tier.weight = None;
     let leaked: &'static Tier = Box::leak(Box::new(tier));
     missing.entries[0].tiers = vec![leaked];
-    let odds = missing.odds(INCISION, 1);
+    let odds = missing.odds(FIRE, 1);
     assert_eq!(percent(&odds), Some(0.0), "{odds:?}");
     match odds {
         Odds::Known { basis, .. } => assert!(basis.contains("not in the pool"), "{basis}"),
@@ -99,13 +107,46 @@ fn a_pool_without_the_target_is_certain_not_to_hit() {
     // stays unknown.
     let with = Pool {
         sides: vec![Kind::Prefix],
-        entries: vec![missing.entries[0].clone(), jewel_entry(jewels, INCISION)],
+        fetched: "2026-12-17",
+        entries: vec![missing.entries[0].clone(), jewel_entry(jewels, FIRE)],
     };
     assert!(
-        matches!(with.odds(INCISION, 1), Odds::Unknown { .. }),
+        matches!(with.odds(FIRE, 1), Odds::Unknown { .. }),
         "{:?}",
-        with.odds(INCISION, 1)
+        with.odds(FIRE, 1)
     );
+}
+
+/// A mixed pool (some tiers with poe2db's placeholder) is unknown, but what
+/// its shape alone settles stays certain: the target alone, and the target
+/// absent.
+#[test]
+fn isolation_stays_certain_in_a_mixed_pool() {
+    const CAST_SPEED: &str = "suffix-increased-cast-speed";
+    const COLD: &str = "suffix-to-cold-resistance";
+    let rings = class("Rings");
+    let mixed = rings.add_pool("all", 82, &[Kind::Suffix], &[], None);
+    assert!(mixed.unweighed().is_some());
+    assert_eq!(percent(&mixed.odds(COLD, 1)), None);
+
+    // Absent from the mixed pool: certain not to roll.
+    let absent = mixed.odds("prefix-to-maximum-life", 1);
+    assert_eq!(percent(&absent), Some(0.0), "{absent:?}");
+
+    // Alone, its tiers without a weight: certain at a floor every tier
+    // counts at, unknown at one that leaves a tier out.
+    let others: Vec<String> = rings
+        .mods
+        .iter()
+        .filter(|m| m.id != CAST_SPEED)
+        .flat_map(|m| m.family.clone())
+        .collect();
+    let alone = rings.add_pool("all", 82, &[Kind::Suffix], &others, None);
+    assert_eq!(alone.entries.len(), 1);
+    assert!(alone.unweighed().is_some());
+    let worst = alone.entries[0].tiers.iter().map(|t| t.tier).max().unwrap();
+    assert_eq!(percent(&alone.odds(CAST_SPEED, worst)), Some(100.0));
+    assert_eq!(percent(&alone.odds(CAST_SPEED, worst - 1)), None);
 }
 
 /// Pinned before the change: a pool the weights decide keeps its percent,
@@ -114,12 +155,14 @@ fn a_pool_without_the_target_is_certain_not_to_hit() {
 fn a_weighed_pool_keeps_its_percent_baseline() {
     let rings = class("Rings");
     let pool = rings.add_pool("all", 82, &[Kind::Prefix], &[], None);
+    let rows = raw_rows("Rings", "all", 82, "prefix");
+    let (want, whole) = (hits(&rows, "prefix-to-maximum-life", 1), total(&rows));
     match pool.odds("prefix-to-maximum-life", 1) {
         Odds::Known {
             hits, total, basis, ..
         } => {
-            assert_eq!((hits, total), (1000, 69500));
-            assert_eq!(basis, "1000 of 69500 weight");
+            assert_eq!((hits, total), (want, whole));
+            assert_eq!(basis, weight_basis(want, whole, pool.fetched));
         }
         other => panic!("expected known odds, got {other:?}"),
     }
@@ -127,8 +170,9 @@ fn a_weighed_pool_keeps_its_percent_baseline() {
         Odds::Known {
             hits, total, basis, ..
         } => {
-            assert_eq!((hits, total), (0, 69500));
-            assert_eq!(basis, "0 of 69500 weight (the target is not in the pool)");
+            assert_eq!((hits, total), (0, whole));
+            let miss = format!("0 of {whole} weight (the target is not in the pool)");
+            assert!(basis.starts_with(&miss), "{basis}");
         }
         other => panic!("expected known odds, got {other:?}"),
     }

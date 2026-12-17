@@ -1,0 +1,20 @@
+Item Class: Crest Shields
+Rarity: Rare
+Grim Aegis
+Descry Crest Shield
+--------
+Block chance: 25%
+Armour: 98
+Energy Shield: 36
+--------
+Requires: Level 51, 47 Str, 47 Int
+--------
+Item Level: 62
+--------
+{ Implicit Modifier }
+Grants Skill: Raise Shield
+--------
+{ Prefix Modifier "Athlete's" (Tier: 3) — Life }
++150(140-159) to maximum Life
+{ Suffix Modifier "of Expulsion" (Tier: 3) — Chaos, Resistance }
++17(16-19)% to Chaos Resistance

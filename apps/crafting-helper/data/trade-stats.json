@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "https://www.pathofexile.com/api/trade2/data/stats",
-  "fetched": "2026-10-30",
+  "fetched": "2026-12-17",
   "source_note": "Trade stat ids and texts from the Path of Exile trade site's public stat list; the texts are game text by Grinding Gear Games, quoted under the owner's 2026-10-24 decision. Only the entries matched to the crafting helper's modifiers are kept.",
   "classes": {
     "Gloves": {
@@ -143,10 +143,11 @@
           "explicit.stat_210067635"
         ]
       },
-      "suffix-increased-critical-damage-bonus": {
-        "text": "#% increased Critical Damage Bonus",
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
         "ids": [
-          "explicit.stat_3556824919"
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
         ]
       },
       "suffix-increased-energy-shield-recharge-rate": {
@@ -614,7 +615,8 @@
       "suffix-increased-critical-hit-chance": {
         "text": "#% increased Critical Hit Chance",
         "ids": [
-          "explicit.stat_587431675"
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
         ]
       },
       "suffix-increased-energy-shield-recharge-rate": {
@@ -929,7 +931,7 @@
         ]
       }
     },
-    "Shields": {
+    "Tower Shields": {
       "prefix-to-physical-thorns-damage": {
         "text": "# to # Physical Thorns damage",
         "ids": [
@@ -946,26 +948,6 @@
         "searchable": false,
         "reason": "hybrid"
       },
-      "prefix-increased-armour-and-energy-shield": {
-        "text": "#% increased Armour and Energy Shield",
-        "ids": [
-          "explicit.stat_3321629045"
-        ]
-      },
-      "prefix-increased-armour-and-energy-shield-2": {
-        "searchable": false,
-        "reason": "hybrid"
-      },
-      "prefix-increased-armour-and-evasion": {
-        "text": "#% increased Armour and Evasion",
-        "ids": [
-          "explicit.stat_2451402625"
-        ]
-      },
-      "prefix-increased-armour-and-evasion-2": {
-        "searchable": false,
-        "reason": "hybrid"
-      },
       "prefix-increased-block-chance": {
         "text": "#% increased Block chance (Local)",
         "ids": [
@@ -977,14 +959,6 @@
         "ids": [
           "explicit.stat_3484657501"
         ]
-      },
-      "prefix-to-armour-2": {
-        "searchable": false,
-        "reason": "hybrid"
-      },
-      "prefix-to-armour-3": {
-        "searchable": false,
-        "reason": "hybrid"
       },
       "prefix-to-maximum-life": {
         "text": "# to maximum Life",
@@ -998,6 +972,116 @@
           "explicit.stat_3771516363"
         ]
       },
+      "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-to-strength": {
+        "text": "# to Strength",
+        "ids": [
+          "explicit.stat_4080418644"
+        ]
+      },
+      "suffix-to-stun-threshold": {
+        "text": "# to Stun Threshold",
+        "ids": [
+          "explicit.stat_915769802"
+        ]
+      },
+      "suffix-of-armour-also-applies-to-elemental-damage": {
+        "text": "#% of Armour also applies to Elemental Damage",
+        "ids": [
+          "explicit.stat_3362812763"
+        ]
+      },
+      "suffix-to-all-maximum-elemental-resistances": {
+        "text": "#% to all Maximum Elemental Resistances",
+        "ids": [
+          "explicit.stat_1978899297"
+        ]
+      },
+      "suffix-to-chaos-resistance": {
+        "text": "#% to Chaos Resistance",
+        "ids": [
+          "explicit.stat_2923486259"
+        ]
+      },
+      "suffix-to-cold-resistance": {
+        "text": "#% to Cold Resistance",
+        "ids": [
+          "explicit.stat_4220027924"
+        ]
+      },
+      "suffix-to-fire-resistance": {
+        "text": "#% to Fire Resistance",
+        "ids": [
+          "explicit.stat_3372524247"
+        ]
+      },
+      "suffix-to-lightning-resistance": {
+        "text": "#% to Lightning Resistance",
+        "ids": [
+          "explicit.stat_1671376347"
+        ]
+      },
+      "suffix-to-maximum-chaos-resistance": {
+        "text": "#% to Maximum Chaos Resistance",
+        "ids": [
+          "explicit.stat_1301765461"
+        ]
+      },
+      "suffix-to-maximum-cold-resistance": {
+        "text": "#% to Maximum Cold Resistance",
+        "ids": [
+          "explicit.stat_3676141501"
+        ]
+      },
+      "suffix-to-maximum-fire-resistance": {
+        "text": "#% to Maximum Fire Resistance",
+        "ids": [
+          "explicit.stat_4095671657"
+        ]
+      },
+      "suffix-to-maximum-lightning-resistance": {
+        "text": "#% to Maximum Lightning Resistance",
+        "ids": [
+          "explicit.stat_1011760251"
+        ]
+      }
+    },
+    "Crest Shields": {
+      "prefix-to-physical-thorns-damage": {
+        "text": "# to # Physical Thorns damage",
+        "ids": [
+          "explicit.stat_2881298780"
+        ]
+      },
+      "prefix-increased-armour-and-energy-shield": {
+        "text": "#% increased Armour and Energy Shield",
+        "ids": [
+          "explicit.stat_3321629045"
+        ]
+      },
+      "prefix-increased-armour-and-energy-shield-2": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-increased-block-chance": {
+        "text": "#% increased Block chance (Local)",
+        "ids": [
+          "explicit.stat_2481353198"
+        ]
+      },
+      "prefix-to-armour": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-to-maximum-life": {
+        "text": "# to maximum Life",
+        "ids": [
+          "explicit.stat_3299347043"
+        ]
+      },
       "suffix-increased-energy-shield-recharge-rate": {
         "text": "#% increased Energy Shield Recharge Rate",
         "ids": [
@@ -1007,12 +1091,6 @@
       "suffix-reduced-attribute-requirements": {
         "searchable": false,
         "reason": "no trade stat"
-      },
-      "suffix-to-dexterity": {
-        "text": "# to Dexterity",
-        "ids": [
-          "explicit.stat_3261801346"
-        ]
       },
       "suffix-to-intelligence": {
         "text": "# to Intelligence",
@@ -1042,6 +1120,122 @@
         "text": "#% to all Elemental Resistances",
         "ids": [
           "explicit.stat_2901986750"
+        ]
+      },
+      "suffix-to-all-maximum-elemental-resistances": {
+        "text": "#% to all Maximum Elemental Resistances",
+        "ids": [
+          "explicit.stat_1978899297"
+        ]
+      },
+      "suffix-to-chaos-resistance": {
+        "text": "#% to Chaos Resistance",
+        "ids": [
+          "explicit.stat_2923486259"
+        ]
+      },
+      "suffix-to-cold-resistance": {
+        "text": "#% to Cold Resistance",
+        "ids": [
+          "explicit.stat_4220027924"
+        ]
+      },
+      "suffix-to-fire-resistance": {
+        "text": "#% to Fire Resistance",
+        "ids": [
+          "explicit.stat_3372524247"
+        ]
+      },
+      "suffix-to-lightning-resistance": {
+        "text": "#% to Lightning Resistance",
+        "ids": [
+          "explicit.stat_1671376347"
+        ]
+      },
+      "suffix-to-maximum-chaos-resistance": {
+        "text": "#% to Maximum Chaos Resistance",
+        "ids": [
+          "explicit.stat_1301765461"
+        ]
+      },
+      "suffix-to-maximum-cold-resistance": {
+        "text": "#% to Maximum Cold Resistance",
+        "ids": [
+          "explicit.stat_3676141501"
+        ]
+      },
+      "suffix-to-maximum-fire-resistance": {
+        "text": "#% to Maximum Fire Resistance",
+        "ids": [
+          "explicit.stat_4095671657"
+        ]
+      },
+      "suffix-to-maximum-lightning-resistance": {
+        "text": "#% to Maximum Lightning Resistance",
+        "ids": [
+          "explicit.stat_1011760251"
+        ]
+      }
+    },
+    "Targes": {
+      "prefix-to-physical-thorns-damage": {
+        "text": "# to # Physical Thorns damage",
+        "ids": [
+          "explicit.stat_2881298780"
+        ]
+      },
+      "prefix-increased-armour-and-evasion": {
+        "text": "#% increased Armour and Evasion",
+        "ids": [
+          "explicit.stat_2451402625"
+        ]
+      },
+      "prefix-increased-armour-and-evasion-2": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-increased-block-chance": {
+        "text": "#% increased Block chance (Local)",
+        "ids": [
+          "explicit.stat_2481353198"
+        ]
+      },
+      "prefix-to-armour": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-to-maximum-life": {
+        "text": "# to maximum Life",
+        "ids": [
+          "explicit.stat_3299347043"
+        ]
+      },
+      "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-to-dexterity": {
+        "text": "# to Dexterity",
+        "ids": [
+          "explicit.stat_3261801346"
+        ]
+      },
+      "suffix-to-strength": {
+        "text": "# to Strength",
+        "ids": [
+          "explicit.stat_4080418644"
+        ]
+      },
+      "suffix-to-stun-threshold": {
+        "text": "# to Stun Threshold",
+        "ids": [
+          "explicit.stat_915769802"
+        ]
+      },
+      "suffix-of-armour-also-applies-to-elemental-damage": {
+        "text": "#% of Armour also applies to Elemental Damage",
+        "ids": [
+          "explicit.stat_3362812763"
         ]
       },
       "suffix-to-all-maximum-elemental-resistances": {
@@ -1154,12 +1348,6 @@
           "explicit.stat_3032590688"
         ]
       },
-      "suffix-chance-to-pierce-an-enemy": {
-        "text": "#% chance to Pierce an Enemy",
-        "ids": [
-          "explicit.stat_2321178454"
-        ]
-      },
       "suffix-increased-attack-speed": {
         "text": "#% increased Attack Speed",
         "ids": [
@@ -1190,11 +1378,15 @@
           "explicit.stat_1202301673"
         ]
       },
-      "suffix-surpassing-chance-to-fire-an-additional-arrow": {
-        "text": "#% Surpassing chance to fire an additional Arrow",
+      "suffix-surpassing-chance-to-pierce-a-target": {
+        "text": "#% Surpassing chance to Pierce a target",
         "ids": [
-          "explicit.stat_2463230181"
+          "explicit.stat_2321178454"
         ]
+      },
+      "suffix-bow-attacks-have-surpassing-chance-to-fire-an-additional-projectile": {
+        "searchable": false,
+        "reason": "no trade stat"
       },
       "suffix-gain-life-per-enemy-killed": {
         "text": "Gain # Life per enemy killed",
@@ -1322,18 +1514,6 @@
       }
     },
     "Foci": {
-      "prefix-increased-chaos-damage": {
-        "text": "#% increased Chaos Damage",
-        "ids": [
-          "explicit.stat_736967255"
-        ]
-      },
-      "prefix-increased-cold-damage": {
-        "text": "#% increased Cold Damage",
-        "ids": [
-          "explicit.stat_3291658075"
-        ]
-      },
       "prefix-increased-energy-shield": {
         "text": "#% increased Energy Shield",
         "ids": [
@@ -1344,28 +1524,18 @@
         "searchable": false,
         "reason": "hybrid"
       },
-      "prefix-increased-fire-damage": {
-        "text": "#% increased Fire Damage",
+      "prefix-more-spell-damage": {
+        "text": "#% more Spell Damage",
         "ids": [
-          "explicit.stat_3962278098"
+          "explicit.stat_2886964002",
+          "explicit.stat_586295982",
+          "explicit.stat_3217704906"
         ]
       },
-      "prefix-increased-lightning-damage": {
-        "text": "#% increased Lightning Damage",
+      "prefix-to-level-of-all-spell-skills": {
+        "text": "# to Level of all Spell Skills",
         "ids": [
-          "explicit.stat_2231156303"
-        ]
-      },
-      "prefix-increased-spell-damage": {
-        "text": "#% increased Spell Damage",
-        "ids": [
-          "explicit.stat_2974417149"
-        ]
-      },
-      "prefix-increased-spell-physical-damage": {
-        "text": "#% increased Spell Physical Damage",
-        "ids": [
-          "explicit.stat_2768835289"
+          "explicit.stat_124131830"
         ]
       },
       "prefix-to-maximum-energy-shield": {
@@ -1420,12 +1590,6 @@
           "explicit.stat_328541901"
         ]
       },
-      "suffix-to-level-of-all-spell-skills": {
-        "text": "# to Level of all Spell Skills",
-        "ids": [
-          "explicit.stat_124131830"
-        ]
-      },
       "suffix-to-chaos-resistance": {
         "text": "#% to Chaos Resistance",
         "ids": [
@@ -1452,44 +1616,52 @@
       }
     },
     "Wands": {
-      "prefix-increased-chaos-damage": {
-        "text": "#% increased Chaos Damage",
+      "prefix-more-spell-damage": {
+        "text": "#% more Spell Damage",
         "ids": [
-          "explicit.stat_736967255"
+          "explicit.stat_2886964002",
+          "explicit.stat_586295982",
+          "explicit.stat_3217704906"
         ]
       },
-      "prefix-increased-cold-damage": {
-        "text": "#% increased Cold Damage",
-        "ids": [
-          "explicit.stat_3291658075"
-        ]
-      },
-      "prefix-increased-fire-damage": {
-        "text": "#% increased Fire Damage",
-        "ids": [
-          "explicit.stat_3962278098"
-        ]
-      },
-      "prefix-increased-lightning-damage": {
-        "text": "#% increased Lightning Damage",
-        "ids": [
-          "explicit.stat_2231156303"
-        ]
-      },
-      "prefix-increased-spell-damage": {
-        "text": "#% increased Spell Damage",
-        "ids": [
-          "explicit.stat_2974417149"
-        ]
-      },
-      "prefix-increased-spell-damage-2": {
+      "prefix-more-spell-damage-2": {
         "searchable": false,
         "reason": "hybrid"
       },
-      "prefix-increased-spell-physical-damage": {
-        "text": "#% increased Spell Physical Damage",
+      "prefix-to-level-of-all-chaos-spell-skills": {
+        "text": "# to Level of all Chaos Spell Skills",
         "ids": [
-          "explicit.stat_2768835289"
+          "explicit.stat_4226189338"
+        ]
+      },
+      "prefix-to-level-of-all-cold-spell-skills": {
+        "text": "# to Level of all Cold Spell Skills",
+        "ids": [
+          "explicit.stat_2254480358"
+        ]
+      },
+      "prefix-to-level-of-all-fire-spell-skills": {
+        "text": "# to Level of all Fire Spell Skills",
+        "ids": [
+          "explicit.stat_591105508"
+        ]
+      },
+      "prefix-to-level-of-all-lightning-spell-skills": {
+        "text": "# to Level of all Lightning Spell Skills",
+        "ids": [
+          "explicit.stat_1545858329"
+        ]
+      },
+      "prefix-to-level-of-all-physical-spell-skills": {
+        "text": "# to Level of all Physical Spell Skills",
+        "ids": [
+          "explicit.stat_1600707273"
+        ]
+      },
+      "prefix-to-level-of-all-spell-skills": {
+        "text": "# to Level of all Spell Skills",
+        "ids": [
+          "explicit.stat_124131830"
         ]
       },
       "prefix-to-maximum-mana": {
@@ -1516,6 +1688,16 @@
           "explicit.stat_3278136794"
         ]
       },
+      "suffix-chance-for-spell-skills-to-fire-additional-projectiles": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-chance-when-you-gain-a-power-charge-to-gain-an-additional-power-charge": {
+        "text": "#% chance when you gain a Power Charge to gain an additional Power Charge",
+        "ids": [
+          "explicit.stat_3537994888"
+        ]
+      },
       "suffix-increased-cast-speed": {
         "text": "#% increased Cast Speed",
         "ids": [
@@ -1540,6 +1722,24 @@
           "explicit.stat_274716455"
         ]
       },
+      "suffix-increased-curse-magnitudes": {
+        "text": "#% increased Curse Magnitudes",
+        "ids": [
+          "explicit.stat_2353576063"
+        ]
+      },
+      "suffix-increased-decay-inflicted": {
+        "text": "#% increased Decay inflicted",
+        "ids": [
+          "explicit.stat_3659499601"
+        ]
+      },
+      "suffix-increased-exposure-effect": {
+        "text": "#% increased Exposure Effect",
+        "ids": [
+          "explicit.stat_2074866941"
+        ]
+      },
       "suffix-increased-flammability-magnitude": {
         "text": "#% increased Flammability Magnitude",
         "ids": [
@@ -1562,6 +1762,12 @@
         "searchable": false,
         "reason": "hybrid"
       },
+      "suffix-increased-withered-magnitude": {
+        "text": "#% increased Withered Magnitude",
+        "ids": [
+          "explicit.stat_3973629633"
+        ]
+      },
       "suffix-reduced-attribute-requirements": {
         "searchable": false,
         "reason": "no trade stat"
@@ -1572,40 +1778,10 @@
           "explicit.stat_328541901"
         ]
       },
-      "suffix-to-level-of-all-chaos-spell-skills": {
-        "text": "# to Level of all Chaos Spell Skills",
+      "suffix-to-maximum-number-of-elemental-infusions": {
+        "text": "# to maximum number of Elemental Infusions",
         "ids": [
-          "explicit.stat_4226189338"
-        ]
-      },
-      "suffix-to-level-of-all-cold-spell-skills": {
-        "text": "# to Level of all Cold Spell Skills",
-        "ids": [
-          "explicit.stat_2254480358"
-        ]
-      },
-      "suffix-to-level-of-all-fire-spell-skills": {
-        "text": "# to Level of all Fire Spell Skills",
-        "ids": [
-          "explicit.stat_591105508"
-        ]
-      },
-      "suffix-to-level-of-all-lightning-spell-skills": {
-        "text": "# to Level of all Lightning Spell Skills",
-        "ids": [
-          "explicit.stat_1545858329"
-        ]
-      },
-      "suffix-to-level-of-all-physical-spell-skills": {
-        "text": "# to Level of all Physical Spell Skills",
-        "ids": [
-          "explicit.stat_1600707273"
-        ]
-      },
-      "suffix-to-level-of-all-spell-skills": {
-        "text": "# to Level of all Spell Skills",
-        "ids": [
-          "explicit.stat_124131830"
+          "explicit.stat_4097212302"
         ]
       },
       "suffix-gain-life-per-enemy-killed": {
@@ -1668,21 +1844,34 @@
           "explicit.stat_1940865751"
         ]
       },
+      "suffix-chance-when-you-gain-an-endurance-charge-to-gain-an-additional-endurance-charge": {
+        "text": "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+        "ids": [
+          "explicit.stat_1228682002"
+        ]
+      },
       "suffix-increased-attack-speed": {
         "text": "#% increased Attack Speed (Local)",
         "ids": [
           "explicit.stat_210067635"
         ]
       },
-      "suffix-increased-stun-duration": {
-        "text": "#% increased Stun Duration",
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
         "ids": [
-          "explicit.stat_748522257"
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
         ]
       },
       "suffix-reduced-attribute-requirements": {
         "searchable": false,
         "reason": "no trade stat"
+      },
+      "suffix-surpassing-chance-for-slam-skills-you-use-yourself-to-cause-an-aftershock": {
+        "text": "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+        "ids": [
+          "explicit.stat_2045949233"
+        ]
       },
       "suffix-to-accuracy-rating": {
         "searchable": false,
@@ -1692,6 +1881,12 @@
         "text": "# to Level of all Melee Skills",
         "ids": [
           "explicit.stat_9187492"
+        ]
+      },
+      "suffix-to-maximum-rage": {
+        "text": "# to Maximum Rage",
+        "ids": [
+          "explicit.stat_1181501418"
         ]
       },
       "suffix-to-strength": {
@@ -1706,10 +1901,332 @@
           "explicit.stat_2694482655"
         ]
       },
-      "suffix-to-critical-hit-chance": {
-        "text": "#% to Critical Hit Chance",
+      "suffix-break-increased-armour": {
+        "text": "Break #% increased Armour",
         "ids": [
-          "explicit.stat_518292764"
+          "explicit.stat_1776411443"
+        ]
+      },
+      "suffix-causes-increased-stun-buildup": {
+        "text": "Causes #% increased Stun Buildup",
+        "ids": [
+          "explicit.stat_791928121"
+        ]
+      },
+      "suffix-gain-life-per-enemy-killed": {
+        "text": "Gain # Life per enemy killed",
+        "ids": [
+          "explicit.stat_3695891184"
+        ]
+      },
+      "suffix-gain-mana-per-enemy-killed": {
+        "text": "Gain # Mana per enemy killed",
+        "ids": [
+          "explicit.stat_1368271171"
+        ]
+      },
+      "suffix-generate-glory-when-you-kill-an-enemy": {
+        "text": "Generate # Glory when you kill an enemy",
+        "ids": [
+          "explicit.stat_1702986429"
+        ]
+      },
+      "suffix-grants-life-per-enemy-hit": {
+        "text": "Grants # Life per Enemy Hit",
+        "ids": [
+          "explicit.stat_821021828"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-life": {
+        "text": "Leeches #% of Physical Damage as Life",
+        "ids": [
+          "explicit.stat_55876295"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-mana": {
+        "text": "Leeches #% of Physical Damage as Mana",
+        "ids": [
+          "explicit.stat_669069897"
+        ]
+      },
+      "suffix-skills-which-create-fissures-have-a-chance-to-create-an-additional-fissure": {
+        "text": "Skills which create Fissures have a #% chance to create an additional Fissure",
+        "ids": [
+          "explicit.stat_2544540062"
+        ]
+      },
+      "suffix-warcries-empower-additional-attacks": {
+        "searchable": false,
+        "reason": "no trade stat"
+      }
+    },
+    "One Hand Swords": {
+      "prefix-increased-elemental-damage-with-attacks": {
+        "text": "#% increased Elemental Damage with Attacks",
+        "ids": [
+          "explicit.stat_387439868"
+        ]
+      },
+      "prefix-increased-physical-damage": {
+        "text": "#% increased Physical Damage",
+        "ids": [
+          "explicit.stat_1509134228"
+        ]
+      },
+      "prefix-increased-physical-damage-2": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-to-accuracy-rating": {
+        "text": "# to Accuracy Rating (Local)",
+        "ids": [
+          "explicit.stat_691932474"
+        ]
+      },
+      "prefix-adds-to-cold-damage": {
+        "text": "Adds # to # Cold Damage",
+        "ids": [
+          "explicit.stat_1037193709"
+        ]
+      },
+      "prefix-adds-to-fire-damage": {
+        "text": "Adds # to # Fire Damage",
+        "ids": [
+          "explicit.stat_709508406"
+        ]
+      },
+      "prefix-adds-to-lightning-damage": {
+        "text": "Adds # to # Lightning Damage",
+        "ids": [
+          "explicit.stat_3336890334"
+        ]
+      },
+      "prefix-adds-to-physical-damage": {
+        "text": "Adds # to # Physical Damage",
+        "ids": [
+          "explicit.stat_1940865751"
+        ]
+      },
+      "suffix-chance-when-you-gain-a-frenzy-charge-to-gain-an-additional-frenzy-charge": {
+        "text": "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+        "ids": [
+          "explicit.stat_2916861134"
+        ]
+      },
+      "suffix-increased-attack-speed": {
+        "text": "#% increased Attack Speed (Local)",
+        "ids": [
+          "explicit.stat_210067635"
+        ]
+      },
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
+        "ids": [
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
+        ]
+      },
+      "suffix-increased-magnitude-of-damaging-ailments-you-inflict": {
+        "text": "#% increased Magnitude of Damaging Ailments you inflict",
+        "ids": [
+          "explicit.stat_1381474422"
+        ]
+      },
+      "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-to-accuracy-rating": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "suffix-to-dexterity": {
+        "text": "# to Dexterity",
+        "ids": [
+          "explicit.stat_3261801346"
+        ]
+      },
+      "suffix-to-level-of-all-melee-skills": {
+        "text": "# to Level of all Melee Skills",
+        "ids": [
+          "explicit.stat_9187492"
+        ]
+      },
+      "suffix-to-maximum-rage": {
+        "text": "# to Maximum Rage",
+        "ids": [
+          "explicit.stat_1181501418"
+        ]
+      },
+      "suffix-to-strength": {
+        "text": "# to Strength",
+        "ids": [
+          "explicit.stat_4080418644"
+        ]
+      },
+      "suffix-to-critical-damage-bonus": {
+        "text": "#% to Critical Damage Bonus",
+        "ids": [
+          "explicit.stat_2694482655"
+        ]
+      },
+      "suffix-break-increased-armour": {
+        "text": "Break #% increased Armour",
+        "ids": [
+          "explicit.stat_1776411443"
+        ]
+      },
+      "suffix-causes-increased-stun-buildup": {
+        "text": "Causes #% increased Stun Buildup",
+        "ids": [
+          "explicit.stat_791928121"
+        ]
+      },
+      "suffix-gain-life-per-enemy-killed": {
+        "text": "Gain # Life per enemy killed",
+        "ids": [
+          "explicit.stat_3695891184"
+        ]
+      },
+      "suffix-gain-mana-per-enemy-killed": {
+        "text": "Gain # Mana per enemy killed",
+        "ids": [
+          "explicit.stat_1368271171"
+        ]
+      },
+      "suffix-generate-glory-when-you-kill-an-enemy": {
+        "text": "Generate # Glory when you kill an enemy",
+        "ids": [
+          "explicit.stat_1702986429"
+        ]
+      },
+      "suffix-grants-life-per-enemy-hit": {
+        "text": "Grants # Life per Enemy Hit",
+        "ids": [
+          "explicit.stat_821021828"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-life": {
+        "text": "Leeches #% of Physical Damage as Life",
+        "ids": [
+          "explicit.stat_55876295"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-mana": {
+        "text": "Leeches #% of Physical Damage as Mana",
+        "ids": [
+          "explicit.stat_669069897"
+        ]
+      }
+    },
+    "Daggers": {
+      "prefix-increased-elemental-damage-with-attacks": {
+        "text": "#% increased Elemental Damage with Attacks",
+        "ids": [
+          "explicit.stat_387439868"
+        ]
+      },
+      "prefix-increased-physical-damage": {
+        "text": "#% increased Physical Damage",
+        "ids": [
+          "explicit.stat_1509134228"
+        ]
+      },
+      "prefix-increased-physical-damage-2": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-to-accuracy-rating": {
+        "text": "# to Accuracy Rating (Local)",
+        "ids": [
+          "explicit.stat_691932474"
+        ]
+      },
+      "prefix-adds-to-cold-damage": {
+        "text": "Adds # to # Cold Damage",
+        "ids": [
+          "explicit.stat_1037193709"
+        ]
+      },
+      "prefix-adds-to-fire-damage": {
+        "text": "Adds # to # Fire Damage",
+        "ids": [
+          "explicit.stat_709508406"
+        ]
+      },
+      "prefix-adds-to-lightning-damage": {
+        "text": "Adds # to # Lightning Damage",
+        "ids": [
+          "explicit.stat_3336890334"
+        ]
+      },
+      "prefix-adds-to-physical-damage": {
+        "text": "Adds # to # Physical Damage",
+        "ids": [
+          "explicit.stat_1940865751"
+        ]
+      },
+      "suffix-increased-attack-speed": {
+        "text": "#% increased Attack Speed (Local)",
+        "ids": [
+          "explicit.stat_210067635"
+        ]
+      },
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
+        "ids": [
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
+        ]
+      },
+      "suffix-increased-magnitude-of-damaging-ailments-you-inflict": {
+        "text": "#% increased Magnitude of Damaging Ailments you inflict",
+        "ids": [
+          "explicit.stat_1381474422"
+        ]
+      },
+      "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-to-accuracy-rating": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "suffix-to-dexterity": {
+        "text": "# to Dexterity",
+        "ids": [
+          "explicit.stat_3261801346"
+        ]
+      },
+      "suffix-to-intelligence": {
+        "text": "# to Intelligence",
+        "ids": [
+          "explicit.stat_328541901"
+        ]
+      },
+      "suffix-to-level-of-all-melee-skills": {
+        "text": "# to Level of all Melee Skills",
+        "ids": [
+          "explicit.stat_9187492"
+        ]
+      },
+      "suffix-to-maximum-darkness": {
+        "text": "# to Maximum Darkness",
+        "ids": [
+          "explicit.stat_1953405407"
+        ]
+      },
+      "suffix-to-shade-limit": {
+        "text": "# to Shade Limit",
+        "ids": [
+          "explicit.stat_4085211790"
+        ]
+      },
+      "suffix-to-critical-damage-bonus": {
+        "text": "#% to Critical Damage Bonus",
+        "ids": [
+          "explicit.stat_2694482655"
         ]
       },
       "suffix-causes-increased-stun-buildup": {
@@ -1760,6 +2277,12 @@
       "prefix-increased-spirit-2": {
         "searchable": false,
         "reason": "hybrid"
+      },
+      "prefix-to-level-of-all-minion-skills": {
+        "text": "# to Level of all Minion Skills",
+        "ids": [
+          "explicit.stat_2162097452"
+        ]
       },
       "prefix-to-maximum-mana": {
         "text": "# to maximum Mana",
@@ -1821,12 +2344,6 @@
         "text": "# to Intelligence",
         "ids": [
           "explicit.stat_328541901"
-        ]
-      },
-      "suffix-to-level-of-all-minion-skills": {
-        "text": "# to Level of all Minion Skills",
-        "ids": [
-          "explicit.stat_2162097452"
         ]
       },
       "suffix-to-strength": {
@@ -1923,19 +2440,36 @@
           "explicit.stat_1940865751"
         ]
       },
+      "suffix-chance-when-you-gain-a-frenzy-charge-to-gain-an-additional-frenzy-charge": {
+        "text": "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+        "ids": [
+          "explicit.stat_2916861134"
+        ]
+      },
       "suffix-increased-attack-speed": {
         "text": "#% increased Attack Speed (Local)",
         "ids": [
           "explicit.stat_210067635"
         ]
       },
-      "suffix-increased-stun-duration": {
-        "text": "#% increased Stun Duration",
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
         "ids": [
-          "explicit.stat_748522257"
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
+        ]
+      },
+      "suffix-increased-magnitude-of-damaging-ailments-you-inflict": {
+        "text": "#% increased Magnitude of Damaging Ailments you inflict",
+        "ids": [
+          "explicit.stat_1381474422"
         ]
       },
       "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-reduced-movement-speed-penalty-from-using-skills-while-moving": {
         "searchable": false,
         "reason": "no trade stat"
       },
@@ -1971,12 +2505,6 @@
         "text": "#% to Critical Damage Bonus",
         "ids": [
           "explicit.stat_2694482655"
-        ]
-      },
-      "suffix-to-critical-hit-chance": {
-        "text": "#% to Critical Hit Chance",
-        "ids": [
-          "explicit.stat_518292764"
         ]
       },
       "suffix-causes-increased-stun-buildup": {
@@ -2063,13 +2591,36 @@
           "explicit.stat_1940865751"
         ]
       },
+      "suffix-chance-when-you-gain-a-frenzy-charge-to-gain-an-additional-frenzy-charge": {
+        "text": "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+        "ids": [
+          "explicit.stat_2916861134"
+        ]
+      },
       "suffix-increased-attack-speed": {
         "text": "#% increased Attack Speed (Local)",
         "ids": [
           "explicit.stat_210067635"
         ]
       },
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
+        "ids": [
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
+        ]
+      },
+      "suffix-increased-magnitude-of-damaging-ailments-you-inflict": {
+        "text": "#% increased Magnitude of Damaging Ailments you inflict",
+        "ids": [
+          "explicit.stat_1381474422"
+        ]
+      },
       "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-reduced-movement-speed-penalty-from-using-skills-while-moving": {
         "searchable": false,
         "reason": "no trade stat"
       },
@@ -2089,23 +2640,15 @@
           "explicit.stat_1202301673"
         ]
       },
-      "suffix-surpassing-chance-to-fire-an-additional-arrow": {
-        "text": "#% Surpassing chance to fire an additional Arrow",
-        "ids": [
-          "explicit.stat_2463230181"
-        ]
-      },
       "suffix-to-critical-damage-bonus": {
         "text": "#% to Critical Damage Bonus",
         "ids": [
           "explicit.stat_2694482655"
         ]
       },
-      "suffix-to-critical-hit-chance": {
-        "text": "#% to Critical Hit Chance",
-        "ids": [
-          "explicit.stat_518292764"
-        ]
+      "suffix-bow-attacks-have-surpassing-chance-to-fire-an-additional-projectile": {
+        "searchable": false,
+        "reason": "no trade stat"
       },
       "suffix-gain-life-per-enemy-killed": {
         "text": "Gain # Life per enemy killed",
@@ -2139,44 +2682,52 @@
       }
     },
     "Staves": {
-      "prefix-increased-chaos-damage": {
-        "text": "#% increased Chaos Damage",
+      "prefix-more-spell-damage": {
+        "text": "#% more Spell Damage",
         "ids": [
-          "explicit.stat_736967255"
+          "explicit.stat_2886964002",
+          "explicit.stat_586295982",
+          "explicit.stat_3217704906"
         ]
       },
-      "prefix-increased-cold-damage": {
-        "text": "#% increased Cold Damage",
-        "ids": [
-          "explicit.stat_3291658075"
-        ]
-      },
-      "prefix-increased-fire-damage": {
-        "text": "#% increased Fire Damage",
-        "ids": [
-          "explicit.stat_3962278098"
-        ]
-      },
-      "prefix-increased-lightning-damage": {
-        "text": "#% increased Lightning Damage",
-        "ids": [
-          "explicit.stat_2231156303"
-        ]
-      },
-      "prefix-increased-spell-damage": {
-        "text": "#% increased Spell Damage",
-        "ids": [
-          "explicit.stat_2974417149"
-        ]
-      },
-      "prefix-increased-spell-damage-2": {
+      "prefix-more-spell-damage-2": {
         "searchable": false,
         "reason": "hybrid"
       },
-      "prefix-increased-spell-physical-damage": {
-        "text": "#% increased Spell Physical Damage",
+      "prefix-to-level-of-all-chaos-spell-skills": {
+        "text": "# to Level of all Chaos Spell Skills",
         "ids": [
-          "explicit.stat_2768835289"
+          "explicit.stat_4226189338"
+        ]
+      },
+      "prefix-to-level-of-all-cold-spell-skills": {
+        "text": "# to Level of all Cold Spell Skills",
+        "ids": [
+          "explicit.stat_2254480358"
+        ]
+      },
+      "prefix-to-level-of-all-fire-spell-skills": {
+        "text": "# to Level of all Fire Spell Skills",
+        "ids": [
+          "explicit.stat_591105508"
+        ]
+      },
+      "prefix-to-level-of-all-lightning-spell-skills": {
+        "text": "# to Level of all Lightning Spell Skills",
+        "ids": [
+          "explicit.stat_1545858329"
+        ]
+      },
+      "prefix-to-level-of-all-physical-spell-skills": {
+        "text": "# to Level of all Physical Spell Skills",
+        "ids": [
+          "explicit.stat_1600707273"
+        ]
+      },
+      "prefix-to-level-of-all-spell-skills": {
+        "text": "# to Level of all Spell Skills",
+        "ids": [
+          "explicit.stat_124131830"
         ]
       },
       "prefix-to-maximum-mana": {
@@ -2203,6 +2754,16 @@
           "explicit.stat_3278136794"
         ]
       },
+      "suffix-chance-for-spell-skills-to-fire-additional-projectiles": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-chance-when-you-gain-a-power-charge-to-gain-an-additional-power-charge": {
+        "text": "#% chance when you gain a Power Charge to gain an additional Power Charge",
+        "ids": [
+          "explicit.stat_3537994888"
+        ]
+      },
       "suffix-increased-cast-speed": {
         "text": "#% increased Cast Speed",
         "ids": [
@@ -2227,6 +2788,24 @@
           "explicit.stat_274716455"
         ]
       },
+      "suffix-increased-curse-magnitudes": {
+        "text": "#% increased Curse Magnitudes",
+        "ids": [
+          "explicit.stat_2353576063"
+        ]
+      },
+      "suffix-increased-decay-inflicted": {
+        "text": "#% increased Decay inflicted",
+        "ids": [
+          "explicit.stat_3659499601"
+        ]
+      },
+      "suffix-increased-exposure-effect": {
+        "text": "#% increased Exposure Effect",
+        "ids": [
+          "explicit.stat_2074866941"
+        ]
+      },
       "suffix-increased-flammability-magnitude": {
         "text": "#% increased Flammability Magnitude",
         "ids": [
@@ -2249,6 +2828,12 @@
         "searchable": false,
         "reason": "hybrid"
       },
+      "suffix-increased-withered-magnitude": {
+        "text": "#% increased Withered Magnitude",
+        "ids": [
+          "explicit.stat_3973629633"
+        ]
+      },
       "suffix-reduced-attribute-requirements": {
         "searchable": false,
         "reason": "no trade stat"
@@ -2259,40 +2844,10 @@
           "explicit.stat_328541901"
         ]
       },
-      "suffix-to-level-of-all-chaos-spell-skills": {
-        "text": "# to Level of all Chaos Spell Skills",
+      "suffix-to-maximum-number-of-elemental-infusions": {
+        "text": "# to maximum number of Elemental Infusions",
         "ids": [
-          "explicit.stat_4226189338"
-        ]
-      },
-      "suffix-to-level-of-all-cold-spell-skills": {
-        "text": "# to Level of all Cold Spell Skills",
-        "ids": [
-          "explicit.stat_2254480358"
-        ]
-      },
-      "suffix-to-level-of-all-fire-spell-skills": {
-        "text": "# to Level of all Fire Spell Skills",
-        "ids": [
-          "explicit.stat_591105508"
-        ]
-      },
-      "suffix-to-level-of-all-lightning-spell-skills": {
-        "text": "# to Level of all Lightning Spell Skills",
-        "ids": [
-          "explicit.stat_1545858329"
-        ]
-      },
-      "suffix-to-level-of-all-physical-spell-skills": {
-        "text": "# to Level of all Physical Spell Skills",
-        "ids": [
-          "explicit.stat_1600707273"
-        ]
-      },
-      "suffix-to-level-of-all-spell-skills": {
-        "text": "# to Level of all Spell Skills",
-        "ids": [
-          "explicit.stat_124131830"
+          "explicit.stat_4097212302"
         ]
       },
       "suffix-gain-life-per-enemy-killed": {
@@ -2355,21 +2910,34 @@
           "explicit.stat_1940865751"
         ]
       },
+      "suffix-chance-when-you-gain-an-endurance-charge-to-gain-an-additional-endurance-charge": {
+        "text": "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+        "ids": [
+          "explicit.stat_1228682002"
+        ]
+      },
       "suffix-increased-attack-speed": {
         "text": "#% increased Attack Speed (Local)",
         "ids": [
           "explicit.stat_210067635"
         ]
       },
-      "suffix-increased-stun-duration": {
-        "text": "#% increased Stun Duration",
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
         "ids": [
-          "explicit.stat_748522257"
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
         ]
       },
       "suffix-reduced-attribute-requirements": {
         "searchable": false,
         "reason": "no trade stat"
+      },
+      "suffix-surpassing-chance-for-slam-skills-you-use-yourself-to-cause-an-aftershock": {
+        "text": "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+        "ids": [
+          "explicit.stat_2045949233"
+        ]
       },
       "suffix-to-accuracy-rating": {
         "searchable": false,
@@ -2379,6 +2947,12 @@
         "text": "# to Level of all Melee Skills",
         "ids": [
           "explicit.stat_9187492"
+        ]
+      },
+      "suffix-to-maximum-rage": {
+        "text": "# to Maximum Rage",
+        "ids": [
+          "explicit.stat_1181501418"
         ]
       },
       "suffix-to-strength": {
@@ -2393,10 +2967,10 @@
           "explicit.stat_2694482655"
         ]
       },
-      "suffix-to-critical-hit-chance": {
-        "text": "#% to Critical Hit Chance",
+      "suffix-break-increased-armour": {
+        "text": "Break #% increased Armour",
         "ids": [
-          "explicit.stat_518292764"
+          "explicit.stat_1776411443"
         ]
       },
       "suffix-causes-increased-stun-buildup": {
@@ -2415,6 +2989,181 @@
         "text": "Gain # Mana per enemy killed",
         "ids": [
           "explicit.stat_1368271171"
+        ]
+      },
+      "suffix-generate-glory-when-you-kill-an-enemy": {
+        "text": "Generate # Glory when you kill an enemy",
+        "ids": [
+          "explicit.stat_1702986429"
+        ]
+      },
+      "suffix-grants-life-per-enemy-hit": {
+        "text": "Grants # Life per Enemy Hit",
+        "ids": [
+          "explicit.stat_821021828"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-life": {
+        "text": "Leeches #% of Physical Damage as Life",
+        "ids": [
+          "explicit.stat_55876295"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-mana": {
+        "text": "Leeches #% of Physical Damage as Mana",
+        "ids": [
+          "explicit.stat_669069897"
+        ]
+      },
+      "suffix-skills-which-create-fissures-have-a-chance-to-create-an-additional-fissure": {
+        "text": "Skills which create Fissures have a #% chance to create an additional Fissure",
+        "ids": [
+          "explicit.stat_2544540062"
+        ]
+      },
+      "suffix-warcries-empower-additional-attacks": {
+        "searchable": false,
+        "reason": "no trade stat"
+      }
+    },
+    "Two Hand Swords": {
+      "prefix-increased-elemental-damage-with-attacks": {
+        "text": "#% increased Elemental Damage with Attacks",
+        "ids": [
+          "explicit.stat_387439868"
+        ]
+      },
+      "prefix-increased-physical-damage": {
+        "text": "#% increased Physical Damage",
+        "ids": [
+          "explicit.stat_1509134228"
+        ]
+      },
+      "prefix-increased-physical-damage-2": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-to-accuracy-rating": {
+        "text": "# to Accuracy Rating (Local)",
+        "ids": [
+          "explicit.stat_691932474"
+        ]
+      },
+      "prefix-adds-to-cold-damage": {
+        "text": "Adds # to # Cold Damage",
+        "ids": [
+          "explicit.stat_1037193709"
+        ]
+      },
+      "prefix-adds-to-fire-damage": {
+        "text": "Adds # to # Fire Damage",
+        "ids": [
+          "explicit.stat_709508406"
+        ]
+      },
+      "prefix-adds-to-lightning-damage": {
+        "text": "Adds # to # Lightning Damage",
+        "ids": [
+          "explicit.stat_3336890334"
+        ]
+      },
+      "prefix-adds-to-physical-damage": {
+        "text": "Adds # to # Physical Damage",
+        "ids": [
+          "explicit.stat_1940865751"
+        ]
+      },
+      "suffix-chance-when-you-gain-a-frenzy-charge-to-gain-an-additional-frenzy-charge": {
+        "text": "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+        "ids": [
+          "explicit.stat_2916861134"
+        ]
+      },
+      "suffix-increased-attack-speed": {
+        "text": "#% increased Attack Speed (Local)",
+        "ids": [
+          "explicit.stat_210067635"
+        ]
+      },
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
+        "ids": [
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
+        ]
+      },
+      "suffix-increased-magnitude-of-damaging-ailments-you-inflict": {
+        "text": "#% increased Magnitude of Damaging Ailments you inflict",
+        "ids": [
+          "explicit.stat_1381474422"
+        ]
+      },
+      "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-to-accuracy-rating": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "suffix-to-dexterity": {
+        "text": "# to Dexterity",
+        "ids": [
+          "explicit.stat_3261801346"
+        ]
+      },
+      "suffix-to-level-of-all-melee-skills": {
+        "text": "# to Level of all Melee Skills",
+        "ids": [
+          "explicit.stat_9187492"
+        ]
+      },
+      "suffix-to-maximum-rage": {
+        "text": "# to Maximum Rage",
+        "ids": [
+          "explicit.stat_1181501418"
+        ]
+      },
+      "suffix-to-strength": {
+        "text": "# to Strength",
+        "ids": [
+          "explicit.stat_4080418644"
+        ]
+      },
+      "suffix-to-critical-damage-bonus": {
+        "text": "#% to Critical Damage Bonus",
+        "ids": [
+          "explicit.stat_2694482655"
+        ]
+      },
+      "suffix-break-increased-armour": {
+        "text": "Break #% increased Armour",
+        "ids": [
+          "explicit.stat_1776411443"
+        ]
+      },
+      "suffix-causes-increased-stun-buildup": {
+        "text": "Causes #% increased Stun Buildup",
+        "ids": [
+          "explicit.stat_791928121"
+        ]
+      },
+      "suffix-gain-life-per-enemy-killed": {
+        "text": "Gain # Life per enemy killed",
+        "ids": [
+          "explicit.stat_3695891184"
+        ]
+      },
+      "suffix-gain-mana-per-enemy-killed": {
+        "text": "Gain # Mana per enemy killed",
+        "ids": [
+          "explicit.stat_1368271171"
+        ]
+      },
+      "suffix-generate-glory-when-you-kill-an-enemy": {
+        "text": "Generate # Glory when you kill an enemy",
+        "ids": [
+          "explicit.stat_1702986429"
         ]
       },
       "suffix-grants-life-per-enemy-hit": {
@@ -2483,16 +3232,23 @@
           "explicit.stat_1940865751"
         ]
       },
+      "suffix-chance-when-you-gain-a-power-charge-to-gain-an-additional-power-charge": {
+        "text": "#% chance when you gain a Power Charge to gain an additional Power Charge",
+        "ids": [
+          "explicit.stat_3537994888"
+        ]
+      },
       "suffix-increased-attack-speed": {
         "text": "#% increased Attack Speed (Local)",
         "ids": [
           "explicit.stat_210067635"
         ]
       },
-      "suffix-increased-stun-duration": {
-        "text": "#% increased Stun Duration",
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
         "ids": [
-          "explicit.stat_748522257"
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
         ]
       },
       "suffix-reduced-attribute-requirements": {
@@ -2525,12 +3281,6 @@
         "text": "#% to Critical Damage Bonus",
         "ids": [
           "explicit.stat_2694482655"
-        ]
-      },
-      "suffix-to-critical-hit-chance": {
-        "text": "#% to Critical Hit Chance",
-        "ids": [
-          "explicit.stat_518292764"
         ]
       },
       "suffix-causes-increased-stun-buildup": {
@@ -2623,7 +3373,24 @@
           "explicit.stat_210067635"
         ]
       },
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
+        "ids": [
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
+        ]
+      },
+      "suffix-increased-magnitude-of-damaging-ailments-you-inflict": {
+        "text": "#% increased Magnitude of Damaging Ailments you inflict",
+        "ids": [
+          "explicit.stat_1381474422"
+        ]
+      },
       "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-reduced-movement-speed-penalty-from-using-skills-while-moving": {
         "searchable": false,
         "reason": "no trade stat"
       },
@@ -2655,12 +3422,6 @@
           "explicit.stat_2694482655"
         ]
       },
-      "suffix-to-critical-hit-chance": {
-        "text": "#% to Critical Hit Chance",
-        "ids": [
-          "explicit.stat_518292764"
-        ]
-      },
       "suffix-gain-life-per-enemy-killed": {
         "text": "Gain # Life per enemy killed",
         "ids": [
@@ -2678,6 +3439,10 @@
         "ids": [
           "explicit.stat_821021828"
         ]
+      },
+      "suffix-grenade-skills-have-cooldown-uses": {
+        "searchable": false,
+        "reason": "no trade stat"
       },
       "suffix-leeches-of-physical-damage-as-life": {
         "text": "Leeches #% of Physical Damage as Life",
@@ -2749,16 +3514,35 @@
           "explicit.stat_1940865751"
         ]
       },
+      "suffix-chance-when-you-gain-a-power-charge-to-gain-an-additional-power-charge": {
+        "text": "#% chance when you gain a Power Charge to gain an additional Power Charge",
+        "ids": [
+          "explicit.stat_3537994888"
+        ]
+      },
+      "suffix-chance-when-you-gain-an-endurance-charge-to-gain-an-additional-endurance-charge": {
+        "text": "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+        "ids": [
+          "explicit.stat_1228682002"
+        ]
+      },
       "suffix-increased-attack-speed": {
         "text": "#% increased Attack Speed (Local)",
         "ids": [
           "explicit.stat_210067635"
         ]
       },
-      "suffix-increased-stun-duration": {
-        "text": "#% increased Stun Duration",
+      "suffix-increased-bonuses-gained-from-shapeshifting-forms": {
+        "text": "#% increased bonuses gained from Shapeshifting forms",
         "ids": [
-          "explicit.stat_748522257"
+          "explicit.stat_1745542449"
+        ]
+      },
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
+        "ids": [
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
         ]
       },
       "suffix-reduced-attribute-requirements": {
@@ -2781,6 +3565,12 @@
           "explicit.stat_9187492"
         ]
       },
+      "suffix-to-maximum-rage": {
+        "text": "# to Maximum Rage",
+        "ids": [
+          "explicit.stat_1181501418"
+        ]
+      },
       "suffix-to-strength": {
         "text": "# to Strength",
         "ids": [
@@ -2793,16 +3583,155 @@
           "explicit.stat_2694482655"
         ]
       },
-      "suffix-to-critical-hit-chance": {
-        "text": "#% to Critical Hit Chance",
-        "ids": [
-          "explicit.stat_518292764"
-        ]
-      },
       "suffix-causes-increased-stun-buildup": {
         "text": "Causes #% increased Stun Buildup",
         "ids": [
           "explicit.stat_791928121"
+        ]
+      },
+      "suffix-gain-life-per-enemy-killed": {
+        "text": "Gain # Life per enemy killed",
+        "ids": [
+          "explicit.stat_3695891184"
+        ]
+      },
+      "suffix-gain-mana-per-enemy-killed": {
+        "text": "Gain # Mana per enemy killed",
+        "ids": [
+          "explicit.stat_1368271171"
+        ]
+      },
+      "suffix-generate-glory-when-you-kill-an-enemy": {
+        "text": "Generate # Glory when you kill an enemy",
+        "ids": [
+          "explicit.stat_1702986429"
+        ]
+      },
+      "suffix-grants-life-per-enemy-hit": {
+        "text": "Grants # Life per Enemy Hit",
+        "ids": [
+          "explicit.stat_821021828"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-life": {
+        "text": "Leeches #% of Physical Damage as Life",
+        "ids": [
+          "explicit.stat_55876295"
+        ]
+      },
+      "suffix-leeches-of-physical-damage-as-mana": {
+        "text": "Leeches #% of Physical Damage as Mana",
+        "ids": [
+          "explicit.stat_669069897"
+        ]
+      },
+      "suffix-warcries-empower-additional-attacks": {
+        "searchable": false,
+        "reason": "no trade stat"
+      }
+    },
+    "Traps": {
+      "prefix-increased-elemental-damage-with-attacks": {
+        "text": "#% increased Elemental Damage with Attacks",
+        "ids": [
+          "explicit.stat_387439868"
+        ]
+      },
+      "prefix-increased-physical-damage": {
+        "text": "#% increased Physical Damage",
+        "ids": [
+          "explicit.stat_1509134228"
+        ]
+      },
+      "prefix-increased-physical-damage-2": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "prefix-to-accuracy-rating": {
+        "text": "# to Accuracy Rating (Local)",
+        "ids": [
+          "explicit.stat_691932474"
+        ]
+      },
+      "prefix-adds-to-cold-damage": {
+        "text": "Adds # to # Cold Damage",
+        "ids": [
+          "explicit.stat_1037193709"
+        ]
+      },
+      "prefix-adds-to-fire-damage": {
+        "text": "Adds # to # Fire Damage",
+        "ids": [
+          "explicit.stat_709508406"
+        ]
+      },
+      "prefix-adds-to-lightning-damage": {
+        "text": "Adds # to # Lightning Damage",
+        "ids": [
+          "explicit.stat_3336890334"
+        ]
+      },
+      "prefix-adds-to-physical-damage": {
+        "text": "Adds # to # Physical Damage",
+        "ids": [
+          "explicit.stat_1940865751"
+        ]
+      },
+      "suffix-increased-attack-speed": {
+        "text": "#% increased Attack Speed (Local)",
+        "ids": [
+          "explicit.stat_210067635"
+        ]
+      },
+      "suffix-increased-cooldown-recovery-rate-for-throwing-traps": {
+        "text": "#% increased Cooldown Recovery Rate for throwing Traps",
+        "ids": [
+          "explicit.stat_3417757416"
+        ]
+      },
+      "suffix-increased-critical-hit-chance": {
+        "text": "#% increased Critical Hit Chance",
+        "ids": [
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
+        ]
+      },
+      "suffix-reduced-attribute-requirements": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-to-accuracy-rating": {
+        "searchable": false,
+        "reason": "hybrid"
+      },
+      "suffix-to-dexterity": {
+        "text": "# to Dexterity",
+        "ids": [
+          "explicit.stat_3261801346"
+        ]
+      },
+      "suffix-to-intelligence": {
+        "text": "# to Intelligence",
+        "ids": [
+          "explicit.stat_328541901"
+        ]
+      },
+      "suffix-to-level-of-all-trap-skills": {
+        "text": "# to Level of all Trap Skills",
+        "ids": [
+          "explicit.stat_239953100"
+        ]
+      },
+      "suffix-to-trap-limit": {
+        "text": "# to Trap Limit",
+        "ids": [
+          "explicit.stat_1010044143"
+        ]
+      },
+      "suffix-to-critical-damage-bonus": {
+        "text": "#% to Critical Damage Bonus",
+        "ids": [
+          "explicit.stat_2694482655"
         ]
       },
       "suffix-gain-life-per-enemy-killed": {
@@ -2877,6 +3806,12 @@
         "text": "# to maximum Mana",
         "ids": [
           "explicit.stat_1050105434"
+        ]
+      },
+      "prefix-flasks-gain-charges-per-second": {
+        "text": "Flasks gain # charges per Second",
+        "ids": [
+          "explicit.stat_731781020"
         ]
       },
       "suffix-life-regeneration-per-second": {
@@ -3041,7 +3976,8 @@
       "suffix-increased-critical-hit-chance": {
         "text": "#% increased Critical Hit Chance",
         "ids": [
-          "explicit.stat_587431675"
+          "explicit.stat_587431675",
+          "explicit.stat_2375316951"
         ]
       },
       "suffix-increased-mana-regeneration-rate": {
@@ -3109,6 +4045,12 @@
         "text": "# to Level of all Spell Skills",
         "ids": [
           "explicit.stat_124131830"
+        ]
+      },
+      "suffix-to-level-of-all-trap-skills": {
+        "text": "# to Level of all Trap Skills",
+        "ids": [
+          "explicit.stat_239953100"
         ]
       },
       "suffix-to-strength": {
@@ -3336,16 +4278,6 @@
       }
     },
     "Jewels": {
-      "prefix-chance-for-attack-hits-to-apply-incision": {
-        "searchable": false,
-        "reason": "no trade stat"
-      },
-      "prefix-chance-to-inflict-bleeding-on-hit": {
-        "text": "#% chance to inflict Bleeding on Hit",
-        "ids": [
-          "explicit.stat_2174054121"
-        ]
-      },
       "prefix-faster-start-of-energy-shield-recharge": {
         "text": "#% faster start of Energy Shield Recharge",
         "ids": [
@@ -3454,6 +4386,12 @@
           "explicit.stat_627767961"
         ]
       },
+      "prefix-increased-damage-with-ambushing-skills": {
+        "text": "#% increased Damage with Ambushing Skills",
+        "ids": [
+          "explicit.stat_4245807640"
+        ]
+      },
       "prefix-increased-damage-with-bows": {
         "text": "#% increased Damage with Bows",
         "ids": [
@@ -3464,6 +4402,12 @@
         "text": "#% increased Damage with Crossbows",
         "ids": [
           "explicit.stat_427684353"
+        ]
+      },
+      "prefix-increased-damage-with-daggers": {
+        "text": "#% increased Damage with Daggers",
+        "ids": [
+          "explicit.stat_3586984690"
         ]
       },
       "prefix-increased-damage-with-hits-against-rare-and-unique-enemies": {
@@ -3494,6 +4438,12 @@
         "text": "#% increased Damage with Spears",
         "ids": [
           "explicit.stat_2696027455"
+        ]
+      },
+      "prefix-increased-damage-with-swords": {
+        "text": "#% increased Damage with Swords",
+        "ids": [
+          "explicit.stat_83050999"
         ]
       },
       "prefix-increased-damage-with-warcries": {
@@ -3548,6 +4498,12 @@
         "text": "#% increased Ignite Magnitude",
         "ids": [
           "explicit.stat_3791899485"
+        ]
+      },
+      "prefix-increased-impale-magnitude": {
+        "text": "#% increased Impale Magnitude",
+        "ids": [
+          "explicit.stat_859094198"
         ]
       },
       "prefix-increased-lightning-damage": {
@@ -3658,10 +4614,22 @@
           "explicit.stat_686254215"
         ]
       },
+      "prefix-increased-trap-damage": {
+        "text": "#% increased Trap Damage",
+        "ids": [
+          "explicit.stat_2941585404"
+        ]
+      },
       "prefix-increased-withered-magnitude": {
         "text": "#% increased Withered Magnitude",
         "ids": [
           "explicit.stat_3973629633"
+        ]
+      },
+      "prefix-surpassing-chance-to-extract-an-additional-impale": {
+        "text": "#% Surpassing chance to extract an additional Impale",
+        "ids": [
+          "explicit.stat_2158964500"
         ]
       },
       "prefix-to-maximum-rage": {
@@ -3716,6 +4684,12 @@
         "text": "Empowered Attacks deal #% increased Damage",
         "ids": [
           "explicit.stat_1569101201"
+        ]
+      },
+      "prefix-fragment-skills-deal-increased-damage": {
+        "text": "Fragment Skills deal #% increased Damage",
+        "ids": [
+          "explicit.stat_3127297696"
         ]
       },
       "prefix-herald-skills-deal-increased-damage": {
@@ -3872,16 +4846,6 @@
           "explicit.stat_3787460122"
         ]
       },
-      "prefix-small-passive-skills-in-radius-also-grant-chance-for-attack-hits-to-apply-incision": {
-        "searchable": false,
-        "reason": "no trade stat"
-      },
-      "prefix-small-passive-skills-in-radius-also-grant-chance-to-inflict-bleeding-on-hit": {
-        "text": "Small Passive Skills in Radius also grant #% chance to inflict Bleeding on Hit",
-        "ids": [
-          "explicit.stat_944643028"
-        ]
-      },
       "prefix-small-passive-skills-in-radius-also-grant-increased-accuracy-rating": {
         "text": "Small Passive Skills in Radius also grant #% increased Accuracy Rating",
         "ids": [
@@ -3942,6 +4906,12 @@
           "explicit.stat_3752589831"
         ]
       },
+      "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-ambushing-skills": {
+        "text": "Small Passive Skills in Radius also grant #% increased Damage with Ambushing Skills",
+        "ids": [
+          "explicit.stat_1202697865"
+        ]
+      },
       "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-bows": {
         "text": "Small Passive Skills in Radius also grant #% increased Damage with Bows",
         "ids": [
@@ -3952,6 +4922,12 @@
         "text": "Small Passive Skills in Radius also grant #% increased Damage with Crossbows",
         "ids": [
           "explicit.stat_517664839"
+        ]
+      },
+      "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-daggers": {
+        "text": "Small Passive Skills in Radius also grant #% increased Damage with Daggers",
+        "ids": [
+          "explicit.stat_1441232665"
         ]
       },
       "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-hits-against-rare-and-unique-enemies": {
@@ -3982,6 +4958,12 @@
         "text": "Small Passive Skills in Radius also grant #% increased Damage with Spears",
         "ids": [
           "explicit.stat_2809428780"
+        ]
+      },
+      "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-swords": {
+        "text": "Small Passive Skills in Radius also grant #% increased Damage with Swords",
+        "ids": [
+          "explicit.stat_1417549986"
         ]
       },
       "prefix-small-passive-skills-in-radius-also-grant-increased-damage-with-warcries": {
@@ -4018,6 +5000,12 @@
         "text": "Small Passive Skills in Radius also grant #% increased Hazard Damage",
         "ids": [
           "explicit.stat_255840549"
+        ]
+      },
+      "prefix-small-passive-skills-in-radius-also-grant-increased-impale-magnitude": {
+        "text": "Small Passive Skills in Radius also grant #% increased Impale Magnitude",
+        "ids": [
+          "explicit.stat_4122481434"
         ]
       },
       "prefix-small-passive-skills-in-radius-also-grant-increased-lightning-damage": {
@@ -4086,6 +5074,12 @@
           "explicit.stat_442393998"
         ]
       },
+      "prefix-small-passive-skills-in-radius-also-grant-increased-trap-damage": {
+        "text": "Small Passive Skills in Radius also grant #% increased Trap Damage",
+        "ids": [
+          "explicit.stat_836472423"
+        ]
+      },
       "prefix-small-passive-skills-in-radius-also-grant-banner-skills-have-increased-area-of-effect": {
         "text": "Small Passive Skills in Radius also grant Banner Skills have #% increased Area of Effect",
         "ids": [
@@ -4134,6 +5128,12 @@
           "explicit.stat_3395186672"
         ]
       },
+      "prefix-small-passive-skills-in-radius-also-grant-fragment-skills-deal-increased-damage": {
+        "text": "Small Passive Skills in Radius also grant Fragment Skills deal #% increased Damage",
+        "ids": [
+          "explicit.stat_787297801"
+        ]
+      },
       "prefix-small-passive-skills-in-radius-also-grant-herald-skills-deal-increased-damage": {
         "text": "Small Passive Skills in Radius also grant Herald Skills deal #% increased Damage",
         "ids": [
@@ -4171,37 +5171,13 @@
         ]
       },
       "prefix-upgrades-radius-to-large": {
-        "text": "Upgrades Radius to Large",
-        "ids": [
-          "explicit.stat_3891355829|2"
-        ]
+        "searchable": false,
+        "reason": "hybrid"
       },
       "prefix-upgrades-radius-to-medium": {
         "text": "Upgrades Radius to Medium",
         "ids": [
           "explicit.stat_3891355829|1"
-        ]
-      },
-      "suffix-chance-to-blind-enemies-on-hit-with-attacks": {
-        "text": "#% chance to Blind Enemies on Hit with Attacks",
-        "ids": [
-          "explicit.stat_318953428"
-        ]
-      },
-      "suffix-chance-to-daze-on-hit": {
-        "searchable": false,
-        "reason": "no trade stat"
-      },
-      "suffix-chance-to-pierce-an-enemy": {
-        "text": "#% chance to Pierce an Enemy",
-        "ids": [
-          "explicit.stat_2321178454"
-        ]
-      },
-      "suffix-chance-to-poison-on-hit": {
-        "text": "#% chance to Poison on Hit",
-        "ids": [
-          "explicit.stat_795138349"
         ]
       },
       "suffix-faster-curse-activation": {
@@ -4232,30 +5208,6 @@
         "text": "#% increased Attack Speed",
         "ids": [
           "explicit.stat_681332047"
-        ]
-      },
-      "suffix-increased-attack-speed-with-bows": {
-        "text": "#% increased Attack Speed with Bows",
-        "ids": [
-          "explicit.stat_3759735052"
-        ]
-      },
-      "suffix-increased-attack-speed-with-crossbows": {
-        "text": "#% increased Attack Speed with Crossbows",
-        "ids": [
-          "explicit.stat_1135928777"
-        ]
-      },
-      "suffix-increased-attack-speed-with-quarterstaves": {
-        "text": "#% increased Attack Speed with Quarterstaves",
-        "ids": [
-          "explicit.stat_3283482523"
-        ]
-      },
-      "suffix-increased-attack-speed-with-spears": {
-        "text": "#% increased Attack Speed with Spears",
-        "ids": [
-          "explicit.stat_1165163804"
         ]
       },
       "suffix-increased-bleeding-duration": {
@@ -4306,50 +5258,20 @@
           "explicit.stat_1004011302"
         ]
       },
+      "suffix-increased-cooldown-recovery-rate-for-throwing-traps": {
+        "text": "#% increased Cooldown Recovery Rate for throwing Traps",
+        "ids": [
+          "explicit.stat_3417757416"
+        ]
+      },
       "suffix-increased-critical-damage-bonus": {
         "text": "#% increased Critical Damage Bonus",
         "ids": [
           "explicit.stat_3556824919"
         ]
       },
-      "suffix-increased-critical-damage-bonus-for-attack-damage": {
-        "text": "#% increased Critical Damage Bonus for Attack Damage",
-        "ids": [
-          "explicit.stat_3714003708"
-        ]
-      },
-      "suffix-increased-critical-damage-bonus-with-spears": {
-        "text": "#% increased Critical Damage Bonus with Spears",
-        "ids": [
-          "explicit.stat_2456523742"
-        ]
-      },
-      "suffix-increased-critical-hit-chance": {
-        "text": "#% increased Critical Hit Chance",
-        "ids": [
-          "explicit.stat_587431675"
-        ]
-      },
-      "suffix-increased-critical-hit-chance-for-attacks": {
-        "text": "#% increased Critical Hit Chance for Attacks",
-        "ids": [
-          "explicit.stat_2194114101"
-        ]
-      },
-      "suffix-increased-critical-hit-chance-for-spells": {
-        "text": "#% increased Critical Hit Chance for Spells",
-        "ids": [
-          "explicit.stat_737908626"
-        ]
-      },
-      "suffix-increased-critical-spell-damage-bonus": {
-        "text": "#% increased Critical Spell Damage Bonus",
-        "ids": [
-          "explicit.stat_274716455"
-        ]
-      },
       "suffix-increased-crossbow-reload-speed": {
-        "text": "#% increased Crossbow Reload Speed",
+        "text": "#% increased Crossbow Reload speed",
         "ids": [
           "explicit.stat_3192728503"
         ]
@@ -4498,6 +5420,18 @@
           "explicit.stat_2011656677"
         ]
       },
+      "suffix-increased-sand-disk-travel-distance": {
+        "text": "#% increased Sand Disk Travel Distance",
+        "ids": [
+          "explicit.stat_2745872050"
+        ]
+      },
+      "suffix-increased-shade-duration": {
+        "text": "#% increased Shade duration",
+        "ids": [
+          "explicit.stat_2401517567"
+        ]
+      },
       "suffix-increased-shock-duration": {
         "text": "#% increased Shock Duration",
         "ids": [
@@ -4508,12 +5442,6 @@
         "text": "#% increased Skill Effect Duration",
         "ids": [
           "explicit.stat_3377888098"
-        ]
-      },
-      "suffix-increased-skill-speed-while-shapeshifted": {
-        "text": "#% increased Skill Speed while Shapeshifted",
-        "ids": [
-          "explicit.stat_918325986"
         ]
       },
       "suffix-increased-stun-buildup": {
@@ -4586,6 +5514,18 @@
         "searchable": false,
         "reason": "no trade stat"
       },
+      "suffix-surpassing-chance-to-create-an-additional-fissure": {
+        "text": "#% Surpassing Chance to create an additional Fissure",
+        "ids": [
+          "explicit.stat_202130147"
+        ]
+      },
+      "suffix-surpassing-chance-to-pierce-a-target": {
+        "text": "#% Surpassing chance to Pierce a target",
+        "ids": [
+          "explicit.stat_2321178454"
+        ]
+      },
       "suffix-to-maximum-cold-resistance": {
         "text": "#% to Maximum Cold Resistance",
         "ids": [
@@ -4602,6 +5542,18 @@
         "text": "#% to Maximum Lightning Resistance",
         "ids": [
           "explicit.stat_1011760251"
+        ]
+      },
+      "suffix-add-of-maximum-energy-shield-to-your-ailment-threshold": {
+        "text": "Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ids": [
+          "explicit.stat_3248607513"
+        ]
+      },
+      "suffix-add-of-maximum-energy-shield-to-your-stun-threshold": {
+        "text": "Add #% of maximum Energy Shield to your Stun Threshold",
+        "ids": [
+          "explicit.stat_3102607795"
         ]
       },
       "suffix-banner-skills-have-increased-duration": {
@@ -4634,16 +5586,10 @@
           "explicit.stat_3292710273"
         ]
       },
-      "suffix-gain-additional-ailment-threshold-equal-to-of-maximum-energy-shield": {
-        "text": "Gain additional Ailment Threshold equal to #% of maximum Energy Shield",
+      "suffix-hazards-have-surpassing-chance-to-rearm": {
+        "text": "Hazards have #% Surpassing Chance to Rearm",
         "ids": [
-          "explicit.stat_3398301358"
-        ]
-      },
-      "suffix-gain-additional-stun-threshold-equal-to-of-maximum-energy-shield": {
-        "text": "Gain additional Stun Threshold equal to #% of maximum Energy Shield",
-        "ids": [
-          "explicit.stat_416040624"
+          "explicit.stat_3459470913"
         ]
       },
       "suffix-mark-skills-have-increased-skill-effect-duration": {
@@ -4682,12 +5628,6 @@
           "explicit.stat_1854213750"
         ]
       },
-      "suffix-minions-have-increased-critical-hit-chance": {
-        "text": "Minions have #% increased Critical Hit Chance",
-        "ids": [
-          "explicit.stat_491450213"
-        ]
-      },
       "suffix-minions-have-to-all-elemental-resistances": {
         "searchable": false,
         "reason": "no trade stat"
@@ -4695,12 +5635,6 @@
       "suffix-minions-have-to-chaos-resistance": {
         "searchable": false,
         "reason": "no trade stat"
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-chance-to-pierce-an-enemy": {
-        "text": "Notable Passive Skills in Radius also grant #% chance to Pierce an Enemy",
-        "ids": [
-          "explicit.stat_1800303440"
-        ]
       },
       "suffix-notable-passive-skills-in-radius-also-grant-increased-armour-break-duration": {
         "text": "Notable Passive Skills in Radius also grant #% increased Armour Break Duration",
@@ -4712,30 +5646,6 @@
         "text": "Notable Passive Skills in Radius also grant #% increased Attack Speed",
         "ids": [
           "explicit.stat_2822644689"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-bows": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Attack Speed with Bows",
-        "ids": [
-          "explicit.stat_3641543553"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-crossbows": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Attack Speed with Crossbows",
-        "ids": [
-          "explicit.stat_715957346"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-quarterstaves": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Attack Speed with Quarterstaves",
-        "ids": [
-          "explicit.stat_111835965"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-attack-speed-with-spears": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Attack Speed with Spears",
-        "ids": [
-          "explicit.stat_1266413530"
         ]
       },
       "suffix-notable-passive-skills-in-radius-also-grant-increased-bleeding-duration": {
@@ -4774,50 +5684,20 @@
           "explicit.stat_2149603090"
         ]
       },
+      "suffix-notable-passive-skills-in-radius-also-grant-increased-cooldown-recovery-rate-for-throwing-traps": {
+        "text": "Notable Passive Skills in Radius also grant #% increased Cooldown Recovery Rate for throwing Traps",
+        "ids": [
+          "explicit.stat_93265040"
+        ]
+      },
       "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus": {
         "text": "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus",
         "ids": [
           "explicit.stat_2359002191"
         ]
       },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus-for-attack-damage": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus for Attack Damage",
-        "ids": [
-          "explicit.stat_1352561456"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus-with-spears": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus with Spears",
-        "ids": [
-          "explicit.stat_138421180"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance",
-        "ids": [
-          "explicit.stat_2077117738"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance-for-attacks": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Attacks",
-        "ids": [
-          "explicit.stat_3865605585"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance-for-spells": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Spells",
-        "ids": [
-          "explicit.stat_2704905000"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-spell-damage-bonus": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Critical Spell Damage Bonus",
-        "ids": [
-          "explicit.stat_2466785537"
-        ]
-      },
       "suffix-notable-passive-skills-in-radius-also-grant-increased-crossbow-reload-speed": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Crossbow Reload Speed",
+        "text": "Notable Passive Skills in Radius also grant #% increased Crossbow Reload speed",
         "ids": [
           "explicit.stat_3856744003"
         ]
@@ -4906,16 +5786,16 @@
           "explicit.stat_221701169"
         ]
       },
+      "suffix-notable-passive-skills-in-radius-also-grant-increased-sand-disk-travel-distance": {
+        "text": "Notable Passive Skills in Radius also grant #% increased Sand Disk Travel Distance",
+        "ids": [
+          "explicit.stat_4260011184"
+        ]
+      },
       "suffix-notable-passive-skills-in-radius-also-grant-increased-skill-effect-duration": {
         "text": "Notable Passive Skills in Radius also grant #% increased Skill Effect Duration",
         "ids": [
           "explicit.stat_3113764475"
-        ]
-      },
-      "suffix-notable-passive-skills-in-radius-also-grant-increased-skill-speed-while-shapeshifted": {
-        "text": "Notable Passive Skills in Radius also grant #% increased Skill Speed while Shapeshifted",
-        "ids": [
-          "explicit.stat_3579898587"
         ]
       },
       "suffix-notable-passive-skills-in-radius-also-grant-increased-stun-buildup": {
@@ -4964,6 +5844,22 @@
         "searchable": false,
         "reason": "no trade stat"
       },
+      "suffix-notable-passive-skills-in-radius-also-grant-surpassing-chance-to-create-an-additional-fissure": {
+        "text": "Notable Passive Skills in Radius also grant #% Surpassing Chance to create an additional Fissure",
+        "ids": [
+          "explicit.stat_4145229342"
+        ]
+      },
+      "suffix-notable-passive-skills-in-radius-also-grant-surpassing-chance-to-extract-an-additional-impale": {
+        "text": "Notable Passive Skills in Radius also grant #% Surpassing chance to extract an additional Impale",
+        "ids": [
+          "explicit.stat_3121643068"
+        ]
+      },
+      "suffix-notable-passive-skills-in-radius-also-grant-surpassing-chance-to-pierce-a-target": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
       "suffix-notable-passive-skills-in-radius-also-grant-damaging-ailments-deal-damage-faster": {
         "text": "Notable Passive Skills in Radius also grant Damaging Ailments deal damage #% faster",
         "ids": [
@@ -4986,6 +5882,12 @@
         "text": "Notable Passive Skills in Radius also grant Gain # Rage when Hit by an Enemy",
         "ids": [
           "explicit.stat_2131720304"
+        ]
+      },
+      "suffix-notable-passive-skills-in-radius-also-grant-hazards-have-surpassing-chance-to-rearm": {
+        "text": "Notable Passive Skills in Radius also grant Hazards have #% Surpassing Chance to Rearm",
+        "ids": [
+          "explicit.stat_3326644072"
         ]
       },
       "suffix-notable-passive-skills-in-radius-also-grant-meta-skills-gain-increased-energy": {
@@ -5042,6 +5944,12 @@
           "explicit.stat_525523040"
         ]
       },
+      "suffix-notable-passive-skills-in-radius-also-grant-sand-disks-have-increased-area-of-effect": {
+        "text": "Notable Passive Skills in Radius also grant Sand Disks have #% increased Area of Effect",
+        "ids": [
+          "explicit.stat_2087242495"
+        ]
+      },
       "suffix-offering-skills-have-increased-duration": {
         "text": "Offering Skills have #% increased Duration",
         "ids": [
@@ -5072,20 +5980,16 @@
           "explicit.stat_1030153674"
         ]
       },
-      "suffix-small-passive-skills-in-radius-also-grant-chance-to-blind-enemies-on-hit-with-attacks": {
-        "text": "Small Passive Skills in Radius also grant #% chance to Blind Enemies on Hit with Attacks",
+      "suffix-sand-disks-have-increased-area-of-effect": {
+        "text": "Sand Disks have #% increased Area of Effect",
         "ids": [
-          "explicit.stat_2610562860"
+          "explicit.stat_1876670776"
         ]
       },
-      "suffix-small-passive-skills-in-radius-also-grant-chance-to-daze-on-hit": {
-        "searchable": false,
-        "reason": "no trade stat"
-      },
-      "suffix-small-passive-skills-in-radius-also-grant-chance-to-poison-on-hit": {
-        "text": "Small Passive Skills in Radius also grant #% chance to Poison on Hit",
+      "suffix-shades-have-increased-maximum-life": {
+        "text": "Shades have #% increased maximum Life",
         "ids": [
-          "explicit.stat_2840989393"
+          "explicit.stat_3725547027"
         ]
       },
       "suffix-small-passive-skills-in-radius-also-grant-increased-amount-of-life-leeched": {
@@ -5160,6 +6064,12 @@
           "explicit.stat_3256879910"
         ]
       },
+      "suffix-small-passive-skills-in-radius-also-grant-increased-shade-duration": {
+        "text": "Small Passive Skills in Radius also grant #% increased Shade duration",
+        "ids": [
+          "explicit.stat_4042144317"
+        ]
+      },
       "suffix-small-passive-skills-in-radius-also-grant-increased-shock-duration": {
         "text": "Small Passive Skills in Radius also grant #% increased Shock Duration",
         "ids": [
@@ -5190,22 +6100,22 @@
           "explicit.stat_1602294220"
         ]
       },
+      "suffix-small-passive-skills-in-radius-also-grant-add-of-maximum-energy-shield-to-your-ailment-threshold": {
+        "text": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ids": [
+          "explicit.stat_316295639"
+        ]
+      },
+      "suffix-small-passive-skills-in-radius-also-grant-add-of-maximum-energy-shield-to-your-stun-threshold": {
+        "text": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Stun Threshold",
+        "ids": [
+          "explicit.stat_3231324164"
+        ]
+      },
       "suffix-small-passive-skills-in-radius-also-grant-banner-skills-have-increased-duration": {
         "text": "Small Passive Skills in Radius also grant Banner Skills have #% increased Duration",
         "ids": [
           "explicit.stat_2690740379"
-        ]
-      },
-      "suffix-small-passive-skills-in-radius-also-grant-gain-additional-ailment-threshold-equal-to-of-maximum-energy-shield": {
-        "text": "Small Passive Skills in Radius also grant Gain additional Ailment Threshold equal to #% of maximum Energy Shield",
-        "ids": [
-          "explicit.stat_693237939"
-        ]
-      },
-      "suffix-small-passive-skills-in-radius-also-grant-gain-additional-stun-threshold-equal-to-of-maximum-energy-shield": {
-        "text": "Small Passive Skills in Radius also grant Gain additional Stun Threshold equal to #% of maximum Energy Shield",
-        "ids": [
-          "explicit.stat_1653682082"
         ]
       },
       "suffix-small-passive-skills-in-radius-also-grant-mark-skills-have-increased-skill-effect-duration": {
@@ -5231,6 +6141,16 @@
         "reason": "no trade stat"
       },
       "suffix-small-passive-skills-in-radius-also-grant-minions-have-to-chaos-resistance": {
+        "searchable": false,
+        "reason": "no trade stat"
+      },
+      "suffix-small-passive-skills-in-radius-also-grant-shades-have-increased-maximum-life": {
+        "text": "Small Passive Skills in Radius also grant Shades have #% increased maximum Life",
+        "ids": [
+          "explicit.stat_2952321065"
+        ]
+      },
+      "suffix-you-can-apply-maximum-impales-on-targets": {
         "searchable": false,
         "reason": "no trade stat"
       }

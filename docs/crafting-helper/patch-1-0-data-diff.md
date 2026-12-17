@@ -1,0 +1,1705 @@
+# What changed in the crafting data
+
+Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages fetched 2026-10-28, new pages fetched 2026-12-17.
+
+Modifiers are matched by their text: a reworded one is one removed and one added. Side flips are modifiers of unchanged text that moved between prefix and suffix. A base is counted once per attribute variant. A placeholder row is a tier whose weight on poe2db is 1, which stands for a weight poe2db does not have; the table counts the ordinary pool only. Essences, liquid emotions and a base's own level and modifiers are not compared.
+
+| Class | Modifiers | added | removed | side flips | tier values changed | Bases | added | removed | placeholder rows |
+|---|---|---|---|---|---|---|---|---|---|
+| Gloves | 62 -> 58 | 2 | 6 | 0 | 30 | 184 -> 196 | 13 | 1 | 0 of 1086 -> 30 of 1086 |
+| Boots | 53 -> 53 | 0 | 0 | 0 | 48 | 175 -> 185 | 13 | 3 | 0 of 792 -> 0 of 792 |
+| Helmets | 61 -> 61 | 0 | 0 | 0 | 36 | 236 -> 252 | 18 | 2 | 0 of 816 -> 0 of 816 |
+| Body Armours | 57 -> 57 | 0 | 0 | 0 | 147 | 324 -> 354 | 40 | 10 | 212 of 1091 -> 212 of 1091 |
+| Tower Shields | 0 -> 37 | 37 | 0 | 0 | 0 | 0 -> 57 | 57 | 0 | 0 of 0 -> 123 of 123 |
+| Crest Shields | 0 -> 41 | 41 | 0 | 0 | 0 | 0 -> 45 | 45 | 0 | 0 of 0 -> 132 of 132 |
+| Targes | 0 -> 41 | 41 | 0 | 0 | 0 | 0 -> 43 | 43 | 0 | 0 of 0 -> 134 of 134 |
+| Quivers | 24 -> 24 | 2 | 2 | 0 | 8 | 11 -> 11 | 0 | 0 | 2 of 100 -> 2 of 97 |
+| Bucklers | 33 -> 33 | 0 | 0 | 0 | 9 | 50 -> 49 | 0 | 1 | 0 of 118 -> 0 of 118 |
+| Foci | 40 -> 35 | 4 | 9 | 2 | 7 | 51 -> 51 | 2 | 2 | 0 of 140 -> 6 of 108 |
+| Wands | 44 -> 46 | 13 | 11 | 6 | 6 | 16 -> 17 | 1 | 0 | 0 of 185 -> 51 of 152 |
+| One Hand Maces | 38 -> 44 | 13 | 7 | 0 | 0 | 36 -> 36 | 0 | 0 | 0 of 150 -> 17 of 155 |
+| One Hand Swords | 0 -> 45 | 45 | 0 | 0 | 0 | 0 -> 26 | 26 | 0 | 0 of 0 -> 161 of 161 |
+| Daggers | 0 -> 43 | 43 | 0 | 0 | 0 | 0 -> 24 | 24 | 0 | 0 of 0 -> 157 of 157 |
+| Sceptres | 22 -> 22 | 0 | 0 | 1 | 0 | 13 -> 13 | 1 | 1 | 0 of 150 -> 4 of 150 |
+| Spears | 41 -> 43 | 9 | 7 | 0 | 0 | 36 -> 37 | 2 | 1 | 0 of 162 -> 10 of 160 |
+| Bows | 38 -> 41 | 10 | 7 | 0 | 0 | 34 -> 36 | 2 | 0 | 2 of 140 -> 10 of 144 |
+| Staves | 43 -> 45 | 10 | 8 | 6 | 20 | 17 -> 18 | 2 | 1 | 0 of 185 -> 57 of 158 |
+| Two Hand Maces | 38 -> 44 | 13 | 7 | 0 | 36 | 40 -> 40 | 0 | 0 | 0 of 150 -> 17 of 155 |
+| Two Hand Swords | 0 -> 45 | 45 | 0 | 0 | 0 | 0 -> 32 | 32 | 0 | 0 of 0 -> 161 of 161 |
+| Quarterstaves | 35 -> 35 | 5 | 5 | 0 | 36 | 36 -> 37 | 2 | 1 | 0 of 158 -> 7 of 153 |
+| Crossbows | 38 -> 41 | 10 | 7 | 0 | 36 | 34 -> 38 | 4 | 0 | 2 of 146 -> 11 of 151 |
+| Talismans | 41 -> 46 | 11 | 6 | 0 | 36 | 31 -> 31 | 0 | 0 | 0 of 158 -> 15 of 161 |
+| Traps | 0 -> 41 | 41 | 0 | 0 | 0 | 0 -> 22 | 22 | 0 | 0 of 0 -> 149 of 149 |
+| Belts | 38 -> 39 | 1 | 0 | 0 | 21 | 17 -> 18 | 1 | 0 | 0 of 135 -> 5 of 140 |
+| Amulets | 64 -> 65 | 1 | 0 | 0 | 18 | 23 -> 24 | 1 | 0 | 6 of 209 -> 9 of 212 |
+| Rings | 53 -> 53 | 0 | 0 | 0 | 32 | 27 -> 27 | 0 | 0 | 5 of 203 -> 5 of 203 |
+| Jewels | 364 -> 358 | 38 | 44 | 0 | 322 | 8 -> 8 | 0 | 0 | 692 of 692 -> 702 of 702 |
+| Shields | 53 -> 0 | 0 | 53 | 0 | 0 | 133 -> 0 | 0 | 133 | 0 of 389 -> 0 of 0 |
+
+## Gloves
+
+- modifiers added: 2
+  - suffix `#% increased Critical Hit Chance`
+  - desecrated suffix `#% increased Immobilisation Buildup`
+- modifiers removed: 6
+  - suffix `#% increased Critical Damage Bonus`
+  - desecrated suffix `#% chance for Attack Hits to apply Incision`
+  - desecrated suffix `#% chance to Daze on Hit`
+  - desecrated suffix `#% increased chance to inflict Bleeding`
+  - desecrated suffix `#% increased chance to Poison`
+  - desecrated suffix `#% increased Immobilisation buildup`
+- tier changes: 30 values, 0 tiers added, 0 removed
+  - prefix `+# to maximum Life`
+    - str, dex, int, str_dex, str_int, dex_int: tier 1 (Athlete's, ilvl 60): 120 to 149 -> 140 to 159
+    - str, dex, int, str_dex, str_int, dex_int: tier 2 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - str, dex, int, str_dex, str_int, dex_int: tier 3 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - str, dex, int, str_dex, str_int, dex_int: tier 4 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - str, dex, int, str_dex, str_int, dex_int: tier 5 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+- bases added: 13: Destroyer Mitts (str), Runeforged Adorned Gloves (int), Runeforged Burnished Gauntlets (str_dex), Runeforged Destroyer Mitts (str), Runeforged Embroidered Gloves (int), Runeforged Furtive Wraps (dex_int), Runeforged Hardened Bracers (dex), Runeforged Ornate Gauntlets (str_dex), Runeforged Righteous Cuffs (str_int), Runeforged Signet Cuffs (str_int), Runeforged Titan Mitts (str), Runeforged Utility Wraps (dex_int), Runemastered Buckled Wraps (dex_int)
+- bases removed: 1: Grand Mitts (str)
+- placeholder rows, normal, str: 0 of 182 -> 5 of 182
+- placeholder rows, normal, dex: 0 of 174 -> 5 of 174
+- placeholder rows, normal, int: 0 of 178 -> 5 of 178
+- placeholder rows, normal, str_dex: 0 of 184 -> 5 of 184
+- placeholder rows, normal, str_int: 0 of 188 -> 5 of 188
+- placeholder rows, normal, dex_int: 0 of 180 -> 5 of 180
+- placeholder rows, desecrated, str: 11 of 11 -> 8 of 8
+- placeholder rows, desecrated, dex, str_dex: 13 of 13 -> 10 of 10
+- placeholder rows, desecrated, int, str_int: 15 of 15 -> 11 of 11
+- placeholder rows, desecrated, dex_int: 17 of 17 -> 13 of 13
+
+## Boots
+
+- tier changes: 48 values, 0 tiers added, 0 removed
+  - prefix `+# to maximum Life`
+    - str, dex, int, str_dex, str_int, dex_int: tier 1 (Athlete's, ilvl 60): 120 to 149 -> 140 to 159
+    - str, dex, int, str_dex, str_int, dex_int: tier 2 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - str, dex, int, str_dex, str_int, dex_int: tier 3 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - str, dex, int, str_dex, str_int, dex_int: tier 4 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - str, dex, int, str_dex, str_int, dex_int: tier 5 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+  - desecrated suffix `#% reduced Duration of Bleeding on You`
+    - str, dex, int, str_dex, str_int, dex_int: tier 1 (of Kurgal, ilvl 65): 20 to 30 -> 30 to 20
+  - desecrated suffix `#% reduced Poison Duration on you`
+    - str, dex, int, str_dex, str_int, dex_int: tier 1 (of Ulaman, ilvl 65): 20 to 30 -> 30 to 20
+  - desecrated suffix `#% reduced Slowing Potency of Debuffs on You`
+    - str, dex, int, str_dex, str_int, dex_int: tier 1 (of Amanamu, ilvl 65): 12 to 20 -> 20 to 12
+- bases added: 13: Runeforged Bladed Shoes (dex_int), Runeforged Bold Sabatons (str_dex), Runeforged Elaborate Sandals (int), Runeforged Embroidered Boots (dex), Runeforged Flexile Sabatons (str_dex), Runeforged Gilt Leggings (str_int), Runeforged Leatherplate Boots (dex), Runeforged Monument Greaves (str), Runeforged Pious Leggings (str_int), Runeforged Studded Sandals (int), Runeforged Totemic Greaves (str), Runeforged Velour Shoes (dex_int), Runemastered Studded Boots (dex)
+- bases removed: 3: Runeforged Steeltoe Boots (dex), Runemastered Steeltoe Boots (dex), Steeltoe Boots (dex)
+- placeholder rows, desecrated, str, dex, int, str_dex, str_int, dex_int: 15 of 15 -> 15 of 15
+
+## Helmets
+
+- tier changes: 36 values, 0 tiers added, 0 removed
+  - prefix `+# to maximum Life`
+    - str, dex, int, str_dex, str_int, dex_int: tier 1 (Fecund, ilvl 65): 150 to 174 -> 160 to 179
+    - str, dex, int, str_dex, str_int, dex_int: tier 2 (Athlete's, ilvl 60): 120 to 149 -> 140 to 159
+    - str, dex, int, str_dex, str_int, dex_int: tier 3 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - str, dex, int, str_dex, str_int, dex_int: tier 4 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - str, dex, int, str_dex, str_int, dex_int: tier 5 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - str, dex, int, str_dex, str_int, dex_int: tier 6 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+- bases added: 18: Plumed Cap (dex), Runeforged Archon Crown (str_int), Runeforged Covert Hood (dex), Runeforged Death Mask (dex_int), Runeforged Decorated Helm (str_dex), Runeforged Gallant Helm (str_dex), Runeforged Goliath Greathelm (str), Runeforged Guardian Greathelm (str), Runeforged Lavish Crown (str_int), Runeforged Magus Tiara (int), Runeforged Noble Circlet (int), Runeforged Plumed Cap (dex), Runeforged Sentinel Greathelm (str), Runeforged Shaded Mask (dex_int), Runeforged Twilight Tiara (int), Runeforged Velvet Cap (dex), Runemastered Lace Hood (dex), Runemastered Plumed Cap (dex)
+- bases removed: 2: Armoured Cap (dex), Runemastered Armoured Cap (dex)
+- placeholder rows, desecrated, str, dex_int: 14 of 14 -> 14 of 14
+- placeholder rows, desecrated, dex: 13 of 13 -> 13 of 13
+- placeholder rows, desecrated, int: 12 of 12 -> 12 of 12
+- placeholder rows, desecrated, str_dex: 16 of 16 -> 16 of 16
+- placeholder rows, desecrated, str_int: 15 of 15 -> 15 of 15
+
+## Body Armours
+
+- tier changes: 147 values, 0 tiers added, 0 removed
+  - prefix `+# to maximum Life`
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 1 (Prime, ilvl 80): 200 to 214 -> 225 to 250
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 2 (Rapturous, ilvl 75): 190 to 199 -> 200 to 224
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 3 (Vigorous, ilvl 70): 175 to 189 -> 180 to 199
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 4 (Fecund, ilvl 65): 150 to 174 -> 160 to 179
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 5 (Athlete's, ilvl 60): 120 to 149 -> 140 to 159
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 6 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 7 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 8 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 9 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+  - suffix `#% reduced Duration of Bleeding on You`
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 1 (of Staunching, ilvl 76): 56 to 60 -> 60 to 56
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 2 (of Assuaging, ilvl 64): 51 to 55 -> 55 to 51
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 3 (of Allaying, ilvl 50): 46 to 50 -> 50 to 46
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 4 (of Alleviation, ilvl 37): 41 to 45 -> 45 to 41
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 5 (of Sealing, ilvl 21): 36 to 40 -> 40 to 36
+  - suffix `#% reduced Poison Duration on you`
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 1 (of the Antidote, ilvl 76): 56 to 60 -> 60 to 56
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 2 (of the Panacea, ilvl 64): 51 to 55 -> 55 to 51
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 3 (of the Cure, ilvl 50): 46 to 50 -> 50 to 46
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 4 (of the Remedy, ilvl 37): 41 to 45 -> 45 to 41
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 5 (of the Antitoxin, ilvl 21): 36 to 40 -> 40 to 36
+  - desecrated suffix `#% reduced effect of Curses on you`
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 1 (of Amanamu, ilvl 65): 25 to 35 -> 35 to 25
+  - desecrated suffix `Hits have #% reduced Critical Hit Chance against you`
+    - str, dex, int, str_dex, str_int, dex_int, str_dex_int: tier 1 (of Ulaman, ilvl 65): 17 to 25 -> 25 to 17
+- bases added: 40: Adorned Coat (dex), Belted Coat (dex), Maji Platemail (str_dex), Overclad Armour (str_dex), Reckoner Jacket (dex_int), Runeforged Abyssal Cuirass (str), Runeforged Adorned Coat (dex), Runeforged Arcane Raiment (int), Runeforged Assassin Garb (dex_int), Runeforged Belted Coat (dex), Runeforged Champion Cuirass (str), Runeforged Clandestine Jacket (dex_int), Runeforged Colosseum Plate (str), Runeforged Corvus Mantle (str_int), Runeforged Enlightened Robe (int), Runeforged Exquisite Vest (dex_int), Runeforged Gilded Vestments (str_int), Runeforged Gladiator Armour (str_dex), Runeforged Glorious Plate (str), Runeforged Hardleather Coat (dex), Runeforged Havoc Raiment (int), Runeforged Heroic Armour (str_dex), Runeforged Imperial Robe (int), Runeforged Lamellar Mail (str_dex), Runeforged Monastic Garb (dex_int), Runeforged Overclad Armour (str_dex), Runeforged Reckoner Jacket (dex_int), Runeforged Revered Vestments (str_int), Runeforged Scholar's Raiment (int), Runeforged Strider Vest (dex), Runeforged Tournament Mail (str_dex), Runeforged Umbral Garb (dex_int), Runeforged Venerated Mantle (str_int), Runeforged Zenith Vestments (str_int), Runemastered Adorned Coat (dex), Runemastered Arcane Raiment (int), Runemastered Scholar's Raiment (int), Runemastered Torment Jacket (dex_int), Scholar's Raiment (int), Umbral Garb (dex_int)
+- bases removed: 10: Armoured Vest (dex), Devout Garb (dex_int), Mail Coat (dex), Plated Raiment (int), Runeforged Slayer Armour (str_dex), Runemastered Armoured Vest (dex), Runemastered Enlightened Robe (int), Runemastered Plated Raiment (int), Slayer Armour (str_dex), Torment Jacket (dex_int)
+- placeholder rows, normal, int: 3 of 141 -> 3 of 141
+- placeholder rows, normal, str_int, dex_int: 3 of 152 -> 3 of 152
+- placeholder rows, normal, str_dex_int: 203 of 203 -> 203 of 203
+- placeholder rows, desecrated, str: 10 of 10 -> 10 of 10
+- placeholder rows, desecrated, dex, str_dex: 12 of 12 -> 12 of 12
+- placeholder rows, desecrated, int, str_int: 11 of 11 -> 11 of 11
+- placeholder rows, desecrated, dex_int, str_dex_int: 13 of 13 -> 13 of 13
+
+## Tower Shields
+
+The class is new.
+
+- modifiers added: 37
+  - prefix `# to # Physical Thorns damage`
+  - prefix `#% increased Armour`
+  - prefix `#% increased Armour / +# to Stun Threshold`
+  - prefix `#% increased Block chance`
+  - prefix `+# to Armour`
+  - prefix `+# to maximum Life`
+  - suffix `#% additional Physical Damage Reduction`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Strength`
+  - suffix `+# to Stun Threshold`
+  - suffix `+#% of Armour also applies to Elemental Damage`
+  - suffix `+#% to all Maximum Elemental Resistances`
+  - suffix `+#% to Chaos Resistance`
+  - suffix `+#% to Cold Resistance`
+  - suffix `+#% to Fire Resistance`
+  - suffix `+#% to Lightning Resistance`
+  - suffix `+#% to Maximum Chaos Resistance`
+  - suffix `+#% to Maximum Cold Resistance`
+  - suffix `+#% to Maximum Fire Resistance`
+  - suffix `+#% to Maximum Lightning Resistance`
+  - desecrated suffix `# Mana gained when you Block`
+  - desecrated suffix `#% of Damage taken Recouped as Life`
+  - desecrated suffix `#% of Damage taken Recouped as Mana`
+  - desecrated suffix `#% of Physical damage taken as Lightning damage while Blocking / You take +#% of damage from Blocked Hits while Blocking`
+  - desecrated suffix `#% reduced effect of Curses on you`
+  - desecrated suffix `+# to Dexterity and Intelligence`
+  - desecrated suffix `+# to Strength and Dexterity`
+  - desecrated suffix `+# to Strength and Intelligence`
+  - desecrated suffix `+#% of Armour also applies to Chaos Damage`
+  - desecrated suffix `+#% to all maximum Resistances`
+  - desecrated suffix `+#% to Cold and Chaos Resistances`
+  - desecrated suffix `+#% to Fire and Chaos Resistances`
+  - desecrated suffix `+#% to Lightning and Chaos Resistances`
+  - desecrated suffix `+#% to maximum Block chance`
+  - desecrated suffix `Hits have #% reduced Critical Hit Chance against you`
+  - desecrated suffix `Shield Skills fully Break Armour when they Heavy Stun targets`
+  - desecrated suffix `Your Heavy Stun buildup empties #% faster`
+- bases added: 57: Aged Tower Shield, Ancestor Tower Shield, Barricade Tower Shield, Blacksteel Tower Shield, Braced Tower Shield, Bulwark Tower Shield, Crucible Tower Shield, Cultist Tower Shield, Defiant Tower Shield, Effigial Tower Shield, Fortress Tower Shield, Glacial Fortress, Golden Flame, Golden Shield, Goldworked Tower Shield, Heraldric Tower Shield, Metalworked Tower Shield, Noble Tower Shield, Painted Tower Shield, Phalanx Tower Shield, Rampart Tower Shield, Royal Tower Shield, Runeforged Ancestor Tower Shield, Runeforged Barricade Tower Shield, Runeforged Blacksteel Tower Shield, Runeforged Braced Tower Shield, Runeforged Bulwark Tower Shield, Runeforged Crucible Tower Shield, Runeforged Defiant Tower Shield, Runeforged Effigial Tower Shield, Runeforged Fortress Tower Shield, Runeforged Goldworked Tower Shield, Runeforged Heraldric Tower Shield, Runeforged Noble Tower Shield, Runeforged Painted Tower Shield, Runeforged Phalanx Tower Shield, Runeforged Rampart Tower Shield, Runeforged Royal Tower Shield, Runeforged Splintered Tower Shield, Runeforged Stone Tower Shield, Runeforged Tawhoan Tower Shield, Runeforged Vaal Tower Shield, Runemastered Barricade Tower Shield, Runemastered Blacksteel Tower Shield, Runemastered Braced Tower Shield, Runemastered Crucible Tower Shield, Runemastered Effigial Tower Shield, Runemastered Glacial Fortress, Runemastered Heraldric Tower Shield, Runemastered Painted Tower Shield, Runemastered Rampart Tower Shield, Runemastered Splintered Tower Shield, Runemastered Vaal Tower Shield, Splintered Tower Shield, Stone Tower Shield, Tawhoan Tower Shield, Vaal Tower Shield
+- placeholder rows, normal, all: 0 of 0 -> 123 of 123
+- placeholder rows, desecrated, all: 0 of 0 -> 17 of 17
+
+## Crest Shields
+
+The class is new.
+
+- modifiers added: 41
+  - prefix `# to # Physical Thorns damage`
+  - prefix `#% increased Armour and Energy Shield`
+  - prefix `#% increased Armour and Energy Shield / +# to Stun Threshold`
+  - prefix `#% increased Block chance`
+  - prefix `+# to Armour / +# to maximum Energy Shield`
+  - prefix `+# to maximum Life`
+  - suffix `#% increased Energy Shield Recharge Rate`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Intelligence`
+  - suffix `+# to Strength`
+  - suffix `+# to Stun Threshold`
+  - suffix `+#% of Armour also applies to Elemental Damage`
+  - suffix `+#% to all Elemental Resistances`
+  - suffix `+#% to all Maximum Elemental Resistances`
+  - suffix `+#% to Chaos Resistance`
+  - suffix `+#% to Cold Resistance`
+  - suffix `+#% to Fire Resistance`
+  - suffix `+#% to Lightning Resistance`
+  - suffix `+#% to Maximum Chaos Resistance`
+  - suffix `+#% to Maximum Cold Resistance`
+  - suffix `+#% to Maximum Fire Resistance`
+  - suffix `+#% to Maximum Lightning Resistance`
+  - desecrated suffix `# Mana gained when you Block`
+  - desecrated suffix `#% increased Energy Shield Recharge Rate if you've Blocked Recently`
+  - desecrated suffix `#% of Damage taken Recouped as Life`
+  - desecrated suffix `#% of Damage taken Recouped as Mana`
+  - desecrated suffix `#% of Elemental Damage taken Recouped as Energy Shield`
+  - desecrated suffix `#% of Physical damage taken as Lightning damage while Blocking / You take +#% of damage from Blocked Hits while Blocking`
+  - desecrated suffix `#% reduced effect of Curses on you`
+  - desecrated suffix `+# to Dexterity and Intelligence`
+  - desecrated suffix `+# to Strength and Dexterity`
+  - desecrated suffix `+# to Strength and Intelligence`
+  - desecrated suffix `+#% of Armour also applies to Chaos Damage`
+  - desecrated suffix `+#% to all maximum Resistances`
+  - desecrated suffix `+#% to Cold and Chaos Resistances`
+  - desecrated suffix `+#% to Fire and Chaos Resistances`
+  - desecrated suffix `+#% to Lightning and Chaos Resistances`
+  - desecrated suffix `+#% to maximum Block chance`
+  - desecrated suffix `Hits have #% reduced Critical Hit Chance against you`
+  - desecrated suffix `Shield Skills fully Break Armour when they Heavy Stun targets`
+  - desecrated suffix `Your Heavy Stun buildup empties #% faster`
+- bases added: 45: Blacksteel Crest Shield, Blazon Crest Shield, Deified Crest Shield, Dekharan Crest Shield, Descry Crest Shield, Emblem Crest Shield, Empyreal Crest Shield, Engraved Crest Shield, Glowering Crest Shield, Intricate Crest Shield, Jingling Crest Shield, Omen Crest Shield, Painted Crest Shield, Quartered Crest Shield, Runeforged Blacksteel Crest Shield, Runeforged Blazon Crest Shield, Runeforged Deified Crest Shield, Runeforged Dekharan Crest Shield, Runeforged Emblem Crest Shield, Runeforged Empyreal Crest Shield, Runeforged Glowering Crest Shield, Runeforged Intricate Crest Shield, Runeforged Jingling Crest Shield, Runeforged Omen Crest Shield, Runeforged Quartered Crest Shield, Runeforged Sectarian Crest Shield, Runeforged Seer Crest Shield, Runeforged Sekheman Crest Shield, Runeforged Sigil Crest Shield, Runeforged Stoic Crest Shield, Runeforged Vaal Crest Shield, Runeforged Wayward Crest Shield, Runemastered Blazon Crest Shield, Runemastered Emblem Crest Shield, Runemastered Intricate Crest Shield, Runemastered Jingling Crest Shield, Runemastered Omen Crest Shield, Runemastered Sigil Crest Shield, Sectarian Crest Shield, Seer Crest Shield, Sekheman Crest Shield, Sigil Crest Shield, Stoic Crest Shield, Vaal Crest Shield, Wayward Crest Shield
+- placeholder rows, normal, all: 0 of 0 -> 132 of 132
+- placeholder rows, desecrated, all: 0 of 0 -> 19 of 19
+
+## Targes
+
+The class is new.
+
+- modifiers added: 41
+  - prefix `# to # Physical Thorns damage`
+  - prefix `#% increased Armour and Evasion`
+  - prefix `#% increased Armour and Evasion / +# to Stun Threshold`
+  - prefix `#% increased Block chance`
+  - prefix `+# to Armour / +# to Evasion Rating`
+  - prefix `+# to maximum Life`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Dexterity`
+  - suffix `+# to Strength`
+  - suffix `+# to Stun Threshold`
+  - suffix `+#% of Armour also applies to Elemental Damage`
+  - suffix `+#% to all Maximum Elemental Resistances`
+  - suffix `+#% to Chaos Resistance`
+  - suffix `+#% to Cold Resistance`
+  - suffix `+#% to Fire Resistance`
+  - suffix `+#% to Lightning Resistance`
+  - suffix `+#% to Maximum Chaos Resistance`
+  - suffix `+#% to Maximum Cold Resistance`
+  - suffix `+#% to Maximum Fire Resistance`
+  - suffix `+#% to Maximum Lightning Resistance`
+  - suffix `Gain Deflection Rating equal to #% of Evasion Rating`
+  - suffix `Hits against you have #% reduced Critical Damage Bonus`
+  - desecrated suffix `# Mana gained when you Block`
+  - desecrated suffix `#% increased Parried Debuff Duration`
+  - desecrated suffix `#% increased Parried Debuff Magnitude`
+  - desecrated suffix `#% of Damage taken Recouped as Life`
+  - desecrated suffix `#% of Damage taken Recouped as Mana`
+  - desecrated suffix `#% of Physical damage taken as Lightning damage while Blocking / You take +#% of damage from Blocked Hits while Blocking`
+  - desecrated suffix `#% reduced effect of Curses on you`
+  - desecrated suffix `+# to Dexterity and Intelligence`
+  - desecrated suffix `+# to Strength and Dexterity`
+  - desecrated suffix `+# to Strength and Intelligence`
+  - desecrated suffix `+#% of Armour also applies to Chaos Damage`
+  - desecrated suffix `+#% to all maximum Resistances`
+  - desecrated suffix `+#% to Cold and Chaos Resistances`
+  - desecrated suffix `+#% to Fire and Chaos Resistances`
+  - desecrated suffix `+#% to Lightning and Chaos Resistances`
+  - desecrated suffix `+#% to maximum Block chance`
+  - desecrated suffix `Hits have #% reduced Critical Hit Chance against you`
+  - desecrated suffix `Shield Skills fully Break Armour when they Heavy Stun targets`
+  - desecrated suffix `Your Heavy Stun buildup empties #% faster`
+- bases added: 43: Aureate Targe, Avian Targe, Baroque Targe, Carved Targe, Chiseled Targe, Crescent Targe, Feathered Targe, Fur-lined Targe, Golden Targe, Grand Targe, Hardwood Targe, Ironwood Targe, Mammoth Targe, Mercenary Targe, Mosaic Targe, Pelage Targe, Polished Targe, Runeforged Aureate Targe, Runeforged Avian Targe, Runeforged Baroque Targe, Runeforged Carved Targe, Runeforged Chiseled Targe, Runeforged Crescent Targe, Runeforged Feathered Targe, Runeforged Golden Targe, Runeforged Grand Targe, Runeforged Hardwood Targe, Runeforged Mammoth Targe, Runeforged Mosaic Targe, Runeforged Pelage Targe, Runeforged Polished Targe, Runeforged Soaring Targe, Runeforged Stone Targe, Runeforged Stratified Targe, Runeforged Studded Targe, Runemastered Crescent Targe, Runemastered Hardwood Targe, Runemastered Venerable Defender, Soaring Targe, Stone Targe, Stratified Targe, Studded Targe, Venerable Defender
+- placeholder rows, normal, all: 0 of 0 -> 134 of 134
+- placeholder rows, desecrated, all: 0 of 0 -> 19 of 19
+
+## Quivers
+
+- modifiers added: 2
+  - suffix `+#% Surpassing chance to Pierce a target`
+  - suffix `Bow Attacks have +#% Surpassing chance to fire an additional Projectile`
+- modifiers removed: 2
+  - suffix `#% chance to Pierce an Enemy`
+  - suffix `+#% Surpassing chance to fire an additional Arrow`
+- tier changes: 8 values, 0 tiers added, 3 removed
+  - prefix `#% increased Damage with Bow Skills`
+    - all: tier 1 (Impaling, ilvl 81): 51 to 59 -> 41 to 45
+    - all: tier 2 (Lacerating, ilvl 60): 43 to 50 -> 36 to 40
+    - all: tier 3 (Incisive, ilvl 46): 37 to 42 -> 31 to 35
+    - all: tier 4 (Perforating, ilvl 33): 31 to 36 -> 26 to 30
+    - all: tier 5 (Trenchant, ilvl 16): 21 to 30 -> 21 to 25
+  - prefix `#% increased Projectile Speed`
+    - all: tier 1 (Nimble, ilvl 82): 42 to 46 -> 36 to 40
+    - all: tier 2 (Rapid, ilvl 55): 34 to 41 -> 31 to 35
+    - all: tier 3 (Quick, ilvl 41): 26 to 33 -> 26 to 30
+  - prefix `Adds # to # Cold damage to Attacks`
+    - all: old tier 1 (Entombing, ilvl 75) removed: 21 to 24, 32 to 37
+  - prefix `Adds # to # Fire damage to Attacks`
+    - all: old tier 1 (Cremating, ilvl 75) removed: 25 to 29, 37 to 45
+  - prefix `Adds # to # Lightning damage to Attacks`
+    - all: old tier 1 (Electrocuting, ilvl 75) removed: 1 to 4, 60 to 71
+- placeholder rows, normal, all: 2 of 100 -> 2 of 97
+- placeholder rows, desecrated, all: 8 of 8 -> 8 of 8
+
+## Bucklers
+
+- tier changes: 9 values, 0 tiers added, 0 removed
+  - prefix `+# to maximum Life`
+    - all: tier 1 (Vigorous, ilvl 70): 175 to 189 -> 180 to 199
+    - all: tier 2 (Fecund, ilvl 65): 150 to 174 -> 160 to 179
+    - all: tier 3 (Athlete's, ilvl 60): 120 to 149 -> 140 to 159
+    - all: tier 4 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - all: tier 5 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - all: tier 6 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - all: tier 7 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+  - desecrated suffix `#% reduced effect of Curses on you`
+    - all: tier 1 (of Amanamu, ilvl 65): 25 to 35 -> 35 to 25
+  - desecrated suffix `Hits have #% reduced Critical Hit Chance against you`
+    - all: tier 1 (of Ulaman, ilvl 65): 17 to 25 -> 25 to 17
+- bases removed: 1: Runemastered Venerable Defender
+- placeholder rows, desecrated, all: 14 of 14 -> 14 of 14
+
+## Foci
+
+- modifiers added: 4
+  - prefix `#% more Spell Damage`
+  - desecrated prefix `#% more Spell Damage while wielding a Melee Weapon`
+  - desecrated prefix `+# to maximum number of Summoned Totems which cast Spells`
+  - desecrated prefix `Invocated Spells deal #% more Damage`
+- modifiers removed: 9
+  - prefix `#% increased Chaos Damage`
+  - prefix `#% increased Cold Damage`
+  - prefix `#% increased Fire Damage`
+  - prefix `#% increased Lightning Damage`
+  - prefix `#% increased Spell Damage`
+  - prefix `#% increased Spell Physical Damage`
+  - desecrated prefix `#% increased Spell Damage while wielding a Melee Weapon`
+  - desecrated prefix `Invocated Spells deal #% increased Damage`
+  - desecrated prefix `Spell Skills have +# to maximum number of Summoned Totems`
+- side flips: 2
+  - prefix `+# to Level of all Spell Skills`, before a suffix
+  - desecrated prefix `+# to Level of all Minion Skills`, before a suffix
+- tier changes: 7 values, 1 tiers added, 2 removed
+  - prefix `+# to Level of all Spell Skills`
+    - all: old tier 1 (of the Enchanter, ilvl 41) removed: 2
+    - all: old tier 2 (of the Mage, ilvl 10) removed: 1
+    - all: tier 1 (Mage's, ilvl 33) added: 1
+  - suffix `#% increased Cast Speed`
+    - all: tier 1 (of Prestidigitation, ilvl 70): 29 to 32 -> 25 to 27
+    - all: tier 2 (of Legerdemain, ilvl 60): 25 to 28 -> 22 to 24
+    - all: tier 3 (of Sortilege, ilvl 45): 21 to 24 -> 19 to 21
+    - all: tier 4 (of Expertise, ilvl 30): 17 to 20 -> 16 to 18
+    - all: tier 5 (of Nimbleness, ilvl 15): 13 to 16 -> 13 to 15
+  - desecrated prefix `+# to Level of all Minion Skills`
+    - all: tier 1 (Amanamu's, ilvl 65): 1 to 2 -> 1; name of Amanamu -> Amanamu's
+  - desecrated suffix `#% faster Curse Activation`
+    - all: tier 1 (of Amanamu, ilvl 65): 10 to 20 -> 20 to 10
+- bases added: 2: Oracular Focus, Radiant Focus
+- bases removed: 2: Elegant Focus, Magus Focus
+- placeholder rows, normal, all: 0 of 140 -> 6 of 108
+- placeholder rows, desecrated, all: 18 of 18 -> 18 of 18
+
+## Wands
+
+- modifiers added: 13
+  - prefix `#% more Spell Damage`
+  - prefix `#% more Spell Damage / +# to maximum Mana`
+  - suffix `#% chance for Spell Skills to fire # additional Projectiles`
+  - suffix `#% chance when you gain a Power Charge to gain an additional Power Charge`
+  - suffix `#% increased Curse Magnitudes`
+  - suffix `#% increased Decay inflicted`
+  - suffix `#% increased Exposure Effect`
+  - suffix `#% increased Withered Magnitude`
+  - suffix `+# to maximum number of Elemental Infusions`
+  - desecrated prefix `#% increased Damage over Time`
+  - desecrated prefix `#% more Spell Damage / Minions deal #% increased Damage`
+  - desecrated prefix `#% more Spell Damage with Spells that cost Life`
+  - desecrated prefix `Invocated Spells deal #% more Damage`
+- modifiers removed: 11
+  - prefix `#% increased Chaos Damage`
+  - prefix `#% increased Cold Damage`
+  - prefix `#% increased Fire Damage`
+  - prefix `#% increased Lightning Damage`
+  - prefix `#% increased Spell Damage`
+  - prefix `#% increased Spell Damage / +# to maximum Mana`
+  - prefix `#% increased Spell Physical Damage`
+  - desecrated prefix `#% increased Magnitude of Bleeding you inflict`
+  - desecrated prefix `#% increased Spell Damage / Minions deal #% increased Damage`
+  - desecrated prefix `#% increased Spell Damage with Spells that cost Life`
+  - desecrated prefix `Invocated Spells deal #% increased Damage`
+- side flips: 6
+  - prefix `+# to Level of all Chaos Spell Skills`, before a suffix
+  - prefix `+# to Level of all Cold Spell Skills`, before a suffix
+  - prefix `+# to Level of all Fire Spell Skills`, before a suffix
+  - prefix `+# to Level of all Lightning Spell Skills`, before a suffix
+  - prefix `+# to Level of all Physical Spell Skills`, before a suffix
+  - prefix `+# to Level of all Spell Skills`, before a suffix
+- tier changes: 6 values, 17 tiers added, 23 removed
+  - prefix `+# to Level of all Chaos Spell Skills`
+    - all: tier 4 (Chaotic, ilvl 2): name of Anarchy -> Chaotic; weight 1000 -> 1
+    - all: old tier 1 (of Armageddon, ilvl 81) removed: 5
+    - all: old tier 2 (of Havoc, ilvl 55) removed: 4
+    - all: old tier 3 (of Ruin, ilvl 36) removed: 3
+    - all: old tier 4 (of Turmoil, ilvl 18) removed: 2
+    - all: tier 1 (Annihilating, ilvl 75) added: 4
+    - all: tier 2 (Cataclysmic, ilvl 48) added: 3
+    - all: tier 3 (Ruinous, ilvl 24) added: 2
+  - prefix `+# to Level of all Cold Spell Skills`
+    - all: tier 4 (Icy, ilvl 2): name of Snow -> Icy; weight 1000 -> 1
+    - all: old tier 1 (of Frostbite, ilvl 81) removed: 5
+    - all: old tier 2 (of Rime, ilvl 55) removed: 4
+    - all: old tier 3 (of Ice, ilvl 36) removed: 3
+    - all: old tier 4 (of Sleet, ilvl 18) removed: 2
+    - all: tier 1 (Glacial, ilvl 75) added: 4
+    - all: tier 2 (Frostbitten, ilvl 48) added: 3
+    - all: tier 3 (Snowing, ilvl 24) added: 2
+  - prefix `+# to Level of all Fire Spell Skills`
+    - all: tier 4 (Scorching, ilvl 2): name of Coals -> Scorching; weight 1000 -> 1
+    - all: old tier 1 (of Inferno, ilvl 81) removed: 5
+    - all: old tier 2 (of Immolation, ilvl 55) removed: 4
+    - all: old tier 3 (of Flames, ilvl 36) removed: 3
+    - all: old tier 4 (of Cinders, ilvl 18) removed: 2
+    - all: tier 1 (Immolating, ilvl 75) added: 4
+    - all: tier 2 (Blazing, ilvl 48) added: 3
+    - all: tier 3 (Searing, ilvl 24) added: 2
+  - prefix `+# to Level of all Lightning Spell Skills`
+    - all: tier 4 (Sparking, ilvl 2): name of Sparks -> Sparking; weight 1000 -> 1
+    - all: old tier 1 (of Thunder, ilvl 81) removed: 5
+    - all: old tier 2 (of Voltage, ilvl 55) removed: 4
+    - all: old tier 3 (of Electricity, ilvl 36) removed: 3
+    - all: old tier 4 (of Static, ilvl 18) removed: 2
+    - all: tier 1 (Storming, ilvl 75) added: 4
+    - all: tier 2 (Electric, ilvl 48) added: 3
+    - all: tier 3 (Static, ilvl 24) added: 2
+  - prefix `+# to Level of all Physical Spell Skills`
+    - all: tier 4 (Agonising, ilvl 2): name of Agony -> Agonising; weight 1000 -> 1
+    - all: old tier 1 (of Grief, ilvl 81) removed: 5
+    - all: old tier 2 (of Desolation, ilvl 55) removed: 4
+    - all: old tier 3 (of Torment, ilvl 36) removed: 3
+    - all: old tier 4 (of Suffering, ilvl 18) removed: 2
+    - all: tier 1 (Desolating, ilvl 75) added: 4
+    - all: tier 2 (Tormenting, ilvl 48) added: 3
+    - all: tier 3 (Torturous, ilvl 24) added: 2
+  - prefix `+# to Level of all Spell Skills`
+    - all: tier 3 (Mage's, ilvl 5): name of the Mage -> Mage's; weight 200 -> 1
+    - all: old tier 1 (of the Wizard, ilvl 78) removed: 4
+    - all: old tier 2 (of the Sorcerer, ilvl 55) removed: 3
+    - all: old tier 3 (of the Enchanter, ilvl 25) removed: 2
+    - all: tier 1 (Sorceror's, ilvl 60) added: 3
+    - all: tier 2 (Enchanter's, ilvl 35) added: 2
+  - suffix `#% increased Cast Speed`
+    - all: tier 1 (of Finesse, ilvl 80): 33 to 35 -> 28 to 30
+    - all: tier 2 (of Prestidigitation, ilvl 70): 29 to 32 -> 25 to 27
+    - all: tier 3 (of Legerdemain, ilvl 60): 25 to 28 -> 22 to 24
+    - all: tier 4 (of Sortilege, ilvl 45): 21 to 24 -> 19 to 21
+    - all: tier 5 (of Expertise, ilvl 30): 17 to 20 -> 16 to 18
+    - all: tier 6 (of Nimbleness, ilvl 15): 13 to 16 -> 13 to 15
+- bases added: 1: Searing Wand
+- placeholder rows, normal, all: 0 of 185 -> 51 of 152
+- placeholder rows, desecrated, all: 15 of 15 -> 15 of 15
+
+## One Hand Maces
+
+- modifiers added: 13
+  - suffix `#% chance when you gain an Endurance Charge to gain an additional Endurance Charge`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock`
+  - suffix `+# to Maximum Rage`
+  - suffix `Break #% increased Armour`
+  - suffix `Generate # Glory when you kill an enemy`
+  - suffix `Skills which create Fissures have a #% chance to create an additional Fissure`
+  - suffix `Warcries Empower # additional Attacks`
+  - desecrated prefix `+# to maximum number of Summoned Totems which use Melee Attacks`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock`
+- modifiers removed: 7
+  - suffix `#% increased Stun Duration`
+  - suffix `+#% to Critical Hit Chance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated prefix `Melee Attack Skills have +# to maximum number of Summoned Totems`
+  - desecrated suffix `#% chance for Mace Slam Skills you use yourself to cause an additional Aftershock`
+- placeholder rows, normal, all: 0 of 150 -> 17 of 155
+- placeholder rows, desecrated, all: 16 of 16 -> 16 of 16
+
+## One Hand Swords
+
+The class is new.
+
+- modifiers added: 45
+  - prefix `#% increased Elemental Damage with Attacks`
+  - prefix `#% increased Physical Damage`
+  - prefix `#% increased Physical Damage / +# to Accuracy Rating`
+  - prefix `+# to Accuracy Rating`
+  - prefix `Adds # to # Cold Damage`
+  - prefix `Adds # to # Fire Damage`
+  - prefix `Adds # to # Lightning Damage`
+  - prefix `Adds # to # Physical Damage`
+  - suffix `#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge`
+  - suffix `#% increased Attack Speed`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% increased Magnitude of Damaging Ailments you inflict`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Accuracy Rating / #% increased Light Radius`
+  - suffix `+# to Dexterity`
+  - suffix `+# to Level of all Melee Skills`
+  - suffix `+# to Maximum Rage`
+  - suffix `+# to Strength`
+  - suffix `+#% to Critical Damage Bonus`
+  - suffix `Break #% increased Armour`
+  - suffix `Causes #% increased Stun Buildup`
+  - suffix `Gain # Life per enemy killed`
+  - suffix `Gain # Mana per enemy killed`
+  - suffix `Generate # Glory when you kill an enemy`
+  - suffix `Grants # Life per Enemy Hit`
+  - suffix `Leeches #% of Physical Damage as Life`
+  - suffix `Leeches #% of Physical Damage as Mana`
+  - desecrated prefix `#% increased Attack Damage while Surrounded`
+  - desecrated prefix `#% increased Damage if you have used a skill from Ready Stance Recently`
+  - desecrated prefix `#% increased Damage while at least # Buried Blades are in your Presence`
+  - desecrated prefix `#% increased Magnitude of Damaging Ailments you inflict`
+  - desecrated prefix `Channelling Skills deal #% increased Damage`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated prefix `Skills used while Readied have #% increased Area of Effect`
+  - desecrated suffix `#% increased Cost Efficiency of Attacks`
+  - desecrated suffix `#% increased Duration of Damaging Ailments on Enemies`
+  - desecrated suffix `#% increased Mana Cost Efficiency of Channelling Skills`
+  - desecrated suffix `#% increased Spirit Reservation Efficiency of Skills`
+  - desecrated suffix `#% increased Surrounded Area of Effect`
+  - desecrated suffix `#% of Skill Mana Costs Converted to Life Costs`
+  - desecrated suffix `#% reduced Movement Speed Penalty while Readied`
+  - desecrated suffix `+# to Buried Blade Limit`
+  - desecrated suffix `Sword Skills used from Ready Stance have #% chance to be Echoed`
+- bases added: 26: Broadsword, Charred Shortsword, Commander Sword, Cutlass, Dark Blade, Energy Blade, Falchion, Golden Blade, Gothic Sword, Imperial Sword, Kalguuran Shortsword, Kopis, Machete, Messer, Molten Shortsword, Mortuary Sword, Runic Shortsword, Sabre, Sanctuary Sword, Scimitar, Shortsword, Sickle Sword, Slaughter Blade, Temporal Blade, Treasured Blade, Vampiric Sword
+- placeholder rows, normal, all: 0 of 0 -> 161 of 161
+- placeholder rows, desecrated, all: 0 of 0 -> 18 of 18
+
+## Daggers
+
+The class is new.
+
+- modifiers added: 43
+  - prefix `#% increased Elemental Damage with Attacks`
+  - prefix `#% increased Physical Damage`
+  - prefix `#% increased Physical Damage / +# to Accuracy Rating`
+  - prefix `+# to Accuracy Rating`
+  - prefix `Adds # to # Cold Damage`
+  - prefix `Adds # to # Fire Damage`
+  - prefix `Adds # to # Lightning Damage`
+  - prefix `Adds # to # Physical Damage`
+  - suffix `#% increased Attack Speed`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% increased Magnitude of Damaging Ailments you inflict`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Accuracy Rating / #% increased Light Radius`
+  - suffix `+# to Dexterity`
+  - suffix `+# to Intelligence`
+  - suffix `+# to Level of all Melee Skills`
+  - suffix `+# to Maximum Darkness`
+  - suffix `+# to Shade Limit`
+  - suffix `+#% to Critical Damage Bonus`
+  - suffix `Causes #% increased Stun Buildup`
+  - suffix `Gain # Life per enemy killed`
+  - suffix `Gain # Mana per enemy killed`
+  - suffix `Grants # Life per Enemy Hit`
+  - suffix `Leeches #% of Physical Damage as Life`
+  - suffix `Leeches #% of Physical Damage as Mana`
+  - desecrated prefix `#% increased Damage with Ambushing Skills`
+  - desecrated prefix `#% increased damage with Shades`
+  - desecrated prefix `#% increased Impale Magnitude`
+  - desecrated prefix `Dagger Skills have #% chance to double number of Projectiles fired`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated prefix `Remnants you create have #% increased effect`
+  - desecrated prefix `Shades have #% increased maximum Life`
+  - desecrated suffix `#% chance to create an additional Remnant`
+  - desecrated suffix `#% increased Cost Efficiency of Attacks`
+  - desecrated suffix `#% increased Shade duration`
+  - desecrated suffix `#% increased Spirit Reservation Efficiency of Skills`
+  - desecrated suffix `#% of Skill Mana Costs Converted to Life Costs`
+  - desecrated suffix `+# metres to Melee Strike Range with Daggers`
+  - desecrated suffix `+# to Maximum Darkness`
+  - desecrated suffix `+# to Shade Limit`
+  - desecrated suffix `You can apply +# Maximum Impales on targets`
+- bases added: 24: Bloodletting Dagger, Charged Dirk, Cinquedea, Crescent Dagger, Crone Knife, Engraved Knife, Ethereal Blade, Glass Shank, Hexed Blade, Honed Dagger, Mail Breaker, Midnight Dirk, Moon Dagger, Obsidian Dagger, Ornate Knife, Parrying Dagger, Phantom Kris, Plate Piercer, Ritual Dagger, Simple Dagger, Skinning Knife, Spectral Kris, Storm Dagger, Winged Dagger
+- placeholder rows, normal, all: 0 of 0 -> 157 of 157
+- placeholder rows, desecrated, all: 0 of 0 -> 18 of 18
+
+## Sceptres
+
+- side flips: 1
+  - prefix `+# to Level of all Minion Skills`, before a suffix
+- tier changes: 0 values, 0 tiers added, 0 removed
+  - prefix `+# to Level of all Minion Skills`
+    - all: tier 1 (Slavedriver's, ilvl 78): name of the Slavedriver -> Slavedriver's; weight 100 -> 1
+    - all: tier 2 (Overseer's, ilvl 55): name of the Overseer -> Overseer's; weight 250 -> 1
+    - all: tier 3 (Despot's, ilvl 25): name of the Despot -> Despot's; weight 500 -> 1
+    - all: tier 4 (Taskmaster's, ilvl 2): name of the Taskmaster -> Taskmaster's; weight 750 -> 1
+- bases added: 1: Chronal Sceptre
+- bases removed: 1: Pious Sceptre
+- placeholder rows, normal, all: 0 of 150 -> 4 of 150
+
+## Spears
+
+- modifiers added: 9
+  - suffix `#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% increased Magnitude of Damaging Ailments you inflict`
+  - suffix `#% reduced Movement Speed Penalty from using Skills while moving`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% increased Immobilisation Buildup`
+  - desecrated suffix `+#% Surpassing chance to Pierce a target`
+- modifiers removed: 7
+  - suffix `#% increased Stun Duration`
+  - suffix `+#% to Critical Hit Chance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% chance to Pierce an Enemy`
+  - desecrated suffix `#% increased Immobilisation buildup`
+- bases added: 2: Bladed Spear, Temple Spear
+- bases removed: 1: Sword Spear
+- placeholder rows, normal, all: 0 of 162 -> 10 of 160
+- placeholder rows, desecrated, all: 17 of 17 -> 17 of 17
+
+## Bows
+
+- modifiers added: 10
+  - suffix `#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% increased Magnitude of Damaging Ailments you inflict`
+  - suffix `#% reduced Movement Speed Penalty from using Skills while moving`
+  - suffix `Bow Attacks have +#% Surpassing chance to fire an additional Projectile`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% increased Immobilisation Buildup`
+  - desecrated suffix `+#% Surpassing chance to Pierce a target`
+- modifiers removed: 7
+  - suffix `+#% Surpassing chance to fire an additional Arrow`
+  - suffix `+#% to Critical Hit Chance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% chance to Pierce an Enemy`
+  - desecrated suffix `#% increased Immobilisation buildup`
+- tier changes: 0 values, 0 tiers added, 0 removed
+  - suffix `Leeches #% of Physical Damage as Life`
+    - all: tier 1 (of the Vampire, ilvl 65): weight 1 -> 1000
+  - suffix `Leeches #% of Physical Damage as Mana`
+    - all: tier 1 (of the Desperate, ilvl 65): weight 1 -> 1000
+- bases added: 2: Chieftain Bow, Warbow
+- placeholder rows, normal, all: 2 of 140 -> 10 of 144
+- placeholder rows, desecrated, all: 17 of 17 -> 17 of 17
+
+## Staves
+
+- modifiers added: 10
+  - prefix `#% more Spell Damage`
+  - prefix `#% more Spell Damage / +# to maximum Mana`
+  - suffix `#% chance for Spell Skills to fire # additional Projectiles`
+  - suffix `#% chance when you gain a Power Charge to gain an additional Power Charge`
+  - suffix `#% increased Curse Magnitudes`
+  - suffix `#% increased Decay inflicted`
+  - suffix `#% increased Exposure Effect`
+  - suffix `#% increased Withered Magnitude`
+  - suffix `+# to maximum number of Elemental Infusions`
+  - desecrated prefix `#% more Spell Damage with Spells that cost Life`
+- modifiers removed: 8
+  - prefix `#% increased Chaos Damage`
+  - prefix `#% increased Cold Damage`
+  - prefix `#% increased Fire Damage`
+  - prefix `#% increased Lightning Damage`
+  - prefix `#% increased Spell Damage`
+  - prefix `#% increased Spell Damage / +# to maximum Mana`
+  - prefix `#% increased Spell Physical Damage`
+  - desecrated prefix `#% increased Spell Damage with Spells that cost Life`
+- side flips: 6
+  - prefix `+# to Level of all Chaos Spell Skills`, before a suffix
+  - prefix `+# to Level of all Cold Spell Skills`, before a suffix
+  - prefix `+# to Level of all Fire Spell Skills`, before a suffix
+  - prefix `+# to Level of all Lightning Spell Skills`, before a suffix
+  - prefix `+# to Level of all Physical Spell Skills`, before a suffix
+  - prefix `+# to Level of all Spell Skills`, before a suffix
+- tier changes: 20 values, 6 tiers added, 6 removed
+  - prefix `+# to Level of all Chaos Spell Skills`
+    - all: tier 2 (Annihilating, ilvl 55): 5 to 6 -> 4; name of Havoc -> Annihilating; weight 250 -> 1
+    - all: tier 3 (Cataclysmic, ilvl 36): 3 to 4 -> 3; name of Ruin -> Cataclysmic; weight 500 -> 1
+    - all: tier 4 (Ruinous, ilvl 18): name of Turmoil -> Ruinous; weight 750 -> 1
+    - all: tier 5 (Chaotic, ilvl 2): name of Anarchy -> Chaotic; weight 1000 -> 1
+    - all: old tier 1 (of Armageddon, ilvl 81) removed: 7
+    - all: tier 1 (Apocalyptic, ilvl 78) added: 5
+  - prefix `+# to Level of all Cold Spell Skills`
+    - all: tier 2 (Glacial, ilvl 55): 5 to 6 -> 4; name of Rime -> Glacial; weight 250 -> 1
+    - all: tier 3 (Frostbitten, ilvl 36): 3 to 4 -> 3; name of Ice -> Frostbitten; weight 500 -> 1
+    - all: tier 4 (Snowing, ilvl 18): name of Sleet -> Snowing; weight 750 -> 1
+    - all: tier 5 (Icy, ilvl 2): name of Snow -> Icy; weight 1000 -> 1
+    - all: old tier 1 (of Frostbite, ilvl 81) removed: 7
+    - all: tier 1 (Winter's, ilvl 78) added: 5
+  - prefix `+# to Level of all Fire Spell Skills`
+    - all: tier 2 (Immolating, ilvl 55): 5 to 6 -> 4; name of Immolation -> Immolating; weight 250 -> 1
+    - all: tier 3 (Blazing, ilvl 36): 3 to 4 -> 3; name of Flames -> Blazing; weight 500 -> 1
+    - all: tier 4 (Searing, ilvl 18): name of Cinders -> Searing; weight 750 -> 1
+    - all: tier 5 (Scorching, ilvl 2): name of Coals -> Scorching; weight 1000 -> 1
+    - all: old tier 1 (of Inferno, ilvl 81) removed: 7
+    - all: tier 1 (Infernal, ilvl 78) added: 5
+  - prefix `+# to Level of all Lightning Spell Skills`
+    - all: tier 2 (Storming, ilvl 55): 5 to 6 -> 4; name of Voltage -> Storming; weight 250 -> 1
+    - all: tier 3 (Electric, ilvl 36): 3 to 4 -> 3; name of Electricity -> Electric; weight 500 -> 1
+    - all: tier 4 (Static, ilvl 18): name of Static -> Static; weight 750 -> 1
+    - all: tier 5 (Sparking, ilvl 2): name of Sparks -> Sparking; weight 1000 -> 1
+    - all: old tier 1 (of Thunder, ilvl 81) removed: 7
+    - all: tier 1 (Thunderous, ilvl 78) added: 5
+  - prefix `+# to Level of all Physical Spell Skills`
+    - all: tier 2 (Desolating, ilvl 55): 5 to 6 -> 4; name of Desolation -> Desolating; weight 250 -> 1
+    - all: tier 3 (Tormenting, ilvl 36): 3 to 4 -> 3; name of Torment -> Tormenting; weight 500 -> 1
+    - all: tier 4 (Torturous, ilvl 18): name of Suffering -> Torturous; weight 750 -> 1
+    - all: tier 5 (Agonising, ilvl 2): name of Agony -> Agonising; weight 1000 -> 1
+    - all: old tier 1 (of Grief, ilvl 81) removed: 7
+    - all: tier 1 (Ravaging, ilvl 78) added: 5
+  - prefix `+# to Level of all Spell Skills`
+    - all: tier 1 (Sorceror's, ilvl 78): 5 to 6 -> 4; name of the Sorcerer -> Sorceror's; weight 50 -> 1
+    - all: tier 2 (Evoker's, ilvl 55): 4 -> 3; name of the Evoker -> Evoker's; weight 100 -> 1
+    - all: tier 4 (Mage's, ilvl 5): 2 -> 1; name of the Mage -> Mage's; weight 200 -> 1
+    - all: old tier 3 (of the Enchanter, ilvl 25) removed: 3
+    - all: tier 3 (Enchanter's, ilvl 33) added: 2
+  - suffix `#% increased Cast Speed`
+    - all: tier 1 (of Finesse, ilvl 80): 50 to 52 -> 43 to 48
+    - all: tier 2 (of Prestidigitation, ilvl 70): 44 to 49 -> 38 to 42
+    - all: tier 3 (of Legerdemain, ilvl 60): 38 to 43 -> 34 to 37
+    - all: tier 4 (of Sortilege, ilvl 45): 32 to 37 -> 29 to 33
+    - all: tier 5 (of Expertise, ilvl 30): 26 to 31 -> 24 to 28
+    - all: tier 6 (of Nimbleness, ilvl 15): 20 to 25 -> 19 to 23
+    - all: tier 7 (of Talent, ilvl 1): 14 to 19 -> 14 to 18
+- bases added: 2: Druidic Staff, Rotwood Oar
+- bases removed: 1: Spriggan Staff
+- placeholder rows, normal, all: 0 of 185 -> 57 of 158
+- placeholder rows, desecrated, all: 14 of 14 -> 14 of 14
+
+## Two Hand Maces
+
+- modifiers added: 13
+  - suffix `#% chance when you gain an Endurance Charge to gain an additional Endurance Charge`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock`
+  - suffix `+# to Maximum Rage`
+  - suffix `Break #% increased Armour`
+  - suffix `Generate # Glory when you kill an enemy`
+  - suffix `Skills which create Fissures have a #% chance to create an additional Fissure`
+  - suffix `Warcries Empower # additional Attacks`
+  - desecrated prefix `+# to maximum number of Summoned Totems which use Melee Attacks`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock`
+- modifiers removed: 7
+  - suffix `#% increased Stun Duration`
+  - suffix `+#% to Critical Hit Chance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated prefix `Melee Attack Skills have +# to maximum number of Summoned Totems`
+  - desecrated suffix `#% chance for Mace Slam Skills you use yourself to cause an additional Aftershock`
+- tier changes: 36 values, 0 tiers added, 0 removed
+  - prefix `Adds # to # Cold Damage`
+    - all: tier 1 (Crystalising, ilvl 81): 112 to 124, 168 to 189 -> 102 to 114, 154 to 173
+    - all: tier 2 (Entombing, ilvl 75): 84 to 107, 126 to 161 -> 77 to 98, 115 to 148
+    - all: tier 3 (Polar, ilvl 65): 60 to 80, 92 to 121 -> 55 to 74, 84 to 111
+    - all: tier 4 (Glaciated, ilvl 60): 46 to 57, 70 to 88 -> 42 to 53, 64 to 81
+    - all: tier 5 (Frozen, ilvl 54): 32 to 43, 49 to 66 -> 29 to 40, 45 to 61
+    - all: tier 6 (Freezing, ilvl 46): 25 to 30, 38 to 46 -> 23 to 28, 35 to 43
+    - all: tier 7 (Frigid, ilvl 33): 16 to 23, 25 to 35 -> 15 to 22, 23 to 32
+    - all: tier 8 (Icy, ilvl 16): 10 to 14, 15 to 23 -> 9 to 13, 14 to 22
+    - all: tier 9 (Chilled, ilvl 8): 5 to 8, 9 to 14 -> 5 to 8, 8 to 13
+  - prefix `Adds # to # Fire Damage`
+    - all: tier 1 (Carbonising, ilvl 81): 135 to 156, 205 to 236 -> 123 to 143, 187 to 216
+    - all: tier 2 (Cremating, ilvl 75): 102 to 130, 155 to 198 -> 93 to 119, 142 to 182
+    - all: tier 3 (Blasting, ilvl 65): 73 to 97, 112 to 149 -> 67 to 89, 102 to 137
+    - all: tier 4 (Incinerating, ilvl 60): 56 to 70, 84 to 107 -> 51 to 64, 77 to 98
+    - all: tier 5 (Scorching, ilvl 54): 39 to 53, 59 to 80 -> 36 to 49, 54 to 74
+    - all: tier 6 (Flaming, ilvl 46): 30 to 37, 45 to 56 -> 27 to 34, 41 to 52
+    - all: tier 7 (Burning, ilvl 33): 19 to 27, 30 to 42 -> 17 to 25, 27 to 39
+    - all: tier 8 (Smoking, ilvl 16): 11 to 17, 19 to 28 -> 10 to 16, 17 to 26
+    - all: tier 9 (Smouldering, ilvl 8): 6 to 9, 10 to 16 -> 5 to 9, 9 to 15
+  - prefix `Adds # to # Lightning Damage`
+    - all: tier 1 (Vapourising, ilvl 81): 1 to 19, 310 to 358 -> 1 to 18, 283 to 328
+    - all: tier 2 (Electrocuting, ilvl 75): 1 to 16, 239 to 300 -> 1 to 15, 219 to 275
+    - all: tier 3 (Discharging, ilvl 65): 1 to 13, 168 to 231 -> 1 to 12, 154 to 212
+    - all: tier 4 (Shocking, ilvl 60): 1 to 8, 128 to 162 -> 1 to 8, 117 to 149
+    - all: tier 5 (Arcing, ilvl 54): 1 to 6, 93 to 122 -> 1 to 6, 85 to 112
+    - all: tier 6 (Sparking, ilvl 46): 1 to 4, 80 to 88 -> 1 to 4, 73 to 81
+    - all: tier 7 (Crackling, ilvl 33): 1 to 4, 53 to 76 -> 1 to 4, 48 to 70
+    - all: tier 8 (Snapping, ilvl 16): 1 to 3, 31 to 43 -> 1 to 3, 28 to 40
+    - all: tier 9 (Buzzing, ilvl 8): 1 to 2, 19 to 27 -> 1 to 2, 17 to 25
+    - all: tier 10 (Humming, ilvl 1): 1, 7 to 10 -> 1, 6 to 10
+  - prefix `Adds # to # Physical Damage`
+    - all: tier 1 (Flaring, ilvl 75): 37 to 55, 63 to 94 -> 34 to 51, 58 to 86
+    - all: tier 2 (Tempered, ilvl 65): 29 to 44, 50 to 75 -> 27 to 41, 46 to 69
+    - all: tier 3 (Razor-sharp, ilvl 60): 23 to 35, 39 to 59 -> 21 to 32, 36 to 54
+    - all: tier 4 (Annealed, ilvl 54): 19 to 29, 33 to 49 -> 17 to 27, 30 to 45
+    - all: tier 5 (Gleaming, ilvl 46): 14 to 21, 25 to 37 -> 13 to 20, 23 to 34
+    - all: tier 6 (Honed, ilvl 33): 11 to 17, 20 to 30 -> 10 to 16, 18 to 28
+    - all: tier 7 (Polished, ilvl 16): 8 to 12, 15 to 22 -> 7 to 11, 14 to 21
+    - all: tier 8 (Burnished, ilvl 8): 5 to 8, 10 to 15 -> 5 to 8, 9 to 14
+- placeholder rows, normal, all: 0 of 150 -> 17 of 155
+- placeholder rows, desecrated, all: 16 of 16 -> 16 of 16
+
+## Two Hand Swords
+
+The class is new.
+
+- modifiers added: 45
+  - prefix `#% increased Elemental Damage with Attacks`
+  - prefix `#% increased Physical Damage`
+  - prefix `#% increased Physical Damage / +# to Accuracy Rating`
+  - prefix `+# to Accuracy Rating`
+  - prefix `Adds # to # Cold Damage`
+  - prefix `Adds # to # Fire Damage`
+  - prefix `Adds # to # Lightning Damage`
+  - prefix `Adds # to # Physical Damage`
+  - suffix `#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge`
+  - suffix `#% increased Attack Speed`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% increased Magnitude of Damaging Ailments you inflict`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Accuracy Rating / #% increased Light Radius`
+  - suffix `+# to Dexterity`
+  - suffix `+# to Level of all Melee Skills`
+  - suffix `+# to Maximum Rage`
+  - suffix `+# to Strength`
+  - suffix `+#% to Critical Damage Bonus`
+  - suffix `Break #% increased Armour`
+  - suffix `Causes #% increased Stun Buildup`
+  - suffix `Gain # Life per enemy killed`
+  - suffix `Gain # Mana per enemy killed`
+  - suffix `Generate # Glory when you kill an enemy`
+  - suffix `Grants # Life per Enemy Hit`
+  - suffix `Leeches #% of Physical Damage as Life`
+  - suffix `Leeches #% of Physical Damage as Mana`
+  - desecrated prefix `#% increased Attack Damage while Surrounded`
+  - desecrated prefix `#% increased Damage if you have used a skill from Ready Stance Recently`
+  - desecrated prefix `#% increased Damage while at least # Buried Blades are in your Presence`
+  - desecrated prefix `#% increased Magnitude of Damaging Ailments you inflict`
+  - desecrated prefix `Channelling Skills deal #% increased Damage`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated prefix `Skills used while Readied have #% increased Area of Effect`
+  - desecrated suffix `#% increased Cost Efficiency of Attacks`
+  - desecrated suffix `#% increased Duration of Damaging Ailments on Enemies`
+  - desecrated suffix `#% increased Mana Cost Efficiency of Channelling Skills`
+  - desecrated suffix `#% increased Spirit Reservation Efficiency of Skills`
+  - desecrated suffix `#% increased Surrounded Area of Effect`
+  - desecrated suffix `#% of Skill Mana Costs Converted to Life Costs`
+  - desecrated suffix `#% reduced Movement Speed Penalty while Readied`
+  - desecrated suffix `+# to Buried Blade Limit`
+  - desecrated suffix `Sword Skills used from Ready Stance have #% chance to be Echoed`
+- bases added: 32: Ancestral Sword, Arced Blade, Arming Longsword, Balanced Longsword, Bastard Sword, Chieftain Sword, Claymore, Corroded Longsword, Covetous Blade, Cursed Blade, Dread Longsword, Energy Blade, Flamberge, Flourished Longsword, Greatsword, Holy Longsword, Hungering Longsword, Khanda, Lithe Blade, Montante, Ornate Longsword, Primordial Blade, Regalia Longsword, Rippled Longsword, Ritual Sword, Runeforged Arced Blade, Runeforged Bastard Sword, Runemastered Vampiric Longsword, Saw Blade, Twilight Longsword, Tyrant Blade, Vampiric Longsword
+- placeholder rows, normal, all: 0 of 0 -> 161 of 161
+- placeholder rows, desecrated, all: 0 of 0 -> 18 of 18
+
+## Quarterstaves
+
+- modifiers added: 5
+  - suffix `#% chance when you gain a Power Charge to gain an additional Power Charge`
+  - suffix `#% increased Critical Hit Chance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+- modifiers removed: 5
+  - suffix `#% increased Stun Duration`
+  - suffix `+#% to Critical Hit Chance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Lightning Resistance`
+- tier changes: 36 values, 0 tiers added, 0 removed
+  - prefix `Adds # to # Cold Damage`
+    - all: tier 1 (Crystalising, ilvl 81): 112 to 124, 168 to 189 -> 102 to 114, 154 to 173
+    - all: tier 2 (Entombing, ilvl 75): 84 to 107, 126 to 161 -> 77 to 98, 115 to 148
+    - all: tier 3 (Polar, ilvl 65): 60 to 80, 92 to 121 -> 55 to 74, 84 to 111
+    - all: tier 4 (Glaciated, ilvl 60): 46 to 57, 70 to 88 -> 42 to 53, 64 to 81
+    - all: tier 5 (Frozen, ilvl 54): 32 to 43, 49 to 66 -> 29 to 40, 45 to 61
+    - all: tier 6 (Freezing, ilvl 46): 25 to 30, 38 to 46 -> 23 to 28, 35 to 43
+    - all: tier 7 (Frigid, ilvl 33): 16 to 23, 25 to 35 -> 15 to 22, 23 to 32
+    - all: tier 8 (Icy, ilvl 16): 10 to 14, 15 to 23 -> 9 to 13, 14 to 22
+    - all: tier 9 (Chilled, ilvl 8): 5 to 8, 9 to 14 -> 5 to 8, 8 to 13
+  - prefix `Adds # to # Fire Damage`
+    - all: tier 1 (Carbonising, ilvl 81): 135 to 156, 205 to 236 -> 123 to 143, 187 to 216
+    - all: tier 2 (Cremating, ilvl 75): 102 to 130, 155 to 198 -> 93 to 119, 142 to 182
+    - all: tier 3 (Blasting, ilvl 65): 73 to 97, 112 to 149 -> 67 to 89, 102 to 137
+    - all: tier 4 (Incinerating, ilvl 60): 56 to 70, 84 to 107 -> 51 to 64, 77 to 98
+    - all: tier 5 (Scorching, ilvl 54): 39 to 53, 59 to 80 -> 36 to 49, 54 to 74
+    - all: tier 6 (Flaming, ilvl 46): 30 to 37, 45 to 56 -> 27 to 34, 41 to 52
+    - all: tier 7 (Burning, ilvl 33): 19 to 27, 30 to 42 -> 17 to 25, 27 to 39
+    - all: tier 8 (Smoking, ilvl 16): 11 to 17, 19 to 28 -> 10 to 16, 17 to 26
+    - all: tier 9 (Smouldering, ilvl 8): 6 to 9, 10 to 16 -> 5 to 9, 9 to 15
+  - prefix `Adds # to # Lightning Damage`
+    - all: tier 1 (Vapourising, ilvl 81): 1 to 19, 310 to 358 -> 1 to 18, 283 to 328
+    - all: tier 2 (Electrocuting, ilvl 75): 1 to 16, 239 to 300 -> 1 to 15, 219 to 275
+    - all: tier 3 (Discharging, ilvl 65): 1 to 13, 168 to 231 -> 1 to 12, 154 to 212
+    - all: tier 4 (Shocking, ilvl 60): 1 to 8, 128 to 162 -> 1 to 8, 117 to 149
+    - all: tier 5 (Arcing, ilvl 54): 1 to 6, 93 to 122 -> 1 to 6, 85 to 112
+    - all: tier 6 (Sparking, ilvl 46): 1 to 4, 80 to 88 -> 1 to 4, 73 to 81
+    - all: tier 7 (Crackling, ilvl 33): 1 to 4, 53 to 76 -> 1 to 4, 48 to 70
+    - all: tier 8 (Snapping, ilvl 16): 1 to 3, 31 to 43 -> 1 to 3, 28 to 40
+    - all: tier 9 (Buzzing, ilvl 8): 1 to 2, 19 to 27 -> 1 to 2, 17 to 25
+    - all: tier 10 (Humming, ilvl 1): 1, 7 to 10 -> 1, 6 to 10
+  - prefix `Adds # to # Physical Damage`
+    - all: tier 1 (Flaring, ilvl 75): 37 to 55, 63 to 94 -> 34 to 51, 58 to 86
+    - all: tier 2 (Tempered, ilvl 65): 29 to 44, 50 to 75 -> 27 to 41, 46 to 69
+    - all: tier 3 (Razor-sharp, ilvl 60): 23 to 35, 39 to 59 -> 21 to 32, 36 to 54
+    - all: tier 4 (Annealed, ilvl 54): 19 to 29, 33 to 49 -> 17 to 27, 30 to 45
+    - all: tier 5 (Gleaming, ilvl 46): 14 to 21, 25 to 37 -> 13 to 20, 23 to 34
+    - all: tier 6 (Honed, ilvl 33): 11 to 17, 20 to 30 -> 10 to 16, 18 to 28
+    - all: tier 7 (Polished, ilvl 16): 8 to 12, 15 to 22 -> 7 to 11, 14 to 21
+    - all: tier 8 (Burnished, ilvl 8): 5 to 8, 10 to 15 -> 5 to 8, 9 to 14
+- bases added: 2: Aeonic Quarterstaff, Pious Quarterstaff
+- bases removed: 1: Wyrm Quarterstaff
+- placeholder rows, normal, all: 0 of 158 -> 7 of 153
+- placeholder rows, desecrated, all: 12 of 12 -> 12 of 12
+
+## Crossbows
+
+- modifiers added: 10
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% increased Magnitude of Damaging Ailments you inflict`
+  - suffix `#% reduced Movement Speed Penalty from using Skills while moving`
+  - suffix `Grenade Skills have +# Cooldown Uses`
+  - desecrated prefix `#% increased Grenade Damage / #% increased Skill Effect Duration for Grenade Skills`
+  - desecrated prefix `+# to Ballista Totem Limit`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% increased Reload speed`
+- modifiers removed: 7
+  - suffix `+#% to Critical Hit Chance`
+  - desecrated prefix `#% increased Grenade Damage / #% increased Grenade Duration`
+  - desecrated prefix `+# to maximum number of Summoned Ballista Totems`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated suffix `#% increased Reload Speed`
+- tier changes: 36 values, 0 tiers added, 0 removed
+  - prefix `Adds # to # Cold Damage`
+    - all: tier 1 (Crystalising, ilvl 81): 112 to 124, 168 to 189 -> 102 to 114, 154 to 173
+    - all: tier 2 (Entombing, ilvl 75): 84 to 107, 126 to 161 -> 77 to 98, 115 to 148
+    - all: tier 3 (Polar, ilvl 65): 60 to 80, 92 to 121 -> 55 to 74, 84 to 111
+    - all: tier 4 (Glaciated, ilvl 60): 46 to 57, 70 to 88 -> 42 to 53, 64 to 81
+    - all: tier 5 (Frozen, ilvl 54): 32 to 43, 49 to 66 -> 29 to 40, 45 to 61
+    - all: tier 6 (Freezing, ilvl 46): 25 to 30, 38 to 46 -> 23 to 28, 35 to 43
+    - all: tier 7 (Frigid, ilvl 33): 16 to 23, 25 to 35 -> 15 to 22, 23 to 32
+    - all: tier 8 (Icy, ilvl 16): 10 to 14, 15 to 23 -> 9 to 13, 14 to 22
+    - all: tier 9 (Chilled, ilvl 8): 5 to 8, 9 to 14 -> 5 to 8, 8 to 13
+  - prefix `Adds # to # Fire Damage`
+    - all: tier 1 (Carbonising, ilvl 81): 135 to 156, 205 to 236 -> 123 to 143, 187 to 216
+    - all: tier 2 (Cremating, ilvl 75): 102 to 130, 155 to 198 -> 93 to 119, 142 to 182
+    - all: tier 3 (Blasting, ilvl 65): 73 to 97, 112 to 149 -> 67 to 89, 102 to 137
+    - all: tier 4 (Incinerating, ilvl 60): 56 to 70, 84 to 107 -> 51 to 64, 77 to 98
+    - all: tier 5 (Scorching, ilvl 54): 39 to 53, 59 to 80 -> 36 to 49, 54 to 74
+    - all: tier 6 (Flaming, ilvl 46): 30 to 37, 45 to 56 -> 27 to 34, 41 to 52
+    - all: tier 7 (Burning, ilvl 33): 19 to 27, 30 to 42 -> 17 to 25, 27 to 39
+    - all: tier 8 (Smoking, ilvl 16): 11 to 17, 19 to 28 -> 10 to 16, 17 to 26
+    - all: tier 9 (Smouldering, ilvl 8): 6 to 9, 10 to 16 -> 5 to 9, 9 to 15
+  - prefix `Adds # to # Lightning Damage`
+    - all: tier 1 (Vapourising, ilvl 81): 1 to 19, 310 to 358 -> 1 to 18, 283 to 328
+    - all: tier 2 (Electrocuting, ilvl 75): 1 to 16, 239 to 300 -> 1 to 15, 219 to 275
+    - all: tier 3 (Discharging, ilvl 65): 1 to 13, 168 to 231 -> 1 to 12, 154 to 212
+    - all: tier 4 (Shocking, ilvl 60): 1 to 8, 128 to 162 -> 1 to 8, 117 to 149
+    - all: tier 5 (Arcing, ilvl 54): 1 to 6, 93 to 122 -> 1 to 6, 85 to 112
+    - all: tier 6 (Sparking, ilvl 46): 1 to 4, 80 to 88 -> 1 to 4, 73 to 81
+    - all: tier 7 (Crackling, ilvl 33): 1 to 4, 53 to 76 -> 1 to 4, 48 to 70
+    - all: tier 8 (Snapping, ilvl 16): 1 to 3, 31 to 43 -> 1 to 3, 28 to 40
+    - all: tier 9 (Buzzing, ilvl 8): 1 to 2, 19 to 27 -> 1 to 2, 17 to 25
+    - all: tier 10 (Humming, ilvl 1): 1, 7 to 10 -> 1, 6 to 10
+  - prefix `Adds # to # Physical Damage`
+    - all: tier 1 (Flaring, ilvl 75): 37 to 55, 63 to 94 -> 34 to 51, 58 to 86
+    - all: tier 2 (Tempered, ilvl 65): 29 to 44, 50 to 75 -> 27 to 41, 46 to 69
+    - all: tier 3 (Razor-sharp, ilvl 60): 23 to 35, 39 to 59 -> 21 to 32, 36 to 54
+    - all: tier 4 (Annealed, ilvl 54): 19 to 29, 33 to 49 -> 17 to 27, 30 to 45
+    - all: tier 5 (Gleaming, ilvl 46): 14 to 21, 25 to 37 -> 13 to 20, 23 to 34
+    - all: tier 6 (Honed, ilvl 33): 11 to 17, 20 to 30 -> 10 to 16, 18 to 28
+    - all: tier 7 (Polished, ilvl 16): 8 to 12, 15 to 22 -> 7 to 11, 14 to 21
+    - all: tier 8 (Burnished, ilvl 8): 5 to 8, 10 to 15 -> 5 to 8, 9 to 14
+  - suffix `Leeches #% of Physical Damage as Life`
+    - all: tier 1 (of the Vampire, ilvl 65): weight 1 -> 1000
+  - suffix `Leeches #% of Physical Damage as Mana`
+    - all: tier 1 (of the Desperate, ilvl 65): weight 1 -> 1000
+- bases added: 4: Conscripted Instrument, Extravagant Crossbow, Infernal Crossbow, Intricate Crossbow
+- placeholder rows, normal, all: 2 of 146 -> 11 of 151
+- placeholder rows, desecrated, all: 15 of 15 -> 15 of 15
+
+## Talismans
+
+- modifiers added: 11
+  - suffix `#% chance when you gain a Power Charge to gain an additional Power Charge`
+  - suffix `#% chance when you gain an Endurance Charge to gain an additional Endurance Charge`
+  - suffix `#% increased bonuses gained from Shapeshifting forms`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `+# to Maximum Rage`
+  - suffix `Generate # Glory when you kill an enemy`
+  - suffix `Warcries Empower # additional Attacks`
+  - desecrated prefix `+# to maximum number of Summoned Totems which use Melee Attacks`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+- modifiers removed: 6
+  - suffix `#% increased Stun Duration`
+  - suffix `+#% to Critical Hit Chance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Attacks with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated prefix `Melee Attack Skills have +# to maximum number of Summoned Totems`
+- tier changes: 36 values, 0 tiers added, 0 removed
+  - prefix `Adds # to # Cold Damage`
+    - all: tier 1 (Crystalising, ilvl 81): 112 to 124, 168 to 189 -> 102 to 114, 154 to 173
+    - all: tier 2 (Entombing, ilvl 75): 84 to 107, 126 to 161 -> 77 to 98, 115 to 148
+    - all: tier 3 (Polar, ilvl 65): 60 to 80, 92 to 121 -> 55 to 74, 84 to 111
+    - all: tier 4 (Glaciated, ilvl 60): 46 to 57, 70 to 88 -> 42 to 53, 64 to 81
+    - all: tier 5 (Frozen, ilvl 54): 32 to 43, 49 to 66 -> 29 to 40, 45 to 61
+    - all: tier 6 (Freezing, ilvl 46): 25 to 30, 38 to 46 -> 23 to 28, 35 to 43
+    - all: tier 7 (Frigid, ilvl 33): 16 to 23, 25 to 35 -> 15 to 22, 23 to 32
+    - all: tier 8 (Icy, ilvl 16): 10 to 14, 15 to 23 -> 9 to 13, 14 to 22
+    - all: tier 9 (Chilled, ilvl 8): 5 to 8, 9 to 14 -> 5 to 8, 8 to 13
+  - prefix `Adds # to # Fire Damage`
+    - all: tier 1 (Carbonising, ilvl 81): 135 to 156, 205 to 236 -> 123 to 143, 187 to 216
+    - all: tier 2 (Cremating, ilvl 75): 102 to 130, 155 to 198 -> 93 to 119, 142 to 182
+    - all: tier 3 (Blasting, ilvl 65): 73 to 97, 112 to 149 -> 67 to 89, 102 to 137
+    - all: tier 4 (Incinerating, ilvl 60): 56 to 70, 84 to 107 -> 51 to 64, 77 to 98
+    - all: tier 5 (Scorching, ilvl 54): 39 to 53, 59 to 80 -> 36 to 49, 54 to 74
+    - all: tier 6 (Flaming, ilvl 46): 30 to 37, 45 to 56 -> 27 to 34, 41 to 52
+    - all: tier 7 (Burning, ilvl 33): 19 to 27, 30 to 42 -> 17 to 25, 27 to 39
+    - all: tier 8 (Smoking, ilvl 16): 11 to 17, 19 to 28 -> 10 to 16, 17 to 26
+    - all: tier 9 (Smouldering, ilvl 8): 6 to 9, 10 to 16 -> 5 to 9, 9 to 15
+  - prefix `Adds # to # Lightning Damage`
+    - all: tier 1 (Vapourising, ilvl 81): 1 to 19, 310 to 358 -> 1 to 18, 283 to 328
+    - all: tier 2 (Electrocuting, ilvl 75): 1 to 16, 239 to 300 -> 1 to 15, 219 to 275
+    - all: tier 3 (Discharging, ilvl 65): 1 to 13, 168 to 231 -> 1 to 12, 154 to 212
+    - all: tier 4 (Shocking, ilvl 60): 1 to 8, 128 to 162 -> 1 to 8, 117 to 149
+    - all: tier 5 (Arcing, ilvl 54): 1 to 6, 93 to 122 -> 1 to 6, 85 to 112
+    - all: tier 6 (Sparking, ilvl 46): 1 to 4, 80 to 88 -> 1 to 4, 73 to 81
+    - all: tier 7 (Crackling, ilvl 33): 1 to 4, 53 to 76 -> 1 to 4, 48 to 70
+    - all: tier 8 (Snapping, ilvl 16): 1 to 3, 31 to 43 -> 1 to 3, 28 to 40
+    - all: tier 9 (Buzzing, ilvl 8): 1 to 2, 19 to 27 -> 1 to 2, 17 to 25
+    - all: tier 10 (Humming, ilvl 1): 1, 7 to 10 -> 1, 6 to 10
+  - prefix `Adds # to # Physical Damage`
+    - all: tier 1 (Flaring, ilvl 75): 37 to 55, 63 to 94 -> 34 to 51, 58 to 86
+    - all: tier 2 (Tempered, ilvl 65): 29 to 44, 50 to 75 -> 27 to 41, 46 to 69
+    - all: tier 3 (Razor-sharp, ilvl 60): 23 to 35, 39 to 59 -> 21 to 32, 36 to 54
+    - all: tier 4 (Annealed, ilvl 54): 19 to 29, 33 to 49 -> 17 to 27, 30 to 45
+    - all: tier 5 (Gleaming, ilvl 46): 14 to 21, 25 to 37 -> 13 to 20, 23 to 34
+    - all: tier 6 (Honed, ilvl 33): 11 to 17, 20 to 30 -> 10 to 16, 18 to 28
+    - all: tier 7 (Polished, ilvl 16): 8 to 12, 15 to 22 -> 7 to 11, 14 to 21
+    - all: tier 8 (Burnished, ilvl 8): 5 to 8, 10 to 15 -> 5 to 8, 9 to 14
+- placeholder rows, normal, all: 0 of 158 -> 15 of 161
+- placeholder rows, desecrated, all: 18 of 18 -> 18 of 18
+
+## Traps
+
+The class is new.
+
+- modifiers added: 41
+  - prefix `#% increased Elemental Damage with Attacks`
+  - prefix `#% increased Physical Damage`
+  - prefix `#% increased Physical Damage / +# to Accuracy Rating`
+  - prefix `+# to Accuracy Rating`
+  - prefix `Adds # to # Cold Damage`
+  - prefix `Adds # to # Fire Damage`
+  - prefix `Adds # to # Lightning Damage`
+  - prefix `Adds # to # Physical Damage`
+  - suffix `#% increased Attack Speed`
+  - suffix `#% increased Cooldown Recovery Rate for throwing Traps`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Accuracy Rating / #% increased Light Radius`
+  - suffix `+# to Dexterity`
+  - suffix `+# to Intelligence`
+  - suffix `+# to Level of all Trap Skills`
+  - suffix `+# to Trap Limit`
+  - suffix `+#% to Critical Damage Bonus`
+  - suffix `Gain # Life per enemy killed`
+  - suffix `Gain # Mana per enemy killed`
+  - suffix `Grants # Life per Enemy Hit`
+  - suffix `Leeches #% of Physical Damage as Life`
+  - suffix `Leeches #% of Physical Damage as Mana`
+  - desecrated prefix `#% increased Hazard Area of Effect`
+  - desecrated prefix `#% increased Impale Magnitude`
+  - desecrated prefix `#% increased Magnitude of Damaging Ailments you inflict`
+  - desecrated prefix `#% Surpassing chance to extract an additional Impale`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Cold Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Fire Resistance`
+  - desecrated prefix `Hits with this Weapon Penetrate #% Lightning Resistance`
+  - desecrated prefix `Skills which Throw Traps have +# Cooldown Uses`
+  - desecrated prefix `Traps have #% Surpassing Chance to Rearm`
+  - desecrated suffix `#% increased Cooldown Recovery Rate for throwing Traps`
+  - desecrated suffix `#% increased Cost Efficiency of Attacks`
+  - desecrated suffix `#% increased Critical Hit chance with Ambushing Skills`
+  - desecrated suffix `#% increased Hazard Immobilisation buildup`
+  - desecrated suffix `#% increased Immobilisation Buildup with Ambushing Skills`
+  - desecrated suffix `#% increased Spirit Reservation Efficiency of Skills`
+  - desecrated suffix `#% of Skill Mana Costs Converted to Life Costs`
+  - desecrated suffix `+# to Trap Limit`
+  - desecrated suffix `You can apply +# Maximum Impales on targets`
+- bases added: 22: Amphora Trap, Arsonist's Trap, Basket Trap, Bladed Trap, Brazier Trap, Clamping Trap, Clay Trap, Clockwork Trap, Conduit Trap, Heavy Trap, Hook Trap, Jaw Trap, Lead Trap, Lethal Trap, Masterwork Trap, Mechanised Trap, Medallion Trap, Refined Trap, Snare Trap, Spike Trap, Urn Trap, Voltaic Trap
+- placeholder rows, normal, all: 0 of 0 -> 149 of 149
+- placeholder rows, desecrated, all: 0 of 0 -> 18 of 18
+
+## Belts
+
+- modifiers added: 1
+  - prefix `Flasks gain # charges per Second`
+- tier changes: 21 values, 0 tiers added, 0 removed
+  - prefix `#% increased Flask Mana Recovery rate`
+    - all: tier 2 (Galvanising, ilvl 54): name Galvanizing -> Galvanising
+  - prefix `+# to maximum Life`
+    - all: tier 1 (Fecund, ilvl 65): 150 to 174 -> 160 to 179
+    - all: tier 2 (Athlete's, ilvl 60): 120 to 149 -> 140 to 159
+    - all: tier 3 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - all: tier 4 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - all: tier 5 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - all: tier 6 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+  - suffix `#% reduced Charm Charges used`
+    - all: tier 1 (of Scarcity, ilvl 81): 23 to 25 -> 25 to 23
+    - all: tier 2 (of Economy, ilvl 72): 20 to 22 -> 22 to 20
+    - all: tier 3 (of Restraint, ilvl 50): 17 to 19 -> 19 to 17
+    - all: tier 4 (of Temperance, ilvl 33): 14 to 16 -> 16 to 14
+    - all: tier 5 (of Frugality, ilvl 18): 11 to 13 -> 13 to 11
+    - all: tier 6 (of Austerity, ilvl 3): 8 to 10 -> 10 to 8
+  - suffix `#% reduced Flask Charges used`
+    - all: tier 1 (of Nourishing, ilvl 81): 23 to 25 -> 25 to 23
+    - all: tier 2 (of Reveling, ilvl 72): 20 to 22 -> 22 to 20
+    - all: tier 3 (of Savouring, ilvl 50): 17 to 19 -> 19 to 17
+    - all: tier 4 (of Relishing, ilvl 33): 14 to 16 -> 16 to 14
+    - all: tier 5 (of Imbibing, ilvl 18): 11 to 13 -> 13 to 11
+    - all: tier 6 (of Sipping, ilvl 3): 8 to 10 -> 10 to 8
+  - desecrated suffix `#% reduced Duration of Bleeding on You`
+    - all: tier 1 (of Kurgal, ilvl 65): 20 to 30 -> 30 to 20
+  - desecrated suffix `#% reduced Poison Duration on you`
+    - all: tier 1 (of Ulaman, ilvl 65): 20 to 30 -> 30 to 20
+  - desecrated suffix `#% reduced Slowing Potency of Debuffs on You if you've used a Charm Recently`
+    - all: tier 1 (of Ulaman, ilvl 65): 17 to 25 -> 25 to 17
+- bases added: 1: Loaded Belt
+- placeholder rows, normal, all: 0 of 135 -> 5 of 140
+- placeholder rows, desecrated, all: 21 of 21 -> 21 of 21
+
+## Amulets
+
+- modifiers added: 1
+  - suffix `+# to Level of all Trap Skills`
+- tier changes: 18 values, 0 tiers added, 0 removed
+  - prefix `#% increased Spell Damage`
+    - all: tier 1 (Incanter's, ilvl 75): 27 to 30 -> 39 to 45
+    - all: tier 2 (Occultist's, ilvl 60): 23 to 26 -> 33 to 38
+    - all: tier 3 (Professor's, ilvl 46): 18 to 22 -> 27 to 32
+    - all: tier 4 (Scholar's, ilvl 33): 13 to 17 -> 21 to 26
+    - all: tier 5 (Adept's, ilvl 16): 8 to 12 -> 15 to 20
+    - all: tier 6 (Apprentice's, ilvl 1): 3 to 7 -> 9 to 14
+  - prefix `+# to maximum Life`
+    - all: tier 1 (Athlete's, ilvl 60): 120 to 149 -> 140 to 159
+    - all: tier 2 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - all: tier 3 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - all: tier 4 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - all: tier 5 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+  - suffix `#% increased Cast Speed`
+    - all: tier 1 (of Prestidigitation, ilvl 66): 25 to 28 -> 21 to 24
+    - all: tier 2 (of Legerdemain, ilvl 60): 22 to 24 -> 19 to 20
+    - all: tier 3 (of Sortilege, ilvl 51): 19 to 21 -> 17 to 18
+    - all: tier 4 (of Expertise, ilvl 35): 16 to 18 -> 15 to 16
+    - all: tier 5 (of Nimbleness, ilvl 18): 13 to 15 -> 13 to 14
+  - suffix `#% increased Critical Hit Chance`
+    - all: tier 1 (of Unmaking, ilvl 72): 35 to 38 -> 35 to 40
+  - desecrated suffix `Equipment and Skill Gems have #% reduced Attribute Requirements`
+    - all: tier 1 (of Amanamu, ilvl 65): 10 to 15 -> 15 to 10
+- bases added: 1: Scarlet Pendant
+- placeholder rows, normal, all: 6 of 209 -> 9 of 212
+- placeholder rows, desecrated, all: 31 of 31 -> 31 of 31
+
+## Rings
+
+- tier changes: 32 values, 0 tiers added, 0 removed
+  - prefix `#% increased Chaos Damage`
+    - all: tier 1 (Vile, ilvl 75): 27 to 30 -> 35 to 40
+    - all: tier 2 (Malignant, ilvl 65): 23 to 26 -> 29 to 34
+    - all: tier 3 (Darkened, ilvl 46): 18 to 22 -> 23 to 28
+    - all: tier 4 (Clouded, ilvl 33): 13 to 17 -> 18 to 22
+    - all: tier 5 (Tainted, ilvl 16): 8 to 12 -> 13 to 17
+    - all: tier 6 (Impure, ilvl 8): 3 to 7 -> 8 to 12
+  - prefix `#% increased Cold Damage`
+    - all: tier 1 (Crystalline, ilvl 75): 27 to 30 -> 35 to 40
+    - all: tier 2 (Hailing, ilvl 65): 23 to 26 -> 29 to 34
+    - all: tier 3 (Snowy, ilvl 46): 18 to 22 -> 23 to 28
+    - all: tier 4 (Alpine, ilvl 33): 13 to 17 -> 18 to 22
+    - all: tier 5 (Biting, ilvl 16): 8 to 12 -> 13 to 17
+    - all: tier 6 (Bitter, ilvl 8): 3 to 7 -> 8 to 12
+  - prefix `#% increased Fire Damage`
+    - all: tier 1 (Magmatic, ilvl 75): 27 to 30 -> 35 to 40
+    - all: tier 2 (Volcanic, ilvl 65): 23 to 26 -> 29 to 34
+    - all: tier 3 (Cauterising, ilvl 46): 18 to 22 -> 23 to 28
+    - all: tier 4 (Blistering, ilvl 33): 13 to 17 -> 18 to 22
+    - all: tier 5 (Sizzling, ilvl 16): 8 to 12 -> 13 to 17
+    - all: tier 6 (Searing, ilvl 8): 3 to 7 -> 8 to 12
+  - prefix `#% increased Lightning Damage`
+    - all: tier 1 (Smiting, ilvl 75): 27 to 30 -> 35 to 40
+    - all: tier 2 (Striking, ilvl 65): 23 to 26 -> 29 to 34
+    - all: tier 3 (Coursing, ilvl 46): 18 to 22 -> 23 to 28
+    - all: tier 4 (Bolting, ilvl 33): 13 to 17 -> 18 to 22
+    - all: tier 5 (Hissing, ilvl 16): 8 to 12 -> 13 to 17
+    - all: tier 6 (Charged, ilvl 8): 3 to 7 -> 8 to 12
+  - prefix `+# to maximum Life`
+    - all: tier 1 (Virile, ilvl 54): 100 to 119 -> 120 to 139
+    - all: tier 2 (Rotund, ilvl 46): 85 to 99 -> 100 to 119
+    - all: tier 3 (Robust, ilvl 38): 70 to 84 -> 80 to 99
+    - all: tier 4 (Stout, ilvl 33): 60 to 69 -> 60 to 79
+  - suffix `#% increased Cast Speed`
+    - all: tier 1 (of Legerdemain, ilvl 60): 22 to 24 -> 19 to 20
+    - all: tier 2 (of Sortilege, ilvl 51): 19 to 21 -> 17 to 18
+    - all: tier 3 (of Expertise, ilvl 35): 16 to 18 -> 15 to 16
+    - all: tier 4 (of Nimbleness, ilvl 18): 13 to 15 -> 13 to 14
+- placeholder rows, normal, all: 5 of 203 -> 5 of 203
+- placeholder rows, desecrated, all: 22 of 22 -> 22 of 22
+
+## Jewels
+
+- modifiers added: 38
+  - prefix `#% increased Damage with Ambushing Skills`
+  - prefix `#% increased Damage with Daggers`
+  - prefix `#% increased Damage with Swords`
+  - prefix `#% increased Impale Magnitude`
+  - prefix `#% increased Trap Damage`
+  - prefix `#% Surpassing chance to extract an additional Impale`
+  - prefix `Fragment Skills deal #% increased Damage`
+  - prefix `Small Passive Skills in Radius also grant #% increased Damage with Ambushing Skills`
+  - prefix `Small Passive Skills in Radius also grant #% increased Damage with Daggers`
+  - prefix `Small Passive Skills in Radius also grant #% increased Damage with Swords`
+  - prefix `Small Passive Skills in Radius also grant #% increased Impale Magnitude`
+  - prefix `Small Passive Skills in Radius also grant #% increased Trap Damage`
+  - prefix `Small Passive Skills in Radius also grant Fragment Skills deal #% increased Damage`
+  - prefix `Upgrades Radius to Large / #% reduced Effect of Small Passive Skills in Radius`
+  - suffix `#% increased Cooldown Recovery Rate for throwing Traps`
+  - suffix `#% increased Crossbow Reload speed`
+  - suffix `#% increased Sand Disk Travel Distance`
+  - suffix `#% increased Shade duration`
+  - suffix `#% Surpassing Chance to create an additional Fissure`
+  - suffix `+#% Surpassing chance to Pierce a target`
+  - suffix `Add #% of maximum Energy Shield to your Ailment Threshold`
+  - suffix `Add #% of maximum Energy Shield to your Stun Threshold`
+  - suffix `Hazards have #% Surpassing Chance to Rearm`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Cooldown Recovery Rate for throwing Traps`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Crossbow Reload speed`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Sand Disk Travel Distance`
+  - suffix `Notable Passive Skills in Radius also grant #% Surpassing Chance to create an additional Fissure`
+  - suffix `Notable Passive Skills in Radius also grant #% Surpassing chance to extract an additional Impale`
+  - suffix `Notable Passive Skills in Radius also grant +#% Surpassing chance to Pierce a target`
+  - suffix `Notable Passive Skills in Radius also grant Hazards have #% Surpassing Chance to Rearm`
+  - suffix `Notable Passive Skills in Radius also grant Sand Disks have #% increased Area of Effect`
+  - suffix `Sand Disks have #% increased Area of Effect`
+  - suffix `Shades have #% increased maximum Life`
+  - suffix `Small Passive Skills in Radius also grant #% increased Shade duration`
+  - suffix `Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Ailment Threshold`
+  - suffix `Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Stun Threshold`
+  - suffix `Small Passive Skills in Radius also grant Shades have #% increased maximum Life`
+  - suffix `You can apply +# Maximum Impales on targets`
+- modifiers removed: 44
+  - prefix `#% chance for Attack Hits to apply Incision`
+  - prefix `#% chance to inflict Bleeding on Hit`
+  - prefix `Small Passive Skills in Radius also grant #% chance for Attack Hits to apply Incision`
+  - prefix `Small Passive Skills in Radius also grant #% chance to inflict Bleeding on Hit`
+  - prefix `Upgrades Radius to Large`
+  - suffix `#% chance to Blind Enemies on Hit with Attacks`
+  - suffix `#% chance to Daze on Hit`
+  - suffix `#% chance to Pierce an Enemy`
+  - suffix `#% chance to Poison on Hit`
+  - suffix `#% increased Attack Speed with Bows`
+  - suffix `#% increased Attack Speed with Crossbows`
+  - suffix `#% increased Attack Speed with Quarterstaves`
+  - suffix `#% increased Attack Speed with Spears`
+  - suffix `#% increased Critical Damage Bonus for Attack Damage`
+  - suffix `#% increased Critical Damage Bonus with Spears`
+  - suffix `#% increased Critical Hit Chance`
+  - suffix `#% increased Critical Hit Chance for Attacks`
+  - suffix `#% increased Critical Hit Chance for Spells`
+  - suffix `#% increased Critical Spell Damage Bonus`
+  - suffix `#% increased Crossbow Reload Speed`
+  - suffix `#% increased Skill Speed while Shapeshifted`
+  - suffix `Gain additional Ailment Threshold equal to #% of maximum Energy Shield`
+  - suffix `Gain additional Stun Threshold equal to #% of maximum Energy Shield`
+  - suffix `Minions have #% increased Critical Hit Chance`
+  - suffix `Notable Passive Skills in Radius also grant #% chance to Pierce an Enemy`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Attack Speed with Bows`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Attack Speed with Crossbows`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Attack Speed with Quarterstaves`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Attack Speed with Spears`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus for Attack Damage`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus with Spears`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Critical Hit Chance`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Attacks`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Spells`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Critical Spell Damage Bonus`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Crossbow Reload Speed`
+  - suffix `Notable Passive Skills in Radius also grant #% increased Skill Speed while Shapeshifted`
+  - suffix `Small Passive Skills in Radius also grant #% chance to Blind Enemies on Hit with Attacks`
+  - suffix `Small Passive Skills in Radius also grant #% chance to Daze on Hit`
+  - suffix `Small Passive Skills in Radius also grant #% chance to Poison on Hit`
+  - suffix `Small Passive Skills in Radius also grant Gain additional Ailment Threshold equal to #% of maximum Energy Shield`
+  - suffix `Small Passive Skills in Radius also grant Gain additional Stun Threshold equal to #% of maximum Energy Shield`
+  - desecrated prefix `#% increased chance to Poison / #% increased Magnitude of Poison you inflict`
+  - desecrated prefix `#% increased Magnitude of Bleeding you inflict / #% increased chance to inflict Bleeding`
+- tier changes: 322 values, 6 tiers added, 0 removed
+  - prefix `#% increased Accuracy Rating`
+    - emerald, diamond: tier 1 (Accurate, ilvl 1): 5 to 10 -> 6 to 9
+  - prefix `#% increased Accuracy Rating with Bows`
+    - emerald, diamond: tier 1 (Precise, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Armour`
+    - ruby, diamond: tier 1 (Armoured, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Armour, Evasion and Energy Shield from Equipped Shield`
+    - ruby, diamond: tier 1 (Shielding, ilvl 1): 18 to 32 -> 20 to 30
+  - prefix `#% increased Attack Damage`
+    - ruby, emerald, diamond: tier 1 (Combat, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Blind Effect`
+    - emerald, diamond: tier 1 (Stifling, ilvl 1): 5 to 10 -> 6 to 9
+  - prefix `#% increased Block chance`
+    - ruby, diamond: tier 1 (Protecting, ilvl 1): 3 to 7 -> 4 to 6
+  - prefix `#% increased Chaos Damage`
+    - sapphire, diamond: tier 1 (Chaotic, ilvl 1): 7 to 13 -> 8 to 12
+  - prefix `#% increased Cold Damage`
+    - sapphire, diamond: tier 1 (Chilling, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Damage against Enemies with Fully Broken Armour`
+    - ruby, diamond: tier 1 (Exploiting, ilvl 1): 15 to 25 -> 16 to 24
+  - prefix `#% increased Damage if you have Consumed a Corpse Recently`
+    - sapphire, diamond: tier 1 (Necromantic, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Damage while you have an active Charm`
+    - emerald, diamond: tier 1 (Verdant, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Damage with Bows`
+    - emerald, diamond: tier 1 (Perforating, ilvl 1): 6 to 16 -> 9 to 12
+  - prefix `#% increased Damage with Crossbows`
+    - emerald, diamond: tier 1 (Bolting, ilvl 1): 6 to 16 -> 9 to 12
+  - prefix `#% increased Damage with Hits against Rare and Unique Enemies`
+    - emerald, diamond: tier 1 (Slaying, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Damage with Maces`
+    - ruby, diamond: tier 1 (Beating, ilvl 1): 6 to 16 -> 9 to 12
+  - prefix `#% increased Damage with Quarterstaves`
+    - emerald, diamond: tier 1 (Monk's, ilvl 1): 6 to 16 -> 9 to 12
+  - prefix `#% increased Damage with Spears`
+    - emerald, diamond: tier 1 (Spearheaded, ilvl 1): 6 to 16 -> 9 to 12
+  - prefix `#% increased Damage with Warcries`
+    - ruby, diamond: tier 1 (Yelling, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Elemental Damage`
+    - ruby, emerald, sapphire, diamond: tier 1 (Prismatic, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Energy Shield from Equipped Focus`
+    - sapphire, diamond: tier 1 (Focusing, ilvl 1): 30 to 50 -> 32 to 48
+  - prefix `#% increased Evasion Rating`
+    - emerald, diamond: tier 1 (Evasive, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Fire Damage`
+    - ruby, diamond: tier 1 (Flaming, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Global Physical Damage`
+    - ruby, diamond: tier 1 (Sharpened, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Hazard Damage`
+    - emerald, diamond: tier 1 (Hazardous, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Ignite Magnitude`
+    - ruby, sapphire, diamond: tier 1 (Burning, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Lightning Damage`
+    - emerald, diamond: tier 1 (Humming, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Magnitude of Ailments you inflict`
+    - emerald, sapphire, diamond: tier 1 (Acrimonious, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Magnitude of Bleeding you inflict`
+    - ruby, diamond: tier 1 (Haemorrhaging, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Magnitude of Damaging Ailments you inflict with Critical Hits`
+    - ruby: tier 1 (Rancorous, ilvl 1) added: 12 to 18
+    - emerald, sapphire, diamond: tier 1 (Rancorous, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Magnitude of Poison you inflict`
+    - emerald, diamond: tier 1 (Venomous, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased maximum Energy Shield`
+    - sapphire, diamond: tier 1 (Shimmering, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Melee Damage`
+    - ruby, diamond: tier 1 (Clashing, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds`
+    - emerald, diamond: tier 1 (Engaging, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Parry Damage`
+    - emerald, diamond: tier 1 (Parrying, ilvl 1): 15 to 25 -> 16 to 24
+  - prefix `#% increased Presence Area of Effect`
+    - ruby, sapphire, diamond: tier 1 (Iconic, ilvl 1): 15 to 25 -> 16 to 24
+  - prefix `#% increased Projectile Damage`
+    - emerald, diamond: tier 1 (Archer's, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Projectile Damage if you've dealt a Melee Hit in the past eight seconds`
+    - emerald, diamond: tier 1 (Retreating, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Spell Damage`
+    - sapphire, diamond: tier 1 (Mystic, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `#% increased Thorns damage`
+    - ruby, diamond: tier 1 (Retaliating, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Totem Damage`
+    - ruby, diamond: tier 1 (Shaman's, ilvl 1): 10 to 18 -> 12 to 16
+  - prefix `#% increased Totem Life`
+    - ruby, diamond: tier 1 (Carved, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `#% increased Withered Magnitude`
+    - sapphire, diamond: tier 1 (Withering, ilvl 1): 5 to 10 -> 6 to 9
+  - prefix `Banner Skills have #% increased Area of Effect`
+    - ruby, diamond: tier 1 (Rallying, ilvl 1): 6 to 16 -> 9 to 12
+  - prefix `Break #% increased Armour`
+    - ruby, diamond: tier 1 (Shattering, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `Companions deal #% increased Damage`
+    - emerald, diamond: tier 1 (Kinship, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `Companions have #% increased maximum Life`
+    - emerald, diamond: tier 1 (Kindred, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `Damage Penetrates #% Cold Resistance`
+    - sapphire, diamond: tier 1 (Numbing, ilvl 1): 5 to 10 -> 6 to 9
+  - prefix `Damage Penetrates #% Fire Resistance`
+    - ruby, diamond: tier 1 (Searing, ilvl 1): 5 to 10 -> 6 to 9
+  - prefix `Damage Penetrates #% Lightning Resistance`
+    - emerald, diamond: tier 1 (Surging, ilvl 1): 5 to 10 -> 6 to 9
+  - prefix `Empowered Attacks deal #% increased Damage`
+    - ruby, diamond: tier 1 (Empowering, ilvl 1): 10 to 20 -> 12 to 18
+  - prefix `Herald Skills deal #% increased Damage`
+    - emerald, diamond: tier 1 (Heralding, ilvl 1): 15 to 25 -> 16 to 24
+  - prefix `Minions deal #% increased Damage`
+    - sapphire, diamond: tier 1 (Authoritative, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `Minions have #% increased maximum Life`
+    - ruby, diamond: tier 1 (Fortuitous, ilvl 1): 5 to 15 -> 8 to 12
+  - prefix `Notable Passive Skills in Radius also grant #% increased Area of Effect of Curses`
+    - time-lost-sapphire, time-lost-diamond: tier 1 (Expanding, ilvl 1): 3 to 6 -> 4 to 6
+  - prefix `Notable Passive Skills in Radius also grant #% increased Armour, Evasion and Energy Shield from Equipped Shield`
+    - time-lost-ruby, time-lost-diamond: tier 1 (Shielding, ilvl 1): 8 to 15 -> 9 to 14
+  - prefix `Notable Passive Skills in Radius also grant #% increased Energy Shield from Equipped Focus`
+    - time-lost-sapphire, time-lost-diamond: tier 1 (Focusing, ilvl 1): 15 to 25 -> 16 to 24
+  - prefix `Notable Passive Skills in Radius also grant #% increased Ignite Magnitude`
+    - time-lost-ruby, time-lost-sapphire, time-lost-diamond: tier 1 (Burning, ilvl 1): 3 to 7 -> 4 to 6
+  - prefix `Notable Passive Skills in Radius also grant #% increased Magnitude of Ailments you inflict`
+    - time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (Acrimonious, ilvl 1): 3 to 7 -> 4 to 6
+  - prefix `Notable Passive Skills in Radius also grant #% increased Magnitude of Bleeding you inflict`
+    - time-lost-ruby, time-lost-diamond: tier 1 (Haemorrhaging, ilvl 1): 3 to 7 -> 4 to 6
+  - prefix `Notable Passive Skills in Radius also grant #% increased Magnitude of Damaging Ailments you inflict with Critical Hits`
+    - time-lost-ruby: tier 1 (Rancorous, ilvl 1) added: 6 to 9
+    - time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (Rancorous, ilvl 1): 5 to 10 -> 6 to 9
+  - prefix `Notable Passive Skills in Radius also grant #% increased Magnitude of Poison you inflict`
+    - time-lost-emerald, time-lost-diamond: tier 1 (Venomous, ilvl 1): 3 to 7 -> 4 to 6
+  - prefix `Offerings have #% increased Maximum Life`
+    - sapphire, diamond: tier 1 (Sacrificial, ilvl 1): 15 to 25 -> 16 to 24
+  - prefix `Small Passive Skills in Radius also grant #% increased Damage against Enemies with Fully Broken Armour`
+    - time-lost-ruby, time-lost-diamond: tier 1 (Exploiting, ilvl 1): 2 to 4 -> 3 to 4
+  - prefix `Small Passive Skills in Radius also grant #% increased Damage with Bows`
+    - time-lost-emerald, time-lost-diamond: tier 1 (Perforating, ilvl 1): 2 to 3 -> 1 to 2
+  - prefix `Small Passive Skills in Radius also grant #% increased Damage with Crossbows`
+    - time-lost-emerald, time-lost-diamond: tier 1 (Bolting, ilvl 1): 2 to 3 -> 1 to 2
+  - prefix `Triggered Spells deal #% increased Spell Damage`
+    - sapphire, diamond: tier 1 (Triggered, ilvl 1): 10 to 18 -> 12 to 16
+  - suffix `#% faster Curse Activation`
+    - sapphire, diamond: tier 1 (of Chanting, ilvl 1): 5 to 15 -> 8
+  - suffix `#% increased amount of Life Leeched`
+    - ruby, diamond: tier 1 (of Frenzy, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased amount of Mana Leeched`
+    - emerald, diamond: tier 1 (of Thirsting, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Armour Break Duration`
+    - ruby, diamond: tier 1 (of Resonating, ilvl 1): 10 to 20 -> 12 to 18; name Resonating -> of Resonating
+  - suffix `#% increased Bleeding Duration`
+    - ruby, diamond: tier 1 (of Haemophilia, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased chance to inflict Ailments`
+    - emerald, sapphire, diamond: tier 1 (of Ailing, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased chance to Shock`
+    - emerald, sapphire, diamond: tier 1 (of Shocking, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Charm Charges gained`
+    - emerald, diamond: tier 1 (of the Thicker, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Charm Effect Duration`
+    - emerald, diamond: tier 1 (of the Woodland, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Chill Duration on Enemies`
+    - sapphire, diamond: tier 1 (of Frost, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Critical Damage Bonus`
+    - ruby, emerald: tier 1 (of Potency, ilvl 1) added: 12 to 18
+    - sapphire, diamond: tier 1 (of Potency, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Curse Duration`
+    - sapphire, diamond: tier 1 (of Continuation, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Duration of Damaging Ailments on Enemies`
+    - emerald, sapphire, diamond: tier 1 (of Suffusion, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased Duration of Ignite, Shock and Chill on Enemies`
+    - emerald, diamond: tier 1 (of Suffering, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased Effect of Notable Passive Skills in Radius`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of Supremacy, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Effect of Small Passive Skills in Radius`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of Potency, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Elemental Ailment Threshold`
+    - emerald, diamond: tier 1 (of Enduring, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Flammability Magnitude`
+    - ruby, sapphire, diamond: tier 1 (of Ignition, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Flask Charges gained`
+    - emerald, diamond: tier 1 (of Gathering, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased Flask Effect Duration`
+    - emerald, diamond: tier 1 (of Prolonging, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased Freeze Buildup`
+    - sapphire, diamond: tier 1 (of Freezing, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Freeze Buildup with Quarterstaves`
+    - emerald, sapphire, diamond: tier 1 (of Glaciers, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Freeze Threshold`
+    - sapphire, diamond: tier 1 (of Snowbreathing, ilvl 1): 18 to 32 -> 20 to 30
+  - suffix `#% increased Glory generation for Banner Skills`
+    - ruby, diamond: tier 1 (of Valour, ilvl 1): 15 to 20 -> 14 to 21
+  - suffix `#% increased Knockback Distance`
+    - ruby, diamond: tier 1 (of Fending, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Life Flask Charges gained`
+    - emerald, diamond: tier 1 (of Pathfinding, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Life Recovery from Flasks`
+    - emerald, diamond: tier 1 (of Recovery, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Life Regeneration rate`
+    - ruby, diamond: tier 1 (of Regeneration, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased Mana Flask Charges gained`
+    - emerald, diamond: tier 1 (of Fountains, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Mana Recovery from Flasks`
+    - emerald, diamond: tier 1 (of Quenching, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Mana Regeneration Rate`
+    - sapphire, diamond: tier 1 (of Energy, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Pin Buildup`
+    - emerald, diamond: tier 1 (of Pinning, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Poison Duration`
+    - emerald, diamond: tier 1 (of Infection, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased Shock Duration`
+    - emerald, sapphire, diamond: tier 1 (of Paralyzing, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Skill Effect Duration`
+    - ruby, sapphire, diamond: tier 1 (of Lengthening, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `#% increased Stun Buildup`
+    - ruby, diamond: tier 1 (of Stunning, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Stun Buildup with Maces`
+    - ruby, diamond: tier 1 (of Thumping, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Stun Threshold`
+    - ruby, diamond: tier 1 (of Withstanding, ilvl 1): 6 to 16 -> 9 to 12
+  - suffix `#% increased Stun Threshold if you haven't been Stunned Recently`
+    - emerald, diamond: tier 1 (of Stoutness, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Stun Threshold while Parrying`
+    - emerald, diamond: tier 1 (of Biding, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `#% increased Totem Placement speed`
+    - ruby, diamond: tier 1 (of Ancestry, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% increased Warcry Cooldown Recovery Rate`
+    - ruby, diamond: tier 1 (of Rallying, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `#% increased Warcry Speed`
+    - ruby, diamond: tier 1 (of Lungs, ilvl 1): 10 to 20 -> 12 to 18
+  - suffix `#% of Damage is taken from Mana before Life`
+    - sapphire, diamond: tier 1 (of Mind, ilvl 1): 2 to 4 -> 6
+  - suffix `#% reduced Slowing Potency of Debuffs on You`
+    - emerald, diamond: tier 1 (of Hastening, ilvl 1): 5 to 10 -> 6
+  - suffix `Banner Skills have #% increased Duration`
+    - ruby, diamond: tier 1 (of Inspiring, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `Damaging Ailments deal damage #% faster`
+    - emerald, sapphire, diamond: tier 1 (of Decrepifying, ilvl 1): 3 to 7 -> 4 to 6
+  - suffix `Debuffs on you expire #% faster`
+    - emerald, sapphire, diamond: tier 1 (of Diminishing, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Mark Skills have #% increased Skill Effect Duration`
+    - emerald, diamond: tier 1 (of Tracking, ilvl 1): 18 to 32 -> 20 to 30
+  - suffix `Mark Skills have #% increased Use Speed`
+    - emerald, diamond: tier 1 (of Targeting, ilvl 1): 5 to 15 -> 8 to 12
+  - suffix `Minions have #% additional Physical Damage Reduction`
+    - ruby, diamond: tier 1 (of Confidence, ilvl 1): 6 to 16 -> 9 to 12
+  - suffix `Minions have #% increased Critical Damage Bonus`
+    - sapphire, diamond: tier 1 (of Gripping, ilvl 1): 15 to 25 -> 16 to 24
+  - suffix `Minions have +#% to all Elemental Resistances`
+    - sapphire, diamond: tier 1 (of Acclimatisation, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Minions have +#% to Chaos Resistance`
+    - sapphire, diamond: tier 1 (of Righteousness, ilvl 1): 7 to 13 -> 8 to 12
+  - suffix `Notable Passive Skills in Radius also grant #% increased Armour Break Duration`
+    - time-lost-ruby, time-lost-diamond: tier 1 (of Resonating, ilvl 1): 5 to 10 -> 6 to 9; name Resonating -> of Resonating
+  - suffix `Notable Passive Skills in Radius also grant #% increased Bleeding Duration`
+    - time-lost-ruby, time-lost-diamond: tier 1 (of Haemophilia, ilvl 1): 3 to 7 -> 4 to 6
+  - suffix `Notable Passive Skills in Radius also grant #% increased chance to inflict Ailments`
+    - time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of Ailing, ilvl 1): 3 to 7 -> 4 to 6
+  - suffix `Notable Passive Skills in Radius also grant #% increased Charm Charges gained`
+    - time-lost-emerald, time-lost-diamond: tier 1 (of the Thicker, ilvl 1): 3 to 7 -> 4 to 6
+  - suffix `Notable Passive Skills in Radius also grant #% increased Chill Duration on Enemies`
+    - time-lost-sapphire, time-lost-diamond: tier 1 (of Frost, ilvl 1): 6 to 12 -> 8 to 12
+  - suffix `Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus`
+    - time-lost-ruby, time-lost-emerald: tier 1 (of Potency, ilvl 1) added: 6 to 9
+    - time-lost-sapphire, time-lost-diamond: tier 1 (of Potency, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Duration of Damaging Ailments on Enemies`
+    - time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of Suffusion, ilvl 1): 3 to 5 -> 4 to 5
+  - suffix `Notable Passive Skills in Radius also grant #% increased Freeze Buildup`
+    - time-lost-sapphire, time-lost-diamond: tier 1 (of Freezing, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Freeze Buildup with Quarterstaves`
+    - time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of Glaciers, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Knockback Distance`
+    - time-lost-ruby, time-lost-diamond: tier 1 (of Fending, ilvl 1): 3 to 7 -> 4 to 6
+  - suffix `Notable Passive Skills in Radius also grant #% increased Life Flask Charges gained`
+    - time-lost-emerald, time-lost-diamond: tier 1 (of Pathfinding, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Mana Flask Charges gained`
+    - time-lost-emerald, time-lost-diamond: tier 1 (of Fountains, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Parried Debuff Duration`
+    - time-lost-emerald, time-lost-diamond: tier 1 (of Unsettling, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Pin Buildup`
+    - time-lost-emerald, time-lost-diamond: tier 1 (of Pinning, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Poison Duration`
+    - time-lost-emerald, time-lost-diamond: tier 1 (of Infection, ilvl 1): 3 to 7 -> 4 to 6
+  - suffix `Notable Passive Skills in Radius also grant #% increased Stun Buildup`
+    - time-lost-ruby, time-lost-diamond: tier 1 (of Stunning, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant #% increased Stun Buildup with Maces`
+    - time-lost-ruby, time-lost-diamond: tier 1 (of Thumping, ilvl 1): 6 to 12 -> 8 to 12
+  - suffix `Notable Passive Skills in Radius also grant #% increased Warcry Cooldown Recovery Rate`
+    - time-lost-ruby, time-lost-diamond: tier 1 (of Rallying, ilvl 1): 3 to 7 -> 4 to 6
+  - suffix `Notable Passive Skills in Radius also grant #% reduced Slowing Potency of Debuffs on You`
+    - time-lost-emerald, time-lost-diamond: tier 1 (of Hastening, ilvl 1): 2 to 5 -> 5 to 2
+  - suffix `Notable Passive Skills in Radius also grant Minions have #% increased Critical Damage Bonus`
+    - time-lost-sapphire, time-lost-diamond: tier 1 (of Gripping, ilvl 1): 6 to 12 -> 8 to 12
+  - suffix `Notable Passive Skills in Radius also grant Minions have #% increased Critical Hit Chance`
+    - time-lost-sapphire, time-lost-diamond: tier 1 (of Marshalling, ilvl 1): 5 to 10 -> 6 to 9
+  - suffix `Notable Passive Skills in Radius also grant Offering Skills have #% increased Duration`
+    - time-lost-sapphire, time-lost-diamond: tier 1 (of Offering, ilvl 1): 6 to 12 -> 8 to 12
+  - suffix `Offering Skills have #% increased Duration`
+    - sapphire, diamond: tier 1 (of Offering, ilvl 1): 15 to 25 -> 16 to 24
+  - desecrated suffix `Notable Passive Skills in Radius also grant #% increased Mana Cost Efficiency`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of the Lightless, ilvl 1): name Lightless -> of the Lightless
+  - desecrated suffix `Notable Passive Skills in Radius also grant Charms gain # charges per Second`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of the Lightless, ilvl 1): name Lightless -> of the Lightless
+  - desecrated suffix `Notable Passive Skills in Radius also grant Hits have #% reduced Critical Hit Chance against you`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of the Lightless, ilvl 1): 3 to 5 -> 5 to 3; name Lightless -> of the Lightless
+  - desecrated suffix `Notable Passive Skills in Radius also grant Life Flasks gain # charges per Second`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of the Lightless, ilvl 1): name Lightless -> of the Lightless
+  - desecrated suffix `Notable Passive Skills in Radius also grant Mana Flasks gain # charges per Second`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of the Lightless, ilvl 1): name Lightless -> of the Lightless
+  - desecrated suffix `Notable Passive Skills in Radius also grant Regenerate #% of maximum Life per second`
+    - time-lost-ruby, time-lost-emerald, time-lost-sapphire, time-lost-diamond: tier 1 (of the Lightless, ilvl 1): 0.03 to 0.07 -> 0.1 to 0.15; name Lightless -> of the Lightless
+- placeholder rows, normal, ruby: 50 of 50 -> 53 of 53
+- placeholder rows, normal, emerald: 74 of 74 -> 76 of 76
+- placeholder rows, normal, sapphire: 58 of 58 -> 60 of 60
+- placeholder rows, normal, diamond, time-lost-diamond: 160 of 160 -> 158 of 158
+- placeholder rows, normal, time-lost-ruby: 53 of 53 -> 56 of 56
+- placeholder rows, normal, time-lost-emerald: 77 of 77 -> 78 of 78
+- placeholder rows, normal, time-lost-sapphire: 60 of 60 -> 63 of 63
+- placeholder rows, desecrated, ruby, emerald, sapphire, diamond: 32 of 32 -> 30 of 30
+
+## Shields
+
+The class is gone.
+
+- modifiers removed: 53
+  - prefix `# to # Physical Thorns damage`
+  - prefix `#% increased Armour`
+  - prefix `#% increased Armour / +# to Stun Threshold`
+  - prefix `#% increased Armour and Energy Shield`
+  - prefix `#% increased Armour and Energy Shield / +# to Stun Threshold`
+  - prefix `#% increased Armour and Evasion`
+  - prefix `#% increased Armour and Evasion / +# to Stun Threshold`
+  - prefix `#% increased Block chance`
+  - prefix `+# to Armour`
+  - prefix `+# to Armour / +# to Evasion Rating`
+  - prefix `+# to Armour / +# to maximum Energy Shield`
+  - prefix `+# to maximum Life`
+  - suffix `#% additional Physical Damage Reduction`
+  - suffix `#% increased Energy Shield Recharge Rate`
+  - suffix `#% reduced Attribute Requirements`
+  - suffix `+# to Dexterity`
+  - suffix `+# to Intelligence`
+  - suffix `+# to Strength`
+  - suffix `+# to Stun Threshold`
+  - suffix `+#% of Armour also applies to Elemental Damage`
+  - suffix `+#% to all Elemental Resistances`
+  - suffix `+#% to all Maximum Elemental Resistances`
+  - suffix `+#% to Chaos Resistance`
+  - suffix `+#% to Cold Resistance`
+  - suffix `+#% to Fire Resistance`
+  - suffix `+#% to Lightning Resistance`
+  - suffix `+#% to Maximum Chaos Resistance`
+  - suffix `+#% to Maximum Cold Resistance`
+  - suffix `+#% to Maximum Fire Resistance`
+  - suffix `+#% to Maximum Lightning Resistance`
+  - suffix `Gain Deflection Rating equal to #% of Evasion Rating`
+  - suffix `Hits against you have #% reduced Critical Damage Bonus`
+  - desecrated suffix `# Mana gained when you Block`
+  - desecrated suffix `#% increased Energy Shield Recharge Rate if you've Blocked Recently`
+  - desecrated suffix `#% increased Parried Debuff Duration`
+  - desecrated suffix `#% increased Parried Debuff Magnitude`
+  - desecrated suffix `#% of Damage taken Recouped as Life`
+  - desecrated suffix `#% of Damage taken Recouped as Mana`
+  - desecrated suffix `#% of Elemental Damage taken Recouped as Energy Shield`
+  - desecrated suffix `#% of Physical Damage taken as Lightning while your Shield is raised / You take #% of damage from Blocked Hits with a raised Shield`
+  - desecrated suffix `#% reduced effect of Curses on you`
+  - desecrated suffix `+# to Dexterity and Intelligence`
+  - desecrated suffix `+# to Strength and Dexterity`
+  - desecrated suffix `+# to Strength and Intelligence`
+  - desecrated suffix `+#% of Armour also applies to Chaos Damage`
+  - desecrated suffix `+#% to all maximum Resistances`
+  - desecrated suffix `+#% to Cold and Chaos Resistances`
+  - desecrated suffix `+#% to Fire and Chaos Resistances`
+  - desecrated suffix `+#% to Lightning and Chaos Resistances`
+  - desecrated suffix `+#% to maximum Block chance`
+  - desecrated suffix `Hits have #% reduced Critical Hit Chance against you`
+  - desecrated suffix `Shield Skills fully Break Armour when they Heavy Stun targets`
+  - desecrated suffix `Your Heavy Stun buildup empties #% faster`
+- bases removed: 133: Aged Tower Shield (str), Ancestor Tower Shield (str), Aureate Targe (str_dex), Avian Targe (str_dex), Baroque Targe (str_dex), Barricade Tower Shield (str), Blacksteel Crest Shield (str_int), Blacksteel Tower Shield (str), Blazon Crest Shield (str_int), Braced Tower Shield (str), Bulwark Tower Shield (str), Carved Targe (str_dex), Chiseled Targe (str_dex), Crescent Targe (str_dex), Crucible Tower Shield (str), Cultist Tower Shield (str), Defiant Tower Shield (str), Deified Crest Shield (str_int), Dekharan Crest Shield (str_int), Descry Crest Shield (str_int), Effigial Tower Shield (str), Emblem Crest Shield (str_int), Empyreal Crest Shield (str_int), Engraved Crest Shield (str_int), Feathered Targe (str_dex), Fortress Tower Shield (str), Fur-lined Targe (str_dex), Glacial Fortress (str), Glowering Crest Shield (str_int), Golden Targe (str_dex), Goldworked Tower Shield (str), Grand Targe (str_dex), Hardwood Targe (str_dex), Heraldric Tower Shield (str), Intricate Crest Shield (str_int), Ironwood Targe (str_dex), Jingling Crest Shield (str_int), Mammoth Targe (str_dex), Mercenary Targe (str_dex), Metalworked Tower Shield (str), Mosaic Targe (str_dex), Noble Tower Shield (str), Omen Crest Shield (str_int), Painted Crest Shield (str_int), Painted Tower Shield (str), Pelage Targe (str_dex), Phalanx Tower Shield (str), Polished Targe (str_dex), Quartered Crest Shield (str_int), Rampart Tower Shield (str), Royal Tower Shield (str), Runeforged Avian Targe (str_dex), Runeforged Baroque Targe (str_dex), Runeforged Barricade Tower Shield (str), Runeforged Blacksteel Crest Shield (str_int), Runeforged Blazon Crest Shield (str_int), Runeforged Braced Tower Shield (str), Runeforged Bulwark Tower Shield (str), Runeforged Carved Targe (str_dex), Runeforged Chiseled Targe (str_dex), Runeforged Crescent Targe (str_dex), Runeforged Crucible Tower Shield (str), Runeforged Dekharan Crest Shield (str_int), Runeforged Effigial Tower Shield (str), Runeforged Emblem Crest Shield (str_int), Runeforged Feathered Targe (str_dex), Runeforged Fortress Tower Shield (str), Runeforged Glowering Crest Shield (str_int), Runeforged Golden Targe (str_dex), Runeforged Goldworked Tower Shield (str), Runeforged Hardwood Targe (str_dex), Runeforged Heraldric Tower Shield (str), Runeforged Intricate Crest Shield (str_int), Runeforged Jingling Crest Shield (str_int), Runeforged Mammoth Targe (str_dex), Runeforged Noble Tower Shield (str), Runeforged Omen Crest Shield (str_int), Runeforged Painted Tower Shield (str), Runeforged Pelage Targe (str_dex), Runeforged Polished Targe (str_dex), Runeforged Quartered Crest Shield (str_int), Runeforged Rampart Tower Shield (str), Runeforged Royal Tower Shield (str), Runeforged Sectarian Crest Shield (str_int), Runeforged Seer Crest Shield (str_int), Runeforged Sekheman Crest Shield (str_int), Runeforged Sigil Crest Shield (str_int), Runeforged Soaring Targe (str_dex), Runeforged Splintered Tower Shield (str), Runeforged Stone Targe (str_dex), Runeforged Stone Tower Shield (str), Runeforged Stratified Targe (str_dex), Runeforged Studded Targe (str_dex), Runeforged Tawhoan Tower Shield (str), Runeforged Vaal Crest Shield (str_int), Runeforged Vaal Tower Shield (str), Runeforged Wayward Crest Shield (str_int), Runemastered Barricade Tower Shield (str), Runemastered Blacksteel Tower Shield (str), Runemastered Blazon Crest Shield (str_int), Runemastered Braced Tower Shield (str), Runemastered Crescent Targe (str_dex), Runemastered Crucible Tower Shield (str), Runemastered Emblem Crest Shield (str_int), Runemastered Glacial Fortress (str), Runemastered Hardwood Targe (str_dex), Runemastered Heraldric Tower Shield (str), Runemastered Intricate Crest Shield (str_int), Runemastered Jingling Crest Shield (str_int), Runemastered Omen Crest Shield (str_int), Runemastered Painted Tower Shield (str), Runemastered Rampart Tower Shield (str), Runemastered Sigil Crest Shield (str_int), Runemastered Splintered Tower Shield (str), Runemastered Vaal Tower Shield (str), Runemastered Venerable Defender (str), Runemastered Venerable Defender (str_dex), Sectarian Crest Shield (str_int), Seer Crest Shield (str_int), Sekheman Crest Shield (str_int), Sigil Crest Shield (str_int), Soaring Targe (str_dex), Splintered Tower Shield (str), Stoic Crest Shield (str_int), Stone Targe (str_dex), Stone Tower Shield (str), Stratified Targe (str_dex), Studded Targe (str_dex), Tawhoan Tower Shield (str), Vaal Crest Shield (str_int), Vaal Tower Shield (str), Venerable Defender (str_dex), Wayward Crest Shield (str_int)
+- placeholder rows, desecrated, str: 17 of 17 -> 0 of 0
+- placeholder rows, desecrated, str_dex, str_int: 19 of 19 -> 0 of 0

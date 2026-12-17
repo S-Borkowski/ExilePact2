@@ -2767,7 +2767,7 @@ dependencies = [
 
 [[package]]
 name = "qt-capture"
-version = "1.0.0"
+version = "1.0.3"
 dependencies = [
  "qt-screen",
  "windows",
@@ -2775,7 +2775,7 @@ dependencies = [
 
 [[package]]
 name = "qt-screen"
-version = "1.0.0"
+version = "1.0.3"
 
 [[package]]
 name = "quick-xml"

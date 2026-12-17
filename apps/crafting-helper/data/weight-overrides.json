@@ -1,0 +1,5 @@
+{
+  "schema": 1,
+  "source_note": "Spawn weights from a source other than poe2db, each looked up one by one, for tiers poe2db shows its placeholder for. One row per tier: class, variant, mod, tier, weight, source, url, read (ISO date), poe2db (the weight poe2db prints for that tier, 1 being its placeholder). No row yet.",
+  "rows": []
+}
