@@ -130,7 +130,7 @@ still names it then describes its retired file.
 | `whittling-mod-level` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `chaos-reroll`, `chaos-reroll-fracture-first` | The removal step's whittle alternative is certain only by this reading of "lowest level". |
 | `omens-active-before-use` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `weapons-physical-generic`, `body-armours-single-prefix`, `full-rare-desecration-rescue`, `fractured-essence-swap`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | The desecrations' Necromancy omen and the reveals' Abyssal Echoes; the last-target desecration (§ "The last-target desecration") brings them to the three blueprints that had none, and to the two chaos reroll blueprints. `jewellery-catalyst-exalt`'s Catalysing and side omens are active before each slam. |
 | `necromancy-without-pool` | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` | Desecrating for an ordinary prefix target on an armour class. |
-| `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives. The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it. |
+| `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives. The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it, and a removal whose possible takes leave different things behind splits into outcomes by it, which decides how often the safe swap is reached (§ "Safe swaps"). |
 | `abyss-mark-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The mark does not count towards the Fracturing Orb's four modifiers, and the orb's odds are unknown while it is on the item. |
 | `unrevealed-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's odds leave an unrevealed desecrated modifier out. |
 | `fracture-count-excludes-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's step asks four modifiers that can be fractured: a desecrated one, revealed or not, is not counted. |
@@ -710,6 +710,9 @@ takes if each one hits, starting from the item as it stands:
      certain one, otherwise the first removable non-target on the resolved
      side in the item's order (fillers last); Omen of Light takes the
      desecrated non-target. A whittle's added modifier is not projected.
+     Where the modifiers a removal may take leave different things
+     behind for a later step, the removal splits into its outcomes
+     instead (§ "Safe swaps", added 2026-12-18).
 4. Repeat from 1.
 
 The projection assumes every step hits and nothing else changes: no
@@ -1076,8 +1079,20 @@ difference is settled here, never by editing the file.
   prefix slam and the last-target desecration.
 - **`reroll-safe-swap`** (refused): a ring with a fractured target prefix;
   its suffixes are the suffix target's lower tier and a junk, and the
-  suffix target's swap is Essence of Hysteria. A certain annulment takes
-  the lower tier, then the swap, certain, in place of the Chaos Orb loop.
+  suffix target's swap is Essence of Hysteria. The swap is refused on the
+  item as it stands (the lower tier conflicts). A certain annulment (it
+  takes no target) takes the lower tier or the junk, one chance in two
+  each (`removal-equally-likely`), and the two leave different things
+  behind (§ "Safe swaps"), so it splits. The lower tier gone, the swap is
+  certain and comes in place of the Chaos Orb loop. The junk gone, the
+  lower tier stays and the swap is still refused, so the Chaos Orb loop
+  rerolls the lower tier (the target may come back in its family,
+  `chaos-replacement-family`). The route's chance and its expected uses
+  count both outcomes.
+- **`reroll-safe-swap-order`**: the same ring with its two suffixes listed
+  the other way round. Its outcomes, chance and expected uses are those of
+  `reroll-safe-swap`: the order the item lists its modifiers in decides
+  nothing.
 - **`reroll-safe-swap-forced`**: the same ring under `forced`. The swap
   comes first, its removal the lower tier.
 - **`reroll-swap-lowest-loss`**: a ring with an unfractured prefix target,
@@ -1093,41 +1108,79 @@ taken at the first state of the route where every modifier its removal may
 take is a non-target. If the route has no such state, it is taken at the
 state with the lowest chance of losing a target, and the step says that
 chance and why this point was chosen. The reroll state (a fractured target
-and one non-target) is such a state: there the swap is certain and
-replaces the Chaos Orb loop for its target. This extends § "Certain
-removals first"; it does not replace it.
+and one non-target) is such a state when its non-target does not conflict
+with the swap: there the swap is certain and replaces the Chaos Orb loop
+for its target. Whether the route reaches that state with such a
+non-target is not certain: it depends on which modifier the removals
+before it took (below). This extends § "Certain removals first"; it does
+not replace it.
 
 - **The step**: `swap`, an `add-wanted` step whose one alternative
   resolves to a target's swap currency. It aims at the first missing
   target, in target order, whose swap currency is not on the blocked list.
-  It fits when § "Swap currency and modifier conflicts" lets that currency
-  be used on the item.
+  A currency aims at a target only when the currency's lines and values
+  are equal to those of the pool tier the data matches it to; a currency
+  matched to a tier it does not equal (a hybrid modifier, or other values)
+  aims at nothing, since what it adds is not that target. It fits when §
+  "Swap currency and modifier conflicts" lets that currency be used on the
+  item.
+- **A removal split by what it leaves behind.** Which modifier an Orb of
+  Annulment, or a swap's removal, takes among those it may take is random,
+  each equally likely (`removal-equally-likely`). Where the modifiers it
+  may take differ in what they leave behind for a later step, the removal
+  is never projected as taking a fixed one. It splits into outcomes, one
+  per modifier it may take, each with its share; modifiers that leave the
+  same thing behind are one outcome with their shares summed. Two things
+  left behind count as different: a modifier sharing a family with a
+  missing target's swap currency's modifier (the swap's conflict, §
+  "Swap currency and modifier conflicts"), and a modifier that stays on
+  the item sharing a family with a missing target a later add must bring
+  (`family-excludes`). A modifier a Chaos Orb reroll then replaces does
+  not exclude its own family (`chaos-replacement-family`), so before a
+  reroll only the swap's conflict splits a removal. Where every modifier
+  the removal may take leaves the same thing behind, the projection's one
+  take stands (§ "Projection"), and the order the item lists its
+  modifiers in changes no result.
 - **Where it goes.** It is not picked by file order. Before every pick, the
   route is projected without the swap from the item as it stands (§
-  "Projection"), which gives the item before each step, the item as it
-  stands first. The swap goes at the first of those states where it fits
-  and its removal is certain. With none, it goes at the fitting state with
-  the lowest chance of losing a target, the earliest on a tie. The walk
-  stops at the first state where its target is no longer missing. When
-  the item as it stands is that state, the swap is the next step;
-  otherwise the pick is the one made without it. Where it fits nowhere it
-  is never taken, and its reason (the conflict, a crafted modifier, a full
-  fractured side) is the guide's.
+  "Projection"), each removal split as above, which gives every state the
+  route can reach before each step, the item as it stands first, with the
+  chance of reaching it. The swap is the next step when it fits on the
+  item as it stands and its removal is certain there. Otherwise it waits
+  while a later state of the projection, on any outcome, has it fitting
+  with a certain removal; the route goes on with the pick made without
+  it, and the swap is picked afresh on each state it reaches. With no such
+  state on any outcome, it goes at the fitting state with the lowest
+  chance of losing a target, the earliest on a tie. The walk stops, on
+  each outcome, at the first state where its target is no longer missing.
+  On an outcome where it fits nowhere it is not taken, and the route goes
+  on without it (a Chaos Orb loop for its target, say). Where it fits on
+  no outcome it is never taken, and its reason (the conflict, a crafted
+  modifier, a full fractured side) is the guide's.
 - **The record**: `certain`, and `placed` set to `certain` or
-  `lowest-loss`, which is why it was taken there.
-- **Hit**: the removal takes the first non-target it may take, in the
-  item's order (prefixes first, fillers last), or under `forced` the
-  conflicting modifier. The target is then placed as the item's crafted
-  modifier.
+  `lowest-loss`, which is why it was taken there. A swap reached on only
+  some outcomes of an earlier removal also records the chance of reaching
+  it.
+- **Hit**: under `forced` the removal takes the conflicting modifier.
+  Otherwise it is a removal like any other: split as above where the
+  modifiers it may take leave different things behind, else the first
+  non-target it may take, in the item's order (prefixes first, fillers
+  last). The target is then placed as the item's crafted modifier.
 
 In the shipped data a swap currency can be aimed at a target in few
 places. Essence of Hysteria can, in 12 classes (Amulets, Belts, Body
 Armours, Boots, Bucklers, Crest Shields, Foci, Helmets, Quivers, Rings,
-Targes, Tower Shields). So can the Celestial Alloy on Staves and Wands, and
-the liquid emotions on Jewels. 143 Perfect essence entries and 125 alloy
-entries match no pool modifier. The rule is written for every kind of the
-conflict table all the same, so the engine's state order gains the alloy
-and the liquid emotion swap beside the essence swap.
+Targes, Tower Shields). So can the liquid emotions on Jewels. The
+Celestial Alloy cannot: the data matches it to tier 2 of the maximum Mana
+prefix on Staves and on Wands, but it adds a hybrid modifier, maximum Mana
+at 142 to 188 with one level of all Spell Skills, where that tier is 249
+to 298 on Staves and 125 to 149 on Wands and has one line. 143 Perfect
+essence entries and 125 alloy entries match no pool modifier, and the
+Celestial Alloy's two entries match a tier they are not equal to; no other
+entry does (counted on `data/classes/*.json`, 2026-12-18). The rule is
+written for every kind of the conflict table all the same, so the
+engine's state order gains the alloy and the liquid emotion swap beside
+the essence swap.
 
 ## Route chance and expected uses
 
@@ -1136,7 +1189,12 @@ the model over abstract chains, the engine over its routes.
 
 **The chain.** A state is the slot model's item state: the targets
 present, the fillers per side, and the fractured, desecrated and
-unrevealed flags. From each state the route's own next-step pick gives one
+unrevealed flags, and for each filler the family that matters to the
+route, if it has one: shared with a missing target's swap currency's
+modifier, or with a missing target a later add must bring (§ "Safe
+swaps", a removal split by what it leaves behind). Two fillers that
+differ only in a family nothing on the route reads are the same state;
+a filler that conflicts and one that does not are not. From each state the route's own next-step pick gives one
 step with a distribution of outcomes. A route has three kinds of terminal
 state: done; failed (no candidate, or a target can no longer fit); and
 unknown (the step's odds are unknown).
@@ -1150,7 +1208,8 @@ unknown (the step's odds are unknown).
   split by their pool weights.
 - An uncertain removal takes a target with the share the removal's odds
   give, and the route goes on from the item without that target. A swap
-  is an add after such a removal.
+  is an add after such a removal. A removal split by what it leaves
+  behind (§ "Safe swaps") leads to one state per outcome, with its share.
 - A desecration is certain. A missed reveal leaves a wrong desecrated
   modifier, which Omen of Light removes before the bone is used again.
 - A missed fracture leaves a fractured non-target.
