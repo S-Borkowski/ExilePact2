@@ -34,10 +34,15 @@ searchable and why:
 - an armour class (except for Accuracy Rating) and a martial weapon take the
   `<text> (Local)` id when the site lists one; every other class, and a text
   with no `(Local)` entry, takes the plain id. This is a static reading of the
-  site's list and the game's local-modifier convention, not a measurement.
+  site's list and the game's local-modifier convention, not a measurement. A
+  class of neither kind must be listed as one whose modifiers are global; `map`
+  refuses a class it has no rule for.
 
 The file keeps only the matched entries' text and ids, the source URL and the
-fetch date, never the rest of the list. `map` prints its coverage counts.
+fetch date, never the rest of the list. `map` prints its coverage counts, then
+every modifier whose stat ids differ from the file it replaces. Read those: the
+site can reword one stat into another's old text, and the same modifier then
+matches a different stat with no other sign of it.
 
 `check` holds the shipped file to that schema and to the class files: every
 class of `index.json`, every normal modifier of each class file and nothing
@@ -48,6 +53,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import io
 import json
 import os
 import sys
@@ -83,9 +89,12 @@ SECTION = "normal"
 
 # The classes whose own defences are local modifiers, and the martial weapons,
 # whose damage and accuracy modifiers are. Accuracy on an armour piece is global.
-ARMOUR_CLASSES = frozenset(("Gloves", "Boots", "Helmets", "Body Armours", "Shields", "Bucklers", "Foci"))
-MARTIAL_WEAPONS = frozenset(("Bows", "Crossbows", "One Hand Maces", "Two Hand Maces", "Quarterstaves",
-                             "Spears", "Talismans"))
+# Every class of poe2db.py's class table is in exactly one of the three sets.
+ARMOUR_CLASSES = frozenset(("Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields", "Crest Shields",
+                            "Targes", "Bucklers", "Foci"))
+MARTIAL_WEAPONS = frozenset(("Bows", "Crossbows", "One Hand Maces", "Two Hand Maces", "One Hand Swords",
+                             "Two Hand Swords", "Daggers", "Quarterstaves", "Spears", "Talismans", "Traps"))
+GLOBAL_CLASSES = frozenset(("Quivers", "Wands", "Sceptres", "Staves", "Belts", "Amulets", "Rings", "Jewels"))
 GLOBAL_ON_ARMOUR = "Accuracy Rating"
 
 
@@ -122,7 +131,12 @@ def uses_local(class_name: str, text: str) -> bool:
     """Whether this class's modifier with this text is a local stat on the trade site."""
     if class_name in MARTIAL_WEAPONS:
         return True
-    return class_name in ARMOUR_CLASSES and GLOBAL_ON_ARMOUR not in text
+    if class_name in ARMOUR_CLASSES:
+        return GLOBAL_ON_ARMOUR not in text
+    if class_name in GLOBAL_CLASSES:
+        return False
+    raise ToolError("no rule says whether the modifiers of the class %r are local; add it to one of the "
+                    "three class sets" % class_name)
 
 
 def explicit_texts(stats: dict) -> dict[str, list[str]]:
@@ -191,6 +205,28 @@ def coverage(mapping: dict) -> dict[str, int]:
         for key, n in _counts(entries).items():
             total[key] += n
     return total
+
+
+def changed_ids(old: dict, new: dict) -> tuple[list[str], int]:
+    """One line per modifier both mappings hold whose stat ids differ, and how many only `new` holds."""
+    def show(entry: dict) -> str:
+        if "ids" not in entry:
+            return "not searchable (%s)" % entry["reason"]
+        return "%s `%s`" % (", ".join(entry["ids"]), entry["text"])
+
+    lines, unmatched = [], 0
+    for name, entries in new["classes"].items():
+        before = old["classes"].get(name, {})
+        for mod_id, entry in entries.items():
+            if mod_id not in before:
+                unmatched += 1
+                continue
+            was, now = before[mod_id].get("ids", []), entry.get("ids", [])
+            if set(was) == set(now):
+                continue
+            mark = " -- A DIFFERENT STAT, no id in common" if was and now and not set(was) & set(now) else ""
+            lines.append("%s %s: %s -> %s%s" % (name, mod_id, show(before[mod_id]), show(entry), mark))
+    return lines, unmatched
 
 
 # --------------------------------------------------------------------------
@@ -347,6 +383,23 @@ def fetch(cache: Path, fetcher=None, today: _dt.date | None = None, out=None) ->
     return record
 
 
+def _print_changes(path: Path, mapping: dict, out) -> None:
+    """What `mapping` changes against the file at `path`, which it is about to replace."""
+    if not path.is_file():
+        print("no earlier %s to compare the stat ids with" % DATA_FILE, file=out)
+        return
+    try:
+        lines, unmatched = changed_ids(_read_json(path), mapping)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
+        print("the %s being replaced cannot be read, so its stat ids were NOT compared: %r" % (DATA_FILE, err),
+              file=out)
+        return
+    print("%d modifiers whose stat ids differ from the %s being replaced; %d modifiers it did not hold"
+          % (len(lines), DATA_FILE, unmatched), file=out)
+    for line in lines:
+        print("  " + line, file=out)
+
+
 def write_map(cache: Path, data_dir: Path | None = None, out=None) -> dict:
     """Write trade-stats.json from the cache and the class files. Returns the document written."""
     out = out or sys.stdout
@@ -362,6 +415,8 @@ def write_map(cache: Path, data_dir: Path | None = None, out=None) -> dict:
     problems = check_mapping(mapping, class_files)
     if problems:
         raise ToolError("the mapping breaks the file rules, nothing written: " + "; ".join(problems[:8]))
+    changes = io.StringIO()
+    _print_changes(data_dir / DATA_FILE, mapping, changes)
     _write(data_dir / DATA_FILE, dumps(mapping))
     for name, entries in mapping["classes"].items():
         c = _counts(entries)
@@ -372,6 +427,7 @@ def write_map(cache: Path, data_dir: Path | None = None, out=None) -> dict:
     print("total: %d modifiers, %d searchable (%d local), %d hybrid, %d no trade stat; wrote %s"
           % (c["modifiers"], c["searchable"], c["local"], c[REASON_HYBRID], c[REASON_NO_STAT],
              data_dir / DATA_FILE), file=out)
+    out.write(changes.getvalue())
     return mapping
 
 
@@ -401,7 +457,8 @@ def build_parser() -> argparse.ArgumentParser:
     f = sub.add_parser("fetch", help="one GET of the trade site's stat list into the cache")
     f.add_argument("--cache", type=Path, default=None, help=cache_help)
 
-    m = sub.add_parser("map", help="write trade-stats.json from the cached list and the class files")
+    m = sub.add_parser("map", help="write trade-stats.json from the cached list and the class files, and print "
+                                  "every stat id that changed")
     m.add_argument("--cache", type=Path, default=None, help=cache_help)
     m.add_argument("--data", type=Path, default=None, help=data_help)
 
