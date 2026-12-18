@@ -966,7 +966,15 @@ Posts not made into a blueprint:
   stops and plans again.
 - Corruption, uniques, rune and soul-core socketing, catalyst quality and
   quality currencies, except as a `manual` step.
-- Costs, expected numbers of tries or odds beyond the next step.
+- Costs, or a chance of its own. The engine works out the chance of the
+  whole route, with misses and loops counted, each step's average tries
+  and the expected uses of every currency and omen from the route on the
+  item (docs/models/crafting-slots-spec.md, "Route chance and expected
+  uses"); a blueprint cannot state or change any of them. That chain
+  follows a state-ordered route's next-step pick, so a listed route's
+  chance is unknown, and so is any route that can reach a step whose odds
+  are unknown (a jewel's pools, or a slam beside the desecrated modifier a
+  missed reveal leaves, which nobody knows before the reveal).
 - A rarity skip in listed order: a listed step is skipped only when its
   goal is met or its `when = "bound"` binding did not resolve, never
   because the item is already magic or rare (`guard` is state order's).
@@ -983,8 +991,14 @@ Posts not made into a blueprint:
 - A Perfect essence's modifier as a target: in the shipped data no
   Perfect essence matches a pool modifier, so an `essence` binding can
   never aim one at a target (only the special Essence of Hysteria matches
-  one, in 12 classes, and the Celestial Alloy maximum Mana on wands and
-  staves).
+  one, in 12 classes).
+- The Celestial Alloy for a maximum Mana target. The data pairs it with
+  tier 2 of the maximum Mana prefix on Staves and Wands, but the alloy
+  adds a hybrid modifier (maximum Mana with one level of all Spell
+  Skills) whose values are not that tier's. The safe swap compares value
+  ranges, so the helper's own routes never aim the alloy; a step of your
+  own that names `celestial-alloy` is still told the pairing, and the
+  alloy adds the hybrid modifier, not the target.
 - An item's crafted modifier from before the craft, a Breach or Contempt
   one excepted (§ "One crafted modifier"): one crafted modifier per item is
   checked on the blueprint's steps, not read from the item.

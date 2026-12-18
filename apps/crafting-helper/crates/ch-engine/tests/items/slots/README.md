@@ -1,8 +1,10 @@
 # Slot cases and v2 walks
 
 What `tests/slots.rs` (the parity test) and `tests/seeds_v2.rs` (the v2
-blueprints' walks) read, and `tests/reroll.rs` (the chaos reroll's parity
-test, over `reroll-cases.json`).
+blueprints' walks) read, `tests/reroll.rs` (the chaos reroll's parity
+test, over `reroll-cases.json`), and `tests/route_chance.rs` (the route
+chain's parity test, over `route-chance.json`, then the engine's own
+chain on the reroll case items and `rare-2p1s-prefix-missing.txt`).
 
 - `cases.json` is the contract between the slot model
   (`tools/crafting_helper/slot_model.py`) and the engine

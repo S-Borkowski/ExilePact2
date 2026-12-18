@@ -1,7 +1,9 @@
 //! Route choice: for a parsed item, its targets and the blocked ids, which
 //! blueprints apply, and for each one the steps with their bound target,
-//! chosen action and first-try odds. Not an optimiser: no cost, no
-//! expected number of tries.
+//! chosen action and first-try odds, and the chance of the whole route
+//! with each step's average tries (`chance`). Not an optimiser: no cost;
+//! the one comparison is the recommendation between the two chaos reroll
+//! routes of an unfractured start.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -16,6 +18,8 @@ use ch_item::{Item, Rarity};
 use serde::Serialize;
 
 use crate::catalogue::data_entries;
+use crate::chain::{self, ChanceLabel, Recommendation};
+use crate::chance;
 use crate::conflict;
 use crate::context::{
     condition_failures, kind_of, side_of, side_word, Ctx, Refusal, Role, State, Target, TargetInfo,
@@ -148,6 +152,21 @@ pub struct StepView {
     /// reroll cases"). Empty on every other step.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub outcomes: Vec<SplitOutcome>,
+    /// State order, in a route's preview: the step's average tries, its
+    /// expected uses on an attempt that reaches it, misses and loops
+    /// counted (docs/models/crafting-slots-spec.md, "Route chance and
+    /// expected uses"); above 1 on a step that repeats. `None` in a listed
+    /// route, on a step the guide shows, and where the step's odds or the
+    /// route's chain are unknown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tries: Option<f64>,
+    /// With `tries`: the expected uses of every catalogue item this step
+    /// spends on an attempt that reaches it (its tries times what one use
+    /// spends, an omen once per use of its currency). Inside an outcome of
+    /// a split removal, so a cost beside it is a cost on that outcome; the
+    /// route's [`RouteChance::uses`] counts each outcome by its share.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub expected_uses: BTreeMap<String, f64>,
 }
 
 /// What a projected step's hit leads to.
@@ -256,7 +275,74 @@ pub struct Route {
     /// is not a target holds for good (docs/models/crafting-slots-spec.md,
     /// "Chaos reroll"). `None` otherwise.
     pub fractured_slot: Option<Side>,
+    /// The chance of the whole craft with misses and loops counted, its
+    /// label, the expected uses of every catalogue item over one attempt,
+    /// or unknown with the step that makes it so and the partial total
+    /// (docs/models/crafting-slots-spec.md, "Route chance and expected
+    /// uses").
+    pub chance: RouteChance,
+    /// The two chaos reroll routes of an unfractured start (fracture
+    /// first, or annul down): which one has fewer expected currency uses
+    /// per finished craft, with the numbers that decided it. The same on
+    /// both routes; `None` on every other route.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recommendation: Option<Recommendation>,
 }
+
+/// The chance of a whole route ([`Route::chance`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RouteChance {
+    /// 0 to 1: the chance one attempt reaches an item with every target.
+    /// `None` when a step the route can reach has unknown odds.
+    pub chance: Option<f64>,
+    /// The weakest link of the reachable steps' odds, read from the data
+    /// on each chance (`unknown` when the chance is); `None` when no step
+    /// counts a weight or an estimate.
+    pub label: Option<ChanceLabel>,
+    /// Catalogue item id to its expected uses over one attempt (an attempt
+    /// ends at done or failed), every outcome of a split counted by its
+    /// share. `None` when the chance is unknown.
+    pub uses: Option<BTreeMap<String, f64>>,
+    /// The unknown step: the first a breadth-first walk from the item
+    /// meets.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unknown: Option<UnknownStep>,
+    /// With `unknown`: the expected uses up to the first time an attempt
+    /// reaches an unknown step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub partial: Option<BTreeMap<String, f64>>,
+}
+
+impl RouteChance {
+    /// An unknown chance with no step to name.
+    pub(crate) fn unknown(reason: impl Into<String>) -> RouteChance {
+        RouteChance {
+            chance: None,
+            label: Some(ChanceLabel::Unknown),
+            uses: None,
+            unknown: Some(UnknownStep {
+                step: None,
+                reason: reason.into(),
+            }),
+            partial: None,
+        }
+    }
+}
+
+/// The step that makes a route's chance unknown, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct UnknownStep {
+    /// The step id; `None` when the reason is the route's own (over the
+    /// state cap, a listed route).
+    pub step: Option<String>,
+    pub reason: String,
+}
+
+/// Why a listed route's chance is unknown: it follows the blueprint's
+/// transitions, and the chain follows a state-ordered route's next-step
+/// pick.
+pub(crate) const LISTED_CHANCE: &str = "a listed route follows its blueprint's transitions, and \
+     the route chance is worked only for a route that picks its next step from the item";
 
 /// Why a state-ordered route's hit path cannot finish.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -447,14 +533,58 @@ impl Engine {
             }
         }
         routes.sort_by_key(|(classes, order, _)| (*classes, *order));
+        let mut routes: Vec<Route> = routes.into_iter().map(|(_, _, r)| r).collect();
+        self.recommend(&mut routes);
         Ok(Plan {
             class: ctx.data.class.clone(),
             variant: ctx.variant.to_string(),
             item_level: ctx.item_level,
             targets: ctx.targets.clone(),
-            routes: routes.into_iter().map(|(_, _, r)| r).collect(),
+            routes,
             rejected,
         })
+    }
+
+    /// The two chaos reroll routes of an unfractured start, when the plan
+    /// has both (one fractures first, the other annuls down): each carries
+    /// the recommendation between them (docs/models/crafting-slots-spec.md,
+    /// "Route chance and expected uses").
+    fn recommend(&self, routes: &mut [Route]) {
+        let has_goal = |route: &Route, goal: Goal| {
+            self.blueprint(&route.blueprint).is_some_and(|r| {
+                r.blueprint()
+                    .steps
+                    .iter()
+                    .any(|s| *s.get_ref().goal.get_ref() == goal)
+            })
+        };
+        let rerolls: Vec<usize> = (0..routes.len())
+            .filter(|&i| has_goal(&routes[i], Goal::Reroll))
+            .collect();
+        let [a, b] = rerolls.as_slice() else {
+            return;
+        };
+        let fracturing = [*a, *b]
+            .iter()
+            .filter(|&&i| has_goal(&routes[i], Goal::Fracture))
+            .count();
+        if fracturing != 1 {
+            return;
+        }
+        let pair: Vec<chain::Compared> = [*a, *b]
+            .iter()
+            .map(|&i| {
+                let r = &routes[i];
+                (
+                    r.blueprint.as_str(),
+                    r.chance.chance,
+                    r.chance.uses.as_ref(),
+                )
+            })
+            .collect();
+        let recommendation = chain::recommend(&pair);
+        routes[*a].recommendation = Some(recommendation.clone());
+        routes[*b].recommendation = Some(recommendation);
     }
 }
 
@@ -499,6 +629,8 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
         bindings,
         complete: true,
         fractured_slot: None,
+        chance: RouteChance::unknown(LISTED_CHANCE),
+        recommendation: None,
     };
 
     if b.order() == Order::State {
@@ -545,13 +677,15 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
                 });
             }
         }
-        let projection = state_order::project(ctx, &b.steps, &st)?;
+        let mut projection = state_order::project(ctx, &b.steps, &st)?;
         if let Some(weak) = weak_magic_start(ctx, &st, &projection.steps) {
             return Err(weak);
         }
+        let chance = chance::route_chance(ctx, &b.steps, &st, rerolls, &mut projection.steps);
         return Ok(Route {
             complete: projection.complete,
             fractured_slot,
+            chance,
             ..route(projection.steps, projection.skipped, projection.bindings)
         });
     }
@@ -738,6 +872,8 @@ pub(crate) fn pick_step(
         placed: None,
         reach: None,
         outcomes: Vec::new(),
+        tries: None,
+        expected_uses: BTreeMap::new(),
     }))
 }
 

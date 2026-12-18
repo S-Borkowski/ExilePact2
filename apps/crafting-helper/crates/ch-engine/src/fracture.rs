@@ -33,7 +33,7 @@ fn is_mark(ctx: &Ctx, m: &ModInfo) -> bool {
 }
 
 /// The modifiers that count towards the orb's four and that it may pick.
-fn fracturable<'a>(ctx: &Ctx, st: &'a State) -> Vec<&'a ModInfo> {
+pub(crate) fn fracturable<'a>(ctx: &Ctx, st: &'a State) -> Vec<&'a ModInfo> {
     st.mods
         .iter()
         .filter(|m| !m.fractured && !m.desecrated && !m.unrevealed && !is_mark(ctx, m))

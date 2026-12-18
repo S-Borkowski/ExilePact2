@@ -48,6 +48,15 @@
 //!   odds stay unknown.
 //! - [`catalogue`]: every crafting item a blueprint or the blocked list may
 //!   name, static and data-backed.
+//! - Route chance (docs/models/crafting-slots-spec.md, "Route chance and
+//!   expected uses"): a state-ordered route's item states form a chain,
+//!   solved exactly ([`chain::solve`], never simulated), so each
+//!   [`Route`] carries its [`RouteChance`] (the chance of the whole craft
+//!   with misses and loops counted, its weakest-link [`ChanceLabel`], the
+//!   expected uses of every catalogue item, or unknown with the step that
+//!   makes it so and the partial total) and each projected step its
+//!   average tries and expected uses. The two chaos reroll routes of an
+//!   unfractured start carry a [`Recommendation`].
 //!
 //! Every type M5 renders derives `Serialize`; the guide's state ([`Guide`])
 //! derives `Deserialize` too. `ch_data`, `ch_blueprint` and `ch_item` are
@@ -94,6 +103,8 @@ pub use ch_item;
 
 mod blocker;
 mod catalogue;
+pub mod chain;
+mod chance;
 mod conflict;
 mod context;
 mod engine;
@@ -111,6 +122,7 @@ mod swap;
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
+pub use chain::{ChanceLabel, Recommendation};
 pub use context::{Refusal, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
 pub use guide::{
@@ -119,8 +131,8 @@ pub use guide::{
 pub use odds::{reveal_chance, reveal_chance_with, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT};
 pub use relax::Relaxation;
 pub use route::{
-    ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, Skipped, SplitOutcome, Stall,
-    StepHit, StepMiss, StepView, WaitingLordOmen,
+    ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,
+    SplitOutcome, Stall, StepHit, StepMiss, StepView, UnknownStep, WaitingLordOmen,
 };
 pub use state_order::STEP_CAP;
 pub use swap::{EssenceSwap, Survival, SwapMod};

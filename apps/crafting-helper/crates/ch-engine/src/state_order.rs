@@ -513,7 +513,7 @@ fn desecration_passed_over(
 }
 
 /// What a removal alternative takes.
-fn takes(action: &ChosenAction) -> Takes {
+pub(crate) fn takes(action: &ChosenAction) -> Takes {
     if has_omen_change(action, OmenChange::DesecratedOnly) {
         Takes::Desecrated
     } else {
@@ -1091,6 +1091,8 @@ pub(crate) fn view_with(
         placed,
         reach: None,
         outcomes: Vec::new(),
+        tries: None,
+        expected_uses: BTreeMap::new(),
     }
 }
 
@@ -1115,7 +1117,7 @@ fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
 
 /// What a miss of the step leads to (docs/models/crafting-slots-spec.md,
 /// "Chaos reroll", the table of what a hit and a miss lead to).
-fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> StepMiss {
+pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> StepMiss {
     let goal = *step.goal.get_ref();
     let removal = matches!(
         goal,
@@ -1141,7 +1143,7 @@ fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> StepMiss {
     }
 }
 
-fn set_rarity(ctx: &Ctx, st: &mut State, rarity: BpRarity) {
+pub(crate) fn set_rarity(ctx: &Ctx, st: &mut State, rarity: BpRarity) {
     st.rarity = Some(rarity);
     if let Some(limits) = ch_data::item_affix_limits(ctx.item, &item_rarity(rarity)) {
         st.limits = limits;
@@ -1150,7 +1152,7 @@ fn set_rarity(ctx: &Ctx, st: &mut State, rarity: BpRarity) {
 
 /// A modifier the projection adds: a target (at its floor, level unknown),
 /// a filler, or an unrevealed desecrated one.
-fn projected_mod(side: Kind, role: Role) -> ModInfo {
+pub(crate) fn projected_mod(side: Kind, role: Role) -> ModInfo {
     ModInfo {
         index: PROJECTED,
         side,

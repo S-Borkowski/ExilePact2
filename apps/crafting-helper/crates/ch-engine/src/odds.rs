@@ -310,7 +310,7 @@ pub(crate) fn step_odds(
 /// `full-desecration-same-side`). Its odds are the removal's: the share of
 /// non-targets among that side's modifiers a removal may take. The reveal's
 /// own chance is not in them. `None` when the side has a free slot.
-fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> Option<Odds> {
+pub(crate) fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> Option<Odds> {
     let side = action.side.map(kind_of)?;
     if st.free(side) > 0 || st.count(side) == 0 {
         return None;
@@ -665,6 +665,119 @@ pub(crate) fn add_chance(
         .map(u64::from)
         .sum();
     pool.share(hits)
+}
+
+/// What one random add on `sides` lands, as chances that sum to 1: each of
+/// `aims` at its floor or better, and, per side, anything else there (the
+/// route chain's filler; docs/models/crafting-slots-spec.md, "Route chance
+/// and expected uses"). The pool, the weights and the certainties are
+/// [`add_chance`]'s, split by target and by side: the targets' chances sum
+/// to its chance. `Err` with why when the split is not known: its chance is
+/// unknown, or the pool has no weights where they decide which target or
+/// which side.
+pub(crate) struct Draw {
+    pub hits: Vec<(usize, f64)>,
+    pub misses: Vec<(Kind, f64)>,
+}
+
+pub(crate) fn add_draw(
+    ctx: &Ctx,
+    st: &State,
+    aims: &[usize],
+    sides: &[Kind],
+    min_modifier_level: Option<u32>,
+) -> Result<Draw, String> {
+    let chance = match add_chance(ctx, st, aims, sides, min_modifier_level) {
+        Odds::Unknown { reason } => return Err(reason),
+        known => known.percent().unwrap_or(0.0) / 100.0,
+    };
+    let aims: Vec<usize> = aims
+        .iter()
+        .copied()
+        .filter(|&t| sides.contains(&ctx.targets[t].side))
+        .collect();
+    // Certain either way, with nothing for the weights to decide.
+    if chance >= 1.0 - 1e-12 {
+        if let [only] = aims.as_slice() {
+            return Ok(Draw {
+                hits: vec![(*only, 1.0)],
+                misses: Vec::new(),
+            });
+        }
+    }
+    if chance <= 1e-12 {
+        if let [only] = sides {
+            return Ok(Draw {
+                hits: Vec::new(),
+                misses: vec![(*only, 1.0)],
+            });
+        }
+    }
+    let families: Vec<String> = st
+        .mods
+        .iter()
+        .filter(|m| !m.unrevealed && !m.filler)
+        .flat_map(|m| m.family.iter().cloned())
+        .collect();
+    let pool = ctx.data.add_pool(
+        ctx.variant,
+        ctx.item_level,
+        sides,
+        &families,
+        min_modifier_level,
+    );
+    if let Some(reason) = pool.unweighed() {
+        return Err(format!(
+            "{reason}, and the weights decide which target or which side an add lands on"
+        ));
+    }
+    let weight = |entry: &ch_data::PoolEntry, floor: Option<u32>| -> u64 {
+        entry
+            .tiers
+            .iter()
+            .filter(|t| floor.is_none_or(|f| t.tier <= f))
+            .filter_map(|t| t.weight)
+            .map(u64::from)
+            .sum()
+    };
+    let total: u64 = pool.entries.iter().map(|e| weight(e, None)).sum();
+    if total == 0 {
+        return Err("the add's pool has no weight".to_string());
+    }
+    let mut hits = Vec::new();
+    let mut side_hits: Vec<(Kind, u64)> = Vec::new();
+    for &t in &aims {
+        let target = &ctx.targets[t];
+        let w: u64 = pool
+            .entries
+            .iter()
+            .filter(|e| e.id == target.mod_id)
+            .map(|e| weight(e, Some(target.floor)))
+            .sum();
+        if w > 0 {
+            hits.push((t, w as f64 / total as f64));
+            side_hits.push((target.side, w));
+        }
+    }
+    let mut misses = Vec::new();
+    for &side in sides {
+        let on_side: u64 = pool
+            .entries
+            .iter()
+            .filter(|e| e.kind == side)
+            .map(|e| weight(e, None))
+            .sum();
+        let aimed: u64 = side_hits
+            .iter()
+            .filter(|(s, _)| *s == side)
+            .map(|(_, w)| w)
+            .sum();
+        let other = on_side.saturating_sub(aimed);
+        if other > 0 {
+            misses.push((side, other as f64 / total as f64));
+        }
+    }
+    Ok(Draw { hits, misses })
 }
 
 /// A target's add odds on its own side, slots aside: what "hardest"
