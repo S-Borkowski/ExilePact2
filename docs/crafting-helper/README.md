@@ -144,7 +144,7 @@ of them fractured, so a craft can start from a bought base.
     why it does not apply, and above those lines the app may propose
     lowering one target's tier (below). *Start crafting* starts the guide.
 
-    Nine of the eighteen blueprints are **state-ordered** (four since
+    Nine of the nineteen blueprints are **state-ordered** (four since
     0.1.1, two more since 0.1.4, one since 0.2.0, two since 1.0.1): the
     engine plans them from each side's free slots rather than a fixed
     order, taking the first step whose condition holds on the item as it
@@ -570,6 +570,17 @@ of them fractured, so a craft can start from a bought base.
     three prefixes arrives with its prefix side full; untick one to pick
     another prefix.
 
+    **A modifier only an essence adds can be a target** (since 1.0.2).
+    Below Prefixes, Suffixes and Desecrated, the group *Added only by an
+    essence* lists the class's modifiers that a Perfect or special essence
+    adds and no pool rolls, each naming its essence (`Gain #% of Damage as
+    Extra Cold Damage · Perfect Essence of Ice`); the filter matches the
+    essence's name too. Its floor is its one tier. An item holds one
+    crafted modifier, so once one is chosen the others are greyed out and
+    say why (`Only one modifier an essence alone adds: …`), and a chosen
+    one shows its essence. The fractured essence swap aims that essence at
+    it; no other step places it.
+
     A grab that enters planning arrives with the item's own explicit
     prefixes and suffixes already ticked as targets, each with its floor
     at the tier it has, so you only add the modifier you want next; one
@@ -678,7 +689,10 @@ of them fractured, so a craft can start from a bought base.
   at most 8, at its floor in force (`At least T3`); item level, *Search
   for* and *Match* stay as they were, and the status line says how many
   were filled and what was left out (`Filled from the craft: 3 modifiers
-  at their floors.`). An edited selection survives a close and reopen
+  at their floors.`); a target only an essence adds is left out, counted
+  as `1 only an essence adds`, and listed under *Not searchable on trade*,
+  since the trade site's stat list has no id for it (1.0.2). An edited
+  selection survives a close and reopen
   until the craft's class, base, targets or floors change. While the
   panel's class is the craft item's, the craft's targets lead the
   modifiers as their own group, **From the craft**, rarest first by the
@@ -2327,13 +2341,58 @@ release already exists, only its assets are replaced.
     1.0); that the
     removal may take an unrevealed desecrated modifier is the owner's
     statement alone. The Survival line's chance and the annulment's
-    chance of sparing the essence's modifier rest on them. No Perfect
-    essence's own modifier is in the class lists, so it cannot be a
-    target: the route uses Essence of Hysteria. What the route plans
+    chance of sparing the essence's modifier rest on them. Since 1.0.2
+    the route also aims a Perfect essence (or another essence) at its own
+    modifier, a target only that essence adds (below). What the route plans
     after an annulment that took the essence's modifier is the engine's
-    reading, pinned only as far as the essence step coming back; the
-    Python slot model has no `fractured-essence-swap` (since 1.0.1 it
-    models the reroll routes' safe swap, not this blueprint).
+    reading; the Python slot model has no `fractured-essence-swap` blueprint,
+    only abstract chains of its side-only recovery and of the essence's
+    desecrated take (1.0.2, below), worked by hand.
+  - **The side-only recovery rests on facts that are not established**
+    (since 1.0.2). On a state-ordered route, when an essence swap's
+    removal takes a target, or the side annulment that frees a full side
+    for the desecration does, the route annuls that side only (Omen of
+    Sinistral or Dextral Annulment where the other side holds a target, a
+    plain annulment otherwise, Omen of Light for a desecrated modifier)
+    and adds the lost target again; the chance, the uses and the cost
+    count that loop. It rests on `removal-equally-likely` (not
+    established), `essence-full-side-removal` (the simulator's),
+    `side-annulment`, `light-removes-desecrated`,
+    `one-crafted-one-desecrated` and `fractured-not-removed`; it does not
+    rest on `full-desecration-same-side`, since no state-ordered route
+    desecrates a full side. A lost target no step adds again ends the
+    attempt. Listed routes do not follow a miss: their chance stays
+    unknown. The preview still shows each step hitting and re-plans from
+    the item after a miss.
+  - **An essence swap may take the revealed desecrated modifier**
+    (`essence-takes-desecrated`, since 1.0.2). That a Perfect or special
+    essence's removal may take a revealed desecrated modifier, as likely as
+    any other non-target on its side, is the owner's account, not
+    established and not measured. The route chance and the uses follow
+    that take; the preview, the step's Risk line and the next step still
+    show the one take the projection picks. On the owner's Talisman
+    (Freezing fractured, Mercenary's revealed), the take leaves the
+    prefixes full, so the route annuls one with Omen of Sinistral
+    Annulment before it desecrates, and when that annulment takes the
+    essence's modifier no step adds it back and the attempt ends: the
+    route's chance is 3 in 4, not certain.
+  - **A target only an essence adds** (since 1.0.2). The modifiers a
+    Perfect or special essence adds that no class pool holds (80 over 20
+    classes, six on Talismans) can be chosen, one per craft, under *Added
+    only by an essence*; only that essence's swap places one. Not a target:
+    Essence of the Abyss (its mark is its own mechanism), Essence of the
+    Breach (its modifier arrives fractured), Perfect Essence of the Infinite
+    on Amulets (three outcomes, aimed by no route), and four entries whose
+    lines equal a pool modifier's, so an item line of theirs cannot be told
+    apart (Perfect Essence of Sorcery on Staves and on Wands, Perfect
+    Essence of Enhancement on Amulets, Perfect Essence of Alacrity on Foci).
+    The data carries no tier, weight or affix name for them: the tier is
+    one, named after the essence, and the affix name the item's header
+    shows for an essence modifier is not established, so a pasted item
+    joins such a line by its values. The screen watcher does not know these
+    lines and reads an item holding one as unreadable. There is no trade
+    search for one: the trade site's stat list, as shipped, has no id for
+    it, and the panel lists it under *Not searchable on trade*.
   - **The tier join is measured on five items.** The tier the engine
     derives from poe2db's levels equalled the game's `Tier:` on all 18
     modifiers of the owner's five real items, on the data of 2026-10-28. On
@@ -2358,8 +2417,9 @@ release already exists, only its assets are replaced.
     Necromancy omen both apply to one desecration is a community guide's
     statement, not measured (`lord-with-side-omen`).
   - **A Perfect essence with a Crystallisation omen is not routed.** The
-    Crafting Codex's third trick is left out: no Perfect essence's own
-    modifier can be a target, and whether Crystallisation works on
+    Crafting Codex's third trick is left out: since 1.0.2 a Perfect
+    essence's own modifier can be a target, but no route uses a
+    Crystallisation omen, and whether Crystallisation works on
     Essence of Hysteria is not established
     ([`crafting-helper-research.md`](crafting-helper-research.md)
     § "Crafting Codex review (issue #40)").
@@ -2398,7 +2458,9 @@ release already exists, only its assets are replaced.
     how the marks roll is not established.
   - **Two routes were retired with 1.0**: gloves with critical damage and
     the Time-Lost jewel with a larger radius
-    ([`blueprints.md`](blueprints.md), "Retired with 1.0"). The
+    ([`blueprints.md`](blueprints.md), "Retired with 1.0"). The gloves
+    route ships again since 1.0.2, aimed at the modifier only Essence of
+    Hysteria adds on gloves; the jewel's stays retired. The
     three-on-one-side jewel no longer takes its liquid off, so its other
     side has room for one target, and the flat attack damage ring has room
     for two flat damage prefixes, not three.
@@ -2446,7 +2508,7 @@ release already exists, only its assets are replaced.
     0.2.1, when the app stops naming a side Exaltation omen on an exalt
     whose other side is full, every blueprint with a side-omened exalt,
     listed ones included: `amulets-resist-spirit`, `boots-runic-ward`,
-    `caster-cast-speed`, `fracture-first`, `jewellery-catalyst-exalt` and
+    `caster-cast-speed`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt` and
     `rings-flat-attack`), Whittling taking the lowest modifier level
     (`whittling-mod-level`, the first four), the Necromancy and Abyssal
     Echoes omens needing to be active before use (`omens-active-before-use`,
@@ -2462,7 +2524,8 @@ release already exists, only its assets are replaced.
     `omens-active-before-use`, `necromancy-without-pool`,
     `removal-equally-likely` and `full-desecration-same-side`. The
     state-ordered `fractured-essence-swap` (0.2.0) relies on
-    `essence-full-side-removal`, `removal-equally-likely` and
+    `essence-full-side-removal`, `essence-takes-desecrated` (1.0.2),
+    `removal-equally-likely` and
     `omens-active-before-use`. The two Chaos reroll routes (1.0.1) end as
     `rare-clean-then-slam` does and name its facts and the lord omens'
     (`lord-with-side-omen`, `lord-omen-classes`), and their own:
@@ -2877,8 +2940,9 @@ release already exists, only its assets are replaced.
 ### 1.0.2
 
 Shorter odds, a floor that takes what an essence gives, the cost in three
-currencies, what a fractured base would cost, and a trade search filled
-from your craft.
+currencies, what a fractured base would cost, a trade search filled from
+your craft, a miss on one side recovered on that side, and a Perfect
+essence's own modifier as a target.
 
 - **Odds and chances are short.** A step's odds and the route's chance
   are a percentage or a word (`~14%`, `certain`, `odds unknown`); how they
@@ -2903,6 +2967,30 @@ from your craft.
   floors, the targets leading as their own group, rarest first.
 - **The fractured search works.** It was checked on the trade site on
   2026-12-18, so the panel's "not verified on results" tag is gone.
+- **A miss on one side of a full item is recovered on that side.** On a
+  state-ordered route, an essence swap whose removal takes a target, and
+  the side annulment that frees a full side for the desecration, no longer
+  end the attempt or make the chance unknown: the route annuls that side
+  only (Omen of Sinistral or Dextral Annulment, or Omen of Light for a
+  desecrated modifier) and adds the lost target again. The route's chance,
+  its average uses and its cost count that loop, and the repeatable step
+  (the desecration, or an exalt with its omen) takes the last slot.
+- **A Perfect essence's own modifier can be a target.** It, and the other
+  modifiers added only by an essence (80 over 20 classes, six of them on
+  Talismans), are a group of their own in Targets, each naming its
+  essence; a craft holds one, since an item holds one crafted modifier.
+  The fractured essence swap aims that essence at it. The trade search
+  leaves it out and says why: the trade site's stat list has no id for it.
+- **An essence swap's odds follow a removal that takes a revealed
+  desecrated modifier** as well as an ordinary one (the owner's account,
+  not established). On the owner's Talisman, with Freezing fractured,
+  the route chance is 3 in 4, not certain: when the essence takes the
+  desecrated modifier, the prefixes are full again and the route annuls
+  one with Omen of Sinistral Annulment before it desecrates, and an
+  attempt ends when that annulment takes the essence's modifier.
+- **"Gloves: critical damage" ships again.** Retired with 1.0 because
+  critical damage no longer rolls on gloves, it is back now that the
+  modifier only Essence of Hysteria adds there can be a target.
 - **The weights were compared with Craft of Exile 2's**, tier by tier:
   every tier both sites weigh agrees, and the tiers only Craft of Exile 2
   weighs are the ones the app already took from it. The comparison changed

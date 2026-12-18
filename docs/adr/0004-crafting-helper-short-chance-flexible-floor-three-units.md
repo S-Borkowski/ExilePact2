@@ -103,3 +103,84 @@ For the cost:
 - The Chaos and Divine amounts move with those orbs' own Exalted price in
   the hour; a league where one of them did not trade shows two amounts.
 - The overlay shows the short odds with the average tries and no detail.
+
+## The side-only recovery (2026-12-18)
+
+The owner's decision of 2026-12-18, folded into 1.0.2 before release. On a
+state-ordered route a miss on one side of a full item no longer ends the
+attempt or makes the chance unknown: when an essence swap's removal takes a
+target, or the side annulment that frees a full side for the desecration
+does, the route's own next pick recovers on that side (Omen of Sinistral or
+Dextral Annulment where the other side holds a target, a plain annulment
+otherwise, Omen of Light for a desecrated modifier) and the step that adds
+the lost target comes again. The route chance, its expected uses and the
+cost follow that loop; the preview still shows each step hitting and plans
+again from the item after a miss. No new goal or blueprint step was added:
+the existing removal steps make the recovery once the miss is followed. A
+lost target that no step adds again is a failed state. Listed routes keep
+an unknown chance. The loop rests on `removal-equally-likely` (not
+established) and `essence-full-side-removal` (the simulator's), with the
+documented `side-annulment`, `light-removes-desecrated`,
+`one-crafted-one-desecrated` and `fractured-not-removed`; it never
+desecrates a full side, so it does not rest on
+`full-desecration-same-side`
+([`crafting-slots-spec.md`](../models/crafting-slots-spec.md) § "The
+side-only recovery loop"). The fractured-base note leads with the entry
+whose route is best (the lowest cost per finished item, else the highest
+known chance), the hardest target only on a tie.
+
+**Essence-only targets (2026-12-18).** A modifier that only a Perfect or
+special essence adds, held by no class pool (80 over 20 classes, six on
+Talismans), can be chosen as a target under its own group, one per craft
+because an item holds one crafted modifier. It is placed only by its
+essence's swap, certain once bound; its risk is the swap's removal. The
+data gives it one tier, named after its essence, with no weight. Essence of
+the Abyss, Essence of the Breach, Perfect Essence of the Infinite and four
+entries whose lines equal a pool modifier's are left out. The trade search
+leaves such a target out and says why: the shipped stat list has no id for
+it. `fractured-essence-swap` widened to 27 classes to aim these essences,
+and `gloves-crit-melee`, retired with 1.0 because critical damage no longer
+rolls on gloves, ships again aimed at the modifier only Essence of Hysteria
+adds there. Routes are ordered by their blueprint's class count, so the
+widened blueprint now ranks later in some route lists; the affected view
+fixtures are named in the change.
+
+**Both takes of an essence swap (2026-12-18).** The owner's account, not
+established (`essence-takes-desecrated`): an essence swap's removal may take
+a revealed desecrated modifier on its side as it may take an ordinary one.
+The route chance and the uses follow both takes, each as likely as any
+other non-target the removal may take; the preview, the step's Risk line
+and the next step keep the one take the projection picks. Where the rule
+applies, the swap step's basis names the fact with its label.
+
+### Reach of the desecrated take
+
+Measured on 2026-12-18 by running the same instruments before the rule was
+written into the engine and after: the four-crate `cargo test` (`ch-data`,
+`ch-engine`, `ch-blueprint`, `ch-app`), the view fixtures regenerated with
+`CH_FIXTURES=1`, `slot_model check` and `cost_model check`.
+
+- **The fact**: `essence-takes-desecrated`, not established.
+- **Tests.** Before, one test failed, as the plan expected:
+  `the_owners_talisman_runs_the_perfect_essence_swap` (the engine gave the
+  owner's Talisman a certain route, 4.27 of each bone-loop currency). After,
+  it passes: a chance of 3 in 4, with one Perfect Essence of Ice, 0.75 Omen
+  of Sinistral Annulment, 3.7 Orbs of Annulment, 2.95 Omens of Light and
+  3.2 each of the bone, Omen of Sinistral Necromancy, Omen of the
+  Blackblooded, Omen of Abyssal Echoes and the reveal. Three tests are new:
+  the two baselines that pin the Talisman's route after each take (after
+  the ordinary take a certain chance and 64/15 of each loop currency; after
+  the desecrated take a chance of 1 in 2), green before and after the rule,
+  and `an_essence_swap_may_take_the_revealed_desecrated_modifier`, red
+  before and green after. No other test's result or pinned numbers changed
+  (599 passed and 1 failed before; 603 passed after).
+- **Fixtures.** Only `craft-essence-target` changed its chance or uses: the
+  route chance went from `certain` to `~75%`, the uses line as above, and
+  the swap step's basis now names the fact. The other 52 views kept their
+  chance and uses.
+- **Models.** `slot_model check` printed `ok` before and after (after with
+  the new hand-worked chain `essence-swap-desecrated-take`, chance 3 in 4);
+  `cost_model check` printed `ok` before and after.
+- **The prototype.** The run matched the replan's prototype: the
+  Talisman's chance and every expected use equal Perfect Essence of Ice's
+  one use plus half of each baseline's, as the prototype worked out.

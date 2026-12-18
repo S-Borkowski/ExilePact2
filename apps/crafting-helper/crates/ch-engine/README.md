@@ -445,8 +445,13 @@ Light for a wrong desecrated modifier, then the step that adds the target
 again), counted in the route's chance and expected uses; a lost target that
 no step adds again is a failed state. An annulment that took the essence's
 modifier brings the essence step back, bound to that modifier. A full side
-is never desecrated: the route frees the slot first. The listed order sets
-no `swap`.
+is never desecrated: the route frees the slot first. Since 1.0.2 the chain
+also follows both takes of the swap's removal (`essence-takes-desecrated`,
+not established): where its side holds a revealed desecrated non-target
+beside another non-target, the hit splits, 1 in k to that desecrated
+modifier and the rest to the projection's take; the preview, the Risk line
+and the next step keep the one take, and the step's basis names the fact.
+The listed order sets no `swap`.
 
 ## The CLI
 
@@ -642,6 +647,14 @@ the annulment that frees a full side before the desecration
 lost target no step adds again as a failed state, the swap before the
 repeatable desecration, the loop counted in the expected uses, and the
 owner's Talisman rolling its desecration last, each beside its baselines.
+`tests/essence_target.rs` (1.0.2) covers essence-only targets over the
+items in `tests/items/essence-target/` (its README lists them): added by
+their essence alone, one tier, refused two at a time, no fractured-base
+entry, `gloves-crit-melee` shipped again, and the owner's Talisman running
+the Perfect essence swap at 3 in 4, its chance and uses half of each
+take's route (`the_talisman_after_the_ordinary_take_baseline`,
+`the_talisman_after_the_desecrated_take_baseline`,
+`an_essence_swap_may_take_the_revealed_desecrated_modifier`).
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them
 (`three_units_convert_the_exalted_total`,
