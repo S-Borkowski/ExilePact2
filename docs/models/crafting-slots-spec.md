@@ -724,7 +724,9 @@ fill without Greater fills one slot at a time).
 route (a normal item transmuted, a magic removal, an augment, an essence,
 removals and adds up to the six slots) stays well under it. A projection
 that reaches 16 steps without finishing is looping, and the route is
-rejected `route-cannot-finish`, `step-cap`. A step whose hit leaves the
+rejected `route-cannot-finish`, `step-cap`. On a route that splits, the
+cap counts the steps on one way from the start to an end (added
+2026-12-18). A step whose hit leaves the
 projected item unchanged is rejected `no-change`.
 
 **Odds.** The first step's odds are computed as in listed order, on the
@@ -1044,8 +1046,12 @@ reads them):
 | a reveal | `wrong-reveal` |
 | a fill, a desecration, a magic-to-rare essence | `none` |
 
-`hit` is `done` on the last step of a complete route, and `next`
-otherwise.
+`hit` is `done` on the last step of a complete route, `split` on a
+removal that splits into outcomes (§ "Safe swaps"; the record is defined
+in § "The reroll cases"), and `next` otherwise. A split removal's `miss`
+follows the table like any removal's: `none` when certain. Inside an
+outcome, `hit` is `done` on the last step of a complete outcome and `next`
+otherwise. This is our rule for the record, not a fact about the game.
 
 ### The reroll cases
 
@@ -1054,6 +1060,42 @@ holds them, in the form `cases.json` uses plus the keys above. For each of
 the two blueprints it records the route the model previews, or its
 rejection. The engine reproduces each on a constructed item text. A
 difference is settled here, never by editing the file.
+
+**The record of a split removal** (added 2026-12-18, our rule for the
+record, not a fact about the game). A removal, an annulment's or a swap's,
+whose possible takes leave different things behind (§ "Safe swaps") is
+recorded as one step with outcomes, not as one fixed take:
+
+- The step records `hit` as `split` and carries `outcomes`. It is the
+  last step of the list it is in; what follows it is recorded per
+  outcome.
+- An outcome has `share`, `leaves`, and the rest of the route from there
+  in the form a route already has: `complete` and `steps`, or `rejected`
+  with its kind when that outcome cannot finish. Its `steps` may end in a
+  split again.
+- `share` is the outcome's chance given that the removal took a
+  non-target, so the shares of one step sum to 1 (by
+  `removal-equally-likely`, not established). It is a number, compared
+  within 1e-9 as the numbers of `route-chance.json` are. A share among
+  everything the removal may take, a target included, is not used: every
+  other step of a preview reads "if the earlier steps hit".
+- `leaves` is what the outcome leaves behind, by the two differences §
+  "Safe swaps" names, as two lists of missing targets (their aliases, in
+  target order): `swap_conflict`, the missing targets whose swap currency
+  a modifier left on the item conflicts with, and `family_excludes`, the
+  missing targets a later add must bring whose family a modifier left on
+  the item holds. Both are empty when nothing is left behind.
+- Outcomes come in an order the item's listing cannot change: fewer
+  entries in `leaves` first, then `swap_conflict` and then
+  `family_excludes` compared by their targets' places in target order.
+- A swap step inside an outcome carries `reach`, the product of the
+  shares on the way to it. A swap on no outcome has no `reach` key.
+- The route's own `complete` is true when every outcome is complete, at
+  every depth. `fractured_slot` stays on the route alone.
+- A removal whose possible takes all leave the same thing behind records
+  what any removal records: no `outcomes`, `hit` `next` or `done`.
+- The step cap of § "Projection" counts the steps on one way from the
+  start to an end.
 
 - **`reroll-fractured-start`**: a ring with a fractured target and a junk
   prefix and two junk suffixes. A prefix target and a suffix target are
@@ -1088,11 +1130,25 @@ difference is settled here, never by editing the file.
   lower tier stays and the swap is still refused, so the Chaos Orb loop
   rerolls the lower tier (the target may come back in its family,
   `chaos-replacement-family`). The route's chance and its expected uses
-  count both outcomes.
+  count both outcomes. Recorded: one step, the plain annulment on the
+  suffix side, certain, `hit` `split`, `miss` `none`; first the outcome
+  with `share` 1/2 that leaves nothing, the swap with `reach` 1/2, `hit`
+  `done`; then the outcome with `share` 1/2 whose `swap_conflict` is the
+  suffix target, the Perfect Chaos Orb reroll, `hit` `done`, `miss`
+  `repeat`. `route-chance.json`'s chain `swap-replaces-loop` is this
+  route.
 - **`reroll-safe-swap-order`**: the same ring with its two suffixes listed
   the other way round. Its outcomes, chance and expected uses are those of
   `reroll-safe-swap`: the order the item lists its modifiers in decides
   nothing.
+- **`reroll-safe-swap-nested`**: the same ring with a third suffix, a junk
+  of a family of its own. The same first step splits three ways and two of
+  them leave the same thing behind, so it has two outcomes. The lower tier
+  taken, `share` 1/3: the swap at once, certain, `reach` 1/3. Either junk
+  taken, `share` 2/3 (their shares summed), `swap_conflict` the suffix
+  target: a second certain plain annulment on the suffix side, which
+  splits again, 1/2 and 1/2, into the swap with `reach` 1/3 (2/3 times
+  1/2) and the Perfect Chaos Orb reroll.
 - **`reroll-safe-swap-forced`**: the same ring under `forced`. The swap
   comes first, its removal the lower tier.
 - **`reroll-swap-lowest-loss`**: a ring with an unfractured prefix target,
@@ -1118,10 +1174,12 @@ not replace it.
 - **The step**: `swap`, an `add-wanted` step whose one alternative
   resolves to a target's swap currency. It aims at the first missing
   target, in target order, whose swap currency is not on the blocked list.
-  A currency aims at a target only when the currency's lines and values
-  are equal to those of the pool tier the data matches it to; a currency
-  matched to a tier it does not equal (a hybrid modifier, or other values)
-  aims at nothing, since what it adds is not that target. It fits when §
+  A currency aims at a target only when the currency's value ranges are
+  equal to those of the pool tier the data matches it to, which makes the
+  number of lines equal too; line text is never compared. A currency
+  matched to a tier whose value ranges differ (a hybrid modifier, or other
+  values) aims at nothing, since what it adds is not that target. This is
+  our rule. It fits when §
   "Swap currency and modifier conflicts" lets that currency be used on the
   item.
 - **A removal split by what it leaves behind.** Which modifier an Orb of
@@ -1159,8 +1217,9 @@ not replace it.
   modifier, a full fractured side) is the guide's.
 - **The record**: `certain`, and `placed` set to `certain` or
   `lowest-loss`, which is why it was taken there. A swap reached on only
-  some outcomes of an earlier removal also records the chance of reaching
-  it.
+  some outcomes of an earlier removal also records `reach`, the chance of
+  reaching it: the product of the outcomes' `share`s on the way to it (§
+  "The reroll cases"). A swap on no outcome has no `reach`.
 - **Hit**: under `forced` the removal takes the conflicting modifier.
   Otherwise it is a removal like any other: split as above where the
   modifiers it may take leave different things behind, else the first
@@ -1175,9 +1234,14 @@ Celestial Alloy cannot: the data matches it to tier 2 of the maximum Mana
 prefix on Staves and on Wands, but it adds a hybrid modifier, maximum Mana
 at 142 to 188 with one level of all Spell Skills, where that tier is 249
 to 298 on Staves and 125 to 149 on Wands and has one line. 143 Perfect
-essence entries and 125 alloy entries match no pool modifier, and the
-Celestial Alloy's two entries match a tier they are not equal to; no other
-entry does (counted on `data/classes/*.json`, 2026-12-18). The rule is
+essence entries and 125 alloy entries match no pool modifier. Of the 1,304
+matched (entry, variant) pairs, the Celestial Alloy's two are the only ones
+whose value ranges differ from their tier's. Line text differs on 332: those
+two, and 330 of essences that remove nothing and carry a generic line (one
+that names three attributes, matched to a tier that names one). Among the
+swap currencies, the ones that remove a modifier, the two readings agree:
+only the Celestial Alloy's lines differ (counted on `data/classes/*.json`,
+2026-12-18; static reading of our data). The rule is
 written for every kind of the conflict table all the same, so the
 engine's state order gains the alloy and the liquid emotion swap beside
 the essence swap.

@@ -1,6 +1,6 @@
 {
   "spec": "docs/models/crafting-slots-spec.md",
-  "about": "The chaos reroll's contract between the slot model (tools/crafting_helper/slot_model.py) and the engine (docs/models/crafting-slots-spec.md, 'Chaos reroll', 'Swap currency and modifier conflicts' and 'Safe swaps'). Each case is an abstract item in the form cases.json uses, plus: a modifier's and a target's 'family', an abstract family tag (two that are equal share a family; null shares none); a modifier's 'crafted'; a target's 'swap', the swap currency that adds it, with 'swap_kind' (perfect-essence, corrupted-essence, alloy or liquid-emotion); the case's 'limits', the rare item's prefix and suffix limits when they are not three and three; and 'conflict', the conflict value the case's swaps run under (refused or forced; absent: each kind's shipped value, refused). 'expect' gives, for each of the two chaos reroll blueprints (chaos-reroll and chaos-reroll-fracture-first), the route the model previews, or its rejection's kind. A route records 'complete', 'fractured_slot' (the side a fractured non-target holds for good, else null) and its steps; a step is goal, resolved side (null when none; a swap's is its modifier's side), currency (a swap's resolved to its currency), omens resolved in order; a removal, a fracture and a swap also say whether they are certain (a removal or a swap: every modifier it may take is a non-target; a fracture: every modifier it may pick is a target), a swap says why it was taken there ('placed': certain or lowest-loss); and every step says what a hit leads to ('hit': next, or done for the last step of a complete route) and what a miss leads to ('miss': none, repeat, filler, target-lost, fractured-non-target or wrong-reveal). Never edit an expectation to match the engine: a difference is settled by the spec.",
+  "about": "The chaos reroll's contract between the slot model (tools/crafting_helper/slot_model.py) and the engine (docs/models/crafting-slots-spec.md, 'Chaos reroll', 'Swap currency and modifier conflicts' and 'Safe swaps'). Each case is an abstract item in the form cases.json uses, plus: a modifier's and a target's 'family', an abstract family tag (two that are equal share a family; null shares none); a modifier's 'crafted'; a target's 'swap', the swap currency that adds it, with 'swap_kind' (perfect-essence, corrupted-essence, alloy or liquid-emotion); the case's 'limits', the rare item's prefix and suffix limits when they are not three and three; and 'conflict', the conflict value the case's swaps run under (refused or forced; absent: each kind's shipped value, refused). 'expect' gives, for each of the two chaos reroll blueprints (chaos-reroll and chaos-reroll-fracture-first), the route the model previews, or its rejection's kind. A route records 'complete', 'fractured_slot' (the side a fractured non-target holds for good, else null) and its steps; a step is goal, resolved side (null when none; a swap's is its modifier's side), currency (a swap's resolved to its currency), omens resolved in order; a removal, a fracture and a swap also say whether they are certain (a removal or a swap: every modifier it may take is a non-target; a fracture: every modifier it may pick is a target), a swap says why it was taken there ('placed': certain or lowest-loss); and every step says what a hit leads to ('hit': next, or done for the last step of a complete route) and what a miss leads to ('miss': none, repeat, filler, target-lost, fractured-non-target or wrong-reveal). A removal, an annulment's or a swap's, whose possible takes leave different things behind is never one fixed take ('Safe swaps', 'The reroll cases'): it records 'hit' as split and carries 'outcomes', and it is the last step of the list it is in. An outcome has 'share', its chance given that the removal took a non-target (the shares of one step sum to 1; compared within 1e-9), 'leaves', what it leaves behind as two lists of missing target aliases in target order ('swap_conflict': targets whose swap currency a modifier left on the item conflicts with; 'family_excludes': targets a later add must bring whose family a modifier left on the item holds; both empty when nothing is left behind), and the rest of the route from there: 'complete' and 'steps', which may end in a split again, or 'rejected' with its kind. Outcomes come fewer entries in 'leaves' first, then by their targets' places in target order, never by the item's listing. Inside an outcome 'hit' is done on the last step of a complete outcome and next otherwise, and a swap carries 'reach', the product of the shares on the way to it; a swap on no outcome has no 'reach'. A route is complete when every outcome is, at every depth; 'fractured_slot' is on the route alone. A removal whose takes all leave the same thing behind records no outcomes. Never edit an expectation to match the engine: a difference is settled by the spec.",
   "cases": [
     {
       "id": "reroll-fractured-start",
@@ -626,7 +626,7 @@
     },
     {
       "id": "reroll-safe-swap",
-      "about": "A ring whose prefix is a fractured target and whose suffixes are the suffix target's lower tier (same family) and a junk; the suffix target has Essence of Hysteria as its swap. Under refused the swap is not a candidate while the lower tier is on the item; the annulment down takes it first, and at the reroll state the swap's removal is certain, so the swap replaces the Chaos loop.",
+      "about": "A ring whose prefix is a fractured target and whose suffixes are the suffix target's lower tier (same family) and a junk; the suffix target has Essence of Hysteria as its swap. Under refused the swap is not a candidate while the lower tier is on the item. The certain annulment down takes the lower tier or the junk, one chance in two each, and the two leave different things behind, so it splits: the lower tier gone, the swap's removal is certain at the reroll state and the swap replaces the Chaos loop (reach 1/2); the junk gone, the lower tier stays, the swap is still refused (swap_conflict s1), and the Perfect Chaos Orb loop rerolls it.",
       "class": "Rings",
       "rarity": "rare",
       "conflict": "refused",
@@ -691,18 +691,316 @@
               "currency": "orb-of-annulment",
               "omens": [],
               "certain": true,
-              "hit": "next",
-              "miss": "none"
-            },
+              "hit": "split",
+              "miss": "none",
+              "outcomes": [
+                {
+                  "share": 0.5,
+                  "leaves": {"swap_conflict": [], "family_excludes": []},
+                  "complete": true,
+                  "steps": [
+                    {
+                      "goal": "add-wanted",
+                      "side": "suffix",
+                      "currency": "essence-of-hysteria",
+                      "omens": [],
+                      "certain": true,
+                      "placed": "certain",
+                      "reach": 0.5,
+                      "hit": "done",
+                      "miss": "none"
+                    }
+                  ]
+                },
+                {
+                  "share": 0.5,
+                  "leaves": {"swap_conflict": ["s1"], "family_excludes": []},
+                  "complete": true,
+                  "steps": [
+                    {
+                      "goal": "reroll",
+                      "side": null,
+                      "currency": "perfect-chaos-orb",
+                      "omens": [],
+                      "hit": "done",
+                      "miss": "repeat"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-safe-swap-order",
+      "about": "reroll-safe-swap with its two suffixes listed the other way round (the junk first) and nothing else different. The order an item lists its modifiers in decides nothing, so its expectation is reroll-safe-swap's.",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "refused",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js2"
+        },
+        {
+          "alias": "low-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 30,
+          "family": "fam-s1"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
             {
-              "goal": "add-wanted",
+              "goal": "remove-down",
               "side": "suffix",
-              "currency": "essence-of-hysteria",
+              "currency": "orb-of-annulment",
               "omens": [],
               "certain": true,
-              "placed": "certain",
-              "hit": "done",
-              "miss": "none"
+              "hit": "split",
+              "miss": "none",
+              "outcomes": [
+                {
+                  "share": 0.5,
+                  "leaves": {"swap_conflict": [], "family_excludes": []},
+                  "complete": true,
+                  "steps": [
+                    {
+                      "goal": "add-wanted",
+                      "side": "suffix",
+                      "currency": "essence-of-hysteria",
+                      "omens": [],
+                      "certain": true,
+                      "placed": "certain",
+                      "reach": 0.5,
+                      "hit": "done",
+                      "miss": "none"
+                    }
+                  ]
+                },
+                {
+                  "share": 0.5,
+                  "leaves": {"swap_conflict": ["s1"], "family_excludes": []},
+                  "complete": true,
+                  "steps": [
+                    {
+                      "goal": "reroll",
+                      "side": null,
+                      "currency": "perfect-chaos-orb",
+                      "omens": [],
+                      "hit": "done",
+                      "miss": "repeat"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-safe-swap-nested",
+      "about": "reroll-safe-swap with a third suffix, a junk of a family of its own. The certain annulment down may take any of the three, one chance in three each. The lower tier taken (share 1/3): the swap at once, certain (reach 1/3). Either junk taken: both leave the lower tier behind, so they are one outcome, share 2/3, swap_conflict s1; a second certain annulment down splits again, 1/2 and 1/2, into the swap (reach 2/3 x 1/2 = 1/3) and the Perfect Chaos Orb loop.",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "refused",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": true,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "low-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 30,
+          "family": "fam-s1"
+        },
+        {
+          "alias": "junk-s2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js2"
+        },
+        {
+          "alias": "junk-s3",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-js3"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "remove-down",
+              "side": "suffix",
+              "currency": "orb-of-annulment",
+              "omens": [],
+              "certain": true,
+              "hit": "split",
+              "miss": "none",
+              "outcomes": [
+                {
+                  "share": 0.3333333333333333,
+                  "leaves": {"swap_conflict": [], "family_excludes": []},
+                  "complete": true,
+                  "steps": [
+                    {
+                      "goal": "add-wanted",
+                      "side": "suffix",
+                      "currency": "essence-of-hysteria",
+                      "omens": [],
+                      "certain": true,
+                      "placed": "certain",
+                      "reach": 0.3333333333333333,
+                      "hit": "done",
+                      "miss": "none"
+                    }
+                  ]
+                },
+                {
+                  "share": 0.6666666666666666,
+                  "leaves": {"swap_conflict": ["s1"], "family_excludes": []},
+                  "complete": true,
+                  "steps": [
+                    {
+                      "goal": "remove-down",
+                      "side": "suffix",
+                      "currency": "orb-of-annulment",
+                      "omens": [],
+                      "certain": true,
+                      "hit": "split",
+                      "miss": "none",
+                      "outcomes": [
+                        {
+                          "share": 0.5,
+                          "leaves": {"swap_conflict": [], "family_excludes": []},
+                          "complete": true,
+                          "steps": [
+                            {
+                              "goal": "add-wanted",
+                              "side": "suffix",
+                              "currency": "essence-of-hysteria",
+                              "omens": [],
+                              "certain": true,
+                              "placed": "certain",
+                              "reach": 0.3333333333333333,
+                              "hit": "done",
+                              "miss": "none"
+                            }
+                          ]
+                        },
+                        {
+                          "share": 0.5,
+                          "leaves": {"swap_conflict": ["s1"], "family_excludes": []},
+                          "complete": true,
+                          "steps": [
+                            {
+                              "goal": "reroll",
+                              "side": null,
+                              "currency": "perfect-chaos-orb",
+                              "omens": [],
+                              "hit": "done",
+                              "miss": "repeat"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },

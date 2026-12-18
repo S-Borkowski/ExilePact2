@@ -1299,39 +1299,46 @@ def next_step(state, bp, acc, swaps=True):
 
 
 def swap_spot(state, bp):
-    """Where § "Safe swaps" places the swap on the route from this item: the
-    index of the first state of its projection without the swap (this item
-    is 0) where the swap fits and its removal is certain; with none, the
-    fitting state with the lowest chance of losing a target, the earliest on
-    a tie; None when it fits nowhere."""
-    states = [state]
-    st = state
-    for _ in range(STEP_CAP):
+    """Where § "Safe swaps" places the swap on the route from this item, as
+    the number of steps from it (this item is 0). The route is projected
+    without the swap, every removal split by what it leaves behind, so the
+    states it reaches form a tree; on each way through it the walk stops at
+    the first state with no swap target. The answer is the earliest state,
+    on any outcome, where the swap fits and its removal is certain; with
+    none, the fitting state with the lowest chance of losing a target, the
+    earliest on a tie; None when it fits nowhere."""
+    certain = None
+    best = None
+    frontier = [(0, state)]
+    while frontier:
+        depth, st = frontier.pop(0)
+        t = swap_target(st)
+        if t is None:
+            continue
+        got, _ = swap_fit(st, t)
+        if got is not None:
+            lost, n = swap_loss(got)
+            if lost == 0:
+                certain = depth if certain is None else min(certain, depth)
+            elif best is None or (Fraction(lost, n), depth) < best:
+                best = (Fraction(lost, n), depth)
+        if depth >= STEP_CAP or certain is not None:
+            continue
         ensure_bindings(st, bp)
         if not missing(st):
-            break
+            continue
         choice, _ = next_step(st, bp, accounting(st), swaps=False)
         if choice is None:
-            break
-        after = apply_hit(st, choice)
-        if after.item == st.item:
-            break
-        st = after
-        states.append(st)
-    best = None
-    for i, s in enumerate(states):
-        t = swap_target(s)
-        if t is None:
-            break
-        got, _ = swap_fit(s, t)
-        if got is None:
             continue
-        lost, n = swap_loss(got)
-        if lost == 0:
-            return i
-        share = Fraction(lost, n)
-        if best is None or share < best[0]:
-            best = (share, i)
+        split = removal_split(st, choice)
+        if split is not None:
+            frontier.extend((depth + 1, o.state) for o in split)
+            continue
+        after = apply_hit(st, choice)
+        if after.item != st.item:
+            frontier.append((depth + 1, after))
+    if certain is not None:
+        return certain
     return best[1] if best else None
 
 
@@ -1447,14 +1454,112 @@ def apply_hit(state, choice):
     return new
 
 
+# --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The
+# reroll cases") ---------------------------------------------------------------
+
+
+@dataclass
+class Outcome:
+    """One outcome of a split removal: its share (given that the removal
+    took a non-target), what it leaves behind, the item it leaves, and the
+    route from there once projected."""
+    share: Fraction
+    leaves: dict
+    state: State
+    route: Route | None = None
+
+
+def leaves_behind(state, before_reroll):
+    """What an item left by a removal leaves behind for a later step, as the
+    two lists of missing targets, in target order, the record names:
+    `swap_conflict`, those whose swap currency a modifier on the item
+    conflicts with, and `family_excludes`, those whose family a modifier on
+    the item holds (`family-excludes`). Before a reroll the second is empty:
+    a removal down leaves only modifiers a later removal down takes or the
+    Chaos Orb replaces, and that one does not exclude its own family
+    (`chaos-replacement-family`)."""
+    families = {m.family for m in state.item.mods() if m.family}
+    miss = [t for t in missing(state) if t.family is not None and t.family in families]
+    return {
+        "swap_conflict": [t.alias for t in miss if t.swap is not None and t.swap not in state.blocked],
+        "family_excludes": [] if before_reroll else [t.alias for t in miss],
+    }
+
+
+def _possible_takes(state, choice):
+    """Every non-target a removal may take, as (side, modifier) pairs in the
+    order its one fixed take is chosen from (§ "Projection"); None for a
+    removal whose take is fixed (a whittle, Omen of Light, a forced swap)."""
+    if choice.kind == "swap":
+        got, _ = swap_fit(state, swap_target(state))
+        if got.forced is not None:
+            return None
+        risk = list(got.at_risk)
+        ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
+    elif choice.kind == "annul" and LIGHT not in choice.omens and choice.step.goal in REMOVALS:
+        risk = at_risk(state, choice.action.currency, choice.omens)
+        sides = [choice.side] + [s for s in SIDES if s != choice.side] if choice.side else list(SIDES)
+        ordered = []
+        for s in sides:
+            on = [p for p in risk if p[0] == s]
+            ordered += [p for p in on if p[1].role != "filler"] + [p for p in on if p[1].role == "filler"]
+    else:
+        return None
+    return [p for p in ordered if not p[1].is_target]
+
+
+def _take(state, choice, side, mod):
+    """The item once the removal took `mod` (a swap's target then placed)."""
+    new = copy.deepcopy(state)
+    new.item.side(side).pop(state.item.side(side).index(mod))
+    if choice.kind == "swap":
+        _place(new, target_by_alias(new, swap_target(state).alias), crafted=True)
+    return new
+
+
+def removal_split(state, choice):
+    """The outcomes of a removal whose possible takes leave different things
+    behind (spec § "Safe swaps"), else None, when its one take stands. Each
+    modifier it may take is equally likely (`removal-equally-likely`);
+    takes that leave the same thing behind are one outcome with their
+    shares summed, its item the one the first of them in the fixed take's
+    order leaves. Outcomes come fewer entries in `leaves` first, then by
+    their targets' places in target order: never by the item's listing."""
+    takes = _possible_takes(state, choice)
+    if not takes:
+        return None
+    before_reroll = choice.step.goal == "remove-down"
+    groups = {}
+    for s, m in takes:
+        after = _take(state, choice, s, m)
+        lv = leaves_behind(after, before_reroll)
+        key = (tuple(lv["swap_conflict"]), tuple(lv["family_excludes"]))
+        groups.setdefault(key, []).append((lv, after))
+    if len(groups) < 2:
+        return None
+    place = {t.alias: i for i, t in enumerate(state.targets)}
+
+    def order(key):
+        conflict, excludes = key
+        return (len(conflict) + len(excludes), [place[a] for a in conflict], [place[a] for a in excludes])
+
+    return [Outcome(Fraction(len(groups[key]), len(takes)), groups[key][0][0], groups[key][0][1])
+            for key in sorted(groups, key=order)]
+
+
 @dataclass
 class ProjectedStep:
     record: dict
     step: Step
     before: State
     accounting: dict
-    after: State
+    after: State | None  # None on a split removal: each outcome has its own
     choice: Choice | None = None
+    outcomes: list | None = None
+
+    def afters(self):
+        """The items this step leaves: one, or one per outcome."""
+        return [o.state for o in self.outcomes] if self.outcomes else [self.after]
 
 
 @dataclass
@@ -1471,22 +1576,56 @@ class Route:
     def record(self):
         if self.kind is not None:
             return {"rejected": {"kind": self.kind}}
-        return {"complete": self.complete, "steps": [s.record for s in self.steps]}
+        return {"complete": self.complete, "steps": _steps_record(self, False)}
 
     def reroll_record(self):
         """The record `reroll-cases.json` keeps: each step also says what a
         hit and a miss lead to, and the route names a fractured non-target's
-        side (spec § "Chaos reroll")."""
+        side (spec § "Chaos reroll"); a split removal carries its outcomes
+        (§ "The reroll cases")."""
         if self.kind is not None:
             return {"rejected": {"kind": self.kind}}
-        steps = []
-        for i, ps in enumerate(self.steps):
-            rec = dict(ps.record)
-            last = i == len(self.steps) - 1
-            rec["hit"] = "done" if last and self.complete else "next"
+        return {"complete": self.complete, "fractured_slot": self.fractured_slot,
+                "steps": _steps_record(self, True)}
+
+    def walk(self):
+        """Every projected step, at every depth of the outcomes."""
+        for ps in self.steps:
+            yield ps
+            for o in ps.outcomes or ():
+                yield from o.route.walk()
+
+
+def _steps_record(route, reroll, reach=None):
+    """A route's steps as recorded. With `reroll`, each says what a hit and a
+    miss lead to (`split` on a split removal); inside an outcome a swap
+    carries `reach`, the product of the shares on the way to it."""
+    out = []
+    for i, ps in enumerate(route.steps):
+        rec = dict(ps.record)
+        if reach is not None and ps.choice.kind == "swap":
+            rec["reach"] = float(reach)
+        if reroll:
+            last = i == len(route.steps) - 1
+            rec["hit"] = "split" if ps.outcomes else ("done" if last and route.complete else "next")
             rec["miss"] = miss_kind(ps)
-            steps.append(rec)
-        return {"complete": self.complete, "fractured_slot": self.fractured_slot, "steps": steps}
+        if ps.outcomes:
+            rec["outcomes"] = [_outcome_record(o, reroll, (Fraction(1) if reach is None else reach) * o.share)
+                               for o in ps.outcomes]
+        out.append(rec)
+    return out
+
+
+def _outcome_record(o, reroll, reach):
+    rec = {"share": float(o.share),
+           "leaves": {"swap_conflict": list(o.leaves["swap_conflict"]),
+                      "family_excludes": list(o.leaves["family_excludes"])}}
+    if o.route.kind is not None:
+        rec["rejected"] = {"kind": o.route.kind}
+    else:
+        rec["complete"] = o.route.complete
+        rec["steps"] = _steps_record(o.route, reroll, reach)
+    return rec
 
 
 def miss_kind(ps):
@@ -1555,17 +1694,33 @@ def plan(bp, case):
     if (any(t.pool == "desecrated" for t in missing(state))
             and not any(st.goal == "desecrate" for st in bp.steps)):
         return Route([], kind="desecrated-target-unplaced")
+    route = _project(state, bp, 0)
+    route.fractured_slot = fractured_slot if route.kind is None else None
+    return route
+
+
+def _project(state, bp, depth):
+    """The steps from `state`, `depth` steps after the start (the step cap
+    counts the steps on one way from the start to an end). A removal that
+    splits ends the list, and each of its outcomes is projected on."""
     steps = []
     while True:
         ensure_bindings(state, bp)
         if not missing(state):
-            return Route(steps, complete=True, fractured_slot=fractured_slot)
-        if len(steps) >= STEP_CAP:
+            return Route(steps, complete=True)
+        if depth + len(steps) >= STEP_CAP:
             return Route(steps, kind="route-cannot-finish", why="step-cap")
         acc = accounting(state)
         choice, reasons = next_step(state, bp, acc)
         if choice is None:
             return Route(steps, kind="route-cannot-finish", why="no-candidate", detail=reasons)
+        split = removal_split(state, choice)
+        if split is not None:
+            steps.append(ProjectedStep(_record(state, choice, acc), choice.step, state, acc, None, choice,
+                                       outcomes=split))
+            for o in split:
+                o.route = _project(o.state, bp, depth + len(steps))
+            return Route(steps, complete=all(o.route.kind is None and o.route.complete for o in split))
         after = apply_hit(state, choice)
         if after.item == state.item:
             return Route(steps, kind="route-cannot-finish", why="no-change", detail=choice.step.id)
@@ -1818,13 +1973,14 @@ def reroll_computed(case):
 
 
 def reroll_problems(path=None):
-    """Each reroll case whose recorded route departs from the model's."""
+    """Each reroll case whose recorded route departs from the model's (a
+    split's `share` and a swap's `reach` within 1e-9)."""
     problems = []
     for case in load_reroll_cases(path):
         got = reroll_computed(case)
         for bp_id in REROLL_BLUEPRINTS:
             want = case.expect.get(bp_id)
-            if want != got[bp_id]:
+            if want is None or not _close(want, got[bp_id]):
                 problems.append(f"{case.id} / {bp_id}: recorded {json.dumps(want)}, "
                                 f"model {json.dumps(got[bp_id])}")
     return problems

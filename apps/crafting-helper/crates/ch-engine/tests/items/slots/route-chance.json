@@ -98,17 +98,18 @@
     },
     {
       "id": "swap-replaces-loop",
-      "about": "reroll-cases.json's reroll-safe-swap: a certain annulment, then a certain swap in place of the Chaos Orb loop. Chance 1, one use of each, no weighted step, so no label.",
+      "about": "reroll-cases.json's reroll-safe-swap: a certain annulment that splits, one chance in two each, into a certain swap in place of the Chaos Orb loop (the lower tier taken) and the Perfect Chaos Orb loop (the junk taken, the lower tier left), with the loop's chance given by hand as in reroll-fractured-start, 1 time in 25. Chance 0.5 + 0.5 = 1. Annulment once; Hysteria 0.5 times; the loop is reached half the time and tried 25 times when it is, 0.5 x 25 = 12.5. Tries 1, 1 and 25. The weakest label is the loop's weights from before 1.0.",
       "start": "annul",
       "states": [
-        {"id": "annul", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "swap", "chance": 1.0}]},
-        {"id": "swap", "step": "add-wanted", "uses": {"essence-of-hysteria": 1}, "outcomes": [{"to": "done", "chance": 1.0}]}
+        {"id": "annul", "step": "remove-down", "uses": {"orb-of-annulment": 1}, "outcomes": [{"to": "swap", "chance": 0.5}, {"to": "chaos", "chance": 0.5}]},
+        {"id": "swap", "step": "add-wanted", "uses": {"essence-of-hysteria": 1}, "outcomes": [{"to": "done", "chance": 1.0}]},
+        {"id": "chaos", "step": "reroll", "uses": {"perfect-chaos-orb": 1}, "label": "pre-1.0-weights", "outcomes": [{"to": "done", "chance": 0.04}, {"to": "chaos", "chance": 0.96}]}
       ],
       "expect": {
         "chance": 1.0,
-        "label": null,
-        "uses": {"orb-of-annulment": 1.0, "essence-of-hysteria": 1.0},
-        "tries": {"annul": 1.0, "swap": 1.0},
+        "label": "pre-1.0-weights",
+        "uses": {"orb-of-annulment": 1.0, "essence-of-hysteria": 0.5, "perfect-chaos-orb": 12.5},
+        "tries": {"annul": 1.0, "swap": 1.0, "chaos": 25.0},
         "unknown": null,
         "partial": null
       }
