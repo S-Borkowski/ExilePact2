@@ -283,7 +283,19 @@ currency's own description, that currency's entry carries the source.
   265 tiers on the other equipment pages, which show the placeholder 1
   (label: documented; poe2db's modifier pages, such as
   https://poe2db.tw/us/Wands, fetched 2026-12-17). The weights that remain
-  are from before 1.0; whether they still hold is not established.
+  are from before 1.0; whether they still hold is not established. For
+  1,485 placeholder tiers, every ordinary-pool one outside the jewels, the helper
+  uses the weight Craft of Exile 2's data gives instead, row by row in
+  `apps/crafting-helper/data/weight-overrides.json`, which keeps poe2db's 1
+  beside it; 98 of them read a flat 500 that may be the site's default
+  rather than a gathered value and are flagged `estimate`. The site credits
+  community-gathered data for these weights, and where it has them from is
+  not established (label: simulator (Craft of Exile 2), not measured in
+  game; https://beta.craftofexile.com/?game=poe2, read 2026-12-17, its
+  1.0.0.5.2 data). It gives every jewel modifier 1, as poe2db does, and
+  flags its own weights for desecrated modifiers unknown, so those pools
+  stay without odds
+  ([`docs/adr/0002-crafting-helper-weight-sources.md`](../adr/0002-crafting-helper-weight-sources.md)).
 - **Fractured.** A fractured modifier is permanent: nothing removes or alters
   it, and a desecrated modifier can never become one (label: documented;
   https://poe2db.tw/us/Keywords, fetched 2026-12-17). It comes from a
@@ -2031,5 +2043,8 @@ a better source or measures it in the game.
   Two Hand Swords, Daggers, Traps) and the body armours of all three
   attributes, nor for 265 tiers on the other equipment pages, which show
   the placeholder 1. The weights that remain are from before 1.0; whether
-  they still hold is not established.
+  they still hold is not established. Craft of Exile 2's data fills the
+  1,485 placeholder tiers outside the jewels (Item basics, "Spawn
+  weight"); where it has those weights from is not established, and the
+  jewels and the desecrated modifiers still have none.
 - **Altered Collarbone**: which modifiers are "otherworldly".

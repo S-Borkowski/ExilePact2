@@ -115,7 +115,9 @@ with the game's own `Ctrl+Alt+C`, then press the app's hotkey
 (`Ctrl+Alt+X`, changeable, never `Ctrl+Alt+C`) or `Ctrl+V` in its window,
 and the window shows the item and its modifiers, lets you pick target
 modifiers and previews the route a crafting blueprint takes to them, with
-each step's currency, omens and rough odds. *Start crafting* guides you:
+each step's currency, omens and rough odds, its average tries where it
+repeats, and the route's chance of finishing; on any rare it can offer a
+Chaos reroll route from the item as it stands. *Start crafting* guides you:
 take the step in the game and hover the item, and the app reads the item's
 tooltip from the game's window with Windows' own OCR and says whether the
 step hit or missed and what is next; when it cannot read the item, you
@@ -135,8 +137,9 @@ update check that runs only when you ask (*Check now*, or *Automatically
 check for updates*, off by default) and an install of a signed newer
 version on a button press ([`docs/app-updates.md`](docs/app-updates.md));
 otherwise it makes no network request. *Find a base on trade* builds an
-official trade-site search for a base with the modifiers you pick and
-opens it in your browser; the app sends that search nothing itself.
+official trade-site search for a magic base with the modifiers you pick,
+or a rare base with one of them fractured, and opens it in your browser;
+the app sends that search nothing itself.
 
 - Guide (privacy, commands, known limitations, release notes):
   [`docs/crafting-helper/README.md`](docs/crafting-helper/README.md)

@@ -13,7 +13,11 @@ of its item lists, fetched 2026-12-17 by the tool below (61 pages and
 robots.txt, one request at a time, 3 s apart), when they showed Path of
 Exile 2 1.0 ([`patch-1-0.md`](patch-1-0.md) § "Is each poe2db page 1.0" has
 the evidence per page); the first data was fetched 2026-10-28, before 1.0.
-poe2wiki is not read, and the tool reads nothing of Craft of Exile. What the
+poe2wiki is not read, and the tool reads nothing of Craft of Exile. Craft of
+Exile 2's weights for the 1,485 ordinary tiers outside the jewels where
+poe2db shows only its placeholder were read from the site on 2026-12-17
+into two research files kept outside the repository, and imported from
+them row by row (§ "Data files", `weight-overrides.json`). What the
 refresh changed is in § "The 1.0 refresh". The trade search's
 stat ids come from the trade site's public stat list, fetched 2026-12-17
 (§ "Trade stat ids"); the trade site's ids and query format are a
@@ -133,9 +137,11 @@ and the shipped files, offline.
 - **A reworded modifier is a new id.** An id comes from the modifier's text,
   so a changed word or capital is one modifier removed and one added. That
   is by design: the trade text changes with it. `diff` is how to see it.
-- **The weight trap.** poe2db did not refresh its spawn weights. Of the 5,947
+- **The weight trap.** Of the 5,947
   `normal` equipment tiers that kept their text, name and item level, 5,943
-  show the weight they had before; the other four, physical leech's best
+  show the weight they had before 1.0. That count fits poe2db not having
+  refreshed its spawn weights, and it fits weights the game did not change;
+  which of the two it is is not established. The other four, physical leech's best
   tiers on bows and crossbows, went from the placeholder to 1000. The
   modifiers that are new, reworded or moved to the other side show the
   placeholder 1 on 245 of their 254 tiers on those pages; the other nine are
@@ -167,7 +173,13 @@ and the shipped files, offline.
 
   None on Boots, Helmets, Bucklers and Body Armours `str`, `dex` and
   `str_dex`. Whether the numbers from before 1.0 still hold is not
-  established; every known chance says where they come from.
+  established; every known chance says where they come from. Since the
+  routes workorder every one of these 265 rows, and the 1,220 ordinary
+  tiers of `Body_Armours_str_dex_int` and the seven new classes, carries
+  Craft of Exile 2's weight instead (§ "Data files",
+  `weight-overrides.json`), so these pools are known again; the jewels'
+  702 placeholder tiers are not, since the site gives every jewel
+  modifier 1 too.
 - **The `family` check.** `family` is copied from each row's `ModFamilyList`,
   so it cannot differ from poe2db's by construction: all 8,791 `normal` and
   `desecrated` rows of the pages were looked up in the built files, and none
@@ -294,11 +306,42 @@ five lists showed. `tests/test_crafting_helper_data.py` holds every name of
 the app's catalogue to it.
 
 **`weight-overrides.json`**: `schema`, `source_note` and `rows`, spawn
-weights from a source other than poe2db for tiers poe2db has none for. No
-tool writes it: each row is looked up one by one and added by hand, with its
-source, URL and date
+weights from a source other than poe2db for tiers poe2db has none for, one
+row per tier: `class`, `variant`, `mod`, `tier`, `weight` (the value used),
+`poe2db` (the 1 poe2db shows), `source`, `url`, `read` and, where it is
+flagged, `estimate`
 ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md),
-"Overrides"). It ships with no row.
+"Overrides"). It is never edited by hand: `py -3 -m
+tools.crafting_helper.weight_overrides import <research file>...` writes it
+from research files and the shipped class data, and `check` holds the
+shipped file to the same rules. A row is imported only where the class
+file's ordinary pool has that tier at the placeholder, the research row's
+poe2db value is 1, the research file names a 1.0 data patch, and the other
+source's value is a whole number above 1 with no reason given; a row that
+does not fit the data stops the import, and nothing is written. `ch-data`
+applies each row when it loads the class file and refuses one aimed at a
+tier with a real poe2db weight, as it refuses every other misfit.
+
+It holds 1,485 rows, all from Craft of Exile 2 (beta.craftofexile.com,
+data patch 1.0.0.5.2, read 2026-12-17), imported from two research files
+of the same day kept outside the repository: 265 rows in 24 pools of 17
+classes (the placeholder rows of § "The weight trap") and 1,220 in the
+eight pools of `Body_Armours_str_dex_int` and the seven new classes. No
+row was left out and none aimed at a tier with a real weight. Only names,
+ids and numbers are imported, never a modifier's text. What backs the
+values, counted when they were read: where poe2db does weigh a tier in
+the first file's 24 pools, the site's value equals poe2db's (342 of 342);
+on the three shield classes 375 of 389 rows equal the pre-1.0 Shields
+weights the 1.0 data replaced; on the three-attribute body armours,
+Daggers, both Swords and Traps there is no control, and where the site
+has them from is not established (it credits community-gathered data).
+98 rows read 500 on every looked-up tier of a modifier that poe2db
+weighs 500 in no other pool, possibly the site's flat default: they are
+imported and flagged `estimate`, and a chance that counts one says so.
+Daggers' critical hit chance reads 250, 500, 500 on its three best tiers
+where One Hand Swords' reads 125, 250, 500, possibly a slip on the site;
+it is imported as given, with a note in the file's `source_note`. The
+policy is [ADR 0002](../adr/0002-crafting-helper-weight-sources.md).
 
 `lines` are templates: every number or range is `#`, so no digit, `<`, `>`
 or `[` is left; `values` holds one `[min, max]` per `#` across the lines, in
@@ -336,16 +379,39 @@ answer outside every checkout
 fetch of 2026-12-17 (HTTP 200). The answer's `result` is a list of groups
 (`pseudo`, `explicit`, `implicit`, `fractured`, `crafted`, `enchant`,
 `rune`, `desecrated`, `sanctum`, `skill`), each with `entries` of `{id,
-text, type}`. Only `explicit` is read: 3752 entries, ids of the form
+text, type}`. Only `explicit` and, since 1.1.0, `fractured` are read
+(below, "Fractured stat ids"). `explicit`: 3752 entries, ids of the form
 `explicit.stat_<number>`, texts written as templates like ours but without
 a leading `+` (`# to maximum Life` where the class files have `+# to
 maximum Life`). `trade-stats.json` keeps the source URL, the fetch date, a
 source note (the texts are game text by Grinding Gear Games, quoted under
 the owner's 2026-10-24 decision) and, per class and per ordinary-pool
 modifier id, either the matched `{text, ids}` or `{searchable: false,
-reason}`; nothing else of the list. `trade_stats check` refuses a file
-whose ids do not start `explicit.stat_`, whose modifier ids are not the
-class file's normal modifiers, or that lacks the source or the date.
+reason}`, a matched one with `fractured` beside `ids` where the site lists
+one (below); nothing else of the list. `trade_stats check` refuses a file
+whose ids do not start `explicit.stat_`, whose `fractured` list is not one
+`fractured.stat_` id per id with the same stat number, whose modifier ids
+are not the class file's normal modifiers, or that lacks the source or the
+date.
+
+**Fractured stat ids** (since 1.1.0, for the trade panel's search for a
+rare base with a fractured modifier). A static reading of the site's list
+of 2026-12-17: its `fractured` group holds 1,390 entries, 1,388 distinct
+ids, each with the number and the text of an `explicit.` entry. `map`
+records, for a matched modifier, `fractured`, a list parallel to `ids`:
+for each id, the id of the `fractured` entry with the same stat number and
+the same text, read from the list, never made by renaming the prefix. When
+one id has no such entry the key is left out, and the panel does not offer
+that modifier for a fractured search (`no fractured stat for this modifier
+on the trade site`). Of the 923 searchable modifiers, 922 have one; the
+one without is the Jewels' `Recover #% of maximum Mana on Kill`. The
+search itself asks for a rare, uncorrupted item of the base with the
+misc filter `fractured_item` and the pick's fractured ids, as the site's
+own filter lists name them (read 2026-12-17). Not established: whether a
+fractured modifier also matches its `explicit.` id, and whether the
+search returns what it should. The site's bot check stopped the research
+browser before a result was read, so the panel labels the mode "not
+verified on results" until a live check of a built link.
 
 **Matching.** Only `normal` (ordinary-pool) modifiers are mapped; a magic
 base is bought for those, so desecrated modifiers are left out.
@@ -456,22 +522,33 @@ removed):
   crossbow's `Incinerating` and the gloves' `of Exile`, both marked
   `Desecrated` in their headers, are normal-pool modifiers at tiers 4 and 2
   (`desecrated_mods_join_to_normal_section`), so a reveal may offer
-  normal-pool modifiers as well as the desecrated pool's; the engine counts
-  both and gives a reveal unknown odds.
+  normal-pool modifiers as well as the desecrated pool's. The engine counts
+  both: since 0.3.0 a reveal's chance is an estimate that names the
+  not-established facts it rests on (one option from the desecrated pool,
+  the others drawn like an Exalted Orb over the side's ordinary modifiers;
+  the guide's Known limitations), and it stays unknown where an Exalted
+  Orb's chance on that side would.
 
 Not established:
 
 - **Desecrated and jewel weights.** The pages show 1 or nothing; shipped as
   `not-established`, with a null `weight` where the row had none (48
-  desecrated jewel tiers).
+  desecrated jewel tiers). Craft of Exile 2 has none either (every jewel
+  modifier 1, its desecrated weights flagged unknown), so these pools stay
+  unknown.
 - **The normal weights of `Body_Armours_str_dex_int` and the seven new
   classes.** Every row shows 1 on 2026-12-17; the pages are labelled
   `not-established`. Whether the site lacks the numbers
-  for them or the game rolls them evenly is not established.
+  for them or the game rolls them evenly is not established. The class
+  files keep poe2db's 1; the app counts Craft of Exile 2's weight for each
+  tier instead (§ "Data files", `weight-overrides.json`), and where that
+  site has these from is not established.
 - **Weight 1 on a page that has spawn weights** (265 tiers, by page in
   § "The 1.0 refresh"). Shipped as the number 1 and read as no weight, so a
-  pool that holds one is unknown. That the 1 is a placeholder is a reading:
-  nearly every modifier 1.0 added or moved got it at once.
+  pool that holds one is unknown unless every such tier in it has another
+  source's weight; Craft of Exile 2's covers all 265. That the 1 is a
+  placeholder is a reading: nearly every modifier 1.0 added or moved got it
+  at once.
 - **Whether the weights from before 1.0 still hold.** poe2db shows them
   unchanged beside 1.0's values.
 - **The text after "Item Class:"** for the seven new classes; poe2db's plural

@@ -206,6 +206,10 @@ PATCH_PLACES = [
     (("Item basics", "- **Modifier groups"), "not established", PATCH_NOTES_100),
     (("Item basics", "- **Modifier groups"), "not established", STACKABLE),
     (("Item basics", "- **Modifier groups"), SIMULATOR_LABEL, SIMULATOR),
+    # The weights poe2db lacks, taken from the simulator's data row by row
+    # (the routes workorder): the simulator's values, labelled as such.
+    (("Item basics", "- **Spawn weight"), "documented", "https://poe2db.tw/us/Wands"),
+    (("Item basics", "- **Spawn weight"), SIMULATOR_LABEL, SIMULATOR),
     (("Item basics", "- **Crafted and desecrated modifiers"), "documented", KEYWORDS),
     (("Item basics", "- **Fractured."), "documented", KEYWORDS),
     (("Currency", "Fracturing Orb"), "documented", PATCH_NOTES_100),
