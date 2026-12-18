@@ -347,6 +347,17 @@ pub(crate) fn has_omen_change(action: &ChosenAction, change: OmenChange) -> bool
         .any(|o| o.change == change)
 }
 
+/// The basis note of an essence swap whose removal may take a target, from
+/// either side: the route chance follows the miss (docs/models/crafting-slots-spec.md,
+/// "The side-only recovery loop").
+pub(crate) const SWAP_MISS: &str = "a target it takes is followed by the route chance (each \
+     modifier equally likely: removal-equally-likely, not established)";
+
+/// [`SWAP_MISS`] for a removal from the essence's full side.
+pub(crate) const SWAP_MISS_FULL_SIDE: &str = "a target it takes is followed by the route chance \
+     (from the full side: essence-full-side-removal, simulator; each modifier equally likely: \
+     removal-equally-likely, not established)";
+
 /// An essence swap: a Perfect or special essence (`Effect::Swap`), which
 /// removes a modifier, like a Chaos Orb, before adding its own. Alloys and
 /// liquid emotions swap too but are not essences.
@@ -509,7 +520,21 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                 }
                 return if is_essence_swap(action) {
                     let side = swap_removal_side(ctx, st, action, t);
-                    add.times(&removal_odds(st, side, Removal::Random))
+                    let removal = removal_odds(st, side, Removal::Random);
+                    // A removal that may take a target: the route chance
+                    // follows that miss (the side-only recovery loop).
+                    let removal = match removal.percent() {
+                        Some(p) if p < 100.0 => with_basis_note(
+                            removal,
+                            if side.is_some() {
+                                SWAP_MISS_FULL_SIDE
+                            } else {
+                                SWAP_MISS
+                            },
+                        ),
+                        _ => removal,
+                    };
+                    add.times(&removal)
                 } else if action.removes {
                     add.times(&removal_chance(st, action))
                 } else {

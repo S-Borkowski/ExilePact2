@@ -130,7 +130,7 @@ still names it then describes its retired file.
 | `whittling-mod-level` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `chaos-reroll`, `chaos-reroll-fracture-first` | The removal step's whittle alternative is certain only by this reading of "lowest level". |
 | `omens-active-before-use` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `weapons-physical-generic`, `body-armours-single-prefix`, `full-rare-desecration-rescue`, `fractured-essence-swap`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | The desecrations' Necromancy omen and the reveals' Abyssal Echoes; the last-target desecration (§ "The last-target desecration") brings them to the three blueprints that had none, and to the two chaos reroll blueprints. `jewellery-catalyst-exalt`'s Catalysing and side omens are active before each slam. |
 | `necromancy-without-pool` | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` | Desecrating for an ordinary prefix target on an armour class. |
-| `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives. The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it, and a removal whose possible takes leave different things behind splits into outcomes by it, which decides how often the safe swap is reached (§ "Safe swaps"). |
+| `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives, and the route chance that follows the swap's take of a target (§ "The side-only recovery loop"). The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it, and a removal whose possible takes leave different things behind splits into outcomes by it, which decides how often the safe swap is reached (§ "Safe swaps"). |
 | `abyss-mark-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The mark does not count towards the Fracturing Orb's four modifiers, and the orb's odds are unknown while it is on the item. |
 | `unrevealed-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's odds leave an unrevealed desecrated modifier out. |
 | `fracture-count-excludes-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's step asks four modifiers that can be fractured: a desecrated one, revealed or not, is not counted. |
@@ -1285,6 +1285,11 @@ unknown (the step's odds are unknown).
   give, and the route goes on from the item without that target. A swap
   is an add after such a removal. A removal split by what it leaves
   behind (§ "Safe swaps") leads to one state per outcome, with its share.
+- An essence swap whose removal may take a target (added 2026-12-18):
+  each modifier its removal may take is equally likely. Taking a
+  non-target is the hit; taking a target leaves the item without it, with
+  the essence's own modifier placed, crafted, and the route goes on from
+  that item (§ "The side-only recovery loop" below).
 - A desecration is certain. A missed reveal leaves a wrong desecrated
   modifier, which Omen of Light removes before the bone is used again.
 - A missed fracture leaves a fractured non-target.
@@ -1345,6 +1350,80 @@ partial total. It also records recommendations between pairs of chains.
 The model's `check` and the engine's solver both reproduce them. The model
 has no weights, so a case gives its chances. The engine's own numbers on
 shipped data are pinned by engine tests.
+
+### The side-only recovery loop
+
+Added 2026-12-18 (the owner's rule, folded into 1.0.2). On a full item a
+miss on one side is recovered on that side alone: the side is annulled
+with that side's omen, or a wrong desecrated modifier is taken with Omen
+of Light, and the lost target is added again. The chain above already
+holds every step of that loop; what this section adds is the one miss
+that was not followed, and the rules that keep the loop within the facts.
+
+**An essence swap's miss.** A Perfect essence (or Essence of Hysteria and
+the other special essences) on a full side removes one modifier from that
+side and adds its own (`essence-full-side-removal`, simulator). Each
+modifier it may take is equally likely (`removal-equally-likely`, not
+established); a fractured one is never taken (`fractured-not-removed`,
+documented). When the take is a target, the item loses it and holds the
+essence's modifier, crafted. That is a state of the chain like any other,
+and the route's next pick goes on from it; before 2026-12-18 the engine
+called it "not followed" and the route's chance was unknown.
+
+**State order never desecrates a full side.** A desecration asks a free
+slot on its side (§ "What each crafting item does to the slots", the
+`desecrate` row), so it is never a candidate while that side is full.
+When the side holding the missing desecrated target is full, the route
+frees a slot first with the blueprint's `remove` step, whose miss (a
+target taken) the chain already follows as an uncertain removal. So the
+loop's recovery before a desecration is that annulment's miss, not a
+desecration's. `full-desecration-same-side` (not established) is the fact
+a full-side desecration would need; the chain does not need it, because no
+state-ordered route reaches one, and no blueprint relies on it for this
+loop.
+
+**The route's own picks recover.** No new goal or step does the
+recovery; the existing ones do, picked afresh from each state:
+
+- the blocked side's annulment: Omen of Sinistral (Dextral) Annulment
+  keeps it to the prefixes (suffixes) (`side-annulment`, documented) when
+  the other side holds a non-fractured target to protect (§ "Removals"),
+  a plain annulment otherwise;
+- Omen of Light for a wrong desecrated modifier (`light-removes-desecrated`,
+  documented), then the bone again;
+- the step that adds the lost target again: the bone for a desecrated
+  target (an item holds one desecrated modifier, `one-crafted-one-desecrated`,
+  documented), a side exalt, or the essence for its own modifier. The
+  essence is used again only once its first modifier is gone: an item holds
+  one crafted modifier (`one-crafted-one-desecrated`), and a second crafted
+  currency is refused while the first stays (`crafted-second-refused`,
+  simulator).
+
+The chain counts each pass of the loop in the route's chance and its
+expected uses, so a route that can lose a target and win it back shows how
+many essences, annulments, omens and bones it spends on average. The
+recorded chains `swap-miss-side-recovery` and
+`full-side-desecration-recovery` in `route-chance.json` work the loop by
+hand.
+
+**A lost target with no step to add it again is failed**, not a loop: when
+no candidate of the route can add it (no essence binding, no bone, no side
+exalt for it), the state is the failed terminal state, as before
+(`recovery-without-readd`).
+
+**The repeatable step takes the last slot.** When an essence swap that
+may take a target and a desecration or a side-omen exalt of the same side
+are both candidates, the swap goes first, and the repeatable step (the
+bone, whose wrong reveal Light takes off) fills the last slot. In the
+shipped state-ordered blueprints the essence step is already listed before
+the desecration, and § "Certain removals first" keeps an uncertain swap in
+its file-order place, so this is the order the rules give, not a new
+reordering.
+
+**The labels.** A chance that follows a swap's miss rests on
+`removal-equally-likely` (not established) and `essence-full-side-removal`
+(simulator); its basis says so, as the swap's survival basis does. No fact
+is relabelled here.
 
 ## Representative crafts
 

@@ -60,9 +60,14 @@ the data, the join and the add and removal odds are `ch-data`'s
   floor in force on the item's class, base, item level and implicits, made
   Rare (`fractured_base_item`, built as item text and parsed), with the
   route the engine plans for the same targets and blocked list (the
-  recommended one, or the first) and the target's start weight;
-  `hardest(bases)` is the highest known weight, a default weight never,
-  ties to the first. See `src/fractured_base.rs`.
+  recommended one, or the first) and the target's start weight, or the
+  reason the base could not be built or planned (`refusal`);
+  `headline(bases, cost)` picks the entry with the best route (the lowest
+  cost when every routed entry has one, otherwise the highest chance; a
+  refused entry never), ties to `hardest(bases)`, the highest known
+  weight, a default weight never, ties to the first.
+  `fractured_bases_with` takes the base builder as a parameter, so a test
+  can make one refuse. See `src/fractured_base.rs`.
 - **`cost::route_cost`, `cost::compare` and `cost::three_units`**: the
   average cost of `docs/models/crafting-cost-spec.md`. `three_units`
   (1.0.2) is the headline per finished item when the chance is known and
@@ -432,10 +437,16 @@ ordinary suffixes, all three slots taken) the survival is 1 in 2; if it
 stays the reveal is next, and if it goes the suffixes are full again, so
 `remove` annuls with Omen of Dextral Annulment at 1 in 2 (it may take the
 essence's modifier), then `desecrate-last` with Dextral Necromancy and
-`reveal-last`. State order keeps no miss branch: an annulment that took the
-essence's modifier re-plans from the item when it is read again, and the
-essence step comes back bound to that modifier. The listed order sets no
-`swap`.
+`reveal-last`. Since 1.0.2 the chain also follows the swap's miss (the
+spec's "The side-only recovery loop"): a removal that takes a target leaves
+the item without it and with the essence's modifier, crafted, and the
+route's own next picks recover on that side (the side's annulment, Omen of
+Light for a wrong desecrated modifier, then the step that adds the target
+again), counted in the route's chance and expected uses; a lost target that
+no step adds again is a failed state. An annulment that took the essence's
+modifier brings the essence step back, bound to that modifier. A full side
+is never desecrated: the route frees the slot first. The listed order sets
+no `swap`.
 
 ## The CLI
 
@@ -615,7 +626,22 @@ and an explicit floor is not lowered
 (`an_explicit_floor_is_not_lowered_baseline`).
 `tests/fractured_base.rs` (1.0.2) builds the fractured base of the
 `reroll-bought-fractured-base` dagger's two targets on a cleared base,
-plans a route for each, and skips an item already fractured.
+plans a route for each, and skips an item already fractured; it builds
+every normal modifier's fractured base at every tier on every shipped
+class and variant and parses it back
+(`fractured_base_item_parses_back_for_every_shipped_class`), keeps a
+refusal's reason (`fractured_base_keeps_the_refusal_reason`) and leads with
+the better route (`fractured_base_headline_prefers_the_better_route`).
+`tests/side_recovery.rs` (1.0.2) covers the side-only recovery loop over
+the constructed items in `tests/items/side-recovery/` (its README lists
+them) and the test blueprints `test-swap-then-desecrate` and
+`test-swap-state`: the essence swap's miss followed by the side's
+annulment and the bone (`an_essence_swap_miss_is_recovered_on_its_side`),
+the annulment that frees a full side before the desecration
+(`a_full_side_desecration_miss_is_recovered`), the side omen it names, a
+lost target no step adds again as a failed state, the swap before the
+repeatable desecration, the loop counted in the expected uses, and the
+owner's Talisman rolling its desecration last, each beside its baselines.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them
 (`three_units_convert_the_exalted_total`,

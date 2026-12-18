@@ -2058,6 +2058,58 @@ fn essence_swap_step_names_its_removal_and_survival() {
     app.shutdown();
 }
 
+/// The side-only recovery loop (1.0.2): on the recovery ring Essence of
+/// Hysteria's removal may take the revealed desecrated target, 1 in 2. The
+/// route follows that miss (the side's annulment, then the bone), so its
+/// chance is the engine's, not `chance unknown`, and the essence step says
+/// its risk. The control: the same targets on the swap ring, whose removal
+/// takes no target, keep a certain essence step with no risk line.
+#[test]
+fn side_recovery_route_shows_its_chance() {
+    let list = vec![
+        Target::new("suffix-to-fire-resistance", Some(5)),
+        Target::new(MANA_REGEN, Some(2)),
+        Target::new("desecrated-suffix-to-cold-and-chaos-resistances", None),
+    ];
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.grab_text(Some(&swap_ring("ring-side-recovery")));
+    app.set_targets(&list);
+    let view = app.choose_route(ESSENCE_SWAP);
+    app.shutdown();
+    let route = planning(&view)
+        .preview
+        .as_ref()
+        .and_then(|p| p.route.clone())
+        .unwrap_or_else(|| panic!("no route: {:?}", planning(&view).preview));
+    assert_eq!(route.blueprint, ESSENCE_SWAP);
+    assert_ne!(route.chance, "chance unknown", "{:?}", route.chance_detail);
+    let engine = Engine::shipped().unwrap();
+    let item = ch_app::ch_item::parse(&swap_ring("ring-side-recovery")).unwrap();
+    let started = engine.start(ESSENCE_SWAP, &item, &list, &[]).unwrap();
+    assert!(started.route.chance.chance.is_some());
+    assert_eq!(route.chance, ch_app::craft::chance_short(&started.route));
+    let essence = &route.steps[0];
+    assert_eq!(essence.id, "essence");
+    let risk = essence.risk.as_deref().expect("the swap's risk line");
+    assert!(risk.contains("1 in 2"), "{risk}");
+    assert!(risk.contains("Cold and Chaos"), "{risk}");
+
+    // The control: the swap ring's removal may take the unrevealed suffix
+    // or Dexterity, neither a target, so the essence step has no risk.
+    let steps = essence_swap_steps(
+        "ring-essence-swap",
+        &[
+            Target::new("prefix-to-maximum-mana", Some(5)),
+            Target::new(MANA_REGEN, Some(2)),
+            Target::new("desecrated-suffix-to-cold-and-chaos-resistances", None),
+        ],
+    );
+    assert_eq!(steps[0].id, "essence");
+    assert_eq!(steps[0].risk, None);
+}
+
 #[test]
 fn refused_item_says_why() {
     let tmp = tempfile::tempdir().unwrap();

@@ -1,0 +1,23 @@
+# A test blueprint (engine tests only): Essence of Hysteria's swap on a rare
+# ring, state-ordered, with no other step. Nothing adds a target the swap's
+# removal takes, so that outcome fails: the side-only recovery's negative
+# control.
+id = "test-swap-state"
+name = "Test: an essence swap with no step to add a lost target"
+classes = ["Rings"]
+source = "ch-engine tests"
+order = "state"
+relies_on = ["essence-full-side-removal", "removal-equally-likely"]
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "essence"
+say = "Essence of Hysteria"
+goal = "add-wanted"
+bind = "essence"
+when = "bound"
+
+[[step.action]]
+currency = "essence-of-hysteria"

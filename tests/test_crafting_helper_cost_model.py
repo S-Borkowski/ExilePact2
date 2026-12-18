@@ -426,6 +426,28 @@ class Simulation(unittest.TestCase):
         self.assertTrue(cm.simulation_problems(loop, full, closed_prices=dict(full, **{"perfect-chaos-orb": 3.3})))
 
 
+class SideRecovery(unittest.TestCase):
+    def test_side_recovery_cost_counts_the_loop(self):
+        """The recovery loop's cost counts every use of the loop: the
+        essence again, the side annulment and its omen, and the wrong
+        reveals' Light, worked by hand in the case's 'about'."""
+        case = {c["id"]: c for c in cm.load(cm.COST_CASES)["cases"]}["swap-miss-recovery-priced"]
+        self.assertEqual(case["routes"], ["swap-miss-side-recovery"])
+        prices = case["prices"]
+        got = cm.route_cost(solved("swap-miss-side-recovery"), prices)
+        by_hand = (1.5 * prices["essence-of-hysteria"] + 1.5 * prices["orb-of-annulment"]
+                   + prices["omen-of-dextral-annulment"] + prices["desecrate"]
+                   + prices["omen-of-dextral-necromancy"] + prices["omen-of-abyssal-echoes"]
+                   + 0.5 * prices["omen-of-light"])
+        self.assertAlmostEqual(got["attempt"], by_hand, places=9)
+        self.assertAlmostEqual(got["attempt"], 124.5, places=9)
+        self.assertAlmostEqual(got["per_item"], 124.5, places=9)
+        self.assertTrue(got["complete"] and got["certain"])
+        # control: counting the essence once, as a route that never follows
+        # the miss would, is a different number
+        self.assertNotAlmostEqual(got["attempt"], by_hand - 0.5 * prices["essence-of-hysteria"], places=3)
+        self.assertEqual(cm.simulation_problems(chains()["swap-miss-side-recovery"], prices), [])
+
 class Spec(unittest.TestCase):
     def test_spec_labels_and_names(self):
         text = SPEC.read_text(encoding="utf-8")

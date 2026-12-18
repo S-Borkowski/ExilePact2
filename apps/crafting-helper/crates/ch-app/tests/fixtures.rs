@@ -343,6 +343,25 @@ fn main_views() -> Vec<(&'static str, View)> {
         app.choose_route("fractured-essence-swap"),
     ));
     app.shutdown();
+    // The side-only recovery loop (1.0.2) on `ch-engine`'s recovery ring
+    // (copied into `tests/items/`): its suffixes a fractured Fire
+    // Resistance target, a revealed desecrated target and Dexterity, its
+    // prefixes three throwaways. Essence of Hysteria's removal may take the
+    // desecrated target, 1 in 2; the route follows that miss, so its chance
+    // is known.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("side-recovery"), &shell);
+    app.grab_text(Some(&belt("ring-side-recovery")));
+    app.set_targets(&[
+        ch_app::ch_engine::Target::new("suffix-to-fire-resistance", Some(5)),
+        ch_app::ch_engine::Target::new("suffix-increased-mana-regeneration-rate", Some(2)),
+        ch_app::ch_engine::Target::new("desecrated-suffix-to-cold-and-chaos-resistances", None),
+    ]);
+    out.push((
+        "craft-side-recovery",
+        app.choose_route("fractured-essence-swap"),
+    ));
+    app.shutdown();
 
     // The Chaos reroll routes (since 1.0.1), on `ch-engine`'s slot cases
     // (`crates/ch-engine/tests/items/slots/`, constructed): each previews

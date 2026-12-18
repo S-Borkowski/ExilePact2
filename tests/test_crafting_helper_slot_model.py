@@ -2026,5 +2026,46 @@ class RouteChance(unittest.TestCase):
                 self.assertTrue(sm._close(r["expect"], sm.recommend([(rid, solved[rid]) for rid in r["routes"]])))
 
 
+class SideRecovery(unittest.TestCase):
+    """The side-only recovery loop (spec "The side-only recovery loop"):
+    an essence swap's miss, and a full side the route frees before it
+    desecrates, both followed by the route chance."""
+
+    def test_side_recovery_chains_match_the_recorded_values(self):
+        recorded = chains()
+        for cid in ("swap-miss-side-recovery", "full-side-desecration-recovery", "recovery-without-readd"):
+            with self.subTest(chain=cid):
+                c = recorded[cid]
+                got = sm.solve_chain(c)
+                self.assertTrue(sm._close(c["expect"], got), (c["expect"], got))
+                self.assertEqual(sm.simulation_problems(c), [])
+        swap = sm.solve_chain(recorded["swap-miss-side-recovery"])
+        # the miss is followed: the route always finishes, the essence is
+        # used again on the half of the annulments that take its modifier
+        self.assertAlmostEqual(swap["chance"], 1.0, places=9)
+        self.assertAlmostEqual(swap["uses"]["essence-of-hysteria"], 1.5, places=9)
+        self.assertAlmostEqual(swap["uses"]["omen-of-dextral-annulment"], 1.0, places=9)
+        self.assertAlmostEqual(swap["tries"]["annul"], 2.0, places=9)
+        full = sm.solve_chain(recorded["full-side-desecration-recovery"])
+        self.assertAlmostEqual(full["chance"], 1.0, places=9)
+        self.assertAlmostEqual(full["uses"]["desecrate"], 2.0, places=9)
+        # no state of either loop desecrates a full side: the bone comes
+        # only after the side annulment freed the slot
+        for cid in ("swap-miss-side-recovery", "full-side-desecration-recovery"):
+            states = {s["id"]: s for s in recorded[cid]["states"]}
+            into = {o["to"]: s["step"] for s in states.values() for o in s.get("outcomes", [])}
+            self.assertIn(into["desecrate"], {"remove-unwanted", "remove-desecrated"}, cid)
+
+    def test_a_recovery_without_a_readd_step_fails(self):
+        none = sm.solve_chain(chains()["recovery-without-readd"])
+        self.assertAlmostEqual(none["chance"], 0.5, places=9)
+        self.assertAlmostEqual(none["uses"]["essence-of-hysteria"], 1.0, places=9)
+        # control: the same swap whose miss is followed by a re-add finishes
+        followed = copy.deepcopy(chains()["recovery-without-readd"])
+        followed["states"][0]["outcomes"][1]["to"] = "readd"
+        followed["states"].append({"id": "readd", "step": "desecrate", "uses": {"desecrate": 1},
+                                   "outcomes": [{"to": "done", "chance": 1.0}]})
+        self.assertAlmostEqual(sm.solve_chain(followed)["chance"], 1.0, places=9)
+
 if __name__ == "__main__":
     unittest.main()

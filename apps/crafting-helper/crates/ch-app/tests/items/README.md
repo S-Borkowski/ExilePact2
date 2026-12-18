@@ -44,6 +44,7 @@ that folder's README says how), the first with Cold Damage T3 at patch
 |---|---|
 | `ring-essence-swap.txt` | Its `ring-swap.txt`: an Amethyst Ring, item level 76, three prefixes; its suffixes a fractured Fire Resistance, an unrevealed desecrated suffix and Dexterity. Targets: maximum Mana T5, Mana Regeneration Rate T2 (Essence of Hysteria's) and a desecrated Cold and Chaos Resistances suffix. |
 | `dusk-ring-essence-swap.txt` | Its `dusk-ring-swap.txt`: a Dusk Ring (`-1 Suffix Modifier allowed`), its two suffixes a fractured Fire Resistance and Dexterity. Targets: maximum Mana T5 and Mana Regeneration Rate T2. |
+| `ring-side-recovery.txt` | Its `../side-recovery/ring-side-recovery.txt` (1.0.2): the same Amethyst Ring with three prefix throwaways; its suffixes a fractured Fire Resistance, a revealed desecrated Cold and Chaos Resistances suffix and Dexterity. Targets: Fire Resistance T5, Mana Regeneration Rate T2 (Essence of Hysteria's) and the desecrated suffix. The `craft-side-recovery` fixture and `side_recovery_route_shows_its_chance`. |
 
 The tests also read `ch-engine`'s slot case items and walk states by path
 (`crates/ch-engine/tests/items/slots/`, constructed): issue #28's ring

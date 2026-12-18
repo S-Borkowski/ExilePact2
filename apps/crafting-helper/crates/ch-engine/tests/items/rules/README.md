@@ -28,6 +28,8 @@ its data modifier. The tests also read `../engine/` and `../slots/` items.
 | `test-swap-omen.toml` | Listed: Essence of Hysteria (a special essence) with Omen of Dextral Crystallisation on a rare ring. |
 | `test-swap-plain.toml` | Listed: the same essence with no Crystallisation omen. |
 | `test-swap-order.toml` | State-ordered: an annulment, then the crystallised Essence of Hysteria, then a slam. |
+| `test-swap-state.toml` | State-ordered: Essence of Hysteria alone, so a target its removal takes has no step to add it again (`tests/side_recovery.rs`, a failed state). |
+| `test-swap-then-desecrate.toml` | State-ordered: Light and the reveal, Essence of Hysteria, a side annulment and the bone, for the swap before the repeatable desecration (`tests/side_recovery.rs`). |
 
 The 1.0 rules (`tests/rules_1_0.rs`, which builds its items from the rings,
 jewels and wands of the other folders) use:

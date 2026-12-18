@@ -16,7 +16,10 @@
 //! - A removal: a split removal's outcomes with their shares, or its one
 //!   take; a miss takes a target, each it may take as likely
 //!   (`removal-equally-likely`), and the route goes on without it. A swap
-//!   is an add after such a removal.
+//!   is an add after such a removal; an essence swap's miss leaves its
+//!   own modifier placed, crafted, and the route's next picks annul that
+//!   side and add the lost target again (the spec's "The side-only
+//!   recovery loop").
 //! - A Fracturing Orb: each modifier it may pick, as likely.
 //! - A desecration and a manual step are certain. A reveal's miss leaves a
 //!   wrong desecrated modifier, whose kind nobody knows.

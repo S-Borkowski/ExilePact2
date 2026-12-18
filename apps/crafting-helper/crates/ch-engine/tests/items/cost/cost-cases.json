@@ -1735,6 +1735,72 @@
           }
         }
       }
+    },
+    {
+      "id": "swap-miss-recovery-priced",
+      "kind": "all-priced",
+      "about": "The side-only recovery loop with every currency priced: one attempt spends Essence of Hysteria 1.5 x 50, Orb of Annulment 1.5 x 4, Omen of Dextral Annulment 1 x 15, the bone 1 x 2, Omen of Dextral Necromancy 1 x 8, Omen of Abyssal Echoes 1 x 6 and Omen of Light 0.5 x 25 = 75 + 6 + 15 + 2 + 8 + 6 + 12.5 = 124.5 Exalted Orbs (the reveal at the Well of Souls spends nothing). The route always finishes, so that is also the cost per finished item. Each state's step costs its tries times one use: the swap 1 x 50, the annulment 2 x 19, the essence again 2 x 50, the desecration 2 x 10, the reveal 2 x 6, Light 2 x 29.",
+      "routes": [
+        "swap-miss-side-recovery"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "omen-of-dextral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": null,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "swap-miss-side-recovery": {
+            "attempt": 124.5,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "estimate",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 124.5,
+            "base_counted": false,
+            "steps": {
+              "swap": {
+                "cost": 50.0,
+                "missing": []
+              },
+              "annul": {
+                "cost": 38.0,
+                "missing": []
+              },
+              "essence-again": {
+                "cost": 100.0,
+                "missing": []
+              },
+              "desecrate": {
+                "cost": 20.0,
+                "missing": []
+              },
+              "reveal": {
+                "cost": 12.0,
+                "missing": []
+              },
+              "light": {
+                "cost": 58.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

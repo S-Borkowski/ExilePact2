@@ -1157,8 +1157,8 @@ fn step_risk(ctx: &Ctx, st: &State, step: &Step, pick: &Pick, miss: StepMiss) ->
 }
 
 /// Whether the step cannot miss: a removal that may take only non-targets
-/// (a whittle fits only when certain), a safe swap whose removal may, a
-/// fracture whose every pick is a target.
+/// (a whittle fits only when certain), a safe swap or an essence swap whose
+/// removal may, a fracture whose every pick is a target.
 fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
     let goal = *step.goal.get_ref();
     if is_swap_step(step) {
@@ -1170,20 +1170,23 @@ fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
         Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown => {
             certain_removal(ctx, st, goal, pick)
         }
+        Goal::AddWanted if is_essence_swap(&pick.action) => certain_removal(ctx, st, goal, pick),
         Goal::Fracture => crate::fracture::fracture_odds(ctx, st).percent() == Some(100.0),
         _ => false,
     }
 }
 
 /// What a miss of the step leads to (docs/models/crafting-slots-spec.md,
-/// "Chaos reroll", the table of what a hit and a miss lead to).
+/// "Chaos reroll", the table of what a hit and a miss lead to, and "The
+/// side-only recovery loop"): an uncertain removal, safe swap or essence
+/// swap takes a target, and the route goes on without it.
 pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> StepMiss {
     let goal = *step.goal.get_ref();
     let removal = matches!(
         goal,
         Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown
     );
-    if removal || is_swap_step(step) {
+    if removal || is_swap_step(step) || is_essence_swap(action) {
         return if certain {
             StepMiss::None
         } else {
