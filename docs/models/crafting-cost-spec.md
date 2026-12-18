@@ -1,0 +1,246 @@
+# Crafting cost: a price from the exchange feed, and what a route costs
+
+This spec writes down, in our own words, how the Crafting Helper turns one
+hour of GGG's public Currency Exchange feed into a price for each crafting
+item, and a route's expected currency uses into an average cost. The stdlib
+model (`tools/crafting_helper/cost_model.py`) is built from this file alone,
+and the engine (`ch-engine`) is held to the model through two shared case
+files under `apps/crafting-helper/crates/ch-engine/tests/items/cost/`:
+`price-cases.json` (§ "The case files") for the price, `cost-cases.json`
+for the cost. The chance and the expected uses a cost is built on are the
+slot spec's ([`crafting-slots-spec.md`](crafting-slots-spec.md) § "Route
+chance and expected uses"); nothing here changes them.
+
+A gap this spec does not answer is fixed here, with a label, before the
+model or the engine guesses it.
+
+## Labels
+
+Each claim carries one label:
+
+| Label | Means |
+|---|---|
+| documented | Stated by GGG's developer reference for the Currency Exchange (https://www.pathofexile.com/developer/docs/reference#currencyexchange, read 2026-12-17). |
+| measured | Observed by this project in one answer of the feed, with the hour and the league named. |
+| our rule | A choice this project made about how to use the feed. It is not a fact about the game or the market, and a later decision may change it. |
+| not established | Answered by no source and no measurement. |
+
+The one capture every measured claim below rests on: the answer for the
+hour that starts 15:00 UTC on 2026-12-17 (id `1797519600`), asked at 17:43
+UTC that day, read for the league Conquerors of Wraeclast. One hour, one
+league: none of its numbers is a rule. The capture stays on the
+researcher's machine; no answer of the feed is in this repository, and the
+case files' answers are written by hand (§ "The case files").
+
+## What the feed's answer holds
+
+- **documented**: the address is
+  `https://web.poecdn.com/api/currency-exchange/poe2/<id>`, `<id>` the unix
+  time an hour starts at. The answer is history only: the running hour
+  cannot be had, and old hours may be removed later.
+- **documented**: the body has `next_change_id` (an hour's unix time) and
+  `markets`, a list. A market has `league`, `market_id` (the two item ids
+  joined by a pipe), `market_pair` (the two item ids), and the dictionaries
+  `volume_traded`, `lowest_stock`, `highest_stock`, `lowest_ratio` and
+  `highest_ratio`, each keyed by the pair's item ids. An item id is the
+  game's base item id (`Metadata/Items/Currency/...`), not an English name.
+- **documented**: one answer covers every league. **measured**: the
+  capture held 3,779 markets over 9 leagues, private leagues among them,
+  each named `<name> (PL<number>)`.
+- **not established** in GGG's words: what a number in `volume_traded` counts.
+  **measured**: in each of the 1,980 Conquerors of Wraeclast markets with
+  any volume, both sides had volume, and the ratio of the two volumes lay
+  between the market's lowest and highest ratio. That is what "the number
+  of each item that changed hands in the hour" predicts, and this spec
+  reads it so (**our rule**, resting on that measurement).
+- **documented**: a market that saw activity in the hour is listed.
+  **measured**: 1,047 of the league's 3,027 markets were listed with no
+  volume on either side and zero ratios. A listed market is therefore not
+  a traded one.
+
+## From the answer to a price
+
+Every step here is **our rule**.
+
+1. **The league.** Only markets whose `league` equals the league chosen in
+   Settings, character for character, are read. Another league's markets,
+   a hardcore twin's and a private league's whose name merely contains the
+   chosen one (`Conquerors of Wraeclast (PL12345)`) are left out.
+2. **The unit.** Every price is in Exalted Orbs. The Exalted Orb's own
+   price is 1.
+3. **The quotes.** The Exalted Orb, the Chaos Orb and the Divine Orb are the
+   three quote currencies, each known by its feed id (the app takes them
+   from `price-ids.json`; a case file names them in its `quotes`). The
+   Chaos Orb and the Divine Orb are each worth what their own market
+   against the Exalted Orb traded at in the same answer and league: the
+   Exalted Orbs traded in it over the Chaos (or Divine) Orbs traded in it.
+   A quote with no such market, or with no volume in it, has **no rate**,
+   and every market against it is left out of every price.
+4. **An item's price** is the value of everything traded for it against the
+   quotes that have a rate, over the number of the item traded against
+   them: for each such market, the units of the quote traded times the
+   quote's rate, summed, over the units of the item traded, summed. The
+   three markets are pooled by volume, never one picked alone. A market
+   between the item and anything but a quote is not read.
+5. **Not used**: `lowest_ratio` and `highest_ratio` are extremes of the
+   hour, not prices; `lowest_stock` and `highest_stock` say nothing about
+   a price. None of them enters a price.
+
+Why pool: **measured**, a Divine Orb traded at about 243 Exalted Orbs and a
+Chaos Orb at about 11.8. The quotes disagree about the same item: over the
+329 items with both a traded Exalted Orb market and a traded Divine Orb
+market, the price the Divine Orb market implies was a median of about 2.1
+times the Exalted Orb one (quartiles about 1.3 and 4.7). Picking one quote
+would pick one of those answers; pooling by volume weighs each by how much
+actually traded, and the number traded is shown beside the price.
+
+### What has no price
+
+**our rule**: no volume, no price. A price is never zero and never free.
+An item has no price, with the reason named, when:
+
+- the league traded nothing in the hour (no market of it has volume):
+  then nothing has a price, the Exalted Orb included, and the app says
+  the league had no trades that hour (`league-not-traded`);
+- no market of the league pairs it with a quote (`no-market`);
+- its markets with the quotes are listed but none has volume
+  (`no-volume`);
+- it traded only against a quote that has no rate (`no-rate`).
+
+A Chaos or Divine Orb without a rate has no price for the same reasons
+(`no-market` or `no-volume` of its market with the Exalted Orb).
+
+### Thinly traded
+
+Beside each price the number of the item traded is shown: the units its
+price is built from (for the Chaos and Divine Orb, the units traded in
+their market with the Exalted Orb; the Exalted Orb has none). **our rule**
+(the planner's default): an item with fewer than 10 traded in the hour is
+marked **thinly traded**. The mark changes no number; it says the price
+rests on few trades. **measured**: 57 of the 663 items that traded against
+a quote in the capture (the three quotes not counted) were thinly traded.
+
+## What a step and a route cost
+
+All **our rule**, built on the slot spec's expected uses.
+
+- **A use** spends each catalogue item its state names once: an omen once
+  per use of its currency, a bone once per desecration. The reveal at the
+  Well of Souls names no catalogue item and spends nothing (the slot
+  spec's and `blueprints.md`'s `reveal`); an omen used with it is counted.
+- **A step's cost** is, for each currency it spends, its expected uses on an
+  attempt that reaches it (the step's average tries times the number one
+  use spends) times its price, summed. A step that spends a currency with
+  no price shows no number: it names that currency instead.
+- **A route's cost for one attempt** is, for each currency in the route's
+  expected uses over one attempt, the expected uses times its price,
+  summed. An attempt ends at done or failed, as in the slot spec.
+- Numbers are kept unrounded; the app rounds only to show them (the tries'
+  form of `ui-design.md`).
+
+### The cost per finished item and the base price
+
+- **The base price** is a number the player types, in Exalted Orbs, from 0
+  up: what the base item cost. It is kept for the craft in memory and
+  never saved, and it is the only price that is typed. Empty means no base
+  price.
+- **The cost per finished item** is the attempt's cost plus the base price,
+  over the route's chance: a failed attempt is counted as starting again
+  on a like item, bought at the same price, the slot spec's assumption.
+  With the base price empty it is the attempt's cost over the chance, and
+  the line says it leaves the base out.
+- It is shown only when the route's chance is known and below certain. On a
+  certain route it equals the attempt's cost plus the base price and is
+  not shown on its own line. A route that never finishes (chance 0) and a
+  route whose chance is unknown have no cost per finished item.
+
+### What a partial total leaves out and names
+
+- **A currency with no price** is left out of the total and named, with its
+  expected uses. When every currency the route spends lacks a price, there
+  is no number at all, only the names.
+- **An unknown step**: a route that can reach a step whose odds are unknown
+  gives the total up to the first time the route reaches that step (the
+  slot spec's partial total) and names the step. It has no chance and so
+  no cost per finished item.
+- **A label**: a total built on a chance labelled an estimate, or on weights
+  from before 1.0 or from the simulator, says so in the chance's own
+  words. The cost carries the route's label and nothing weaker or
+  stronger.
+- A total that leaves nothing out and has no unknown step is **complete**.
+
+## Comparing routes
+
+**our rule** (part 1's default 8, extended). Between the two routes of an
+unfractured start:
+
+- With *Show average cost* on and a price for every currency of every
+  compared route (so every total is complete, which also means every
+  route's chance is known), the routes are compared by **cost per finished
+  item**, the base price counted when one is typed and left out of both
+  when not, and the line says it compares cost. The lower is recommended;
+  a tie (within 1e-9 of the larger) recommends nothing, and a route that
+  never finishes is never recommended.
+- Otherwise, as before this workorder: by expected currency uses per
+  finished craft (the slot model's `recommend`), and the currencies whose
+  missing price kept the comparison on uses are named.
+- With the switch off nothing about the comparison changes.
+
+## The case files
+
+Both files live in
+`apps/crafting-helper/crates/ch-engine/tests/items/cost/`, with a README
+saying what each kind of case is. Each is `{spec, about, cases}`
+(`price-cases.json` also has `quotes`), and each case has an `id`, a
+`kind`, an `about`, its input and `expect`, the output the model computes
+(`py -3 -m tools.crafting_helper.cost_model show`). `check` holds both
+files against the model; an expectation is never edited to match the model
+or the engine: a difference is a spec or model defect. Numbers agree within
+1e-9.
+
+- **`price-cases.json`**: `quotes` names the feed ids of the three quote
+  currencies. A case gives the league asked for, the item ids asked about
+  and a hand-written answer of a few markets. `expect` gives the number of
+  the league's markets, how many traded, the Chaos and Divine Orb's rates
+  (null without one), and per item its price (null with the reason), the
+  number traded and the thin mark. The kinds: `pooled`, `one-quote`,
+  `quote-without-rate`, `zero-volume`, `other-league`, `private-league`,
+  `thin`, `no-market-in-league`.
+- **`cost-cases.json`**: a case names chains of the slot spec's
+  `route-chance.json` by id, gives prices written for the case by
+  catalogue id (an id left out has no price), an optional base price, and
+  whether its routes are compared. `expect` gives per route the attempt's
+  cost, whether it is complete, the missing currencies with their uses, the
+  unknown step, the label, the chance, whether the route is certain, the
+  cost per finished item and whether the base was counted, and per state
+  whose odds are known its step's cost and missing currencies; for a case
+  that compares, the comparison. The kinds: `all-priced`,
+  `missing-price`, `unknown-step`, `certain-route`, `with-base-price`,
+  `no-base-price`, `compare-by-cost`, `compare-falls-back-to-uses`.
+
+No answer in either file is a real hour, and no price in them is a market
+price.
+
+**Checked by simulation** (the model only): for every route of
+`cost-cases.json`, a walk of the chain with the slot spec's seed (20261217)
+and 20,000 tries spends each currency at its price, try by try, ends an
+attempt at done, failed or an unknown step, and counts finished items. The
+closed form's cost of an attempt, chance and cost per finished item must
+lie within four standard errors of the walk's. A test also gives the
+closed form a deliberately wrong price and sees the check fail.
+
+## What the model cannot show
+
+- **Whether an hour's volumes are a fair price is a judgement, not a
+  fact.** One hour may be thin, moved by one trader, or out of step with the
+  next; the thin mark and the number traded show how much the price rests
+  on, not whether it is right.
+- What a player will actually pay: the exchange's order book at the moment
+  of buying, and prices in another league or hour, are not in the answer.
+- Whether the item ids the app maps to its catalogue are the right ones:
+  that rests on `price-ids.json` and its sources, not on this model.
+- Which hour the app asks for and when it is ready: the app's request rule
+  (`docs/crafting-helper/price-feed-research.md`), not a price rule.
+- Anything about the odds: the chance and the expected uses are the slot
+  spec's, and a cost is only as good as the chance it rests on, whose
+  label it carries.

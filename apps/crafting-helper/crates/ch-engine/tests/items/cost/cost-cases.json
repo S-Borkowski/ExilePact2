@@ -1,0 +1,1236 @@
+{
+  "spec": "docs/models/crafting-cost-spec.md",
+  "about": "Cost cases (spec 'What a step and a route cost' and 'Comparing routes'): each names chains of ../slots/route-chance.json by id, gives prices in Exalted Orbs written for the case by catalogue id (an id left out has no price; prices null is Show average cost off), an optional typed base price, and whether its routes are compared. No price here is a market price. 'expect' is what the model computes (py -3 -m tools.crafting_helper.cost_model show): per route the cost of one attempt (null when nothing spent has a price), whether it is complete, the currencies left out with their expected uses, the unknown step (else null), the chance's label, the chance, whether the route is certain, the cost per finished item (null when the chance is unknown or 0) and whether the base was counted; per state whose odds are known its step's cost (null when a currency it spends has no price) and the currencies it leaves out; and for a case that compares, the comparison: its basis (cost or uses), the route recommended, the cost per finished item or the uses per finished craft, whether the base was counted, the routes whose chance or uses are unknown and the currencies whose missing price kept it on uses. Values match within 1e-9. Never edit an expectation to match the model or the engine: a difference is a spec or model defect.",
+  "cases": [
+    {
+      "id": "uncertain-removal-priced",
+      "kind": "all-priced",
+      "about": "Every currency priced: one attempt costs 3.25 x 4 + 3 x 20 + 3 x 30 + 2.25 x 15 Exalted Orbs; per finished item that over 0.75, the base not counted.",
+      "routes": [
+        "uncertain-removal"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": null,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "uncertain-removal": {
+            "attempt": 196.75,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "simulator-weights",
+            "chance": 0.75,
+            "certain": false,
+            "per_item": 262.3333333333,
+            "base_counted": false,
+            "steps": {
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "slam": {
+                "cost": 200.0,
+                "missing": []
+              },
+              "clean": {
+                "cost": 76.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "swap-priced",
+      "kind": "all-priced",
+      "about": "A swap on half the attempts: the essence counted at its expected 0.5 uses.",
+      "routes": [
+        "swap-replaces-loop"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": null,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "swap-replaces-loop": {
+            "attempt": 54.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 54.0,
+            "base_counted": false,
+            "steps": {
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "swap": {
+                "cost": 50.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 50.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "uncertain-removal-omen-unpriced",
+      "kind": "missing-price",
+      "about": "Omen of Sinistral Annulment has no price: the total leaves it out and names it with its 2.25 expected uses, and the clean step names it instead of a number.",
+      "routes": [
+        "uncertain-removal"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 5.0,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "uncertain-removal": {
+            "attempt": 163.0,
+            "complete": false,
+            "missing": [
+              {
+                "id": "omen-of-sinistral-annulment",
+                "uses": 2.25
+              }
+            ],
+            "unknown": null,
+            "label": "simulator-weights",
+            "chance": 0.75,
+            "certain": false,
+            "per_item": 224.0,
+            "base_counted": true,
+            "steps": {
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "slam": {
+                "cost": 200.0,
+                "missing": []
+              },
+              "clean": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "omen-of-sinistral-annulment",
+                    "uses": 4.0
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "nothing-priced",
+      "kind": "missing-price",
+      "about": "No currency the route spends has a price: no number at all, every currency named.",
+      "routes": [
+        "annul-down-then-reroll"
+      ],
+      "prices": {
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": null,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "annul-down-then-reroll": {
+            "attempt": null,
+            "complete": false,
+            "missing": [
+              {
+                "id": "orb-of-annulment",
+                "uses": 3.0
+              },
+              {
+                "id": "perfect-chaos-orb",
+                "uses": 20.0
+              }
+            ],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": null,
+            "base_counted": false,
+            "steps": {
+              "annul-1": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "orb-of-annulment",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "annul-2": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "orb-of-annulment",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "annul-3": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "orb-of-annulment",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "chaos": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "perfect-chaos-orb",
+                    "uses": 20.0
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "unknown-reveal-partial",
+      "kind": "unknown-step",
+      "about": "The reveal's odds are unknown: the total is the partial one up to the reveal (10 Perfect Chaos Orbs, a bone and an omen), the step is named, and there is no chance and no cost per finished item.",
+      "routes": [
+        "unknown-reveal"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 5.0,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "unknown-reveal": {
+            "attempt": 30.0,
+            "complete": false,
+            "missing": [],
+            "unknown": {
+              "state": "reveal",
+              "step": "reveal",
+              "reason": "an ordinary target is aimed and the side's pool has no weights"
+            },
+            "label": "unknown",
+            "chance": null,
+            "certain": false,
+            "per_item": null,
+            "base_counted": false,
+            "steps": {
+              "chaos": {
+                "cost": 20.0,
+                "missing": []
+              },
+              "desecrate": {
+                "cost": 10.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "fractured-start-certain",
+      "kind": "certain-route",
+      "about": "The route always finishes, its chance an estimate: the cost per finished item is the attempt's plus the base and gets no line of its own. The reveal at the Well of Souls spends nothing; its omen does.",
+      "routes": [
+        "reroll-fractured-start"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 3.0,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "reroll-fractured-start": {
+            "attempt": 119.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "estimate",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 122.0,
+            "base_counted": true,
+            "steps": {
+              "annul-suffix": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-prefix": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 50.0,
+                "missing": []
+              },
+              "desecrate": {
+                "cost": 20.0,
+                "missing": []
+              },
+              "reveal": {
+                "cost": 12.0,
+                "missing": []
+              },
+              "light": {
+                "cost": 58.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "fracture-with-base",
+      "kind": "with-base-price",
+      "about": "A route that finishes one attempt in four: per finished item, the attempt's cost plus the typed base of 10, over 0.25.",
+      "routes": [
+        "fracture-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 10.0,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 71.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 324.0,
+            "base_counted": true,
+            "steps": {
+              "fracture": {
+                "cost": 60.0,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "fracture-base-zero",
+      "kind": "with-base-price",
+      "about": "A typed base of 0 is a base price, counted: it is not the same as an empty field.",
+      "routes": [
+        "fracture-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 0.0,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 71.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 284.0,
+            "base_counted": true,
+            "steps": {
+              "fracture": {
+                "cost": 60.0,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "fracture-without-base",
+      "kind": "no-base-price",
+      "about": "The base price field is empty: per finished item is the attempt's cost over 0.25, and the line says it leaves the base out.",
+      "routes": [
+        "fracture-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": null,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 71.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 284.0,
+            "base_counted": false,
+            "steps": {
+              "fracture": {
+                "cost": 60.0,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "cost-picks-fracture",
+      "kind": "compare-by-cost",
+      "about": "Every currency priced, a cheap Fracturing Orb and a base of 1: per finished item fracture-then-reroll costs (0.5 + 0.25 x 4 + 5 x 2 + 1) / 0.25 = 50 and annul-down-then-reroll 3 x 4 + 20 x 2 + 1 = 53, so cost recommends fracturing first, where uses recommend annulling down.",
+      "routes": [
+        "fracture-then-reroll",
+        "annul-down-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 0.5,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 1.0,
+      "compare": true,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 11.5,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 50.0,
+            "base_counted": true,
+            "steps": {
+              "fracture": {
+                "cost": 0.5,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          },
+          "annul-down-then-reroll": {
+            "attempt": 52.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 53.0,
+            "base_counted": true,
+            "steps": {
+              "annul-1": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-2": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-3": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        },
+        "comparison": {
+          "basis": "cost",
+          "recommended": "fracture-then-reroll",
+          "per_item": {
+            "fracture-then-reroll": 50.0,
+            "annul-down-then-reroll": 53.0
+          },
+          "base_counted": true,
+          "per_craft": null,
+          "missing": [],
+          "unpriced": []
+        }
+      }
+    },
+    {
+      "id": "cost-base-tips-it",
+      "kind": "compare-by-cost",
+      "about": "The same prices with a base of 5: four bases per finished item make fracturing first dearer (66 against 57), so annulling down is recommended.",
+      "routes": [
+        "fracture-then-reroll",
+        "annul-down-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 0.5,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 5.0,
+      "compare": true,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 11.5,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 66.0,
+            "base_counted": true,
+            "steps": {
+              "fracture": {
+                "cost": 0.5,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          },
+          "annul-down-then-reroll": {
+            "attempt": 52.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 57.0,
+            "base_counted": true,
+            "steps": {
+              "annul-1": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-2": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-3": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        },
+        "comparison": {
+          "basis": "cost",
+          "recommended": "annul-down-then-reroll",
+          "per_item": {
+            "fracture-then-reroll": 66.0,
+            "annul-down-then-reroll": 57.0
+          },
+          "base_counted": true,
+          "per_craft": null,
+          "missing": [],
+          "unpriced": []
+        }
+      }
+    },
+    {
+      "id": "cost-without-base",
+      "kind": "compare-by-cost",
+      "about": "Every currency priced and the base field empty: cost per finished item is compared with the base left out of both (46 against 52).",
+      "routes": [
+        "fracture-then-reroll",
+        "annul-down-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 0.5,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": null,
+      "compare": true,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 11.5,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 46.0,
+            "base_counted": false,
+            "steps": {
+              "fracture": {
+                "cost": 0.5,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          },
+          "annul-down-then-reroll": {
+            "attempt": 52.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 52.0,
+            "base_counted": false,
+            "steps": {
+              "annul-1": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-2": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-3": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        },
+        "comparison": {
+          "basis": "cost",
+          "recommended": "fracture-then-reroll",
+          "per_item": {
+            "fracture-then-reroll": 46.0,
+            "annul-down-then-reroll": 52.0
+          },
+          "base_counted": false,
+          "per_craft": null,
+          "missing": [],
+          "unpriced": []
+        }
+      }
+    },
+    {
+      "id": "cost-never-finishes",
+      "kind": "compare-by-cost",
+      "about": "A route that never finishes has no cost per finished item and is never recommended.",
+      "routes": [
+        "fracture-never-hits",
+        "annul-down-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 2.0,
+      "compare": true,
+      "expect": {
+        "routes": {
+          "fracture-never-hits": {
+            "attempt": 60.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": null,
+            "chance": 0,
+            "certain": false,
+            "per_item": null,
+            "base_counted": false,
+            "steps": {
+              "fracture": {
+                "cost": 60.0,
+                "missing": []
+              }
+            }
+          },
+          "annul-down-then-reroll": {
+            "attempt": 52.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 54.0,
+            "base_counted": true,
+            "steps": {
+              "annul-1": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-2": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-3": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        },
+        "comparison": {
+          "basis": "cost",
+          "recommended": "annul-down-then-reroll",
+          "per_item": {
+            "fracture-never-hits": null,
+            "annul-down-then-reroll": 54.0
+          },
+          "base_counted": true,
+          "per_craft": null,
+          "missing": [],
+          "unpriced": []
+        }
+      }
+    },
+    {
+      "id": "uses-when-unpriced",
+      "kind": "compare-falls-back-to-uses",
+      "about": "The Fracturing Orb has no price: the routes are compared by expected uses as before (25 against 23), the unpriced currency named.",
+      "routes": [
+        "fracture-then-reroll",
+        "annul-down-then-reroll"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 1.0,
+      "compare": true,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 11.0,
+            "complete": false,
+            "missing": [
+              {
+                "id": "fracturing-orb",
+                "uses": 1.0
+              }
+            ],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 48.0,
+            "base_counted": true,
+            "steps": {
+              "fracture": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "fracturing-orb",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          },
+          "annul-down-then-reroll": {
+            "attempt": 52.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 53.0,
+            "base_counted": true,
+            "steps": {
+              "annul-1": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-2": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-3": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          }
+        },
+        "comparison": {
+          "basis": "uses",
+          "recommended": "annul-down-then-reroll",
+          "per_item": null,
+          "base_counted": false,
+          "per_craft": {
+            "fracture-then-reroll": 25.0,
+            "annul-down-then-reroll": 23.0
+          },
+          "missing": [],
+          "unpriced": [
+            "fracturing-orb"
+          ]
+        }
+      }
+    },
+    {
+      "id": "uses-when-unknown",
+      "kind": "compare-falls-back-to-uses",
+      "about": "One route's chance is unknown: compared by uses, which recommends nothing and names the unknown route.",
+      "routes": [
+        "fracture-then-reroll",
+        "unknown-reveal"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": 1.0,
+      "compare": true,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 71.0,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": 288.0,
+            "base_counted": true,
+            "steps": {
+              "fracture": {
+                "cost": 60.0,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 40.0,
+                "missing": []
+              }
+            }
+          },
+          "unknown-reveal": {
+            "attempt": 30.0,
+            "complete": false,
+            "missing": [],
+            "unknown": {
+              "state": "reveal",
+              "step": "reveal",
+              "reason": "an ordinary target is aimed and the side's pool has no weights"
+            },
+            "label": "unknown",
+            "chance": null,
+            "certain": false,
+            "per_item": null,
+            "base_counted": false,
+            "steps": {
+              "chaos": {
+                "cost": 20.0,
+                "missing": []
+              },
+              "desecrate": {
+                "cost": 10.0,
+                "missing": []
+              }
+            }
+          }
+        },
+        "comparison": {
+          "basis": "uses",
+          "recommended": null,
+          "per_item": null,
+          "base_counted": false,
+          "per_craft": {
+            "fracture-then-reroll": 25.0,
+            "unknown-reveal": null
+          },
+          "missing": [
+            "unknown-reveal"
+          ],
+          "unpriced": []
+        }
+      }
+    },
+    {
+      "id": "uses-when-switch-off",
+      "kind": "compare-falls-back-to-uses",
+      "about": "Show average cost off (prices null): nothing has a price, and the comparison is exactly today's by uses.",
+      "routes": [
+        "fracture-then-reroll",
+        "annul-down-then-reroll"
+      ],
+      "prices": null,
+      "base_price": null,
+      "compare": true,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": null,
+            "complete": false,
+            "missing": [
+              {
+                "id": "fracturing-orb",
+                "uses": 1.0
+              },
+              {
+                "id": "orb-of-annulment",
+                "uses": 0.25
+              },
+              {
+                "id": "perfect-chaos-orb",
+                "uses": 5.0
+              }
+            ],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.25,
+            "certain": false,
+            "per_item": null,
+            "base_counted": false,
+            "steps": {
+              "fracture": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "fracturing-orb",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "annul": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "orb-of-annulment",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "chaos": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "perfect-chaos-orb",
+                    "uses": 20.0
+                  }
+                ]
+              }
+            }
+          },
+          "annul-down-then-reroll": {
+            "attempt": null,
+            "complete": false,
+            "missing": [
+              {
+                "id": "orb-of-annulment",
+                "uses": 3.0
+              },
+              {
+                "id": "perfect-chaos-orb",
+                "uses": 20.0
+              }
+            ],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": null,
+            "base_counted": false,
+            "steps": {
+              "annul-1": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "orb-of-annulment",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "annul-2": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "orb-of-annulment",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "annul-3": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "orb-of-annulment",
+                    "uses": 1.0
+                  }
+                ]
+              },
+              "chaos": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "perfect-chaos-orb",
+                    "uses": 20.0
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "comparison": {
+          "basis": "uses",
+          "recommended": "annul-down-then-reroll",
+          "per_item": null,
+          "base_counted": false,
+          "per_craft": {
+            "fracture-then-reroll": 25.0,
+            "annul-down-then-reroll": 23.0
+          },
+          "missing": [],
+          "unpriced": []
+        }
+      }
+    }
+  ]
+}
