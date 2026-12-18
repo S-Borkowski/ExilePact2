@@ -2545,7 +2545,9 @@ rare, with the chance of the whole craft.
   values are the site's, which credits community-gathered data for them,
   not measured in the game; 98 that look like the site's flat default say
   "estimate". Only jewels, which neither source has weights for, and
-  desecrations still say "odds unknown". A pool with a placeholder left is
+  desecrations are left without weights; a step can still say "odds
+  unknown" for another reason, which it names (a Fracturing Orb beside the
+  Mark of the Abyssal Lord, for example). A pool with a placeholder left is
   never counted as if it were a weight.
 - **A chance says how old its weights are.** poe2db's weights are the
   numbers it showed before 1.0, and whether they still hold is not known,
