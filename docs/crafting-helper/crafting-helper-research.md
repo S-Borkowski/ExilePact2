@@ -384,7 +384,7 @@ answer outside every checkout
 fetch of 2026-12-17 (HTTP 200). The answer's `result` is a list of groups
 (`pseudo`, `explicit`, `implicit`, `fractured`, `crafted`, `enchant`,
 `rune`, `desecrated`, `sanctum`, `skill`), each with `entries` of `{id,
-text, type}`. Only `explicit` and, since 1.1.0, `fractured` are read
+text, type}`. Only `explicit` and, since 1.0.1, `fractured` are read
 (below, "Fractured stat ids"). `explicit`: 3752 entries, ids of the form
 `explicit.stat_<number>`, texts written as templates like ours but without
 a leading `+` (`# to maximum Life` where the class files have `+# to
@@ -399,7 +399,7 @@ whose ids do not start `explicit.stat_`, whose `fractured` list is not one
 are not the class file's normal modifiers, or that lacks the source or the
 date.
 
-**Fractured stat ids** (since 1.1.0, for the trade panel's search for a
+**Fractured stat ids** (since 1.0.1, for the trade panel's search for a
 rare base with a fractured modifier). A static reading of the site's list
 of 2026-12-17: its `fractured` group holds 1,390 entries, 1,388 distinct
 ids, each with the number and the text of an `explicit.` entry. `map`

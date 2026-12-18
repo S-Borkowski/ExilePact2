@@ -39,7 +39,7 @@ fn route(view: &View) -> &ch_app::RouteView {
 }
 
 /// The whittled ring's start on the listed whittling route (the fixture
-/// `craft-planning`): its steps read as they did before 1.1.0, with the
+/// `craft-planning`): its steps read as they did before 1.0.1, with the
 /// engine's own odds in words, no fallback, blocker or survival line; the
 /// guide's first step on it the same. No Settings field names chance.
 #[test]
@@ -60,7 +60,7 @@ fn listed_route_and_guide_step_read_as_before_baseline() {
     for (line, step) in shown.steps.iter().zip(&planned.steps) {
         assert_eq!(line.odds, step.odds.as_ref().map(odds_words), "{}", line.id);
         assert!(line.fallback.is_none() && line.blocker.is_none() && line.survival.is_none());
-        // Nothing of 1.1.0's applies to a listed route's step.
+        // Nothing of 1.0.1's applies to a listed route's step.
         assert!(line.tries.is_none() && line.risk.is_none() && line.note.is_none());
         assert!(
             line.reach.is_none() && line.outcomes.is_empty(),

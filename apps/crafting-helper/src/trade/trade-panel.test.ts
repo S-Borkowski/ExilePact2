@@ -2,7 +2,7 @@
 // trade"): every `trade-*` view fixture renders in the craft area's place,
 // each control sends `set_trade_search` with the whole selection, a default
 // weight is labelled with Rust's reason, the help line and a picked row say
-// where the weights come from, the fractured search (since 1.1.0) takes one
+// where the weights come from, the fractured search (since 1.0.1) takes one
 // pick and disables a row with no fractured stat, the link is read-only text
 // and the Search button sends its command with no address. The Settings window's
 // Trade section is tested beside the rest of that window

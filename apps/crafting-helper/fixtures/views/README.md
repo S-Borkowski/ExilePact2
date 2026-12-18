@@ -163,7 +163,7 @@ as the targets (0.2.0):
   the desecrated target. Every other step line of every view carries
   `survival: null`.
 
-Since 1.1.0 every preview carries the route's chance (`route.chance`), its
+Since 1.0.1 every preview carries the route's chance (`route.chance`), its
 average uses (`route.uses`, null with the chance unknown), each select
 option's short chance and whether it is recommended, the fractured notice
 (set only in `craft-essence-swap`: `+23(21-25)% to Fire Resistance is
@@ -275,7 +275,7 @@ as the page sends it (the whole selection), with the default league
   is 65 (the tier's item level), the selection's `item_level` stays
   `null`, and the link's item-level filter is 65. Every other view's
   `suggested_item_level` is `null` (no floor picked, or the panel closed).
-- `trade-fractured` (since 1.1.0): the jewel base of
+- `trade-fractured` (since 1.0.1): the jewel base of
   `trade-default-weight` with *Search for* on "A rare base with a fractured
   modifier" (`selection.fractured` true; every other view has it false) and
   its first prefix picked: the count line asks for a rare item with that

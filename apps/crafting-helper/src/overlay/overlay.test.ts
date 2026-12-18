@@ -196,7 +196,7 @@ describe('the overlay', () => {
   });
 
   it('overlay_odds_carry_the_tries_and_the_risk', async () => {
-    // Since 1.1.0 Rust puts the average tries after the percent and, on a
+    // Since 1.0.1 Rust puts the average tries after the percent and, on a
     // step that may take a target, the risk's short form before it; the
     // row takes the warning colour on Rust's flag. Seven rows still.
     const active = fixtureView('overlay-active');

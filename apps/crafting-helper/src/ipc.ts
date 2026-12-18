@@ -64,7 +64,7 @@ export interface OverlayGuide {
   /** The currency's name, then each omen's, while active. */
   uses: string[];
   /**
-   * The odds in words, while active: since 1.1.0 with the average tries after
+   * The odds in words, while active: since 1.0.1 with the average tries after
    * the percent (`~12%, on average 8.3 tries (…)`) and, on a step that may
    * take a target, the risk's short form before it (`takes a target 1 in 3; …`).
    */
@@ -498,7 +498,7 @@ export interface TradeSelection {
   picks: TradePickChoice[];
   /** *Both slots* (the default); false is *At least one*. */
   both_slots: boolean;
-  /** *Search for* (since 1.1.0): a rare base with the one pick fractured; false (the default) is a magic base. */
+  /** *Search for* (since 1.0.1): a rare base with the one pick fractured; false (the default) is a magic base. */
   fractured: boolean;
 }
 

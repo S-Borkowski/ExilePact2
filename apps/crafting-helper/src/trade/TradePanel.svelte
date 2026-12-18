@@ -14,7 +14,7 @@
   // scrolling as a whole (Base, Search for, Modifiers, Match, League and the
   // link), the bar at the window's foot.
   //
-  // *Search for* (since 1.1.0): a magic base, or a rare base with the one
+  // *Search for* (since 1.0.1): a magic base, or a rare base with the one
   // pick fractured. In the fractured mode the Match group is left out (one
   // pick has no slots to match) and Rust's count line sits under Search for;
   // switching keeps every pick, and Rust says how many to remove.

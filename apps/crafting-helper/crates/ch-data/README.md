@@ -176,7 +176,7 @@ and offline: it builds the trade site's search JSON as a
 `tools/crafting_helper/trade_stats.py` writes from the site's public stat
 list: per class, per modifier id, the site's text and every id carrying it,
 or `searchable: false` with the reason (`hybrid`, `no trade stat`). Since
-1.1.0 a mapped modifier also carries `fractured`, its ids in the site's
+1.0.1 a mapped modifier also carries `fractured`, its ids in the site's
 `fractured` group, one per explicit id, as the tool read them from the list
 (never made by renaming a prefix); the key is absent when the list has no
 fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
@@ -228,7 +228,7 @@ fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
   ordinary pool, an unreachable floor, or a modifier the site has no stat
   for. Each entry of the report carries the weight, its source, the
   reference value, the top value and the stat ids.
-- **The fractured search** (`TradeSearch::fractured`, since 1.1.0): a
+- **The fractured search** (`TradeSearch::fractured`, since 1.0.1): a
   **rare** item of the base, online, not corrupted, with the misc filter
   `fractured_item` true and one stat group over the one pick's fractured
   ids (`and` for one id; a `count` of 1 for a text the site lists under

@@ -846,7 +846,7 @@ q 0.2 is 0.424; n 10, h 0, q 0 is 0; n 10, h 0, q unknown is unknown.
 
 ## Swap currency and modifier conflicts
 
-Added 2026-12-17 (the owner's request for 1.1.0). A **swap currency**
+Added 2026-12-17 (the owner's request for 1.0.1). A **swap currency**
 removes a random modifier and then adds a known one: a Perfect essence, a
 corrupted essence (Hysteria, Delirium, Horror, Insanity, the Abyss, the
 Breach), an alloy or a liquid emotion. A **conflict** is a modifier on the

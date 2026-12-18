@@ -38,7 +38,7 @@ What is here:
 - new in 0.3.0, the reveal's estimate (`reveal_chance`, the spec's "Reveal
   odds"), with its equal-weight switch `EXCLUSIVE_EQUAL_WEIGHT` and a
   reader for `reveal-odds.json` (`reveal_problems`, which `check` runs);
-- new in 1.1.0, modifier families as abstract tags, a swap currency with
+- new in 1.0.1, modifier families as abstract tags, a swap currency with
   its conflict value (`CONFLICT_VALUES`, every kind `refused`; the spec's
   "Swap currency and modifier conflicts"), the Fracturing Orb, the Chaos
   Orb reroll and the two chaos reroll blueprints (`REROLL_BLUEPRINTS`,

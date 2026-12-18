@@ -11,7 +11,7 @@
   // odds (which desecrated modifier to take if the target is not offered,
   // as Rust wrote it), and the fallback line when an earlier alternative
   // was passed over. A manual step has neither uses nor odds, so shows no
-  // such line. Since 1.1.0 (`ui-design.md` § "Chance, tries and the reroll
+  // such line. Since 1.0.1 (`ui-design.md` § "Chance, tries and the reroll
   // routes"): under the odds, the average tries on a step the route repeats
   // and, on a swap inside a split removal's outcome, how often it is
   // reached; the risk line (warning colour: the words carry it) on a

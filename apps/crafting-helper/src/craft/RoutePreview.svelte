@@ -12,7 +12,7 @@
   // player's. What the craft targets and what to do, never the reasoning
   // behind the technique. The route the engine previews, the floor labels,
   // the relaxation's words, and why a route does not apply, are Rust's.
-  // Since 1.1.0 (`ui-design.md` § "Chance, tries and the reroll routes"),
+  // Since 1.0.1 (`ui-design.md` § "Chance, tries and the reroll routes"),
   // above the route: the fractured notice (warning colour when the targets
   // no longer fit) and the reroll recommendation; each option of the select
   // carries the route's short chance and the recommended one says so; under

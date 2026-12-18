@@ -4,7 +4,7 @@
   // checkbox with Rust's weight at its right end, a picked row's floor and,
   // for a default weight, Rust's reason, for a real one where it comes from;
   // then the modifiers the trade site cannot search, in one closed
-  // disclosure with no checkbox. In the fractured search (since 1.1.0) a row
+  // disclosure with no checkbox. In the fractured search (since 1.0.1) a row
   // the site lists no fractured stat for is disabled, not hidden, with
   // Rust's reason as its tooltip and description; a pick kept from the magic
   // search can still be unchecked. The filter is

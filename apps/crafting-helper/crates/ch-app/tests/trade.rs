@@ -871,7 +871,7 @@ fn trade_search_keeps_a_typed_item_level() {
     app.shutdown();
 }
 
-// The fractured search (since 1.1.0) -----------------------------------------
+// The fractured search (since 1.0.1) -----------------------------------------
 
 const JEWELS: &str = "Jewels";
 const SAPPHIRE: &str = "Sapphire";

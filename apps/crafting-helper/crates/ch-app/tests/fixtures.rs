@@ -332,7 +332,7 @@ fn main_views() -> Vec<(&'static str, View)> {
     ));
     app.shutdown();
 
-    // The Chaos reroll routes (since 1.1.0), on `ch-engine`'s slot cases
+    // The Chaos reroll routes (since 1.0.1), on `ch-engine`'s slot cases
     // (`crates/ch-engine/tests/items/slots/`, constructed): each previews
     // the route that carries the new lines.
     let reroll = |dir: &str, text: &str, targets: &[(&str, u32)], route: &str| {
@@ -620,7 +620,7 @@ fn main_views() -> Vec<(&'static str, View)> {
     let (app, view) = trade("trade-floor", &floor);
     out.push(("trade-floor", view));
     app.shutdown();
-    // The fractured search (since 1.1.0): a jewel base, its first prefix
+    // The fractured search (since 1.0.1): a jewel base, its first prefix
     // picked fractured; the one suffix the site lists no fractured stat for
     // stays in the list with its reason, for the page to disable.
     let (app, view) = trade("trade-fractured", &jewel);

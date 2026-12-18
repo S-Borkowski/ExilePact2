@@ -1,6 +1,6 @@
 # Review of the chance, reroll, fractured-search and cost lines
 
-The lines 1.1.0 adds to the Crafting Helper's windows: a step's chance per
+The lines 1.0.1 adds to the Crafting Helper's windows: a step's chance per
 try and average tries, the route's chance or the step that makes it
 unknown, the two Chaos reroll routes and their recommendation, the risk
 before a removal that may take a target, the fractured non-target notice,
@@ -121,7 +121,7 @@ Scored on the direction as first drafted, before the changes below.
 | 13 | design-taste-frontend (§ 13) | P3 | A chance meter, a bar at the route's chance, would make the number scannable. | Declined: a bar at a chance reads as progress, and § 11's bar is for limits; the percent in tabular figures with its label is the answer, in a window whose height is the scarcer room. |
 | 14 | design-taste-frontend (§ 13) | P3 | The "recommended" route could take the accent or a pill. | Declined: the recommendation is our rule, not a fact about the game, and the accent belongs to the one primary action; it is a label and words, and the option's text. |
 | 15 | impeccable (critique) | P3 | The route's chance and the reroll recommendation could be repeated in the guide's card. | Declined: the guide's question is the next step; the chance from the current item changes every try and would read as a forecast of this try. The card shows the step's average tries, risk and note. |
-| 16 | impeccable (critique) | P3 | The league refresh's help line named the trade site, which the cost workorder stops asking. | Applied: the wording from 1.1.0 names GGG's exchange data, says the refresh adds leagues and reads names, never prices. |
+| 16 | impeccable (critique) | P3 | The league refresh's help line named the trade site, which the cost workorder stops asking. | Applied: the wording from 1.0.1 names GGG's exchange data, says the refresh adds leagues and reads names, never prices. |
 
 `ui-design.md` carries findings 1–12 and 16 in the sections they change:
 the route select's options and the part "Chance, tries and the reroll

@@ -7,7 +7,7 @@
   // branch lines; the last outcome with its source; the screen watch's line.
   // The blueprint's name stays in the view for Rust's own lines and is
   // never drawn: the route is the app's recipe, not the player's. The
-  // outcome's word is the page's; Rust's summary carries none. Since 1.1.0
+  // outcome's word is the page's; Rust's summary carries none. Since 1.0.1
   // the odds carry the step's average tries and, on a step that may take a
   // target, the risk's short form, in the warning colour (Rust's flag).
   // Every string is Rust's but the labels; a row Rust sends nothing for is

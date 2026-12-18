@@ -131,8 +131,11 @@ of the game's window in memory (never saved, logged or sent), uses no
 keyboard hook and sends the game nothing: no keys, no mouse input, no
 memory read. Its *Settings* window holds the hotkey, the overlay's
 position, a switch for reading the screen, a saved list of blocked
-currencies, the trade League (with a refresh icon that asks the trade
-site for its league list, only when clicked) and, like the siblings', an
+currencies, the trade League (with a refresh icon that asks GGG's public
+Currency Exchange data which leagues traded in a recent hour, only when
+clicked), *Show average cost* (off by default; when on, the app asks that
+data once per start for one recent hour and shows each step's and the
+craft's average cost at your league's prices) and, like the siblings', an
 update check that runs only when you ask (*Check now*, or *Automatically
 check for updates*, off by default) and an install of a signed newer
 version on a button press ([`docs/app-updates.md`](docs/app-updates.md));
@@ -172,7 +175,7 @@ npm --prefix apps/crafting-helper run release
 | `apps/waystone-roller/` | The waystone roller: the search-string engine and app logic as Rust crates, the Tauri glue, the Svelte UI and the mod data. |
 | `tools/waystone_roller/` | Developer-only: the release cutter and the poe2db Waystones data tool. |
 | `apps/crafting-helper/` | The crafting helper: the app logic, the item text parser, the crafting engine and the screen watch as Rust crates (the screen watch takes the quest tracker's `qt-screen` and `qt-capture` by path), the Tauri glue, the Svelte UI, the blueprints and the modifier data. |
-| `tools/crafting_helper/` | Developer-only: the poe2db modifier data extractor (`poe2db.py`, which also prints what a refresh changed), the trade stat mapper (`trade_stats.py`, which writes `data/trade-stats.json`), the slot model (`slot_model.py`, a stdlib model of how crafting routes use an item's free slots, checked against the engine's case file), and the release cutter (`release.py`). |
+| `tools/crafting_helper/` | Developer-only: the poe2db modifier data extractor (`poe2db.py`, which also prints what a refresh changed), the trade stat mapper (`trade_stats.py`, which writes `data/trade-stats.json`), the slot model (`slot_model.py`, a stdlib model of how crafting routes use an item's free slots, checked against the engine's case file), the price tools (`price_ids.py`, which writes `data/price-ids.json`, the item ids GGG's exchange data names; `price_feed.py`, a one-request probe of that data; `cost_model.py`, a stdlib model of a price and a route's cost, checked against the engine's case files), and the release cutter (`release.py`). |
 | `apps/shared/` | The update code the three apps share, a Cargo workspace of its own: `ep-net`, the only network code, and `ep-update`, the check, the install and the signature check ([`docs/app-updates.md`](docs/app-updates.md)). |
 | `.github/workflows/` | The three release builds (the quest tracker's, the waystone roller's and the crafting helper's), and the opt-in AI review. |
 | `docs/quest-tracker/` | The quest tracker's guide, research note and design. |

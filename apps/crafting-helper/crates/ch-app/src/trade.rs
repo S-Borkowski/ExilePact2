@@ -26,7 +26,7 @@
 //! Each refusal carries the words for the status line and a reason for the
 //! log that names no league, base or modifier ([`TradeRefusal::log`]).
 //!
-//! *Search for* (since 1.1.0): a magic base (the default) or a rare base
+//! *Search for* (since 1.0.1): a magic base (the default) or a rare base
 //! with one modifier fractured ([`TradeSelection::fractured`]), searched by
 //! the pick's fractured stat id (`ch-data`'s fractured search). Switching
 //! keeps every pick: with more than one, the fractured search has no link and
