@@ -158,17 +158,39 @@ request.
   there. The two `Expires` readings above suggest seconds; nobody asked in
   those seconds.
 
-A second request would not close any of these: it would be a second
-observation at the same edge. The app's rule below does not need them
-closed.
+A second request for this id would not close any of these: it would be a
+second observation at the same edge. The app's rule below is chosen so that
+it does not rest on them.
 
 ## The hour the app asks for
 
-Our rule, following from `replaced`:
+The two choices were the last ended hour (asked for some minutes after it
+ends) and the one before it. `replaced` does not tell them apart: it was
+asked 14 hours after the hour ended, when either choice would have had its
+200. What would decide for the last hour is whether, minutes after an hour
+ends, every edge already serves its 200 and not a "not ready" answer cached
+while it ran, and that is `not established` (the list above). So the app
+takes the one before it.
 
-- The app asks for the latest hour that ended at least 10 minutes ago. The
-  10 minutes are our margin over the seconds the `Expires` readings suggest,
-  a judgement and not a figure from GGG.
+Our rule:
+
+- The app asks for the hour before the last ended one: the latest hour
+  that ended at least one hour ago, so the hour asked for is between one
+  and two hours past its end. This is the same margin
+  [`price_feed.py`](../../tools/crafting_helper/price_feed.py) keeps
+  (`SETTLE_SECONDS`, one hour) before it will send a request. What backs
+  it: `measured` (2026-12-17 17:43:35 UTC, the capture), an hour asked 1
+  hour 43 minutes after its end answered 200 with its markets; `measured`
+  (2026-12-18 08:11:26 UTC, `price_feed.py probe`), an hour that had
+  answered "not ready" while it ran answered 200 14 hours after its end.
+  An age between one hour and 1 hour 43 minutes was not asked: that it
+  answers is a reading of the two `Expires` headers (first served seconds
+  after the hour ended), with about an hour to spare, not a measurement.
+  The margin is our judgement, not a figure from GGG.
+- `not established`, and not relied on: whether an hour asked for 10
+  minutes after its end would answer 200. Nobody asked; a "not ready"
+  answer there would reach the player as no costs, and could be cached for
+  others with a year's lifetime.
 - The hour comes from the PC's UTC clock. The shared network crate refuses
   an hour that has not ended by its own reading of the clock, so the app
   never asks for a running hour on purpose. `documented` backs that: the
@@ -182,7 +204,10 @@ Our rule, following from `replaced`:
   shown as the reason there are no costs.
 
 What stays true whichever word the probe gave: a PC clock that runs fast
-can still make the app ask for an hour that has not ended. Its "not ready"
-answer is then cached for a year by its headers, and this note measured
+moves the hour asked for closer to now. Up to an hour fast, the app asks
+for an hour that has ended but by less than an hour, which no measurement
+here covers; more than an hour fast, it asks for one that has not ended,
+which `ep-net`, reading the same fast clock, does not refuse. Such a "not
+ready" answer is cached for a year by its headers, and this note measured
 once, for one id, that it did not outlast the hour by a day. That it never
 outlasts the hour is `not established`.
