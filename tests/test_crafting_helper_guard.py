@@ -1,7 +1,8 @@
 """The crafting helper touches nothing but its windows, one clipboard read per
 grab and, through the shared `ep-net` alone, GitHub's release list and
-assets and the trade site's league list: that list is the one request
-beside GitHub's, sent only when the player clicks the League refresh icon.
+assets and one hour of GGG's exchange data: the one request beside
+GitHub's, sent when the player clicks the League refresh icon (read for
+league names) and, with *Show average cost* on, once at each open.
 It sends no input, watches nothing but, while a craft is guiding, the
 game's window (which window is in front, and a copy of the game's own in
 memory, read with Windows' OCR) and reaches no game file.
@@ -264,7 +265,7 @@ COMMAND = re.compile(
     r"#\[\s*tauri\s*::\s*command\b[^\]]*\]\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)"
 )
 # The commands that take the app state alone: the two that open an address
-# and the one that asks the trade site for its league list.
+# and the one that asks GGG's exchange data for league names.
 STATE_ONLY_COMMANDS = ("open_craft_of_exile", "open_trade_search", "refresh_trade_leagues")
 # The app state, the one parameter each of those takes.
 STATE_TYPE = re.compile(r"^(?:Shared<'_>|(?:tauri\s*::\s*)?State<'_,\s*Arc<App>>)$")

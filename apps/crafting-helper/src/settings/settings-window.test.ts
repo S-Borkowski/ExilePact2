@@ -116,7 +116,29 @@ const tradeSection = (root: HTMLElement): HTMLElement => root.querySelector('sec
 const leagueSelect = (root: HTMLElement): HTMLSelectElement => tradeSection(root).querySelector('select') as HTMLSelectElement;
 /** The Trade section's refresh icon, by its accessible name. */
 const refreshButton = (root: HTMLElement): HTMLButtonElement =>
-  tradeSection(root).querySelector('button[aria-label="Refresh the league list from the trade site"]') as HTMLButtonElement;
+  tradeSection(root).querySelector(`button[aria-label="${REFRESH_NAME}"]`) as HTMLButtonElement;
+
+/** The refresh icon's name and title since it asks GGG's exchange data. */
+const REFRESH_NAME = "Refresh the league list from GGG's exchange data";
+
+const costSection = (root: HTMLElement): HTMLElement => root.querySelector('section[aria-labelledby="section-cost"]') as HTMLElement;
+
+const costSwitch = (root: HTMLElement): HTMLInputElement => costSection(root).querySelector('input[role="switch"]') as HTMLInputElement;
+
+/** The order of the sections: Cost after Trade, Updates last. */
+const SECTION_IDS = ['appearance', 'grab', 'overlay', 'blocked', 'trade', 'cost', 'updates'];
+
+/**
+ * The Trade section's help line: the host named is the one contacted, and
+ * the hour is the one `ch-app`'s `hour_to_ask` picks (the latest that ended
+ * at least 10 minutes ago).
+ */
+const TRADE_HELP =
+  "The league the trade search opens in, and the one prices are for. The refresh button asks GGG's public exchange data (web.poecdn.com) which leagues traded in the last full hour that ended at least 10 minutes ago, and adds them to the list; it reads league names, never prices. Nothing is sent until you click it, and the new list lasts until the app closes.";
+
+/** The Cost section's help line, on the same two readings. */
+const COST_HELP =
+  "Off: the helper sends no price request and shows no cost. On: each time the helper opens, it asks GGG's public exchange data (web.poecdn.com) once for the last full hour that ended at least 10 minutes ago, and shows the average cost at your trade league's prices in that hour beside each step and the craft.";
 /** The Trade section's note line. */
 const leagueNote = (root: HTMLElement): HTMLElement => tradeSection(root).querySelector('[role="status"]') as HTMLElement;
 /** The leagues the app shipped with, offered before any refresh (`SHIPPED_TRADE_LEAGUES`). */
@@ -209,6 +231,11 @@ describe('the Settings window', () => {
       expect([...league.options].map((o) => o.value), name).toEqual(view.trade_leagues);
       expect(league.value, name).toBe(view.trade_league);
       expect(refreshButton(root).disabled, name).toBe(view.trade_leagues_refreshing);
+
+      // The Cost section's switch shows the setting, and its note only once
+      // turned on in this run.
+      expect(costSwitch(root).checked, name).toBe(view.show_cost);
+      expect(text(costSection(root).querySelector('[role="status"]')), name).toBe(view.show_cost_note ?? '');
     }
     // The fixtures cover every state the types declare.
     expect([...seenUpdate].sort()).toEqual([...UPDATE_STATES].sort());
@@ -407,10 +434,12 @@ describe('the Settings window', () => {
         expect(text(b), name).not.toMatch(/release page|browser|github|download page|open/i);
       }
       expect(page.innerHTML, name).not.toMatch(/https?:|www\./i);
-      // The one domain named is the trade site's, in plain words in the Trade
-      // section's help line, which says what the refresh icon asks: no link.
-      expect(page.innerHTML.match(/[\w.-]+\.com\b/gi), name).toEqual(['pathofexile.com']);
-      expect(page.querySelector('#trade-league-help')?.textContent, name).toContain('(pathofexile.com)');
+      // The one domain named is GGG's exchange data's, the host the app
+      // contacts, in plain words in the Trade and Cost help lines, which say
+      // what the refresh icon and the switch ask: no link.
+      expect(page.innerHTML.match(/[\w.-]+\.com\b/gi), name).toEqual(['web.poecdn.com', 'web.poecdn.com']);
+      expect(page.querySelector('#trade-league-help')?.textContent, name).toContain('(web.poecdn.com)');
+      expect(page.querySelector('#show-cost-help')?.textContent, name).toContain('(web.poecdn.com)');
     }
   });
 
@@ -654,7 +683,7 @@ describe('the Settings window', () => {
     const root = await render(bridge);
 
     // After Grab, before the blocked list, Trade and Updates.
-    expect(SECTIONS.map((s) => s.id)).toEqual(['appearance', 'grab', 'overlay', 'blocked', 'trade', 'updates']);
+    expect(SECTIONS.map((s) => s.id)).toEqual(SECTION_IDS);
     const region = overlaySection(root);
     expect(text(region.querySelector('h2'))).toBe('Overlay');
 
@@ -816,7 +845,7 @@ describe('the Settings window', () => {
     const root = await render(bridge);
 
     // After the blocked list, before Updates, which stays last.
-    expect(SECTIONS.map((s) => s.id)).toEqual(['appearance', 'grab', 'overlay', 'blocked', 'trade', 'updates']);
+    expect(SECTIONS.map((s) => s.id)).toEqual(SECTION_IDS);
     const region = tradeSection(root);
     expect(text(region.querySelector('h2'))).toBe('Trade');
 
@@ -827,7 +856,7 @@ describe('the Settings window', () => {
     expect(select.value).toBe('HC Conquerors of Wraeclast');
     const describedBy = select.getAttribute('aria-describedby')!.split(' ');
     expect(text(document.getElementById(describedBy[0]))).toBe(
-      'The league the trade search opens in. The refresh button asks the trade site (pathofexile.com) for its current leagues; nothing is sent until you click it, and the new list lasts until the app closes.',
+      TRADE_HELP,
     );
     expect(document.getElementById(describedBy[1])).toBe(leagueNote(root));
 
@@ -875,7 +904,7 @@ describe('the Settings window', () => {
     bridge.push({
       ...view,
       trade_leagues: refreshed,
-      trade_league_note: { kind: 'info', text: 'Refreshed: 4 leagues from the trade site.' },
+      trade_league_note: { kind: 'info', text: "Refreshed: 5 leagues, 1 of them added from GGG's exchange data." },
     });
     expect([...select.options].map((o) => o.value)).toEqual(refreshed);
     expect(select.value).toBe('HC Conquerors of Wraeclast');
@@ -892,11 +921,11 @@ describe('the Settings window', () => {
     // the mark is hidden from screen readers, there is no visible text.
     expect(refresh.tagName).toBe('BUTTON');
     expect(refresh.getAttribute('type')).toBe('button');
-    expect(refresh.getAttribute('title')).toBe('Refresh the league list from the trade site');
+    expect(refresh.getAttribute('title')).toBe(REFRESH_NAME);
     expect(text(refresh)).toBe('');
     expect(refresh.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(refresh.parentElement).toBe(leagueSelect(root).parentElement);
-    expect(refresh.outerHTML).not.toMatch(/https?:|href|pathofexile/i);
+    expect(refresh.outerHTML).not.toMatch(/https?:|href|pathofexile|poecdn/i);
     expect(refresh.disabled).toBe(false);
     expect(refresh.getAttribute('aria-busy')).toBeNull();
 
@@ -946,11 +975,11 @@ describe('the Settings window', () => {
     bridge.push({
       ...running,
       trade_leagues_refreshing: false,
-      trade_league_note: { kind: 'info', text: 'Refreshed: 6 leagues from the trade site.' },
+      trade_league_note: { kind: 'info', text: "Refreshed: 6 leagues, 2 of them added from GGG's exchange data." },
     });
     expect(refresh.disabled).toBe(false);
     expect(refresh.getAttribute('aria-busy')).toBeNull();
-    expect(text(leagueNote(root))).toBe('Refreshed: 6 leagues from the trade site.');
+    expect(text(leagueNote(root))).toBe("Refreshed: 6 leagues, 2 of them added from GGG's exchange data.");
     click(refresh);
     expect(bridge.calls.at(-1)).toEqual({ name: 'refresh_trade_leagues', args: {} });
   });
@@ -974,10 +1003,10 @@ describe('the Settings window', () => {
     expect(leagueSelect(root).value).toBe(refused.trade_league);
     expect([...leagueSelect(root).options].map((o) => o.value)).toEqual(SHIPPED_LEAGUES);
 
-    // A refresh that skipped entries says so, as Rust words it, with no mark.
-    bridge.push({ ...refused, trade_league_note: { kind: 'info', text: 'Refreshed: 5 leagues from the trade site; 1 skipped.' } });
+    // A refresh that added nothing says so, as Rust words it, with no mark.
+    bridge.push({ ...refused, trade_league_note: { kind: 'info', text: "Refreshed: 4 leagues from GGG's exchange data, none of them new." } });
     expect(note.getAttribute('data-kind')).toBe('info');
-    expect(text(note)).toBe('Refreshed: 5 leagues from the trade site; 1 skipped.');
+    expect(text(note)).toBe("Refreshed: 4 leagues from GGG's exchange data, none of them new.");
     expect(note.querySelector('.mark')).toBeNull();
 
     // A saved league neither list holds: Rust's line, from the start, with no mark.
@@ -992,6 +1021,69 @@ describe('the Settings window', () => {
     expect(note.querySelector('.mark')).toBeNull();
     expect(leagueSelect(root).value).toBe('Settlers');
     expect(bridge.calls).toEqual([]);
+  });
+
+  it('cost_section_sends_show_cost', async () => {
+    // Off by default: every view but the Cost section's own has it off and no note.
+    for (const name of PREVIEW_STATES.filter((n) => !n.startsWith('cost-'))) {
+      expect([fixture(name).show_cost, fixture(name).show_cost_note], name).toEqual([false, null]);
+    }
+    const bridge = fakeBridge(fixture('idle'));
+    const root = await render(bridge);
+
+    // After Trade, before Updates, which stays last.
+    expect(SECTIONS.map((s) => s.id)).toEqual(SECTION_IDS);
+    const region = costSection(root);
+    expect(text(region.querySelector('h2'))).toBe('Cost');
+
+    // One switch, named by its label, described by its help, off.
+    const sw = costSwitch(root);
+    expect(region.querySelectorAll('input, select, button')).toHaveLength(1);
+    expect(text(sw.closest('label'))).toBe('Show average cost');
+    expect(sw.checked).toBe(false);
+    expect(text(document.getElementById(sw.getAttribute('aria-describedby')!.split(' ')[0]))).toBe(COST_HELP);
+
+    // A click sends its one key; the switch follows the next view, not the click.
+    sw.click();
+    flushSync();
+    expect(bridge.calls).toEqual([{ name: 'update_settings', args: { patch: { show_cost: true } } }]);
+    expect(sw.checked).toBe(false);
+
+    // Turned on in this run: the note says when prices are asked for, in a
+    // polite live region the switch is described by.
+    const turnedOn = fixture('cost-turned-on');
+    bridge.push(turnedOn);
+    expect(sw.checked).toBe(true);
+    const note = region.querySelector('[role="status"]')!;
+    expect(note.getAttribute('aria-live')).toBe('polite');
+    expect(text(note)).toBe('Prices are asked for the next time the helper opens.');
+    expect(sw.getAttribute('aria-describedby')!.split(' ')).toContain(note.id);
+
+    // Saved on: no note. Off again sends false.
+    bridge.push(fixture('cost-on'));
+    expect(sw.checked).toBe(true);
+    expect(text(note)).toBe('');
+    sw.click();
+    flushSync();
+    expect(bridge.calls[1]).toEqual({ name: 'update_settings', args: { patch: { show_cost: false } } });
+    expect(bridge.calls).toHaveLength(2);
+
+    // Chance has no row: the window's switches are the screen watch, the
+    // cost and the update check.
+    expect([...root.querySelectorAll('input[role="switch"]')].map((s) => text(s.closest('label')))).toEqual([
+      'Read the item from the screen',
+      'Show average cost',
+      'Automatically check for updates',
+    ]);
+
+    // Inside the app, the patch goes out as the bridge declares it.
+    const asked: Array<[string, unknown]> = [];
+    mockIPC((cmd, payload) => {
+      asked.push([cmd, payload]);
+      return undefined;
+    });
+    await tauriSettingsBridge().command('update_settings', { patch: { show_cost: true } });
+    expect(asked).toEqual([['update_settings', { patch: { show_cost: true } }]]);
   });
 
   it('tauri_bridge_subscribes_then_asks', async () => {

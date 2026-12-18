@@ -587,13 +587,14 @@ of them fractured, so a craft can start from a bought base.
   line say `The saved league is not in the current list and may have
   ended.`
 - **A Settings window**, opened from the *Settings* button at the right of
-  the main window's header, holds six sections, *Appearance* (the
+  the main window's header, holds seven sections, *Appearance* (the
   **Theme**: *Exile*, the Quest Tracker's steel and masonry look and the
   default, or *Claude*, the look before it, which every window follows at
   once), *Grab* (the hotkey),
   *Overlay* (where the overlay sits, and whether the app reads the item
-  from the screen), *Blocked currencies*, *Trade* (the league) and
-  *Updates*, and the line "Created by ST4H". While a
+  from the screen), *Blocked currencies*, *Trade* (the league), *Cost*
+  (*Show average cost*, off by default) and *Updates*, and the line
+  "Created by ST4H". While a
   check has found a newer version, the *Settings* button says so in words
   (`Update <version>`, beside a green dot).
 - **Blocked currencies**: a saved list of crafting items (currencies,
@@ -884,13 +885,13 @@ closing the main window quits the app with it. From the top:
   this craft* uses the same picker over the craft's own list.
 - **Trade** (since 0.1.3): *League*, a dropdown of the leagues offered,
   the saved one selected, with the refresh icon beside it ("Refresh the
-  league list from the trade site"), and the help line "The league the
-  trade search opens in. The refresh button asks the trade site
-  (pathofexile.com) for its current leagues; nothing is sent until you
-  click it, and the new list lasts until the app closes." (That wording
-  predates the move: the refresh now asks GGG's public exchange data,
-  `web.poecdn.com`, for the same recent full hour the price request would,
-  and reads league names only, never prices.) Before a
+  league list from GGG's exchange data"), and the help line "The league
+  the trade search opens in, and the one prices are for. The refresh
+  button asks GGG's public exchange data (web.poecdn.com) which leagues
+  traded in the last full hour that ended at least 10 minutes ago, and
+  adds them to the list; it reads league names, never prices. Nothing is
+  sent until you click it, and the new list lasts until the app closes."
+  It asks for the same hour the price request would. Before a
   refresh the dropdown offers the four leagues this version shipped with
   (Conquerors of Wraeclast, HC Conquerors of Wraeclast, Standard,
   Hardcore); after one, those four, then each league the hour's markets
@@ -906,6 +907,15 @@ closing the main window quits the app with it. From the top:
   second click while one runs sends nothing. While the saved league is in neither
   list, the note says, after any of these, `The saved league is not in the
   current list and may have ended.` (since 1.1.0).
+- **Cost**: one switch, *Show average cost*, off by default, with the help
+  line "Off: the helper sends no price request and shows no cost. On: each
+  time the helper opens, it asks GGG's public exchange data
+  (web.poecdn.com) once for the last full hour that ended at least 10
+  minutes ago, and shows the average cost at your trade league's prices in
+  that hour beside each step and the craft." Turned on, the line under it
+  says "Prices are asked for the next time the helper opens."; a failed
+  price request is said beside the costs, not here. Chance has no switch:
+  it is always shown.
 - **Updates**, the waystone roller's section: *Automatically check for
   updates* (off), with the helper text "Asks GitHub once a day whether a
   newer version is out. Downloads nothing: an update is installed only when

@@ -109,9 +109,9 @@ const DEV_PORT = 1422;
 
 const SCALES = ['0.75', '1', '1.33', '2'];
 const MAIN_SIZES = [[960, 680], [600, 480]];
-const MAIN_STATES = ['empty', 'grabbed-item', 'craft-planning', 'craft-guiding', 'craft-refused', 'craft-done', 'trade-picking', 'trade-refused'];
+const MAIN_STATES = ['empty', 'grabbed-item', 'craft-planning', 'craft-guiding', 'craft-refused', 'craft-done', 'trade-picking', 'trade-refused', 'cost-base-price'];
 const SETTINGS_SIZE = [440, 720];
-const SETTINGS_STATES = ['idle', 'available', 'install-downloading', 'install-failed', 'overlay-settings', 'trade-league'];
+const SETTINGS_STATES = ['idle', 'available', 'install-downloading', 'install-failed', 'overlay-settings', 'trade-league', 'cost-turned-on'];
 const OVERLAY_SIZE = [480, 168];
 const OVERLAY_SCENES = ['bright', 'dark'];
 /** Where Tab is walked: the main window's and the Settings window's default case at scale 1. */

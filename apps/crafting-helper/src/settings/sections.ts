@@ -8,6 +8,7 @@ import type { SettingsSend } from './bridge';
 import type { SettingsView } from './view';
 import AppearanceSection from './AppearanceSection.svelte';
 import BlockedCurrenciesSection from './BlockedCurrenciesSection.svelte';
+import CostSection from './CostSection.svelte';
 import GrabSection from './GrabSection.svelte';
 import OverlaySection from './OverlaySection.svelte';
 import TradeSection from './TradeSection.svelte';
@@ -34,5 +35,6 @@ export const SECTIONS: readonly SettingsSection[] = [
   { id: 'overlay', title: 'Overlay', component: OverlaySection },
   { id: 'blocked', title: 'Blocked currencies', component: BlockedCurrenciesSection },
   { id: 'trade', title: 'Trade', component: TradeSection },
+  { id: 'cost', title: 'Cost', component: CostSection },
   { id: 'updates', title: 'Updates', component: UpdatesSection },
 ];

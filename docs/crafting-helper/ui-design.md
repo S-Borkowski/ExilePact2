@@ -762,6 +762,47 @@ not even an empty one). Rust's words, the page placing them:
   average` in `--color-text-secondary`; a step with an unpriced currency
   names it instead of a number.
 
+As built (`crafting-helper-1-0-cost`, the `pages` item; the review of the
+built pages is § "Cost build" of [the review](design/review-chance-cost.md)):
+
+- The cost block sits right under the average uses (under the Chance line
+  when the chance is unknown and there is no average uses line), above
+  the Targets, and is drawn exactly when the view carries `prices` (the
+  switch on and a request made at this open). With the switch off, or
+  turned on in this run, there is no element of it.
+- Its first line is labelled "Cost" (small caps, as Chance) and carries
+  the route's `cost.text` in `--color-text-primary` with tabular figures;
+  a partial total (`complete` false) is drawn in
+  `--color-text-secondary`, the words saying what it leaves out. With no
+  route cost, the same labelled line carries the view's prices line
+  instead: `No prices: <reason>. They are asked for again the next time
+  the helper opens.` after a failed request or an hour with no trades, or
+  Rust's `Prices: asking GGG's exchange data for the hour to <hh>:00 UTC,
+  <date>.` while the request runs. So "no prices" is one line, never a
+  number and never an empty block.
+- Under it, the thin mark when Rust sends one (`Thinly traded in the hour:
+  Perfect Chaos Orb (4 traded).`, `--color-text-secondary`), then the
+  stamp, the prices line, in `--color-text-muted` (`Prices: Conquerors of
+  Wraeclast, the hour to 18:00 UTC, 2026-12-17.`; after a league change
+  Rust adds `(prices from <old league>; the next open asks for <new
+  league>)`, and the element carries `data-league-changed`). The stamp is
+  drawn only with a cost, since the "no prices" line already names the
+  hour.
+- The **Base price** field follows, as a row: the label "Base price
+  (Exalted Orbs)" and a text field 8em wide (`inputmode="decimal"`, tabular
+  figures), the help line "What you paid for the base. Counted once per
+  finished item." under both, in `--color-text-muted`. It is drawn with a
+  route cost or while the request runs (a price typed then counts when
+  the prices come), not on a "no prices" line, where nothing would count
+  it. It shows the view's `base_price` (empty with none); a change sends
+  `set_base_price` with the number, or `null` when emptied, and the field
+  goes back to the view's value until the next view says otherwise. The
+  same value again, a negative number or no number sends nothing.
+- Each step's cost is a line of `StepFacts` after the average tries, so
+  the guide's card shows the current step's cost too; a step Rust gives
+  no cost draws no line. The recommendation's words are Rust's; by cost,
+  they say so. The overlay shows no cost in any state.
+
 **The Start bar** (fixed at the right column's foot): the primary button
 **Start crafting**, which sends `accept_craft {}`, enabled only when the
 view's `can_accept` is true; while it is disabled, a line beside it says
@@ -1337,11 +1378,12 @@ says why.", "Choose an item class to see its modifiers.",
 “<text>”.", "Select it and press Ctrl+C to copy it.", and the accessible
 description "Opens the trade site in your web browser". The Settings
 window's Trade section: "Trade", "League", the refresh button's
-accessible name "Refresh the league list from the trade site", "Refreshing
-the league list…" and its help line; from 1.1.0 the refresh's new name
-and help line, and the Cost section's "Cost", "Show average cost", its help
-line and "Prices are asked for the next time the helper opens." (§
-"Settings window").
+accessible name "Refresh the league list from GGG's exchange data" (from
+the trade site until `crafting-helper-1-0-cost`), "Refreshing the league
+list…" and its help line; and the Cost section's "Cost", "Show average
+cost" and its help line (§ "Settings window"). The Cost section's note,
+"Prices are asked for the next time the helper opens.", is Rust's
+(`show_cost_note`).
 
 ## Settings window
 
@@ -1418,7 +1460,7 @@ From the top:
   - The **refresh icon button**: a secondary button, 32 × 32 px, square,
     with a circular-arrow mark drawn in SVG (hidden from screen readers;
     no icon font) and no visible text; its accessible name is "Refresh
-    the league list from the trade site", and the same words are its
+    the league list from GGG's exchange data", and the same words are its
     `title`, so a mouse user who does not know the mark can hover it. Its click sends
     `refresh_trade_leagues {}`, with no arguments. **Busy**: while the
     view says the list is refreshing, the button is disabled and carries
@@ -1428,10 +1470,12 @@ From the top:
     the answer is in; a click while one runs sends no second request (Rust
     refuses it even if the page let it through). The select stays usable
     meanwhile.
-  - The help line: "The league the trade search opens in. The refresh
-    button asks the trade site (pathofexile.com) for its current leagues;
-    nothing is sent until you click it, and the new list lasts until the
-    app closes."
+  - The help line: "The league the trade search opens in, and the one
+    prices are for. The refresh button asks GGG's public exchange data
+    (web.poecdn.com) which leagues traded in the last full hour that ended
+    at least 10 minutes ago, and adds them to the list; it reads league
+    names, never prices. Nothing is sent until you click it, and the new
+    list lasts until the app closes."
   - The **note line** (polite live region, as Grab's status): empty until
     something happens this run, unless the saved league may have ended: then
     it carries the league note from the start, unmarked (since 1.1.0); after
@@ -1447,30 +1491,38 @@ From the top:
   on opening Settings or the trade panel, not on a timer, after an update
   check or on a settings patch. The section sits after Blocked
   currencies and before Updates, so Updates stays the last section.
-  - **The refresh's wording from 1.1.0** (`crafting-helper-1-0-cost`,
+  - **The refresh's wording as built** (`crafting-helper-1-0-cost`,
     which moves the refresh to GGG's documented exchange data and reads
-    league names only): the button's accessible name and `title` become
-    "Refresh the league list from GGG's exchange data"; the help line
-    becomes "The league the trade search opens in, and the one prices
-    are for. The refresh button asks GGG's public exchange data
-    (pathofexile.com) which leagues traded in the last full hour and adds
-    them to the list; it reads league names, never prices. Nothing is
-    sent until you click it, and the new list lasts until the app
-    closes."; Rust's note says what was added, not replaced (`Refreshed:
-    9 leagues, 2 of them added from GGG's exchange data.`), and a
-    refused refresh keeps its form with the new source's reason. Busy,
-    the mark, the row and the note line stay as above.
+    league names only): the name and the help line above. Two words
+    differ from the reviewed direction, on the re-plan's two defaults:
+    the host named is the one contacted, `web.poecdn.com`, where the
+    direction said "(pathofexile.com)"; and the hour is described as
+    `ch-app`'s `hour_to_ask` picks it (the latest hour that ended at least
+    10 minutes ago, on the price probe's `replaced`), where the direction
+    said "the last full hour". Rust's note says what was added, not
+    replaced (`Refreshed: 9 leagues, 2 of them added from GGG's exchange
+    data.`, or `…from GGG's exchange data, none of them new.`), and a
+    refused refresh keeps its form with the new source's reason
+    (`Not refreshed: GGG's exchange data answered 503. …`). Busy, the
+    mark, the row and the note line stay as above. The list offered is
+    the shipped one, then what this run's refreshes added
+    (`trade-league-refreshed`).
 - **Cost** (`crafting-helper-1-0-cost`; after Trade, before Updates): one
   switch row, *Show average cost*, styled as Updates' switch and saving
   itself like every other control here, **off by default** and off
-  unless saved as on. Its help line: "Off: the helper sends no price
-  request and shows no cost. On: each time the helper opens, it asks
-  GGG's public exchange data (pathofexile.com) once for the last full
-  hour's prices in your trade league, and shows the average cost beside
-  each step and the craft." Turned on mid-run, the line under it (polite
-  live region, as Grab's status) reads "Prices are asked for the next
-  time the helper opens."; the price fetch's failure is not shown here
-  but beside the costs. Chance has no row: it is always shown.
+  unless saved as on. Its help line, as built: "Off: the helper sends no
+  price request and shows no cost. On: each time the helper opens, it
+  asks GGG's public exchange data (web.poecdn.com) once for the last full
+  hour that ended at least 10 minutes ago, and shows the average cost at
+  your trade league's prices in that hour beside each step and the
+  craft." (the host and the hour as in Trade's help line; the league is
+  where the prices are read, not something the request sends). Turned on
+  mid-run, the line under it (polite live region, as Grab's status, and
+  part of the switch's description) reads Rust's "Prices are asked for
+  the next time the helper opens."; saved on, or off, it is empty. The
+  switch shows the view's value, not the click's, until the next view.
+  The price fetch's failure is not shown here but beside the costs.
+  Chance has no row: it is always shown.
 - **Updates**: the waystone roller's section, word for word with the app's
   name: the *Automatically check for updates* switch (off), its help line,
   the check's and the install's status lines, the download bar with its
@@ -1485,11 +1537,12 @@ browser. The app opens two pages, both from the main window: Craft of
 Exile, from its header button, and the trade site's search, from the trade
 panel's search button (§ "Find a base on trade"). Two sections here send
 requests: Updates (its check and its install), and Trade, whose refresh
-icon asks the trade site for its league list and nothing else. From 1.1.0
-(`crafting-helper-1-0-cost`) the refresh asks GGG's exchange data
-instead, and Cost's switch, when on, adds one price request each time the
-helper opens; with it off, the refresh stays the only thing that contacts
-that data.
+icon asks GGG's exchange data (`web.poecdn.com`) for one hour and reads
+its league names (the trade site's league list until
+`crafting-helper-1-0-cost`). Cost's switch, when on, adds one price
+request each time the helper opens; with it off, the refresh stays the
+only thing that contacts that data. The window names that host, and no
+other, in the Trade and Cost help lines, as plain words, never a link.
 
 ## States
 
@@ -1538,6 +1591,13 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `trade-floor` | Boots, Bangled Sandals, the item level blank, movement speed picked at least T2: the field's placeholder `65`, the help line saying the search uses item level 65 and up, the link's item-level filter 65 |
 | `trade-refused` | After `trade-picking`, a `set_trade_search` naming a base the class does not have: `!` the reason in the status line, the selection and the link kept |
 | `trade-fractured` (since 1.1.0) | "A rare base with a fractured modifier" with one pick: the "not verified on results" tag and line, no Match group, the count line asking for it fractured, the link shown, rows without a fractured stat disabled with their reason |
+| `prices-asking`, `prices-ready`, `prices-none` (`crafting-helper-1-0-cost`) | *Show average cost* saved on and nothing grabbed: the price request in flight, read, and failed. The page draws nothing of them without a route |
+| `cost-priced` | The fractured target's Chaos reroll, priced: the Cost line per attempt, the thin mark, the stamp, the empty Base price field, each step's cost |
+| `cost-compared` | Both reroll routes priced: the recommendation compares cost per finished item, the base not counted |
+| `cost-base-price` | A base price of 5 typed: the per-item cost with the base counted, the field showing `5` |
+| `cost-partial` | The blocker's belt with an omen in no market and an unknown step: the partial total, two steps with no cost line |
+| `cost-no-trades` | No trades in the league that hour: the Cost line says `No prices: …`, no number, no field, no step's cost; the recommendation by uses |
+| `cost-old-league` | The league changed after the prices were read: the costs stay, the stamp names the old league |
 
 | Settings window (`fixtures/app-settings/`) | What it shows |
 |---|---|
@@ -1548,7 +1608,10 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `overlay-settings` | The Overlay section with a position other than `top-center` and the screen watch off |
 | `trade-league` | The Trade section with a league other than the default selected, the shipped list offered, no note |
 | `trade-league-refreshing` | A refresh running: the refresh button disabled and busy, "Refreshing the league list…" |
+| `trade-league-refreshed` (`crafting-helper-1-0-cost`) | A refresh that added two leagues after the shipped four: Rust's note says how many and how many added |
 | `trade-league-refresh-refused` | A refused refresh: `!` the reason in the note line, the list offered before and the saved league kept |
+| `cost-on` (`crafting-helper-1-0-cost`) | *Show average cost* saved on: the switch on, no note |
+| `cost-turned-on` | Turned on in this run: the switch on and "Prices are asked for the next time the helper opens." |
 
 Every view fixture carries the overlay part, the watch line and the trade
 part (closed in every fixture but the `trade-*` ones), and every settings
@@ -1579,7 +1642,10 @@ names (a pick logs `set_trade_search`, the Search button logs
 `open_trade_search` and opens nothing), and the Settings window's
 `?state=trade-league` and the other `trade-league-*` names show the Trade
 section, whose refresh button logs `refresh_trade_leagues` and requests
-nothing. The
+nothing. The average cost's states are `?state=cost-priced` and the other
+`cost-*` names (the Base price field logs `set_base_price`), and the
+Settings window's `?state=cost-on` and `?state=cost-turned-on` show the
+Cost section. The
 fixtures are reached only on the dev server, so the release bundle carries
 none.
 
@@ -1612,8 +1678,14 @@ none.
   that cannot be searched carry no checkbox. The trade link is a read-only
   field the keyboard can reach and select, never a link.
 - The Trade section's refresh button is an icon with an accessible name
-  ("Refresh the league list from the trade site"), disabled and
-  `aria-busy` while refreshing; its note line is a polite live region.
+  ("Refresh the league list from GGG's exchange data"; "…from the trade
+  site" before `crafting-helper-1-0-cost`), disabled and `aria-busy` while
+  refreshing; its note line is a polite live region.
+- The Cost section's *Show average cost* is a native checkbox with
+  `role="switch"`, named by its label and described by its help line and
+  its note line, a polite live region. The Base price field is a text field
+  with `inputmode="decimal"`, labelled "Base price (Exalted Orbs)" and
+  described by its help line.
 - A disabled Start crafting says why in text beside it.
 - End craft's in-place question is a group with its sentence as the label;
   focus moves to its Keep crafting button when it opens, so a second

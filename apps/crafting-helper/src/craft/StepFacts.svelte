@@ -17,6 +17,9 @@
   // reached; the risk line (warning colour: the words carry it) on a
   // removal or swap that may take a target; the note line on a step that
   // rests on a simulator reading. Every line is Rust's; none has a setting.
+  // With *Show average cost* on (`crafting-helper-1-0-cost`, § "Average
+  // cost"), after the average tries, the step's average cost as Rust wrote
+  // it; a step Rust gave none draws nothing.
   import type { StepLineView } from '../ipc';
 
   let { step }: { step: StepLineView } = $props();
@@ -36,6 +39,9 @@
 {/if}
 {#if step.tries !== null}
   <p class="tries">{step.tries}</p>
+{/if}
+{#if step.cost !== undefined}
+  <p class="step-cost">{step.cost}</p>
 {/if}
 {#if step.reach !== null}
   <p class="reach">{step.reach}</p>
@@ -78,6 +84,7 @@
 
   .odds,
   .tries,
+  .step-cost,
   .reach,
   .risk {
     font-variant-numeric: tabular-nums;

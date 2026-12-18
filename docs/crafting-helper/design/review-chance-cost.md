@@ -276,3 +276,66 @@ an outcome's first step draws no divider; the guide's risk line has no
 route sentence (the guide follows one route); `Average uses` counts
 catalogue items only (a reveal at the Well of Souls is no currency); the
 Chance line's estimate words.
+
+## Cost build
+
+Run 2026-12-18 by the `pages` item of `crafting-helper-1-0-cost` over the
+built pages, with the same two skills, `impeccable` (critique) and
+`design-taste-frontend` (its app-screen rules), in the Exile and the
+Claude theme. **DEGRADED: single-context**, as the two runs above (one
+implementer session, no sub-agent tool, no owner to ask: the critique's
+closing questions were skipped and no `.impeccable/critique/` snapshot was
+written).
+
+What was looked at: every place a cost, a stamp, the "no prices" line, the
+Base price field or the two Settings rows appear. `npm run dev`'s fixtures
+(`?state=<fixture>&theme=exile|claude`) were opened in headless Microsoft
+Edge through the app's own `playwright-core`, and screenshots of
+`cost-base-price`, `cost-priced`, `cost-partial`, `cost-no-trades` and
+`cost-old-league` (the main window at 1000 px wide, scrolled to the cost
+block) and of Settings' `cost-turned-on` (440 px) were taken in each
+theme, twelve in all, and looked at; then the League row of Settings'
+`trade-league` under Exile at scale 2. The guide's card (a step's cost in
+guiding) and the overlay (which shows no cost) were checked through the
+page tests (`src/cost.test.ts`), not pictures; no view fixture is in
+guiding with prices. Measured: `npm run corner-safety` (Exile only) read
+every text run of `cost-base-price` and of Settings' `cost-turned-on` as
+readable at every scale it runs, the stamp's muted text included; the
+Claude theme's colours are the tokens the Direction measured, not
+measured again here. `impeccable detect --json` over
+`src/craft/RoutePreview.svelte`, `src/craft/StepFacts.svelte`,
+`src/settings/CostSection.svelte` and `src/settings/TradeSection.svelte`
+returned `[]` (exit 0); `design-taste-frontend`'s `lint.mjs --app` over the
+same files returned `0 FAIL, 0 WARN`. Its `inspect.mjs --app` was not run:
+it serves a static page, and these pages read their fixtures only through
+the dev server.
+
+What the pictures show: under the average uses (under the Chance line when
+the chance is unknown), the "Cost" label in the Chance label's small caps,
+Rust's line in the primary ink, the thin mark and the stamp below it in
+the secondary and muted inks, then the Base price row; the step list
+carries each step's cost as one more secondary line after the average
+tries, before the Note. A "no prices" answer is one labelled line in the
+secondary ink, with no number, no stamp and no field. In Settings the
+Cost section sits between Trade and Updates with one switch, the help line
+and, turned on, Rust's note.
+
+| # | Skill | Severity | Finding | Applied or declined |
+|---|---|---|---|---|
+| 30 | impeccable (critique, heuristic 4) | P1 | Under Exile the League row's refresh icon drew as a 2 px sliver: the kit's button padding (14 px each side, `steel.css`) outweighed the 32 px button's own padding. Not a line of this workorder, but on the row this item renamed. | Applied: the icon's rule is scoped under its row so it outweighs the kit; the mark is whole again (looked at, Exile, scale 2). |
+| 31 | impeccable (critique, heuristic 8) | P2 | The Cost line repeats the Chance line's whole bracket (`(an estimate: the first option one of 7 exclusive prefix modifiers; …)`), so on an estimated route the cost runs to five lines. | Declined: the design asks a total built on an estimate to say so in the chance's own words, and the words are Rust's; shortening them is the engine's wording, not the page's. |
+| 32 | impeccable (critique, heuristic 5) | P3 | The Base price field is offered on routes where it changes no number on this route: a certain route (`cost-priced`) and an unknown one (`cost-partial`) have no per-item line. | Declined: the base price is kept for the craft, counts in the cost comparison of the reroll routes and in any route the player picks next, so the field stays where the cost is; it is hidden only on a "no prices" line, where nothing could count it. |
+| 33 | impeccable (critique, heuristic 6) | P3 | A step's cost line has no label, unlike Uses or Note. | Declined: the line says what it is (`about 3 Exalted Orbs on average`), as the average tries above it do; a label would add a sixth label kind to a step. |
+| 34 | design-taste-frontend (§ 8.1) | P3 | Its forms put the label above the field; the Base price label sits beside it. | Declined: the app's other numeric field, the trade panel's Minimum item level, puts its label beside the field, and the design places the field beside the cost line; one pattern in the app beats the study's. |
+| 35 | design-taste-frontend (§ 7.4) | P3 | Costs carry different decimals (`about 3`, `about 7.6`, `about 12.5`). | Declined: they are Rust's, in the tries' form the design fixes for every average (`On average 8.3 tries.`), and each is labelled "about"; fixed decimals would invent precision on a small number. |
+| 36 | design-taste-frontend (§ 8.2) | P3 | The Cost and Trade help lines run to five lines at 440 px, the longest in the window. | Declined: each clause is a promise the Privacy section relies on (the host named, when it is asked, which hour, that nothing is sent off); the two words that lengthen them are the re-plan's defaults (the host contacted, the hour as `hour_to_ask` picks it). |
+| 37 | design-taste-frontend (§ 8.2, one save model) | — | The switch saves itself like every other Settings control and shows the view's value, not the click's. | Applied as built: nothing to change. |
+| 38 | impeccable (critique, heuristic 1) | — | "No prices" is a sentence, never a blank, a dash or a zero, and the stamp names the league and the hour beside every number; after a league change it names the old league. | Applied as built: nothing to change. |
+
+Of these nine, one was applied (30), six declined (31 to 36) and two
+needed nothing (37, 38).
+
+`ui-design.md` now says what was built: § "Average cost" (the paragraph
+"As built"), § "Settings window" (the refresh's and the Cost section's
+words, with the two defaults that changed them), § "UI-owned copy", §
+"States", § "Browser preview" and § "Accessibility".

@@ -239,16 +239,25 @@ async function main() {
     edge.on('error', (error) => (edgeExit = String(error)));
     cleanups.push(() => killTree(edge));
 
-    // Edge picks its DevTools port and writes it to the profile.
+    // Edge picks its DevTools port and writes it to the profile. Its
+    // launcher may hand the browser to a process of its own and exit 0 at
+    // once (seen 2026-12-18 with the installed Edge: exit 0 after ~40 ms, the
+    // port file written by the browser it left running); the profile is
+    // fresh, so the port file is still that browser's. Any other exit before
+    // the port is a failure, and an exit 0 with no browser times out.
     const activePort = join(profile, 'DevToolsActivePort');
     const [devtoolsPort, browserPath] = await until('Edge to open its DevTools port', START_TIMEOUT_MS, () => {
-      if (edgeExit !== null) throw new StartFailure(`Edge exited early (${edgeExit})`);
+      if (edgeExit !== null && edgeExit !== 0) throw new StartFailure(`Edge exited early (${edgeExit})`);
       if (!existsSync(activePort)) return null;
       const lines = readFileSync(activePort, 'utf8').split(/\r?\n/);
       return lines.length >= 2 && lines[1] ? lines : null;
     });
     const cdp = await devtools(`ws://127.0.0.1:${devtoolsPort}${browserPath}`);
     cleanups.push(() => cdp.close());
+    // The browser closes itself through DevTools first: after a launcher's
+    // hand-off, `killTree` reaches only the launcher. Its answer may never
+    // come (the socket closes with it), so it is not waited on for long.
+    cleanups.push(() => Promise.race([cdp.send('Browser.close').catch(() => {}), sleep(2000)]));
 
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });

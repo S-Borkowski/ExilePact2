@@ -1,10 +1,12 @@
 <script lang="ts">
   // The Trade section (`ui-design.md` § "Settings window"): the league the
-  // trade panel's search opens in, a select of the leagues the view offers
-  // (Rust's list: the shipped one until a refresh this run, the saved league
-  // always among them), and beside it the refresh icon, which sends
-  // `refresh_trade_leagues` with nothing. The app makes that one request,
-  // only on this click; the page itself reaches nothing. A change of league
+  // trade panel's search opens in and prices are for, a select of the
+  // leagues the view offers (Rust's list: the shipped one, then what this
+  // run's refreshes added, the saved league always among them), and beside
+  // it the refresh icon, which sends `refresh_trade_leagues` with nothing.
+  // The app makes that one request to GGG's exchange data, only on this
+  // click, and reads league names from it, never prices; the page itself
+  // reaches nothing. A change of league
   // sends `update_settings { trade_league }`; the select shows the view's
   // league until the next view says otherwise, so a refused name never
   // looks saved. The note line is Rust's, or the page's own words while a
@@ -14,7 +16,7 @@
   let { view, send }: SectionProps = $props();
 
   const refreshing = $derived(view.trade_leagues_refreshing);
-  const REFRESH_NAME = 'Refresh the league list from the trade site';
+  const REFRESH_NAME = "Refresh the league list from GGG's exchange data";
 
   function chooseLeague(event: Event): void {
     const select = event.currentTarget as HTMLSelectElement;
@@ -61,8 +63,9 @@
   </div>
 </div>
 <p class="help" id="trade-league-help">
-  The league the trade search opens in. The refresh button asks the trade site (pathofexile.com) for its current leagues; nothing is sent
-  until you click it, and the new list lasts until the app closes.
+  The league the trade search opens in, and the one prices are for. The refresh button asks GGG's public exchange data (web.poecdn.com)
+  which leagues traded in the last full hour that ended at least 10 minutes ago, and adds them to the list; it reads league names, never
+  prices. Nothing is sent until you click it, and the new list lasts until the app closes.
 </p>
 <p
   class="status"
@@ -111,8 +114,10 @@
   }
 
   /* The refresh icon: a square secondary button, 32 × 32, its 16 px icon
-     at least one space unit clear of every edge. */
-  .icon {
+     at least one space unit clear of every edge. Scoped under `.pick` so
+     it outweighs the Exile kit's button padding (`steel.css`, 14 px each
+     side), which left the icon 2 px wide in that theme. */
+  .pick .icon {
     flex: none;
     width: 32px;
     height: 32px;
