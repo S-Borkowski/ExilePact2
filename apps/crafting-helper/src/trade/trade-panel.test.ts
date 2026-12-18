@@ -840,6 +840,36 @@ describe('the trade panel', () => {
     );
   });
 
+  it('essence_only_trade_row_has_no_search', async () => {
+    // 1.0.2: a craft's essence-only target (Perfect Essence of Ice's own
+    // modifier) comes as a `not_searchable` row with Rust's reason
+    // (`ESSENCE_ONLY_NO_SEARCH_ID`): drawn among the rows the site cannot
+    // search, with no checkbox and no floor, and in no pick group.
+    const reason = "Only an essence adds it, and the trade site's stat list has no id for it.";
+    const view = fixtureView('trade-from-craft');
+    const ice = {
+      mod_id: 'essence-prefix-perfect-essence-of-ice',
+      side: 'prefix' as const,
+      text: 'Gain #% of Damage as Extra Cold Damage',
+      reason,
+    };
+    view.trade = { ...view.trade, not_searchable: [...view.trade.not_searchable, ice] };
+    const { root } = await render(view);
+    const details = root.querySelector('details.not-searchable')!;
+    expect(text(details.querySelector('summary'))).toBe(`Not searchable on trade: ${view.trade.not_searchable.length}`);
+    const row = details.querySelector(`li[data-mod="${ice.mod_id}"]`)!;
+    expect(text(row.querySelector('.name'))).toBe(ice.text);
+    expect(text(row.querySelector('.reason'))).toBe(reason);
+    expect(row.querySelector('input, select')).toBeNull();
+    expect(root.querySelector(`.mod-group li[data-mod="${ice.mod_id}"]`)).toBeNull();
+    // The control: the fixture's own craft rows stay pick rows, none of them
+    // in the list the site cannot search.
+    for (const m of view.trade.craft_mods) {
+      expect(details.querySelector(`li[data-mod="${m.mod_id}"]`), m.mod_id).toBeNull();
+      expect(root.querySelector(`fieldset[data-group="craft"] li[data-mod="${m.mod_id}"] input[type="checkbox"]`), m.mod_id).not.toBeNull();
+    }
+  });
+
   it('no_craft_subsection_without_a_craft', async () => {
     // A view with no craft list draws no craft group, and every other trade
     // state's rows are where 1.0.1 put them.

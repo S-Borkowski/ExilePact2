@@ -214,6 +214,19 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   `floor` is `null`, its `best_tier` 2 and its `floor_in_force` 3, the
   tier the best usable essence adds, and the floor option's label reads
   `As high as possible (T2, T3 accepted)`.
+- `craft-side-recovery` (since 1.0.2): `fractured-essence-swap` on
+  `ch-engine`'s recovery ring: its suffixes a fractured Fire Resistance
+  target, a revealed desecrated target and Dexterity, its prefixes three
+  throwaways, Essence of Hysteria's Mana Regeneration Rate missing. The
+  swap's removal may take the desecrated target, 1 in 2: the essence step
+  carries its `risk`, and the route follows that miss (the side's
+  annulment, then the bone), so its chance is known.
+- `craft-essence-target` (since 1.0.2): `fractured-essence-swap` on the
+  owner's Talisman with Perfect Essence of Ice's own modifier, a target
+  only an essence adds, among its targets. The targets carry that
+  essence's name in their `essence` group and on the chosen target; the
+  route's first step uses Perfect Essence of Ice, and its chance follows
+  both takes of the swap's removal (`essence-takes-desecrated`).
 
 `craft-planning` stays the view the pages' tests read a step's `odds
 unknown` from (above).

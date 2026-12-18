@@ -219,22 +219,32 @@ export interface TargetChoice {
   floors: FloorOption[];
   /**
    * Null when it can be chosen; otherwise why not, Rust's text and the
-   * row's tooltip (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`). A
-   * chosen choice is never disabled.
+   * row's tooltip (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`, or,
+   * for a second essence-only modifier while one is chosen, that an item
+   * holds one crafted modifier). A chosen choice is never disabled.
    */
   disabled: string | null;
+  /**
+   * The essence that alone adds it (`Perfect Essence of Ice`), for a choice
+   * in the essence group (1.0.2); null for every other.
+   */
+  essence: string | null;
 }
 
 export interface TargetChoices {
   prefixes: TargetChoice[];
   suffixes: TargetChoice[];
   desecrated: TargetChoice[];
+  /** Modifiers only an essence adds, either side, each naming its essence (1.0.2). A craft holds at most one. */
+  essence: TargetChoice[];
 }
 
 export interface ChosenTarget {
   mod_id: string;
   side: ModSide;
   desecrated: boolean;
+  /** In the essence group: the essence that alone adds it (1.0.2); null otherwise. */
+  essence: string | null;
   text: string;
   /** As chosen: null is "as high as possible". */
   floor: number | null;
@@ -755,11 +765,13 @@ const choice = record<TargetChoice>({
   best_tier: uint,
   floors: list(floorOption),
   disabled: nullable(str),
+  essence: nullable(str),
 });
 const chosen = record<ChosenTarget>({
   mod_id: str,
   side,
   desecrated: bool,
+  essence: nullable(str),
   text: str,
   floor: nullable(uint),
   floor_in_force: uint,
@@ -790,7 +802,7 @@ const fracturedBaseEntry = record<FracturedBaseEntry>({ mod_id: str, text: str, 
 const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str, chance: str, recommended: bool });
 const planning = record<PlanningView>({
   item,
-  choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice) }),
+  choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice), essence: list(choice) }),
   targets: list(chosen),
   blocked: record<CraftBlockedView>({
     blocked: list(record<CraftBlockedEntry>({ id: str, name: str, from: oneOf(BLOCKED_FROM) })),

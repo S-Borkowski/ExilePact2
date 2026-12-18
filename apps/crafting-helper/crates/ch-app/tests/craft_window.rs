@@ -2513,3 +2513,137 @@ fn open_craft_of_exile_opens_only_the_fixed_address() {
     // Every catalogue item is a currency name, never an address.
     assert!(catalogue().iter().all(|c| !c.name.contains("://")));
 }
+
+// --- Essence-only targets (1.0.2) ---------------------------------------------
+
+const ICE: &str = "essence-prefix-perfect-essence-of-ice";
+const BATTLE: &str = "essence-suffix-perfect-essence-of-battle";
+const T_COLD: &str = "prefix-adds-to-cold-damage";
+
+/// The owner's Talisman (`tests/items/talisman-owner.txt`, `ch-engine`'s
+/// `side-recovery/talisman-owner.txt`).
+fn talisman() -> String {
+    belt("talisman-owner")
+}
+
+/// The owner's Talisman's targets, as `ch-engine`'s
+/// `the_owners_talisman_runs_the_perfect_essence_swap` sets them: the
+/// fractured Cold Damage, Perfect Essence of Ice's modifier, a desecrated
+/// prefix and the three suffixes.
+fn talisman_targets() -> Vec<Target> {
+    vec![
+        Target::new(T_COLD, Some(6)),
+        Target::new(ICE, None),
+        Target::new("desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance", None),
+        Target::new("suffix-warcries-empower-additional-attacks", Some(1)),
+        Target::new("suffix-to-intelligence", Some(1)),
+        Target::new("suffix-to-level-of-all-melee-skills", Some(2)),
+    ]
+}
+
+/// The essence group lists the modifiers only an essence adds, each naming
+/// its essence; no other group's choice names one, and a chosen essence-only
+/// target names it too.
+#[test]
+fn essence_only_choices_name_their_essence() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&talisman()));
+    let view = app.set_targets(&[Target::new(T_COLD, Some(6)), Target::new(ICE, None)]);
+    app.shutdown();
+    let p = planning(&view);
+    let ice = p
+        .choices
+        .essence
+        .iter()
+        .find(|c| c.mod_id == ICE)
+        .unwrap_or_else(|| panic!("no Ice choice: {:?}", p.choices.essence));
+    assert_eq!(ice.essence.as_deref(), Some("Perfect Essence of Ice"));
+    assert_eq!(ice.text, "Gain #% of Damage as Extra Cold Damage");
+    assert_eq!(ice.best_tier, 1);
+    assert!(p.choices.essence.len() >= 2, "{:?}", p.choices.essence);
+    assert!(p.choices.essence.iter().all(|c| c
+        .essence
+        .as_deref()
+        .is_some_and(|e| e.starts_with("Perfect Essence of"))));
+    // The control: no prefix, suffix or desecrated choice names an essence,
+    // and none of them is Ice's.
+    for c in p.choices.prefixes.iter().chain(&p.choices.suffixes).chain(&p.choices.desecrated) {
+        assert_eq!(c.essence, None, "{}", c.mod_id);
+        assert_ne!(c.mod_id, ICE);
+    }
+    let chosen: Vec<(&str, Option<&str>)> = p
+        .targets
+        .iter()
+        .map(|t| (t.mod_id.as_str(), t.essence.as_deref()))
+        .collect();
+    assert_eq!(chosen, [(T_COLD, None), (ICE, Some("Perfect Essence of Ice"))]);
+}
+
+/// A craft holds one essence-only target: with Ice's chosen, every other
+/// essence-only choice is disabled and says why; Ice's own and the ordinary
+/// choices are not. The control: with none chosen, none is disabled.
+#[test]
+fn a_second_essence_only_choice_is_disabled() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&talisman()));
+    let without = app.set_targets(&[Target::new(T_COLD, Some(6))]);
+    let with = app.set_targets(&[Target::new(T_COLD, Some(6)), Target::new(ICE, None)]);
+    app.shutdown();
+    let battle = |view: &View| {
+        planning(view)
+            .choices
+            .essence
+            .iter()
+            .find(|c| c.mod_id == BATTLE)
+            .cloned()
+            .unwrap()
+    };
+    assert_eq!(battle(&without).disabled, None);
+    assert!(planning(&without).choices.essence.iter().all(|c| c.disabled.is_none()));
+    let why = battle(&with).disabled.expect("Battle's choice disabled");
+    assert!(why.contains("one crafted modifier"), "{why}");
+    assert!(why.contains("Perfect Essence of Ice"), "{why}");
+    let p = planning(&with);
+    for c in &p.choices.essence {
+        assert_eq!(c.disabled.is_some(), c.mod_id != ICE, "{}: {:?}", c.mod_id, c.disabled);
+    }
+    let ordinary = p.choices.prefixes.iter().find(|c| c.mod_id == "prefix-adds-to-physical-damage").unwrap();
+    assert_eq!(ordinary.disabled, None);
+}
+
+/// The owner's Talisman planned with `fractured-essence-swap`: the essence
+/// step aims Perfect Essence of Ice at its modifier, and the route's chance
+/// is the engine's, never `chance unknown`.
+#[test]
+fn essence_target_route_shows_its_chance() {
+    let list = talisman_targets();
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&talisman()));
+    app.set_targets(&list);
+    let view = app.choose_route(ESSENCE_SWAP);
+    app.shutdown();
+    let route = planning(&view)
+        .preview
+        .as_ref()
+        .and_then(|p| p.route.clone())
+        .unwrap_or_else(|| panic!("no route: {:?}", planning(&view).preview));
+    assert_eq!(route.blueprint, ESSENCE_SWAP);
+    assert_ne!(route.chance, "chance unknown", "{:?}", route.chance_detail);
+    let mut flexible = list.clone();
+    for t in &mut flexible {
+        t.flexible = t.floor.is_none();
+    }
+    let engine = Engine::shipped().unwrap();
+    let item = ch_app::ch_item::parse(&talisman()).unwrap();
+    let started = engine.start(ESSENCE_SWAP, &item, &flexible, &[]).unwrap();
+    assert!(started.route.chance.chance.is_some());
+    assert_eq!(route.chance, ch_app::craft::chance_short(&started.route));
+    let essence = &route.steps[0];
+    assert_eq!(essence.id, "essence");
+    assert!(essence.instruction.contains("Perfect Essence of Ice"), "{}", essence.instruction);
+    let uses = route.uses.as_deref().unwrap_or_default();
+    assert!(uses.contains("Perfect Essence of Ice"), "{uses}");
+}

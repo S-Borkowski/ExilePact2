@@ -422,6 +422,8 @@ describe('the craft window', () => {
       'craft-watch-off': 'Doom Loop',
       'craft-watch-unavailable': 'Doom Loop',
       'craft-flexible': 'Doom Loop',
+      'craft-side-recovery': 'Doom Loop',
+      'craft-essence-target': 'Ghoul Ruin',
       'trade-empty': 'Find a base on trade',
       'trade-picking': 'Find a base on trade',
       'trade-one-side': 'Find a base on trade',
@@ -482,7 +484,12 @@ describe('the craft window', () => {
 
     const targets = root.querySelector('.targets')!;
     expect(texts(targets, '.chosen li .target-text')).toEqual(p.targets.map((t) => t.text));
-    expect(texts(targets, 'fieldset.choices > legend')).toEqual(['Prefixes · 0 chosen', 'Suffixes · 3 chosen', 'Desecrated · 0 chosen']);
+    expect(texts(targets, 'fieldset.choices > legend')).toEqual([
+      'Prefixes · 0 chosen',
+      'Suffixes · 3 chosen',
+      'Desecrated · 0 chosen',
+      'Added only by an essence · 0 chosen',
+    ]);
     expect(targets.querySelectorAll('fieldset.choices[data-group="prefixes"] input[type="checkbox"]')).toHaveLength(
       p.choices.prefixes.length,
     );
@@ -583,7 +590,12 @@ describe('the craft window', () => {
     const { root, bridge } = await render(view);
     const targets = root.querySelector('.targets')!;
     expect(texts(targets, '.chosen li .target-text')).toEqual(['+# to maximum Mana', '+# to Strength']);
-    expect(texts(targets, 'fieldset.choices > legend')).toEqual(['Prefixes · 1 chosen', 'Suffixes · 1 chosen', 'Desecrated · 0 chosen']);
+    expect(texts(targets, 'fieldset.choices > legend')).toEqual([
+      'Prefixes · 1 chosen',
+      'Suffixes · 1 chosen',
+      'Desecrated · 0 chosen',
+      'Added only by an essence · 0 chosen',
+    ]);
     for (const name of ['+# to maximum Mana', '+# to Strength']) {
       expect(checkbox(targets, name)!.checked, name).toBe(true);
       const floor = labelled<HTMLSelectElement>(targets.querySelector('.chosen')!, `Floor for ${name}`)!;
@@ -1129,7 +1141,7 @@ describe('the craft window', () => {
         .filter((li) => !li.hidden && !li.closest('fieldset')!.hidden)
         .map((li) => text(li.querySelector('.name')));
     const all = visible();
-    expect(all).toHaveLength(choices.prefixes.length + choices.suffixes.length + choices.desecrated.length);
+    expect(all).toHaveLength(choices.prefixes.length + choices.suffixes.length + choices.desecrated.length + choices.essence.length);
 
     const filter = labelled<HTMLInputElement>(targets, 'Filter modifiers')!;
     expect(filter.tagName).toBe('INPUT');
@@ -1250,6 +1262,54 @@ describe('the craft window', () => {
     expect(texts(root, '.route .route-targets .floor')).toEqual(
       p.targets.map((t) => floors.get(t.mod_id)!.find((o) => o.floor === null)!.label),
     );
+  });
+
+  it('essence_only_group_names_its_essence', async () => {
+    // `craft-essence-target` (1.0.2): the modifiers only an essence adds are
+    // a group of their own, after the desecrated one; each row names its
+    // essence, Rust's words, and the chosen Ice target names it too. A
+    // second one is disabled with Rust's reason while Ice's is chosen.
+    const view = fixtureView('craft-essence-target');
+    const p = view.craft.planning!;
+    expect(p.choices.essence.length).toBeGreaterThan(1);
+    const { root } = await render(view);
+    const targets = root.querySelector('.targets')!;
+    const groups = [...targets.querySelectorAll('fieldset.choices')].map((g) => g.getAttribute('data-group'));
+    expect(groups.at(-1)).toBe('essence');
+    const group = targets.querySelector('fieldset.choices[data-group="essence"]')!;
+    expect(text(group.querySelector('legend'))).toBe('Added only by an essence · 1 chosen');
+    const rows = [...group.querySelectorAll('li')];
+    expect(rows).toHaveLength(p.choices.essence.length);
+    p.choices.essence.forEach((c, i) => {
+      expect(c.essence, c.mod_id).not.toBeNull();
+      expect(text(rows[i].querySelector('.name')), c.mod_id).toBe(c.text);
+      expect(text(rows[i].querySelector('.essence')), c.mod_id).toBe(c.essence);
+      const box = rows[i].querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      const chosen = p.targets.some((t) => t.mod_id === c.mod_id);
+      expect(box.checked, c.mod_id).toBe(chosen);
+      expect(box.disabled, c.mod_id).toBe(c.disabled !== null && !chosen);
+      if (!chosen) expect(rows[i].getAttribute('title'), c.mod_id).toBe(c.disabled);
+    });
+    const ice = p.targets.find((t) => t.essence !== null)!;
+    expect(ice.essence).toBe('Perfect Essence of Ice');
+    const chosen = [...targets.querySelectorAll('.chosen li')].find((li) => text(li).startsWith(ice.text))!;
+    expect(text(chosen.querySelector('.essence'))).toBe(`· ${ice.essence}`);
+    // The filter finds a row by its essence's name.
+    setValue(targets.querySelector<HTMLInputElement>('input.filter')!, 'perfect essence of ice');
+    await settle();
+    const shown = rows.filter((li) => !li.hidden);
+    expect(shown.map((li) => text(li.querySelector('.essence')))).toEqual(['Perfect Essence of Ice']);
+
+    // The control: no other group's row names an essence, and a view with
+    // no essence-only choice draws no such group.
+    for (const key of ['prefixes', 'suffixes', 'desecrated']) {
+      expect(targets.querySelector(`fieldset[data-group="${key}"] .essence`), key).toBeNull();
+    }
+    const none = fixtureView('craft-planning');
+    none.craft.planning!.choices.essence = [];
+    const plain = await render(none);
+    expect(plain.root.querySelector('fieldset.choices[data-group="essence"]')).toBeNull();
+    expect(plain.root.querySelectorAll('fieldset.choices').length).toBeGreaterThan(0);
   });
 
   it('craft_blocked_change_sends_set_craft_blocked', async () => {

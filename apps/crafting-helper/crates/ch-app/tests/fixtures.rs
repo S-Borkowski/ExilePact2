@@ -362,6 +362,30 @@ fn main_views() -> Vec<(&'static str, View)> {
         app.choose_route("fractured-essence-swap"),
     ));
     app.shutdown();
+    // An essence-only target (1.0.2) on the owner's Talisman (copied from
+    // `ch-engine`'s `side-recovery/` into `tests/items/`): Freezing
+    // fractured, Mercenary's (revealed desecrated) and Gleaming on the
+    // prefixes, three suffix targets. Perfect Essence of Ice aims at its own
+    // modifier, a target only an essence adds; the essence group names it.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("essence-target"), &shell);
+    app.grab_text(Some(&belt("talisman-owner")));
+    app.set_targets(&[
+        ch_app::ch_engine::Target::new("prefix-adds-to-cold-damage", Some(6)),
+        ch_app::ch_engine::Target::new("essence-prefix-perfect-essence-of-ice", None),
+        ch_app::ch_engine::Target::new(
+            "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
+            None,
+        ),
+        ch_app::ch_engine::Target::new("suffix-warcries-empower-additional-attacks", Some(1)),
+        ch_app::ch_engine::Target::new("suffix-to-intelligence", Some(1)),
+        ch_app::ch_engine::Target::new("suffix-to-level-of-all-melee-skills", Some(2)),
+    ]);
+    out.push((
+        "craft-essence-target",
+        app.choose_route("fractured-essence-swap"),
+    ));
+    app.shutdown();
 
     // The Chaos reroll routes (since 1.0.1), on `ch-engine`'s slot cases
     // (`crates/ch-engine/tests/items/slots/`, constructed): each previews
@@ -1670,7 +1694,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 51);
+    assert_eq!(views.len(), 53);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

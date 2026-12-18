@@ -11,7 +11,7 @@ use ch_app::ch_data::{trade_query, TradePick, TradeSearch, MAX_TRADE_PICKS, NO_F
 use ch_app::{
     percent_encode, trade_link, App, CraftMode, GuideStatusView, StatusKind, TradeModView,
     TradePickChoice, TradeSelection, TradeWeightSource, View, DEFAULT_TRADE_LEAGUE,
-    MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
+    ESSENCE_ONLY_NO_SEARCH_ID, MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 use common::*;
 use serde_json::{json, Value};
@@ -1370,4 +1370,84 @@ fn trade_fractured_help_points_at_the_note() {
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.craft_mods_help.as_deref(), Some(help));
     app.shutdown();
+}
+
+// --- Essence-only targets (1.0.2) ---------------------------------------------
+
+const TALISMANS: &str = "Talismans";
+const ICE: &str = "essence-prefix-perfect-essence-of-ice";
+const T_COLD: &str = "prefix-adds-to-cold-damage";
+const T_INT: &str = "suffix-to-intelligence";
+
+/// The owner's Talisman (`tests/items/talisman-owner.txt`), planned with the
+/// fractured Cold Damage, Intelligence and, with `ice`, Perfect Essence of
+/// Ice's essence-only modifier.
+fn talisman_craft(app: &App, ice: bool) {
+    app.grab_text(Some(&belt("talisman-owner")));
+    let mut list = vec![
+        ch_app::ch_engine::Target::new(T_COLD, Some(6)),
+        ch_app::ch_engine::Target::new(T_INT, None),
+    ];
+    if ice {
+        list.insert(1, ch_app::ch_engine::Target::new(ICE, None));
+    }
+    let set = app.set_targets(&list);
+    assert_eq!(set.craft.planning.as_ref().unwrap().targets.len(), list.len(), "{:?}", set.status);
+}
+
+/// A fill leaves an essence-only target out, as its own part of the "Left
+/// out:" line: no stat id searches for it. The control: without it the line
+/// has no such part.
+#[test]
+fn trade_fill_leaves_out_an_essence_only_target() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    talisman_craft(&app, true);
+    let view = open_panel(&app);
+    let got = &view.trade.selection;
+    assert_eq!(got.class.as_deref(), Some(TALISMANS));
+    let picked: Vec<&str> = got.picks.iter().map(|p| p.mod_id.as_str()).collect();
+    assert_eq!(picked, [T_COLD, T_INT]);
+    let (kind, line) = status(&view);
+    assert_eq!(kind, StatusKind::Info);
+    assert!(line.contains("Left out: 1 only an essence adds."), "{line}");
+    app.shutdown();
+
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    talisman_craft(&app, false);
+    let view = open_panel(&app);
+    let line = status(&view).1;
+    assert!(!line.contains("only an essence"), "{line}");
+    assert_eq!(line, "Filled from the craft: 2 modifiers at their floors.");
+    app.shutdown();
+}
+
+/// While the panel's class is the craft's, an essence-only target is a
+/// `not_searchable` row whose reason says the trade site's stat list has no
+/// id for it; it is no pick row and not in the craft's list. The control:
+/// the craft's ordinary targets are not in `not_searchable`.
+#[test]
+fn trade_essence_only_row_says_it_has_no_search_id() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    talisman_craft(&app, true);
+    let view = open_panel(&app);
+    app.shutdown();
+    let rows: Vec<_> = view.trade.not_searchable.iter().filter(|r| r.mod_id == ICE).collect();
+    assert_eq!(rows.len(), 1, "{:?}", view.trade.not_searchable);
+    assert_eq!(rows[0].reason, ESSENCE_ONLY_NO_SEARCH_ID);
+    assert!(ESSENCE_ONLY_NO_SEARCH_ID.to_lowercase().contains("essence"));
+    assert!(ESSENCE_ONLY_NO_SEARCH_ID.contains("no id"));
+    assert_eq!(rows[0].text, "Gain #% of Damage as Extra Cold Damage");
+    let everywhere = view
+        .trade
+        .prefixes
+        .iter()
+        .chain(&view.trade.suffixes)
+        .chain(&view.trade.craft_mods);
+    assert!(everywhere.clone().all(|r| r.mod_id != ICE));
+    assert!(view.trade.not_searchable.iter().all(|r| r.mod_id != T_COLD && r.mod_id != T_INT));
+    // The craft's two ordinary targets lead as the craft's list.
+    assert_eq!(view.trade.craft_mods.len(), 2, "{:?}", view.trade.craft_mods);
 }

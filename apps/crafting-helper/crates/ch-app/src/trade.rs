@@ -313,6 +313,13 @@ pub fn trade_link(league: &str, query: &Value) -> Result<String, TradeRefusal> {
 pub const CRAFT_MODS_FRACTURED_HELP: &str =
     "The rarest leads this list. The craft window's fractured-base note names the fracture with the best route.";
 
+/// The reason a craft's essence-only target (1.0.2: a modifier only an
+/// essence adds, a Perfect essence's own among them) is in `not_searchable`
+/// and left out of a fill: the trade site's stat list, as shipped, has no id
+/// for it.
+pub const ESSENCE_ONLY_NO_SEARCH_ID: &str =
+    "Only an essence adds it, and the trade site's stat list has no id for it.";
+
 /// What the craft hands the trade panel: its item's class and base type
 /// and its targets, each with its floor in force, in list order
 /// (`crate::craft`'s planning or guiding item).
@@ -397,20 +404,18 @@ impl Trade {
         };
         sel.base = Some(base.clone());
         let offer = trade_offer(&craft.class, base, None).ok();
-        let (mut desecrated, mut unsearchable, mut over) = (0, 0, 0);
+        let (mut desecrated, mut essence_only, mut unsearchable, mut over) = (0, 0, 0, 0);
         for (id, floor) in &craft.targets {
             let m = offer.as_ref().and_then(|o| offered(o, id));
             match m {
                 None => {
-                    // Desecration alone places it, or the base does not
-                    // offer it: either way the search cannot ask for it.
-                    let is_desecrated = data
-                        .and_then(|d| d.find_mod(id))
-                        .is_some_and(|m| m.section == Section::Desecrated);
-                    if is_desecrated {
-                        desecrated += 1;
-                    } else {
-                        unsearchable += 1;
+                    // Desecration alone places it, an essence alone adds
+                    // it (1.0.2), or the base does not offer it: either way
+                    // the search cannot ask for it.
+                    match data.and_then(|d| d.find_mod(id)).map(|m| m.section) {
+                        Some(Section::Desecrated) => desecrated += 1,
+                        Some(Section::Essence) => essence_only += 1,
+                        _ => unsearchable += 1,
                     }
                 }
                 Some(m) if !m.search.searchable => unsearchable += 1,
@@ -432,6 +437,9 @@ impl Trade {
         let mut left = Vec::new();
         if desecrated > 0 {
             left.push(format!("{desecrated} desecrated"));
+        }
+        if essence_only > 0 {
+            left.push(format!("{essence_only} only an essence adds"));
         }
         if unsearchable > 0 {
             left.push(format!("{unsearchable} the trade site cannot search"));
@@ -765,6 +773,21 @@ impl Trade {
             }
         }
         if let Some(c) = craft.filter(|c| sel.class.as_deref() == Some(c.class.as_str())) {
+            // The craft's essence-only targets (1.0.2): no stat id to search.
+            if let Some(data) = class_data_by_name(&c.class) {
+                for (id, _) in &c.targets {
+                    let Some(m) = data.find_mod(id).filter(|m| m.section == Section::Essence)
+                    else {
+                        continue;
+                    };
+                    view.not_searchable.push(TradeUnsearchableView {
+                        mod_id: m.id.clone(),
+                        side: side_of(m.kind),
+                        text: m.lines.join(" / "),
+                        reason: ESSENCE_ONLY_NO_SEARCH_ID.to_string(),
+                    });
+                }
+            }
             let order = |id: &str| c.targets.iter().position(|(t, _)| t == id);
             let mut rows: Vec<TradeModView> = Vec::new();
             for list in [&mut view.prefixes, &mut view.suffixes] {

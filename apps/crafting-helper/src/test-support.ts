@@ -47,6 +47,8 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-watch-off',
   'craft-watch-unavailable',
   'craft-flexible',
+  'craft-side-recovery',
+  'craft-essence-target',
 ] as const;
 
 /** The trade panel's states, one file each, the panel open in all of them (`fixtures/views/README.md`). */

@@ -143,7 +143,7 @@ pub use screen::{
 pub use settings::{CatalogueEntry, CatalogueGroup, MAX_ID_CHARS};
 pub use store::{default_dir, resolve_dir, DiagLog, Store, StoreError, DIR_ENV};
 pub use trade::{
-    percent_encode, trade_link, CraftTargets, TradeModView, CRAFT_MODS_FRACTURED_HELP, TradePickChoice, TradeSelection,
+    percent_encode, trade_link, CraftTargets, TradeModView, CRAFT_MODS_FRACTURED_HELP, ESSENCE_ONLY_NO_SEARCH_ID, TradePickChoice, TradeSelection,
     TradeUnsearchableView, TradeView, TradeWeightSource, MAX_TRADE_ITEM_LEVEL,
     MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };

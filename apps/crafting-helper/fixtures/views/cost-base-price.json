@@ -14,6 +14,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -31,6 +32,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -48,6 +50,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -69,6 +72,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -86,6 +90,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -103,6 +108,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -120,6 +126,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -137,6 +144,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -154,6 +162,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -171,6 +180,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -188,6 +198,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -205,6 +216,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -222,6 +234,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -239,6 +252,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -256,6 +270,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -273,6 +288,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -290,6 +306,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -307,6 +324,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -324,6 +342,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -341,6 +360,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -356,10 +376,31 @@
             "text": "+#% to Thorns Critical Hit Chance"
           }
         ],
+        "essence": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Perfect Essence of Insulation",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-perfect-essence-of-insulation",
+            "side": "suffix",
+            "text": "#% of Fire Damage taken Recouped as Life"
+          }
+        ],
         "prefixes": [
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -401,6 +442,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -434,6 +476,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -471,6 +514,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -508,6 +552,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -561,6 +606,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -614,6 +660,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -663,6 +710,7 @@
           {
             "best_tier": 1,
             "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -698,6 +746,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -747,6 +796,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -784,6 +834,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -821,6 +872,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -858,6 +910,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -895,6 +948,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -944,6 +998,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -997,6 +1052,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1034,6 +1090,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1079,6 +1136,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1124,6 +1182,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1578,6 +1637,7 @@
         {
           "best_tier": 1,
           "desecrated": false,
+          "essence": null,
           "floor": 5,
           "floor_in_force": 5,
           "mod_id": "prefix-increased-flask-mana-recovery-rate",
@@ -1587,6 +1647,7 @@
         {
           "best_tier": 1,
           "desecrated": false,
+          "essence": null,
           "floor": 4,
           "floor_in_force": 4,
           "mod_id": "prefix-to-armour",
@@ -1596,6 +1657,7 @@
         {
           "best_tier": 1,
           "desecrated": false,
+          "essence": null,
           "floor": 4,
           "floor_in_force": 4,
           "mod_id": "prefix-to-maximum-life",

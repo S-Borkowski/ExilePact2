@@ -54,6 +54,8 @@ describe('the TypeScript IPC types', () => {
       'craft-watch-off': ['paste', true, 'info', true, 'guiding', false],
       'craft-watch-unavailable': ['paste', true, 'info', true, 'guiding', false],
       'craft-flexible': ['paste', true, 'info', false, 'planning', false],
+      'craft-side-recovery': ['paste', true, 'info', false, 'planning', false],
+      'craft-essence-target': ['paste', true, 'info', false, 'planning', false],
       'trade-empty': ['paste', true, 'info', false, 'planning', true],
       'trade-picking': ['paste', true, null, false, 'planning', true],
       'trade-one-side': ['paste', true, null, false, 'planning', true],

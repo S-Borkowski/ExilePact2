@@ -314,14 +314,48 @@ fn plannable(engine: Option<&Engine>, text: &str) -> Result<Grabbed, String> {
     }
 }
 
-/// What the item's base can roll at its item level.
+/// What the item's base can roll at its item level, and the modifiers only
+/// an essence adds to it there (1.0.2).
 fn valid_mods(item: &Item) -> Vec<ValidMod<'static>> {
     let Ok((data, variant)) = ch_data::variant_of(item) else {
         return Vec::new();
     };
     let level = item.item_level.as_ref().map_or(0, |l| l.value);
     let valid = data.valid_mods(variant, level);
-    valid.normal.into_iter().chain(valid.desecrated).collect()
+    valid
+        .normal
+        .into_iter()
+        .chain(valid.desecrated)
+        .chain(valid.essence)
+        .collect()
+}
+
+/// The name of the essence that alone adds `m` on the item's variant, for a
+/// modifier of the `essence` section (1.0.2): the class's essence entry
+/// whose match the load wrote in. `None` for every other modifier.
+fn essence_only_name(item: &Item, m: &ValidMod<'_>) -> Option<String> {
+    if m.section != Section::Essence {
+        return None;
+    }
+    let (data, variant) = ch_data::variant_of(item).ok()?;
+    data.essences
+        .iter()
+        .find(|e| {
+            e.matches
+                .get(variant)
+                .and_then(Option::as_ref)
+                .is_some_and(|x| x.mod_id == m.id)
+        })
+        .map(|e| e.name.clone())
+}
+
+/// Why a second essence-only modifier cannot be chosen while `chosen` is:
+/// an essence's modifier is crafted, and an item holds one
+/// (`one-crafted-one-desecrated`, documented).
+fn second_essence_only(chosen: &str) -> String {
+    format!(
+        "Only one modifier an essence alone adds: an item holds one crafted modifier, and {chosen} is chosen"
+    )
 }
 
 /// Whether `target` is one the item can take: a modifier its base rolls at
@@ -924,7 +958,12 @@ impl Craft {
             prefixes: Vec::new(),
             suffixes: Vec::new(),
             desecrated: Vec::new(),
+            essence: Vec::new(),
         };
+        // The essence-only target chosen, if any: a craft holds one.
+        let essence_chosen = valid.iter().find(|m| {
+            m.section == Section::Essence && self.targets.iter().any(|t| t.mod_id == m.id)
+        });
         for m in &valid {
             let is_chosen = self.targets.iter().any(|t| t.mod_id == m.id);
             // Disabled only when ticking it would take a full side past
@@ -935,6 +974,14 @@ impl Craft {
                     !has_room(item, &valid, &self.targets, &Target::new(m.id, None))
                 }),
                 _ => None,
+            };
+            let disabled = match essence_chosen {
+                Some(other) if !is_chosen && m.section == Section::Essence => {
+                    let name = essence_only_name(item, other)
+                        .map_or_else(|| mod_text(other.lines), |e| format!("{e}'s modifier"));
+                    Some(second_essence_only(&name))
+                }
+                _ => disabled,
             };
             let choice = TargetChoice {
                 mod_id: m.id.to_string(),
@@ -947,8 +994,10 @@ impl Craft {
                     m.tiers.iter().map(|t| t.tier),
                 ),
                 disabled,
+                essence: essence_only_name(item, m),
             };
             match (m.section, m.kind) {
+                (Section::Essence, _) => choices.essence.push(choice),
                 (Section::Desecrated, _) => choices.desecrated.push(choice),
                 (Section::Normal, Kind::Prefix) => choices.prefixes.push(choice),
                 (Section::Normal, Kind::Suffix) => choices.suffixes.push(choice),
@@ -964,6 +1013,7 @@ impl Craft {
                     mod_id: t.mod_id.clone(),
                     side: mod_side(m.kind),
                     desecrated: m.section == Section::Desecrated,
+                    essence: essence_only_name(item, m),
                     text: mod_text(m.lines),
                     floor: t.floor,
                     floor_in_force: r.floor.unwrap_or(m.best_tier),
