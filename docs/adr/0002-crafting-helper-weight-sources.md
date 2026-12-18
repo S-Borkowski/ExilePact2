@@ -113,3 +113,52 @@ Option 4, with the flat-500 rows imported and flagged (not option 5):
   once repeated a source because the text holds a per-pool count.
 - The Dagger critical hit chance values are imported as given, with the note
   in the file's `source_note` and the guide.
+
+## 2026-12-18: the comparison tool, for 1.0.2
+
+The owner asked for Craft of Exile 2's weights to feed the shipped data
+mechanically, and decided how the site is read: "fetch it one time now to
+build the data, dont fetch it from the tool itself". So the site's published
+data files of one patch (`data.json` and its English labels) are saved once,
+by hand, outside the checkout (four requests, at least 3 s apart; its
+robots.txt answers with the app's HTML page, so there are no rules), and
+`py -3 -m tools.crafting_helper.coe2_weights` works from that snapshot alone.
+It has no fetch command, imports no network module, and refuses a snapshot
+folder inside a git checkout, as poe2db's cache is refused.
+
+- **`compare`** matches every ordinary tier of every pool, jewels included,
+  to the site by class (an armour variant to its attribute class, a jewel to
+  its base), side, affix name and required level among the modifiers the
+  site weighs for the class, and lets the value ranges settle a key that
+  names more than one. It writes
+  `docs/crafting-helper/weight-comparison.md` (ids, class names and numbers
+  only) and a research file in `weight_overrides import`'s format, outside
+  the checkout. It writes neither the class data nor
+  `weight-overrides.json`; its `pending` flags say whether either should
+  change.
+- **Take the weight from whoever has it.** A tier only one site weighs
+  takes that site's weight: poe2db's stays in the class data, Craft of
+  Exile 2's enters through `weight-overrides.json` as before, one row per
+  tier, never over a real poe2db weight. A tier neither weighs stays
+  unknown.
+- **Both real and different is a discrepancy, and poe2db's weight stays.**
+  It is listed in the report, never imported; the same holds for a tier the
+  site has no modifier for, or several alike (a difference of shape, not of
+  weight).
+- **An unchanged set keeps the shipped file.** The override file is
+  re-imported only when the site-only set (key and weight) differs from its
+  rows, so a re-read that changes no value does not move their read date.
+- **`check`** recomputes, from the shipped data alone, a digest of the
+  override rows and one of poe2db's real weights, holds them and the counts
+  under them to the report's block, and holds both `pending` flags false:
+  "the shipped weights are the ones the report describes" is a command.
+
+This run, against data patch 1.0.0.5.2 read 2026-12-18 and the shipped
+poe2db data (fetched 2026-12-17; poe2db re-read on 2026-12-18 into a fresh
+cache and extracted, with no value changed): 5,734 tiers equal on both
+sites, 0 weighed by both with different values, 0 by poe2db alone, 1,485 by
+Craft of Exile 2 alone (each equal, key and weight, to a shipped override
+row), 702 jewel tiers weighed by neither, 0 unmatched and 0 ambiguous (13
+tiers whose key named two of the site's modifiers were settled by their
+value ranges), and 868 desecrated tiers not compared. Neither `pending` flag
+is set, so no shipped data file changed.
