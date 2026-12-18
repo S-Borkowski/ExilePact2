@@ -18,7 +18,7 @@ fn shipped_conflict_values_are_all_refused() {
         assert_eq!(c.fact, "swap-family-refused", "{c:?}");
         assert_eq!(c.label, SIMULATOR_LABEL, "{c:?}");
         assert!(NOT_ESTABLISHED.contains(&c.fact), "{c:?}");
-        assert!(c.source.contains("https://"), "{c:?}");
+        assert!(c.source.contains("craftofexile.com") && !c.source.contains("://"), "{c:?}");
         assert!(c.date.starts_with("2026-") && c.date.len() == 10, "{c:?}");
         assert!(!c.tries.is_empty(), "{c:?}");
     }

@@ -761,7 +761,9 @@ pub struct ConflictValue {
 /// The simulator's label, in the words a route shows.
 pub const SIMULATOR_LABEL: &str = "simulator (Craft of Exile 2), not measured in game";
 
-const COE2: &str = "https://beta.craftofexile.com/?game=poe2 (its 1.0.0.5.2 data)";
+// Named without its scheme: the app opens two pinned addresses and no other
+// (`tests/test_crafting_helper_guard.py`), and this one is a source, not a link.
+const COE2: &str = "Craft of Exile 2, beta.craftofexile.com/?game=poe2 (its 1.0.0.5.2 data)";
 
 /// The shipped conflict values, one per swap kind. Every one is `refused`:
 /// the simulator refused every conflict it was given, and its own code drops
