@@ -109,7 +109,13 @@
     line-height: var(--line-step);
   }
 
+  /* An error's words in the primary ink, its "!" in the error colour (ui-design.md § "Emphasis"). */
   .status[data-kind='error'] {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .status[data-kind='error'] .mark {
     color: var(--error);
   }
 

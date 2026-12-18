@@ -293,7 +293,7 @@
   }
 
   .label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     font-size: var(--size-caption);
     letter-spacing: 0.03em;
   }
@@ -309,13 +309,20 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* An unknown chance is said in words; the muted colour only repeats it. */
+  /* The chance and the average uses are what the player compares between
+     routes (ui-design.md § "Emphasis"): the primary ink at 500. */
+  .chance .line,
+  .average-uses {
+    font-weight: 500;
+  }
+
+  /* An unknown chance is said in words; the plain weight sets it apart. */
   .chance[data-known='false'] .line {
-    color: var(--color-text-muted);
+    font-weight: 400;
   }
 
   .average-uses {
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
   }
 
   /* The average cost, under the average uses: the line, the thin mark, the
@@ -332,14 +339,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A partial total, or why there is none, is said in words, in the same
+     primary ink as a full one: the amount is what the player acts on. */
   .cost-line .line {
     color: var(--color-text-primary);
-  }
-
-  /* No number (a partial total, or why there is none) is said in words;
-     the secondary colour only repeats it. */
-  .cost-line[data-complete='false'] .line {
-    color: var(--color-text-secondary);
+    font-weight: 500;
   }
 
   .cost-thin {

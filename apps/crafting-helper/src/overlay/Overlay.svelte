@@ -233,13 +233,14 @@
   }
 
   .instruction {
+    color: var(--color-text-primary);
     font-size: var(--size-title);
     line-height: var(--line-title);
     font-weight: var(--font-weight-title);
   }
 
   .label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
   }
 
   .label.caps {
@@ -255,10 +256,15 @@
     color: var(--color-text-muted);
   }
 
-  .odds,
   .reason,
   .summary {
     color: var(--color-text-secondary);
+  }
+
+  /* The number glanced at over the game (ui-design.md § "Emphasis"). */
+  .odds {
+    color: var(--color-text-primary);
+    font-weight: 500;
   }
 
   /* The odds lead with `takes a target …`: the words say it, the colour repeats it. */

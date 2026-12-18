@@ -113,7 +113,7 @@
   }
 
   .label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
   }
 
   /* As in History: the outcome word as an outlined label. */

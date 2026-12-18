@@ -280,8 +280,12 @@
   }
 
   .best {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  .choices li.disabled .best {
+    color: var(--color-text-muted);
   }
 </style>

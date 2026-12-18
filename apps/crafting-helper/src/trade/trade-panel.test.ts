@@ -61,8 +61,8 @@ const radio = (root: Element, name: string): HTMLInputElement =>
 /** The help line over the rows: what a weight means, and where the weights come from. */
 const WEIGHT_HELP =
   "Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better. The search ranks results by these weights. Most weights are poe2db's, from before 1.0; where poe2db has none, Craft of Exile 2's; a picked modifier says which.";
-/** The fractured choice's name, as a screen reader hears it with its tag. */
-const FRACTURED_CHOICE = 'A rare base with a fractured modifier, not verified on results';
+/** The fractured choice's name, as a screen reader hears it (no tag since 1.0.2: the owner checked the search). */
+const FRACTURED_CHOICE = 'A rare base with a fractured modifier';
 /** Lets a focus move that waits for a tick happen. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -580,16 +580,11 @@ describe('the trade panel', () => {
     const { root, bridge } = await render(view);
     const panel = root.querySelector('.trade')!;
 
-    // The choice, its tag in words inside the label, and what to check.
+    // The choice, described by Rust's count line.
     const choice = radio(panel, FRACTURED_CHOICE);
     expect(choice.checked).toBe(true);
-    const tag = choice.closest('label')!.querySelector('.tag')!;
-    expect(text(tag)).toBe('not verified on results');
     const described = (choice.closest('fieldset')!.getAttribute('aria-describedby') ?? '').split(' ');
-    expect(described.map((id) => text(document.getElementById(id)))).toEqual([
-      'Not verified on results yet: check that the items the trade site lists show this modifier as fractured.',
-      t.count_line,
-    ]);
+    expect(described.map((id) => text(document.getElementById(id)))).toEqual([t.count_line]);
     // No Match group; Rust's count line under Search for.
     expect(panel.querySelector('.match')).toBeNull();
     expect(text(panel.querySelector('.search-for .count-line'))).toBe(t.count_line);
@@ -639,6 +634,30 @@ describe('the trade panel', () => {
     click(radio(panel, 'A magic base'));
     expect(bridge.calls.at(-1)).toEqual({ name: 'set_trade_search', args: { search: { ...t.selection, fractured: false } } });
     expect(radio(panel, FRACTURED_CHOICE).checked).toBe(true);
+  });
+
+  it('fractured_choice_has_no_unverified_tag', async () => {
+    // The owner checked the fractured search on 2026-12-18, so 1.0.2 drops
+    // the "not verified on results" tag and its help line.
+    const view = fixtureView('trade-fractured');
+    const panel = (await render(view)).root.querySelector('.trade')!;
+    const label = radio(panel, FRACTURED_CHOICE).closest('label')!;
+    expect(label.querySelector('.tag')).toBeNull();
+    expect(text(label)).toBe('A rare base with a fractured modifier Has your one pick fractured, so a Chaos reroll keeps it.');
+    expect(text(panel)).not.toMatch(/verified/i);
+    // Chosen, the group is described by the count line alone.
+    const ids = (panel.querySelector('.search-for')!.getAttribute('aria-describedby') ?? '').split(' ');
+    expect(ids.map((id) => text(document.getElementById(id)))).toEqual([view.trade.count_line]);
+    // In the magic search the choice is the same, and the group has no description of its own.
+    const magic = fixtureView('trade-picking');
+    expect(magic.trade.selection.fractured).toBe(false);
+    const m = (await render(magic)).root.querySelector('.trade')!;
+    expect(radio(m, FRACTURED_CHOICE).closest('label')!.querySelector('.tag')).toBeNull();
+    expect(m.querySelector('.search-for')!.hasAttribute('aria-describedby')).toBe(false);
+    expect(text(m)).not.toMatch(/verified/i);
+    // Negative control: the same query finds the "default" tag a modifier row wears.
+    const jewel = (await render(fixtureView('trade-default-weight'))).root;
+    expect([...jewel.querySelectorAll('.tag')].map((t) => text(t))).toContain('default');
   });
 
   it('trade_fractured_search_with_several_picks_keeps_them_and_says_how_many_to_remove', async () => {

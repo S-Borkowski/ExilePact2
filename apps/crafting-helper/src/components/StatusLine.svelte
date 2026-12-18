@@ -1,6 +1,6 @@
 <script lang="ts">
   // The main window's status line, its one polite live region: the app's
-  // last message as sent. An error starts with "!" and takes the error
+  // last message as sent. An error starts with "!", drawn in the error
   // colour, so it is not told by colour alone.
   import type { StatusLine } from '../ipc';
 
@@ -27,7 +27,14 @@
     line-height: var(--line-step);
   }
 
+  /* An error's words in the primary ink (ui-design.md § "Emphasis"); its
+     "!" keeps the error colour, which repeats what the mark says. */
   .status[data-kind='error'] {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .status[data-kind='error'] .mark {
     color: var(--error);
   }
 

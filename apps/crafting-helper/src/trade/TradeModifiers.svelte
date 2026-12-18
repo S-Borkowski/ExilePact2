@@ -300,7 +300,8 @@
   /* Room for "1234.5", so a longer number does not push its row's column. */
   .weight {
     min-width: 6ch;
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }

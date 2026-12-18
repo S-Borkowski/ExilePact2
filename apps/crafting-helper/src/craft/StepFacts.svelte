@@ -71,7 +71,7 @@
   }
 
   .label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
   }
 
   .step-targets .target {
@@ -90,9 +90,18 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Unknown odds are said in words; the muted colour only repeats it. */
+  /* The numbers the player compares (ui-design.md § "Emphasis"): the
+     primary ink at 500, while Uses, the reach and the labels stay grey. */
+  .odds,
+  .tries,
+  .step-cost {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  /* Unknown odds are said in words; the plain weight sets them apart. */
   .odds[data-known='false'] {
-    color: var(--color-text-muted);
+    font-weight: 400;
   }
 
   .fallback .label,
