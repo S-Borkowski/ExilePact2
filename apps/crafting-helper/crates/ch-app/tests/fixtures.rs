@@ -1560,8 +1560,10 @@ fn fixtures_are_current() {
         floor_link.contains("%22ilvl%22%3A%7B%22min%22%3A65%7D"),
         "{floor_link}"
     );
+    // The fill picks every target at its floor, so it suggests a level too.
+    assert_eq!(trade("trade-from-craft").suggested_item_level, Some(60));
     for (name, v) in &views {
-        if *name != "trade-floor" {
+        if *name != "trade-floor" && *name != "trade-from-craft" {
             assert_eq!(v.trade.suggested_item_level, None, "{name}");
         }
     }
@@ -1649,7 +1651,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 48);
+    assert_eq!(views.len(), 51);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

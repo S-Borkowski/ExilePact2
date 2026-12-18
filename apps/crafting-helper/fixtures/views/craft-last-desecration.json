@@ -563,7 +563,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -616,7 +616,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -897,7 +897,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T4 accepted)"
               },
               {
                 "floor": 1,
@@ -999,7 +999,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1036,7 +1036,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1081,7 +1081,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1126,7 +1126,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1211,6 +1211,35 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "prefix-to-maximum-life",
+            "result": "certain",
+            "route": "Essence, desecrate the hardest, then side slams",
+            "text": "From a base with +# to maximum Life fractured at T2"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "prefix-to-maximum-mana",
+              "result": "certain",
+              "route": "Essence, desecrate the hardest, then side slams",
+              "text": "From a base with +# to maximum Mana fractured at T2"
+            },
+            {
+              "mod_id": "prefix-to-armour",
+              "result": "certain",
+              "route": "Essence, desecrate the hardest, then side slams",
+              "text": "From a base with +# to Armour fractured at T2"
+            },
+            {
+              "mod_id": "suffix-to-fire-resistance",
+              "result": "certain",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +#% to Fire Resistance fractured at T3"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "fractured-essence-swap",
@@ -1246,7 +1275,8 @@
         "relaxation": null,
         "route": {
           "blueprint": "close-a-side",
-          "chance": "certain that the craft finishes, misses and loops counted (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
+          "chance": "certain",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
           "name": "Close the finished side, then slam the open one",
           "source": "maxroll, How to Craft in Path of Exile 2, method 3 and the domistae PoE2 Crafting Codex, fetched 2026-10-29",
           "steps": [
@@ -1257,7 +1287,8 @@
               "instruction": "Use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to Armour",
               "note": null,
               "number": 1,
-              "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "odds": "odds unknown",
+              "odds_detail": "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1278,7 +1309,8 @@
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +# to Armour (prefix)",
               "note": null,
               "number": 2,
-              "odds": "~21% (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time (2000 of 34600 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 39 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit)",
+              "odds": "~21%",
+              "odds_detail": "an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time (2000 of 34600 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 39 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1398,6 +1430,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

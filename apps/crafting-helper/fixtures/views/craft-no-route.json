@@ -670,7 +670,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -715,7 +715,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T5 accepted)"
               },
               {
                 "floor": 1,
@@ -1160,7 +1160,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1205,7 +1205,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1250,7 +1250,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1328,7 +1328,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1361,7 +1361,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1402,7 +1402,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1443,7 +1443,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1629,6 +1629,7 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": null,
         "other_routes": [],
         "recommendation": null,
         "rejected": [
@@ -1783,6 +1784,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

@@ -569,7 +569,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -622,7 +622,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -903,7 +903,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T4 accepted)"
               },
               {
                 "floor": 1,
@@ -1005,7 +1005,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1042,7 +1042,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1087,7 +1087,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1132,7 +1132,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1217,6 +1217,35 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "prefix-to-maximum-life",
+            "result": "certain",
+            "route": "Essence, desecrate the hardest, then side slams",
+            "text": "From a base with +# to maximum Life fractured at T2"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "prefix-to-maximum-mana",
+              "result": "certain",
+              "route": "Essence, desecrate the hardest, then side slams",
+              "text": "From a base with +# to maximum Mana fractured at T2"
+            },
+            {
+              "mod_id": "prefix-to-armour",
+              "result": "certain",
+              "route": "Essence, desecrate the hardest, then side slams",
+              "text": "From a base with +# to Armour fractured at T2"
+            },
+            {
+              "mod_id": "suffix-to-fire-resistance",
+              "result": "certain",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +#% to Fire Resistance fractured at T3"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "essence-desecrate-double-slam",
@@ -1245,7 +1274,8 @@
         "relaxation": null,
         "route": {
           "blueprint": "close-a-side",
-          "chance": "certain that the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
+          "chance": "certain",
+          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
           "name": "Close the finished side, then slam the open one",
           "source": "maxroll, How to Craft in Path of Exile 2, method 3 and the domistae PoE2 Crafting Codex, fetched 2026-10-29",
           "steps": [
@@ -1256,7 +1286,8 @@
               "instruction": "Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation, for any modifier",
               "note": null,
               "number": 1,
-              "odds": "certain (any modifier fills a free slot)",
+              "odds": "certain",
+              "odds_detail": "any modifier fills a free slot",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1276,7 +1307,8 @@
               "instruction": "Perfect Exalted Orb for +# to Armour",
               "note": null,
               "number": 2,
-              "odds": "~16% (2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, if the earlier steps hit)",
+              "odds": "~16%",
+              "odds_detail": "2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1388,6 +1420,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

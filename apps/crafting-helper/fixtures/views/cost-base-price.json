@@ -564,7 +564,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -617,7 +617,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -898,7 +898,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T4 accepted)"
               },
               {
                 "floor": 1,
@@ -1000,7 +1000,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1037,7 +1037,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1082,7 +1082,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1127,7 +1127,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1223,6 +1223,29 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "prefix-increased-flask-mana-recovery-rate",
+            "result": "about 50 Exalted Orbs · 17 Chaos Orbs · 17 Divine Orbs per attempt",
+            "route": "Close the finished side, then slam the open one",
+            "text": "From a base with #% increased Flask Mana Recovery rate fractured at T5"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "prefix-to-armour",
+              "result": "about 60 Exalted Orbs · 20 Chaos Orbs · 20 Divine Orbs per attempt",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +# to Armour fractured at T4"
+            },
+            {
+              "mod_id": "prefix-to-maximum-life",
+              "result": "about 57 Exalted Orbs · 19 Chaos Orbs · 19 Divine Orbs per attempt",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +# to maximum Life fractured at T4"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "close-a-side",
@@ -1269,10 +1292,108 @@
         "relaxation": null,
         "route": {
           "blueprint": "chaos-reroll-fracture-first",
-          "chance": "~75% that the craft finishes, misses and loops counted (an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
+          "chance": "~75%",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
           "cost": {
+            "amounts": [
+              {
+                "amount": "93",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "31",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "31",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "basis": "per finished item",
+            "breakdown": [
+              {
+                "name": "Fracturing Orb",
+                "price": "3 Exalted Orbs",
+                "share": "4 Exalted Orbs",
+                "uses": "1.3"
+              },
+              {
+                "name": "Omen of Abyssal Echoes",
+                "price": "3 Exalted Orbs",
+                "share": "6.6 Exalted Orbs",
+                "uses": "2.2"
+              },
+              {
+                "name": "Omen of Dextral Annulment",
+                "price": "3 Exalted Orbs",
+                "share": "2 Exalted Orbs",
+                "uses": "0.7"
+              },
+              {
+                "name": "Omen of Greater Exaltation",
+                "price": "3 Exalted Orbs",
+                "share": "8.6 Exalted Orbs",
+                "uses": "2.9"
+              },
+              {
+                "name": "Omen of Light",
+                "price": "3 Exalted Orbs",
+                "share": "4 Exalted Orbs",
+                "uses": "1.3"
+              },
+              {
+                "name": "Omen of Sinistral Exaltation",
+                "price": "3 Exalted Orbs",
+                "share": "8.6 Exalted Orbs",
+                "uses": "2.9"
+              },
+              {
+                "name": "Omen of Sinistral Necromancy",
+                "price": "3 Exalted Orbs",
+                "share": "6.6 Exalted Orbs",
+                "uses": "2.2"
+              },
+              {
+                "name": "Orb of Annulment",
+                "price": "3 Exalted Orbs",
+                "share": "25 Exalted Orbs",
+                "uses": "8.3"
+              },
+              {
+                "name": "Perfect Chaos Orb",
+                "price": "3 Exalted Orbs",
+                "share": "5.9 Exalted Orbs",
+                "uses": "2"
+              },
+              {
+                "name": "Perfect Exalted Orb",
+                "price": "3 Exalted Orbs",
+                "share": "8.6 Exalted Orbs",
+                "uses": "2.9"
+              },
+              {
+                "name": "Preserved Collarbone",
+                "price": "3 Exalted Orbs",
+                "share": "6.6 Exalted Orbs",
+                "uses": "2.2"
+              },
+              {
+                "name": "The base",
+                "price": "5 Exalted Orbs",
+                "share": "6.7 Exalted Orbs",
+                "uses": null
+              }
+            ],
             "complete": true,
-            "text": "about 65 Exalted Orbs per attempt; about 93 Exalted Orbs per finished item with the base at 5 Exalted Orbs (an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
+            "detail": [
+              "The base at 5 Exalted Orbs is counted once per attempt.",
+              "(an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)"
+            ],
+            "text": "about 93 Exalted Orbs · 31 Chaos Orbs · 31 Divine Orbs per finished item",
             "thin": null
           },
           "name": "Fracture a target, annul down, then Chaos Orb",
@@ -1286,7 +1407,8 @@
               "instruction": "Fracturing Orb: one of the modifiers it can pick becomes fractured",
               "note": "That every class can be fractured is a simulator reading (Craft of Exile 2), not measured in game.",
               "number": 1,
-              "odds": "~25% (1 of 4 modifiers the orb can fracture are targets)",
+              "odds": "~25%",
+              "odds_detail": "1 of 4 modifiers the orb can fracture are targets",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1305,7 +1427,8 @@
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
               "note": null,
               "number": 2,
-              "odds": "certain (3 of 3 removable modifiers are not wanted, if the earlier steps hit)",
+              "odds": "certain",
+              "odds_detail": "3 of 3 removable modifiers are not wanted, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1324,7 +1447,8 @@
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
               "note": null,
               "number": 3,
-              "odds": "certain (2 of 2 removable modifiers are not wanted, if the earlier steps hit)",
+              "odds": "certain",
+              "odds_detail": "2 of 2 removable modifiers are not wanted, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1343,7 +1467,8 @@
               "instruction": "Chaos Orb until the one unfractured modifier is a target",
               "note": null,
               "number": 4,
-              "odds": "~17% (7000 of 41350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 47 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family and chaos-replacement-side: simulator (Craft of Exile 2), not measured in game), if the earlier steps hit)",
+              "odds": "~17%",
+              "odds_detail": "7000 of 41350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 47 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family and chaos-replacement-side: simulator (Craft of Exile 2), not measured in game), if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1362,7 +1487,8 @@
               "instruction": "Use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to maximum Life",
               "note": null,
               "number": 5,
-              "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "odds": "odds unknown",
+              "odds_detail": "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1384,7 +1510,8 @@
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +# to maximum Life (prefix)",
               "note": null,
               "number": 6,
-              "odds": "~39% (an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time (4000 of 34000 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 36 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit)",
+              "odds": "~39%",
+              "odds_detail": "an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time (4000 of 34000 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 36 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1510,6 +1637,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

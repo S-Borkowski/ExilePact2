@@ -659,7 +659,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -704,7 +704,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T5 accepted)"
               },
               {
                 "floor": 1,
@@ -1149,7 +1149,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1194,7 +1194,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1239,7 +1239,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1317,7 +1317,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1350,7 +1350,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1391,7 +1391,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1432,7 +1432,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1640,6 +1640,7 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": null,
         "other_routes": [
           {
             "blueprint": "rings-flat-attack",
@@ -1689,7 +1690,8 @@
         "relaxation": null,
         "route": {
           "blueprint": "chaos-reroll",
-          "chance": "certain that the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
+          "chance": "certain",
+          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
           "name": "Annul down, then Chaos Orb the last one",
           "source": "docs/models/crafting-slots-spec.md, \"Chaos reroll\" and \"Safe swaps\" (this project's model, 2026-12-17), after the Mobalytics Fracturing Orbs guide's annul-and-Chaos loop, fetched 2026-10-30",
           "steps": [
@@ -1700,7 +1702,8 @@
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target); +114(105-124) to maximum Mana is fractured and stays",
               "note": null,
               "number": 1,
-              "odds": "certain (3 of 3 removable modifiers are not wanted)",
+              "odds": "certain",
+              "odds_detail": "3 of 3 removable modifiers are not wanted",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1718,7 +1721,8 @@
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target); +114(105-124) to maximum Mana is fractured and stays",
               "note": null,
               "number": 2,
-              "odds": "certain (2 of 2 removable modifiers are not wanted, if the earlier steps hit)",
+              "odds": "certain",
+              "odds_detail": "2 of 2 removable modifiers are not wanted, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1736,7 +1740,8 @@
               "instruction": "Chaos Orb until the one unfractured modifier is a target",
               "note": null,
               "number": 3,
-              "odds": "~4.4% (2000 of 45200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 62 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family and chaos-replacement-side: simulator (Craft of Exile 2), not measured in game), if the earlier steps hit)",
+              "odds": "~4.4%",
+              "odds_detail": "2000 of 45200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 62 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family and chaos-replacement-side: simulator (Craft of Exile 2), not measured in game), if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1849,6 +1854,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

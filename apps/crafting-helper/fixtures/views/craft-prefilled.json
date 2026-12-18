@@ -659,7 +659,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -704,7 +704,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T5 accepted)"
               },
               {
                 "floor": 1,
@@ -1149,7 +1149,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1194,7 +1194,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1239,7 +1239,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1317,7 +1317,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1350,7 +1350,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1391,7 +1391,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1432,7 +1432,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1618,6 +1618,23 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "suffix-to-strength",
+            "result": "chance unknown",
+            "route": "Rings: flat attack damage and resistances",
+            "text": "From a base with +# to Strength fractured at T5"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "prefix-to-maximum-mana",
+              "result": "chance unknown",
+              "route": "Rings: flat attack damage and resistances",
+              "text": "From a base with +# to maximum Mana fractured at T5"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "rings-resist-whittle",
@@ -1667,7 +1684,8 @@
         "relaxation": null,
         "route": {
           "blueprint": "rings-flat-attack",
-          "chance": "unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
+          "chance": "chance unknown",
+          "chance_detail": "A listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
           "name": "Rings: flat attack damage and resistances",
           "source": "Discord post 11, owner's paste, 2026-10-28",
           "steps": [
@@ -1679,6 +1697,7 @@
               "note": null,
               "number": 1,
               "odds": null,
+              "odds_detail": null,
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1697,6 +1716,7 @@
               "note": null,
               "number": 2,
               "odds": null,
+              "odds_detail": null,
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1809,6 +1829,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

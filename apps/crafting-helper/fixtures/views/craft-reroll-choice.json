@@ -563,7 +563,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -616,7 +616,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -897,7 +897,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T4 accepted)"
               },
               {
                 "floor": 1,
@@ -999,7 +999,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1036,7 +1036,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1081,7 +1081,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1126,7 +1126,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1222,6 +1222,29 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "prefix-increased-flask-mana-recovery-rate",
+            "result": "certain",
+            "route": "Close the finished side, then slam the open one",
+            "text": "From a base with #% increased Flask Mana Recovery rate fractured at T5"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "prefix-to-armour",
+              "result": "certain",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +# to Armour fractured at T4"
+            },
+            {
+              "mod_id": "prefix-to-maximum-life",
+              "result": "certain",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +# to maximum Life fractured at T4"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "close-a-side",
@@ -1267,7 +1290,8 @@
         "relaxation": null,
         "route": {
           "blueprint": "chaos-reroll",
-          "chance": "certain that the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
+          "chance": "certain",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
           "name": "Annul down, then Chaos Orb the last one",
           "source": "docs/models/crafting-slots-spec.md, \"Chaos reroll\" and \"Safe swaps\" (this project's model, 2026-12-17), after the Mobalytics Fracturing Orbs guide's annul-and-Chaos loop, fetched 2026-10-30",
           "steps": [
@@ -1278,7 +1302,8 @@
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
               "note": null,
               "number": 1,
-              "odds": "certain (2 of 2 removable modifiers are not wanted)",
+              "odds": "certain",
+              "odds_detail": "2 of 2 removable modifiers are not wanted",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1297,7 +1322,8 @@
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
               "note": null,
               "number": 2,
-              "odds": "certain (1 of 1 removable modifiers are not wanted, if the earlier steps hit)",
+              "odds": "certain",
+              "odds_detail": "1 of 1 removable modifiers are not wanted, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1316,7 +1342,8 @@
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
               "note": null,
               "number": 3,
-              "odds": "~50% (1 of 2 removable modifiers are not wanted, if the earlier steps hit)",
+              "odds": "~50%",
+              "odds_detail": "1 of 2 removable modifiers are not wanted, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": "Takes a target 1 in 2: #% increased Flask Mana Recovery rate. Route 5 keeps them.",
@@ -1334,7 +1361,8 @@
               "instruction": "Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for +# to Armour or +# to maximum Life",
               "note": null,
               "number": 4,
-              "odds": "~49% (7000 of 14200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 15 tier weights from Craft of Exile 2 read 2026-12-17, for each of the two modifiers added, if the earlier steps hit)",
+              "odds": "~49%",
+              "odds_detail": "7000 of 14200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 15 tier weights from Craft of Exile 2 read 2026-12-17, for each of the two modifiers added, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1454,6 +1482,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

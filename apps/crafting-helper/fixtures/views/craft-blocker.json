@@ -563,7 +563,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -616,7 +616,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -897,7 +897,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T4 accepted)"
               },
               {
                 "floor": 1,
@@ -999,7 +999,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1036,7 +1036,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1081,7 +1081,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1126,7 +1126,7 @@
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1189,6 +1189,29 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "suffix-to-cold-resistance",
+            "result": "certain",
+            "route": "Close the finished side, then slam the open one",
+            "text": "From a base with +#% to Cold Resistance fractured at T2"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "suffix-to-fire-resistance",
+              "result": "certain",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +#% to Fire Resistance fractured at T3"
+            },
+            {
+              "mod_id": "suffix-to-lightning-resistance",
+              "result": "certain",
+              "route": "Close the finished side, then slam the open one",
+              "text": "From a base with +#% to Lightning Resistance fractured at T2"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "magic-augment-essence",
@@ -1203,7 +1226,8 @@
         "relaxation": null,
         "route": {
           "blueprint": "essence-desecrate-double-slam",
-          "chance": "unknown: step 4, Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance: a missed reveal leaves a desecrated modifier the route cannot know before the reveal, and this step's odds depend on its family. Up to step 4, on average: 1 Greater Essence of Insulation, 1.1 Preserved Collarbone, 1.1 Omen of Dextral Necromancy, 1.1 Omen of Abyssal Echoes, 0.3 Perfect Exalted Orb, 0.3 Omen of Dextral Exaltation, 0.5 Orb of Annulment.",
+          "chance": "chance unknown",
+          "chance_detail": "Step 4, Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance: a missed reveal leaves a desecrated modifier the route cannot know before the reveal, and this step's odds depend on its family. Up to step 4, on average: 1 Greater Essence of Insulation, 1.1 Preserved Collarbone, 1.1 Omen of Dextral Necromancy, 1.1 Omen of Abyssal Echoes, 0.3 Perfect Exalted Orb, 0.3 Omen of Dextral Exaltation, 0.5 Orb of Annulment.",
           "name": "Essence, desecrate the hardest, then side slams",
           "source": "timesaver.gg, PoE2 0.5 crafting guide, the domistae PoE2 Crafting Codex and maxroll, How to Craft in Path of Exile 2, methods 2 and 4, fetched 2026-10-29",
           "steps": [
@@ -1214,7 +1238,8 @@
               "instruction": "Greater Essence of Insulation for +#% to Fire Resistance (suffix)",
               "note": null,
               "number": 1,
-              "odds": "certain (Greater Essence of Insulation adds suffix-to-fire-resistance at T3)",
+              "odds": "certain",
+              "odds_detail": "Greater Essence of Insulation adds suffix-to-fire-resistance at T3",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1234,7 +1259,8 @@
               "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Cold Resistance",
               "note": null,
               "number": 2,
-              "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "odds": "odds unknown",
+              "odds_detail": "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1255,7 +1281,8 @@
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold Resistance (suffix)",
               "note": null,
               "number": 3,
-              "odds": "~12% (an estimate: the first option one of 12 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit)",
+              "odds": "~12%",
+              "odds_detail": "an estimate: the first option one of 12 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1276,7 +1303,8 @@
               "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance",
               "note": null,
               "number": 4,
-              "odds": "~9.9% (2000 of 20150 weight, pre-1.0 weights from poe2db fetched 2026-12-17, if the earlier steps hit)",
+              "odds": "~9.9%",
+              "odds_detail": "2000 of 20150 weight, pre-1.0 weights from poe2db fetched 2026-12-17, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1366,6 +1394,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,
