@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.crafting_helper import poe2db, trade_stats, weight_overrides  # noqa: E402
+from tools.crafting_helper import poe2db, price_ids, trade_stats, weight_overrides  # noqa: E402
 
 DATA = ROOT / "apps" / "crafting-helper" / "data"
 # The catalogue the app shows, as ch-app writes it for the pages' tests.
@@ -68,10 +68,11 @@ class ShippedData(unittest.TestCase):
         # The folder holds the files the index names, the item names of
         # poe2db's lists, the trade stat mapping (trade_stats.py writes it
         # beside them), the weight overrides (`weight_overrides import`
-        # writes them), and nothing else.
+        # writes them), the base item ids of the catalogue (`price_ids
+        # extract` writes them), and nothing else.
         on_disk = sorted(p.relative_to(DATA).as_posix() for p in DATA.rglob("*") if p.is_file())
         self.assertEqual(on_disk, sorted([poe2db.DATA_INDEX, poe2db.CATALOGUE_FILE, poe2db.OVERRIDES_FILE,
-                                          trade_stats.DATA_FILE]
+                                          trade_stats.DATA_FILE, price_ids.DATA_FILE]
                                          + [c["file"] for c in self.index["classes"]]))
 
     def test_every_catalogue_name_is_on_poe2db(self):
