@@ -209,6 +209,11 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   modifier first to use it. The refusal is a simulator reading (Craft of
   Exile 2), not measured in game.`; the route's chance unknown, as the
   engine says why.
+- `craft-flexible` (since 1.0.2): the ring's start with its three
+  resistances sent with no floor ("As high as possible"): each target's
+  `floor` is `null`, its `best_tier` 2 and its `floor_in_force` 3, the
+  tier the best usable essence adds, and the floor option's label reads
+  `As high as possible (T2, T3 accepted)`.
 
 `craft-planning` stays the view the pages' tests read a step's `odds
 unknown` from (above).
@@ -287,6 +292,13 @@ as the page sends it (the whole selection), with the default league
   `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-17`, with `; Craft
   of Exile 2 read 2026-12-17` for a pool holding its weights); a default's
   is `null`.
+- `trade-from-craft` (since 1.0.2): the panel opened over the planning
+  ring craft, filled from it: class Rings, base Amethyst Ring, the three
+  resistances picked at their floor in force (3), `craft_mods` holding
+  those three, rarest first, and out of the Prefixes and Suffixes lists,
+  `suggested_item_level` 60 (the floor tier's level), and the status line
+  saying how many were filled. In every other trade view the selection
+  was edited after the fill, so the fill's status line is gone (`null`).
 - `trade-refused`: after `trade-picking`, a `set_trade_search` naming a
   base type Rings does not have (Iron Mitts): the error status line, the
   selection and the link as they were.
@@ -336,6 +348,21 @@ the planning view `base_price`; every other view lacks the fields
 - `cost-old-league`: the Settings league changed to Standard after the
   prices were read: the costs stay, and the stamp says `(prices from
   Conquerors of Wraeclast; the next open asks for Standard)`.
+- `cost-fractured-base` (since 1.0.2): the belt on the fracture-first
+  route, its cost in three units (`about <x> Exalted Orbs · <y> Chaos Orbs
+  · <z> Divine Orbs per finished item`: `amounts` one per orb, `basis`,
+  `at_least` false, and the `breakdown` rows with their uses, price and
+  share), and the planning preview's `fractured_base`: the headline target
+  (the hardest, by its trade weight) with its route and cost from a base
+  with it fractured at its floor, the other targets under `others`, and the
+  note on what is not counted. Most other planning views with a route on
+  an item with no fractured modifier carry a `fractured_base` too: its
+  results are costs in the `cost-*` views and the short chance elsewhere.
+
+Since 1.0.2 every step's `odds` and every route's `chance` in these views
+is the short form (`~14%`, `certain`, `odds unknown`, `chance unknown`),
+and what followed it is in the step's `odds_detail` and the route's
+`chance_detail`.
 
 Nothing else may be here: `fixtures_are_current` fails on any other JSON
 file. The views are made by `crates/ch-app/tests/fixtures.rs` by driving the

@@ -647,7 +647,7 @@ describe('the trade panel', () => {
 
   it('fractured_choice_has_no_unverified_tag', async () => {
     // The owner checked the fractured search on 2026-12-18, so 1.0.2 drops
-    // the "not verified on results" tag and its help line.
+    // 1.0.1's tag saying its results were unchecked, and its help line.
     const view = fixtureView('trade-fractured');
     const panel = (await render(view)).root.querySelector('.trade')!;
     const label = radio(panel, FRACTURED_CHOICE).closest('label')!;

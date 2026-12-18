@@ -90,14 +90,17 @@ of them fractured, so a craft can start from a bought base.
     prefixes and suffixes with their tiers), the **targets** (the
     modifiers this base can roll at its item level, as prefixes, suffixes
     and desecrated, filterable by text; each chosen one with a floor, "As
-    high as possible" by default or "At least T<n>"; a choice that would
+    high as possible" by default or "At least T<n>", "As high as possible"
+    accepting since 1.0.2 the tier the best usable essence, alloy or liquid
+    emotion gives (below); a choice that would
     take its side past the item's limit is greyed out, below), **Blocked for this
     craft** (the Settings list, which this craft can add to or allow
     from, without changing Settings), and the **route** the engine chose:
     the blueprint's source, the chosen targets with their floors, then
     each step's instruction, the target modifiers a hit of it may place,
-    its currency and omens, its rough odds or "odds unknown" with the
-    reason, a fallback line where a blocked item made it take another,
+    its currency and omens, its rough odds or "odds unknown" (since 1.0.2
+    the short form alone, with the basis or the reason on demand under it),
+    a fallback line where a blocked item made it take another,
     and, when more than one route applies, a select listing every one as
     `Route 1`, `Route 2` and so on in the engine's order, the previewed one
     selected. A route keeps its number whichever is previewed, so choosing
@@ -226,6 +229,54 @@ of them fractured, so a craft can start from a bought base.
       costs more there: the plain orb is offered instead.
     How they work: [`blueprints.md`](blueprints.md) § "The seed
     blueprints".
+
+    **Short odds, the flexible floor, the cost in three units and the
+    fractured base** (since 1.0.2). Why: [ADR 0004](../adr/0004-crafting-helper-short-chance-flexible-floor-three-units.md).
+    - **The odds and the chance are short.** A step's odds read as a
+      percentage or a word alone (`~14%`, `~5.0%`, `under 1%`, `certain`,
+      `no chance`, `odds unknown`; a removal that may take a target keeps
+      `takes a target 2 in 3;` before it), and the route's **Chance** line
+      reads as its route select does (`~75%`, `chance unknown`). What used
+      to follow in brackets, the basis, the weights' sources and dates,
+      `estimate`, the reason the odds are unknown and the uses up to an
+      unknown step, is under each line in a closed disclosure the keyboard
+      reaches (*How the odds are counted*, *Why the odds are unknown*, *How
+      the chance is counted*, *Why the chance is unknown*). The examples in
+      the paragraphs below show the detail's words. The overlay shows the
+      short odds with the average tries (`~12%, on average 8.3 tries`).
+    - **"As high as possible" accepts the tier a guaranteed currency
+      gives.** A target with no floor of its own is planned at the best
+      tier the item level reaches, or at the best tier an essence (Perfect
+      and corrupted ones included), alloy or liquid emotion adds to it,
+      when one fits the item, matches the modifier and is not blocked:
+      `As high as possible (T1, T3 accepted)`. So an essence route opens
+      for it, and an Exalted Orb's chance counts T1 to T3 alike. An
+      explicit "At least T<n>" is never lowered, and a desecrated target
+      is never flexible.
+    - **The cost in three units.** The **Cost** line gives one total in
+      Exalted, Chaos and Divine Orbs side by side (`about <x> Exalted Orbs
+      · <y> Chaos Orbs · <z> Divine Orbs per finished item`, each the
+      Exalted total divided by that orb's price in Exalted Orbs), per
+      finished item when the route's chance is known and below certain and
+      per attempt otherwise; `at least` starts a total that leaves
+      something out. An orb with no price that hour is left out, with why.
+      *Breakdown* under it opens each currency and omen it counts with its
+      average uses, price and share in Exalted Orbs, the base when it is
+      counted, what a partial total leaves out, the thinly traded mark and
+      the chance's label. The conversion is
+      [`crafting-cost-spec.md`](../models/crafting-cost-spec.md) § "The cost
+      in three units".
+    - **What a fractured base would cost.** Under the cost (or the chance,
+      with the cost off), **From a fractured base** shows what the same
+      targets would take from a rare base of this item with one target
+      already fractured at its floor: the hardest target first (the one
+      with the highest weight on the trade panel; a default weight never
+      leads), with its cost in the three units, or its route's short
+      chance with the cost off, or `no route`; the other targets on demand.
+      It always says that the fractured base's price and the annulments to
+      clear an item down to it are not counted. It shows only in planning,
+      with a route, on an item with no fractured modifier, and only for
+      ordinary (not desecrated) targets.
 
     **What 1.0 changed in the routes** (since 1.0.1). Each rule is GGG's or
     the game's own text, with its source in
@@ -596,9 +647,9 @@ of them fractured, so a craft can start from a bought base.
   picks are kept and the search is disabled (`! A fractured search takes
   one modifier: remove <n>.`). A modifier the trade site lists no
   fractured stat for (one, a jewel's `Recover #% of maximum Mana on
-  Kill`) is disabled with that reason. The mode carries the tag "not
-  verified on results": that the site's results honour it has not been
-  checked (Known limitations). **Match** chooses *Both
+  Kill`) is disabled with that reason. The owner checked on 2026-12-18
+  that the site's results honour this search (since 1.0.2; 1.0.1 tagged
+  the mode as not yet checked). **Match** chooses *Both
   slots* (the default: a prefix and a suffix from your picks, two in all,
   since a magic item holds one of each) or *At least one*; a line says
   what the search will ask for, and why when it is one. **Search on the
@@ -615,7 +666,19 @@ of them fractured, so a craft can start from a bought base.
   trade* with the reason. The panel never buys, whispers, copies to the
   clipboard or touches the game, and the craft goes on underneath: *Back
   to the craft* returns to it as it stands. The selection is kept in
-  memory for this run, never saved. How it looks:
+  memory for this run, never saved. **Filled from the craft** (since
+  1.0.2): opening the panel while a craft is planning or guiding with a
+  target fills it with the item's class, its base type (when the class's
+  list has it), and each target the base offers and the site can search,
+  at most 8, at its floor in force (`At least T3`); item level, *Search
+  for* and *Match* stay as they were, and the status line says how many
+  were filled and what was left out (`Filled from the craft: 3 modifiers
+  at their floors.`). An edited selection survives a close and reopen
+  until the craft's class, base, targets or floors change. While the
+  panel's class is the craft item's, the craft's targets lead the
+  modifiers as their own group, **From the craft**, rarest first (a
+  default weight last), and leave the Prefixes and Suffixes lists; in the
+  fractured search its help line says to fracture the rarest one. How it looks:
   [`ui-design.md`](ui-design.md) § "Find a base on trade".
 - **The trade league**: the search opens in the league chosen in
   Settings, *Trade* (`Conquerors of Wraeclast` by default since 1.0.1). The
@@ -1045,6 +1108,30 @@ The rules, the rows' keys and what backs the values: the research note's
 [Data files](crafting-helper-research.md#data-files) and
 [ADR 0002](../adr/0002-crafting-helper-weight-sources.md).
 
+The weight comparison (since 1.0.2), developer-only and offline: it makes
+no network request and imports no network module. It compares poe2db's
+spawn weights with Craft of Exile 2's tier by tier, writes the tracked
+report [`weight-comparison.md`](weight-comparison.md), and holds the
+shipped weights to it:
+
+| Command | What it does |
+|---|---|
+| `py -3 -m tools.crafting_helper.coe2_weights compare [--cache DIR] [--data DIR] [--report FILE] [--research-out FILE]` | Matches every ordinary tier of every pool of the data folder, jewels included, to the site's (class, side, affix name, required level; the value ranges decide between several) and sorts it: `equal`, `differ` (both real and different: a discrepancy, poe2db's weight stays), `poe2db-only`, `coe2-only` (poe2db shows its placeholder: the site's weight is taken), `neither`, `unmatched` or `ambiguous`. Desecrated tiers are counted, not compared. Writes the report (ids, class names and numbers only, never a modifier's text) and, outside the checkout, a research file in `weight_overrides import`'s format holding the `coe2-only` rows; writes neither the data folder nor `weight-overrides.json`, but its `pending` flags say whether either should change. |
+| `py -3 -m tools.crafting_helper.coe2_weights check [--data DIR] [--report FILE]` | Recomputes from the shipped data and `weight-overrides.json` the report's two digests and the counts they rest on, holds both `pending` flags to false, and exits 1 naming each difference: "the shipped weights came from the report" as a command. |
+
+**The one-time snapshot of Craft of Exile 2** is taken by hand, never by a
+tool or the app: four `curl` requests, at least 3 seconds apart, HTTP 200
+only, with a User-Agent naming this repository (robots.txt, the poe2 page
+to read the data patch from its two `json/poe2/<patch>/` script paths,
+then `data.json` and `localization/english.json` of that patch), saved
+into the snapshot folder `%LOCALAPPDATA%\ExilePact2\crafting-helper\coe2-cache\`
+(the `coe2-cache` folder, refused inside a git checkout) with a
+hand-written `index.json` (`patch`, and per request its `name`, `url`,
+`fetched` and `status`). The exact lines are the report's
+§ "How to rerun". The 2026-12-18 snapshot is data patch 1.0.0.5.2: 5,734
+tiers agree, none differ, and the 1,485 tiers only Craft of Exile 2 weighs
+are exactly the shipped `weight-overrides.json` rows.
+
 The price tools (since 1.0.1), developer-only; the app uses none of them at
 run time:
 
@@ -1220,7 +1307,12 @@ write a row by hand.
   adds only the price request above, with its switch off by default; the
   price ids are built into the exe and each price is worked out on this
   machine. The weight import and the cost model read only local files and
-  send nothing.
+  send nothing. 1.0.2's weight comparison (`coe2_weights.py`) reads only
+  local files and imports no network module: Craft of Exile 2's data was
+  saved once, by hand, by a developer (Command reference), and no tool
+  and nothing in the app fetches that site. 1.0.2's short odds, flexible
+  floor, cost in three units, fractured-base note and trade fill are
+  worked out on this machine and send nothing.
 - **What it writes**: `settings.json` and `diag.log` in its folder (Command
   reference). The log holds the hotkey, the grabs' line counts, refusals,
   the blocked list's length, the `craft:` lines, the `overlay:` and
@@ -1266,7 +1358,7 @@ write a row by hand.
 | `apps/crafting-helper/data/price-ids.json` | Since 1.0.1: the base item id GGG's exchange data names each catalogue item by, one row per catalogue id, with the poe2db page it was read from and the date, whether it was seen trading in one recorded hour, and, for a row with no id, the reason; written by `price_ids.py extract`, checked by its `check`, embedded by `ch-app`'s `prices.rs` (Command reference). |
 | `apps/crafting-helper/fixtures/` | `views/`, one main window view per state (the craft window's included, [`views/README.md`](../../apps/crafting-helper/fixtures/views/README.md)), `app-settings/`, one Settings window view per update, install and settings state, and `catalogue.json`, the `get_catalogue` answer, shared by the page's tests and `ch-app`'s. |
 | `apps/shared/` | The update code the three apps share, its own Cargo workspace: `ep-net` (the only network code, the exchange data's fixed request included) and `ep-update`: [`docs/app-updates.md`](../app-updates.md). |
-| `tools/crafting_helper/` | The poe2db data extractor (`poe2db.py`: `fetch`, `extract`, `check`, and `diff`, which prints what changed between two data folders), the trade stat mapper (`trade_stats.py`: `fetch` the trade site's public stat list into a cache outside the checkout, `map` it to `trade-stats.json` and print every modifier whose stat ids changed, `check` the shipped file; developer-only), the release cutter (`release.py`), the slot model (`slot_model.py`, stdlib only, built from the spec alone: `py -3 -m tools.crafting_helper.slot_model check` plans every case of `cases.json` and names each difference) and, since 1.0.1, the price tools: the price id table's writer (`price_ids.py`), the one-request feed probe (`price_feed.py`) and the cost model (`cost_model.py`) (Command reference). |
+| `tools/crafting_helper/` | The poe2db data extractor (`poe2db.py`: `fetch`, `extract`, `check`, and `diff`, which prints what changed between two data folders), the trade stat mapper (`trade_stats.py`: `fetch` the trade site's public stat list into a cache outside the checkout, `map` it to `trade-stats.json` and print every modifier whose stat ids changed, `check` the shipped file; developer-only), the release cutter (`release.py`), the slot model (`slot_model.py`, stdlib only, built from the spec alone: `py -3 -m tools.crafting_helper.slot_model check` plans every case of `cases.json` and names each difference) and, since 1.0.1, the price tools: the price id table's writer (`price_ids.py`), the one-request feed probe (`price_feed.py`) and the cost model (`cost_model.py`), and, since 1.0.2, the weight comparison (`coe2_weights.py`: `compare` poe2db's weights with Craft of Exile 2's hand-saved snapshot, `check` the shipped weights against its report) (Command reference). |
 | `.github/workflows/crafting-helper-release.yml` | The release build: from a pushed tag to a draft release. |
 
 Tests (none opens a window, reads a real clipboard, copies the screen or
@@ -1330,6 +1422,7 @@ py -3 -m unittest tests.test_crafting_helper_release                            
 py -3 -m unittest tests.test_crafting_helper_poe2db tests.test_crafting_helper_data     # the data extractor and the shipped data
 py -3 -m unittest tests.test_crafting_helper_trade_stats                               # the trade stat mapper, offline
 py -3 -m unittest tests.test_crafting_helper_weight_overrides                          # the weight import and its check, on small made-up files
+py -3 -m unittest tests.test_crafting_helper_coe2_weights                             # the weight comparison: both sites' shapes, made up; no network
 py -3 -m unittest tests.test_crafting_helper_price_ids                                 # the price id table: fetch on a fake site, extract, check, the shipped file
 py -3 -m unittest tests.test_crafting_helper_price_feed                                # the feed probe on a fake sender; the app's and ep-net's margin equal the tool's
 py -3 -m unittest tests.test_crafting_helper_cost_model                                # the cost model: its baselines, the price and cost cases, the seeded simulation
@@ -1338,6 +1431,7 @@ py -3 -m tools.crafting_helper.cost_model check                                 
 py -3 -m tools.crafting_helper.poe2db check                                            # every shipped data file against its schema
 py -3 -m tools.crafting_helper.trade_stats check                                       # the shipped trade-stats.json against the class files
 py -3 -m tools.crafting_helper.weight_overrides check                                  # the shipped weight-overrides.json against the import's rules and the class files
+py -3 -m tools.crafting_helper.coe2_weights check                                     # the shipped weights against weight-comparison.md's digests and counts
 cargo test --manifest-path apps/shared/Cargo.toml --locked --workspace                   # the shared update crates, 127.0.0.1 only
 py -3 -m unittest tests.test_app_updates_guard                                          # the shared crates' guard
 ```
@@ -2031,14 +2125,6 @@ release already exists, only its assets are replaced.
   modifier a missed reveal leaves). The chance counts no cost; the average
   cost is its own line (only with *Show average cost* on, off by default),
   and its limits are below.
-- **The fractured search is not verified on results** (since 1.0.1). The
-  search uses the trade site's fractured stat ids and its `fractured_item`
-  filter, read in the site's own lists on 2026-12-17; the site's bot check
-  stopped the research browser before a result was read. Whether its
-  results are all rare items with that modifier fractured, and whether a
-  fractured modifier would also match the ordinary search, are not
-  established. The panel tags the mode "not verified on results" until a
-  live check of a built link.
 - **An item from before 1.0 may hold a modifier the data no longer has**, as
   1.0 reworded or removed some (a crossbow's flat critical hit chance, a
   jewel's critical spell damage). Such a modifier is shown as copied but
@@ -2648,7 +2734,8 @@ release already exists, only its assets are replaced.
   of Exile 2's weights again for every tier poe2db shows only its
   placeholder for, once that site shows the patch, and importing them
   (`weight_overrides import`, which refuses research that no longer fits
-  the data), and mapping the trade stat ids again, which refreshes their
+  the data), then rerunning `coe2_weights compare` and `check` (since
+  1.0.2) against the refreshed data, and mapping the trade stat ids again, which refreshes their
   fractured ids too. A new item class also needs its one string in `ch-item`'s
   `model.rs`, its tooltip word in `ch-watch`'s `matcher.rs`, a row in
   `poe2db.py`'s class table and a place in one of `trade_stats.py`'s three
@@ -2672,6 +2759,16 @@ release already exists, only its assets are replaced.
   id that goes away is also dropped from saved blocked lists at the next
   start, and `fixtures/catalogue.json` and the craft window's fixtures
   change with it (`CH_FIXTURES=1`, Working on the app).
+- **A data refresh or a new weight import, and Craft of Exile 2's data
+  moving** (since 1.0.2): rerun `coe2_weights compare` after either, and
+  `coe2_weights check` before a release; `check` fails when the shipped
+  weights are no longer the ones `weight-comparison.md` describes. When
+  Craft of Exile 2 publishes a new data patch (the two `json/poe2/<patch>/`
+  script paths on its poe2 page change) or moves its data path, take the
+  one-time snapshot again by hand into a fresh `coe2-cache` folder, with
+  the requests of `weight-comparison.md` § "How to rerun" adjusted to the
+  new path, then compare; a `pending` flag that turns true means the data
+  or the overrides should change (step 4 there). No tool fetches the site.
 - **A patch that changes slots or omens** (how many prefixes and suffixes
   a magic or rare item holds, what an Exaltation, Annulment or Necromancy
   omen does, Omen of Greater Exaltation or Whittling, or a crafting item
@@ -2767,6 +2864,38 @@ release already exists, only its assets are replaced.
   built with the old key cannot install a release signed with the new one.
 
 ## Release notes
+
+### 1.0.2
+
+Shorter odds, a floor that takes what an essence gives, the cost in three
+currencies, what a fractured base would save, and a trade search filled
+from your craft.
+
+- **Odds and chances are short.** A step's odds and the route's chance
+  are a percentage or a word (`~14%`, `certain`, `odds unknown`); how they
+  were counted, or why they are unknown, is one click away under each.
+  The overlay shows the short odds too.
+- **"As high as possible" accepts what an essence gives.** A target left
+  at "As high as possible" now also accepts the tier the best usable
+  essence, alloy or liquid emotion adds to it (`As high as possible (T1,
+  T3 accepted)`), so an essence route opens for it. "At least T<n>" is
+  never lowered.
+- **The cost in Exalted, Chaos and Divine Orbs.** With *Show average
+  cost* on, the Cost line gives one total in all three side by side, from
+  the hour's prices, and *Breakdown* opens what each currency adds.
+- **What a fractured base would cost.** Under the cost, the route shows
+  what the same targets would take from a rare base with the hardest one
+  already fractured, with the others on demand; the base's price and the
+  annulments to reach it are not counted.
+- **Find a base on trade, filled from your craft.** Opening the panel
+  during a craft fills it with the item's class, base and targets at their
+  floors, the targets leading as their own group, rarest first.
+- **The fractured search works.** It was checked on the trade site on
+  2026-12-18, so the panel's "not verified on results" tag is gone.
+- **The weights were compared with Craft of Exile 2's**, tier by tier:
+  every tier both sites weigh agrees, and the tiers only Craft of Exile 2
+  weighs are the ones the app already took from it. Nothing about the odds
+  changed.
 
 ### 1.0.1
 

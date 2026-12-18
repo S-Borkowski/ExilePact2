@@ -682,7 +682,8 @@ pub fn trade_query(search: &TradeSearch) -> Result<TradeQuery, String> {
 /// for a chosen tier, sorted by price. No weight group: one pick has nothing
 /// to rank. The site's names, read in its filter list (2026-12-17): the
 /// `fractured.` stat group, the misc filter `fractured_item` and the rarity
-/// `rare`. That the site's results honour this search is not verified.
+/// `rare`. The owner checked on the site, 2026-12-18, that its results
+/// honour this search.
 fn fractured_query(
     base: &str,
     item_level: Option<u32>,
