@@ -75,17 +75,36 @@
 //!
 //! The league list ([`crate::league`]): `refresh_trade_leagues` returns the
 //! Settings view at once, marked refreshing, and asks the shell for the
-//! trade site's list ([`Shell::fetch_trade_leagues`]) on a thread of its own
-//! that holds the app weakly; a second call while one runs sends nothing.
-//! Its end replaces the offered list for this run (never saved) or keeps
-//! it and says why, logs `trade: leagues refreshed, <n> leagues, <s>
-//! skipped` or `trade: league refresh refused: <reason>`, and sends the
-//! Settings window its view; an answer after shutdown began is dropped.
-//! Nothing else sends the request: not the start, a timer, opening a
-//! window, a patch or an update check.
+//! same hour of GGG's exchange data the price request would
+//! ([`Shell::fetch_exchange_hour`], [`crate::prices::hour_to_ask`]) on a
+//! thread of its own that holds the app weakly; a second call while one
+//! runs sends nothing, and a clock before the feed's floor sends nothing and
+//! says why. It reads league names only, never prices. Its end adds the
+//! names the list lacks for this run (never saved; a name is never
+//! removed) or keeps the list and says why, logs `trade: leagues refreshed,
+//! <n> leagues, <a> added, <s> skipped` or `trade: league refresh refused:
+//! <reason>`, and sends the Settings window its view (a taken list also
+//! sends the main view, whose trade panel flags a saved league neither list
+//! holds); an answer after shutdown began is dropped. Nothing else asks for
+//! the list: not the start, a timer, opening a window, a patch, an update
+//! check or the price request, which never touches the list.
+//!
+//! The prices ([`crate::prices`]): with `show_cost` on at
+//! [`App::start`], one request for one ended hour
+//! ([`Shell::fetch_exchange_hour`]) on a thread of its own named
+//! `ch-prices`, which holds the app weakly and calls the shell with no lock
+//! held; the answer is read for the Settings league of that moment and
+//! kept (never the answer itself) with that league and the hour, and never
+//! touches the league list. None is sent with the switch off, on a timer,
+//! after a failure, on a league change or when the switch is turned on
+//! mid-run (the next open asks). A failed or refused answer leaves every
+//! other feature as it was and says why, naming no league. `diag.log` gets
+//! `prices: asking for one hour`, `prices: read, <k> items priced, <t> of
+//! <m> markets traded`, `prices: none: <reason>` or `prices: not asked:
+//! <reason>`; an answer after shutdown began is dropped.
 //!
 //! The hotkey, `check_updates`, the blocked currencies, `overlay_position`,
-//! `screen_watch`, `trade_league` and `theme` are saved to
+//! `screen_watch`, `trade_league`, `theme` and `show_cost` are saved to
 //! `settings.json` by a saver thread, [`SAVE_DELAY`] after the last change
 //! (debounced), and at once on [`App::flush`] and [`App::shutdown`].
 //!
@@ -118,11 +137,11 @@ use ch_engine::{Engine, Target};
 use ch_watch::ItemKey;
 
 use crate::craft::{
-    outcome_title, CommandResult, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
+    outcome_title, CommandResult, Costing, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
 };
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
-use crate::league::{self, load_league, TRADE_LEAGUE_KEY};
+use crate::league::{self, load_league, ENDED_LEAGUE_NOTE, TRADE_LEAGUE_KEY};
 use crate::overlay::{overlay_guide, overlay_origin};
 use crate::screen::{
     self, item_unreadable_line, unreadable_line, ClientRect, Demand, GameWindow, OcrReadiness,
@@ -131,10 +150,11 @@ use crate::screen::{
     STUCK_LINE, UNCHANGED_LINE, UNEXPECTED_LINE, WATCHING_LINE, WATCH_OFF_LINE,
     WATCH_STOP_DEADLINE,
 };
+use crate::prices::{hour_to_ask, read_prices, PriceState, CLOCK_REASON};
 use crate::settings::{
     blocked_list, catalogue_groups, load_blocked, load_overlay_position, load_screen_watch,
-    load_theme, read_patch, CatalogueGroup, BLOCKED_CURRENCIES_KEY, CHECK_UPDATES_KEY,
-    OVERLAY_POSITION_KEY, SCREEN_WATCH_KEY, THEME_KEY,
+    load_show_cost, load_theme, read_patch, CatalogueGroup, BLOCKED_CURRENCIES_KEY,
+    CHECK_UPDATES_KEY, OVERLAY_POSITION_KEY, SCREEN_WATCH_KEY, SHOW_COST_KEY, THEME_KEY,
 };
 use crate::store::{Store, StoreError, SETTINGS_SCHEMA};
 use crate::trade::{Trade, TradeSelection};
@@ -245,12 +265,24 @@ pub trait Shell: Send + Sync {
     fn open_in_browser(&self, _address: &str) -> Result<(), String> {
         Err("this shell cannot open a web browser".to_string())
     }
-    /// Fetches the trade site's league list (`ep-net`'s one fixed request)
-    /// and returns the answer's status and body, or the error's text, which
-    /// names no address. Blocks; called from [`App::refresh_trade_leagues`]'s
-    /// own thread alone, with no lock of the app held.
-    fn fetch_trade_leagues(&self) -> Result<Answer, String> {
-        Err("this shell cannot reach the trade site".to_string())
+    /// Fetches one ended hour of GGG's Currency Exchange feed, `hour` the
+    /// unix time it starts at (`ep-net`'s one fixed request for it, which
+    /// refuses an hour that has not been over for `EXCHANGE_SETTLE` (an
+    /// hour)), and returns the answer's status and body, or the error's
+    /// text, which names no address. Blocks;
+    /// called from the price request's and the league refresh's own threads
+    /// alone, with no lock of the app held.
+    fn fetch_exchange_hour(&self, _hour: u64) -> Result<Answer, String> {
+        Err("this shell cannot reach GGG's exchange data".to_string())
+    }
+    /// The UTC time now, in unix seconds: the hour asked for is chosen from
+    /// it ([`crate::prices::hour_to_ask`]). The system's clock unless the
+    /// shell says otherwise (the tests set theirs); one set before 1970
+    /// reads as 0, which asks nothing.
+    fn utc_now(&self) -> u64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs())
     }
     /// A new exe is in place: quit through the app's own quit path (whose
     /// shutdown calls [`App::shutdown`]); the shell starts the new exe once
@@ -384,13 +416,18 @@ struct State {
     trade_line: Option<StatusLine>,
     /// The league the trade search opens in; saved.
     trade_league: String,
-    /// The trade site's list from this run's last refresh; `None`: the
-    /// shipped list. Never saved.
+    /// The names this run's refreshes read from the exchange data, added to
+    /// the shipped list; `None`: no refresh read any. Never saved.
     trade_leagues: Option<Vec<String>>,
     /// A refresh of the league list is running.
     leagues_refreshing: bool,
-    /// The Settings window's Trade note.
+    /// What the last refresh or refused league said, for the Settings
+    /// window's Trade note.
     league_note: Option<StatusLine>,
+    /// *Show average cost*; off unless the saved settings say `true`.
+    show_cost: bool,
+    /// This open's prices: asked for only when `show_cost` was on at start.
+    prices: PriceState,
 }
 
 impl State {
@@ -527,6 +564,7 @@ impl App {
         let mut screen_watch = true;
         let mut theme = Theme::default();
         let mut trade_league = load_league(None);
+        let mut show_cost = false;
         let store = match store {
             Ok(s) => Some(Arc::new(s)),
             Err(e) => {
@@ -565,6 +603,7 @@ impl App {
                     screen_watch = load_screen_watch(saved.get(SCREEN_WATCH_KEY));
                     theme = load_theme(saved.get(THEME_KEY));
                     trade_league = load_league(saved.get(TRADE_LEAGUE_KEY));
+                    show_cost = load_show_cost(saved.get(SHOW_COST_KEY));
                     let (ids, dropped) = load_blocked(saved.get(BLOCKED_CURRENCIES_KEY));
                     blocked_currencies = ids;
                     if dropped > 0 {
@@ -630,6 +669,8 @@ impl App {
                 trade_leagues: None,
                 leagues_refreshing: false,
                 league_note: None,
+                show_cost,
+                prices: PriceState::NotAsked,
             }),
             saver: Mutex::new(saver),
             hotkey_replaced,
@@ -653,9 +694,10 @@ impl App {
     }
 
     /// Writes the start line, registers the hotkey, starts the watch thread
-    /// (with a screen backend, after its `watch: idle (not guiding)`), sends the first view, starts the update
-    /// ticker and, with `check_updates` on, the first automatic check. Reads
-    /// no clipboard.
+    /// (with a screen backend, after its `watch: idle (not guiding)`), with
+    /// `show_cost` on sends this open's one price request, sends the first
+    /// view, starts the update ticker and, with `check_updates` on, the first
+    /// automatic check. Reads no clipboard.
     pub fn start(&self) {
         self.diag(&format!(
             "start: crafting-helper {}; store {}",
@@ -687,6 +729,7 @@ impl App {
             self.diag(&idle_line(NOT_GUIDING));
         }
         self.start_watch();
+        self.start_prices();
         self.emit();
         self.start_ticker();
         self.tick_updates(self.clock.now_ms());
@@ -1156,6 +1199,7 @@ impl App {
             overlay_position,
             screen_watch,
             trade,
+            cost,
         ) = {
             let st = self.lock();
             (
@@ -1170,11 +1214,18 @@ impl App {
                     st.trade_league.clone(),
                     league::offered(st.trade_leagues.as_deref(), &st.trade_league),
                     st.leagues_refreshing,
-                    st.league_note.clone(),
+                    settings_league_note(&st),
+                ),
+                (
+                    st.show_cost,
+                    // Turned on in this run: nothing was asked at this open.
+                    (st.show_cost && st.prices == PriceState::NotAsked)
+                        .then(|| SHOW_COST_NOTE.to_string()),
                 ),
             )
         };
         let (trade_league, trade_leagues, trade_leagues_refreshing, trade_league_note) = trade;
+        let (show_cost, show_cost_note) = cost;
         SettingsView {
             updates: self.updater.view(on),
             theme,
@@ -1187,6 +1238,8 @@ impl App {
             trade_leagues,
             trade_leagues_refreshing,
             trade_league_note,
+            show_cost,
+            show_cost_note,
         }
     }
 
@@ -1199,15 +1252,16 @@ impl App {
     }
 
     /// `update_settings`: `check_updates`, `blocked_currencies`,
-    /// `overlay_position`, `screen_watch`, `trade_league` and `theme`, any of
-    /// them (see [`crate::settings`]). Anything else, a value of the wrong
+    /// `overlay_position`, `screen_watch`, `trade_league`, `theme` and
+    /// `show_cost`, any of them (see [`crate::settings`]). Turning
+    /// `show_cost` on sends nothing: the next open asks for prices. Anything else, a value of the wrong
     /// shape, a theme other than `exile` or `claude`, a
     /// blocked id outside the catalogue, an unknown position or a league
     /// that is not a league name, is refused whole with nothing changed (a
     /// refused patch naming the league also says why in the Trade note).
     /// Turning the check on ticks at once, so a first check starts now when
     /// one is due; a new position places the overlay again while it shows.
-    /// Never asks the trade site for its leagues. Sends both views.
+    /// Never asks for the league list or for prices. Sends both views.
     pub fn update_settings(&self, patch: &Value) -> Result<SettingsView, String> {
         let names_league = patch.get(TRADE_LEAGUE_KEY).is_some();
         let patch = match read_patch(patch) {
@@ -1223,7 +1277,7 @@ impl App {
                 return Err(reason);
             }
         };
-        let (turned, blocked, moved, watch, league, themed) = {
+        let (turned, blocked, moved, watch, league, themed, cost) = {
             let mut st = self.lock();
             let themed = patch.theme.filter(|t| *t != st.theme);
             if let Some(t) = themed {
@@ -1247,6 +1301,10 @@ impl App {
             if let Some(on) = watch {
                 st.screen_watch = on;
             }
+            let cost = patch.show_cost.filter(|on| *on != st.show_cost);
+            if let Some(on) = cost {
+                st.show_cost = on;
+            }
             let named_league = patch.trade_league.is_some();
             let league = patch.trade_league.filter(|l| *l != st.trade_league);
             if let Some(l) = &league {
@@ -1268,6 +1326,7 @@ impl App {
                 || watch.is_some()
                 || league.is_some()
                 || themed.is_some()
+                || cost.is_some()
             {
                 self.save(&st);
             }
@@ -1278,8 +1337,13 @@ impl App {
                 watch,
                 league.is_some(),
                 themed,
+                cost,
             )
         };
+        if let Some(on) = cost {
+            self.diag(if on { "cost: on" } else { "cost: off" });
+            self.settings_seq.fetch_add(1, Ordering::AcqRel);
+        }
         if let Some(t) = themed {
             self.diag(&format!("theme: {}", t.name()));
         }
@@ -1326,11 +1390,15 @@ impl App {
         self.get_app_settings()
     }
 
-    /// `refresh_trade_leagues`: asks the trade site for its league list on a
-    /// thread of its own and returns the Settings view at once, marked
-    /// refreshing. While one runs it starts nothing and returns the view as
-    /// it is. The only way the league request is sent.
+    /// `refresh_trade_leagues`: asks GGG's exchange data for the hour the
+    /// price request would ask for, on a thread of its own, and returns the
+    /// Settings view at once, marked refreshing. While one runs it starts
+    /// nothing and returns the view as it is; a clock before the feed's floor
+    /// sends nothing and says why. Reads league names only, never prices.
+    /// The only way the league list is asked for, and with `show_cost` off
+    /// the only thing that contacts the exchange data.
     pub fn refresh_trade_leagues(&self) -> SettingsView {
+        let hour = hour_to_ask(self.shell.utc_now());
         {
             let mut st = self.lock();
             if st.leagues_refreshing {
@@ -1341,13 +1409,17 @@ impl App {
             st.league_note = None;
         }
         self.settings_seq.fetch_add(1, Ordering::AcqRel);
+        let Some(hour) = hour else {
+            self.finish_refresh(Err(CLOCK_REASON.to_string()));
+            return self.get_app_settings();
+        };
         self.emit_app_settings();
         let shell = Arc::clone(&self.shell);
         let app = self.me.clone();
         let spawned = std::thread::Builder::new()
             .name("ch-trade-leagues".to_string())
             .spawn(move || {
-                let answer = shell.fetch_trade_leagues();
+                let answer = shell.fetch_exchange_hour(hour);
                 drop(shell);
                 // A closed app is not kept alive for its answer.
                 if let Some(app) = app.upgrade() {
@@ -1360,32 +1432,33 @@ impl App {
         self.get_app_settings()
     }
 
-    /// A league refresh ended: its list replaces the offered one for this
-    /// run, or the refusal is noted, keeping the list and the league; logged,
-    /// then the Settings window hears it. Dropped once shutdown began.
+    /// A league refresh ended: the names the offered list lacks are added
+    /// to it for this run, or the refusal is noted, keeping the list and the
+    /// league; logged, then the Settings window hears it. Never touches the
+    /// prices. Dropped once shutdown began.
     fn finish_refresh(&self, answer: Result<Answer, String>) {
         if self.stopped.load(Ordering::Acquire) {
             return;
         }
-        let result = answer.and_then(|a| league::read_answer(a.status, &a.body));
+        let result = answer.and_then(|a| league::read_feed_leagues(a.status, &a.body));
         let line = {
             let mut st = self.lock();
             st.leagues_refreshing = false;
             match &result {
                 Ok(list) => {
                     let n = list.leagues.len();
-                    let mut note = format!(
-                        "Refreshed: {n} league{} from the trade site",
-                        if n == 1 { "" } else { "s" }
-                    );
-                    if list.skipped > 0 {
-                        note.push_str(&format!("; {} skipped", list.skipped));
+                    let before = league::offered(st.trade_leagues.as_deref(), &st.trade_league);
+                    let added = list.leagues.iter().filter(|l| !before.contains(l)).count();
+                    let mut names = st.trade_leagues.take().unwrap_or_default();
+                    for l in &list.leagues {
+                        if !names.contains(l) {
+                            names.push(l.clone());
+                        }
                     }
-                    note.push('.');
-                    st.trade_leagues = Some(list.leagues.clone());
-                    st.league_note = Some(StatusLine::info(note));
+                    st.trade_leagues = Some(names);
+                    st.league_note = Some(StatusLine::info(refreshed_note(n, added)));
                     format!(
-                        "trade: leagues refreshed, {n} league{}, {} skipped",
+                        "trade: leagues refreshed, {n} league{}, {added} added, {} skipped",
                         if n == 1 { "" } else { "s" },
                         list.skipped
                     )
@@ -1400,6 +1473,10 @@ impl App {
         };
         self.settings_seq.fetch_add(1, Ordering::AcqRel);
         self.diag(&line);
+        if result.is_ok() {
+            // The new list decides whether the trade panel flags the league.
+            self.emit();
+        }
         self.emit_app_settings();
     }
 
@@ -1455,6 +1532,23 @@ impl App {
         let checked = blocked_list(&Value::from(blocked.to_vec()));
         self.craft_command("Blocked list not changed", |craft, _, settings| {
             craft.set_blocked(checked?, settings)
+        })
+    }
+
+    /// `set_base_price`: what the planning item's base cost, in Exalted
+    /// Orbs, or `None` to clear it: a finite number from 0 up to
+    /// `ch_engine::cost::MAX_BASE_PRICE`, else refused. Kept for this craft
+    /// in memory until the next grab, never saved; counted in the cost per
+    /// finished item. Refused with *Show average cost* off.
+    pub fn set_base_price(&self, price: Option<f64>) -> View {
+        // With the switch off no cost is shown, so there is nothing to type
+        // a base price for.
+        let on = self.lock().show_cost;
+        self.craft_command("Base price not changed", |craft, _, _| {
+            if !on {
+                return Err("Show average cost is off in Settings".to_string());
+            }
+            craft.set_base_price(price)
         })
     }
 
@@ -1905,6 +1999,102 @@ impl App {
         }
     }
 
+    /// This open's one price request, with `show_cost` on: the hour from the
+    /// shell's UTC clock (none before the feed's floor, which is said and
+    /// logged), the Settings league of now, and the request on a thread of
+    /// its own that holds the app weakly and calls the shell with no lock
+    /// held. Called from [`App::start`] alone.
+    fn start_prices(&self) {
+        if !self.lock().show_cost {
+            return;
+        }
+        let hour = hour_to_ask(self.shell.utc_now());
+        let league = {
+            let mut st = self.lock();
+            match hour {
+                None => {
+                    st.prices = PriceState::Failed {
+                        reason: CLOCK_REASON.to_string(),
+                        hour: None,
+                    };
+                    None
+                }
+                Some(hour) => {
+                    st.prices = PriceState::Asking {
+                        league: st.trade_league.clone(),
+                        hour,
+                    };
+                    Some(st.trade_league.clone())
+                }
+            }
+        };
+        let (Some(hour), Some(league)) = (hour, league) else {
+            self.diag(&format!("prices: not asked: {CLOCK_REASON}"));
+            return;
+        };
+        self.diag("prices: asking for one hour");
+        let shell = Arc::clone(&self.shell);
+        let app = self.me.clone();
+        let asked = league.clone();
+        let spawned = std::thread::Builder::new()
+            .name("ch-prices".to_string())
+            .spawn(move || {
+                let answer = shell.fetch_exchange_hour(hour);
+                drop(shell);
+                // A closed app is not kept alive for its answer.
+                if let Some(app) = app.upgrade() {
+                    app.finish_prices(&asked, hour, answer);
+                }
+            });
+        if let Err(e) = spawned {
+            self.finish_prices(
+                &league,
+                hour,
+                Err(format!("the request's thread did not start ({e})")),
+            );
+        }
+    }
+
+    /// The price request ended: the answer read into prices for the league
+    /// and hour it was asked for, or the reason there are none; logged with
+    /// counts only, then the main view is sent. Never touches the league
+    /// list. Dropped once shutdown began.
+    fn finish_prices(&self, league: &str, hour: u64, answer: Result<Answer, String>) {
+        if self.stopped.load(Ordering::Acquire) {
+            return;
+        }
+        let result = answer.and_then(|a| read_prices(a.status, &a.body, league, hour));
+        let line = {
+            let mut st = self.lock();
+            match result {
+                Ok(prices) => {
+                    let line = if prices.traded() {
+                        format!(
+                            "prices: read, {} items priced, {} of {} markets traded",
+                            prices.priced(),
+                            prices.traded_markets,
+                            prices.markets
+                        )
+                    } else {
+                        "prices: none: the league had no trades in that hour".to_string()
+                    };
+                    st.prices = PriceState::Read(prices);
+                    line
+                }
+                Err(reason) => {
+                    let line = format!("prices: none: {reason}");
+                    st.prices = PriceState::Failed {
+                        reason,
+                        hour: Some(hour),
+                    };
+                    line
+                }
+            }
+        };
+        self.diag(&line);
+        self.emit();
+    }
+
     /// Hands the settings to the saver (written [`SAVE_DELAY`] later).
     fn save(&self, st: &State) {
         let value = json!({
@@ -1916,6 +2106,7 @@ impl App {
             "screen_watch": st.screen_watch,
             "trade_league": st.trade_league,
             "theme": st.theme.name(),
+            "show_cost": st.show_cost,
         });
         let guard = self.saver.lock().unwrap_or_else(|p| p.into_inner());
         if let Some(saver) = guard.as_ref() {
@@ -1932,7 +2123,10 @@ impl Drop for App {
 
 /// The view of `st`, with the newer version a check found.
 fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>) -> View {
-    let mut craft = st.craft.view(engine, &st.blocked_currencies);
+    // With *Show average cost* on, the costs read this open's prices (the
+    // old league's after a league change, which the stamp says).
+    let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
+    let mut craft = st.craft.view(engine, &st.blocked_currencies, costing.as_ref());
     if let Some(g) = craft.guiding.as_mut() {
         g.watch = watch_line_view(st);
     }
@@ -1949,8 +2143,50 @@ fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>
             guide,
         },
         update_available,
-        trade: st.trade.view(&st.trade_league),
+        trade: st.trade.view(
+            &st.trade_league,
+            league_ended(st).then(|| ENDED_LEAGUE_NOTE.to_string()),
+        ),
+        prices: st.prices.view(st.show_cost, &st.trade_league),
     }
+}
+
+/// What the Settings window's Cost row says when the switch was turned on in
+/// this run: nothing is asked until the next open.
+pub const SHOW_COST_NOTE: &str = "Prices are asked for the next time the helper opens.";
+
+/// The Trade note of a refresh that read `n` leagues, `added` of them new
+/// to the list.
+fn refreshed_note(n: usize, added: usize) -> String {
+    let leagues = if n == 1 { "league" } else { "leagues" };
+    match added {
+        0 => format!("Refreshed: {n} {leagues} from GGG's exchange data, none of them new."),
+        a if n == 1 && a == 1 => {
+            "Refreshed: 1 league, added from GGG's exchange data.".to_string()
+        }
+        a => format!("Refreshed: {n} {leagues}, {a} of them added from GGG's exchange data."),
+    }
+}
+
+/// The saved league is in neither the shipped list nor this run's refreshed
+/// one.
+fn league_ended(st: &State) -> bool {
+    league::saved_league_ended(st.trade_leagues.as_deref(), &st.trade_league)
+}
+
+/// The Settings window's Trade note: what the last refresh or refusal said,
+/// then [`ENDED_LEAGUE_NOTE`] while the saved league may have ended.
+fn settings_league_note(st: &State) -> Option<StatusLine> {
+    if !league_ended(st) {
+        return st.league_note.clone();
+    }
+    Some(match &st.league_note {
+        None => StatusLine::info(ENDED_LEAGUE_NOTE),
+        Some(said) => StatusLine {
+            kind: said.kind,
+            text: format!("{} {ENDED_LEAGUE_NOTE}", said.text),
+        },
+    })
 }
 
 /// The watch's state line for `st`, or `None` when it has nothing new to

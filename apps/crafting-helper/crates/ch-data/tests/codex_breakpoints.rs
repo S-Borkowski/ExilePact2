@@ -1,12 +1,14 @@
 //! The item-level breakpoints the community PoE2 Crafting Codex gives
 //! (`https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#breakpoints`,
 //! read 2026-10-30, issue #40), checked against the embedded data
-//! (2026-10-28 extraction) and the trade link's item-level floor
+//! (2026-12-17 extraction) and the trade link's item-level floor
 //! (`suggested_item_level`).
 //!
-//! Five of the codex's six breakpoints agree with the data. The sixth,
-//! movement speed's second tier, is 70 in the codex and 65 in the data; the
-//! data is kept (`docs/crafting-helper/crafting-mechanics.md`, "Item-level
+//! Four of the codex's six breakpoints agree with the data. Movement
+//! speed's second tier is 70 in the codex and 65 in the data; a wand's top
+//! lightning spell level tier is 81 in the codex, written before patch 1.0,
+//! and 75 in the data since 1.0. The data is kept
+//! (`docs/crafting-helper/crafting-mechanics.md`, "Item-level
 //! breakpoints"). Nothing here changes the data: these tests make a data
 //! refresh that moves one of the six fail loudly instead of quietly changing
 //! what the helper tells a player to buy.
@@ -35,8 +37,8 @@ const MOVEMENT_SPEED: &str = "prefix-increased-movement-speed";
 
 /// The codex's agreeing rows: movement speed's top tier on boots; the top
 /// fire, cold and lightning resistance tiers on boots, rings and body
-/// armours; body armour's top chaos resistance tier; a wand's top lightning
-/// spell level tier; a bow's top additional-arrow tier.
+/// armours; body armour's top chaos resistance tier; a bow's top
+/// additional-projectile tier (an additional arrow until 1.0).
 const AGREEING: &[Breakpoint] = &[
     bp("Boots", MOVEMENT_SPEED, 1, 82),
     bp("Boots", "suffix-to-fire-resistance", 1, 82),
@@ -50,14 +52,8 @@ const AGREEING: &[Breakpoint] = &[
     bp("Body Armours", "suffix-to-lightning-resistance", 1, 82),
     bp("Body Armours", "suffix-to-chaos-resistance", 1, 81),
     bp(
-        "Wands",
-        "suffix-to-level-of-all-lightning-spell-skills",
-        1,
-        81,
-    ),
-    bp(
         "Bows",
-        "suffix-surpassing-chance-to-fire-an-additional-arrow",
+        "suffix-bow-attacks-have-surpassing-chance-to-fire-an-additional-projectile",
         1,
         82,
     ),
@@ -67,6 +63,12 @@ const AGREEING: &[Breakpoint] = &[
 /// helper keeps.
 const CODEX_MOVEMENT_SPEED_T2: u32 = 70;
 const DATA_MOVEMENT_SPEED_T2: u32 = 65;
+
+/// A wand's lightning spell levels, a prefix since 1.0: the codex's 81 for
+/// the top tier, and the level 1.0 gives it.
+const LIGHTNING_LEVELS: &str = "prefix-to-level-of-all-lightning-spell-skills";
+const CODEX_LIGHTNING_LEVELS_T1: u32 = 81;
+const DATA_LIGHTNING_LEVELS_T1: u32 = 75;
 
 fn class(name: &str) -> &'static ClassData {
     class_data_by_name(name).unwrap_or_else(|| panic!("no data for {name}"))
@@ -146,6 +148,23 @@ fn movement_speed_second_tier_keeps_the_data_level() {
     for (variant, level) in tier_levels("Boots", MOVEMENT_SPEED, 2) {
         assert_eq!(level, DATA_MOVEMENT_SPEED_T2, "boots {variant}");
         assert_ne!(level, CODEX_MOVEMENT_SPEED_T2, "boots {variant}");
+    }
+}
+
+/// Patch 1.0 moved the breakpoint the codex gave for a wand's top lightning
+/// spell level tier.
+#[test]
+fn wand_lightning_levels_top_tier_keeps_the_1_0_level() {
+    for (variant, level) in tier_levels("Wands", LIGHTNING_LEVELS, 1) {
+        assert_eq!(level, DATA_LIGHTNING_LEVELS_T1, "wands {variant}");
+        assert_ne!(level, CODEX_LIGHTNING_LEVELS_T1, "wands {variant}");
+    }
+    for base in bases_with("Wands", LIGHTNING_LEVELS) {
+        assert_eq!(
+            suggested_item_level("Wands", base, &floor(LIGHTNING_LEVELS, 1)),
+            Some(DATA_LIGHTNING_LEVELS_T1),
+            "{base}"
+        );
     }
 }
 

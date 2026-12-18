@@ -54,13 +54,18 @@
           "fallback": null,
           "id": "whittle",
           "instruction": "Chaos Orb with Omen of Whittling for +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+          "note": null,
           "number": 2,
-          "odds": "~3.0% ((4000 of 133355 weight) times (the lowest modifier level (54) is unique))",
+          "odds": "~2.9% ((4000 of 138350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 179 tier weights from Craft of Exile 2 read 2026-12-17) times (the lowest modifier level (54) is unique))",
+          "outcomes": [],
+          "reach": null,
+          "risk": null,
           "survival": null,
           "targets": [
             "+#% to Cold Resistance",
             "+#% to Lightning Resistance"
           ],
+          "tries": null,
           "uses": [
             "Chaos Orb",
             "Omen of Whittling"
@@ -95,7 +100,8 @@
         "step": "chaos",
         "summary": "gained +#% to Fire Resistance (T3)"
       },
-      "odds": "~3.0% ((4000 of 133355 weight) times (the lowest modifier level (54) is unique))",
+      "odds": "~2.9% ((4000 of 138350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 179 tier weights from Craft of Exile 2 read 2026-12-17) times (the lowest modifier level (54) is unique))",
+      "odds_warning": false,
       "on_hit": "On a hit: this step again until its condition holds, then use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Cold Resistance or +#% to Lightning Resistance",
       "on_miss": "On a miss: this step again",
       "route_name": "Rings: resistances by whittling",
@@ -126,7 +132,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,
@@ -135,6 +142,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

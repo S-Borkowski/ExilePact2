@@ -16,14 +16,19 @@ desecration test adds Evasion Rating T3 as the missing prefix target.
 |---|---|
 | `boots-three.txt` | Movement Speed T2, Life T3; Fire Resistance T3. Three modifiers. |
 | `boots-four.txt` | `boots-three` and a Dexterity T3 suffix: four modifiers, two of them targets. |
-| `boots-four-mark.txt` | `boots-four` with the Mark of the Abyssal Lord in Life's place. |
-| `boots-four-mark-desecrated.txt` | `boots-four-mark` with an unrevealed desecrated suffix in Dexterity's place: only the two targets are left to fracture. |
+| `boots-four-mark.txt` | `boots-four` with the Mark of the Abyssal Lord in Life's place: three the orb can fracture. |
+| `boots-four-mark-desecrated.txt` | `boots-four-mark` with an unrevealed desecrated suffix in Dexterity's place: two the orb can fracture, both targets. |
 | `boots-fractured-target.txt` | `boots-four` after a Fracturing Orb fractured Movement Speed: the hit. |
 | `boots-fractured-other.txt` | `boots-four` after a Fracturing Orb fractured Life: the miss. |
 | `boots-five.txt` | `boots-four` and a Cold Resistance T3 suffix: one prefix slot free. |
 | `boots-six.txt` | `boots-five` and a Mana T3 prefix: every slot full. |
+| `boots-prefixes-full.txt` | `boots-six` without its Dexterity and Cold Resistance: the prefixes full, two suffix slots free (`tests/full_side_omen.rs`). |
+| `boots-five-mark.txt` | `boots-five` with the Mark of the Abyssal Lord in Life's place: four modifiers the orb can fracture beside the mark. |
+| `boots-four-desecrated.txt` | `boots-four` with a revealed desecrated Chaos Resistance T3 suffix in Dexterity's place: three the orb can fracture. |
+| `boots-five-desecrated.txt` | `boots-four` and that desecrated suffix: four the orb can fracture. |
 
 The test blueprints beside them: `test-fracture.toml` (a rare with exactly
-four modifiers, fractured with a Fracturing Orb) and
+four modifiers, fractured with a Fracturing Orb), `test-fracture-any.toml`
+(the same on a rare with four or more) and
 `test-full-desecration.toml` (a desecration on the last missing target's
 side, with that side's Necromancy omen).

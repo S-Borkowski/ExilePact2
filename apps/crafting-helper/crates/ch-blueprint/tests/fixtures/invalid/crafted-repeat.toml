@@ -7,12 +7,12 @@ source = "roadmap"
 rarity = ["magic"]
 
 [[step]]
-id = "breach"
-say = "Use the Breach essence"
+id = "horror"
+say = "Use the Horror essence"
 goal = "manual"
 
 [[step.action]]
-currency = "essence-of-the-breach"
+currency = "essence-of-horror"
 
 [[step]]
 id = "clean"

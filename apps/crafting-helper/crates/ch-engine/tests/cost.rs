@@ -1,0 +1,553 @@
+//! A step's and a route's average cost (docs/models/crafting-cost-spec.md,
+//! "What a step and a route cost" and "Comparing routes"): the engine's
+//! `cost` module against the cost model, through the case file they share,
+//! `tests/items/cost/cost-cases.json` (written by
+//! `tools/crafting_helper/cost_model.py`; never edited here), over the
+//! chains of `tests/items/slots/route-chance.json`.
+
+mod common;
+
+use std::collections::BTreeMap;
+
+use ch_engine::chain::{self, recommend, solve, Chain, ChainState, ChanceLabel, Solved, To};
+use ch_engine::cost::{
+    compare, route_cost, spend, step_cost, BasePrice, Basis, CostError, PriceBook, RouteCost,
+    MAX_BASE_PRICE,
+};
+use ch_engine::{RouteChance, UnknownStep};
+use common::items_path;
+use serde_json::{json, Map, Value};
+
+fn read_json(rel: &str) -> Value {
+    let path = items_path(rel);
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// One chain of the chain file, as the engine's [`Chain`], with its states'
+/// ids.
+struct Recorded {
+    chain: Chain,
+    ids: Vec<String>,
+}
+
+/// The chain file's chains by id.
+fn chains() -> BTreeMap<String, Recorded> {
+    let file = read_json("slots/route-chance.json");
+    file["chains"]
+        .as_array()
+        .expect("`chains` is a list")
+        .iter()
+        .map(|c| {
+            let states = c["states"].as_array().expect("`states` is a list");
+            let ids: Vec<String> = states
+                .iter()
+                .map(|s| s["id"].as_str().unwrap().to_string())
+                .collect();
+            let to = |name: &str| match name {
+                "done" => To::Done,
+                "failed" => To::Failed,
+                other => To::State(
+                    ids.iter()
+                        .position(|i| i == other)
+                        .unwrap_or_else(|| panic!("no state {other}")),
+                ),
+            };
+            let states = states
+                .iter()
+                .map(|s| ChainState {
+                    id: s["id"].as_str().unwrap().to_string(),
+                    step: s["step"].as_str().unwrap().to_string(),
+                    uses: s["uses"]
+                        .as_object()
+                        .map(|u| {
+                            u.iter()
+                                .map(|(k, v)| (k.clone(), v.as_f64().unwrap()))
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    label: s["label"]
+                        .as_str()
+                        .map(|l| ChanceLabel::from_name(l).unwrap_or_else(|| panic!("label {l}"))),
+                    outcomes: match s["unknown"].as_str() {
+                        Some(reason) => Err(reason.to_string()),
+                        None => Ok(s["outcomes"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|o| (to(o["to"].as_str().unwrap()), o["chance"].as_f64().unwrap()))
+                            .collect()),
+                    },
+                })
+                .collect();
+            let start = match to(c["start"].as_str().unwrap()) {
+                To::State(i) => i,
+                other => panic!("a chain starts at a state, not {other:?}"),
+            };
+            (
+                c["id"].as_str().unwrap().to_string(),
+                Recorded {
+                    chain: Chain { start, states },
+                    ids,
+                },
+            )
+        })
+        .collect()
+}
+
+fn solved(chains: &BTreeMap<String, Recorded>, id: &str) -> Solved {
+    solve(&chains[id].chain).unwrap_or_else(|e| panic!("{id}: {e}"))
+}
+
+/// Baseline, kept: with no prices (the switch off), the recommendation
+/// between the two routes of an unfractured start is the one `recommend`
+/// gives by expected uses per finished craft: annulling down, 23 uses
+/// against 25 (the chain file's `unfractured-start`). `compare` with no
+/// prices gives that same result, unchanged.
+#[test]
+fn recommendation_without_prices_is_by_uses_baseline() {
+    let chains = chains();
+    let a = solved(&chains, "fracture-then-reroll");
+    let b = solved(&chains, "annul-down-then-reroll");
+    let pair: Vec<chain::Compared> = vec![
+        ("fracture-then-reroll", a.chance, a.uses.as_ref()),
+        ("annul-down-then-reroll", b.chance, b.uses.as_ref()),
+    ];
+    let by_uses = recommend(&pair);
+    assert_eq!(
+        by_uses.recommended.as_deref(),
+        Some("annul-down-then-reroll")
+    );
+    assert!((by_uses.per_craft["fracture-then-reroll"].unwrap() - 25.0).abs() < 1e-9);
+    assert!((by_uses.per_craft["annul-down-then-reroll"].unwrap() - 23.0).abs() < 1e-9);
+    assert!(by_uses.missing.is_empty());
+
+    let (ca, cb) = (
+        chance_of(&chains, "fracture-then-reroll"),
+        chance_of(&chains, "annul-down-then-reroll"),
+    );
+    let routes = [
+        ("fracture-then-reroll", &ca),
+        ("annul-down-then-reroll", &cb),
+    ];
+    for base in [None, Some(BasePrice::new(5.0).unwrap())] {
+        let got = compare(&routes, None, base);
+        assert_eq!(got.basis, Basis::Uses);
+        assert_eq!(got.by_uses.as_ref(), Some(&by_uses));
+        assert_eq!(got.recommended, by_uses.recommended);
+        assert!(got.per_item.is_empty() && got.unpriced.is_empty() && !got.base_counted);
+    }
+}
+
+/// The engine's [`RouteChance`] of a solved chain: the unknown state named
+/// by its step, as the route's own chance names it.
+fn route_chance(r: &Recorded, s: &Solved) -> RouteChance {
+    RouteChance {
+        chance: s.chance,
+        label: s.label,
+        uses: s.uses.clone(),
+        unknown: s.unknown.as_ref().map(|u| UnknownStep {
+            step: u.state.map(|i| r.chain.states[i].step.clone()),
+            reason: u.reason.clone(),
+        }),
+        partial: s.partial.clone(),
+    }
+}
+
+fn chance_of(chains: &BTreeMap<String, Recorded>, id: &str) -> RouteChance {
+    route_chance(&chains[id], &solved(chains, id))
+}
+
+fn book(prices: &[(&str, f64)]) -> PriceBook {
+    PriceBook::new(prices.iter().map(|(k, v)| (k.to_string(), *v)).collect()).unwrap()
+}
+
+fn uses(list: &[(&str, f64)]) -> BTreeMap<String, f64> {
+    list.iter().map(|(k, v)| (k.to_string(), *v)).collect()
+}
+
+fn close(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-9
+}
+
+/// Expected uses times price, summed: on a step, on an attempt, and per
+/// finished item over the chance. The reveal at the Well of Souls spends
+/// nothing; its omen is counted.
+#[test]
+fn cost_is_expected_uses_times_price() {
+    let prices = book(&[
+        ("perfect-chaos-orb", 2.0),
+        ("orb-of-annulment", 4.0),
+        ("omen-of-abyssal-echoes", 6.0),
+    ]);
+    let step = step_cost(&uses(&[("perfect-chaos-orb", 12.5)]), &prices);
+    assert!(close(step.cost.unwrap(), 25.0) && step.missing.is_empty());
+    let reveal = step_cost(
+        &uses(&[("reveal", 2.0), ("omen-of-abyssal-echoes", 2.0)]),
+        &prices,
+    );
+    assert!(close(reveal.cost.unwrap(), 12.0), "{reveal:?}");
+
+    let chance = RouteChance {
+        chance: Some(0.5),
+        label: Some(ChanceLabel::PreReleaseWeights),
+        uses: Some(uses(&[
+            ("perfect-chaos-orb", 5.0),
+            ("orb-of-annulment", 0.25),
+        ])),
+        unknown: None,
+        partial: None,
+    };
+    let cost = route_cost(&chance, &prices, None);
+    assert!(close(cost.attempt.unwrap(), 5.0 * 2.0 + 0.25 * 4.0));
+    assert!(close(cost.per_item.unwrap(), 11.0 / 0.5));
+    assert!(cost.complete && !cost.certain && !cost.base_counted);
+    assert_eq!(cost.label, Some(ChanceLabel::PreReleaseWeights));
+
+    // A certain route: no per-item line of its own, the number is still
+    // the attempt's (plus the base).
+    let certain = RouteChance {
+        chance: Some(1.0),
+        ..chance.clone()
+    };
+    let cost = route_cost(&certain, &prices, None);
+    assert!(cost.certain && close(cost.per_item.unwrap(), 11.0));
+    // A route that never finishes has no cost per finished item.
+    let never = RouteChance {
+        chance: Some(0.0),
+        ..chance
+    };
+    assert_eq!(route_cost(&never, &prices, None).per_item, None);
+}
+
+/// A currency with no price is left out of the total and named with its
+/// expected uses, never counted as zero; a step that spends one has no
+/// number; with nothing priced there is no number at all. A price that is
+/// not a positive number is refused, not read as free.
+#[test]
+fn missing_price_gives_a_partial_total_and_names_it() {
+    let prices = book(&[("perfect-chaos-orb", 2.0)]);
+    let spent = spend(
+        &uses(&[("perfect-chaos-orb", 5.0), ("omen-of-light", 1.5)]),
+        &prices,
+    );
+    assert!(close(spent.cost.unwrap(), 10.0));
+    assert_eq!(spent.missing.len(), 1);
+    assert_eq!(spent.missing[0].id, "omen-of-light");
+    assert!(close(spent.missing[0].uses, 1.5));
+
+    let step = step_cost(
+        &uses(&[("perfect-chaos-orb", 5.0), ("omen-of-light", 1.5)]),
+        &prices,
+    );
+    assert_eq!(step.cost, None);
+    assert_eq!(step.missing[0].id, "omen-of-light");
+
+    let nothing = spend(&uses(&[("omen-of-light", 1.5)]), &prices);
+    assert_eq!(nothing.cost, None);
+
+    let chance = RouteChance {
+        chance: Some(0.5),
+        label: None,
+        uses: Some(uses(&[("perfect-chaos-orb", 5.0), ("omen-of-light", 1.5)])),
+        unknown: None,
+        partial: None,
+    };
+    let cost = route_cost(&chance, &prices, None);
+    assert!(!cost.complete);
+    assert!(close(cost.attempt.unwrap(), 10.0));
+    assert_eq!(cost.missing[0].id, "omen-of-light");
+
+    // The negative control: zero, a negative and a non-number are no
+    // prices, and the book refuses them whole.
+    for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+        let mut map = BTreeMap::new();
+        map.insert("perfect-chaos-orb".to_string(), 2.0);
+        map.insert("omen-of-light".to_string(), bad);
+        assert!(
+            matches!(PriceBook::new(map), Err(CostError::BadPrice { .. })),
+            "{bad}"
+        );
+    }
+}
+
+/// A route that reaches a step with unknown odds: the total up to the
+/// first time it reaches that step, the step named, and no chance or cost
+/// per finished item; an unpriced currency on the way is named too.
+#[test]
+fn unknown_odds_give_a_partial_total_and_name_the_step() {
+    let chains = chains();
+    let chance = chance_of(&chains, "unknown-reveal");
+    let all = book(&[
+        ("perfect-chaos-orb", 2.0),
+        ("desecrate", 2.0),
+        ("omen-of-sinistral-necromancy", 8.0),
+        ("omen-of-abyssal-echoes", 6.0),
+    ]);
+    let cost = route_cost(&chance, &all, Some(BasePrice::new(5.0).unwrap()));
+    // 10 Chaos Orbs, one bone and one omen before the reveal; the reveal's
+    // own omen is past the partial total.
+    assert!(
+        close(cost.attempt.unwrap(), 10.0 * 2.0 + 2.0 + 8.0),
+        "{cost:?}"
+    );
+    assert_eq!(
+        cost.unknown.as_ref().and_then(|u| u.step.as_deref()),
+        Some("reveal")
+    );
+    assert_eq!(cost.chance, None);
+    assert_eq!(cost.per_item, None);
+    assert!(!cost.complete && !cost.base_counted);
+    assert_eq!(cost.label, Some(ChanceLabel::Unknown));
+
+    let without_omen = book(&[("perfect-chaos-orb", 2.0), ("desecrate", 2.0)]);
+    let cost = route_cost(&chance, &without_omen, None);
+    assert!(close(cost.attempt.unwrap(), 22.0));
+    assert_eq!(cost.missing.len(), 1);
+    assert_eq!(cost.missing[0].id, "omen-of-sinistral-necromancy");
+}
+
+/// The base price is the only typed price, kept apart from the currency
+/// prices: counted once per attempt in the cost per finished item and
+/// never in the attempt's own cost; 0 is a price; an empty one leaves the
+/// base out and says so. A base that is not a number from 0 up to the
+/// bound is refused.
+#[test]
+fn base_price_is_kept_apart() {
+    let chains = chains();
+    let chance = chance_of(&chains, "fracture-then-reroll");
+    let prices = book(&[
+        ("fracturing-orb", 60.0),
+        ("orb-of-annulment", 4.0),
+        ("perfect-chaos-orb", 2.0),
+    ]);
+    let none = route_cost(&chance, &prices, None);
+    let ten = route_cost(&chance, &prices, Some(BasePrice::new(10.0).unwrap()));
+    let zero = route_cost(&chance, &prices, Some(BasePrice::new(0.0).unwrap()));
+    assert_eq!(none.attempt, ten.attempt);
+    assert!(close(
+        ten.per_item.unwrap() - none.per_item.unwrap(),
+        10.0 / 0.25
+    ));
+    assert!(close(zero.per_item.unwrap(), none.per_item.unwrap()));
+    assert!(!none.base_counted && ten.base_counted && zero.base_counted);
+    // No base price is a price of none of the currencies.
+    assert!(prices.get("base").is_none());
+
+    for bad in [-0.5, f64::NAN, f64::INFINITY, MAX_BASE_PRICE * 2.0] {
+        assert!(
+            matches!(BasePrice::new(bad), Err(CostError::BadBase { .. })),
+            "{bad}"
+        );
+    }
+    assert!(BasePrice::new(MAX_BASE_PRICE).is_ok());
+}
+
+/// By cost per finished item only when every currency of both routes has a
+/// price: a cheap Fracturing Orb makes cost recommend the route uses do
+/// not. One price missing, and the comparison is by uses as before, naming
+/// the currency that kept it there.
+#[test]
+fn routes_are_compared_by_cost_only_when_every_price_is_known() {
+    let chains = chains();
+    let (a, b) = (
+        chance_of(&chains, "fracture-then-reroll"),
+        chance_of(&chains, "annul-down-then-reroll"),
+    );
+    let routes = [("fracture-then-reroll", &a), ("annul-down-then-reroll", &b)];
+    let cheap = book(&[
+        ("fracturing-orb", 1.0),
+        ("orb-of-annulment", 4.0),
+        ("perfect-chaos-orb", 2.0),
+    ]);
+    let by_cost = compare(&routes, Some(&cheap), None);
+    assert_eq!(by_cost.basis, Basis::Cost);
+    // (1 + 1 + 10) / 0.25 = 48 against 12 + 40 = 52.
+    assert_eq!(by_cost.recommended.as_deref(), Some("fracture-then-reroll"));
+    assert!(close(
+        by_cost.per_item["fracture-then-reroll"].unwrap(),
+        48.0
+    ));
+    assert!(close(
+        by_cost.per_item["annul-down-then-reroll"].unwrap(),
+        52.0
+    ));
+    assert!(!by_cost.base_counted && by_cost.by_uses.is_none());
+
+    let unpriced = book(&[("orb-of-annulment", 4.0), ("perfect-chaos-orb", 2.0)]);
+    let by_uses = compare(&routes, Some(&unpriced), None);
+    assert_eq!(by_uses.basis, Basis::Uses);
+    assert_eq!(
+        by_uses.recommended.as_deref(),
+        Some("annul-down-then-reroll")
+    );
+    assert_eq!(by_uses.unpriced, ["fracturing-orb"]);
+    assert!(by_uses.per_item.is_empty());
+}
+
+// --- the case file, against the model -------------------------------------
+
+fn missing_json(list: &[ch_engine::cost::Unpriced]) -> Value {
+    Value::Array(
+        list.iter()
+            .map(|m| json!({"id": m.id, "uses": m.uses}))
+            .collect(),
+    )
+}
+
+/// What the engine gives for one route of a case, in the case file's record.
+fn route_record(r: &Recorded, s: &Solved, cost: &RouteCost, prices: &PriceBook) -> Value {
+    let steps: Map<String, Value> = s
+        .tries
+        .iter()
+        .map(|(&i, &t)| {
+            let st = &r.chain.states[i];
+            let spent: BTreeMap<String, f64> =
+                st.uses.iter().map(|(k, n)| (k.clone(), t * n)).collect();
+            let c = step_cost(&spent, prices);
+            (
+                r.ids[i].clone(),
+                json!({"cost": c.cost, "missing": missing_json(&c.missing)}),
+            )
+        })
+        .collect();
+    json!({
+        "attempt": cost.attempt,
+        "complete": cost.complete,
+        "missing": missing_json(&cost.missing),
+        "unknown": s.unknown.as_ref().map(|u| {
+            let i = u.state.expect("a recorded chain is under the cap");
+            json!({"state": r.ids[i], "step": r.chain.states[i].step, "reason": u.reason})
+        }),
+        "label": cost.label.map(ChanceLabel::name),
+        "chance": cost.chance,
+        "certain": cost.certain,
+        "per_item": cost.per_item,
+        "base_counted": cost.base_counted,
+        "steps": Value::Object(steps),
+    })
+}
+
+/// Where `got` departs from `want`: numbers within 1e-9, objects key by
+/// key, lists item by item.
+fn differences(at: &str, got: &Value, want: &Value, out: &mut Vec<String>) {
+    match (got, want) {
+        (Value::Number(g), Value::Number(w)) => {
+            let (g, w) = (g.as_f64().unwrap(), w.as_f64().unwrap());
+            if (g - w).abs() > 1e-9 {
+                out.push(format!("{at}: engine {g}, recorded {w}"));
+            }
+        }
+        (Value::Object(g), Value::Object(w)) => {
+            for key in g
+                .keys()
+                .chain(w.keys())
+                .collect::<std::collections::BTreeSet<_>>()
+            {
+                differences(
+                    &format!("{at}.{key}"),
+                    g.get(key).unwrap_or(&Value::Null),
+                    w.get(key).unwrap_or(&Value::Null),
+                    out,
+                );
+            }
+        }
+        (Value::Array(g), Value::Array(w)) if g.len() == w.len() => {
+            for (i, (g, w)) in g.iter().zip(w).enumerate() {
+                differences(&format!("{at}[{i}]"), g, w, out);
+            }
+        }
+        (g, w) if g != w => out.push(format!("{at}: engine {g}, recorded {w}")),
+        _ => {}
+    }
+}
+
+/// What the engine gives for one case of the cost file.
+fn case_record(chains: &BTreeMap<String, Recorded>, case: &Value) -> Value {
+    let prices: Option<PriceBook> = case["prices"].as_object().map(|p| {
+        PriceBook::new(
+            p.iter()
+                .map(|(k, v)| (k.clone(), v.as_f64().unwrap()))
+                .collect(),
+        )
+        .unwrap()
+    });
+    let base = case["base_price"]
+        .as_f64()
+        .map(|b| BasePrice::new(b).unwrap());
+    let empty = PriceBook::default();
+    let book = prices.as_ref().unwrap_or(&empty);
+    let ids: Vec<&str> = case["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    let mut routes = Map::new();
+    let mut chances = Vec::new();
+    for id in &ids {
+        let r = &chains[*id];
+        let s = solved(chains, id);
+        let chance = route_chance(r, &s);
+        let cost = route_cost(&chance, book, base);
+        routes.insert(id.to_string(), route_record(r, &s, &cost, book));
+        chances.push((*id, chance));
+    }
+    let mut out = json!({ "routes": Value::Object(routes) });
+    if case["compare"].as_bool() == Some(true) {
+        let pairs: Vec<(&str, &RouteChance)> = chances.iter().map(|(id, c)| (*id, c)).collect();
+        let c = compare(&pairs, prices.as_ref(), base);
+        let opt_map = |m: &BTreeMap<String, Option<f64>>| {
+            Value::Object(m.iter().map(|(k, v)| (k.clone(), json!(v))).collect())
+        };
+        out["comparison"] = json!({
+            "basis": match c.basis { Basis::Cost => "cost", Basis::Uses => "uses" },
+            "recommended": c.recommended,
+            "per_item": (c.basis == Basis::Cost).then(|| opt_map(&c.per_item)),
+            "base_counted": c.base_counted,
+            "per_craft": c.by_uses.as_ref().map(|r| opt_map(&r.per_craft)),
+            "missing": c.by_uses.as_ref().map_or_else(Vec::new, |r| r.missing.clone()),
+            "unpriced": c.unpriced,
+        });
+    }
+    out
+}
+
+/// The engine reproduces every case of the cost file, every kind the
+/// README names among them, within 1e-9.
+#[test]
+fn cost_matches_the_model_cases() {
+    let file = read_json("cost/cost-cases.json");
+    let chains = chains();
+    let cases = file["cases"].as_array().expect("`cases` is a list");
+    let kinds: std::collections::BTreeSet<&str> =
+        cases.iter().map(|c| c["kind"].as_str().unwrap()).collect();
+    for kind in [
+        "all-priced",
+        "missing-price",
+        "unknown-step",
+        "certain-route",
+        "with-base-price",
+        "no-base-price",
+        "compare-by-cost",
+        "compare-falls-back-to-uses",
+    ] {
+        assert!(kinds.contains(kind), "no {kind} case");
+    }
+    let mut out = Vec::new();
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        differences(id, &case_record(&chains, case), &case["expect"], &mut out);
+    }
+    assert!(out.is_empty(), "{}", out.join("\n"));
+
+    // The comparison catches a changed expectation (its negative control).
+    let case = &cases[0];
+    let mut want = case["expect"].clone();
+    let route = case["routes"][0].as_str().unwrap();
+    let was = want["routes"][route]["attempt"].as_f64().unwrap();
+    want["routes"][route]["attempt"] = json!(was + 1e-6);
+    let mut out = Vec::new();
+    differences("changed", &case_record(&chains, case), &want, &mut out);
+    assert_eq!(out.len(), 1, "{out:?}");
+}

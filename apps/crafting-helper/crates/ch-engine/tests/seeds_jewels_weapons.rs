@@ -1,5 +1,5 @@
-//! The seed blueprints for jewels, weapons and boots (the owner's posts 3,
-//! 6, 8 and 13), each walked from its start to its end twice: a hit
+//! The seed blueprints for jewels, weapons and boots (the owner's posts 6,
+//! 8 and 13), each walked from its start to its end twice: a hit
 //! path, where every step hits and the guide reaches done, and a miss path,
 //! where a miss follows the blueprint's miss transition and the walk then
 //! reaches done or abandon. The item states are constructed, under
@@ -7,18 +7,17 @@
 
 mod common;
 
-use ch_engine::{Engine, Guide, Next, Odds, OutcomeKind, Status, Target};
+use ch_engine::{Engine, Guide, Next, OutcomeKind, Status, Target};
 use ch_item::Item;
 use common::{crate_dir, item, next_step, observe, start, targets};
 
-const SEEDS: [&str; 4] = [
+const SEEDS: [&str; 3] = [
     "jewels-three-one-side",
-    "time-lost-jewel-radius",
     "caster-cast-speed",
     "boots-runic-ward",
 ];
 
-/// An engine over this item's four seed blueprints, read from
+/// An engine over this item's three seed blueprints, read from
 /// `apps/crafting-helper/blueprints/` (the other seeds are another test's).
 fn seeds() -> Engine {
     let dir = crate_dir().join("..").join("..").join("blueprints");
@@ -120,7 +119,7 @@ const J3: &str = "jewels-three-one-side";
 const J_SPELL: &str = "prefix-increased-spell-damage";
 const J_ES: &str = "prefix-increased-maximum-energy-shield";
 const J_EXPOSURE: &str = "desecrated-prefix-increased-exposure-effect";
-const J_CRIT: &str = "suffix-increased-critical-hit-chance-for-spells";
+const J_CRIT: &str = "suffix-increased-critical-damage-bonus";
 
 /// Two prefixes on the jewel, a desecrated third prefix, a suffix to chaos.
 fn j3_targets() -> Vec<Target> {
@@ -182,29 +181,13 @@ fn jewels_three_one_side_hit_path() {
         state(J3, "1-contempt.txt"),
         &[
             hit("desecrate", "2-desecrated.txt", "next"),
-            hit("reveal", "3-revealed.txt", "goto:clean-prefix"),
+            hit("reveal", "3-revealed.txt", "goto:fill"),
         ],
     );
-    // Three wanted prefixes: nothing to clean there; the Contempt modifier
-    // is on the suffixes, removed with a Dextral Annulment.
-    let clean = next_step(&next);
-    assert_eq!(clean.id, "clean-suffix");
-    assert_eq!(
-        clean.action.as_ref().unwrap().omens,
-        ["omen-of-dextral-annulment"]
-    );
-
-    let next = walk(
-        &engine,
-        &mut guide,
-        J3,
-        state(J3, "3-revealed.txt"),
-        &[
-            hit("clean-suffix", "4-cleaned.txt", "next"),
-            hit("fill", "5-filled.txt", "next"),
-        ],
-    );
+    // Both suffix slots are taken, one by the Contempt modifier for good:
+    // nothing to fill, and the Chaos Orb can only take the other suffix.
     let reroll = next_step(&next);
+    assert_eq!(reroll.id, "reroll");
     assert_eq!(reroll.target.as_deref(), Some(J_CRIT));
     assert_eq!(
         reroll.action.as_ref().unwrap().omens,
@@ -215,11 +198,8 @@ fn jewels_three_one_side_hit_path() {
         &engine,
         &mut guide,
         J3,
-        state(J3, "5-filled.txt"),
-        &[
-            hit("reroll", "6-rerolled.txt", "next"),
-            hit("finish", "6-rerolled.txt", "done"),
-        ],
+        state(J3, "3-revealed.txt"),
+        &[hit("reroll", "4-rerolled.txt", "next")],
     );
     assert_eq!(next, Next::Done);
     assert_eq!(guide.status, Status::Done);
@@ -243,11 +223,8 @@ fn jewels_three_one_side_miss_path() {
             miss("reveal", "3-revealed-other.txt", "goto:unseal"),
             hit("unseal", "1-contempt.txt", "goto:desecrate"),
             hit("desecrate", "2-desecrated.txt", "next"),
-            hit("reveal", "3-revealed.txt", "goto:clean-prefix"),
-            hit("clean-suffix", "4-cleaned.txt", "next"),
-            hit("fill", "5-filled.txt", "next"),
-            hit("reroll", "6-rerolled.txt", "next"),
-            hit("finish", "6-rerolled.txt", "done"),
+            hit("reveal", "3-revealed.txt", "goto:fill"),
+            hit("reroll", "4-rerolled.txt", "next"),
         ],
     );
     assert_eq!(next, Next::Done);
@@ -268,140 +245,10 @@ fn jewels_three_one_side_miss_path() {
     assert_eq!(guide.status, Status::Abandoned);
 }
 
-// --- time-lost-jewel-radius (post 3) -------------------------------------
-
-const TL: &str = "time-lost-jewel-radius";
-const TL_CHANCE: &str =
-    "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-hit-chance-for-spells";
-const TL_BONUS: &str =
-    "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-spell-damage-bonus";
-const TL_POTENCY: &str =
-    "suffix-notable-passive-skills-in-radius-also-grant-increased-critical-damage-bonus";
-const TL_MANA: &str =
-    "desecrated-prefix-notable-passive-skills-in-radius-also-grant-increased-maximum-mana";
-
-fn tl_targets() -> Vec<Target> {
-    targets(&[
-        (TL_CHANCE, None),
-        (TL_BONUS, None),
-        (TL_POTENCY, None),
-        (TL_MANA, None),
-    ])
-}
-
-#[test]
-fn time_lost_jewel_radius_hit_path() {
-    let engine = seeds();
-    let (mut guide, first, start_item) = started(&engine, TL, &tl_targets());
-    assert_eq!(first.id, "contempt");
-    assert_eq!(
-        first.action.as_ref().unwrap().uses,
-        "ancient-potent-liquid-contempt"
-    );
-
-    let next = walk(
-        &engine,
-        &mut guide,
-        TL,
-        start_item,
-        &[
-            hit("contempt", "1-contempt.txt", "next"),
-            hit("exalt", "2-exalted.txt", "next"),
-        ],
-    );
-    // No bad suffix to fix: on to removing the Contempt prefix.
-    let remove = next_step(&next);
-    assert_eq!(remove.id, "remove-contempt");
-    assert_eq!(
-        remove.action.as_ref().unwrap().omens,
-        ["omen-of-sinistral-annulment"]
-    );
-
-    let next = walk(
-        &engine,
-        &mut guide,
-        TL,
-        state(TL, "2-exalted.txt"),
-        &[
-            hit("remove-contempt", "3-contempt-removed.txt", "next"),
-            hit("desecrate", "4-desecrated.txt", "next"),
-            // The radius liquid left the unrevealed modifier: no second
-            // desecration, straight to the reveal.
-            hit("radius", "5-radius.txt", "next"),
-        ],
-    );
-    let reveal = next_step(&next);
-    assert_eq!(reveal.id, "reveal");
-    assert_eq!(reveal.target.as_deref(), Some(TL_MANA));
-    // The target is an exclusive (desecrated) jewel prefix: the reveal's
-    // odds are the equal-weight estimate (docs/models/crafting-slots-spec.md,
-    // "Reveal odds"; tests/reveal_odds.rs).
-    match &reveal.odds {
-        Some(Odds::Known { basis, .. }) => {
-            assert!(basis.contains("exclusive-weights-unknown"), "{basis}")
-        }
-        other => panic!("expected the reveal's estimate, got {other:?}"),
-    }
-
-    let next = walk(
-        &engine,
-        &mut guide,
-        TL,
-        state(TL, "5-radius.txt"),
-        &[hit("reveal", "6-revealed.txt", "done")],
-    );
-    assert_eq!(next, Next::Done);
-    assert_eq!(guide.status, Status::Done);
-}
-
-#[test]
-fn time_lost_jewel_radius_miss_path() {
-    let engine = seeds();
-
-    // A bad suffix is annulled and the exalt taken again; a bad reveal is
-    // removed with Omen of Light, desecrated again, the radius confirmed,
-    // and revealed again.
-    let (mut guide, _, start_item) = started(&engine, TL, &tl_targets());
-    let next = walk(
-        &engine,
-        &mut guide,
-        TL,
-        start_item.clone(),
-        &[
-            hit("contempt", "1-contempt.txt", "next"),
-            miss("exalt", "2-exalted-other.txt", "goto:fix-suffix"),
-            hit("fix-suffix", "1-contempt.txt", "goto:exalt"),
-            hit("exalt", "2-exalted.txt", "next"),
-            hit("remove-contempt", "3-contempt-removed.txt", "next"),
-            hit("desecrate", "4-desecrated.txt", "next"),
-            hit("radius", "5-radius.txt", "next"),
-            miss("reveal", "6-revealed-other.txt", "goto:unseal"),
-            hit("unseal", "5-radius-unsealed.txt", "goto:redesecrate"),
-            hit("redesecrate", "5-radius.txt", "goto:radius"),
-            hit("radius", "5-radius.txt", "next"),
-            hit("reveal", "6-revealed.txt", "done"),
-        ],
-    );
-    assert_eq!(next, Next::Done);
-
-    // The liquid took a wanted suffix: start over with another jewel.
-    let (mut guide, _, start_item) = started(&engine, TL, &tl_targets());
-    let out = observe(
-        &engine,
-        &mut guide,
-        &start_item,
-        &state(TL, "1-contempt-took-wanted.txt"),
-    );
-    assert_eq!(out.result, OutcomeKind::Miss);
-    assert_eq!(out.lost[0].mod_id, TL_CHANCE);
-    assert_eq!(out.next, Next::Abandon);
-    assert_eq!(guide.status, Status::Abandoned);
-}
-
 // --- caster-cast-speed (post 13) -----------------------------------------
 
 const CC: &str = "caster-cast-speed";
-const C_SPELL: &str = "prefix-increased-spell-damage";
+const C_SPELL: &str = "prefix-more-spell-damage";
 const C_CRIT: &str = "suffix-increased-critical-hit-chance-for-spells";
 const C_ELEMENTAL: &str = "desecrated-prefix-increased-elemental-damage";
 

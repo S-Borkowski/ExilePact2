@@ -1,12 +1,15 @@
-//! The trade module against the embedded data (2026-10-28 extraction) and
-//! the embedded trade stat mapping (`data/trade-stats.json`, 2026-10-30):
+//! The trade module against the embedded data (2026-12-17 extraction) and
+//! the embedded trade stat mapping (`data/trade-stats.json`, 2026-12-17):
 //! start weights, the modifiers a base offers, and the trade query.
+
+mod common;
 
 use ch_data::{
     class_data_by_name, start_weight, suggested_item_level, trade_offer, trade_query, trade_stats,
     ClassData, Kind, Odds, StartWeight, TradePick, TradeQuery, TradeSearch, WeightSource,
-    MAX_TRADE_PICKS,
+    DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };
+use common::{bare_class, hits, raw_fetched, raw_level, raw_pair, raw_rows, total, weight_basis};
 use serde_json::{json, Value};
 
 fn class(name: &str) -> &'static ClassData {
@@ -38,6 +41,19 @@ fn search(class: &str, base: &str, item_level: Option<u32>, picks: Vec<TradePick
         item_level,
         picks,
         both_slots: true,
+        fractured: false,
+    }
+}
+
+fn fractured(
+    class: &str,
+    base: &str,
+    item_level: Option<u32>,
+    picks: Vec<TradePick>,
+) -> TradeSearch {
+    TradeSearch {
+        fractured: true,
+        ..search(class, base, item_level, picks)
     }
 }
 
@@ -62,11 +78,30 @@ const RING_LIFE: &str = "prefix-to-maximum-life";
 const RING_ACCURACY: &str = "prefix-to-accuracy-rating";
 const RING_COLD_RES: &str = "suffix-to-cold-resistance";
 
+/// A ring prefix's weight at `floor` or better and the whole side's, at
+/// item level 82, from the class file's JSON.
+fn ring_weights(id: &str, floor: u32) -> (u64, u64) {
+    let rows = raw_rows("Rings", "all", 82, "prefix");
+    (hits(&rows, id, floor), total(&rows))
+}
+
+/// A tier's lower and higher roll, whichever comes first in the file.
+fn rolls(class: &str, variant: &str, id: &str, tier: u32) -> (f64, f64) {
+    let [a, b] = raw_pair(class, variant, id, tier);
+    (a.min(b), a.max(b))
+}
+
+/// The number of the worst ring life tier.
+fn worst_life() -> u32 {
+    let tiers = class("Rings").mod_tiers(RING_LIFE, "all").unwrap();
+    tiers.iter().map(|t| t.tier).max().unwrap()
+}
+
 // Baseline -----------------------------------------------------------------
 
 /// Pinned before the trade module existed: the Rings `all` prefix pool at
-/// item level 82 weighs 69500, and maximum Life at tier 1 is 1000 of it. The
-/// trade module reads this pool and must leave it as it was.
+/// item level 82 and maximum Life at tier 1 of it. The trade module reads
+/// this pool and must leave it as it was.
 #[test]
 fn trade_baseline_add_pool_odds_are_unchanged() {
     let rings = class("Rings");
@@ -75,13 +110,17 @@ fn trade_baseline_add_pool_odds_are_unchanged() {
         Odds::Known {
             hits, total, basis, ..
         } => {
-            assert_eq!((hits, total), (1000, 69500));
-            assert_eq!(basis, "1000 of 69500 weight");
+            let (want, whole) = ring_weights(RING_LIFE, 1);
+            assert_eq!((hits, total), (want, whole));
+            let fetched = raw_fetched("Rings", "all");
+            assert_eq!(basis, weight_basis(want, whole, &fetched));
         }
         other => panic!("expected known odds, got {other:?}"),
     }
     match pool.odds(RING_ACCURACY, 1) {
-        Odds::Known { hits, total, .. } => assert_eq!((hits, total), (400, 69500)),
+        Odds::Known { hits, total, .. } => {
+            assert_eq!((hits, total), ring_weights(RING_ACCURACY, 1))
+        }
         other => panic!("expected known odds, got {other:?}"),
     }
 }
@@ -96,14 +135,18 @@ fn start_weight_is_higher_for_a_rarer_modifier() {
     assert_eq!(life.source, WeightSource::Spawn);
     assert!(accuracy.reason.is_none() && life.reason.is_none());
     // A 1-in-N add: total over hits.
-    assert!((life.weight - 69500.0 / 1000.0).abs() < 1e-9, "{life:?}");
+    let (life_hits, whole) = ring_weights(RING_LIFE, 1);
+    let (accuracy_hits, _) = ring_weights(RING_ACCURACY, 1);
+    assert!(accuracy_hits < life_hits);
+    let one_in = |hits: u64| whole as f64 / hits as f64;
+    assert!((life.weight - one_in(life_hits)).abs() < 1e-9, "{life:?}");
     assert!(
-        (accuracy.weight - 69500.0 / 400.0).abs() < 1e-9,
+        (accuracy.weight - one_in(accuracy_hits)).abs() < 1e-9,
         "{accuracy:?}"
     );
-    // Same side, same pool: tier 1 accuracy (400) is 2.5 times rarer than
-    // tier 1 life (1000).
-    assert!((accuracy.weight / life.weight - 2.5).abs() < 1e-9);
+    // Same side, same pool: rarer by the ratio of the two weights.
+    let ratio = life_hits as f64 / accuracy_hits as f64;
+    assert!((accuracy.weight / life.weight - ratio).abs() < 1e-9);
 }
 
 #[test]
@@ -111,13 +154,18 @@ fn start_weight_scales_with_the_floor() {
     let any = weight("Rings", "all", Some(82), RING_LIFE, None);
     let t3 = weight("Rings", "all", Some(82), RING_LIFE, Some(3));
     let t1 = weight("Rings", "all", Some(82), RING_LIFE, Some(1));
-    // "Any tier" is the worst reachable tier: all eight count.
-    assert_eq!(any.floor, 8);
-    assert!((any.weight - 69500.0 / 8000.0).abs() < 1e-9, "{any:?}");
+    // "Any tier" is the worst reachable tier: every tier counts.
+    assert_eq!(any.floor, worst_life());
+    let (every, whole) = ring_weights(RING_LIFE, worst_life());
+    assert!(
+        (any.weight - whole as f64 / every as f64).abs() < 1e-9,
+        "{any:?}"
+    );
     assert!(any.weight < t3.weight && t3.weight < t1.weight);
-    // An item level narrows what is reachable: at 50 the best life tier is 2
-    // (level 46), so tier 1 is refused rather than weighed as impossible.
-    let refused = start_weight(class("Rings"), "all", Some(50), RING_LIFE, Some(1)).unwrap_err();
+    // An item level narrows what is reachable: just below tier 1's level,
+    // tier 1 is refused rather than weighed as impossible.
+    let below = raw_level("Rings", "all", RING_LIFE, 1) - 1;
+    let refused = start_weight(class("Rings"), "all", Some(below), RING_LIFE, Some(1)).unwrap_err();
     assert!(refused.contains("T1"), "{refused}");
     // No item level: every tier reachable, the same as the data's highest
     // tier level.
@@ -140,30 +188,28 @@ fn start_weight_without_spawn_weights_uses_the_default_and_says_why() {
     assert!(reason.contains("no established spawn weights"), "{reason}");
     assert!(matches!(jewel.odds, Odds::Unknown { .. }));
 
-    // A spawn page whose target tiers carry poe2db's placeholder 1: the
-    // default is the median of the same side's weighed modifiers, and the
-    // report says so.
-    let cast_speed = weight(
-        "Rings",
-        "all",
-        Some(82),
-        "suffix-increased-cast-speed",
-        None,
-    );
+    // A spawn page where some suffix tiers carry poe2db's placeholder (the
+    // rings' class file without the shipped rows): every suffix of the base
+    // is unknown, whether the placeholder is its own (cast speed) or
+    // another's (cold resistance), and takes the default.
+    let bare = bare_class("Rings");
+    let cast_speed =
+        start_weight(bare, "all", Some(82), "suffix-increased-cast-speed", None).unwrap();
     assert_eq!(cast_speed.source, WeightSource::Default);
     let reason = cast_speed.reason.as_deref().unwrap();
     assert!(reason.contains("no real weight"), "{reason}");
-    assert!(reason.contains("median"), "{reason}");
+    assert!(reason.contains("the default is 1.0"), "{reason}");
+    assert_eq!(cast_speed.weight, DEFAULT_WEIGHT);
+    let cold = start_weight(bare, "all", Some(82), RING_COLD_RES, None).unwrap();
+    assert_eq!(cold.source, WeightSource::Default);
+    assert_eq!(cold.weight, DEFAULT_WEIGHT);
+    assert_eq!(cold.reason, cast_speed.reason);
+    // The shipped rows give cast speed Craft of Exile 2's weights, so the
+    // rings' suffixes, as the app offers them, have spawn weights.
     let rings = trade_offer("Rings", "Amethyst Ring", Some(82)).unwrap();
-    let mut peers: Vec<f64> = rings
-        .suffixes
-        .iter()
-        .filter(|m| m.weight.source == WeightSource::Spawn)
-        .map(|m| m.weight.weight)
-        .collect();
-    peers.sort_by(f64::total_cmp);
-    assert!(!peers.is_empty());
-    assert_eq!(cast_speed.weight, peers[(peers.len() - 1) / 2]);
+    let all = |mods: &[ch_data::OfferedMod], source| mods.iter().all(|m| m.weight.source == source);
+    assert!(all(&rings.suffixes, WeightSource::Spawn));
+    assert!(all(&rings.prefixes, WeightSource::Spawn));
 
     // Negative control: an ordinary ring modifier is not defaulted.
     let life = weight("Rings", "all", Some(82), RING_LIFE, None);
@@ -241,11 +287,14 @@ fn trade_query_has_magic_rarity_the_base_and_one_entry_per_modifier() {
     assert_eq!(filter_ids(group(&q, 1)), expected);
     assert_eq!(q.entries.len(), 2);
     assert_eq!(q.entries[0].stat_ids, *life_ids);
-    assert_eq!(q.entries[0].reference, Some(10.0), "life T8's minimum");
-    assert!(q
-        .entries
-        .iter()
-        .all(|e| e.weight.source == WeightSource::Spawn));
+    assert_eq!(
+        q.entries[0].reference,
+        Some(rolls("Rings", "all", RING_LIFE, worst_life()).0),
+        "the worst life tier's minimum"
+    );
+    assert_eq!(q.entries[0].weight.source, WeightSource::Spawn);
+    // Cold resistance's pool holds cast speed, weighed by Craft of Exile 2.
+    assert_eq!(q.entries[1].weight.source, WeightSource::Spawn);
 
     // No item level: no ilvl filter.
     let open = query(&search(
@@ -288,15 +337,14 @@ fn trade_query_weights_are_ordered_by_spawn_rarity() {
     let accuracy = &q.entries[1];
     // The rarer modifier carries the higher rarity weight.
     assert!(accuracy.weight.weight > life.weight.weight);
-    assert!((accuracy.weight.weight / life.weight.weight - 2.5).abs() < 1e-9);
     // The trade weight is the rarity weight over the top value (the best
     // reachable tier's maximum roll), so a large-valued modifier is not
     // ranked by its value alone; the reference (the floor tier's minimum
     // roll) stays the count group's value floor.
-    assert_eq!(life.reference, Some(100.0));
-    assert_eq!(accuracy.reference, Some(347.0));
-    assert_eq!(life.top, Some(119.0));
-    assert_eq!(accuracy.top, Some(450.0));
+    for (e, id) in [(life, RING_LIFE), (accuracy, RING_ACCURACY)] {
+        let (low, high) = rolls("Rings", "all", id, 1);
+        assert_eq!((e.reference, e.top), (Some(low), Some(high)), "{id}");
+    }
     for e in [life, accuracy] {
         let expected = e.weight.weight / e.top.unwrap();
         assert!((e.trade_weight - expected).abs() / expected < 1e-3, "{e:?}");
@@ -338,43 +386,95 @@ fn trade_query_weights_are_ordered_by_spawn_rarity() {
         None,
         vec![pick(RING_LIFE, None)],
     ));
-    assert_eq!(q.entries[0].reference, Some(10.0));
-    assert_eq!(q.entries[0].top, Some(119.0));
+    let (low, _) = rolls("Rings", "all", RING_LIFE, worst_life());
+    let (_, high) = rolls("Rings", "all", RING_LIFE, 1);
+    assert_eq!(q.entries[0].reference, Some(low));
+    assert_eq!(q.entries[0].top, Some(high));
+}
+
+/// poe2db prints some ranges high end first (the "reduced" lines, since
+/// 1.0). Either way round, a tier's minimum is its lower end and its maximum
+/// the higher one, and a roll between them joins.
+#[test]
+fn reversed_range_reads_as_its_sorted_pair() {
+    const CHARM: &str = "suffix-reduced-charm-charges-used";
+    const LIFE: &str = "prefix-to-maximum-life";
+    let belts = class("Belts");
+    let base = belts.bases[0].name.as_str();
+    let t1 = |id: &str| query(&search("Belts", base, None, vec![pick(id, Some(1))]));
+
+    let [first, second] = raw_pair("Belts", "all", CHARM, 1);
+    assert!(first > second, "printed high end first: {first} {second}");
+    let q = t1(CHARM);
+    assert_eq!(q.entries[0].reference, Some(second));
+    assert_eq!(q.entries[0].top, Some(first));
+    let floor = &group(&q, 0)["filters"][0]["value"]["min"];
+    assert_eq!(floor.as_f64(), Some(second));
+
+    // Control: a pair printed low end first reads the same way.
+    let [low, high] = raw_pair("Belts", "all", LIFE, 1);
+    assert!(low < high);
+    let q = t1(LIFE);
+    assert_eq!(q.entries[0].reference, Some(low));
+    assert_eq!(q.entries[0].top, Some(high));
+
+    // The join, by value alone: no affix name decides it.
+    let line = belts.find_mod(CHARM).unwrap().lines[0].replace('#', &format!("{}", first - 1.0));
+    let text = format!(
+        "Item Class: Belts\nRarity: Rare\nTest Name\n{base}\n--------\nItem Level: 82\n--------\n{{ Suffix Modifier }}\n{line}\n"
+    );
+    let joined = ch_data::join(&ch_item::parse(&text).unwrap());
+    let found = joined.mods[0]
+        .matched()
+        .unwrap_or_else(|| panic!("{:?}", joined.mods));
+    assert_eq!((found.mod_id.as_str(), found.tier), (CHARM, 1));
 }
 
 /// Live 2 (2026-10-30): with the weight over the floor's minimum roll, a high
 /// roll of a common modifier outranked the rarer one at its floor, so the
 /// link's order did not follow the panel's rarity order. Over the top value
-/// at the item level, no roll of a commoner pick outweighs a rarer one.
+/// at the item level, no roll of a commoner pick outweighs a rarer one. On
+/// DEX boots, whose two sides are both fully weighted.
 #[test]
 fn trade_weight_rarer_floor_outranks_commoner_best_rolls() {
+    const LIFE: &str = "prefix-to-maximum-life";
+    const COLD: &str = "suffix-to-cold-resistance";
+    const EVASION: &str = "prefix-to-evasion-rating";
+    let level = 75;
     let q = query(&search(
-        "Rings",
-        "Sapphire Ring",
-        Some(75),
-        vec![
-            pick(RING_LIFE, None),
-            pick(RING_COLD_RES, None),
-            pick(RING_ACCURACY, Some(1)),
-        ],
+        "Boots",
+        "Drakeskin Boots",
+        Some(level),
+        vec![pick(LIFE, None), pick(COLD, None), pick(EVASION, Some(1))],
     ));
     let life = &q.entries[0];
     let cold = &q.entries[1];
-    let accuracy = &q.entries[2];
+    let evasion = &q.entries[2];
+    assert!(q
+        .entries
+        .iter()
+        .all(|e| e.weight.source == WeightSource::Spawn));
     // The panel's rarity order on this base.
-    assert!(accuracy.weight.weight > cold.weight.weight, "{q:?}");
+    assert!(evasion.weight.weight > cold.weight.weight, "{q:?}");
     assert!(cold.weight.weight > life.weight.weight, "{q:?}");
 
     // (a) At each pick's floor minimum, the link follows that order.
     let at_floor = |e: &ch_data::TradeEntry| e.trade_weight * e.reference.unwrap();
-    assert!(at_floor(accuracy) > at_floor(cold), "{q:?}");
+    assert!(at_floor(evasion) > at_floor(cold), "{q:?}");
     assert!(at_floor(cold) > at_floor(life), "{q:?}");
 
-    // (b) Accuracy at its T1 minimum (347) outranks Life at its best roll at
-    // item level 75 (T1's 119) plus Cold Resistance at its best (T2's 40).
-    assert_eq!(accuracy.reference, Some(347.0));
+    // (b) Evasion at its T1 minimum outranks Life at its best roll at this
+    // item level (T1's) plus Cold Resistance at its best (T2's: T1 needs
+    // more).
+    assert!(raw_level("Boots", "dex", LIFE, 1) <= level);
+    assert!(raw_level("Boots", "dex", COLD, 1) > level);
+    let (evasion_low, _) = rolls("Boots", "dex", EVASION, 1);
+    let (_, life_best) = rolls("Boots", "dex", LIFE, 1);
+    let (_, cold_best) = rolls("Boots", "dex", COLD, 2);
+    assert_eq!(evasion.reference, Some(evasion_low));
     assert!(
-        accuracy.trade_weight * 347.0 > life.trade_weight * 119.0 + cold.trade_weight * 40.0,
+        evasion.trade_weight * evasion_low
+            > life.trade_weight * life_best + cold.trade_weight * cold_best,
         "{q:?}"
     );
 }
@@ -598,27 +698,266 @@ fn trade_suggested_item_level_is_none_without_floors_baseline() {
 /// The suggestion is the item level of the most demanding floor tier.
 #[test]
 fn trade_suggested_item_level_is_the_highest_floor_tier_level() {
-    let boots =
-        |floor| suggested_item_level("Boots", "Bangled Sandals", &[pick(BOOTS_SPEED, floor)]);
-    assert_eq!(boots(Some(1)), Some(82));
-    assert_eq!(boots(Some(2)), Some(65));
+    let base = "Bangled Sandals";
+    let variant = class("Boots").variant_for_base(base).unwrap();
+    let boots = |floor| suggested_item_level("Boots", base, &[pick(BOOTS_SPEED, floor)]);
+    for tier in [1, 2] {
+        let level = raw_level("Boots", variant, BOOTS_SPEED, tier);
+        assert_eq!(boots(Some(tier)), Some(level));
+    }
+    assert!(boots(Some(1)) > boots(Some(2)));
     assert_eq!(boots(None), None);
-    // Fire resistance at least T1 needs 82; life at any tier needs nothing.
+    // Fire resistance at least T1 needs its level; life at any tier nothing.
     let ring = [pick(RING_FIRE_RES, Some(1)), pick(RING_LIFE, None)];
+    let top = raw_level("Rings", "all", RING_FIRE_RES, 1);
     assert_eq!(
         suggested_item_level("Rings", "Amethyst Ring", &ring),
-        Some(82)
+        Some(top)
     );
-    // Two floors: the higher of the two tier levels (life T1 54, fire T3 60).
+    // Two floors: the higher of the two tier levels, whichever pick it is.
+    let life = raw_level("Rings", "all", RING_LIFE, 1);
+    let fire = raw_level("Rings", "all", RING_FIRE_RES, 3);
+    assert_ne!(life, fire);
     let two = [pick(RING_LIFE, Some(1)), pick(RING_FIRE_RES, Some(3))];
     assert_eq!(
         suggested_item_level("Rings", "Amethyst Ring", &two),
-        Some(60)
+        Some(life.max(fire))
     );
     // The suggested level reaches every floor: the query at it is accepted.
-    let q = query(&search("Rings", "Amethyst Ring", Some(82), ring.to_vec()));
+    let q = query(&search("Rings", "Amethyst Ring", Some(top), ring.to_vec()));
     assert_eq!(
         q.query["query"]["filters"]["type_filters"]["filters"]["ilvl"]["min"],
-        json!(82)
+        json!(top)
     );
+}
+
+// The magic search, byte for byte --------------------------------------------
+
+/// Pinned before the fractured search existed: the magic search's query for
+/// the cases the tests above hold, as the link carries it. The fractured
+/// mode must leave every one as it was.
+#[test]
+fn magic_search_is_unchanged_baseline() {
+    let mut loose = search(
+        "Rings",
+        "Amethyst Ring",
+        Some(82),
+        vec![pick(RING_LIFE, None), pick(RING_COLD_RES, Some(1))],
+    );
+    loose.both_slots = false;
+    let cases: [(TradeSearch, &str); 4] = [
+        (
+            search(
+                "Rings",
+                "Amethyst Ring",
+                Some(82),
+                vec![pick(RING_LIFE, None), pick(RING_COLD_RES, Some(1))],
+            ),
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":2}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+        (
+            loose,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+        (
+            search(
+                "Rings",
+                "Amethyst Ring",
+                None,
+                vec![pick("suffix-to-all-attributes", None)],
+            ),
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1379411836"},{"id":"explicit.stat_2897413282"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1379411836","value":{"weight":4.428}},{"id":"explicit.stat_2897413282","value":{"weight":4.428}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+        (
+            search(
+                "Gloves",
+                "Ancient Mitts",
+                Some(82),
+                vec![
+                    pick("prefix-increased-armour", None),
+                    pick(RING_ACCURACY, None),
+                ],
+            ),
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1062208444"},{"id":"explicit.stat_803737631"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1062208444","value":{"weight":0.091}},{"id":"explicit.stat_803737631","value":{"weight":0.01868}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Ancient Mitts"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+    ];
+    for (s, want) in &cases {
+        assert_eq!(query(s).query.to_string(), *want, "{s:?}");
+    }
+}
+
+// The fractured search -------------------------------------------------------
+
+/// A rare base with the one pick fractured: the pick's fractured stat id
+/// from the mapping, never its explicit one, with the floor's value.
+#[test]
+fn fractured_search_uses_the_fractured_stat_id() {
+    let stats = trade_stats();
+    let fractured_ids = stats.fractured_ids("Rings", RING_LIFE).unwrap();
+    assert_eq!(
+        fractured_ids,
+        &vec!["fractured.stat_3299347043".to_string()]
+    );
+    let q = query(&fractured(
+        "Rings",
+        "Sapphire Ring",
+        None,
+        vec![pick(RING_LIFE, Some(1))],
+    ));
+    let stats_groups = q.query["query"]["stats"].as_array().unwrap();
+    assert_eq!(stats_groups.len(), 1, "one group, no weight group");
+    assert_eq!(group(&q, 0)["type"], "and");
+    assert_eq!(filter_ids(group(&q, 0)), vec!["fractured.stat_3299347043"]);
+    assert_eq!(
+        group(&q, 0)["filters"][0]["value"]["min"],
+        json!(rolls("Rings", "all", RING_LIFE, 1).0 as i64),
+        "the floor tier's minimum"
+    );
+    assert_eq!(q.entries.len(), 1);
+    assert_eq!(q.entries[0].stat_ids, *fractured_ids);
+    assert_eq!(q.count, 1);
+    assert_eq!(
+        q.count_line,
+        "The search asks for a rare item with +# to maximum Life fractured."
+    );
+    // No explicit id anywhere in the query.
+    assert!(!q.query.to_string().contains("explicit."), "{}", q.query);
+
+    // Any tier: no value floor.
+    let q = query(&fractured(
+        "Rings",
+        "Sapphire Ring",
+        None,
+        vec![pick(RING_LIFE, None)],
+    ));
+    assert_eq!(group(&q, 0)["filters"][0].get("value"), None);
+
+    // A text listed under two ids: either fractured id will do, so a count of one.
+    let id = "suffix-to-all-attributes";
+    let q = query(&fractured(
+        "Rings",
+        "Amethyst Ring",
+        None,
+        vec![pick(id, None)],
+    ));
+    assert_eq!(group(&q, 0)["type"], "count");
+    assert_eq!(group(&q, 0)["value"], json!({"min": 1}));
+    assert_eq!(
+        filter_ids(group(&q, 0)),
+        vec!["fractured.stat_1379411836", "fractured.stat_2897413282"]
+    );
+
+    // A local stat keeps its own fractured id.
+    let q = query(&fractured(
+        "Gloves",
+        "Ancient Mitts",
+        Some(82),
+        vec![pick("prefix-increased-armour", None)],
+    ));
+    assert_eq!(filter_ids(group(&q, 0)), vec!["fractured.stat_1062208444"]);
+}
+
+/// The fractured search asks for a rare, fractured, uncorrupted item of the
+/// base, takes one pick and refuses a modifier with no fractured stat.
+#[test]
+fn fractured_search_is_rare_and_fractured_only() {
+    let q = query(&fractured(
+        "Rings",
+        "Sapphire Ring",
+        Some(82),
+        vec![pick(RING_LIFE, None)],
+    ));
+    let v = &q.query;
+    assert_eq!(v["query"]["status"]["option"], "online");
+    assert_eq!(v["query"]["type"], "Sapphire Ring");
+    let filters = &v["query"]["filters"];
+    assert_eq!(
+        filters["type_filters"]["filters"]["rarity"]["option"],
+        "rare"
+    );
+    assert_eq!(filters["type_filters"]["filters"]["ilvl"]["min"], 82);
+    assert_eq!(
+        filters["misc_filters"]["filters"],
+        json!({"fractured_item": {"option": "true"}, "corrupted": {"option": "false"}})
+    );
+    assert_eq!(v["sort"], json!({"price": "asc"}));
+
+    // Negative control: the same pick in the magic search is magic and has
+    // no fractured filter.
+    let magic = query(&search(
+        "Rings",
+        "Sapphire Ring",
+        Some(82),
+        vec![pick(RING_LIFE, None)],
+    ));
+    let magic_filters = &magic.query["query"]["filters"];
+    assert_eq!(
+        magic_filters["type_filters"]["filters"]["rarity"]["option"],
+        "magic"
+    );
+    assert!(magic_filters["misc_filters"]["filters"]
+        .get("fractured_item")
+        .is_none());
+    assert!(!magic.query.to_string().contains("fractured."));
+
+    // One pick only; every pick is kept by the caller, so the refusal says
+    // how many to remove.
+    let two = fractured(
+        "Rings",
+        "Sapphire Ring",
+        Some(82),
+        vec![
+            pick(RING_LIFE, None),
+            pick(RING_COLD_RES, None),
+            pick(RING_ACCURACY, None),
+        ],
+    );
+    assert_eq!(
+        trade_query(&two).unwrap_err(),
+        "a fractured search takes one modifier: remove 2"
+    );
+    // The same picks search as magic.
+    assert!(trade_query(&TradeSearch {
+        fractured: false,
+        ..two
+    })
+    .is_ok());
+
+    // A modifier the site lists under no fractured id is refused, with the
+    // reason; the magic search still takes it.
+    let mana = "suffix-recover-of-maximum-mana-on-kill";
+    let stats = trade_stats();
+    assert!(stats.ids("Jewels", mana).is_some());
+    assert_eq!(stats.fractured_ids("Jewels", mana), None);
+    let why = trade_query(&fractured(
+        "Jewels",
+        "Sapphire",
+        None,
+        vec![pick(mana, None)],
+    ))
+    .unwrap_err();
+    assert!(why.ends_with(NO_FRACTURED_STAT), "{why}");
+    assert!(trade_query(&search("Jewels", "Sapphire", None, vec![pick(mana, None)])).is_ok());
+    let offer = trade_offer("Jewels", "Sapphire", None).unwrap();
+    let row = offer.suffixes.iter().find(|m| m.id == mana).unwrap();
+    assert!(row.search.searchable);
+    assert!(row.search.fractured.is_empty());
+    let life = trade_offer("Rings", "Sapphire Ring", None).unwrap();
+    let life = life.prefixes.iter().find(|m| m.id == RING_LIFE).unwrap();
+    assert_eq!(life.search.fractured, vec!["fractured.stat_3299347043"]);
+
+    // A hybrid is refused as in the magic search.
+    let hybrid = trade_offer("Gloves", "Ancient Mitts", None)
+        .unwrap()
+        .prefixes
+        .into_iter()
+        .find(|m| m.lines.len() > 1)
+        .expect("a hybrid glove prefix");
+    assert!(trade_query(&fractured(
+        "Gloves",
+        "Ancient Mitts",
+        None,
+        vec![pick(hybrid.id, None)]
+    ))
+    .is_err());
 }

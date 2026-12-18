@@ -1,7 +1,8 @@
 """The crafting helper touches nothing but its windows, one clipboard read per
 grab and, through the shared `ep-net` alone, GitHub's release list and
-assets and the trade site's league list: that list is the one request
-beside GitHub's, sent only when the player clicks the League refresh icon.
+assets and one hour of GGG's exchange data: the one request beside
+GitHub's, sent when the player clicks the League refresh icon (read for
+league names) and, with *Show average cost* on, once at each open.
 It sends no input, watches nothing but, while a craft is guiding, the
 game's window (which window is in front, and a copy of the game's own in
 memory, read with Windows' OCR) and reaches no game file.
@@ -75,15 +76,16 @@ copied, with these differences:
   with `init`, and calls `.opener()` once; the `open_craft_of_exile` and
   `open_trade_search` commands each take nothing but the app state, and no
   command takes a URL or path argument;
-- the one request beside GitHub's is the trade site's league list:
-  `ep-net`'s `TRADE_LEAGUES_HOST` is `www.pathofexile.com` and its
-  `TRADE_LEAGUES_PATH` `/api/trade2/data/leagues`, each defined once
-  outside tests (comments and `#[cfg(test)]` items blanked);
-  `ep_net::fetch_trade_leagues` is named in the crafting helper by the
-  glue's `lib.rs` alone, once, and `fetch_trade_leagues` by no Rust source
+- the one request beside GitHub's is one hour of GGG's documented Currency
+  Exchange feed (the prices at an open with *Show average cost* on, and the
+  league refresh's names): `ep-net`'s `EXCHANGE_HOST` is `web.poecdn.com`
+  and its `EXCHANGE_PATH_PREFIX` `/api/currency-exchange/poe2/`, each
+  defined once outside tests (comments and `#[cfg(test)]` items blanked);
+  `ep_net::fetch_exchange_hour` is named in the crafting helper by the
+  glue's `lib.rs` alone, once, and `fetch_exchange_hour` by no Rust source
   of the quest tracker, the waystone roller or `ep-update`; the
-  `refresh_trade_leagues` command, the one that asks for it, takes nothing
-  but the app state;
+  `refresh_trade_leagues` command, the one that asks it for league names,
+  takes nothing but the app state;
 - the pages hold no address and open nothing themselves: no UI source but
   the tests (`//`, `/* */` and `<!-- -->` comments blanked, strings kept)
   names an `http://` or `https://` literal, `window.open`, `location.href`,
@@ -243,14 +245,15 @@ STR_CONST = re.compile(r"\bconst\s+(\w+)\s*:\s*&\s*(?:'static\s+)?str\s*=\s*\"([
 # of the log.
 TRADE_SITE_DOMAIN = re.compile(r"(?<![\w.])www\.pathofexile\.com\b")
 TRADE_SITE_TEST_NEEDLE = re.compile(r"\"pathofexile\"")
-# The one request beside GitHub's: `ep-net`'s league list, its host and path
-# pinned, asked for through `ep_net::fetch_trade_leagues` by the glue alone.
+# The one request beside GitHub's: one hour of GGG's Currency Exchange feed
+# (web.poecdn.com), its host and path prefix pinned in `ep-net`, asked for
+# through `ep_net::fetch_exchange_hour` by the glue alone.
 EP_NET = ROOT / "apps" / "shared" / "crates" / "ep-net"
 EP_UPDATE = ROOT / "apps" / "shared" / "crates" / "ep-update"
 OTHER_APPS = [ROOT / "apps" / "quest-tracker", ROOT / "apps" / "waystone-roller"]
-TRADE_LEAGUES_PINS = {"TRADE_LEAGUES_HOST": "www.pathofexile.com", "TRADE_LEAGUES_PATH": "/api/trade2/data/leagues"}
-EP_NET_LEAGUES_CALL = re.compile(r"\bep_net\s*::\s*(?:\{[^}]*\b)?fetch_trade_leagues\b")
-LEAGUES_FETCH_NAME = re.compile(r"\bfetch_trade_leagues\b")
+FEED_PINS = {"EXCHANGE_HOST": "web.poecdn.com", "EXCHANGE_PATH_PREFIX": "/api/currency-exchange/poe2/"}
+EP_NET_FEED_CALL = re.compile(r"\bep_net\s*::\s*(?:\{[^}]*\b)?fetch_exchange_hour\b")
+FEED_FETCH_NAME = re.compile(r"\bfetch_exchange_hour\b")
 OPENER_CRATE = re.compile(r"\btauri_plugin_opener\b")
 OPENER_INIT = re.compile(r"\btauri_plugin_opener\s*::\s*(?:\{[^}]*\b)?init\b")
 OPENER_CALL = re.compile(r"\.\s*opener\s*\(\s*\)")
@@ -262,7 +265,7 @@ COMMAND = re.compile(
     r"#\[\s*tauri\s*::\s*command\b[^\]]*\]\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)"
 )
 # The commands that take the app state alone: the two that open an address
-# and the one that asks the trade site for its league list.
+# and the one that asks GGG's exchange data for league names.
 STATE_ONLY_COMMANDS = ("open_craft_of_exile", "open_trade_search", "refresh_trade_leagues")
 # The app state, the one parameter each of those takes.
 STATE_TYPE = re.compile(r"^(?:Shared<'_>|(?:tauri\s*::\s*)?State<'_,\s*Arc<App>>)$")
@@ -598,15 +601,15 @@ def str_consts_outside_tests(text: str) -> list[tuple[str, str]]:
     return STR_CONST.findall(blank_cfg_test(wr.blank_rust_comments(text)))
 
 
-def league_pin_offences(sources: dict[str, str]) -> list[str]:
+def feed_pin_offences(sources: dict[str, str]) -> list[str]:
     """Where `ep-net`'s sources (`name -> text`) do not define each of
-    `TRADE_LEAGUES_PINS` once, outside tests, with its pinned value."""
+    `FEED_PINS` once, outside tests, with its pinned value."""
     defined: dict[str, list[str]] = {}
     for text in sources.values():
         for const, value in str_consts_outside_tests(text):
             defined.setdefault(const, []).append(value)
     offences = []
-    for const, want in TRADE_LEAGUES_PINS.items():
+    for const, want in FEED_PINS.items():
         values = defined.get(const, [])
         if len(values) != 1:
             offences.append(f"{const}: defined {len(values)} times outside tests")
@@ -615,10 +618,10 @@ def league_pin_offences(sources: dict[str, str]) -> list[str]:
     return offences
 
 
-def league_fetch_names(name: str, text: str, matcher: re.Pattern) -> list[str]:
+def feed_fetch_names(name: str, text: str, matcher: re.Pattern) -> list[str]:
     """`name:line` of each `matcher` hit in one Rust source, comments
-    blanked: `EP_NET_LEAGUES_CALL` in the crafting helper (where ch-app's
-    `Shell` has a method of the same name), `LEAGUES_FETCH_NAME` in another
+    blanked: `EP_NET_FEED_CALL` in the crafting helper (where ch-app's
+    `Shell` has a method of the same name), `FEED_FETCH_NAME` in another
     app or shared crate."""
     code = wr.blank_rust_comments(text)
     return [f"{name}:{code.count(chr(10), 0, m.start()) + 1}" for m in matcher.finditer(code)]
@@ -1194,61 +1197,64 @@ class NoInputNoWatchingNoNetworkNoGame(unittest.TestCase):
         # a path.
         self.assertIn("grab_text", found)
         self.assertIn("set_trade_search", found)
+        # The base price (crafting-helper-1-0-cost): a number of Exalted Orbs
+        # or none, and nothing else.
+        self.assertEqual(found.get("set_base_price"), [("app", "Shared<'_>"), ("price", "Option<f64>")])
         self.assertEqual([o for c in STATE_ONLY_COMMANDS for o in state_only_offences(found, c)], [])
         self.assertEqual(address_parameter_offences("glue", found), [])
 
-    def test_the_league_list_is_the_one_trade_request(self):
-        # The host and path: a changed path, a second definition, one in a
-        # comment or a test (not counted), one missing.
+    def test_the_exchange_feed_is_the_one_request_beside_github(self):
+        # The host and path prefix: a changed prefix, a second definition,
+        # one in a comment or a test (not counted), one missing.
         lib = (
-            '// pub const TRADE_LEAGUES_PATH: &str = "/api/trade2/data/leagues";\n'
-            'pub const TRADE_LEAGUES_HOST: &str = "www.pathofexile.com";\n'
-            'pub const TRADE_LEAGUES_PATH: &str = "/api/trade2/data/stats";\n'
+            '// pub const EXCHANGE_PATH_PREFIX: &str = "/api/currency-exchange/poe2/";\n'
+            'pub const EXCHANGE_HOST: &str = "web.poecdn.com";\n'
+            'pub const EXCHANGE_PATH_PREFIX: &str = "/api/currency-exchange/poe1/";\n'
             "#[cfg(test)]\nmod tests {\n"
-            '    const TRADE_LEAGUES_HOST: &str = "127.0.0.1";\n'
+            '    const EXCHANGE_HOST: &str = "127.0.0.1";\n'
             '    fn f() { let s = "}"; }\n'
             "}\n"
         )
         self.assertEqual(
-            league_pin_offences({"lib.rs": lib}),
-            ["TRADE_LEAGUES_PATH: '/api/trade2/data/stats', not '/api/trade2/data/leagues'"],
+            feed_pin_offences({"lib.rs": lib}),
+            ["EXCHANGE_PATH_PREFIX: '/api/currency-exchange/poe1/', not '/api/currency-exchange/poe2/'"],
         )
         self.assertEqual(
-            league_pin_offences({"lib.rs": lib, "win.rs": 'const TRADE_LEAGUES_HOST: &\'static str = "x";\n'}),
+            feed_pin_offences({"lib.rs": lib, "win.rs": 'const EXCHANGE_HOST: &\'static str = "x";\n'}),
             [
-                "TRADE_LEAGUES_HOST: defined 2 times outside tests",
-                "TRADE_LEAGUES_PATH: '/api/trade2/data/stats', not '/api/trade2/data/leagues'",
+                "EXCHANGE_HOST: defined 2 times outside tests",
+                "EXCHANGE_PATH_PREFIX: '/api/currency-exchange/poe1/', not '/api/currency-exchange/poe2/'",
             ],
         )
         self.assertEqual(
-            league_pin_offences({"lib.rs": ""}),
-            ["TRADE_LEAGUES_HOST: defined 0 times outside tests", "TRADE_LEAGUES_PATH: defined 0 times outside tests"],
+            feed_pin_offences({"lib.rs": ""}),
+            ["EXCHANGE_HOST: defined 0 times outside tests", "EXCHANGE_PATH_PREFIX: defined 0 times outside tests"],
         )
         # The callers: the glue's one, a second in it, one through a `use`,
         # and the Shell method of the same name (no call of ep-net).
         glue = (
-            "// ep_net::fetch_trade_leagues() in a comment is fine\n"
-            "fn fetch_trade_leagues(&self) -> Result<Answer, String> {\n"
-            "    ep_net::fetch_trade_leagues()\n"
+            "// ep_net::fetch_exchange_hour(h) in a comment is fine\n"
+            "fn fetch_exchange_hour(&self, hour: u64) -> Result<Answer, String> {\n"
+            "    ep_net::fetch_exchange_hour(hour)\n"
             "}\n"
-            "let again = ep_net :: fetch_trade_leagues();\n"
-            "use ep_net::{fetch_release_list, fetch_trade_leagues};\n"
+            "let again = ep_net :: fetch_exchange_hour(1);\n"
+            "use ep_net::{fetch_release_list, fetch_exchange_hour};\n"
         )
         self.assertEqual(
-            league_fetch_names("lib.rs", glue, EP_NET_LEAGUES_CALL), ["lib.rs:3", "lib.rs:5", "lib.rs:6"]
+            feed_fetch_names("lib.rs", glue, EP_NET_FEED_CALL), ["lib.rs:3", "lib.rs:5", "lib.rs:6"]
         )
         # In another app, any mention of the name is a caller.
-        other = "// fetch_trade_leagues in a comment is fine\nlet r = net::fetch_trade_leagues();\n"
-        self.assertEqual(league_fetch_names("o.rs", other, LEAGUES_FETCH_NAME), ["o.rs:2"])
+        other = "// fetch_exchange_hour in a comment is fine\nlet r = net::fetch_exchange_hour(h);\n"
+        self.assertEqual(feed_fetch_names("o.rs", other, FEED_FETCH_NAME), ["o.rs:2"])
 
         # The real tree: ep-net defines each pin once, outside tests.
         net = wr.walk(EP_NET / "src", {".rs"})
         self.assertIn(EP_NET / "src" / "lib.rs", net)
-        self.assertEqual(league_pin_offences({wr.rel(p): wr.read(p) for p in net}), [])
+        self.assertEqual(feed_pin_offences({wr.rel(p): wr.read(p) for p in net}), [])
         # The crafting helper names the call once, in the glue.
         callers = []
         for path in wr.walk(CRATES, {".rs"}) + wr.walk(TAURI, {".rs"}):
-            callers += [(path, hit) for hit in league_fetch_names(wr.rel(path), wr.read(path), EP_NET_LEAGUES_CALL)]
+            callers += [(path, hit) for hit in feed_fetch_names(wr.rel(path), wr.read(path), EP_NET_FEED_CALL)]
         self.assertEqual([p for p, _ in callers], [GLUE_LIB], [hit for _, hit in callers])
         # No other app, nor the other shared crate, names it at all.
         others = []
@@ -1256,7 +1262,7 @@ class NoInputNoWatchingNoNetworkNoGame(unittest.TestCase):
             files = wr.walk(top, {".rs"})
             self.assertGreater(len(files), 0 if top == EP_UPDATE else 5, f"the walk found no Rust sources in {wr.rel(top)}")
             for path in files:
-                others += league_fetch_names(wr.rel(path), wr.read(path), LEAGUES_FETCH_NAME)
+                others += feed_fetch_names(wr.rel(path), wr.read(path), FEED_FETCH_NAME)
         self.assertEqual(others, [])
 
     def test_package_json_has_no_tauri_plugin(self):

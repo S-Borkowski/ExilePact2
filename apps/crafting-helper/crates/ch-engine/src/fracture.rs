@@ -1,0 +1,211 @@
+//! The Fracturing Orb under the 1.0 rules, and the modifiers that arrive
+//! fractured (docs/models/crafting-slots-spec.md: `fracture-four-mods`,
+//! `breach-contempt-fractured-crafted`).
+//!
+//! The orb works on an item with no fractured modifier and at least four it
+//! can fracture. A desecrated modifier is not one of them (documented);
+//! neither, as the routes count, is an unrevealed one or the Mark of the
+//! Abyssal Lord, and whether those count is not established.
+
+use ch_blueprint::catalogue::{ESSENCE_OF_THE_ABYSS, PERMANENT_CRAFTED};
+use ch_data::{Kind, Odds};
+use ch_item::Rarity;
+
+use crate::catalogue::data_entries;
+use crate::context::{side_word, Ctx, ModInfo, Role, State};
+
+/// The fracturable modifiers a Fracturing Orb needs on the item.
+const NEEDED: usize = 4;
+
+/// Whether one of the items `ids` names adds this modifier: its lines are
+/// the data's for it, values aside.
+fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
+    !m.templates.is_empty()
+        && ids
+            .iter()
+            .flat_map(|id| data_entries(ctx.data, id))
+            .any(|e| e.essence.lines == m.templates)
+}
+
+/// The Mark of the Abyssal Lord, the modifier Essence of the Abyss adds.
+fn is_mark(ctx: &Ctx, m: &ModInfo) -> bool {
+    added_by(ctx, &[ESSENCE_OF_THE_ABYSS], m)
+}
+
+/// The modifiers that count towards the orb's four and that it may pick.
+pub(crate) fn fracturable<'a>(ctx: &Ctx, st: &'a State) -> Vec<&'a ModInfo> {
+    st.mods
+        .iter()
+        .filter(|m| !m.fractured && !m.desecrated && !m.unrevealed && !is_mark(ctx, m))
+        .collect()
+}
+
+/// What on the item the orb leaves out, in words, each with how that is
+/// known; empty when every modifier counts.
+fn left_out(ctx: &Ctx, st: &State) -> Vec<&'static str> {
+    let has = |f: &dyn Fn(&ModInfo) -> bool| st.mods.iter().any(f);
+    let mut words = Vec::new();
+    if has(&|m| m.desecrated && !m.unrevealed) {
+        words.push(
+            "the desecrated modifier left out: it cannot be fractured, and that it does not count \
+             is not established (fracture-count-excludes-unfracturable)",
+        );
+    }
+    if has(&|m| m.unrevealed) {
+        words.push(
+            "the unrevealed modifier left out: simulator (Craft of Exile 2), not measured in game \
+             (unrevealed-unfracturable), and that it does not count is not established \
+             (fracture-count-excludes-unfracturable)",
+        );
+    }
+    if has(&|m| is_mark(ctx, m)) {
+        words.push(
+            "the Mark of the Abyssal Lord left out: whether it counts is not established \
+             (abyss-mark-unfracturable)",
+        );
+    }
+    words
+}
+
+/// Why a Fracturing Orb cannot be used on the item, if it cannot.
+pub(crate) fn orb_unfit(ctx: &Ctx, st: &State) -> Option<String> {
+    if let Some(m) = st.mods.iter().find(|m| m.fractured) {
+        return Some(format!(
+            "a Fracturing Orb needs an item with no fractured modifier, and `{}` is fractured",
+            m.shown()
+        ));
+    }
+    let count = fracturable(ctx, st).len();
+    if count >= NEEDED {
+        return None;
+    }
+    let mut why = format!(
+        "a Fracturing Orb needs at least {NEEDED} modifiers it can fracture, and the item has {count}"
+    );
+    for words in left_out(ctx, st) {
+        why.push_str("; ");
+        why.push_str(words);
+    }
+    Some(why)
+}
+
+/// The chaos reroll's `fracture_fits` (docs/models/crafting-slots-spec.md,
+/// "Chaos reroll"): the orb fits a rare item ([`orb_unfit`]) and a target is
+/// among the modifiers it may pick. `Err` with why otherwise.
+pub(crate) fn fracture_fits(ctx: &Ctx, st: &State) -> Result<(), String> {
+    if st.rarity != Some(ch_blueprint::Rarity::Rare) {
+        return Err("a Fracturing Orb needs a rare item".to_string());
+    }
+    if let Some(why) = orb_unfit(ctx, st) {
+        return Err(why);
+    }
+    if first_target(ctx, st).is_none() {
+        return Err("no target among the modifiers a Fracturing Orb can fracture".to_string());
+    }
+    Ok(())
+}
+
+/// The position in `st.mods` of the first target, in the item's order,
+/// among the modifiers the orb may pick: what its hit fractures in a
+/// route's projection.
+pub(crate) fn first_target(ctx: &Ctx, st: &State) -> Option<usize> {
+    st.mods.iter().position(|m| {
+        !m.fractured
+            && !m.desecrated
+            && !m.unrevealed
+            && !is_mark(ctx, m)
+            && matches!(m.role, Role::Wanted(_))
+    })
+}
+
+/// The orb's odds: the targets among the modifiers it may pick, each as
+/// likely ("random" in the documented text). Unknown beside the Mark of the
+/// Abyssal Lord, which the orb may or may not pick.
+pub(crate) fn fracture_odds(ctx: &Ctx, st: &State) -> Odds {
+    if st.mods.iter().any(|m| is_mark(ctx, m)) {
+        return Odds::unknown(
+            "whether a Fracturing Orb can pick the Mark of the Abyssal Lord is not established \
+             (abyss-mark-unfracturable); the in-game check that settles it is in \
+             docs/crafting-helper/patch-1-0.md, \"Not established\"",
+        );
+    }
+    let pool = fracturable(ctx, st);
+    if pool.is_empty() {
+        return Odds::unknown("no modifier the orb can fracture");
+    }
+    let hits = pool
+        .iter()
+        .filter(|m| matches!(m.role, Role::Wanted(_)))
+        .count();
+    let notes: String = left_out(ctx, st)
+        .iter()
+        .map(|words| format!(", {words}"))
+        .collect();
+    if hits == pool.len() {
+        return Odds::certain(
+            true,
+            format!("every modifier the orb can fracture is a target{notes}"),
+        );
+    }
+    Odds::known(
+        hits as u64,
+        pool.len() as u64,
+        &format!("modifiers the orb can fracture are targets{notes}"),
+    )
+}
+
+/// The item's crafted modifier that nothing removes: fractured, and marked
+/// crafted or with the lines of one that arrives so (how the game writes it
+/// is not established, so either is read). An item holds one crafted
+/// modifier, so with this one on it no crafted currency fits.
+pub(crate) fn permanent_crafted<'a>(ctx: &Ctx, st: &'a State) -> Option<&'a ModInfo> {
+    st.mods
+        .iter()
+        .find(|m| m.fractured && (m.crafted || added_by(ctx, PERMANENT_CRAFTED, m)))
+}
+
+/// Why the targets leave `currency` no slot: its modifier arrives fractured
+/// on one side only (Essence of the Breach's, a prefix) and keeps a slot of
+/// it for good, and the targets on that side need every slot a rare item
+/// has. `None` for any other currency, and for Liquid Contempt, whose side is
+/// not known and which allows one modifier more on the other.
+pub(crate) fn no_room_beside(ctx: &Ctx, currency: &str) -> Option<String> {
+    if !PERMANENT_CRAFTED.contains(&currency) {
+        return None;
+    }
+    let entries = data_entries(ctx.data, currency);
+    let first = entries.first()?;
+    let side: Kind = first.essence.kind;
+    if entries.iter().any(|e| e.essence.kind != side) {
+        return None;
+    }
+    let slots = ch_data::item_affix_limits(ctx.item, &Rarity::Rare)?.on(side);
+    let targets = ctx.targets.iter().filter(|t| t.side == side).count();
+    (targets + 1 > slots).then(|| {
+        format!(
+            "{} keeps a {} slot for good, which leaves {} for {targets} targets",
+            first.essence.name,
+            side_word(side),
+            slots.saturating_sub(1)
+        )
+    })
+}
+
+/// Whether `m` is the modifier `currency` adds and adds fractured.
+pub(crate) fn arrives_fractured(ctx: &Ctx, currency: &str, m: &ModInfo) -> bool {
+    PERMANENT_CRAFTED.contains(&currency) && added_by(ctx, &[currency], m)
+}
+
+/// Every one of `currencies` adds a modifier that arrives fractured, and one
+/// of those modifiers is on the item already: the step that uses them is
+/// done.
+pub(crate) fn already_placed<'a>(
+    ctx: &Ctx,
+    st: &'a State,
+    currencies: &[&str],
+) -> Option<&'a ModInfo> {
+    if currencies.is_empty() || !currencies.iter().all(|c| PERMANENT_CRAFTED.contains(c)) {
+        return None;
+    }
+    st.mods.iter().find(|m| added_by(ctx, currencies, m))
+}

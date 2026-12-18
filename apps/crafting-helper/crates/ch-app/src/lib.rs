@@ -19,8 +19,10 @@
 //! the Win32 clipboard read, the error beep, the `ch:view` and
 //! `ch:app-settings` events, the overlay's size, placement, show and hide,
 //! the Settings window, opening [`CRAFT_OF_EXILE_URL`] and the trade search
-//! link in the default browser, the trade site's league list over `ep-net`
-//! and the quit that restarts into an installed update) and
+//! link in the default browser, one hour of GGG's Currency Exchange feed
+//! over `ep-net`, for the prices and for the league list, and the UTC clock
+//! the hour is chosen by, and the quit that restarts into an installed
+//! update) and
 //! [`ScreenBackend`] (the game's window when it is in front, by
 //! [`GAME_WINDOW_TITLE`], and its client area; whether Windows' OCR reads
 //! English; the item tooltips read from that client area by `ch-watch`'s
@@ -88,16 +90,23 @@
 //!   from [`TRADE_SEARCH_URL`], the league and `ch-data`'s query, each
 //!   percent-encoded.
 //! - [`league`]: the `trade_league` setting's rules and the league list the
-//!   Settings window offers ([`SHIPPED_TRADE_LEAGUES`] until a refresh),
-//!   and the trade site's answer to a refresh, read and filtered.
+//!   Settings window offers ([`SHIPPED_TRADE_LEAGUES`], and the names a
+//!   refresh read from GGG's exchange data added to it), and that answer's
+//!   league names, read and filtered.
+//! - [`prices`]: the hour the app asks the exchange data for
+//!   ([`hour_to_ask`]), the feed's id of each catalogue item
+//!   (`data/price-ids.json`), and our rule from one hour's answer to a price
+//!   in Exalted Orbs; the `show_cost` setting decides whether the one price
+//!   request of an open is sent.
 //!
 //! The app opens two addresses, each from a command that takes no address:
 //! [`CRAFT_OF_EXILE_URL`], from `open_craft_of_exile`, and the trade search
 //! link, [`TRADE_SEARCH_URL`] with the league and the query, from
 //! `open_trade_search`, which builds it from the app's own state. Its one
-//! request of its own besides the update check is the trade site's league
-//! list, through [`Shell::fetch_trade_leagues`], sent only by the
-//! `refresh_trade_leagues` command.
+//! request of its own besides the update check is one ended hour of GGG's
+//! Currency Exchange feed, through [`Shell::fetch_exchange_hour`]: once at
+//! start with `show_cost` on (the prices), and from the
+//! `refresh_trade_leagues` command (league names only).
 
 pub mod app;
 pub mod craft;
@@ -105,6 +114,7 @@ pub mod grab;
 pub mod hotkey;
 pub mod league;
 pub mod overlay;
+pub mod prices;
 pub mod screen;
 pub mod settings;
 pub mod store;
@@ -112,15 +122,20 @@ pub mod trade;
 pub mod updates;
 pub mod view;
 
-pub use app::{App, AppConfig, BeepAttempt, HotkeyError, Shell, SAVE_DELAY};
+pub use app::{App, AppConfig, BeepAttempt, HotkeyError, Shell, SAVE_DELAY, SHOW_COST_NOTE};
 pub use craft::CRAFT_OF_EXILE_URL;
 pub use grab::{ITEM_FIRST_LINE, MAX_GRAB_BYTES};
 pub use hotkey::{is_game_item_copy, DEFAULT_HOTKEY, GAME_ITEM_COPY};
 pub use league::{
-    DEFAULT_TRADE_LEAGUE, MAX_TRADE_LEAGUES, MAX_TRADE_LEAGUES_BODY, MAX_TRADE_LEAGUE_CHARS,
-    SHIPPED_TRADE_LEAGUES, TRADE_LEAGUE_KEY,
+    is_private_league, saved_league_ended, DEFAULT_TRADE_LEAGUE, ENDED_LEAGUE_NOTE,
+    LEFT_OUT_LEAGUES, MAX_TRADE_LEAGUES, MAX_TRADE_LEAGUE_CHARS, SHIPPED_TRADE_LEAGUES,
+    TRADE_LEAGUE_KEY,
 };
 pub use overlay::{overlay_origin, OVERLAY_INSET};
+pub use prices::{
+    hour_to_ask, price_table, read_prices, ItemPrice, NoPrice, PriceTable, Prices, Quotes,
+    ASK_AFTER_END, CLOCK_REASON, FEED_FLOOR, FEED_HOUR, MAX_PRICE_BODY, NOT_THE_FEED, THIN_BELOW,
+};
 pub use screen::{
     ClientRect, GameWindow, OcrReadiness, ScreenBackend, ScreenSetup, WatchFailure, BLACK_IN_A_ROW,
     CONFIRM_AFTER, GAME_WINDOW_TITLE, MINUTE_EVERY, READ_EVERY, WATCH_STOP_DEADLINE, WINDOW_EVERY,
@@ -136,9 +151,10 @@ pub use updates::{Clock, SteadyClock, UpdateSetup, TICK_EVERY};
 pub use view::{
     BlockedFrom, ChosenTarget, CraftBlockedEntry, CraftBlockedView, CraftItemView, CraftMode,
     CraftView, CurrentStepView, FloorOption, GrabSource, GrabView, GuideStatusView, GuidingView,
-    HistoryEntry, ItemModView, ModSide, OutcomeSource, OutcomeWord, OverlayGuide, OverlayPosition,
-    OverlayView, PlanningView, PreviewView, RejectedLine, RelaxationView, RouteChoice, RouteView,
-    SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
+    HistoryEntry, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
+    OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, PricesState,
+    PricesView, RecommendationView,
+    RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
     WatchLineView,
 };
 

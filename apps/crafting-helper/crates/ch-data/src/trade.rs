@@ -6,6 +6,13 @@
 //! league and the link are the app's (`ch-app`), and nothing here talks to
 //! the trade site. The stat ids come from `data/trade-stats.json`, written by
 //! `tools/crafting_helper/trade_stats.py` from the site's public stat list.
+//!
+//! Two searches: a magic item carrying the picks (the default), and a rare
+//! item with one pick fractured, searched by the pick's fractured stat id as
+//! the mapping ships it (never made by renaming the explicit id's prefix).
+//! Whether a fractured modifier also matches its explicit id is not
+//! established; that the fractured search returns what it should is not
+//! verified on the site's results.
 
 use std::collections::BTreeMap;
 
@@ -13,15 +20,19 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 use crate::embedded::{class_data_by_name, trade_stats};
-use crate::model::{ClassData, Kind, Section, WeightBasis};
+use crate::model::{low_high, ClassData, Kind, Section, WeightBasis};
 use crate::odds::{Odds, Pool};
 
 /// The most modifiers one search may carry.
 pub const MAX_TRADE_PICKS: usize = 8;
 
-/// The default weight when no modifier of the side has a spawn weight to
-/// take the median of.
-pub const DEFAULT_WEIGHT_WITHOUT_PEERS: f64 = 1.0;
+/// The weight of a modifier whose odds are unknown: every modifier of its
+/// side then, as one tier without a real weight leaves the whole side
+/// unknown.
+pub const DEFAULT_WEIGHT: f64 = 1.0;
+
+/// Why a searchable modifier cannot be searched fractured.
+pub const NO_FRACTURED_STAT: &str = "no fractured stat for this modifier on the trade site";
 
 /// `data/trade-stats.json`: per class, per modifier id, its trade stat or
 /// why it has none.
@@ -41,8 +52,14 @@ pub struct TradeStats {
 #[serde(untagged)]
 pub enum TradeStat {
     /// The trade site's text and every id carrying it (a duplicate text
-    /// keeps both ids).
-    Mapped { text: String, ids: Vec<String> },
+    /// keeps both ids), and, when the site's `fractured` group lists every
+    /// one of them, their fractured ids, one for one.
+    Mapped {
+        text: String,
+        ids: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fractured: Option<Vec<String>>,
+    },
     /// `hybrid` (more than one line) or `no trade stat`.
     NotSearchable { searchable: bool, reason: String },
 }
@@ -67,6 +84,15 @@ impl TradeStats {
             TradeStat::NotSearchable { .. } => None,
         }
     }
+
+    /// The fractured stat ids of a mapped modifier, parallel to its ids;
+    /// `None` when the site lists no fractured id for one of them.
+    pub fn fractured_ids(&self, class: &str, mod_id: &str) -> Option<&Vec<String>> {
+        match self.get(class, mod_id)? {
+            TradeStat::Mapped { fractured, .. } => fractured.as_ref().filter(|f| !f.is_empty()),
+            TradeStat::NotSearchable { .. } => None,
+        }
+    }
 }
 
 /// Whether a modifier can be searched for, flattened for a view.
@@ -75,6 +101,9 @@ pub struct Searchability {
     pub searchable: bool,
     pub text: Option<String>,
     pub ids: Vec<String>,
+    /// Its fractured stat ids, for the fractured search; empty when the
+    /// site lists none for it (or it is not searchable at all).
+    pub fractured: Vec<String>,
     /// Why not, when not.
     pub reason: Option<String>,
 }
@@ -87,16 +116,26 @@ pub fn searchability(class: &str, mod_id: &str, lines: usize) -> Searchability {
         searchable: false,
         text: None,
         ids: Vec::new(),
+        fractured: Vec::new(),
         reason: Some(reason.to_string()),
     };
     if lines > 1 {
         return not("hybrid");
     }
     match trade_stats().get(class, mod_id) {
-        Some(TradeStat::Mapped { text, ids }) if !ids.is_empty() => Searchability {
+        Some(TradeStat::Mapped {
+            text,
+            ids,
+            fractured,
+        }) if !ids.is_empty() => Searchability {
             searchable: true,
             text: Some(text.clone()),
             ids: ids.clone(),
+            fractured: fractured
+                .as_ref()
+                .filter(|f| f.len() == ids.len())
+                .cloned()
+                .unwrap_or_default(),
             reason: None,
         },
         Some(TradeStat::NotSearchable { reason, .. }) => not(reason),
@@ -108,7 +147,8 @@ pub fn searchability(class: &str, mod_id: &str, lines: usize) -> Searchability {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum WeightSource {
-    /// From the data's spawn weights.
+    /// From the data's spawn weights (poe2db's, from before 1.0, or an
+    /// override's).
     Spawn,
     /// The data has no usable weight; the stated default stands in.
     Default,
@@ -135,13 +175,11 @@ fn level_or_all(item_level: Option<u32>) -> u32 {
     item_level.unwrap_or(u32::MAX)
 }
 
-/// One side's pool on a variant, with the spawn weight (any tier) of each
-/// modifier that has one, for the default.
+/// One side's pool on a variant.
 struct Side<'a> {
     pool: Pool<'a>,
-    spawn: bool,
-    basis_reason: String,
-    median: Option<(f64, usize)>,
+    /// Why the page itself gives no weight, unless overrides cover the pool.
+    no_basis: Option<String>,
 }
 
 impl<'a> Side<'a> {
@@ -151,27 +189,9 @@ impl<'a> Side<'a> {
             data.page(variant).map(|p| p.weights.normal),
             Some(WeightBasis::Spawn)
         );
-        let basis_reason = format!("{} {variant} has no established spawn weights", data.class);
-        let mut weighed: Vec<f64> = if spawn {
-            pool.entries
-                .iter()
-                .filter_map(|e| {
-                    let worst = e.tiers.iter().map(|t| t.tier).max()?;
-                    rarity(&pool.odds(e.id, worst))
-                })
-                .collect()
-        } else {
-            Vec::new()
-        };
-        weighed.sort_by(f64::total_cmp);
-        let median =
-            (!weighed.is_empty()).then(|| (weighed[(weighed.len() - 1) / 2], weighed.len()));
-        Side {
-            pool,
-            spawn,
-            basis_reason,
-            median,
-        }
+        let no_basis = (!spawn && pool.unweighed().is_some())
+            .then(|| format!("{} {variant} has no established spawn weights", data.class));
+        Side { pool, no_basis }
     }
 
     fn weight(
@@ -200,48 +220,31 @@ impl<'a> Side<'a> {
             Kind::Prefix => "prefix",
             Kind::Suffix => "suffix",
         };
-        let (odds, why) = if self.spawn {
-            let odds = self.pool.odds(mod_id, floor);
-            match rarity(&odds) {
-                Some(weight) => {
-                    return Ok(StartWeight {
-                        weight,
-                        source: WeightSource::Spawn,
-                        floor,
-                        odds,
-                        reason: None,
-                    })
-                }
-                None => {
-                    let why = match &odds {
-                        Odds::Unknown { reason } => reason.clone(),
-                        Odds::Known { .. } => format!("{mod_id} adds with no weight"),
-                    };
-                    (odds, why)
-                }
-            }
-        } else {
-            (
-                Odds::unknown(self.basis_reason.clone()),
-                self.basis_reason.clone(),
-            )
+        let odds = match &self.no_basis {
+            Some(reason) => Odds::unknown(reason.clone()),
+            None => self.pool.odds(mod_id, floor),
         };
-        let (weight, rule) = match self.median {
-            Some((median, count)) => (
-                median,
-                format!("the default is the median of the {count} {side} weights on this base"),
-            ),
-            None => (
-                DEFAULT_WEIGHT_WITHOUT_PEERS,
-                format!("the default is 1.0, as no {side} on this base has a spawn weight"),
-            ),
+        if let Some(weight) = rarity(&odds) {
+            return Ok(StartWeight {
+                weight,
+                source: WeightSource::Spawn,
+                floor,
+                odds,
+                reason: None,
+            });
+        }
+        let why = match &odds {
+            Odds::Unknown { reason } => reason.clone(),
+            Odds::Known { .. } => format!("{mod_id} adds with no weight"),
         };
         Ok(StartWeight {
-            weight,
+            weight: DEFAULT_WEIGHT,
             source: WeightSource::Default,
             floor,
             odds,
-            reason: Some(format!("{why}; {rule}")),
+            reason: Some(format!(
+                "{why}; the default is {DEFAULT_WEIGHT:.1}, the same for every {side} on this base"
+            )),
         })
     }
 }
@@ -259,9 +262,9 @@ fn rarity(odds: &Odds) -> Option<f64> {
 /// The start weight of `mod_id` on `variant` at `floor` (a tier number, 1
 /// the best; `None` for any tier): the add pool of its own side, total over
 /// the weight of its tiers at the floor or better. Where the data has no
-/// usable weight, the default (the median of that side's weighed modifiers
-/// on the base, or 1.0 when none is), labelled, with the reason. No item
-/// level reaches every tier. Refused for a modifier that is not in the
+/// usable weight, or any tier of that side has none, the default
+/// ([`DEFAULT_WEIGHT`]), labelled, with the reason. No item level reaches
+/// every tier. Refused for a modifier that is not in the
 /// ordinary pool or has no reachable tier, and for a floor that is not a
 /// reachable tier.
 pub fn start_weight(
@@ -382,6 +385,10 @@ pub struct TradeSearch {
     pub picks: Vec<TradePick>,
     /// *Both slots*: ask for a prefix and a suffix when the picks have both.
     pub both_slots: bool,
+    /// A rare base with the one pick fractured, instead of a magic base
+    /// carrying the picks.
+    #[serde(default)]
+    pub fractured: bool,
 }
 
 /// What the query says about one pick.
@@ -440,26 +447,42 @@ pub struct TradeQuery {
     pub entries: Vec<TradeEntry>,
 }
 
-/// A tier's value as the site reads it: one end (0 the minimum, 1 the
-/// maximum) of the first line's `#`s, averaged when the line has two.
-fn tier_value(first_line: &str, values: &[[f64; 2]], end: usize) -> Option<f64> {
+/// One end of a value pair, sorted: poe2db prints some high end first.
+#[derive(Clone, Copy)]
+enum End {
+    Low,
+    High,
+}
+
+/// A tier's value as the site reads it: one end of the first line's `#`s,
+/// averaged when the line has two.
+fn tier_value(first_line: &str, values: &[[f64; 2]], end: End) -> Option<f64> {
     let hashes = first_line.matches('#').count().min(values.len());
     if hashes == 0 {
         return None;
     }
-    let sum: f64 = values[..hashes].iter().map(|v| v[end]).sum();
+    let sum: f64 = values[..hashes]
+        .iter()
+        .map(|v| {
+            let (low, high) = low_high(*v);
+            match end {
+                End::Low => low,
+                End::High => high,
+            }
+        })
+        .sum();
     let mean = sum / hashes as f64;
     (mean.abs() > 0.0).then_some(mean.abs())
 }
 
 /// The reference value of a tier: its minimum roll.
 fn reference_value(first_line: &str, values: &[[f64; 2]]) -> Option<f64> {
-    tier_value(first_line, values, 0)
+    tier_value(first_line, values, End::Low)
 }
 
 /// The top value of a tier: its maximum roll.
 fn top_value(first_line: &str, values: &[[f64; 2]]) -> Option<f64> {
-    tier_value(first_line, values, 1)
+    tier_value(first_line, values, End::High)
 }
 
 fn round_significant(x: f64, digits: i32) -> f64 {
@@ -487,6 +510,10 @@ fn number(x: f64) -> Value {
 /// class or base, no pick, more than [`MAX_TRADE_PICKS`], a modifier picked
 /// twice, one not in the base's ordinary pool, a floor not reachable, or a
 /// modifier the site has no stat for.
+///
+/// With [`TradeSearch::fractured`], the search is [`fractured_query`]'s
+/// instead: the same checks, one pick only, and a pick the site lists no
+/// fractured stat for is refused ([`NO_FRACTURED_STAT`]).
 pub fn trade_query(search: &TradeSearch) -> Result<TradeQuery, String> {
     let (data, base) = base_of(&search.class, &search.base)?;
     if search.picks.is_empty() {
@@ -496,6 +523,12 @@ pub fn trade_query(search: &TradeSearch) -> Result<TradeQuery, String> {
         return Err(format!(
             "at most {MAX_TRADE_PICKS} modifiers per search; {} are picked",
             search.picks.len()
+        ));
+    }
+    if search.fractured && search.picks.len() > 1 {
+        return Err(format!(
+            "a fractured search takes one modifier: remove {}",
+            search.picks.len() - 1
         ));
     }
     let variant = base.variant.as_str();
@@ -526,6 +559,14 @@ pub fn trade_query(search: &TradeSearch) -> Result<TradeQuery, String> {
                 search_for.reason.unwrap_or_default()
             ));
         }
+        let stat_ids = if search.fractured {
+            if search_for.fractured.is_empty() {
+                return Err(format!("{}: {NO_FRACTURED_STAT}", m.lines.join(" / ")));
+            }
+            search_for.fractured
+        } else {
+            search_for.ids
+        };
         let tier = m
             .tiers_on(variant)
             .iter()
@@ -550,8 +591,21 @@ pub fn trade_query(search: &TradeSearch) -> Result<TradeQuery, String> {
             reference,
             top,
             trade_weight,
-            stat_ids: search_for.ids,
+            stat_ids,
         });
+    }
+    if search.fractured {
+        // One pick, checked above; a single-line modifier, as searchable.
+        let text = data
+            .find_mod(&entries[0].id)
+            .map(|m| m.lines.join(" / "))
+            .unwrap_or_default();
+        return Ok(fractured_query(
+            &base.name,
+            search.item_level,
+            entries,
+            &text,
+        ));
     }
 
     let has = |kind: Kind| entries.iter().any(|e| e.kind == kind);
@@ -619,4 +673,64 @@ pub fn trade_query(search: &TradeSearch) -> Result<TradeQuery, String> {
         count_line,
         entries,
     })
+}
+
+/// The trade site's search for a rare, fractured, uncorrupted item of the
+/// base whose fractured modifier is `entries`' one pick, `text` the pick's
+/// text: one stat group over the pick's fractured ids (`and` for one id, a
+/// count of one for a text the site lists under several), a value floor only
+/// for a chosen tier, sorted by price. No weight group: one pick has nothing
+/// to rank. The site's names, read in its filter list (2026-12-17): the
+/// `fractured.` stat group, the misc filter `fractured_item` and the rarity
+/// `rare`. That the site's results honour this search is not verified.
+fn fractured_query(
+    base: &str,
+    item_level: Option<u32>,
+    entries: Vec<TradeEntry>,
+    text: &str,
+) -> TradeQuery {
+    let entry = &entries[0];
+    let filters: Vec<Value> = entry
+        .stat_ids
+        .iter()
+        .map(|id| {
+            let mut filter = Map::new();
+            filter.insert("id".to_string(), json!(id));
+            if let (Some(_), Some(reference)) = (entry.floor, entry.reference) {
+                filter.insert("value".to_string(), json!({ "min": number(reference) }));
+            }
+            Value::Object(filter)
+        })
+        .collect();
+    let group = if filters.len() == 1 {
+        json!({ "type": "and", "filters": filters })
+    } else {
+        json!({ "type": "count", "value": { "min": 1 }, "filters": filters })
+    };
+    let mut type_filters = Map::new();
+    type_filters.insert("rarity".to_string(), json!({ "option": "rare" }));
+    if let Some(level) = item_level {
+        type_filters.insert("ilvl".to_string(), json!({ "min": level }));
+    }
+    let query = json!({
+        "query": {
+            "status": { "option": "online" },
+            "type": base,
+            "stats": [group],
+            "filters": {
+                "type_filters": { "filters": type_filters },
+                "misc_filters": { "filters": {
+                    "fractured_item": { "option": "true" },
+                    "corrupted": { "option": "false" },
+                } },
+            },
+        },
+        "sort": { "price": "asc" },
+    });
+    TradeQuery {
+        query,
+        count: 1,
+        count_line: format!("The search asks for a rare item with {text} fractured."),
+        entries,
+    }
 }

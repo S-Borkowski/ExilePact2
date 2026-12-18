@@ -195,6 +195,25 @@ describe('the overlay', () => {
     expect(text(m.root.querySelector('.last .result'))).toBe('Miss');
   });
 
+  it('overlay_odds_carry_the_tries_and_the_risk', async () => {
+    // Since 1.0.1 Rust puts the average tries after the percent and, on a
+    // step that may take a target, the risk's short form before it; the
+    // row takes the warning colour on Rust's flag. Seven rows still.
+    const active = fixtureView('overlay-active');
+    expect(active.overlay.guide!.odds_warning).toBe(false);
+    const plain = await render(active);
+    expect(plain.root.querySelector('.uses .odds')!.getAttribute('data-warning')).toBe('false');
+
+    const risky = fixtureView('overlay-active');
+    const odds = 'takes a target 1 in 2; ~50%, on average 1.2 tries (1 of 2 removable modifiers are not wanted)';
+    risky.overlay.guide = { ...risky.overlay.guide!, odds, odds_warning: true };
+    const r = await render(risky);
+    const shown = r.root.querySelector('.uses .odds')!;
+    expect(text(shown)).toBe(odds);
+    expect(shown.getAttribute('data-warning')).toBe('true');
+    expect(rows(r.root)).toEqual(['head', 'instruction', 'uses', 'branch', 'branch', 'last', 'watch']);
+  });
+
   it('overlay_renders_stuck_replan_and_done', async () => {
     // Stuck: "Why:" and the first reason in place of the uses; the step,
     // both branches and the watch line stay.

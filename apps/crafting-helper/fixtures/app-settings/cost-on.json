@@ -1,0 +1,31 @@
+{
+  "blocked_currencies": [],
+  "check_updates": false,
+  "hotkey": "Ctrl+Alt+X",
+  "hotkey_status": null,
+  "install": {
+    "progress": null,
+    "state": "none",
+    "text": ""
+  },
+  "overlay_position": "top-center",
+  "screen_watch": true,
+  "show_cost": true,
+  "show_cost_note": null,
+  "theme": "exile",
+  "trade_league": "Conquerors of Wraeclast",
+  "trade_league_note": null,
+  "trade_leagues": [
+    "Conquerors of Wraeclast",
+    "HC Conquerors of Wraeclast",
+    "Standard",
+    "Hardcore"
+  ],
+  "trade_leagues_refreshing": false,
+  "update": {
+    "newer": null,
+    "state": "idle",
+    "text": "Not checked yet."
+  },
+  "version": "1.2.0"
+}

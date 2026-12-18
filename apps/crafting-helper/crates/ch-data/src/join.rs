@@ -16,7 +16,7 @@ use ch_item::{Item, Modifier};
 use serde::Serialize;
 
 use crate::lookup::{variant_of, VariantUnknown};
-use crate::model::{ClassData, DataMod, Kind, Section, Tier};
+use crate::model::{low_high, ClassData, DataMod, Kind, Section, Tier};
 
 /// Slack for comparing a decimal value against a range bound.
 const VALUE_EPSILON: f64 = 1e-6;
@@ -232,8 +232,8 @@ fn matched(d: &DataMod, t: &Tier, rule: TierRule) -> JoinResult {
 /// Every value lies within its tier range (in either bound order).
 fn holds(t: &Tier, values: &[f64]) -> bool {
     t.values.len() == values.len()
-        && t.values.iter().zip(values).all(|([a, b], v)| {
-            let (lo, hi) = if a <= b { (*a, *b) } else { (*b, *a) };
+        && t.values.iter().zip(values).all(|(pair, v)| {
+            let (lo, hi) = low_high(*pair);
             *v >= lo - VALUE_EPSILON && *v <= hi + VALUE_EPSILON
         })
 }

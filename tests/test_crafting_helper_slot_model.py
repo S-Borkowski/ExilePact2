@@ -22,9 +22,13 @@ control beside it: an item or a blocked list on which the rule has to act,
 or a mutated record the checker has to refuse.
 """
 import copy
+import itertools
 import json
+import re
 import sys
+import tomllib
 import unittest
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +38,45 @@ from tools.crafting_helper import slot_model as sm  # noqa: E402
 
 CASES = ROOT / "apps" / "crafting-helper" / "crates" / "ch-engine" / "tests" / "items" / "slots" / "cases.json"
 SPEC = ROOT / "docs" / "models" / "crafting-slots-spec.md"
+BLUEPRINT_DIR = ROOT / "apps" / "crafting-helper" / "blueprints"
+
+# What Path of Exile 2 1.0 changed in the facts table: each fact's label,
+# words its text must hold, and sources it must name.
+PATCH_1_0 = "https://pathofexile2.com/community/post/683"
+KEYWORDS = "https://poe2db.tw/us/Keywords"
+SIMULATOR = "https://beta.craftofexile.com/?game=poe2"
+SIMULATOR_WORDS = "simulator (Craft of Exile 2), not measured in game"
+FACTS_1_0 = {
+    "fracture-four-mods": ("documented", ["four fracturable", "no fractured modifier"],
+                           [PATCH_1_0, "https://poe2db.tw/us/Fracturing_Orb"]),
+    "fractured-not-removed": ("documented", ["Whittling"], [KEYWORDS]),
+    "desecrated-unfracturable": ("documented", ["desecrated"], [PATCH_1_0, KEYWORDS]),
+    "unrevealed-unfracturable": ("simulator", ["200"], [SIMULATOR]),
+    "fracture-count-excludes-unfracturable": ("not established", ["four"], [PATCH_1_0, SIMULATOR]),
+    "abyss-mark-unfracturable": ("not established", ["46", "200"], [SIMULATOR]),
+    "side-crystallisation": ("documented", ["alloy"], [PATCH_1_0, "https://poe2db.tw/us/Omen"]),
+    "breach-contempt-fractured-crafted": (
+        "documented", ["Essence of the Breach", "Contempt"],
+        [PATCH_1_0, "https://poe2db.tw/us/Essence", "https://poe2db.tw/us/Liquid_Emotions"]),
+    "flux-one-random": ("documented", ["one random"], [PATCH_1_0]),
+    "one-crafted-one-desecrated": ("documented", [], [KEYWORDS]),
+    "mark-desecration-removes-mark": ("documented", ["always"], [KEYWORDS]),
+    "legacy-omens": ("documented", [], ["https://www.pathofexile.com/api/trade2/data/static"]),
+}
+
+# The facts the chaos reroll, the conflicts and the safe swaps rest on: each
+# one's label and words its text must hold.
+ROUTE_FACTS = {
+    "family-excludes": ("simulator", ["19 of 19", SIMULATOR_WORDS]),
+    "chaos-replacement-family": ("simulator", ["200", SIMULATOR_WORDS]),
+    "chaos-replacement-side": ("not established", ["quirk"]),
+    "swap-family-refused": ("simulator", ["refused", "Infinite", "checks 4 and 5", SIMULATOR_WORDS]),
+    "crafted-second-refused": ("simulator", ["200 of 200", "check 6", SIMULATOR_WORDS]),
+    "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
+    "fracture-equally-likely": ("simulator", ["50, 51, 44 and 55", SIMULATOR_WORDS]),
+    "fracture-any-class": ("simulator", ["jewel", SIMULATOR_WORDS]),
+    "rare-jewel-two-two": ("not established", ["check 7"]),
+}
 
 V2 = [
     "close-a-side",
@@ -302,6 +345,19 @@ def last_target_to_desecrate(state, acc):
     return t
 
 
+def BOUGHT_BASE():
+    """A bought fractured base, written here apart from the reroll case
+    file: a rare dagger whose prefix is a fractured target and whose one
+    suffix is junk; the suffix target is missing."""
+    return sm.case_from_dict({
+        "id": "bought-fractured-base", "class": "Daggers", "rarity": "rare",
+        "prefixes": [{"alias": "p1", "role": "target", "fractured": True, "level": 60}],
+        "suffixes": [{"alias": "junk-s1", "role": "junk", "level": 40}],
+        "targets": [{"alias": "p1", "side": "prefix"}, {"alias": "s1", "side": "suffix"}],
+        "hardest": "s1",
+    })
+
+
 def lord_omen_for(state, t):
     """The lord omen the spec's `lord-omen` gives a desecration bound to
     target `t` on this item, written from the spec apart from the model:
@@ -337,6 +393,22 @@ class Baseline(unittest.TestCase):
         got = sm.listed_first_step(listed, c)
         self.assertEqual(got, {"rejected": {"kind": "no-start-fits"}})
         self.assertEqual(c.listed, got)
+
+    def test_baseline_no_reroll_route_for_a_two_modifier_fractured_rare(self):
+        # A bought fractured base: a rare dagger with a fractured target and
+        # one other modifier. The four v2 blueprints alone give it no route
+        # (none names the class); the chaos reroll blueprints are left out
+        # of this baseline on purpose.
+        c = BOUGHT_BASE()
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                got = sm.plan(sm.BLUEPRINTS[bp_id], c).record()
+                self.assertIn("rejected", got)
+        listed = sm.read_listed(sm.listed_blueprint_path())
+        self.assertEqual(sm.listed_first_step(listed, c), {"rejected": {"kind": "class-not-covered"}})
+        # control: the same item on a ring, a class they name, gets a route
+        ring = with_changes(c, cls="Rings")
+        self.assertTrue(any("rejected" not in sm.plan(sm.BLUEPRINTS[b], ring).record() for b in V2))
 
 
 class Cases(unittest.TestCase):
@@ -1062,27 +1134,106 @@ class Spec(unittest.TestCase):
                 self.assertEqual(sm.fact_problems(row), [])
         not_established = {r["id"] for r in rows if r["label"] == "not established"}
         self.assertIn("greater-with-side-omen", not_established)
+        # A simulator result is no evidence about the game, so a blueprint
+        # names it as it names a not-established fact.
+        named = not_established | {r["id"] for r in rows if r["label"] == "simulator"}
 
         # each blueprint relies on exactly the facts the spec's table says,
-        # and only on not-established ones
+        # and only on not-established or simulator ones
         table = sm.relied_on_table(text)
-        self.assertEqual(set(table), not_established)
+        self.assertEqual(set(table), named)
         for bp_id in V2:
             with self.subTest(blueprint=bp_id):
                 relies = set(sm.BLUEPRINTS[bp_id].relies_on)
-                self.assertLessEqual(relies, not_established)
+                self.assertLessEqual(relies, named)
                 self.assertEqual(relies, {f for f, bps in table.items() if bp_id in bps})
+        for bp_id, bp in sm.REROLL_BLUEPRINTS.items():
+            with self.subTest(blueprint=bp_id):
+                relies = set(bp.relies_on)
+                self.assertLessEqual(relies, named)
+                self.assertEqual(relies, {f for f, bps in table.items() if bp_id in bps})
+        shipped = sorted(BLUEPRINT_DIR.glob("*.toml"))
+        self.assertGreater(len(shipped), 10)
+        for path in shipped:
+            with self.subTest(shipped=path.name):
+                relies = set(tomllib.loads(path.read_text(encoding="utf-8")).get("relies_on", []))
+                self.assertLessEqual(relies, named)
 
         # controls: rows the check must refuse
         good = rows[0]
         for bad in (
             dict(good, label="community"),
+            dict(good, label="simulator (Craft of Exile 2), not measured in game"),
             dict(good, source="https://poe2db.tw/us/Omen"),
             dict(good, source="poe2db, fetched 2026-10-29"),
             dict(good, fact=""),
         ):
             with self.subTest(bad=bad):
                 self.assertTrue(sm.fact_problems(bad))
+
+    def test_1_0_facts_carry_their_labels_and_sources(self):
+        text = SPEC.read_text(encoding="utf-8")
+        rows = {r["id"]: r for r in sm.spec_facts(text)}
+        for fact_id, (label, words, sources) in FACTS_1_0.items():
+            with self.subTest(fact=fact_id):
+                self.assertIn(fact_id, rows)
+                self.assertEqual(rows[fact_id]["label"], label)
+                for w in words:
+                    self.assertIn(w, rows[fact_id]["fact"])
+                for s in sources:
+                    self.assertIn(s, rows[fact_id]["source"])
+        # every simulator row says so in the exact words the app shows, and
+        # no documented or measured row rests on the simulator alone
+        for r in rows.values():
+            with self.subTest(simulator=r["id"]):
+                if r["label"] == "simulator":
+                    self.assertIn(SIMULATOR_WORDS, r["fact"])
+                    self.assertIn(SIMULATOR, r["source"])
+                elif r["label"] in ("documented", "measured"):
+                    others = [u for u in re.findall(r"https://[^\s,;)]+", r["source"]) if not u.startswith(SIMULATOR)]
+                    self.assertTrue(others)
+        labels = text.replace("\r\n", "\n").split("\n## Labels and sources\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("1.0.0c", labels)
+        self.assertIn("| simulator |", labels)
+        self.assertIn(SIMULATOR_WORDS, labels)
+
+    def test_the_old_fracture_rule_is_gone_from_the_routes_relied_on_list(self):
+        # documented in 1.0, so no blueprint names them any more
+        table = sm.relied_on_table(SPEC.read_text(encoding="utf-8"))
+        for fact_id in ("fractured-not-removed", "desecrated-unfracturable"):
+            with self.subTest(fact=fact_id):
+                self.assertNotIn(fact_id, table)
+                for bp in sm.BLUEPRINTS.values():
+                    self.assertNotIn(fact_id, bp.relies_on)
+
+    def test_equipment_classes_are_1_0s(self):
+        self.assertNotIn("Shields", sm.EQUIPMENT_CLASSES)
+        for name in ("Tower Shields", "Crest Shields", "Targes", "Bucklers"):
+            self.assertIn(name, sm.EQUIPMENT_CLASSES)
+
+    def test_route_facts_carry_their_labels(self):
+        text = SPEC.read_text(encoding="utf-8")
+        rows = {r["id"]: r for r in sm.spec_facts(text)}
+        for fact_id, (label, words) in ROUTE_FACTS.items():
+            with self.subTest(fact=fact_id):
+                self.assertIn(fact_id, rows)
+                self.assertEqual(rows[fact_id]["label"], label)
+                for w in words:
+                    self.assertIn(w, rows[fact_id]["fact"])
+        # the retired blueprints are gone from the relied-on table and from
+        # the reason a wrong reveal waits (part 1's review notes 5 and 6)
+        table = sm.relied_on_table(text)
+        for retired in ("gloves-crit-melee", "time-lost-jewel-radius"):
+            with self.subTest(retired=retired):
+                self.assertFalse([f for f, bps in table.items() if retired in bps])
+                self.assertFalse((BLUEPRINT_DIR / f"{retired}.toml").exists())
+        waits = sm._section(text.replace("\r\n", "\n"), "### A wrong reveal waits for the same-side exalt")
+        self.assertNotIn("gloves-crit-melee", waits)
+        # every blueprint the table names is shipped or one of the model's
+        shipped = {p.stem for p in BLUEPRINT_DIR.glob("*.toml")} | set(sm.REROLL_BLUEPRINTS)
+        for fact_id, bps in table.items():
+            with self.subTest(names=fact_id):
+                self.assertLessEqual(set(bps), shipped)
 
 
 # The reveal's estimate (#49, the spec's "Reveal odds"): hand values worked
@@ -1206,6 +1357,673 @@ class RevealOdds(unittest.TestCase):
             with self.subTest(relied_on=fact_id):
                 self.assertEqual(table.get(fact_id), [])
         self.assertIn("\n## Reveal odds\n", text.replace("\r\n", "\n"))
+
+
+# --- the chaos reroll, conflicts and safe swaps (spec §§ "Chaos reroll",
+# "Swap currency and modifier conflicts", "Safe swaps") ------------------------
+
+REROLL = "chaos-reroll"
+FRACTURE_FIRST = "chaos-reroll-fracture-first"
+HYSTERIA = "essence-of-hysteria"
+ANNUL = "orb-of-annulment"
+# A route's steps as (goal, side, currency, omens, miss), written here from
+# the spec apart from the case file.
+REMOVE_DOWN_PLAIN = lambda side: ("remove-down", side, ANNUL, [], "none")  # noqa: E731
+CHAOS_LOOP = ("reroll", None, "perfect-chaos-orb", [], "repeat")
+LAST_SUFFIX = [("desecrate", "suffix", "desecrate", [DEX_NEC], "none"),
+               ("reveal", None, "reveal", [ECHOES], "wrong-reveal")]
+SWAP_HYSTERIA = ("add-wanted", "suffix", HYSTERIA, [], "none")
+# A split removal as (its step, [(share, swap_conflict, steps), ...]); a
+# split step ends the list it is in.
+SPLIT_SAFE_SWAP = (REMOVE_DOWN_PLAIN("suffix"), [(1 / 2, [], [SWAP_HYSTERIA]),
+                                                (1 / 2, ["s1"], [CHAOS_LOOP])])
+REROLL_MUST_HOLD = {
+    ("reroll-fractured-start", REROLL): [REMOVE_DOWN_PLAIN("suffix"), REMOVE_DOWN_PLAIN("prefix"),
+                                         CHAOS_LOOP] + LAST_SUFFIX,
+    ("reroll-unfractured-start", FRACTURE_FIRST): [
+        ("fracture", None, "fracturing-orb", [], "fractured-non-target"),
+        REMOVE_DOWN_PLAIN("suffix"), REMOVE_DOWN_PLAIN("prefix"), CHAOS_LOOP] + LAST_SUFFIX,
+    ("reroll-unfractured-start", REROLL): [
+        ("remove-down", "suffix", ANNUL, [DEX_ANN], "none"),
+        ("remove-down", "suffix", ANNUL, [DEX_ANN], "none"),
+        # the last removal down may take the target: it says so
+        ("remove-down", "prefix", ANNUL, [], "target-lost"),
+        ("add-wanted", "prefix", "perfect-exalted-orb", [SIN_EX], "filler")] + LAST_SUFFIX,
+    ("reroll-bought-fractured-base", REROLL): [CHAOS_LOOP],
+    ("reroll-jewel-two-two", REROLL): [REMOVE_DOWN_PLAIN("suffix"), REMOVE_DOWN_PLAIN("prefix"),
+                                       ("reroll", None, "chaos-orb", [], "repeat")],
+    ("reroll-fractured-non-target", REROLL): [
+        REMOVE_DOWN_PLAIN("prefix"), CHAOS_LOOP,
+        ("add-wanted", "prefix", "perfect-exalted-orb", [SIN_EX], "filler")] + LAST_SUFFIX,
+    # The annulment down takes the lower tier or the junk, one chance in two
+    # each: gone, the lower tier no longer refuses the swap; left, the
+    # Chaos Orb loop rerolls it (spec § "The reroll cases").
+    ("reroll-safe-swap", REROLL): [SPLIT_SAFE_SWAP],
+    ("reroll-safe-swap-order", REROLL): [SPLIT_SAFE_SWAP],
+    # Three suffixes: the two junk takes leave the same thing behind, one
+    # outcome of 2/3, and its second annulment splits again.
+    ("reroll-safe-swap-nested", REROLL): [(REMOVE_DOWN_PLAIN("suffix"), [
+        (1 / 3, [], [SWAP_HYSTERIA]),
+        (2 / 3, ["s1"], [SPLIT_SAFE_SWAP])])],
+    ("reroll-safe-swap-forced", REROLL): [("add-wanted", "suffix", HYSTERIA, [], "none")],
+    ("reroll-swap-lowest-loss", REROLL): [("add-wanted", "suffix", HYSTERIA, [], "target-lost")],
+}
+
+
+def reroll_cases():
+    return {c.id: c for c in sm.load_reroll_cases()}
+
+
+def reroll_route(case_id, bp_id=REROLL, **changes):
+    c = with_changes(reroll_cases()[case_id], **changes)
+    return sm.plan(sm.REROLL_BLUEPRINTS[bp_id], c)
+
+
+def reroll_steps(record):
+    """A route record's steps as (goal, side, currency, omens, miss), a split
+    one as (that, [(share, swap_conflict, its steps), ...])."""
+    out = []
+    for s in record["steps"]:
+        step = (s["goal"], s["side"], s["currency"], s["omens"], s["miss"])
+        if "outcomes" in s:
+            step = (step, [(o["share"], o["leaves"]["swap_conflict"], reroll_steps(o)) for o in s["outcomes"]])
+        out.append(step)
+    return out
+
+
+def close_shares(test, got, want):
+    """Compare two reroll_steps lists, shares within 1e-9."""
+    test.assertEqual(len(got), len(want))
+    for g, w in zip(got, want):
+        if isinstance(w[1], list):
+            test.assertEqual(g[0], w[0])
+            test.assertEqual(len(g[1]), len(w[1]))
+            for (gs, gc, gsteps), (ws, wc, wsteps) in zip(g[1], w[1]):
+                test.assertAlmostEqual(gs, ws, places=9)
+                test.assertEqual(gc, wc)
+                close_shares(test, gsteps, wsteps)
+        else:
+            test.assertEqual(g, w)
+
+
+def assert_hits(test, record, outcome=False):
+    """`hit`: `split` on a split step, the last of its list; `done` on the
+    last step of a complete route or outcome; `next` otherwise."""
+    steps = record["steps"]
+    for i, s in enumerate(steps):
+        last = i == len(steps) - 1
+        if "outcomes" in s:
+            test.assertTrue(last, "a split step ends the list it is in")
+            test.assertEqual(s["hit"], "split")
+            test.assertAlmostEqual(sum(o["share"] for o in s["outcomes"]), 1.0, places=9)
+            for o in s["outcomes"]:
+                test.assertNotIn("fractured_slot", o)
+                assert_hits(test, o, outcome=True)
+        else:
+            test.assertEqual(s["hit"], "done" if last and record["complete"] else "next")
+
+
+class ChaosReroll(unittest.TestCase):
+    def assert_route(self, case_id, bp_id):
+        c = reroll_cases()[case_id]
+        got = sm.plan(sm.REROLL_BLUEPRINTS[bp_id], c).reroll_record()
+        self.assertEqual(got, c.expect[bp_id], "the case file and the model differ")
+        self.assertTrue(got["complete"])
+        close_shares(self, reroll_steps(got), REROLL_MUST_HOLD[(case_id, bp_id)])
+        assert_hits(self, got)
+        route = sm.plan(sm.REROLL_BLUEPRINTS[bp_id], c)
+        for ps in route.walk():
+            with self.subTest(step=ps.record):
+                self.assertEqual(sm.omen_problems(ps), [])
+                # a fractured modifier is never taken, on any outcome
+                before = {m.alias for m in ps.before.item.mods() if m.fractured}
+                for after in ps.afters():
+                    self.assertLessEqual(before, {m.alias for m in after.item.mods() if m.fractured})
+        return got
+
+    def test_every_reroll_case_projects_as_recorded(self):
+        self.assertEqual(sm.reroll_problems(), [])
+        self.assertEqual(set(reroll_cases()), {k[0] for k in REROLL_MUST_HOLD})
+        for (case_id, bp_id) in REROLL_MUST_HOLD:
+            with self.subTest(case=case_id, blueprint=bp_id):
+                self.assert_route(case_id, bp_id)
+        self.assertEqual(set(sm.REROLL_BLUEPRINTS), {REROLL, FRACTURE_FIRST})
+        for bp in sm.REROLL_BLUEPRINTS.values():
+            self.assertEqual(len(bp.classes), 28)
+            self.assertIn("Jewels", bp.classes)
+        data = json.loads(sm.REROLL_CASES.read_text(encoding="utf-8"))
+        self.assertEqual(data["spec"], "docs/models/crafting-slots-spec.md")
+        for word in ("family", "swap_kind", "limits", "conflict", "fractured_slot", "hit", "miss", "placed",
+                     "split", "outcomes", "share", "leaves", "swap_conflict", "family_excludes", "reach"):
+            self.assertIn(word, data["about"])
+
+    def test_reroll_check_reports_a_changed_expectation(self):
+        import tempfile
+        data = json.loads(sm.REROLL_CASES.read_text(encoding="utf-8"))
+        mutated = copy.deepcopy(data)
+        mutated["cases"][0]["expect"][REROLL]["steps"][0]["certain"] = False
+        with tempfile.TemporaryDirectory() as tmp:
+            same, bad = Path(tmp) / "same.json", Path(tmp) / "bad.json"
+            same.write_text(json.dumps(data), encoding="utf-8")
+            bad.write_text(json.dumps(mutated), encoding="utf-8")
+            self.assertEqual(sm.reroll_problems(same), [])
+            problems = sm.reroll_problems(bad)
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn(data["cases"][0]["id"], problems[0])
+            self.assertTrue(sm.check(CASES, None, bad))
+
+    def test_reroll_fractured_start(self):
+        got = self.assert_route("reroll-fractured-start", REROLL)
+        self.assertIsNone(got["fractured_slot"])
+        # no unfractured target, so every removal down is certain
+        self.assertTrue(all(s["certain"] for s in got["steps"] if s["goal"] == "remove-down"))
+        # with a fractured modifier the fracture-first route does not start
+        self.assertEqual(reroll_route("reroll-fractured-start", FRACTURE_FIRST).record(),
+                         {"rejected": {"kind": "no-start-fits"}})
+        # control: with only the fractured modifier left, an add comes first,
+        # not the reroll (the simulator's add-without-removal is not used)
+        c = reroll_cases()["reroll-fractured-start"]
+        alone = with_changes(c, item=sm.Item("rare", [c.item.prefix[0]], []))
+        first = sm.plan(sm.REROLL_BLUEPRINTS[REROLL], alone).reroll_record()["steps"][0]
+        self.assertEqual((first["goal"], first["currency"]), ("add-wanted", "perfect-exalted-orb"))
+
+    def test_reroll_unfractured_start_offers_both(self):
+        fracture = self.assert_route("reroll-unfractured-start", FRACTURE_FIRST)
+        annul = self.assert_route("reroll-unfractured-start", REROLL)
+        # the fracture's odds are one target in four modifiers: not certain
+        self.assertEqual(fracture["steps"][0]["certain"], False)
+        st = sm.State.from_case(reroll_cases()["reroll-unfractured-start"])
+        self.assertEqual(len(sm.fracturable(st)), 4)
+        self.assertEqual(sum(1 for _, m in sm.fracturable(st) if m.is_target), 1)
+        # the removal down that may take the unfractured target says so
+        self.assertEqual([s["certain"] for s in annul["steps"] if s["goal"] == "remove-down"],
+                         [True, True, False])
+        # control: with three modifiers the orb does not fit, so only the
+        # annul-down route is offered
+        c = reroll_cases()["reroll-unfractured-start"]
+        three = with_changes(c, item=sm.Item("rare", list(c.item.prefix), c.item.suffix[:1]))
+        self.assertEqual(sm.plan(sm.REROLL_BLUEPRINTS[FRACTURE_FIRST], three).record(),
+                         {"rejected": {"kind": "no-start-fits"}})
+        self.assertNotIn("rejected", sm.plan(sm.REROLL_BLUEPRINTS[REROLL], three).record())
+
+    def test_reroll_bought_fractured_base(self):
+        got = self.assert_route("reroll-bought-fractured-base", REROLL)
+        self.assertEqual(len(got["steps"]), 1)
+        self.assertEqual(reroll_route("reroll-bought-fractured-base", FRACTURE_FIRST).record(),
+                         {"rejected": {"kind": "no-start-fits"}})
+        # the same item as the baseline's, where the v2 blueprints give none
+        c, base = reroll_cases()["reroll-bought-fractured-base"], BOUGHT_BASE()
+        self.assertEqual(c.cls, base.cls)
+        self.assertEqual([(m.alias, m.role, m.fractured) for m in c.item.mods()],
+                         [(m.alias, m.role, m.fractured) for m in base.item.mods()])
+        self.assertEqual([t.alias for t in c.targets], [t.alias for t in base.targets])
+
+    def test_reroll_unusual_affix_limits(self):
+        got = self.assert_route("reroll-jewel-two-two", REROLL)
+        c = reroll_cases()["reroll-jewel-two-two"]
+        self.assertEqual(c.limits, {"prefix": 2, "suffix": 2})
+        acc = sm.accounting(sm.State.from_case(c))
+        self.assertEqual((acc["prefix"].cap, acc["suffix"].cap, acc["suffix"].free), (2, 2, 0))
+        # on a jewel a grade with a minimum modifier level is passed over
+        self.assertEqual(got["steps"][-1]["currency"], "chaos-orb")
+        # control: the same item as a ring takes the Perfect Chaos Orb
+        ring = sm.plan(sm.REROLL_BLUEPRINTS[REROLL], with_changes(c, cls="Rings")).reroll_record()
+        self.assertEqual(ring["steps"][-1]["currency"], "perfect-chaos-orb")
+        # control: a third prefix target does not fit two prefix slots
+        three = c.targets + (sm.Target("p2", "prefix", "base", None),
+                             sm.Target("p3", "prefix", "base", None))
+        self.assertEqual(sm.plan(sm.REROLL_BLUEPRINTS[REROLL], with_changes(c, targets=three)).record(),
+                         {"rejected": {"kind": "targets-exceed-slots"}})
+        self.assertNotIn("rejected", sm.plan(sm.REROLL_BLUEPRINTS[REROLL],
+                                             with_changes(c, targets=three, limits=None)).record())
+
+    def test_fractured_non_target_uses_a_slot(self):
+        got = self.assert_route("reroll-fractured-non-target", REROLL)
+        self.assertEqual(got["fractured_slot"], "prefix")
+        c = reroll_cases()["reroll-fractured-non-target"]
+        # control: a third prefix target leaves no slot for the fractured junk
+        more = c.targets + (sm.Target("p3", "prefix", "base", None),)
+        self.assertEqual(reroll_route("reroll-fractured-non-target", targets=more).record(),
+                         {"rejected": {"kind": "fractured-slot-used"}})
+        # control: a target sharing the fractured junk's family can never land
+        fixed = next(m for m in c.item.mods() if m.fractured)
+        clash = tuple(sm.Target(t.alias, t.side, t.pool, t.essence, t.lord,
+                                fixed.family if t.alias == "s1" else t.family) for t in c.targets)
+        self.assertEqual(reroll_route("reroll-fractured-non-target", targets=clash).record(),
+                         {"rejected": {"kind": "fractured-slot-used"}})
+        # a fractured target is no such modifier
+        self.assertIsNone(self.assert_route("reroll-fractured-start", REROLL)["fractured_slot"])
+
+    def test_chaos_replacement_may_share_the_removed_modifiers_family(self):
+        c = reroll_cases()["reroll-safe-swap"]
+        low = next(m for m in c.item.mods() if m.alias == "low-s1")
+        s1 = next(t for t in c.targets if t.alias == "s1")
+        self.assertEqual(low.family, s1.family)
+        # the reroll state with the target's own lower tier as its one modifier
+        st = sm.State.from_case(with_changes(c, item=sm.Item("rare", list(c.item.prefix), [low])))
+        self.assertEqual([t.alias for t in sm.chaos_placeable(st)], ["s1"])
+        acc = sm.accounting(st)
+        choice = sm.evaluate(st, sm.REROLL, acc)
+        self.assertIsInstance(choice, sm.Choice)
+        after = sm.apply_hit(st, choice)
+        self.assertEqual(sorted(m.alias for m in after.item.mods()), ["p1", "s1"])
+        # while the swap is refused there (its family is on the item)
+        self.assertIsNone(sm.swap_fit(st, s1)[0])
+        # control: a family that stays on the item (the fractured target's)
+        # is never rolled
+        clash = tuple(sm.Target(t.alias, t.side, t.pool, t.essence, t.lord, "fam-p1")
+                      if t.alias == "s1" else t for t in c.targets)
+        st2 = sm.State.from_case(with_changes(c, item=sm.Item("rare", list(c.item.prefix), [low]),
+                                              targets=clash))
+        self.assertEqual(sm.chaos_placeable(st2), [])
+        self.assertIsInstance(sm.evaluate(st2, sm.REROLL, sm.accounting(st2)), str)
+
+
+class Conflicts(unittest.TestCase):
+    def swap_state(self, case_id="reroll-safe-swap", **changes):
+        c = with_changes(reroll_cases()[case_id], **changes)
+        st = sm.State.from_case(c)
+        return st, next(t for t in c.targets if t.swap)
+
+    def test_conflict_refused_is_the_default(self):
+        self.assertEqual(set(sm.CONFLICT_VALUES.values()), {"refused"})
+        self.assertEqual(set(sm.CONFLICT_VALUES),
+                         {"perfect-essence", "corrupted-essence", "alloy", "liquid-emotion"})
+        st, t = self.swap_state(conflict=None)
+        self.assertEqual(sm.conflict_value(st, t), "refused")
+        got, why = sm.swap_fit(st, t)
+        self.assertIsNone(got)
+        self.assertIn("remove low-s1 first", why)
+        self.assertIn(SIMULATOR_WORDS, why)
+        # in a route: not a candidate at the start; the annulment down
+        # splits, and the swap is taken on the outcome whose take was the
+        # conflicting lower tier, never on the other
+        record = reroll_route("reroll-safe-swap", conflict=None).reroll_record()
+        self.assertEqual(record, reroll_cases()["reroll-safe-swap"].expect[REROLL])
+        self.assertEqual([s["goal"] for s in record["steps"]], ["remove-down"])
+        gone, left = record["steps"][0]["outcomes"]
+        self.assertEqual((gone["leaves"]["swap_conflict"], [s["currency"] for s in gone["steps"]]),
+                         ([], [HYSTERIA]))
+        self.assertEqual((left["leaves"]["swap_conflict"], [s["goal"] for s in left["steps"]]),
+                         (["s1"], ["reroll"]))
+        # control: with no modifier of its family on the item the swap fits
+        st2, t2 = self.swap_state(item=sm.Item("rare", list(st.item.prefix), st.item.suffix[1:]))
+        self.assertIsNotNone(sm.swap_fit(st2, t2)[0])
+
+    def test_conflict_forced_removes_the_conflicting_modifier(self):
+        st, t = self.swap_state("reroll-safe-swap-forced")
+        self.assertEqual(sm.conflict_value(st, t), "forced")
+        got, _ = sm.swap_fit(st, t)
+        self.assertEqual(got.forced.alias, "low-s1")
+        self.assertEqual([m.alias for _, m in got.at_risk], ["low-s1"])
+        self.assertEqual(sm.swap_loss(got), (0, 1))
+        choice = sm.evaluate(st, sm.SWAP_STEP, sm.accounting(st))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual(sorted(m.alias for m in after.item.suffix), ["junk-s2", "s1"])
+        self.assertTrue(next(m for m in after.item.mods() if m.alias == "s1").crafted)
+        # control: under refused the same item's swap is not a candidate
+        st2, _ = self.swap_state("reroll-safe-swap-forced", conflict="refused")
+        self.assertIsInstance(sm.evaluate(st2, sm.SWAP_STEP, sm.accounting(st2)), str)
+        # a second crafted currency is refused, whatever the value
+        crafted = copy.deepcopy(st.item)
+        crafted.suffix[1].crafted = True
+        st3, t3 = self.swap_state("reroll-safe-swap-forced", item=crafted)
+        self.assertIn("crafted-second-refused", sm.swap_fit(st3, t3)[1])
+
+    def test_conflict_with_a_fractured_modifier_is_never_usable(self):
+        c = reroll_cases()["reroll-safe-swap"]
+        item = copy.deepcopy(c.item)
+        item.suffix[0].fractured = True  # the lower tier, fractured
+        for value in sm.CONFLICTS:
+            with self.subTest(conflict=value):
+                st, t = self.swap_state(item=item, conflict=value)
+                got, why = sm.swap_fit(st, t)
+                self.assertIsNone(got)
+                self.assertIn("never usable", why)
+                self.assertIn("low-s1", why)
+                # the route says the fractured modifier blocks its target
+                self.assertEqual(reroll_route("reroll-safe-swap", item=item, conflict=value).record(),
+                                 {"rejected": {"kind": "fractured-slot-used"}})
+        # control: a fractured modifier of another family does not block it
+        other_item = copy.deepcopy(c.item)
+        other_item.suffix[1].fractured = True
+        st, t = self.swap_state(item=other_item, conflict="forced")
+        self.assertIsNotNone(sm.swap_fit(st, t)[0])
+        # the added side full of fractured modifiers: nothing it may remove
+        full = sm.Item("rare", [], [sm.Mod(f"f{i}", "junk", fractured=True, family=f"x{i}") for i in range(3)])
+        st, t = self.swap_state(item=full)
+        self.assertIn("no modifier it may remove", sm.swap_fit(st, t)[1])
+
+    def test_swap_is_placed_where_its_removal_is_certain(self):
+        bp = sm.REROLL_BLUEPRINTS[REROLL]
+        st, _ = self.swap_state()
+        sm.ensure_bindings(st, bp)
+        # refused at the start, certain on the outcome where the annulment
+        # took the lower tier
+        self.assertEqual(sm.swap_spot(st, bp), 1)
+        record = reroll_route("reroll-safe-swap").reroll_record()
+        gone, left = record["steps"][-1]["outcomes"]
+        swap = gone["steps"][-1]
+        self.assertEqual((swap["currency"], swap["certain"], swap["placed"], swap["reach"]),
+                         (HYSTERIA, True, "certain", 0.5))
+        # it replaced the Chaos Orb loop on that outcome alone: where the
+        # lower tier stays the swap is refused, and the loop rerolls it
+        self.assertNotIn("reroll", [s["goal"] for s in gone["steps"]])
+        self.assertEqual([s["goal"] for s in left["steps"]], ["reroll"])
+        # from the item the junk take leaves, the swap fits nowhere
+        st_left = sm.State.from_case(with_changes(
+            reroll_cases()["reroll-safe-swap"],
+            item=sm.Item("rare", list(st.item.prefix), st.item.suffix[:1])))
+        sm.ensure_bindings(st_left, bp)
+        self.assertIsNone(sm.swap_spot(st_left, bp))
+        # no certain state: the one with the lowest chance of losing a target
+        st2, _ = self.swap_state("reroll-swap-lowest-loss")
+        sm.ensure_bindings(st2, bp)
+        self.assertEqual(sm.swap_spot(st2, bp), 0)
+        lowest = reroll_route("reroll-swap-lowest-loss").reroll_record()["steps"][0]
+        self.assertEqual((lowest["certain"], lowest["placed"]), (False, "lowest-loss"))
+        self.assertEqual(sm.swap_loss(sm.swap_fit(st2, sm.swap_target(st2))[0]), (1, 3))
+        # control: with the essence blocked there is no swap, and the Chaos
+        # Orb loop places the target
+        blocked = reroll_route("reroll-safe-swap", blocked=frozenset({HYSTERIA})).reroll_record()
+        self.assertEqual([s["goal"] for s in blocked["steps"]], ["remove-down", "reroll"])
+
+
+# --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The
+# reroll cases") ---------------------------------------------------------------
+
+SPLIT_CASES = ("reroll-safe-swap", "reroll-safe-swap-order", "reroll-safe-swap-nested")
+
+
+def record_steps(record):
+    """Every step of a route record, at every depth of its outcomes."""
+    for s in record.get("steps", []):
+        yield s
+        for o in s.get("outcomes", []):
+            yield from record_steps(o)
+
+
+class SplitRemoval(unittest.TestCase):
+    def test_removal_whose_takes_leave_the_same_does_not_split_baseline(self):
+        # A removal whose possible takes all leave the same thing behind
+        # projects one take and records no outcomes: the reroll cases that
+        # hold no unfractured modifier of a missing swap target's family
+        # (or take it first, under forced), every case of cases.json (no
+        # modifier there has a family), and reroll-safe-swap with its
+        # essence blocked (no swap, so nothing conflicts).
+        records = []
+        for case_id, c in reroll_cases().items():
+            if case_id in SPLIT_CASES:
+                continue
+            for bp_id in (REROLL, FRACTURE_FIRST):
+                records.append((case_id, bp_id, sm.plan(sm.REROLL_BLUEPRINTS[bp_id], c).reroll_record()))
+        self.assertEqual(len(records), 14)
+        for c, bp_id, route in every_route():
+            records.append((c.id, bp_id, route.record()))
+        records.append(("reroll-safe-swap blocked", REROLL,
+                        reroll_route("reroll-safe-swap", blocked=frozenset({HYSTERIA})).reroll_record()))
+        for case_id, bp_id, record in records:
+            with self.subTest(case=case_id, blueprint=bp_id):
+                for s in record_steps(record):
+                    self.assertNotIn("outcomes", s)
+                    self.assertNotIn("reach", s)
+                    self.assertIn(s.get("hit", "next"), ("next", "done"))
+        blocked = records[-1][2]
+        self.assertEqual([(s["goal"], s["hit"]) for s in blocked["steps"]],
+                         [("remove-down", "next"), ("reroll", "done")])
+
+    def test_split_removal_records_every_outcome(self):
+        c = reroll_cases()["reroll-safe-swap"]
+        route = sm.plan(sm.REROLL_BLUEPRINTS[REROLL], c)
+        record = route.reroll_record()
+        self.assertEqual((record["complete"], record["fractured_slot"]), (True, None))
+        self.assertEqual(len(record["steps"]), 1)
+        split = record["steps"][0]
+        self.assertEqual((split["goal"], split["side"], split["currency"], split["certain"], split["hit"],
+                          split["miss"]), ("remove-down", "suffix", ANNUL, True, "split", "none"))
+        self.assertNotIn("reach", split)
+        gone, left = split["outcomes"]
+        # one chance in two each, given that a non-target goes
+        self.assertAlmostEqual(gone["share"], 0.5, places=9)
+        self.assertAlmostEqual(left["share"], 0.5, places=9)
+        self.assertEqual(gone["leaves"], {"swap_conflict": [], "family_excludes": []})
+        self.assertEqual(left["leaves"], {"swap_conflict": ["s1"], "family_excludes": []})
+        self.assertEqual(set(gone), {"share", "leaves", "complete", "steps"})
+        swap = gone["steps"][-1]
+        self.assertEqual((swap["currency"], swap["placed"], swap["hit"], swap["miss"]),
+                         (HYSTERIA, "certain", "done", "none"))
+        self.assertAlmostEqual(swap["reach"], 0.5, places=9)
+        reroll = left["steps"][-1]
+        self.assertEqual((reroll["goal"], reroll["hit"], reroll["miss"]), ("reroll", "done", "repeat"))
+        self.assertNotIn("reach", reroll)
+        # the items behind the outcomes: the lower tier gone, and the junk
+        ps = route.steps[0]
+        self.assertEqual([[m.alias for m in o.state.item.suffix] for o in ps.outcomes],
+                         [["junk-s2"], ["low-s1"]])
+        self.assertEqual(sorted(o.share for o in ps.outcomes), [Fraction(1, 2), Fraction(1, 2)])
+        # a swap on no outcome has no reach: the forced twin takes it at once
+        forced = reroll_route("reroll-safe-swap-forced").reroll_record()["steps"][0]
+        self.assertNotIn("reach", forced)
+        self.assertNotIn("outcomes", forced)
+
+    def test_split_removal_of_a_swap_itself(self):
+        # The swap's own removal splits the same way: a second swap target
+        # whose family one of the two junks holds. Whichever junk goes, the
+        # first swap lands; the junk of the second's family left behind
+        # conflicts with its swap and excludes it from a later add.
+        c = reroll_cases()["reroll-safe-swap"]
+        item = sm.Item("rare", list(c.item.prefix), [
+            sm.Mod("junk-x", "junk", level=40, family="fam-s2"),
+            sm.Mod("junk-y", "junk", level=40, family="fam-y")])
+        s2 = sm.Target("s2", "suffix", "base", None, family="fam-s2", swap="essence-of-delirium",
+                       swap_kind="corrupted-essence")
+        st = sm.State.from_case(with_changes(c, item=item, targets=tuple(c.targets) + (s2,)))
+        sm.ensure_bindings(st, sm.REROLL_BLUEPRINTS[REROLL])
+        choice = sm.evaluate(st, sm.SWAP_STEP, sm.accounting(st))
+        self.assertIsInstance(choice, sm.Choice)
+        got = sm.removal_split(st, choice)
+        self.assertEqual([(o.share, o.leaves) for o in got],
+                         [(Fraction(1, 2), {"swap_conflict": [], "family_excludes": []}),
+                          (Fraction(1, 2), {"swap_conflict": ["s2"], "family_excludes": ["s2"]})])
+        self.assertTrue(all("s1" in {m.alias for m in o.state.item.mods()} for o in got))
+        # control: the two junks of families nothing reads do not split it
+        plain = sm.Item("rare", list(c.item.prefix), [
+            sm.Mod("junk-x", "junk", level=40, family="fam-x"),
+            sm.Mod("junk-y", "junk", level=40, family="fam-y")])
+        st2 = sm.State.from_case(with_changes(c, item=plain, targets=tuple(c.targets) + (s2,)))
+        choice2 = sm.evaluate(st2, sm.SWAP_STEP, sm.accounting(st2))
+        self.assertIsNone(sm.removal_split(st2, choice2))
+
+    def test_safe_swap_is_independent_of_modifier_order(self):
+        cases = reroll_cases()
+        a, o = cases["reroll-safe-swap"], cases["reroll-safe-swap-order"]
+        self.assertEqual([m.alias for m in o.item.suffix], [m.alias for m in a.item.suffix][::-1])
+        self.assertEqual(o.targets, a.targets)
+        bp = sm.REROLL_BLUEPRINTS[REROLL]
+        want = sm.plan(bp, a).reroll_record()
+        self.assertEqual(sm.plan(bp, o).reroll_record(), want)
+        # every listing of the nested case's three suffixes gives one record
+        n = cases["reroll-safe-swap-nested"]
+        nested = sm.plan(bp, n).reroll_record()
+        for order in itertools.permutations(n.item.suffix):
+            with self.subTest(order=[m.alias for m in order]):
+                item = sm.Item("rare", list(n.item.prefix), list(order))
+                self.assertEqual(sm.plan(bp, with_changes(n, item=item)).reroll_record(), nested)
+        # the baseline this ends, kept as a control on the record: listed
+        # either way, the first outcome is the swap and the second the loop
+        for c in (a, o):
+            outs = sm.plan(bp, c).reroll_record()["steps"][0]["outcomes"]
+            self.assertEqual([x["steps"][-1]["goal"] for x in outs], ["add-wanted", "reroll"])
+
+    def test_nested_split_sums_the_shares_of_like_takes(self):
+        c = reroll_cases()["reroll-safe-swap-nested"]
+        self.assertEqual(len(c.item.suffix), 3)
+        route = sm.plan(sm.REROLL_BLUEPRINTS[REROLL], c)
+        record = route.reroll_record()
+        self.assertTrue(record["complete"])
+        first = record["steps"][0]
+        self.assertEqual(first["hit"], "split")
+        gone, junk = first["outcomes"]
+        # the lower tier taken: one in three; either junk: two in three,
+        # one outcome, since both leave the lower tier behind
+        self.assertAlmostEqual(gone["share"], 1 / 3, places=9)
+        self.assertAlmostEqual(junk["share"], 2 / 3, places=9)
+        self.assertEqual(junk["leaves"]["swap_conflict"], ["s1"])
+        self.assertAlmostEqual(gone["steps"][-1]["reach"], 1 / 3, places=9)
+        self.assertEqual(gone["steps"][-1]["currency"], HYSTERIA)
+        again = junk["steps"][-1]
+        self.assertEqual((again["goal"], again["certain"], again["hit"]), ("remove-down", True, "split"))
+        swap, loop = again["outcomes"]
+        self.assertAlmostEqual(swap["share"], 0.5, places=9)
+        self.assertAlmostEqual(loop["share"], 0.5, places=9)
+        # reach multiplies the shares on the way: 2/3 x 1/2
+        self.assertAlmostEqual(swap["steps"][-1]["reach"], 1 / 3, places=9)
+        self.assertEqual(loop["steps"][-1]["goal"], "reroll")
+        # the swap is reached 1/3 + 1/3 of the time, the loop 1/3
+        reached = sum(s["reach"] for s in record_steps(record) if s.get("currency") == HYSTERIA)
+        self.assertAlmostEqual(reached, 2 / 3, places=9)
+        ps = route.steps[0]
+        self.assertEqual([o.share for o in ps.outcomes], [Fraction(1, 3), Fraction(2, 3)])
+
+
+# --- the route chain (spec § "Route chance and expected uses") --------------
+
+# Hand values from the spec's chain rules, written here apart from the
+# parity file: chain id -> (chance, uses of one item, its expected uses).
+CHAIN_ANCHORS = {
+    "reroll-fractured-start": (1.0, "perfect-chaos-orb", 25.0),
+    "uncertain-removal": (0.75, "orb-of-annulment", 3.25),
+    "fracture-then-reroll": (0.25, "perfect-chaos-orb", 5.0),
+    "annul-down-then-reroll": (1.0, "perfect-chaos-orb", 20.0),
+    "fracture-never-hits": (0.0, "fracturing-orb", 1.0),
+    # reroll-safe-swap's split: the loop is reached half the time and tried
+    # 25 times when it is
+    "swap-replaces-loop": (1.0, "perfect-chaos-orb", 12.5),
+}
+
+
+def chains():
+    return {c["id"]: c for c in sm.load_route_chance()["chains"]}
+
+
+def chain(states, start="a"):
+    return {"id": "t", "start": start, "states": states}
+
+
+class RouteChance(unittest.TestCase):
+    def test_route_chance_matches_the_recorded_cases(self):
+        data = sm.load_route_chance()
+        self.assertEqual(data["spec"], "docs/models/crafting-slots-spec.md")
+        self.assertEqual(sm.chance_problems(), [])
+        for c in data["chains"]:
+            with self.subTest(chain=c["id"]):
+                got = sm.solve_chain(c)
+                self.assertTrue(sm._close(c["expect"], got), (c["expect"], got))
+        for cid, (chance, item_id, uses) in CHAIN_ANCHORS.items():
+            with self.subTest(anchor=cid):
+                got = sm.solve_chain(chains()[cid])
+                self.assertAlmostEqual(got["chance"], chance, places=9)
+                self.assertAlmostEqual(got["uses"][item_id], uses, places=9)
+        # a loop's chance is not the product of its steps' chances
+        loop = sm.solve_chain(chains()["reroll-fractured-start"])
+        self.assertAlmostEqual(loop["tries"]["chaos"], 25.0, places=9)
+        self.assertAlmostEqual(loop["chance"], 1.0, places=9)
+        self.assertNotAlmostEqual(0.04 * 0.5, loop["chance"], places=3)
+        self.assertEqual(loop["label"], "estimate")
+        # the kinds the spec asks the file to cover
+        exp = [c["expect"] for c in data["chains"]]
+        self.assertTrue(any(e["chance"] is None for e in exp), "an unknown")
+        self.assertTrue(any(e["chance"] == 0.0 for e in exp), "a route that never finishes")
+        self.assertTrue(any(0 < (e["chance"] or 0) < 1 for e in exp), "a route that can fail")
+        self.assertEqual({e["label"] for e in exp}, {None, "unknown", "estimate", "simulator-weights",
+                                                    "pre-1.0-weights"})
+        # control: a changed expectation is reported
+        import tempfile
+        mutated = copy.deepcopy(data)
+        mutated["chains"][1]["expect"]["uses"]["orb-of-annulment"] += 0.01
+        mutated["recommendations"][0]["expect"]["recommended"] = "fracture-then-reroll"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.json"
+            path.write_text(json.dumps(mutated), encoding="utf-8")
+            problems = sm.chance_problems(path)
+            self.assertEqual(len(problems), 2, problems)
+            self.assertTrue(sm.check(CASES, None, None, path))
+
+    def test_exact_values_match_the_seeded_simulation(self):
+        for c in sm.load_route_chance()["chains"]:
+            with self.subTest(chain=c["id"]):
+                self.assertEqual(sm.simulation_problems(c), [])
+        # deterministic: the same seed gives the same estimate
+        c = chains()["uncertain-removal"]
+        self.assertEqual(sm.simulate_chain(c, 2000), sm.simulate_chain(c, 2000))
+        self.assertNotEqual(sm.simulate_chain(c, 2000), sm.simulate_chain(c, 2000, seed=1))
+        # control: an exact value that is wrong lies outside the errors
+        sim = sm.simulate_chain(c)
+        self.assertGreater(abs(0.70 - sim["chance"]), sm.SIM_ERRORS * sim["chance_se"])
+        self.assertLessEqual(abs(0.75 - sim["chance"]), sm.SIM_ERRORS * sim["chance_se"])
+
+    def test_unknown_step_gives_a_partial_total_and_names_it(self):
+        got = sm.solve_chain(chains()["unknown-reveal"])
+        self.assertIsNone(got["chance"])
+        self.assertIsNone(got["uses"])
+        self.assertEqual(got["label"], "unknown")
+        self.assertEqual((got["unknown"]["state"], got["unknown"]["step"]), ("reveal", "reveal"))
+        self.assertTrue(got["unknown"]["reason"])
+        self.assertAlmostEqual(got["partial"]["perfect-chaos-orb"], 10.0, places=9)
+        self.assertEqual(set(got["partial"]), {"perfect-chaos-orb", "desecrate", "omen-of-sinistral-necromancy"})
+        # control: the same chain with the reveal's odds known has a number
+        known = copy.deepcopy(chains()["unknown-reveal"])
+        reveal = known["states"][-1]
+        del reveal["unknown"]
+        reveal["outcomes"] = [{"to": "done", "chance": 0.5}, {"to": "failed", "chance": 0.5}]
+        solved = sm.solve_chain(known)
+        self.assertAlmostEqual(solved["chance"], 0.5, places=9)
+        self.assertIsNone(solved["partial"])
+        # an unknown step that is never reached makes nothing unknown
+        unreached = chain([
+            {"id": "a", "step": "x", "uses": {"c": 1}, "outcomes": [{"to": "done", "chance": 1.0},
+                                                                    {"to": "u", "chance": 0.0}]},
+            {"id": "u", "step": "y", "unknown": "no weights"},
+        ])
+        self.assertAlmostEqual(sm.solve_chain(unreached)["chance"], 1.0, places=9)
+        # over the state cap the chance is unknown, with that reason
+        n = sm.STATE_CAP + 1
+        long = chain([{"id": f"s{i}", "step": "x", "uses": {"c": 1},
+                       "outcomes": [{"to": f"s{i + 1}" if i + 1 < n else "done", "chance": 1.0}]}
+                      for i in range(n)], start="s0")
+        capped = sm.solve_chain(long)
+        self.assertIsNone(capped["chance"])
+        self.assertIn(str(sm.STATE_CAP), capped["unknown"]["reason"])
+        # a chain that can loop for ever, or whose chances do not add up,
+        # is refused
+        with self.assertRaises(ValueError):
+            sm.solve_chain(chain([{"id": "a", "step": "x", "outcomes": [{"to": "a", "chance": 1.0}]}]))
+        with self.assertRaises(ValueError):
+            sm.solve_chain(chain([{"id": "a", "step": "x", "outcomes": [{"to": "done", "chance": 0.5}]}]))
+
+    def test_recommendation_needs_both_routes_known(self):
+        solved = {cid: sm.solve_chain(c) for cid, c in chains().items()}
+        pick = sm.recommend([("fracture-then-reroll", solved["fracture-then-reroll"]),
+                             ("annul-down-then-reroll", solved["annul-down-then-reroll"])])
+        self.assertEqual(pick["recommended"], "annul-down-then-reroll")
+        self.assertAlmostEqual(pick["per_craft"]["fracture-then-reroll"], 25.0, places=9)
+        self.assertAlmostEqual(pick["per_craft"]["annul-down-then-reroll"], 23.0, places=9)
+        # either unknown: both shown, the unknown one named, nothing picked
+        for pair in (("fracture-then-reroll", "unknown-reveal"), ("unknown-reveal", "annul-down-then-reroll")):
+            with self.subTest(pair=pair):
+                got = sm.recommend([(p, solved[p]) for p in pair])
+                self.assertIsNone(got["recommended"])
+                self.assertEqual(got["missing"], ["unknown-reveal"])
+                self.assertEqual(len(got["per_craft"]), 2)
+        # a route that never finishes is never picked; a tie picks nothing
+        never = sm.recommend([("fracture-never-hits", solved["fracture-never-hits"]),
+                              ("annul-down-then-reroll", solved["annul-down-then-reroll"])])
+        self.assertEqual(never["recommended"], "annul-down-then-reroll")
+        tie = sm.recommend([("a", solved["annul-down-then-reroll"]), ("b", solved["annul-down-then-reroll"])])
+        self.assertIsNone(tie["recommended"])
+        for r in sm.load_route_chance()["recommendations"]:
+            with self.subTest(recommendation=r["id"]):
+                self.assertTrue(sm._close(r["expect"], sm.recommend([(rid, solved[rid]) for rid in r["routes"]])))
 
 
 if __name__ == "__main__":

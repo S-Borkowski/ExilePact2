@@ -5,8 +5,9 @@
 id = "close-a-side"
 name = "Close the finished side, then slam the open one"
 classes = [
-    "Gloves", "Boots", "Helmets", "Body Armours", "Shields", "Quivers",
-    "Bucklers", "Foci", "Wands", "One Hand Maces", "Sceptres", "Spears",
+    "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
+    "Crest Shields", "Targes", "Quivers", "Bucklers", "Foci", "Wands",
+    "One Hand Maces", "Sceptres", "Spears",
     "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
     "Talismans", "Belts", "Amulets", "Rings",
 ]
@@ -37,7 +38,6 @@ relies_on = [
     "greater-needs-two-free",
     "open-side-landing",
     "whittling-mod-level",
-    "fractured-not-removed",
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",

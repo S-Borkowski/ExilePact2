@@ -1617,37 +1617,57 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
             "name": "Rings: resistances by whittling",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "jewellery-catalyst-exalt",
+            "chance": "chance unknown",
             "name": "Rings and amulets: catalyst-biased exalt",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "fractured-essence-swap",
+            "chance": "certain",
             "name": "Fractured essence swap",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 6
+            "number": 6,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 7,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "rings-flat-attack",
+          "chance": "unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
           "name": "Rings: flat attack damage and resistances",
           "source": "Discord post 11, owner's paste, 2026-10-28",
           "steps": [
@@ -1656,10 +1676,15 @@
               "fallback": null,
               "id": "breach",
               "instruction": "Essence of the Breach, for a higher quality cap",
+              "note": null,
               "number": 1,
               "odds": null,
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [],
+              "tries": null,
               "uses": [
                 "Essence of the Breach"
               ]
@@ -1668,48 +1693,73 @@
               "blocker": null,
               "fallback": null,
               "id": "catalyst",
-              "instruction": "Reaver Catalysts up to 40% attack quality",
+              "instruction": "Reaver Catalysts up to the ring's quality cap, for attack quality",
+              "note": null,
               "number": 2,
               "odds": null,
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [],
+              "tries": null,
               "uses": [
                 "Reaver Catalyst"
               ]
             }
-          ]
+          ],
+          "uses": null
         },
         "route_number": 1,
         "routes": [
           {
             "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
             "name": "Rings: flat attack damage and resistances",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
             "name": "Rings: resistances by whittling",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "jewellery-catalyst-exalt",
+            "chance": "chance unknown",
             "name": "Rings and amulets: catalyst-biased exalt",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "fractured-essence-swap",
+            "chance": "certain",
             "name": "Fractured essence swap",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 6
+            "number": 6,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 7,
+            "recommended": false
           }
         ]
       },
@@ -1759,7 +1809,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,
@@ -1768,6 +1819,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

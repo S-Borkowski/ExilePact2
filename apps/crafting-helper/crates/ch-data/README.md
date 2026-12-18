@@ -1,10 +1,10 @@
 # ch-data
 
 The crafting helper's modifier data, as a Rust library (`ch_data`). It embeds
-`apps/crafting-helper/data/index.json` and the 22 class files at build time
-(`include_str!`), parses each once, lazily, the first time it is asked for,
-and answers questions about a parsed item (`ch_item::Item`). It reads no
-file at run time and has no UI; the blueprint engine (`ch-engine`) is its
+`apps/crafting-helper/data/index.json` and the 28 class files at build time
+(`include_str!`), with `weight-overrides.json` and `trade-stats.json`, parses
+each once, lazily, the first time it is asked for, and answers questions
+about a parsed item (`ch_item::Item`). It reads no file at run time and has no UI; the blueprint engine (`ch-engine`) is its
 consumer. Every type a view may render derives `serde::Serialize`.
 
 ## What it answers
@@ -30,8 +30,9 @@ consumer. Every type a view may render derives `serde::Serialize`.
   random add rolls the target at the floor or better; `removal_odds(&join,
   wanted, side, Removal)` the chance a removal takes a modifier that is not
   wanted. Each is `Odds::Known` (a percent and its basis, such as `8000 of
-  69500 weight`) or `Odds::Unknown` with the reason. One step only: no
-  simulation, no expected cost.
+  69500 weight, pre-1.0 weights from poe2db fetched 2026-12-17`) or
+  `Odds::Unknown` with the reason. One step only: no simulation, no expected
+  cost.
 
 ## The join
 
@@ -52,9 +53,13 @@ tier, the tier's modifier level (what whittling compares), the game's
 `Tier:` and the fractured, desecrated and unrevealed flags; or `Unmatched`
 with the reason. An unrevealed modifier is never joined.
 
-Measured on the five distinct real items in `ch-item`'s `fixtures/real/`:
-all 18 explicit modifiers join to one data modifier by affix name, and every
-derived tier equals the game's `Tier:`; the two revealed desecrated ones
+Measured on the five distinct real items in `ch-item`'s `fixtures/real/`,
+copied before patch 1.0: 16 of the 18 explicit modifiers join to one data
+modifier by affix name, and every derived tier equals the game's `Tier:`. The
+other two are lines 1.0 reworded or removed (a crossbow's `+#% to Critical
+Hit Chance`, a jewel's critical spell damage); they joined the data of
+2026-10-28 and join nothing now. How 1.0 shows them on an item made before it
+is not established. Of those that join, the two revealed desecrated ones
 (the crossbow's `Incinerating`, the gloves' `of Exile`) join
 `normal`-section modifiers.
 
@@ -81,21 +86,71 @@ derived tier equals the game's `Tier:`; the two revealed desecrated ones
   modifier whose every reachable tier is below it keeps its highest
   reachable tier.
 - **Add odds**: the target's weight (only its tiers at the floor or better)
-  over the pool's. Unknown when the variant's page weights are not `spawn`
-  (every jewel page, `Body_Armours_str_dex_int`), when a counting target
-  tier's weight is missing or poe2db's placeholder 1, when any pool tier's
-  weight is missing, or when a modifier already on the item did not join (its
-  family is then unknown). A 1 elsewhere in the pool counts as 1. Before
-  any of that, since 0.1.4, the pool's shape can settle it
-  (`Pool::certainty`): when the exclusions leave the target alone and
-  each of its tiers counts at the floor, the add is certain
-  (`Odds::certain(true, ...)`); when the target is not in the pool and a weight
-  is missing, it is certain not to hit. So an add its exclusions make
-  certain reads 100% on a jewel or a placeholder weight too; a pool whose
-  weights are known is unchanged. Anchor: a
-  Rare `Amethyst Ring`, item level 76, prefix side, `+# to maximum Life` at
-  floor T8 is 8000 of 69500 (11.5%), at T1 1000 of 69500 (1.4%), and with a
-  Minimum Modifier Level of 50 at T1 1000 of 22200 (4.5%).
+  over the pool's. Unknown when any tier that can roll has no real weight
+  (after the overrides below, that is every jewel pool), when the variant's
+  page weights are not `spawn` (every jewel page,
+  `Body_Armours_str_dex_int`, the seven classes new in patch 1.0) unless an
+  override gives every tier in the pool a weight, or when a modifier
+  already on the item did not join (its family is then unknown).
+- **No real weight**: poe2db prints a weight of 1 where it has none, and
+  since patch 1.0 it does so for every new or moved modifier. Reading a
+  class file turns that 1 into no weight (`Tier::weight` is `None`), so
+  nothing can count it. One such tier makes the pool unknown
+  (`Pool::unweighed`), and the reason says how many there are and names one:
+  counted as 1, as it was until 1.0, it made every other modifier's chance
+  read too high. It is the pool that counts, not the page: in the class
+  file a ring's prefixes are all weighted, its suffixes hold cast speed's
+  placeholders, which the overrides below fill.
+- **The age of a weight**: what was counted on 2026-12-17 is that 5,943 of
+  the 5,947 ordinary equipment tiers that kept their text, name and item
+  level show the weight they had before 1.0
+  (`docs/crafting-helper/crafting-helper-research.md`, "The weight trap").
+  That fits poe2db not having refreshed them, and it fits weights the game
+  did not change; which it is is not established. So a known chance that
+  counts poe2db's weights calls them `pre-1.0 weights from poe2db fetched
+  <date>` (`Pool::share`), never this patch's.
+- **Certain from the shape**: the pool's shape can settle an add whatever the
+  weights (`Pool::certainty`, since 0.1.4). When the exclusions leave the
+  target alone and each of its tiers counts at the floor, the add is certain
+  (`Odds::certain(true, ...)`); when the target is not in the pool, it is
+  certain not to hit. So an add its exclusions make certain reads 100% on a
+  jewel or in a mixed pool too.
+- **Overrides**: `data/weight-overrides.json` holds Craft of Exile 2's
+  weight for 1,485 tiers that poe2db shows only its placeholder for: every
+  such tier outside the jewels (whose pools no source weighs) in the
+  shipped data, so no pool but a jewel's is left partly weighted. It is
+  written by `py -3 -m tools.crafting_helper.weight_overrides import` from
+  the looked-up research files and checked by its `check` (ADR 0002,
+  `docs/adr/0002-crafting-helper-weight-sources.md`). A row is `class`,
+  `variant`, `mod` (the modifier id), `tier`, `weight` (the site's value),
+  `source`, `url`, `read` (ISO date), `poe2db` (the value poe2db prints
+  for that tier, always its placeholder 1) and, on 98 rows, `estimate`:
+  every looked-up tier of that modifier in that pool reads 500 and poe2db
+  weighs the modifier 500 in no other pool, so the value may be the site's
+  flat default. `weight_overrides()` reads the file, and a class file's
+  rows are applied when the file is first parsed
+  (`ClassData::apply_overrides`), so every pool counts them. A row that
+  names no tier, gives no weight, names no source, repeats a tier, aims at
+  a tier poe2db has a real weight for, or disagrees with the class file
+  about poe2db's value is refused there, the installer every pool reads
+  through, and `tests/weights.rs` loads every class, so a refresh that
+  outdates a row fails there.
+- **Which weights a chance counted**: a known chance carries them as data
+  beside its basis (`Odds::weights`, `WeightSources`): poe2db's fetch date
+  when it counts poe2db's weights, each override source with its read
+  date, whether a counted tier is flagged `estimate`, and, from those,
+  whether poe2db has no weight in the pool at all. The basis says the
+  same in words: `<hits> of <total> weight, pre-1.0 weights from poe2db
+  fetched <date>, <n> of <rows> tier weights from Craft of Exile 2 read
+  <date>`, then `, <k> of them an estimate` and, when every counted weight
+  is an override, `, poe2db has no weight for this pool`. A product
+  (`Odds::times`) and a reveal's estimate keep the weights of what they
+  were made from. A reader that needs the sources (the Blocker line) reads
+  the data, never the text, which holds a count per pool.
+- Anchor: a Rare `Amethyst Ring`, item level 76, prefix side, `+# to maximum
+  Life` at floor T8 is 8000 of 69500 (11.5%), at T1 1000 of 69500 (1.4%), and
+  with a Minimum Modifier Level of 50 at T1 1000 of 22200 (4.5%). The refresh
+  of 2026-12-17 left these as they were.
 - **Removal odds**: `Random` (chaos, annul, perfect essence, liquid): the
   removable modifiers on the side that are not wanted over all removable
   ones, a fractured one never removable. `Whittle`: the lowest modifier
@@ -120,7 +175,12 @@ and offline: it builds the trade site's search JSON as a
 (embedded as `TRADE_STATS_JSON`, parsed by `trade_stats()`), which
 `tools/crafting_helper/trade_stats.py` writes from the site's public stat
 list: per class, per modifier id, the site's text and every id carrying it,
-or `searchable: false` with the reason (`hybrid`, `no trade stat`).
+or `searchable: false` with the reason (`hybrid`, `no trade stat`). Since
+1.0.1 a mapped modifier also carries `fractured`, its ids in the site's
+`fractured` group, one per explicit id, as the tool read them from the list
+(never made by renaming a prefix); the key is absent when the list has no
+fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
+923: Jewels' `Recover #% of maximum Mana on Kill`).
 
 - **Start weight** (`start_weight(data, variant, item_level, mod, floor)`):
   how rare a modifier is to roll on a base, as a 1-in-N add. The add pool
@@ -132,14 +192,11 @@ or `searchable: false` with the reason (`hybrid`, `no trade stat`).
   the ordinary pool, is refused. Anchor: Rings (`all`) at item level 82,
   `+# to Accuracy Rating` at T1 (400) weighs 69500 / 400 = 173.75, 2.5
   times `+# to maximum Life` at T1 (1000).
-- **The default weight**: where the odds are unknown (the variant's page
-  weights are not `spawn`, as on every jewel page and
-  `Body_Armours_str_dex_int`; a counting tier with no weight or poe2db's
-  placeholder 1), the weight is the median of that side's weighed modifiers
-  on the base at any tier (the lower middle for an even count), or 1.0
-  (`DEFAULT_WEIGHT_WITHOUT_PEERS`) when none has one. The result says
-  `source: default` and carries the reason and the rule; it is never
-  silent.
+- **The default weight**: where the odds are unknown, the weight is 1.0
+  (`DEFAULT_WEIGHT`). As one tier without a real weight leaves the whole side
+  unknown, every modifier of that side on the base has the same default, and
+  the trade link then orders that side by roll value alone. The result says
+  `source: default` and carries the reason; it is never silent.
 - **The offer** (`trade_offer(class, base, item_level)`): every
   ordinary-pool modifier with a reachable tier, prefixes and suffixes apart,
   each with its lines, reachable tiers, any-tier weight and whether it can
@@ -161,6 +218,9 @@ or `searchable: false` with the reason (`hybrid`, `no trade stat`).
   `Adds # to #` line), to four significant digits, so a pick adds at most
   its rarity weight. The reference value (the floor tier's minimum roll)
   is only the count group's `value.min`.
+  A value pair is read lower end first
+  (`low_high`): poe2db prints some ranges ("reduced", "faster") high end
+  first.
   The query's `ilvl.min` is the item level the caller passes; `ch-app`
   passes the typed one, or, with the field blank, the suggestion below.
   Refused, with the reason, for an unknown class or base, no pick, more
@@ -168,6 +228,22 @@ or `searchable: false` with the reason (`hybrid`, `no trade stat`).
   ordinary pool, an unreachable floor, or a modifier the site has no stat
   for. Each entry of the report carries the weight, its source, the
   reference value, the top value and the stat ids.
+- **The fractured search** (`TradeSearch::fractured`, since 1.0.1): a
+  **rare** item of the base, online, not corrupted, with the misc filter
+  `fractured_item` true and one stat group over the one pick's fractured
+  ids (`and` for one id; a `count` of 1 for a text the site lists under
+  several), `value.min` only for a chosen floor, no weight group, sorted by
+  price (`{"price":"asc"}`). `count_line` reads `The search asks for a rare
+  item with <modifier> fractured.` More than one pick is refused with `a
+  fractured search takes one modifier: remove <n>` (the caller keeps the
+  picks), and a pick without fractured ids with `NO_FRACTURED_STAT`;
+  `Searchability::fractured` holds the ids, empty when there are none. The
+  names (the `fractured.` group, `fractured_item`, `rare`) are a static
+  reading of the site's lists of 2026-12-17; whether a fractured modifier
+  also matches its `explicit.` id is not established, and that the site's
+  results honour the search is not verified (the owner's in-game check 1).
+  The magic search's query is unchanged, byte for byte
+  (`magic_search_is_unchanged_baseline`).
 - **The suggested item level** (`suggested_item_level(class, base,
   picks)`, since 0.1.4): the item level the picked floors need, the
   highest `ilvl` of any pick's floor tier on the base's variant (a better
@@ -195,12 +271,21 @@ cargo clippy --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-data
 
 `tests/data.rs` checks the embedded files against the index, the variant
 from the base type, the join and its tiers on the real fixtures (read in
-place from `crates/ch-item/fixtures/real/`), the valid modifiers, the ring
+place from `crates/ch-item/fixtures/real/`) and on the constructed ones of the
+seven 1.0 classes, the valid modifiers, the ring
 anchor above, unknown odds on a jewel, the essence lookup by floor and
 (0.3.0) an estimate's ratio and basis
 (`an_estimate_is_known_with_a_small_ratio_and_its_basis`). The
 data itself is refreshed by `tools/crafting_helper/poe2db.py`; a refresh
-that moves a weight or tier changes the anchors here, and the tests say so.
+that moves a weight or tier moves the expected numbers with it, as
+`tests/common/mod.rs` works each from the class file's own JSON, never
+through this crate's pools.
+
+`tests/weights.rs` holds the honest weights: a fully weighted pool's chance is
+what it was before 1.0 (`fully_weighted_pool_odds_unchanged_baseline`), the
+old rule that counted a placeholder as 1 and why it read too high
+(`mixed_pool_counts_the_placeholder_as_one_baseline`), the mixed pool's
+reason, the basis' age, and the overrides, shipped and refused.
 
 `tests/trade.rs` checks the trade module on the same data: the ring pool
 anchor pinned before it existed, the start weights and their default, the
@@ -210,13 +295,19 @@ refusals, and the suggested item level: none without a floor
 highest floor tier's level otherwise
 (`trade_suggested_item_level_is_the_highest_floor_tier_level`, the
 anchors above). A refresh of `trade-stats.json` that moves an id changes
-the Gloves anchors there.
+the Gloves anchors there. The magic search's query for four of those cases
+is pinned byte for byte (`magic_search_is_unchanged_baseline`), and the
+fractured search has its own: the fractured id, never the explicit one
+(`fractured_search_uses_the_fractured_stat_id`), and a rare, fractured
+item, one pick, refusing a modifier with no fractured id
+(`fractured_search_is_rare_and_fractured_only`).
 
 `tests/isolation.rs` (0.1.4) holds the add certainty: a pool of the
 target alone is certain on jewel tiers with placeholder weights
 (`a_pool_of_one_is_certain_without_weights`), a pool without the target
 is certain not to hit
-(`a_pool_without_the_target_is_certain_not_to_hit`), and a pool the
+(`a_pool_without_the_target_is_certain_not_to_hit`), both still so in a mixed
+pool (`isolation_stays_certain_in_a_mixed_pool`), and a pool the
 weights decide keeps its percent
 (`a_weighed_pool_keeps_its_percent_baseline`). `tests/hybrid.rs` (0.1.4)
 reads `ch-item`'s constructed crossbow with a hybrid increased Physical
@@ -228,10 +319,12 @@ and takes one prefix slot, leaving none free
 
 `tests/codex_breakpoints.rs` (0.2.0, issue #40) holds the item-level
 breakpoints the community PoE2 Crafting Codex gives against the data:
-the five that agree sit at the codex's level on every variant of their
+the four that agree sit at the codex's level on every variant of their
 class (`codex_breakpoints_agree_with_the_data`), movement speed's second
 tier keeps the data's 65 on every boots variant where the codex says 70
-(`movement_speed_second_tier_keeps_the_data_level`), and
+(`movement_speed_second_tier_keeps_the_data_level`), a wand's top lightning
+spell level tier sits at 1.0's 75, not the codex's 81
+(`wand_lightning_levels_top_tier_keeps_the_1_0_level`), and
 `suggested_item_level` gives each breakpoint's level as the trade floor
 for a single pick at that tier, on one base of every variant
 (`the_trade_floor_follows_the_codex_breakpoints`). A data refresh that

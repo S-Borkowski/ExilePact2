@@ -20,7 +20,13 @@ shapes are true. Texts the owner copies in the game go to `real/` instead
 | `body-armours-rare-requirements-block.txt` | Body Armours, rare, the block form of requirements (`Requirements:` then `Level:` and `Str:`), two sockets, armour property |
 | `helmets-normal.txt` | Helmets, normal, no modifier at all (form undetermined) |
 | `quivers-magic-enchant.txt` | Quivers, magic with a suffix only, an enchant with header and marker, a two-value implicit |
-| `shields-rare-corrupted.txt` | Shields, rare, `Corrupted` flag, an implicit with no number |
+| `tower-shields-rare-corrupted.txt` | Tower Shields (new in patch 1.0), rare, `Corrupted` flag, an implicit with no number |
+| `crest-shields-rare.txt` | Crest Shields (new in 1.0), rare, two defence properties |
+| `targes-rare.txt` | Targes (new in 1.0), rare, two defence properties |
+| `one-hand-swords-rare.txt` | One Hand Swords (new in 1.0), rare, a two-value line |
+| `two-hand-swords-rare.txt` | Two Hand Swords (new in 1.0), rare, no implicit, two prefixes |
+| `daggers-rare.txt` | Daggers (new in 1.0), rare, an implicit that is a sentence, two suffixes |
+| `traps-rare.txt` | Traps (new in 1.0), rare, two implicits, a decimal value and range |
 | `bucklers-magic.txt` | Bucklers, magic with a prefix only |
 | `foci-rare-unidentified.txt` | Foci, unidentified rare: one name line, which is the base type |
 | `wands-rare-crafted.txt` | Wands, rare, a crafted suffix by header and marker, a number inside an implicit |
@@ -38,6 +44,13 @@ shapes are true. Texts the owner copies in the game go to `real/` instead
 | `belts-rare-unscalable.txt` | Belts, rare, an implicit ending ` — Unscalable Value` |
 | `amulets-rare-enchant.txt` | Amulets, rare, an enchant by marker alone (no header) |
 | `rings-magic-unidentified.txt` | Rings, unidentified magic: the name line is the base type |
+
+The seven files of the classes new in patch 1.0 are constructed like the
+rest: no item of these classes has been copied from the game. Their base
+names, affix names, tiers and ranges are poe2db's (`data/classes/`, fetched
+2026-12-17), so that they also join the data; their properties, requirements
+and rare names are invented, and their class strings are poe2db's plural
+names.
 
 ## Shapes that are guesses
 
@@ -78,7 +91,10 @@ the kind and the flag now come from the header alone, as in the game.
 Still guessed, because no real text has shown them yet:
 
 - the class strings of the other classes (`Body Armours`, `Foci` and the
-  rest);
+  rest), the seven of patch 1.0 included (`Tower Shields`, `Crest Shields`,
+  `Targes`, `One Hand Swords`, `Two Hand Swords`, `Daggers`, `Traps`). Each
+  is one string in `src/model.rs` (`ItemClass::as_str`), so a real copy that
+  differs changes one line;
 - the `Requirements:` block form;
 - the line markers `(implicit)`, `(enchant)`, `(fractured)`,
   `(desecrated)`, `(crafted)` anywhere (the short form uses them);

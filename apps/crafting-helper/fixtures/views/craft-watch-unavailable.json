@@ -45,14 +45,19 @@
           "fallback": null,
           "id": "chaos",
           "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+          "note": null,
           "number": 1,
-          "odds": "~4.5% ((6000 of 132355 weight) times (2 of 2 removable modifiers are not wanted))",
+          "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
+          "outcomes": [],
+          "reach": null,
+          "risk": null,
           "survival": null,
           "targets": [
             "+#% to Fire Resistance",
             "+#% to Cold Resistance",
             "+#% to Lightning Resistance"
           ],
+          "tries": null,
           "uses": [
             "Chaos Orb"
           ]
@@ -79,7 +84,8 @@
     "guide": {
       "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
       "last": null,
-      "odds": "~4.5% ((6000 of 132355 weight) times (2 of 2 removable modifiers are not wanted))",
+      "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
+      "odds_warning": false,
       "on_hit": "On a hit: Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
       "on_miss": "On a miss: this step again",
       "route_name": "Rings: resistances by whittling",
@@ -109,7 +115,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,
@@ -118,6 +125,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

@@ -48,6 +48,12 @@ export interface CommandArgs {
   set_targets: { targets: TargetPick[] };
   /** The whole effective blocked list for this craft, catalogue ids only; Settings is never changed by it. */
   set_craft_blocked: { blocked: string[] };
+  /**
+   * The base price of the craft at hand, in Exalted Orbs (a number from 0
+   * up), or null to clear it. Kept in memory for the craft, never saved;
+   * counted once per finished item with *Show average cost* on.
+   */
+  set_base_price: { price: number | null };
   /** Previews another applicable route. */
   choose_route: { blueprint: string };
   /** Starts the guide on the previewed route. */
@@ -93,6 +99,8 @@ export interface SettingsPatch {
   trade_league?: string;
   /** The look every window draws; the app refuses anything but `exile` or `claude`. */
   theme?: Theme;
+  /** *Show average cost*; turned on, nothing is sent until the next open. */
+  show_cost?: boolean;
 }
 
 /**
@@ -102,7 +110,9 @@ export interface SettingsPatch {
  * `update_settings`, `set_hotkey` and `install_update` reject with a
  * one-line reason when refused. `install_update` is the only way an install
  * starts; no command opens a release page or a browser. `refresh_trade_leagues`
- * is the only one that asks the trade site anything (its league list).
+ * is the only one that asks GGG's exchange data anything (one ended hour,
+ * read for league names only); no command asks for prices, which the app
+ * asks for once at start with *Show average cost* on.
  */
 export interface SettingsCommandArgs {
   get_app_settings: Record<string, never>;
@@ -113,9 +123,10 @@ export interface SettingsCommandArgs {
   install_update: Record<string, never>;
   cancel_update: Record<string, never>;
   /**
-   * The Trade section's refresh icon: the app asks the trade site for its
-   * league list on a thread of its own and answers at once, marked
-   * refreshing. It takes nothing, so the page names no address.
+   * The Trade section's refresh icon: the app asks GGG's exchange data for
+   * one ended hour on a thread of its own, reads its league names, and
+   * answers at once, marked refreshing. It takes nothing, so the page names
+   * no address.
    */
   refresh_trade_leagues: Record<string, never>;
 }

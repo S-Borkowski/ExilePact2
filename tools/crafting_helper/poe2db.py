@@ -6,8 +6,10 @@ network, and it only ever asks poe2db.tw:
     py -3 -m tools.crafting_helper.poe2db fetch [--cache DIR] [--delay S] [--max-age DAYS]
     py -3 -m tools.crafting_helper.poe2db extract [--cache DIR] [--out DIR]
     py -3 -m tools.crafting_helper.poe2db check [--data DIR]
+    py -3 -m tools.crafting_helper.poe2db diff OLD NEW [--out FILE]
 
-`fetch` reads robots.txt, then every page of the class table below that is not
+`fetch` reads robots.txt, then every page of the class table and of the list
+pages below (currency, omens, catalysts, essences, liquid emotions) that is not
 fresh in the cache: one request at a time, at least `--delay` seconds apart
 (default 3, never under 2, raised to robots.txt's `Crawl-delay` when that is
 longer), with a User-Agent naming this tool and repository. A page fetched
@@ -25,9 +27,12 @@ tracked.
 `normal` and `desecrated` modifier rows, the `essence` and `perfect_essence`
 rows (essences and alloys) and the `liquid` rows (liquid emotions, jewels
 only), and counts every other non-empty group under the page's `ignored`
-(corruption outcomes, rune and soul-core augments, league pools). The base
-types come from the page's `...Item` tab (or, on a jewel page, the page's own
-item). Modifier text keeps the displayed lines only: hidden stats
+(corruption outcomes, rune and soul-core augments, league pools, bloodmarks).
+The base types come from the page's `...Item` tab (or, on a jewel page, the
+page's own item); a base poe2db marks `[DNT-UNUSED]` is not in the game, so it
+is dropped and counted under the page's `unused_bases`. A tier row of weight 1
+is poe2db's placeholder, not a weight it knows, and each page records how many
+of its rows hold one under `placeholders`. Modifier text keeps the displayed lines only: hidden stats
 (`span.secondary`) are dropped, keyword links keep their text, `<br>` starts a
 new line, and every number or range becomes `#`, its values kept beside the
 template in order. Rows with the same section, kind, family list and lines are
@@ -36,17 +41,37 @@ level down (equal levels: higher values first; two rows alike in every field
 are one tier). Essence and liquid rows alike after this reduction are one
 entry listing the variants it appeared on, and each is matched, per variant,
 to the modifier tier it adds: same kind and family, a tier of the same item
-level, the values deciding between several, and null when none fits. Every class file is checked with `check_data` before
+level and the same value ranges, exactly one such tier, and null otherwise (a
+lone tier with other values is not what the entry adds; line text is not
+compared). Every class file is checked with `check_data` before
 anything is written, and nothing at all is written unless every class passes;
 a page whose structure the tool does not know (no ModsView, an unexpected
 item class or variant list, an unknown non-empty row group, a missing key, an
 unparsable value, a base count that differs from its tab header) stops it with
 a non-zero exit naming the page. The output, by default
-`apps/crafting-helper/data/`, is `index.json` and `classes/<class>.json`;
-every list in it is sorted by content, so a refresh diffs cleanly.
+`apps/crafting-helper/data/`, is `index.json`, `classes/<class>.json` and
+`catalogue-seen.json`; every list in it is sorted by content, so a refresh
+diffs cleanly. `catalogue-seen.json` holds the item names the list pages show,
+and nothing else of them, with each page's URL and fetch date, so a test can
+prove offline that a name still exists there. Listed is not obtainable: poe2db
+also lists items the game no longer drops.
 
-`check` loads `index.json` and every class file it names, prints each problem
-and exits 1 on any, 0 when the files keep the schema.
+`check` loads `index.json`, every class file it names and `catalogue-seen.json`,
+prints each problem and exits 1 on any, 0 when the files keep the schema. When
+`weight-overrides.json` lies beside them (Craft of Exile 2's weights for tiers
+poe2db shows only its placeholder for, written by `py -3 -m
+tools.crafting_helper.weight_overrides import`, never by `extract`), it must
+hold `schema` 1, `source_note` and `rows`, each row exactly the keys
+`OVERRIDE_ROW_KEYS` plus an optional `estimate`, written as the import writes
+it; whether each row fits the class data is `weight_overrides check`'s rule,
+and `ch-data`'s when it loads the file.
+
+`diff` compares two data folders (the older may predate a field or a class) and
+prints, as Markdown, what changed per class: modifiers added, removed and moved
+to the other side, tier values, bases added and removed, and placeholder rows.
+Its header names the site the pages came from, read from their URLs, and their
+fetch dates. A modifier is compared by its text, so a reworded one is one
+removed and one added. `--out` writes the same text to a file as UTF-8.
 
 The data files keep modifier lines as `#` templates, affix and essence names,
 and the source URL and fetch date of every page, nothing else, under the
@@ -56,6 +81,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import io
 import json
 import os
 import re
@@ -86,6 +112,10 @@ DEFAULT_DELAY = 3.0
 DEFAULT_MAX_AGE = 7
 CACHE_INDEX = "index.json"
 DATA_INDEX = "index.json"
+CATALOGUE_FILE = "catalogue-seen.json"
+OVERRIDES_FILE = "weight-overrides.json"
+# A row of OVERRIDES_FILE holds these keys, and may hold `estimate` (true) besides.
+OVERRIDE_ROW_KEYS = ("class", "variant", "mod", "tier", "weight", "source", "url", "read", "poe2db")
 DEFAULT_DATA = Path(__file__).resolve().parents[2] / "apps" / "crafting-helper" / "data"
 
 SCHEMA = 1
@@ -94,6 +124,11 @@ SOURCE_NOTE = (
     "modifier lines, affix names, base names and essence names are game text by Grinding Gear "
     "Games, quoted under the owner's 2026-10-24 decision. Values are replaced by # and kept "
     "beside each line; hidden stats are left out."
+)
+CATALOGUE_NOTE = (
+    "Item names on poe2db's list pages (poe2db.tw; its wiki content is CC BY-NC-SA 3.0) on the fetch "
+    "date; the names are game text by Grinding Gear Games, quoted under the owner's 2026-10-24 "
+    "decision. A listed item is not necessarily obtainable."
 )
 
 
@@ -119,31 +154,51 @@ def _jewels(name: str, code: str, slugs) -> ItemClass:
 
 
 # `name` is the game's "Item Class:" text (the key M2 and M4 join on), `code`
-# poe2db's `opt.ItemClassesCode` for the class, in the roadmap's order.
+# poe2db's `opt.ItemClassesCode` for the class, in the roadmap's order. For the
+# seven classes 1.0 added (three shields, two swords, daggers, traps) the name
+# is poe2db's plural; what the game prints is not established.
 CLASS_TABLE = (
     _armour("Gloves", "Gloves", "Gloves", ARMOUR_SIX),
     _armour("Boots", "Boots", "Boots", ARMOUR_SIX),
     _armour("Helmets", "Helmet", "Helmets", ARMOUR_SIX),
     _armour("Body Armours", "Body Armour", "Body_Armours", ARMOUR_SIX + ("str_dex_int",)),
-    _armour("Shields", "Shield", "Shields", ("str", "str_dex", "str_int")),
+    _single("Tower Shields", "TowerShield", "Tower_Shields"),
+    _single("Crest Shields", "CrestShield", "Crest_Shields"),
+    _single("Targes", "Targe", "Targes"),
     _single("Quivers", "Quiver", "Quivers"),
     _single("Bucklers", "Buckler", "Bucklers"),
     _single("Foci", "Focus", "Foci"),
     _single("Wands", "Wand", "Wands"),
     _single("One Hand Maces", "One Hand Mace", "One_Hand_Maces"),
+    _single("One Hand Swords", "One Hand Sword", "One_Hand_Swords"),
+    _single("Daggers", "Dagger", "Daggers"),
     _single("Sceptres", "Sceptre", "Sceptres"),
     _single("Spears", "Spear", "Spears"),
     _single("Bows", "Bow", "Bows"),
     _single("Staves", "Staff", "Staves"),
     _single("Two Hand Maces", "Two Hand Mace", "Two_Hand_Maces"),
+    _single("Two Hand Swords", "Two Hand Sword", "Two_Hand_Swords"),
     _single("Quarterstaves", "Warstaff", "Quarterstaves"),
     _single("Crossbows", "Crossbow", "Crossbows"),
     _single("Talismans", "Talisman", "Talismans"),
+    _single("Traps", "TrapTool", "Traps"),
     _single("Belts", "Belt", "Belts"),
     _single("Amulets", "Amulet", "Amulets"),
     _single("Rings", "Ring", "Rings"),
     _jewels("Jewels", "Jewel", ("Ruby", "Emerald", "Sapphire", "Diamond", "Time-Lost_Ruby",
                                  "Time-Lost_Emerald", "Time-Lost_Sapphire", "Time-Lost_Diamond")),
+)
+
+# The pages that list items by name, each with the tab it cannot do without.
+# Every item tab of a page is read, since poe2db files a few currencies under
+# tabs of their own (Sanguar Oil sits alone under `OilItem`).
+ListPage = namedtuple("ListPage", "slug tab")
+LIST_PAGES = (
+    ListPage("Stackable_Currency", "StackableCurrencyItem"),
+    ListPage("Omen", "OmenItem"),
+    ListPage("Catalysts", "CatalystItem"),
+    ListPage("Essence", "Essence"),
+    ListPage("Liquid_Emotions", "LiquidItem"),
 )
 
 
@@ -252,8 +307,8 @@ def _all_pages(table) -> list[Page]:
 
 
 def fetch(cache: Path, delay: float = DEFAULT_DELAY, max_age: int = DEFAULT_MAX_AGE,
-          fetcher=None, clock=None, out=None, table=CLASS_TABLE) -> dict:
-    """Fetch robots.txt and every stale page of `table` into `cache`.
+          fetcher=None, clock=None, out=None, table=CLASS_TABLE, lists=LIST_PAGES) -> dict:
+    """Fetch robots.txt and every stale page of `table` and `lists` into `cache`.
 
     Returns {"fetched": [slug, ...], "cached": [slug, ...]}.
     """
@@ -267,7 +322,7 @@ def fetch(cache: Path, delay: float = DEFAULT_DELAY, max_age: int = DEFAULT_MAX_
     clock = clock or SystemClock()
     today = clock.today()
     index = _load_index(cache)
-    pages = _all_pages(table)
+    pages = _all_pages(table) + list(lists)
     stale = [p for p in pages if not _fresh(index["pages"].get(p.slug), cache, today, max_age)]
     cached = [p.slug for p in pages if p not in stale]
     if not stale:
@@ -308,9 +363,11 @@ KEPT_GROUPS = ("normal", "desecrated", "essence", "perfect_essence", "liquid")
 SECTIONS = ("normal", "desecrated")
 ESSENCE_GROUPS = ("essence", "perfect_essence")
 # Dropped on purpose, counted under the page's `ignored`: corruption outcomes,
-# rune and soul-core augments, and league pools whose crafting source is not
+# rune and soul-core augments, bloodmarks (set by their own currency, not a
+# modifier a route can aim at), and league pools whose crafting source is not
 # established.
 IGNORED_GROUPS = frozenset({
+    "bloodmark",
     "corrupted", "corruption_upgrade", "socketable", "bonded", "marksman", "decay", "soul",
     "destruction", "berserking", "chronomancy", "rotmother",
 })
@@ -334,6 +391,10 @@ ROW_KEYS = {
     "liquid": ("Name", "Level", "ModGenerationTypeID", "ModFamilyList", "str"),
 }
 WEIGHTS = ("spawn", "not-established", "none")
+# What poe2db shows for a row whose weight it does not have.
+PLACEHOLDER_WEIGHT = 1
+# poe2db's mark on an item that exists in the data but not in the game.
+UNUSED_MARK = "[DNT-UNUSED]"
 
 _MODS_VIEW = "new ModsView("
 _NUM = r"[+-]?\d+(?:\.\d+)?"
@@ -508,6 +569,15 @@ def _weights(rows: list[dict]) -> str:
     return "not-established"
 
 
+def _tab_count(tab: Node, where: str) -> int:
+    """The N of the `/N` a tab's own header ends with."""
+    header = tab.find(cls="card-header")
+    match = _COUNT_RE.search(header.text()) if header is not None else None
+    if match is None:
+        raise ExtractError("%s: the %s tab header has no /N count" % (where, tab.attrs["id"]))
+    return int(match.group(1))
+
+
 def _base_tab(root: Node, where: str) -> Node:
     tabs = [n for n in root.find_all(cls="tab-pane") if n.attrs.get("id", "").endswith("Item")]
     if len(tabs) != 1:
@@ -518,10 +588,7 @@ def _base_tab(root: Node, where: str) -> Node:
 def _bases(root: Node, variant: str, where: str) -> list[dict]:
     tab = _base_tab(root, where)
     tab_id = tab.attrs["id"]
-    header = tab.find(cls="card-header")
-    match = _COUNT_RE.search(header.text()) if header is not None else None
-    if match is None:
-        raise ExtractError("%s: the %s tab header has no /N count" % (where, tab_id))
+    count = _tab_count(tab, where)
     bases: list[dict] = []
     for card in tab.find_all(cls="flex-grow-1"):
         link = card.find("a", cls="whiteitem")
@@ -542,10 +609,41 @@ def _bases(root: Node, variant: str, where: str) -> list[dict]:
                 implicits.append({"lines": lines, "values": values})
         bases.append({"name": name, "variant": variant, "req_level": int(level.group(1)) if level else None,
                       "implicits": implicits})
-    if len(bases) != int(match.group(1)):
-        raise ExtractError("%s: the %s tab header says /%s but it lists %d bases"
-                           % (where, tab_id, match.group(1), len(bases)))
+    if len(bases) != count:
+        raise ExtractError("%s: the %s tab header says /%d but it lists %d bases"
+                           % (where, tab_id, count, len(bases)))
     return bases
+
+
+def _name_key(name: str) -> tuple[str, str]:
+    return name.lower(), name
+
+
+def parse_list(html: str, page: ListPage) -> list[str]:
+    """The item names one cached list page shows in its item tabs, sorted, each once."""
+    where = page.slug
+    tabs = {}
+    for tab in parse_html(html).find_all(cls="tab-pane"):
+        tab_id = tab.attrs.get("id", "")
+        if tab_id.endswith("Item") or tab_id == "Essence":
+            tabs[tab_id] = tab
+    if page.tab not in tabs:
+        raise ExtractError("%s: no item tab div.tab-pane#%s" % (where, page.tab))
+    names: set[str] = set()
+    for tab_id, tab in tabs.items():
+        count = _tab_count(tab, where)
+        listed = []
+        for card in tab.find_all(cls="flex-grow-1"):
+            link = next((a for a in card.find_all("a")
+                         if (a.has_class("item_currency") or a.has_class("whiteitem")) and a.text()), None)
+            if link is None:
+                raise ExtractError("%s: an entry of %s links no item" % (where, tab_id))
+            listed.append(" ".join(link.text().split()))
+        if not listed or len(listed) != count:
+            raise ExtractError("%s: the %s tab header says /%d but it lists %d items"
+                               % (where, tab_id, count, len(listed)))
+        names.update(name for name in listed if not name.startswith(UNUSED_MARK))
+    return sorted(names, key=_name_key)
 
 
 def parse_page(html: str, item_class: ItemClass, page: Page, fetched: str) -> dict:
@@ -585,11 +683,12 @@ def parse_page(html: str, item_class: ItemClass, page: Page, fetched: str) -> di
         bases = [{"name": code, "variant": page.variant, "req_level": None, "implicits": []}]
     else:
         bases = _bases(parse_html(html), page.variant, where)
+    used = [base for base in bases if not base["name"].startswith(UNUSED_MARK)]
     return {
         "page": {"variant": page.variant, "url": page_url(page.slug), "fetched": fetched,
                  "weights": {s: _weights(rows.get(s, [])) for s in SECTIONS},
-                 "ignored": dict(sorted(ignored.items()))},
-        "bases": bases,
+                 "ignored": dict(sorted(ignored.items())), "unused_bases": len(bases) - len(used)},
+        "bases": used,
         "rows": {g: rows.get(g, []) for g in KEPT_GROUPS},
     }
 
@@ -625,15 +724,28 @@ def _slug(lines: list[str]) -> str:
 
 
 def _matches(entry: dict, mods: list[dict]) -> dict:
-    """Per variant, the modifier tier the essence or liquid row adds, or None."""
+    """Per variant, the modifier tier the essence or liquid row adds, or None.
+
+    A tier qualifies when it has the entry's kind, family and item level and
+    exactly its value ranges; the entry is paired only when exactly one tier
+    qualifies. A lone candidate with other values is not what the entry adds
+    (the Celestial Alloy beside maximum Mana on Staves and Wands), so it is
+    not paired. Line text is not compared: many essences read a generic line
+    beside a tier that names one attribute.
+    """
     found = {}
     for variant in entry["variants"]:
         pairs = [(mod, tier) for mod in mods if mod["kind"] == entry["kind"] and mod["family"] == entry["family"]
-                 for tier in mod["tiers"].get(variant, []) if tier["ilvl"] == entry["ilvl"]]
-        if len(pairs) > 1:
-            pairs = [(mod, tier) for mod, tier in pairs if tier["values"] == entry["values"]]
+                 for tier in mod["tiers"].get(variant, [])
+                 if tier["ilvl"] == entry["ilvl"] and tier["values"] == entry["values"]]
         found[variant] = {"mod": pairs[0][0]["id"], "tier": pairs[0][1]["tier"]} if len(pairs) == 1 else None
     return found
+
+
+def placeholder_rows(mods: list[dict], variant: str) -> dict[str, int]:
+    """Per section, how many of a variant's tier rows hold poe2db's placeholder weight."""
+    return {section: sum(tier["weight"] == PLACEHOLDER_WEIGHT for mod in mods if mod["section"] == section
+                         for tier in mod["tiers"].get(variant, [])) for section in SECTIONS}
 
 
 def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
@@ -696,7 +808,7 @@ def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
 
     return {
         "schema": SCHEMA, "class": item_class.name, "code": item_class.code, "source_note": SOURCE_NOTE,
-        "pages": [p["page"] for p in pages],
+        "pages": [dict(p["page"], placeholders=placeholder_rows(mods, p["page"]["variant"])) for p in pages],
         "bases": sorted(bases.values(), key=base_sort_key),
         "mods": mods,
         "essences": finish(entries["essence"]),
@@ -710,13 +822,24 @@ def build_index(table=CLASS_TABLE) -> dict:
                         for c in table]}
 
 
+def build_catalogue(pages: list[tuple[ListPage, str, list[str]]]) -> dict:
+    """catalogue-seen.json from (page, fetch date, names) of every list page.
+
+    `fetched` is the oldest page's date: every name was seen on that day or later.
+    """
+    return {"schema": SCHEMA, "source_note": CATALOGUE_NOTE, "fetched": min(fetched for _, fetched, _ in pages),
+            "pages": [{"url": page_url(page.slug), "fetched": fetched} for page, fetched, _ in pages],
+            "names": sorted({name for _, _, names in pages for name in names}, key=_name_key)}
+
+
 # --------------------------------------------------------------------------
 # The rules the data files are held to
 
 INDEX_KEYS = ["schema", "source_note", "classes"]
 INDEX_CLASS_KEYS = ["class", "file", "variants"]
 CLASS_KEYS = ["schema", "class", "code", "source_note", "pages", "bases", "mods", "essences", "liquid"]
-PAGE_KEYS = ["variant", "url", "fetched", "weights", "ignored"]
+PAGE_KEYS = ["variant", "url", "fetched", "weights", "ignored", "unused_bases", "placeholders"]
+CATALOGUE_KEYS = ["schema", "source_note", "fetched", "pages", "names"]
 BASE_KEYS = ["name", "variant", "req_level", "implicits"]
 MOD_KEYS = ["id", "section", "kind", "family", "lines", "tiers"]
 TIER_KEYS = ["tier", "name", "ilvl", "weight", "values"]
@@ -818,6 +941,8 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
         if not isinstance(ignored, dict) or not all(_is_int(c) and c > 0 for c in ignored.values()) \
                 or list(ignored) != sorted(ignored):
             problems.append("%s: ignored %r" % (where, ignored))
+        if not _is_int(page["unused_bases"]) or page["unused_bases"] < 0:
+            problems.append("%s: unused_bases %r" % (where, page["unused_bases"]))
     if item_class is not None and variants != [p.variant for p in item_class.pages]:
         problems.append("page variants are %s, not %s" % (variants, [p.variant for p in item_class.pages]))
 
@@ -920,6 +1045,12 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
     if mods and all(isinstance(m, dict) and list(m) == MOD_KEYS for m in mods) \
             and not _sorted_by(mods, mod_sort_key):
         problems.append("mods are not sorted by content")
+    # Counted again from the tiers, which only a well-formed file allows.
+    for page in pages if not problems else []:
+        counted = placeholder_rows(mods, page["variant"])
+        if page["placeholders"] != counted:
+            problems.append("page %s: placeholders %r, but its tier rows of weight %d are %r"
+                            % (page["variant"], page["placeholders"], PLACEHOLDER_WEIGHT, counted))
 
     for field, keys_wanted in (("essences", ESSENCE_KEYS), ("liquid", LIQUID_KEYS)):
         entries = data[field]
@@ -965,6 +1096,10 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
                                            if isinstance(r, dict)]:
                     problems.append("%s: match for %s names tier %r, which %s does not have there"
                                     % (where, variant, match["tier"], match["mod"]))
+                elif [r.get("values") for r in tiers_of[match["mod"]][variant]
+                      if isinstance(r, dict) and r.get("tier") == match["tier"]] != [entry["values"]]:
+                    problems.append("%s: match for %s names tier %r of %s, whose values are not the entry's"
+                                    % (where, variant, match["tier"], match["mod"]))
         if entries and all(isinstance(e, dict) and list(e) == keys_wanted for e in entries) \
                 and not _sorted_by(entries, entry_sort_key):
             problems.append("%s are not sorted by content" % field)
@@ -985,19 +1120,83 @@ def check_index(index: dict, table=CLASS_TABLE) -> list[str]:
     return problems
 
 
+def _is_iso_date(value) -> bool:
+    try:
+        return _dt.date.fromisoformat(value).isoformat() == value
+    except (TypeError, ValueError):
+        return False
+
+
+def check_catalogue(data: dict, lists=LIST_PAGES) -> list[str]:
+    """Every way `catalogue-seen.json` breaks the data rules; empty when it keeps them."""
+    if not isinstance(data, dict) or list(data) != CATALOGUE_KEYS:
+        return ["keys are not %s" % CATALOGUE_KEYS]
+    problems: list[str] = []
+    if data["schema"] != SCHEMA:
+        problems.append("schema is %r, not %d" % (data["schema"], SCHEMA))
+    if not isinstance(data["source_note"], str) or "poe2db" not in data["source_note"]:
+        problems.append("source_note does not name poe2db")
+    pages = data["pages"]
+    if not isinstance(pages, list) or not pages             or not all(isinstance(p, dict) and list(p) == ["url", "fetched"] for p in pages):
+        problems.append("pages is not a list of {url, fetched}")
+    else:
+        if [p["url"] for p in pages] != [page_url(p.slug) for p in lists]:
+            problems.append("page urls are not the %d list pages', in order" % len(lists))
+        dates = [p["fetched"] for p in pages]
+        if not all(_is_iso_date(d) for d in dates):
+            problems.append("a page's fetched is not an ISO date: %s" % dates)
+        elif data["fetched"] != min(dates):
+            problems.append("fetched %r is not the oldest page's date" % (data["fetched"],))
+    names = data["names"]
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+        return problems + ["names is empty or not a list of text"]
+    for name in names:
+        _check_name("names", name, problems)
+    if names != sorted(set(names), key=_name_key):
+        problems.append("names are not sorted, each once")
+    return problems
+
+
+def check_overrides(data: dict) -> list[str]:
+    """The shape `weight-overrides.json` is held to here: `schema` 1, `source_note` and `rows`, each row
+    the keys `OVERRIDE_ROW_KEYS` and at most `estimate` (true) besides. Whether a row fits the class data
+    is `tools.crafting_helper.weight_overrides check`'s rule."""
+    if not isinstance(data, dict) or set(data) != {"schema", "source_note", "rows"}:
+        return ["the file holds exactly schema, source_note and rows"]
+    problems = []
+    if data["schema"] != SCHEMA:
+        problems.append("schema is %r, not %d" % (data["schema"], SCHEMA))
+    rows = data["rows"]
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return problems + ["rows is not a list of objects"]
+    for i, row in enumerate(rows):
+        extra = set(row) - set(OVERRIDE_ROW_KEYS) - {"estimate"}
+        missing = set(OVERRIDE_ROW_KEYS) - set(row)
+        if extra or missing:
+            problems.append("rows[%d]: keys missing %s, unknown %s" % (i, sorted(missing), sorted(extra)))
+        elif "estimate" in row and row["estimate"] is not True:
+            problems.append("rows[%d]: estimate is true or absent" % i)
+    return problems
+
+
 def dumps(data: dict) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def check_dir(data_dir: Path, table=CLASS_TABLE) -> list[str]:
+def _read_data(path: Path) -> tuple[str, dict]:
+    """A data file's text, a CRLF checkout read as LF, and what it holds."""
+    text = Path(path).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    return text, json.loads(text)
+
+
+def check_dir(data_dir: Path, table=CLASS_TABLE, lists=LIST_PAGES) -> list[str]:
     """Every problem with the data files under `data_dir`."""
     data_dir = Path(data_dir)
     path = data_dir / DATA_INDEX
     if not path.is_file():
         return ["%s is missing; run `extract` first" % path]
     try:
-        text = path.read_bytes().decode("utf-8").replace("\r\n", "\n")
-        index = json.loads(text)
+        text, index = _read_data(path)
     except (UnicodeDecodeError, ValueError) as err:
         return ["%s: %s" % (path, err)]
     problems = check_index(index, table)
@@ -1012,27 +1211,51 @@ def check_dir(data_dir: Path, table=CLASS_TABLE) -> list[str]:
             problems.append("%s: missing" % entry["file"])
             continue
         try:
-            text = file.read_bytes().decode("utf-8").replace("\r\n", "\n")
-            data = json.loads(text)
+            text, data = _read_data(file)
         except (UnicodeDecodeError, ValueError) as err:
             problems.append("%s: %s" % (entry["file"], err))
             continue
         problems.extend("%s: %s" % (entry["file"], p) for p in check_data(data, by_name.get(entry.get("class"))))
         if text != dumps(data):
             problems.append("%s: not written as extract writes it" % entry["file"])
+    # `extract` writes the catalogue; `weight_overrides import` writes the overrides, which are optional.
+    for name, required, writer, rules in (
+            (CATALOGUE_FILE, True, "extract", lambda data: check_catalogue(data, lists)),
+            (OVERRIDES_FILE, False, "weight_overrides import", check_overrides)):
+        file = data_dir / name
+        if not file.is_file():
+            if required and lists:
+                problems.append("%s: missing" % name)
+            continue
+        try:
+            text, data = _read_data(file)
+        except (UnicodeDecodeError, ValueError) as err:
+            problems.append("%s: %s" % (name, err))
+            continue
+        problems.extend("%s: %s" % (name, p) for p in rules(data))
+        if text != dumps(data):
+            problems.append("%s: not written as %s writes it" % (name, writer))
     return problems
 
 
 # --------------------------------------------------------------------------
 # Extract and check
 
-def extract(cache: Path, out_dir: Path | None = None, out=None, table=CLASS_TABLE) -> dict:
-    """Write index.json and every class file from the cache. Returns {file: data} as written."""
+def _cached(cache: Path, record: dict) -> str:
+    with open(cache / record["file"], encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def extract(cache: Path, out_dir: Path | None = None, out=None, table=CLASS_TABLE, lists=LIST_PAGES) -> dict:
+    """Write index.json, every class file and, from `lists`, catalogue-seen.json from the cache.
+
+    Returns {file: data} as written.
+    """
     out = out or sys.stdout
     cache = Path(cache)
     index = _load_index(cache)
     missing = []
-    for page in _all_pages(table):
+    for page in _all_pages(table) + list(lists):
         record = index["pages"].get(page.slug)
         if not record or record.get("status") != 200 or not record.get("file") \
                 or not (cache / record["file"]).is_file():
@@ -1045,11 +1268,16 @@ def extract(cache: Path, out_dir: Path | None = None, out=None, table=CLASS_TABL
         parsed = []
         for page in item_class.pages:
             record = index["pages"][page.slug]
-            with open(cache / record["file"], encoding="utf-8", errors="replace") as fh:
-                parsed.append(parse_page(fh.read(), item_class, page, record["fetched"]))
+            parsed.append(parse_page(_cached(cache, record), item_class, page, record["fetched"]))
         data = build_class(item_class, parsed)
         problems.extend("%s: %s" % (item_class.name, p) for p in check_data(data, item_class))
         files[class_file(item_class)] = data
+    if lists:
+        records = [index["pages"][page.slug] for page in lists]
+        seen = build_catalogue([(page, record["fetched"], parse_list(_cached(cache, record), page))
+                                for page, record in zip(lists, records)])
+        problems.extend("%s: %s" % (CATALOGUE_FILE, p) for p in check_catalogue(seen, lists))
+        files[CATALOGUE_FILE] = seen
     if problems:
         raise ExtractError("the extracted data breaks the file rules, nothing written: " + "; ".join(problems[:8]))
     files[DATA_INDEX] = build_index(table)
@@ -1063,21 +1291,210 @@ def extract(cache: Path, out_dir: Path | None = None, out=None, table=CLASS_TABL
         os.replace(tmp, path)
     for item_class in table:
         data = files[class_file(item_class)]
-        print("%s: %d bases, %d mods, %d essences, %d liquid"
+        print("%s: %d bases, %d mods, %d essences, %d liquid; %d unused bases dropped, %d ordinary-pool "
+              "placeholder rows"
               % (item_class.name, len(data["bases"]), len(data["mods"]), len(data["essences"]),
-                 len(data["liquid"])), file=out)
-    print("wrote %d class files and %s under %s" % (len(table), DATA_INDEX, out_dir), file=out)
+                 len(data["liquid"]), sum(p["unused_bases"] for p in data["pages"]),
+                 sum(p["placeholders"]["normal"] for p in data["pages"])), file=out)
+    if lists:
+        print("%s: %d names from %d pages" % (CATALOGUE_FILE, len(files[CATALOGUE_FILE]["names"]), len(lists)),
+              file=out)
+    print("wrote %d class files and %s under %s"
+          % (len(table), " and ".join([DATA_INDEX] + [CATALOGUE_FILE] * bool(lists)), out_dir), file=out)
     return files
 
 
-def check(data_dir: Path | None = None, out=None, table=CLASS_TABLE) -> list[str]:
+def check(data_dir: Path | None = None, out=None, table=CLASS_TABLE, lists=LIST_PAGES) -> list[str]:
     out = out or sys.stdout
     data_dir = Path(data_dir) if data_dir is not None else DEFAULT_DATA
-    problems = check_dir(data_dir, table)
+    problems = check_dir(data_dir, table, lists)
     for problem in problems:
         print(problem, file=out)
     print("%s: %s" % (data_dir, "%d problem(s)" % len(problems) if problems else "clean"), file=out)
     return problems
+
+
+# --------------------------------------------------------------------------
+# Diff: what a refresh changed
+
+def load_data(data_dir: Path) -> dict[str, dict]:
+    """{class name: class file} of a data folder, in its index's order."""
+    data_dir = Path(data_dir)
+    try:
+        _, index = _read_data(data_dir / DATA_INDEX)
+        return {entry["class"]: _read_data(data_dir / entry["file"])[1] for entry in index["classes"]}
+    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError) as err:
+        raise ToolError("%s is not a readable data folder: %r" % (data_dir, err)) from None
+
+
+def _pair(old: list, new: list, *keys) -> tuple[list[tuple], list, list]:
+    """Pair two lists' items by each key in turn; then what no key paired, old and new.
+
+    A key that gives None for an item leaves it to the next one.
+    """
+    pairs: list[tuple] = []
+    for key in keys:
+        waiting: dict = {}
+        for item in new:
+            if key(item) is not None:
+                waiting.setdefault(key(item), []).append(item)
+        left, taken = [], set()
+        for item in old:
+            found = waiting.get(key(item))
+            if found:
+                pairs.append((item, found[0]))
+                taken.add(id(found.pop(0)))
+            else:
+                left.append(item)
+        old, new = left, [item for item in new if id(item) not in taken]
+    return pairs, old, new
+
+
+def _show_values(values: list[list]) -> str:
+    return ", ".join("%s" % a if a == b else "%s to %s" % (a, b) for a, b in values) or "no value"
+
+
+def _tier_label(tier: dict) -> str:
+    return "tier %d (%silvl %d)" % (tier["tier"], tier["name"] + ", " if tier["name"] else "", tier["ilvl"])
+
+
+def _tier_changes(old: dict, new: dict) -> tuple[dict[str, int], list[str]]:
+    """Counts and lines for what differs between two versions of one modifier's tiers."""
+    counts = {"values": 0, "added": 0, "removed": 0}
+    found: dict[str, list[str]] = {}
+    for variant in list(new["tiers"]) + [v for v in old["tiers"] if v not in new["tiers"]]:
+        pairs, gone, fresh = _pair(
+            old["tiers"].get(variant, []), new["tiers"].get(variant, []),
+            lambda t: (t["name"], t["ilvl"]), lambda t: t["name"] or None, lambda t: t["ilvl"])
+        texts = []
+        for a, b in sorted(pairs, key=lambda pair: pair[1]["tier"]):
+            parts = []
+            if a["values"] != b["values"]:
+                counts["values"] += 1
+                parts.append("%s -> %s" % (_show_values(a["values"]), _show_values(b["values"])))
+            parts += ["%s %s -> %s" % (field, a[field], b[field]) for field in ("name", "ilvl", "weight")
+                      if a[field] != b[field]]
+            if parts:
+                texts.append("%s: %s" % (_tier_label(b), "; ".join(parts)))
+        counts["removed"] += len(gone)
+        counts["added"] += len(fresh)
+        texts += ["old %s removed: %s" % (_tier_label(t), _show_values(t["values"])) for t in gone]
+        texts += ["%s added: %s" % (_tier_label(t), _show_values(t["values"])) for t in fresh]
+        for text in texts:
+            found.setdefault(text, []).append(variant)
+    return counts, ["%s: %s" % (", ".join(variants), text) for text, variants in found.items()]
+
+
+def _mod_label(mod: dict) -> str:
+    return "%s%s `%s`" % ("desecrated " if mod["section"] == "desecrated" else "", mod["kind"],
+                          " / ".join(mod["lines"]))
+
+
+def _placeholder_share(data: dict, section: str, variants: list[str]) -> str:
+    """`51 of 152`, counted from the tiers: an older folder's pages do not record it."""
+    rows = sum(len(mod["tiers"].get(v, [])) for mod in data["mods"] if mod["section"] == section for v in variants)
+    return "%d of %d" % (sum(placeholder_rows(data["mods"], v)[section] for v in variants), rows)
+
+
+def _diff_class(old: dict | None, new: dict | None) -> tuple[list, list[str]]:
+    """One class's cells of the summary table, and its own lines."""
+    out = ["The class is new.", ""] if old is None else ["The class is gone.", ""] if new is None else []
+    nothing = {"pages": [], "bases": [], "mods": []}
+    old, new = old or nothing, new or nothing
+    pairs, gone, fresh = _pair(
+        old["mods"], new["mods"],
+        lambda m: (m["section"], m["kind"], tuple(m["lines"]), tuple(m["family"])),
+        lambda m: (m["section"], m["kind"], tuple(m["lines"])),
+        # What is still unpaired with the same text is on the other side.
+        lambda m: (m["section"], tuple(m["lines"]), tuple(m["family"])),
+        lambda m: (m["section"], tuple(m["lines"])))
+    flips, families, changed = [], [], []
+    total = {"values": 0, "added": 0, "removed": 0}
+    for a, b in sorted(pairs, key=lambda pair: mod_sort_key(pair[1])):
+        counts, lines = _tier_changes(a, b)
+        total = {key: n + counts[key] for key, n in total.items()}
+        if a["kind"] != b["kind"]:
+            flips.append("%s, before a %s" % (_mod_label(b), a["kind"]))
+        if a["family"] != b["family"]:
+            families.append("%s: %s -> %s" % (_mod_label(b), ", ".join(a["family"]), ", ".join(b["family"])))
+        if lines:
+            changed += ["  - " + _mod_label(b)] + ["    - " + line for line in lines]
+    for title, items in (("modifiers added", [_mod_label(m) for m in fresh]),
+                         ("modifiers removed", [_mod_label(m) for m in gone]),
+                         ("side flips", flips), ("family changes", families)):
+        if items:
+            out += ["- %s: %d" % (title, len(items))] + ["  - " + item for item in items]
+    if changed:
+        out += ["- tier changes: %d values, %d tiers added, %d removed"
+                % (total["values"], total["added"], total["removed"])] + changed
+
+    before, after = ({(b["name"], b["variant"]) for b in data["bases"]} for data in (old, new))
+    for title, bases in (("bases added", after - before), ("bases removed", before - after)):
+        if bases:
+            out.append("- %s: %d: %s" % (title, len(bases), ", ".join(
+                name if variant == "all" else "%s (%s)" % (name, variant) for name, variant in sorted(bases))))
+
+    variants = list(dict.fromkeys(p["variant"] for p in new["pages"] + old["pages"]))
+    for section in SECTIONS:
+        shares: dict[tuple, list[str]] = {}
+        for variant in variants:
+            share = tuple(_placeholder_share(data, section, [variant]) for data in (old, new))
+            if not all(text.startswith("0 ") for text in share):
+                shares.setdefault(share, []).append(variant)
+        out += ["- placeholder rows, %s, %s: %s -> %s" % (section, ", ".join(where), *share)
+                for share, where in shares.items()]
+    cells = ["%d -> %d" % (len(old["mods"]), len(new["mods"])), len(fresh), len(gone), len(flips), total["values"],
+             "%d -> %d" % (len(before), len(after)), len(after - before), len(before - after),
+             "%s -> %s" % tuple(_placeholder_share(data, "normal", variants) for data in (old, new))]
+    return cells, out or ["No change."]
+
+
+def diff_text(old: dict[str, dict], new: dict[str, dict]) -> str:
+    """The Markdown report of two `load_data` results, classes in the new folder's order."""
+    def dates(classes: dict[str, dict]) -> str:
+        found = sorted({p["fetched"] for data in classes.values() for p in data["pages"]})
+        return " to ".join(dict.fromkeys([found[0], found[-1]])) if found else "never"
+
+    def sites(classes: dict[str, dict]) -> str:
+        found = sorted({"%s://%s" % urllib.parse.urlsplit(p["url"])[:2]
+                        for data in classes.values() for p in data["pages"] if p.get("url")})
+        return " and ".join(found) if found else "no site"
+
+    out = [
+        "# What changed in the crafting data",
+        "",
+        "Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages from %s, fetched %s; new pages "
+        "from %s, fetched %s." % (sites(old), dates(old), sites(new), dates(new)),
+        "",
+        "Modifiers are matched by their text: a reworded one is one removed and one added. Side flips are "
+        "modifiers of unchanged text that moved between prefix and suffix. A base is counted once per "
+        "attribute variant. A placeholder row is a tier whose weight on poe2db is %d, which stands for "
+        "a weight poe2db does not have; the table counts the ordinary pool only. Essences, liquid emotions "
+        "and a base's own level and modifiers are not compared." % PLACEHOLDER_WEIGHT,
+        "",
+        "| Class | Modifiers | added | removed | side flips | tier values changed | Bases | added | removed "
+        "| placeholder rows |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    details: list[str] = []
+    for name in list(new) + [n for n in old if n not in new]:
+        cells, lines = _diff_class(old.get(name), new.get(name))
+        out.append("| %s | %s |" % (name, " | ".join(str(cell) for cell in cells)))
+        details += ["", "## " + name, ""] + lines
+    return "\n".join(out + details) + "\n"
+
+
+def diff(old_dir: Path, new_dir: Path, out_file: Path | None = None, out=None) -> str:
+    """Print what changed between two data folders, or write it to `out_file`. Returns the text."""
+    out = out or sys.stdout
+    text = diff_text(load_data(old_dir), load_data(new_dir))
+    if out_file is None:
+        out.write(text)
+    else:
+        with open(out_file, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        print("wrote %s" % out_file, file=out)
+    return text
 
 
 # --------------------------------------------------------------------------
@@ -1086,11 +1503,11 @@ def check(data_dir: Path | None = None, out=None, table=CLASS_TABLE) -> list[str
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="py -3 -m tools.crafting_helper.poe2db",
-        description="Developer-only: fetch poe2db.tw's item-class modifier pages, write the crafting "
-                    "helper's data files from them, and check those files.")
-    sub = parser.add_subparsers(dest="command", required=True, metavar="{fetch,extract,check}")
+        description="Developer-only: fetch poe2db.tw's item-class modifier pages and item lists, write the "
+                    "crafting helper's data files from them, check those files, and compare two sets.")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="{fetch,extract,check,diff}")
 
-    f = sub.add_parser("fetch", help="fetch robots.txt and every stale class page into the cache, politely")
+    f = sub.add_parser("fetch", help="fetch robots.txt and every stale class and list page into the cache, politely")
     f.add_argument("--cache", type=Path, default=None,
                    help="cache folder, outside any git checkout "
                         "(default %%LOCALAPPDATA%%\\ExilePact2\\crafting-helper\\poe2db-cache)")
@@ -1099,31 +1516,43 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--max-age", type=int, default=DEFAULT_MAX_AGE, metavar="DAYS",
                    help="leave a page fetched within this many days alone (default %d)" % DEFAULT_MAX_AGE)
 
-    e = sub.add_parser("extract", help="write index.json and the class files from the cached pages")
+    e = sub.add_parser("extract", help="write index.json, the class files and catalogue-seen.json from the cached pages")
     e.add_argument("--cache", type=Path, default=None, help="cache folder (default as for fetch)")
     e.add_argument("--out", type=Path, default=None,
                    help="data folder (default apps/crafting-helper/data)")
 
-    c = sub.add_parser("check", help="hold index.json and every class file to the schema")
+    c = sub.add_parser("check", help="hold every data file to the schema")
     c.add_argument("--data", type=Path, default=None, help="data folder (default apps/crafting-helper/data)")
+
+    d = sub.add_parser("diff", help="print what changed between two data folders, per class, as Markdown")
+    d.add_argument("old", type=Path, help="the older data folder")
+    d.add_argument("new", type=Path, help="the newer data folder")
+    d.add_argument("--out", type=Path, default=None, help="write the report to this file instead of printing it")
     return parser
 
 
-def main(argv: list[str] | None = None, fetcher=None, clock=None, table=CLASS_TABLE) -> int:
+def main(argv: list[str] | None = None, fetcher=None, clock=None, table=CLASS_TABLE, lists=LIST_PAGES) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
-            return 1 if check(args.data, table=table) else 0
+            return 1 if check(args.data, table=table, lists=lists) else 0
+        if args.command == "diff":
+            if isinstance(sys.stdout, io.TextIOWrapper):
+                # A name may hold a letter the console's code page lacks.
+                sys.stdout.reconfigure(encoding="utf-8")
+            diff(args.old, args.new, args.out)
+            return 0
         cache = args.cache if args.cache is not None else default_cache_dir()
         if args.command == "fetch":
             if not args.delay >= MIN_DELAY:
                 print("poe2db: error: refusing --delay %s: the minimum is %s seconds between requests"
                       % (args.delay, MIN_DELAY), file=sys.stderr)
                 return 2
-            fetch(cache, delay=args.delay, max_age=args.max_age, fetcher=fetcher, clock=clock, table=table)
+            fetch(cache, delay=args.delay, max_age=args.max_age, fetcher=fetcher, clock=clock, table=table,
+                  lists=lists)
         else:
-            extract(cache, out_dir=args.out, table=table)
+            extract(cache, out_dir=args.out, table=table, lists=lists)
     except ToolError as err:
         print("poe2db: error: %s" % err, file=sys.stderr)
         return 1

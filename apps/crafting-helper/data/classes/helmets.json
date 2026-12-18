@@ -7,97 +7,133 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Helmets_str",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
         "berserking": 30,
+        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "socketable": 126
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 14
       }
     },
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Helmets_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
         "berserking": 30,
+        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "socketable": 126
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 13
       }
     },
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Helmets_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
         "berserking": 30,
+        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "socketable": 126
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 12
       }
     },
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Helmets_str_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
         "berserking": 30,
+        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "socketable": 126
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 16
       }
     },
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Helmets_str_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
         "berserking": 30,
+        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "socketable": 126
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 15
       }
     },
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Helmets_dex_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
         "berserking": 30,
+        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "socketable": 126
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 14
       }
     }
   ],
@@ -117,13 +153,7 @@
     {
       "name": "Archon Crown",
       "variant": "str_int",
-      "req_level": 65,
-      "implicits": []
-    },
-    {
-      "name": "Armoured Cap",
-      "variant": "dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -213,7 +243,7 @@
     {
       "name": "Covert Hood",
       "variant": "dex",
-      "req_level": 56,
+      "req_level": 57,
       "implicits": []
     },
     {
@@ -243,13 +273,13 @@
     {
       "name": "Death Mask",
       "variant": "dex_int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
       "name": "Decorated Helm",
       "variant": "str_dex",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -357,7 +387,7 @@
     {
       "name": "Gallant Helm",
       "variant": "str_dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -375,7 +405,7 @@
     {
       "name": "Goliath Greathelm",
       "variant": "str",
-      "req_level": 57,
+      "req_level": 58,
       "implicits": []
     },
     {
@@ -393,7 +423,7 @@
     {
       "name": "Guardian Greathelm",
       "variant": "str",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -483,7 +513,7 @@
     {
       "name": "Lavish Crown",
       "variant": "str_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -495,7 +525,7 @@
     {
       "name": "Magus Tiara",
       "variant": "int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -531,7 +561,7 @@
     {
       "name": "Noble Circlet",
       "variant": "int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -559,6 +589,12 @@
       "implicits": []
     },
     {
+      "name": "Plumed Cap",
+      "variant": "dex",
+      "req_level": 61,
+      "implicits": []
+    },
+    {
       "name": "Rotted Hood",
       "variant": "dex",
       "req_level": 45,
@@ -568,6 +604,12 @@
       "name": "Runeforged Ancestral Tiara",
       "variant": "int",
       "req_level": 80,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Archon Crown",
+      "variant": "str_int",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -631,6 +673,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Covert Hood",
+      "variant": "dex",
+      "req_level": 57,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Cowled Helm",
       "variant": "str_dex",
       "req_level": 26,
@@ -652,6 +700,18 @@
       "name": "Runeforged Cultist Crown",
       "variant": "str_int",
       "req_level": 16,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Death Mask",
+      "variant": "dex_int",
+      "req_level": 61,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Decorated Helm",
+      "variant": "str_dex",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -727,6 +787,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Gallant Helm",
+      "variant": "str_dex",
+      "req_level": 61,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Gladiatorial Helm",
       "variant": "str_dex",
       "req_level": 59,
@@ -745,6 +811,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Goliath Greathelm",
+      "variant": "str",
+      "req_level": 58,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Grinning Mask",
       "variant": "dex_int",
       "req_level": 80,
@@ -754,6 +826,12 @@
       "name": "Runeforged Guarded Helm",
       "variant": "str_dex",
       "req_level": 11,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Guardian Greathelm",
+      "variant": "str",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -835,27 +913,21 @@
       "implicits": []
     },
     {
-      "name": "Runeforged Lace Hood",
-      "variant": "dex",
-      "req_level": 38,
-      "implicits": [
-        {
-          "lines": [
-            "#% increased Ignite Magnitude"
-          ],
-          "values": [
-            [
-              30,
-              50
-            ]
-          ]
-        }
-      ]
+      "name": "Runeforged Lavish Crown",
+      "variant": "str_int",
+      "req_level": 54,
+      "implicits": []
     },
     {
       "name": "Runeforged Leatherbound Hood",
       "variant": "dex",
       "req_level": 50,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Magus Tiara",
+      "variant": "int",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -868,6 +940,12 @@
       "name": "Runeforged Masked Greathelm",
       "variant": "str",
       "req_level": 70,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Noble Circlet",
+      "variant": "int",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -889,6 +967,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Plumed Cap",
+      "variant": "dex",
+      "req_level": 61,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Rusted Greathelm",
       "variant": "str",
       "req_level": null,
@@ -907,9 +991,21 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Sentinel Greathelm",
+      "variant": "str",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Shabby Hood",
       "variant": "dex",
       "req_level": null,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Shaded Mask",
+      "variant": "dex_int",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -985,9 +1081,21 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Twilight Tiara",
+      "variant": "int",
+      "req_level": 59,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Veiled Mask",
       "variant": "dex_int",
       "req_level": 28,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Velvet Cap",
+      "variant": "dex",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1053,12 +1161,6 @@
     {
       "name": "Runemastered Ancient Visor",
       "variant": "str_dex",
-      "req_level": 65,
-      "implicits": []
-    },
-    {
-      "name": "Runemastered Armoured Cap",
-      "variant": "dex",
       "req_level": 65,
       "implicits": []
     },
@@ -1201,6 +1303,12 @@
       "implicits": []
     },
     {
+      "name": "Runemastered Lace Hood",
+      "variant": "dex",
+      "req_level": 38,
+      "implicits": []
+    },
+    {
       "name": "Runemastered Leatherbound Hood",
       "variant": "dex",
       "req_level": 65,
@@ -1216,6 +1324,12 @@
       "name": "Runemastered Martyr Crown",
       "variant": "str_int",
       "req_level": 40,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Plumed Cap",
+      "variant": "dex",
+      "req_level": 65,
       "implicits": []
     },
     {
@@ -1417,7 +1531,7 @@
     {
       "name": "Sentinel Greathelm",
       "variant": "str",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1429,7 +1543,7 @@
     {
       "name": "Shaded Mask",
       "variant": "dex_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1525,7 +1639,7 @@
     {
       "name": "Twilight Tiara",
       "variant": "int",
-      "req_level": 58,
+      "req_level": 59,
       "implicits": []
     },
     {
@@ -1537,7 +1651,7 @@
     {
       "name": "Velvet Cap",
       "variant": "dex",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -5106,8 +5220,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -5118,8 +5232,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -5130,8 +5244,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -5142,8 +5256,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -5154,8 +5268,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -5167,7 +5281,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -5228,8 +5342,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -5240,8 +5354,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -5252,8 +5366,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -5264,8 +5378,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -5276,8 +5390,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -5289,7 +5403,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -5350,8 +5464,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -5362,8 +5476,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -5374,8 +5488,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -5386,8 +5500,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -5398,8 +5512,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -5411,7 +5525,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -5472,8 +5586,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -5484,8 +5598,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -5496,8 +5610,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -5508,8 +5622,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -5520,8 +5634,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -5533,7 +5647,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -5594,8 +5708,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -5606,8 +5720,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -5618,8 +5732,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -5630,8 +5744,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -5642,8 +5756,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -5655,7 +5769,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -5716,8 +5830,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -5728,8 +5842,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -5740,8 +5854,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -5752,8 +5866,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -5764,8 +5878,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -5777,7 +5891,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -14587,8 +14701,8 @@
       ],
       "values": [
         [
-          85,
-          99
+          100,
+          119
         ]
       ],
       "variants": [
@@ -15223,8 +15337,8 @@
       ],
       "values": [
         [
-          100,
-          119
+          120,
+          139
         ]
       ],
       "variants": [

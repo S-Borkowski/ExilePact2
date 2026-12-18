@@ -31,23 +31,37 @@ searchable and why:
   nothing is rewritten to make it match (a `reduced` is not turned into an
   `increased`): a guess is a wrong search;
 - a text the site lists under several ids keeps every id;
+- a mapped modifier also records `fractured`, a list parallel to `ids`: for
+  each id, the id of the entry in the list's `fractured` group that carries
+  the same stat number and the same text. It is read from the list, never
+  made by renaming a prefix, and it is left out when any id has no such
+  entry (the panel then does not offer that modifier for a fractured
+  search);
 - an armour class (except for Accuracy Rating) and a martial weapon take the
   `<text> (Local)` id when the site lists one; every other class, and a text
   with no `(Local)` entry, takes the plain id. This is a static reading of the
-  site's list and the game's local-modifier convention, not a measurement.
+  site's list and the game's local-modifier convention, not a measurement. A
+  class of neither kind must be listed as one whose modifiers are global; `map`
+  refuses a class it has no rule for.
 
 The file keeps only the matched entries' text and ids, the source URL and the
-fetch date, never the rest of the list. `map` prints its coverage counts.
+fetch date, never the rest of the list. `map` prints its coverage counts, then
+every modifier whose stat ids differ from the file it replaces. Read those: the
+site can reword one stat into another's old text, and the same modifier then
+matches a different stat with no other sign of it.
 
 `check` holds the shipped file to that schema and to the class files: every
 class of `index.json`, every normal modifier of each class file and nothing
-else, ids that start `explicit.stat_`, the source URL and an ISO fetch date.
+else, ids that start `explicit.stat_`, a `fractured` list (when there is one)
+of the same length whose ids start `fractured.stat_` and carry, one for one,
+the same stat number as `ids`, the source URL and an ISO fetch date.
 It prints each problem and exits 1 on any, 0 when the file is clean.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import io
 import json
 import os
 import sys
@@ -75,6 +89,8 @@ SOURCE_NOTE = (
 )
 
 EXPLICIT_PREFIX = "explicit.stat_"
+FRACTURED_PREFIX = "fractured.stat_"
+FRACTURED_GROUP = "fractured"
 LOCAL_SUFFIX = " (Local)"
 REASON_HYBRID = "hybrid"
 REASON_NO_STAT = "no trade stat"
@@ -83,9 +99,12 @@ SECTION = "normal"
 
 # The classes whose own defences are local modifiers, and the martial weapons,
 # whose damage and accuracy modifiers are. Accuracy on an armour piece is global.
-ARMOUR_CLASSES = frozenset(("Gloves", "Boots", "Helmets", "Body Armours", "Shields", "Bucklers", "Foci"))
-MARTIAL_WEAPONS = frozenset(("Bows", "Crossbows", "One Hand Maces", "Two Hand Maces", "Quarterstaves",
-                             "Spears", "Talismans"))
+# Every class of poe2db.py's class table is in exactly one of the three sets.
+ARMOUR_CLASSES = frozenset(("Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields", "Crest Shields",
+                            "Targes", "Bucklers", "Foci"))
+MARTIAL_WEAPONS = frozenset(("Bows", "Crossbows", "One Hand Maces", "Two Hand Maces", "One Hand Swords",
+                             "Two Hand Swords", "Daggers", "Quarterstaves", "Spears", "Talismans", "Traps"))
+GLOBAL_CLASSES = frozenset(("Quivers", "Wands", "Sceptres", "Staves", "Belts", "Amulets", "Rings", "Jewels"))
 GLOBAL_ON_ARMOUR = "Accuracy Rating"
 
 
@@ -122,7 +141,12 @@ def uses_local(class_name: str, text: str) -> bool:
     """Whether this class's modifier with this text is a local stat on the trade site."""
     if class_name in MARTIAL_WEAPONS:
         return True
-    return class_name in ARMOUR_CLASSES and GLOBAL_ON_ARMOUR not in text
+    if class_name in ARMOUR_CLASSES:
+        return GLOBAL_ON_ARMOUR not in text
+    if class_name in GLOBAL_CLASSES:
+        return False
+    raise ToolError("no rule says whether the modifiers of the class %r are local; add it to one of the "
+                    "three class sets" % class_name)
 
 
 def explicit_texts(stats: dict) -> dict[str, list[str]]:
@@ -148,7 +172,32 @@ def explicit_texts(stats: dict) -> dict[str, list[str]]:
     return texts
 
 
-def map_mod(class_name: str, mod: dict, texts: dict[str, list[str]]) -> dict:
+def _stat_number(stat_id: str) -> str:
+    """The part of a stat id after its group: `stat_101` of `explicit.stat_101`."""
+    return stat_id.split(".", 1)[1] if "." in stat_id else stat_id
+
+
+def fractured_ids(stats: dict) -> dict[tuple[str, str], str]:
+    """The `fractured` group's entries as the list holds them, keyed by stat number and text.
+
+    Empty for a list without the group. An entry whose id is not a
+    `fractured.stat_` id (a Forgemark's) is not a modifier's and is left out.
+    """
+    found: dict[tuple[str, str], str] = {}
+    for group in stats.get("result") or []:
+        if not isinstance(group, dict) or group.get("id") != FRACTURED_GROUP:
+            continue
+        for entry in group.get("entries") or []:
+            if not isinstance(entry, dict):
+                continue
+            stat_id, text = entry.get("id"), entry.get("text")
+            if isinstance(stat_id, str) and isinstance(text, str) and stat_id.startswith(FRACTURED_PREFIX):
+                found.setdefault((_stat_number(stat_id), text), stat_id)
+    return found
+
+
+def map_mod(class_name: str, mod: dict, texts: dict[str, list[str]],
+            fractured: dict[tuple[str, str], str] | None = None) -> dict:
     lines = mod.get("lines") or []
     if len(lines) != 1:
         return {"searchable": False, "reason": REASON_HYBRID}
@@ -158,16 +207,23 @@ def map_mod(class_name: str, mod: dict, texts: dict[str, list[str]]) -> dict:
     local = text + LOCAL_SUFFIX
     if local in texts and uses_local(class_name, text):
         text = local
-    return {"text": text, "ids": list(texts[text])}
+    entry = {"text": text, "ids": list(texts[text])}
+    # Each id's own entry in the fractured group, same number and same text;
+    # none at all unless every id has one.
+    found = [(fractured or {}).get((_stat_number(stat_id), text)) for stat_id in entry["ids"]]
+    if found and all(found):
+        entry["fractured"] = found
+    return entry
 
 
 def build_mapping(stats: dict, class_files: list[dict], fetched: str) -> dict:
     """The trade-stats.json document for these class files, in their order."""
     texts = explicit_texts(stats)
+    fractured = fractured_ids(stats)
     classes: dict[str, dict] = {}
     for data in class_files:
         name = data["class"]
-        classes[name] = {mod["id"]: map_mod(name, mod, texts)
+        classes[name] = {mod["id"]: map_mod(name, mod, texts, fractured)
                          for mod in data["mods"] if mod.get("section") == SECTION}
     return {"schema": SCHEMA, "source": STATS_URL, "fetched": fetched, "source_note": SOURCE_NOTE,
             "classes": classes}
@@ -193,6 +249,28 @@ def coverage(mapping: dict) -> dict[str, int]:
     return total
 
 
+def changed_ids(old: dict, new: dict) -> tuple[list[str], int]:
+    """One line per modifier both mappings hold whose stat ids differ, and how many only `new` holds."""
+    def show(entry: dict) -> str:
+        if "ids" not in entry:
+            return "not searchable (%s)" % entry["reason"]
+        return "%s `%s`" % (", ".join(entry["ids"]), entry["text"])
+
+    lines, unmatched = [], 0
+    for name, entries in new["classes"].items():
+        before = old["classes"].get(name, {})
+        for mod_id, entry in entries.items():
+            if mod_id not in before:
+                unmatched += 1
+                continue
+            was, now = before[mod_id].get("ids", []), entry.get("ids", [])
+            if set(was) == set(now):
+                continue
+            mark = " -- A DIFFERENT STAT, no id in common" if was and now and not set(was) & set(now) else ""
+            lines.append("%s %s: %s -> %s%s" % (name, mod_id, show(before[mod_id]), show(entry), mark))
+    return lines, unmatched
+
+
 # --------------------------------------------------------------------------
 # Check
 
@@ -205,14 +283,30 @@ def _is_iso_date(value) -> bool:
         return False
 
 
+def _check_fractured(where: str, ids: list, fractured) -> list[str]:
+    """`fractured`: one `fractured.stat_` id per explicit id, in order, each the same stat."""
+    if not isinstance(fractured, list) or not fractured:
+        return ["%s: fractured is not a list of ids, or empty (leave the key out instead)" % where]
+    problems = []
+    if len(fractured) != len(ids):
+        problems.append("%s: fractured has %d ids and ids %d; the two are parallel" % (where, len(fractured), len(ids)))
+    for stat_id in fractured:
+        if not isinstance(stat_id, str) or not stat_id.startswith(FRACTURED_PREFIX):
+            problems.append("%s: fractured id %r does not start %s" % (where, stat_id, FRACTURED_PREFIX))
+    for explicit, stat_id in zip(ids, fractured):
+        if isinstance(explicit, str) and isinstance(stat_id, str) and _stat_number(explicit) != _stat_number(stat_id):
+            problems.append("%s: fractured id %s is not the same stat as %s" % (where, stat_id, explicit))
+    return problems
+
+
 def _check_entry(where: str, mod: dict, entry) -> list[str]:
     if not isinstance(entry, dict):
         return ["%s: not an object" % where]
     lines = mod.get("lines") or []
     if "ids" in entry or "text" in entry:
         problems = []
-        if set(entry) != {"text", "ids"}:
-            problems.append("%s: keys %s, want text and ids" % (where, sorted(entry)))
+        if set(entry) - {"fractured"} != {"text", "ids"}:
+            problems.append("%s: keys %s, want text and ids, and fractured or not" % (where, sorted(entry)))
         text, ids = entry.get("text"), entry.get("ids")
         if not isinstance(text, str) or not text:
             problems.append("%s: text is not a non-empty string" % where)
@@ -224,6 +318,8 @@ def _check_entry(where: str, mod: dict, entry) -> list[str]:
                     problems.append("%s: id %r does not start %s" % (where, stat_id, EXPLICIT_PREFIX))
             if len(set(map(str, ids))) != len(ids):
                 problems.append("%s: an id repeats" % where)
+        if "fractured" in entry:
+            problems.extend(_check_fractured(where, ids if isinstance(ids, list) else [], entry["fractured"]))
         if len(lines) != 1:
             problems.append("%s: has %d lines, and a hybrid is never searchable" % (where, len(lines)))
         return problems
@@ -347,6 +443,23 @@ def fetch(cache: Path, fetcher=None, today: _dt.date | None = None, out=None) ->
     return record
 
 
+def _print_changes(path: Path, mapping: dict, out) -> None:
+    """What `mapping` changes against the file at `path`, which it is about to replace."""
+    if not path.is_file():
+        print("no earlier %s to compare the stat ids with" % DATA_FILE, file=out)
+        return
+    try:
+        lines, unmatched = changed_ids(_read_json(path), mapping)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
+        print("the %s being replaced cannot be read, so its stat ids were NOT compared: %r" % (DATA_FILE, err),
+              file=out)
+        return
+    print("%d modifiers whose stat ids differ from the %s being replaced; %d modifiers it did not hold"
+          % (len(lines), DATA_FILE, unmatched), file=out)
+    for line in lines:
+        print("  " + line, file=out)
+
+
 def write_map(cache: Path, data_dir: Path | None = None, out=None) -> dict:
     """Write trade-stats.json from the cache and the class files. Returns the document written."""
     out = out or sys.stdout
@@ -362,6 +475,8 @@ def write_map(cache: Path, data_dir: Path | None = None, out=None) -> dict:
     problems = check_mapping(mapping, class_files)
     if problems:
         raise ToolError("the mapping breaks the file rules, nothing written: " + "; ".join(problems[:8]))
+    changes = io.StringIO()
+    _print_changes(data_dir / DATA_FILE, mapping, changes)
     _write(data_dir / DATA_FILE, dumps(mapping))
     for name, entries in mapping["classes"].items():
         c = _counts(entries)
@@ -372,6 +487,10 @@ def write_map(cache: Path, data_dir: Path | None = None, out=None) -> dict:
     print("total: %d modifiers, %d searchable (%d local), %d hybrid, %d no trade stat; wrote %s"
           % (c["modifiers"], c["searchable"], c["local"], c[REASON_HYBRID], c[REASON_NO_STAT],
              data_dir / DATA_FILE), file=out)
+    fractured = sum("fractured" in entry for entries in mapping["classes"].values() for entry in entries.values())
+    print("fractured: %d of %d searchable modifiers have a fractured stat id" % (fractured, c["searchable"]),
+          file=out)
+    out.write(changes.getvalue())
     return mapping
 
 
@@ -401,7 +520,8 @@ def build_parser() -> argparse.ArgumentParser:
     f = sub.add_parser("fetch", help="one GET of the trade site's stat list into the cache")
     f.add_argument("--cache", type=Path, default=None, help=cache_help)
 
-    m = sub.add_parser("map", help="write trade-stats.json from the cached list and the class files")
+    m = sub.add_parser("map", help="write trade-stats.json from the cached list and the class files, and print "
+                                  "every stat id that changed")
     m.add_argument("--cache", type=Path, default=None, help=cache_help)
     m.add_argument("--data", type=Path, default=None, help=data_help)
 

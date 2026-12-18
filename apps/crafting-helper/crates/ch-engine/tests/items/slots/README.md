@@ -1,7 +1,10 @@
 # Slot cases and v2 walks
 
 What `tests/slots.rs` (the parity test) and `tests/seeds_v2.rs` (the v2
-blueprints' walks) read.
+blueprints' walks) read, `tests/reroll.rs` (the chaos reroll's parity
+test, over `reroll-cases.json`), and `tests/route_chance.rs` (the route
+chain's parity test, over `route-chance.json`, then the engine's own
+chain on the reroll case items and `rare-2p1s-prefix-missing.txt`).
 
 - `cases.json` is the contract between the slot model
   (`tools/crafting_helper/slot_model.py`) and the engine
@@ -39,6 +42,28 @@ real target ids and floors behind each case's aliases.
 | `rare-prefixes-full.txt`, `rare-prefixes-full-dextral-blocked.txt` | Rare Amethyst Ring, item level 76: Mana T4, Life T1, Accuracy Rating T4, the lowest level; Fire Resistance T4. The prefixes are full. The same item twice; the second case blocks Omen of Dextral Exaltation. | Mana T4, Life T4, Accuracy Rating T4, Fire T4, Cold Resistance T2 (missing, the hardest), Lightning Resistance T3 (missing). |
 | `rare-suffixes-full.txt` | Rare ring: Mana T4; Fire Resistance T4, Cold Resistance T5, the lowest level, and a revealed desecrated Skill Speed suffix (`of Ulaman`). The suffixes are full. | Mana T4, Life T4 (missing, the hardest), Fire T4, Cold T5, the desecrated Skill Speed suffix T1. |
 
+## Reroll case items
+
+One per case in `reroll-cases.json`, named by the case id, built the same
+way. `reroll.rs` keeps the real target ids and floors behind each case's
+aliases. The swap cases' targets are maximum Mana T4 (prefix) and Mana
+Regeneration Rate T2 (suffix), which Essence of Hysteria adds at T2 on
+rings with its tier's values; a lower tier of it is its family's
+conflict. The others' are Mana T4, Life T4 and Fire Resistance T4 on a
+ring.
+
+| File | Item | Targets (floor) |
+|---|---|---|
+| `reroll-fractured-start.txt` | Rare Amethyst Ring, item level 76: a fractured Mana T4, Accuracy Rating T3; Cold Resistance T5, Lightning Resistance T5. | Mana T4, Life T4 (missing), Fire T4 (missing). |
+| `reroll-unfractured-start.txt` | The same ring with its Mana not fractured. | As `reroll-fractured-start`. |
+| `reroll-fractured-non-target.txt` | Rare ring: a fractured Accuracy Rating T3 (not a target), Evasion Rating T4; Cold Resistance T5. | Mana T4, Life T4, Fire T4, all missing. |
+| `reroll-bought-fractured-base.txt` | Rare Obsidian Dagger, item level 82: a fractured Adds Physical Damage T4; Intelligence T4. | Adds Physical Damage T4, Critical Hit Chance T2 (missing). |
+| `reroll-jewel-two-two.txt` | Rare Sapphire, item level 82 (two slots a side): a fractured Curse Magnitudes, Trap Damage; Curse Duration, Mana Regeneration Rate. | Curse Magnitudes, Chill Duration (missing). |
+| `reroll-safe-swap.txt`, `reroll-safe-swap-forced.txt` | Rare ring: a fractured Mana T4; Mana Regeneration Rate T5 (the target's lower tier), Lightning Resistance T5. The same item twice; the second case runs under `forced`. | Mana T4, Mana Regeneration Rate T2 (missing). |
+| `reroll-safe-swap-order.txt` | The same ring with its suffixes listed the other way round. | As `reroll-safe-swap`. |
+| `reroll-safe-swap-nested.txt` | `reroll-safe-swap`'s ring plus Cold Resistance T4. | As `reroll-safe-swap`. |
+| `reroll-swap-lowest-loss.txt` | Rare ring: Mana T4 (not fractured), Accuracy Rating T3; Cold Resistance T5. | As `reroll-safe-swap`. |
+
 ## Walk states (`walks/`)
 
 The states after each step of `seeds_v2.rs`'s walks, starting from the
@@ -61,3 +86,5 @@ case items above.
 | `augment-fire.txt` | `magic-one-good` with Fire Resistance T2 from a Perfect augment. |
 | `augment-miss.txt` | `magic-one-good` with Strength T1 instead. |
 | `augment-essence.txt` | `augment-fire` after the essence: Rare, Mana, Life T8, Fire T2: done. |
+| `reroll-safe-swap-lower-tier-gone.txt` | `reroll-safe-swap` after its split annulment took the lower tier: the swap's turn (`reroll.rs`). |
+| `reroll-safe-swap-junk-gone.txt` | The same after it took the Lightning Resistance: the lower tier stays, the Chaos Orb's turn. |

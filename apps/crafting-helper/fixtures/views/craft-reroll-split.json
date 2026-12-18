@@ -1,0 +1,1876 @@
+{
+  "craft": {
+    "guiding": null,
+    "mode": "planning",
+    "planning": {
+      "blocked": {
+        "allowed": [],
+        "blocked": []
+      },
+      "can_accept": true,
+      "choices": {
+        "desecrated": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-attack-damage-while-on-low-life",
+            "side": "prefix",
+            "text": "#% increased Attack Damage while on Low Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-freeze-buildup-if-you-ve-consumed-an-power-charge-recently",
+            "side": "prefix",
+            "text": "#% increased Freeze Buildup if you've consumed an Power Charge Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-magnitude-of-ignite-if-you-ve-consumed-an-endurance-charge-recently",
+            "side": "prefix",
+            "text": "#% increased Magnitude of Ignite if you've consumed an Endurance Charge Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-magnitude-of-shock-if-you-ve-consumed-a-frenzy-charge-recently",
+            "side": "prefix",
+            "text": "#% increased Magnitude of Shock if you've consumed a Frenzy Charge Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-spell-damage-while-on-full-energy-shield",
+            "side": "prefix",
+            "text": "#% increased Spell Damage while on Full Energy Shield"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-minions-deal-increased-damage-if-you-ve-hit-recently",
+            "side": "prefix",
+            "text": "Minions deal #% increased Damage if you've Hit Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-remnants-you-create-have-increased-effect",
+            "side": "prefix",
+            "text": "Remnants you create have #% increased effect"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-amount-of-life-leeched",
+            "side": "suffix",
+            "text": "#% increased amount of Life Leeched"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-amount-of-mana-leeched",
+            "side": "suffix",
+            "text": "#% increased amount of Mana Leeched"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-cooldown-recovery-rate",
+            "side": "suffix",
+            "text": "#% increased Cooldown Recovery Rate"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-exposure-effect",
+            "side": "suffix",
+            "text": "#% increased Exposure Effect"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-skill-effect-duration",
+            "side": "suffix",
+            "text": "#% increased Skill Effect Duration"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-skill-speed",
+            "side": "suffix",
+            "text": "#% increased Skill Speed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-dexterity-and-intelligence",
+            "side": "suffix",
+            "text": "+# to Dexterity and Intelligence"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-strength-and-dexterity",
+            "side": "suffix",
+            "text": "+# to Strength and Dexterity"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-strength-and-intelligence",
+            "side": "suffix",
+            "text": "+# to Strength and Intelligence"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-cold-and-chaos-resistances",
+            "side": "suffix",
+            "text": "+#% to Cold and Chaos Resistances"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-fire-and-chaos-resistances",
+            "side": "suffix",
+            "text": "+#% to Fire and Chaos Resistances"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-lightning-and-chaos-resistances",
+            "side": "suffix",
+            "text": "+#% to Lightning and Chaos Resistances"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-recover-of-maximum-life-on-kill",
+            "side": "suffix",
+            "text": "Recover #% of maximum Life on Kill"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-recover-of-maximum-mana-on-kill",
+            "side": "suffix",
+            "text": "Recover #% of maximum Mana on Kill"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-remnants-can-be-collected-from-further-away",
+            "side": "suffix",
+            "text": "Remnants can be collected from #% further away"
+          }
+        ],
+        "prefixes": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-chaos-damage",
+            "side": "prefix",
+            "text": "#% increased Chaos Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-cold-damage",
+            "side": "prefix",
+            "text": "#% increased Cold Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-fire-damage",
+            "side": "prefix",
+            "text": "#% increased Fire Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-lightning-damage",
+            "side": "prefix",
+            "text": "#% increased Lightning Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              }
+            ],
+            "mod_id": "prefix-increased-rarity-of-items-found",
+            "side": "prefix",
+            "text": "#% increased Rarity of Items found"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "prefix-to-accuracy-rating",
+            "side": "prefix",
+            "text": "+# to Accuracy Rating"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-to-evasion-rating",
+            "side": "prefix",
+            "text": "+# to Evasion Rating"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "prefix-to-maximum-life",
+            "side": "prefix",
+            "text": "+# to maximum Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              },
+              {
+                "floor": 10,
+                "label": "At least T10"
+              },
+              {
+                "floor": 11,
+                "label": "At least T11"
+              },
+              {
+                "floor": 12,
+                "label": "At least T12"
+              }
+            ],
+            "mod_id": "prefix-to-maximum-mana",
+            "side": "prefix",
+            "text": "+# to maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-cold-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Cold damage to Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-fire-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Fire damage to Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-lightning-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Lightning damage to Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-physical-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Physical Damage to Attacks"
+          }
+        ],
+        "suffixes": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              }
+            ],
+            "mod_id": "suffix-life-regeneration-per-second",
+            "side": "suffix",
+            "text": "# Life Regeneration per second"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "suffix-increased-cast-speed",
+            "side": "suffix",
+            "text": "#% increased Cast Speed"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-increased-mana-regeneration-rate",
+            "side": "suffix",
+            "text": "#% increased Mana Regeneration Rate"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              }
+            ],
+            "mod_id": "suffix-increased-mana-regeneration-rate-2",
+            "side": "suffix",
+            "text": "#% increased Mana Regeneration Rate / #% increased Light Radius"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              }
+            ],
+            "mod_id": "suffix-increased-rarity-of-items-found",
+            "side": "suffix",
+            "text": "#% increased Rarity of Items found"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              }
+            ],
+            "mod_id": "suffix-to-all-attributes",
+            "side": "suffix",
+            "text": "+# to all Attributes"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-dexterity",
+            "side": "suffix",
+            "text": "+# to Dexterity"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-intelligence",
+            "side": "suffix",
+            "text": "+# to Intelligence"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-strength",
+            "side": "suffix",
+            "text": "+# to Strength"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "suffix-to-all-elemental-resistances",
+            "side": "suffix",
+            "text": "+#% to all Elemental Resistances"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-to-chaos-resistance",
+            "side": "suffix",
+            "text": "+#% to Chaos Resistance"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-cold-resistance",
+            "side": "suffix",
+            "text": "+#% to Cold Resistance"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-fire-resistance",
+            "side": "suffix",
+            "text": "+#% to Fire Resistance"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-lightning-resistance",
+            "side": "suffix",
+            "text": "+#% to Lightning Resistance"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-gain-life-per-enemy-killed",
+            "side": "suffix",
+            "text": "Gain # Life per enemy killed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-gain-mana-per-enemy-killed",
+            "side": "suffix",
+            "text": "Gain # Mana per enemy killed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              }
+            ],
+            "mod_id": "suffix-leech-of-physical-attack-damage-as-life",
+            "side": "suffix",
+            "text": "Leech #% of Physical Attack Damage as Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              }
+            ],
+            "mod_id": "suffix-leech-of-physical-attack-damage-as-mana",
+            "side": "suffix",
+            "text": "Leech #% of Physical Attack Damage as Mana"
+          }
+        ]
+      },
+      "item": {
+        "base_type": "Amethyst Ring",
+        "class": "Rings",
+        "item_level": 76,
+        "modifiers": [
+          {
+            "desecrated": false,
+            "fractured": true,
+            "lines": [
+              "+114(105-124) to maximum Mana (fractured)"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 4,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "24(20-29)% increased Mana Regeneration Rate"
+            ],
+            "meets_target": false,
+            "side": "suffix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+23(21-25)% to Lightning Resistance"
+            ],
+            "meets_target": false,
+            "side": "suffix",
+            "tier": 5,
+            "unrevealed": false
+          }
+        ],
+        "name": "Doom Loop",
+        "rarity": "Rare"
+      },
+      "preview": {
+        "fractured": null,
+        "other_routes": [
+          {
+            "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
+            "name": "Rings: flat attack damage and resistances",
+            "number": 1,
+            "recommended": false
+          },
+          {
+            "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
+            "name": "Rings: resistances by whittling",
+            "number": 2,
+            "recommended": false
+          },
+          {
+            "blueprint": "fractured-essence-swap",
+            "chance": "chance unknown",
+            "name": "Fractured essence swap",
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "close-a-side",
+            "chance": "chance unknown",
+            "name": "Close the finished side, then slam the open one",
+            "number": 4,
+            "recommended": false
+          },
+          {
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
+            "name": "Essence, desecrate the hardest, then side slams",
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "rare-clean-then-slam",
+            "chance": "chance unknown",
+            "name": "Clean a rare, then side slams",
+            "number": 6,
+            "recommended": false
+          }
+        ],
+        "recommendation": null,
+        "rejected": [],
+        "relaxation": null,
+        "route": {
+          "blueprint": "chaos-reroll",
+          "chance": "certain that the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
+          "name": "Annul down, then Chaos Orb the last one",
+          "source": "docs/models/crafting-slots-spec.md, \"Chaos reroll\" and \"Safe swaps\" (this project's model, 2026-12-17), after the Mobalytics Fracturing Orbs guide's annul-and-Chaos loop, fetched 2026-10-30",
+          "steps": [
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "remove-down",
+              "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target); +114(105-124) to maximum Mana is fractured and stays",
+              "note": null,
+              "number": 1,
+              "odds": "certain (2 of 2 removable modifiers are not wanted)",
+              "outcomes": [
+                {
+                  "rejected": null,
+                  "steps": [
+                    {
+                      "blocker": null,
+                      "fallback": null,
+                      "id": "swap",
+                      "instruction": "Essence of Hysteria on the suffix side for #% increased Mana Regeneration Rate; it removes +23(21-25)% to Lightning Resistance; +114(105-124) to maximum Mana is fractured and stays",
+                      "note": null,
+                      "number": 2,
+                      "odds": "certain ((Essence of Hysteria adds suffix-increased-mana-regeneration-rate) times (1 of 1 removable modifiers are not wanted), if the earlier steps hit)",
+                      "outcomes": [],
+                      "reach": "Reached on ~50% of attempts.",
+                      "risk": null,
+                      "survival": null,
+                      "targets": [
+                        "#% increased Mana Regeneration Rate"
+                      ],
+                      "tries": null,
+                      "uses": [
+                        "Essence of Hysteria"
+                      ]
+                    }
+                  ],
+                  "text": "If 24(20-29)% increased Mana Regeneration Rate goes (1 in 2, ~50%):"
+                },
+                {
+                  "rejected": null,
+                  "steps": [
+                    {
+                      "blocker": null,
+                      "fallback": null,
+                      "id": "reroll",
+                      "instruction": "Chaos Orb until the one unfractured modifier is a target",
+                      "note": null,
+                      "number": 2,
+                      "odds": "~2.2% (1000 of 45200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 62 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family and chaos-replacement-side: simulator (Craft of Exile 2), not measured in game), if the earlier steps hit)",
+                      "outcomes": [],
+                      "reach": null,
+                      "risk": null,
+                      "survival": null,
+                      "targets": [],
+                      "tries": "On average 45 tries.",
+                      "uses": [
+                        "Perfect Chaos Orb"
+                      ]
+                    }
+                  ],
+                  "text": "If 24(20-29)% increased Mana Regeneration Rate stays (1 in 2, ~50%):"
+                }
+              ],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [],
+              "tries": null,
+              "uses": [
+                "Orb of Annulment"
+              ]
+            }
+          ],
+          "uses": "On average per attempt: 1 Orb of Annulment, 0.5 Essence of Hysteria, 23 Perfect Chaos Orb."
+        },
+        "route_number": 7,
+        "routes": [
+          {
+            "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
+            "name": "Rings: flat attack damage and resistances",
+            "number": 1,
+            "recommended": false
+          },
+          {
+            "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
+            "name": "Rings: resistances by whittling",
+            "number": 2,
+            "recommended": false
+          },
+          {
+            "blueprint": "fractured-essence-swap",
+            "chance": "chance unknown",
+            "name": "Fractured essence swap",
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "close-a-side",
+            "chance": "chance unknown",
+            "name": "Close the finished side, then slam the open one",
+            "number": 4,
+            "recommended": false
+          },
+          {
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
+            "name": "Essence, desecrate the hardest, then side slams",
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "rare-clean-then-slam",
+            "chance": "chance unknown",
+            "name": "Clean a rare, then side slams",
+            "number": 6,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 7,
+            "recommended": false
+          }
+        ]
+      },
+      "targets": [
+        {
+          "best_tier": 1,
+          "desecrated": false,
+          "floor": 4,
+          "floor_in_force": 4,
+          "mod_id": "prefix-to-maximum-mana",
+          "side": "prefix",
+          "text": "+# to maximum Mana"
+        },
+        {
+          "best_tier": 2,
+          "desecrated": false,
+          "floor": 2,
+          "floor_in_force": 2,
+          "mod_id": "suffix-increased-mana-regeneration-rate",
+          "side": "suffix",
+          "text": "#% increased Mana Regeneration Rate"
+        }
+      ]
+    },
+    "refusal": null
+  },
+  "grab": {
+    "line_count": 18,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nRequires: Level 20\n--------\nItem Level: 76\n--------\n{ Implicit Modifier — Chaos, Resistance }\n+7(7-13)% to Chaos Resistance\n--------\n{ Fractured Prefix Modifier \"Chalybeous\" (Tier: 4) }\n+114(105-124) to maximum Mana (fractured)\n{ Suffix Modifier \"of Joy\" (Tier: 5) }\n24(20-29)% increased Mana Regeneration Rate\n{ Suffix Modifier \"of the Thunderhead\" (Tier: 5) }\n+23(21-25)% to Lightning Resistance"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": null,
+    "position": "top-center",
+    "visible": false
+  },
+  "status": {
+    "kind": "info",
+    "text": "Route chosen."
+  },
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

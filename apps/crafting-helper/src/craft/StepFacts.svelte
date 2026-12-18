@@ -11,7 +11,15 @@
   // odds (which desecrated modifier to take if the target is not offered,
   // as Rust wrote it), and the fallback line when an earlier alternative
   // was passed over. A manual step has neither uses nor odds, so shows no
-  // such line.
+  // such line. Since 1.0.1 (`ui-design.md` § "Chance, tries and the reroll
+  // routes"): under the odds, the average tries on a step the route repeats
+  // and, on a swap inside a split removal's outcome, how often it is
+  // reached; the risk line (warning colour: the words carry it) on a
+  // removal or swap that may take a target; the note line on a step that
+  // rests on a simulator reading. Every line is Rust's; none has a setting.
+  // With *Show average cost* on (`crafting-helper-1-0-cost`, § "Average
+  // cost"), after the average tries, the step's average cost as Rust wrote
+  // it; a step Rust gave none draws nothing.
   import type { StepLineView } from '../ipc';
 
   let { step }: { step: StepLineView } = $props();
@@ -29,11 +37,26 @@
 {#if step.odds !== null}
   <p class="odds" data-known={step.odds.startsWith('odds unknown') ? 'false' : 'true'}>{step.odds}</p>
 {/if}
+{#if step.tries !== null}
+  <p class="tries">{step.tries}</p>
+{/if}
+{#if step.cost !== undefined}
+  <p class="step-cost">{step.cost}</p>
+{/if}
+{#if step.reach !== null}
+  <p class="reach">{step.reach}</p>
+{/if}
 {#if step.survival !== null}
   <p class="survival"><span class="label caps">Survival</span> <span class="line">{step.survival}</span></p>
 {/if}
 {#if step.blocker !== null}
   <p class="blocker"><span class="label caps">Blocker</span> <span class="line">{step.blocker}</span></p>
+{/if}
+{#if step.risk !== null}
+  <p class="risk"><span class="label caps">Risk</span> <span class="line">{step.risk}</span></p>
+{/if}
+{#if step.note !== null}
+  <p class="note"><span class="label caps">Note</span> <span class="line">{step.note}</span></p>
 {/if}
 {#if step.fallback !== null}
   <p class="fallback"><span class="label caps">Fallback</span> <span class="line">{step.fallback}</span></p>
@@ -59,7 +82,11 @@
     color: var(--color-text-muted);
   }
 
-  .odds {
+  .odds,
+  .tries,
+  .step-cost,
+  .reach,
+  .risk {
     font-variant-numeric: tabular-nums;
   }
 
@@ -70,12 +97,19 @@
 
   .fallback .label,
   .survival .label,
-  .blocker .label {
+  .blocker .label,
+  .risk .label,
+  .note .label {
     font-size: var(--size-caption);
     letter-spacing: 0.03em;
   }
 
   .fallback .line {
     color: var(--color-status-in-progress);
+  }
+
+  /* The risk is said in words; the warning colour only repeats it. */
+  .risk .line {
+    color: var(--color-warning);
   }
 </style>

@@ -33,8 +33,9 @@ use windows_sys::Win32::Networking::WinHttp::{
     ERROR_WINHTTP_SECURE_CHANNEL_ERROR, ERROR_WINHTTP_SECURE_FAILURE,
     ERROR_WINHTTP_SECURE_INVALID_CA, ERROR_WINHTTP_SECURE_INVALID_CERT, ERROR_WINHTTP_TIMEOUT,
     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY,
-    WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH, WINHTTP_DISABLE_COOKIES, WINHTTP_DISABLE_REDIRECTS,
-    WINHTTP_FLAG_SECURE, WINHTTP_OPTION_AUTOLOGON_POLICY, WINHTTP_OPTION_DISABLE_FEATURE,
+    WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH, WINHTTP_DECOMPRESSION_FLAG_GZIP,
+    WINHTTP_DISABLE_COOKIES, WINHTTP_DISABLE_REDIRECTS, WINHTTP_FLAG_SECURE,
+    WINHTTP_OPTION_AUTOLOGON_POLICY, WINHTTP_OPTION_DECOMPRESSION, WINHTTP_OPTION_DISABLE_FEATURE,
     WINHTTP_OPTION_RECEIVE_RESPONSE_TIMEOUT, WINHTTP_OPTION_RECEIVE_TIMEOUT,
     WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER,
     WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_FLAG_NUMBER64,
@@ -48,19 +49,22 @@ use crate::{
 /// The read buffer: 64 KiB per `WinHttpReadData`.
 const CHUNK: usize = 64 * 1024;
 
-/// A list request (the release list, or the trade site's league list) on a
-/// thread of its own, waited for until the total deadline: the target's
-/// path and headers, its body read up to the target's cap.
+/// A list request (the release list, or one hour of the Currency Exchange
+/// feed) on a thread of its own, waited for
+/// until the total deadline: `path` with the target's headers, its body read
+/// up to the target's cap. `path` is the target's own, or for the feed its
+/// prefix with the hour, which this crate built.
 ///
 /// WinHTTP enforces a receive bound in coarse steps (measured on Windows 11:
 /// a 1 s, 2 s or 3 s bound ended after 4 s, a 6 s one after 8 s), so the
 /// last wait inside the request may run a few seconds past the deadline.
 /// The caller is answered at the deadline regardless; the thread then ends
 /// within its own bounds and its late answer is dropped.
-pub(crate) fn get(target: &Target) -> Result<Response, FetchError> {
+pub(crate) fn get(target: &Target, path: &str) -> Result<Response, FetchError> {
     let target = *target;
+    let path = path.to_owned();
     on_own_thread(target.timeouts.total, move |deadline| {
-        request(&target, deadline)
+        request(&target, &path, deadline)
     })
 }
 
@@ -87,7 +91,7 @@ where
     }
 }
 
-fn request(target: &Target, deadline: Deadline) -> Result<Response, FetchError> {
+fn request(target: &Target, path: &str, deadline: Deadline) -> Result<Response, FetchError> {
     let session = open_session(target)?;
     let headers = target.request.headers();
     let answer = send(
@@ -97,12 +101,14 @@ fn request(target: &Target, deadline: Deadline) -> Result<Response, FetchError> 
             host: target.host,
             port: target.port,
             secure: target.secure,
-            path: target.request.path,
+            path,
         },
         &headers,
         &deadline,
     )?;
 
+    // With decompression on, the bytes read below are the decompressed
+    // ones, so the cap counts those (tested on a gzip answer).
     let cap = target.request.max_body;
     let mut body = Vec::new();
     read_body(
@@ -304,6 +310,14 @@ fn send(
         WINHTTP_OPTION_AUTOLOGON_POLICY,
         WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH,
     )?;
+    if target.request.gzip {
+        // WinHTTP then asks for gzip itself and hands the body back
+        // decompressed; without the option it does neither.
+        request.set(
+            WINHTTP_OPTION_DECOMPRESSION,
+            WINHTTP_DECOMPRESSION_FLAG_GZIP,
+        )?;
+    }
 
     let left = deadline.left()?;
     // SAFETY: `request` is an open request handle; the four values are plain

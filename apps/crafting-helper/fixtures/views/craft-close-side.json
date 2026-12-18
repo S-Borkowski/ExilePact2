@@ -664,6 +664,39 @@
             "mod_id": "prefix-to-maximum-mana",
             "side": "prefix",
             "text": "+# to maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 2 on the item + 1 chosen = 3 of 3",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "prefix-flasks-gain-charges-per-second",
+            "side": "prefix",
+            "text": "Flasks gain # charges per Second"
           }
         ],
         "suffixes": [
@@ -1149,7 +1182,7 @@
             "desecrated": false,
             "fractured": false,
             "lines": [
-              "+130(120-149) to maximum Life"
+              "+150(140-159) to maximum Life"
             ],
             "meets_target": true,
             "side": "prefix",
@@ -1183,22 +1216,36 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 4,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "close-a-side",
+          "chance": "certain that the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
           "name": "Close the finished side, then slam the open one",
           "source": "maxroll, How to Craft in Path of Exile 2, method 3 and the domistae PoE2 Crafting Codex, fetched 2026-10-29",
           "steps": [
@@ -1207,10 +1254,15 @@
               "fallback": "Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation instead of a desecration: Omen of Sinistral Necromancy blocked",
               "id": "close",
               "instruction": "Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation, for any modifier",
+              "note": null,
               "number": 1,
               "odds": "certain (any modifier fills a free slot)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [],
+              "tries": null,
               "uses": [
                 "Exalted Orb",
                 "Omen of Greater Exaltation",
@@ -1222,34 +1274,53 @@
               "fallback": "Perfect Exalted Orb instead of a desecration: Omen of Sinistral Necromancy blocked",
               "id": "slam-open-side",
               "instruction": "Perfect Exalted Orb for +# to Armour",
+              "note": null,
               "number": 2,
-              "odds": "~19% (2000 of 10800 weight, if the earlier steps hit)",
+              "odds": "~16% (2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, if the earlier steps hit)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+# to Armour"
               ],
+              "tries": "On average 1.4 tries.",
               "uses": [
                 "Perfect Exalted Orb"
               ]
             }
-          ]
+          ],
+          "uses": "On average per attempt: 1 Exalted Orb, 19 Omen of Greater Exaltation, 1 Omen of Dextral Exaltation, 22 Perfect Exalted Orb, 39 Omen of Sinistral Annulment, 39 Orb of Annulment."
         },
         "route_number": 1,
         "routes": [
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 4,
+            "recommended": false
           }
         ]
       },
@@ -1298,7 +1369,7 @@
     "line_count": 18,
     "looks_like_item": true,
     "source": "paste",
-    "text": "Item Class: Belts\nRarity: Rare\nCord Snare\nHeavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots — Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) — Life }\n+130(120-149) to maximum Life\n{ Prefix Modifier \"Gentian\" (Tier: 2) — Mana }\n+95(90-104) to maximum Mana\n{ Suffix Modifier \"of the Volcano\" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance"
+    "text": "Item Class: Belts\nRarity: Rare\nCord Snare\nHeavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots — Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) — Life }\n+150(140-159) to maximum Life\n{ Prefix Modifier \"Gentian\" (Tier: 2) — Mana }\n+95(90-104) to maximum Mana\n{ Suffix Modifier \"of the Volcano\" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance"
   },
   "hotkey": "Ctrl+Alt+X",
   "overlay": {
@@ -1317,7 +1388,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,
@@ -1326,6 +1398,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

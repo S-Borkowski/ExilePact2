@@ -1,0 +1,30 @@
+# A test blueprint (engine tests only): desecrate on the hardest target's
+# side of a jewel, then reveal it. No source weighs a jewel modifier, so
+# every target's odds are unknown and the first one listed is the hardest.
+id = "test-desecrate-jewel"
+name = "Test: desecrate a jewel for the hardest target"
+classes = ["Jewels"]
+source = "ch-engine tests"
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "desecrate"
+say = "Desecrate on the hardest target's side"
+goal = "desecrate"
+bind = "hardest"
+
+[[step.action]]
+currency = "desecrate"
+omens = ["side-omen"]
+
+[[step]]
+id = "reveal"
+say = "Reveal it at the Well of Souls"
+goal = "reveal"
+bind = "hardest"
+on_miss = "goto:desecrate"
+
+[[step.action]]
+currency = "reveal"

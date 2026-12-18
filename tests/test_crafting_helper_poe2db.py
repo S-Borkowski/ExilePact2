@@ -6,7 +6,9 @@ modifiers and essences; never a saved page) and an injected clock, so nothing
 here sends a request or sleeps. A small class table stands in for the real
 one: Gloves with two attribute variants (`str`, `int`), Rings on a single
 page and Jewels with one jewel page. Caches and output folders live in
-temporary directories.
+temporary directories. The item list pages are built in this file
+(`list_page`), and only the cases about them ask for any: everywhere else
+`run` passes no list page.
 
 The baseline is the site as a polite client must treat it (`Fetch`): what
 robots.txt disallows is never asked for, requests are spaced by the delay, a
@@ -18,6 +20,11 @@ file alone (`Surprises`), and the rules `check` holds the files to
 robots.txt that does fetch, a delay at the minimum that is accepted, a stale
 page that is fetched, an essence tier that is not matched, a well-formed set
 of pages that extracts, and clean files the check passes.
+
+`Baseline` keeps what the tool did with Path of Exile 2 1.0's pages before it
+knew them, each against the old constant; `Release10` holds what it does now,
+`Catalogue` the item names read from the list pages, and `Diff` the report
+that compares two data folders.
 """
 import contextlib
 import copy
@@ -30,6 +37,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -96,10 +104,10 @@ class FakeSite:
         return [url for _, url, _ in self.calls]
 
 
-def run(argv, fetcher=None, clock=None, table=TABLE):
+def run(argv, fetcher=None, clock=None, table=TABLE, lists=()):
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        code = poe2db.main(argv, fetcher=fetcher, clock=clock, table=table)
+        code = poe2db.main(argv, fetcher=fetcher, clock=clock, table=table, lists=lists)
     return code, out.getvalue(), err.getvalue()
 
 
@@ -111,8 +119,9 @@ def make_cache(folder, pages=None, fetched="2026-10-28"):
     """A cache as fetch leaves it, holding the fixture pages or the `pages` given by slug."""
     folder.mkdir(parents=True, exist_ok=True)
     records = {}
-    for slug in SLUGS:
-        html = (pages or {}).get(slug, fixture_text(slug))
+    pages = pages or {}
+    for slug in SLUGS + [slug for slug in pages if slug not in SLUGS]:
+        html = pages[slug] if slug in pages else fixture_text(slug)
         (folder / (slug + ".html")).write_text(html, encoding="utf-8", newline="\n")
         records[slug] = {"slug": slug, "url": poe2db.page_url(slug), "fetched": fetched, "status": 200,
                          "file": slug + ".html"}
@@ -141,10 +150,10 @@ class Poe2dbTestCase(unittest.TestCase):
         # Every positive case below writes here; it must not be a checkout.
         self.assertIsNone(quest_poe2db.git_tree_of(self.tmp), "the temp folder sits inside a git checkout")
 
-    def extract_pages(self, pages=None, name="out"):
+    def extract_pages(self, pages=None, name="out", lists=()):
         cache = make_cache(self.tmp / ("cache-" + name), pages)
         out_dir = self.tmp / name
-        code, out, err = run(["extract", "--cache", str(cache), "--out", str(out_dir)])
+        code, out, err = run(["extract", "--cache", str(cache), "--out", str(out_dir)], lists=lists)
         return code, out, err, out_dir
 
 
@@ -303,12 +312,12 @@ class Fetch(Poe2dbTestCase):
         self.assertEqual(session.get("https://poe2db.tw/us/Rings")[0], 200)
         self.assertEqual(len(site.calls), 1)
 
-    def test_help_names_the_three_commands(self):
+    def test_help_names_the_four_commands(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as caught:
             poe2db.main(["--help"])
         self.assertEqual(caught.exception.code, 0)
-        for command in ("fetch", "extract", "check"):
+        for command in ("fetch", "extract", "check", "diff"):
             self.assertIn(command, out.getvalue())
 
     def test_default_cache_is_the_tools_own_folder(self):
@@ -331,7 +340,10 @@ class Extract(Poe2dbTestCase):
         self.jewels = self.load("classes/jewels.json")
 
     def load(self, name):
-        return json.loads((self.dir / name).read_text(encoding="utf-8"))
+        return self.load_from(self.dir, name)
+
+    def load_from(self, folder, name):
+        return json.loads((folder / name).read_text(encoding="utf-8"))
 
     def mod(self, data, first_line):
         found = [m for m in data["mods"] if m["lines"][0] == first_line]
@@ -495,6 +507,37 @@ class Extract(Poe2dbTestCase):
         perfect = self.entry(self.rings, "Perfect Essence of Glow")
         self.assertEqual((perfect["perfect"], perfect["matches"]), (True, {"all": None}))
 
+    def vigour_with_values(self, name, essence=True, tier=False):
+        """The str page's Lesser Essence of Vigour after its essence row, its ilvl-20 tier, or both, read 30-40."""
+        def thirty(text):
+            return text.replace("+(10", "+(30").replace("14)", "40)")
+
+        def change(view):
+            if essence:
+                row = [r for r in view["essence"] if r["Code"] == "MaximumVigour2"][0]
+                row["str"] = thirty(row["str"])
+            if tier:
+                row = [r for r in view["normal"] if r["Name"] == "Hardy"][0]
+                row["str"] = thirty(row["str"])
+        code, _, err, out_dir = self.extract_pages({"Gloves_str": edit_view(fixture_text("Gloves_str"), change)},
+                                                   name=name)
+        self.assertEqual(code, 0, err)
+        # The int page keeps its own row, so the str row is an entry of its own.
+        vigour = [e for e in self.load_from(out_dir, "classes/gloves.json")["essences"]
+                  if e["name"] == "Lesser Essence of Vigour" and e["variants"] == ["str"]]
+        self.assertEqual([e["values"] for e in vigour], [[[30, 40]]])
+        return vigour[0]
+
+    def test_single_candidate_with_other_values_is_not_matched(self):
+        # One tier of the same kind, family and item level, with other values:
+        # it is not what the essence adds, so the essence matches nothing.
+        self.assertEqual(self.vigour_with_values("other-values")["matches"], {"str": None})
+
+    def test_single_candidate_with_equal_values_is_matched_baseline(self):
+        # Control: the same page with the tier changed alike still pairs them.
+        vigour = self.vigour_with_values("equal-values", tier=True)
+        self.assertEqual(vigour["matches"], {"str": {"mod": "prefix-to-maximum-vigour", "tier": 2}})
+
     def test_liquid_emotions_are_kept_and_matched(self):
         self.assertEqual([e["name"] for e in self.jewels["liquid"]],
                          ["Diluted Liquid Wonder", "Potent Liquid Wistfulness"])
@@ -653,7 +696,7 @@ class CheckData(Poe2dbTestCase):
         tmp = tempfile.TemporaryDirectory()
         try:
             cache = make_cache(Path(tmp.name) / "cache")
-            files = poe2db.extract(cache, Path(tmp.name) / "out", out=io.StringIO(), table=TABLE)
+            files = poe2db.extract(cache, Path(tmp.name) / "out", out=io.StringIO(), table=TABLE, lists=())
         finally:
             tmp.cleanup()
         cls.gloves = files["classes/gloves.json"]
@@ -697,9 +740,21 @@ class CheckData(Poe2dbTestCase):
             d["essences"][0]["matches"]["str"]["tier"] = 9
         self.assertTrue(self.broken(no_tier))
 
+    def test_check_refuses_a_match_with_unequal_values(self):
+        def other_values(d):
+            vigour = [e for e in d["essences"] if e["name"] == "Lesser Essence of Vigour"][0]
+            self.assertEqual(vigour["matches"]["str"], {"mod": "prefix-to-maximum-vigour", "tier": 2})
+            vigour["values"] = [[30, 40]]
+        problems = self.broken(other_values)
+        self.assertTrue(any("whose values are not the entry's" in p for p in problems), problems)
+        # Control: the shipped files, the Celestial Alloy's included, pass.
+        self.assertEqual(poe2db.check(poe2db.DEFAULT_DATA, out=io.StringIO()), [])
+
     def test_other_breaks_are_refused(self):
         self.assertTrue(self.broken(lambda d: d["pages"][0].__setitem__("fetched", "yesterday")))
         self.assertTrue(self.broken(lambda d: d["pages"][0]["weights"].__setitem__("normal", "maybe")))
+        self.assertTrue(self.broken(lambda d: d["pages"][0].__setitem__("unused_bases", -1)))
+        self.assertTrue(self.broken(lambda d: d["pages"][0]["placeholders"].__setitem__("normal", 7)))
         self.assertTrue(self.broken(lambda d: d["mods"][1].__setitem__("id", d["mods"][0]["id"])))
         self.assertTrue(self.broken(lambda d: d["mods"].reverse()))
         self.assertTrue(self.broken(lambda d: d["mods"][0].__setitem__("kind", "implicit")))
@@ -740,20 +795,391 @@ class CheckData(Poe2dbTestCase):
 
 
 # --------------------------------------------------------------------------
+# Path of Exile 2 1.0: what its pages hold that the earlier ones did not
+
+def with_bloodmarks(html, count=2):
+    """`html` with the row group 1.0 added to most class pages, holding `count` invented rows."""
+    return edit_view(html, lambda v: v.__setitem__("bloodmark", [
+        {"Name": "", "Level": "1", "ModGenerationTypeID": "3", "ModFamilyList": ["InventedMark"],
+         "str": "Invented mark %s" % "abc"[n]} for n in range(count)]))
+
+
+# The shield class of the table before 1.0 split it in three.
+SHIELDS_BEFORE_1_0 = poe2db._armour("Shields", "Shield", "Shields", ("str", "str_dex", "str_int"))
+
+
+def with_unused_base(html):
+    """The Rings page with one of its three bases marked as poe2db marks an unused one."""
+    changed = html.replace(">Moth Loop</a>", ">[DNT-UNUSED] Moth Loop</a>")
+    assert changed != html
+    return changed
+
+
+class Baseline(Poe2dbTestCase):
+    """What the tool did with 1.0's pages before it knew them, by the old constants."""
+
+    def test_bloodmark_group_is_refused_baseline(self):
+        html = with_bloodmarks(fixture_text("Rings"))
+        with mock.patch.object(poe2db, "IGNORED_GROUPS", poe2db.IGNORED_GROUPS - {"bloodmark"}):
+            code, _, err, out_dir = self.extract_pages({"Rings": html})
+        self.assertEqual(code, 1)
+        self.assertIn("'bloodmark' holds 2 rows", err)
+        self.assertFalse(out_dir.exists())
+
+    def test_unused_base_fails_the_data_check_baseline(self):
+        # A mark no name starts with: nothing is dropped, as before.
+        with mock.patch.object(poe2db, "UNUSED_MARK", "\0"):
+            code, _, err, out_dir = self.extract_pages({"Rings": with_unused_base(fixture_text("Rings"))})
+        self.assertEqual(code, 1)
+        self.assertIn("'[DNT-UNUSED] Moth Loop' is not plain text", err)
+        self.assertFalse(out_dir.exists())
+
+    def test_shields_are_one_class_of_three_pages_baseline(self):
+        self.assertEqual(SHIELDS_BEFORE_1_0.code, "Shield")
+        self.assertEqual([p.slug for p in SHIELDS_BEFORE_1_0.pages],
+                         ["Shields_str", "Shields_str_dex", "Shields_str_int"])
+
+
+class Release10(Poe2dbTestCase):
+    """What it does with them now."""
+
+    def rings(self, html, name="out"):
+        code, out, err, out_dir = self.extract_pages({"Rings": html}, name)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(run(["check", "--data", str(out_dir)])[0], 0)
+        return json.loads((out_dir / "classes" / "rings.json").read_text(encoding="utf-8")), out
+
+    def test_bloodmark_group_is_ignored_and_counted(self):
+        plain, _ = self.rings(fixture_text("Rings"), "plain")
+        marked, _ = self.rings(with_bloodmarks(fixture_text("Rings"), 3), "marked")
+        self.assertEqual(marked["pages"][0]["ignored"], {"bloodmark": 3, "breach_caster": 1, "corrupted": 1})
+        self.assertNotIn("Invented mark", json.dumps(marked))
+        # Control: apart from the count the two files are the same.
+        self.assertNotIn("bloodmark", plain["pages"][0]["ignored"])
+        marked["pages"][0]["ignored"].pop("bloodmark")
+        self.assertEqual(marked, plain)
+
+    def test_unused_bases_are_dropped(self):
+        plain, _ = self.rings(fixture_text("Rings"), "plain")
+        self.assertEqual((plain["pages"][0]["unused_bases"], len(plain["bases"])), (0, 3))
+        data, out = self.rings(with_unused_base(fixture_text("Rings")), "unused")
+        self.assertEqual([b["name"] for b in data["bases"]], ["Copper Circle", "Lantern Band"])
+        self.assertEqual(data["pages"][0]["unused_bases"], 1)
+        self.assertIn("Rings: 2 bases", out)
+        self.assertIn("1 unused bases dropped", out)
+        # Control: any other bracketed name is still a surprise, not dropped.
+        html = fixture_text("Rings").replace(">Moth Loop</a>", ">[Other] Moth Loop</a>")
+        code, _, err, _ = self.extract_pages({"Rings": html}, "other")
+        self.assertEqual(code, 1)
+        self.assertIn("[Other] Moth Loop", err)
+
+    def test_placeholder_rows_are_counted_per_page(self):
+        def placeholders(view):
+            for row in view["normal"][:2]:
+                row["DropChance"] = "1"
+        html = edit_view(fixture_text("Gloves_str"), placeholders)
+        code, out, err, out_dir = self.extract_pages({"Gloves_str": html})
+        self.assertEqual(code, 0, err)
+        gloves, jewels = (json.loads((out_dir / "classes" / name).read_text(encoding="utf-8"))
+                          for name in ("gloves.json", "jewels.json"))
+        weights = {(v, m["section"]): [] for v in ("str", "int") for m in gloves["mods"]}
+        for m in gloves["mods"]:
+            for variant, tiers in m["tiers"].items():
+                weights[(variant, m["section"])] += [tier["weight"] for tier in tiers]
+        str_page, int_page = gloves["pages"]
+        self.assertEqual(str_page["placeholders"], {"normal": 2, "desecrated": weights[("str", "desecrated")].count(1)})
+        self.assertGreater(str_page["placeholders"]["desecrated"], 0)
+        # A mixed page still carries real weights, so the label alone does not tell.
+        self.assertEqual(str_page["weights"]["normal"], "spawn")
+        self.assertGreater(max(weights[("str", "normal")]), 1)
+        # Controls: the other page has none, and a row with no weight at all is not a placeholder.
+        self.assertEqual(int_page["placeholders"], {"normal": 0, "desecrated": 0})
+        rows = [tier["weight"] for m in jewels["mods"] if m["section"] == "desecrated"
+                for tier in m["tiers"]["ruby"]]
+        self.assertIn(None, rows)
+        self.assertEqual(jewels["pages"][0]["placeholders"]["desecrated"], rows.count(1))
+        self.assertIn("2 ordinary-pool placeholder rows", out)
+
+
+# --------------------------------------------------------------------------
+# Catalogue: the item names on the list pages
+
+LISTS = (poe2db.ListPage("Stackable_Currency", "StackableCurrencyItem"), poe2db.ListPage("Omen", "OmenItem"))
+
+
+def list_page(tabs):
+    """A list page in the site's shape: `tabs` maps a tab id to (link class, invented names)."""
+    out = ["<!DOCTYPE html><html><body><div class='tab-content'>"]
+    for tab_id, (cls, names) in tabs.items():
+        out.append('<div id="%s" class="tab-pane fade"><div class="card"><h5 class="card-header">%s /%d </h5>'
+                   '<div class="newItemPopup"><h5 class="card-header"><a href="About">About</a></h5></div>'
+                   % (tab_id, tab_id, len(names)))
+        for name in names:
+            link = '<a class="%s" href="x">' % cls
+            out.append('<div class="col"><div class="flex-shrink-0">%s<img src="x.webp" /></a></div>'
+                       '<div class="flex-grow-1 ms-2">%s%s</a><div class="explicitMod">Invented effect text on '
+                       '<a class="KeywordPopups" href="y">Glimmer</a></div></div></div>' % (link, link, name))
+        out.append("</div></div>")
+    return "\n".join(out + ["</div></body></html>"])
+
+
+def list_pages():
+    currency, omen = "item_currency StackableCurrency", "whiteitem Omen"
+    return {
+        "Stackable_Currency": list_page({
+            "StackableCurrencyItem": (currency, ["Orb of Moths", "Lantern Orb", "Lantern Orb",
+                                                 "[DNT-UNUSED] Dim Orb"]),
+            "OilItem": (currency, ["Glimmer Oil"]),
+            "Essence": (currency, ["Essence of Dusk"]),
+            "CurrencyRef": ("PassiveSkills", ["Moth Passive"])}),
+        "Omen": list_page({"OmenItem": (omen, ["Omen of Moths", "Orb of Moths"]),
+                           "OmenRef": (omen, ["Omen of Elsewhere"])}),
+    }
+
+
+class Catalogue(Poe2dbTestCase):
+    def test_catalogue_names_are_read_from_the_list_pages(self):
+        code, out, err, out_dir = self.extract_pages(list_pages(), lists=LISTS)
+        self.assertEqual(code, 0, err)
+        raw = (out_dir / "catalogue-seen.json").read_bytes()
+        seen = json.loads(raw)
+        # Every item tab, sorted, each name once; no unused item, no name from
+        # a reference tab, no keyword link and no effect text.
+        self.assertEqual(seen["names"], ["Essence of Dusk", "Glimmer Oil", "Lantern Orb", "Omen of Moths",
+                                         "Orb of Moths"])
+        self.assertEqual(seen["pages"], [
+            {"url": "https://poe2db.tw/us/Stackable_Currency", "fetched": "2026-10-28"},
+            {"url": "https://poe2db.tw/us/Omen", "fetched": "2026-10-28"}])
+        self.assertEqual(seen["fetched"], "2026-10-28")
+        self.assertEqual(list(seen), poe2db.CATALOGUE_KEYS)
+        self.assertEqual(raw.decode("utf-8"), poe2db.dumps(seen))
+        self.assertIn("catalogue-seen.json: 5 names from 2 pages", out)
+        # Control: the pages do carry what was left out.
+        for word in ("Invented effect text", "Moth Passive", "Omen of Elsewhere", "[DNT-UNUSED] Dim Orb"):
+            self.assertIn(word, "".join(list_pages().values()))
+
+    def test_fetched_is_the_oldest_pages_date(self):
+        pages = [(LISTS[0], "2026-12-19", ["B"]), (LISTS[1], "2026-12-17", ["A", "B"])]
+        seen = poe2db.build_catalogue(pages)
+        self.assertEqual((seen["fetched"], seen["names"]), ("2026-12-17", ["A", "B"]))
+        self.assertEqual(poe2db.check_catalogue(seen, LISTS), [])
+
+    def test_list_pages_are_fetched_after_the_class_pages(self):
+        clock = FakeClock()
+        site = FakeSite(clock)
+        urls = [poe2db.page_url(page.slug) for page in LISTS]
+        # The fake site answers from its fixtures; the pages' content is not read here.
+        site.routes.update({url: "Rings.html" for url in urls})
+        cache = self.tmp / "cache"
+        code, _, err = run(["fetch", "--cache", str(cache)], fetcher=site, clock=clock, lists=LISTS)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(site.urls(), [poe2db.ROBOTS_URL] + URLS + urls)
+        self.assertEqual(clock.sleeps, [3.0] * 6)
+        self.assertTrue((cache / "Omen.html").is_file())
+
+    def test_a_list_page_it_does_not_know_writes_nothing(self):
+        good = list_pages()
+        cases = {
+            "OmenItem": good["Omen"].replace('id="OmenItem"', 'id="Omens"'),
+            "/3 but it lists 2": good["Omen"].replace("OmenItem /2", "OmenItem /3"),
+            "links no item": good["Omen"].replace('class="whiteitem Omen"', 'class="other"'),
+        }
+        for n, (word, html) in enumerate(cases.items()):
+            with self.subTest(word):
+                self.assertNotEqual(html, good["Omen"])
+                code, _, err, out_dir = self.extract_pages(dict(good, Omen=html), "bad%d" % n, LISTS)
+                self.assertEqual(code, 1)
+                self.assertIn("Omen: ", err)
+                self.assertIn(word, err)
+                self.assertFalse(out_dir.exists())
+        # A list page that was never fetched is named, like a class page.
+        code, _, err, _ = self.extract_pages({"Omen": good["Omen"]}, "unfetched", LISTS)
+        self.assertEqual(code, 1)
+        self.assertIn("no cached page for Stackable_Currency", err)
+
+    def test_check_holds_the_catalogue_and_the_overrides(self):
+        _, _, err, out_dir = self.extract_pages(list_pages(), lists=LISTS)
+        path = out_dir / "catalogue-seen.json"
+        good = json.loads(path.read_text(encoding="utf-8"))
+
+        def check():
+            code, out, _ = run(["check", "--data", str(out_dir)], lists=LISTS)
+            return code, out
+        self.assertEqual(check()[0], 0, err)
+
+        def broken(change):
+            data = copy.deepcopy(good)
+            change(data)
+            return poe2db.check_catalogue(data, LISTS)
+        self.assertEqual(broken(lambda d: None), [])
+        self.assertTrue(broken(lambda d: d["names"].reverse()))
+        self.assertTrue(broken(lambda d: d["names"].append(d["names"][-1])))
+        self.assertTrue(broken(lambda d: d["names"].append("[DNT-UNUSED] Zinc Orb")))
+        self.assertTrue(broken(lambda d: d["names"].clear()))
+        self.assertTrue(broken(lambda d: d["pages"].pop()))
+        self.assertTrue(broken(lambda d: d["pages"][0].__setitem__("fetched", "yesterday")))
+        self.assertTrue(broken(lambda d: d.__setitem__("fetched", "2026-10-29")))
+        self.assertTrue(broken(lambda d: d.__setitem__("effects", {})))
+
+        path.unlink()
+        self.assertIn("catalogue-seen.json: missing", check()[1])
+        path.write_text(json.dumps(good), encoding="utf-8")
+        self.assertIn("catalogue-seen.json: not written as extract writes it", check()[1])
+        path.write_text(poe2db.dumps(good), encoding="utf-8", newline="\n")
+        # The overrides are optional and written by `weight_overrides import`:
+        # their shape and its bytes are held here, whether a row fits the
+        # class data is that tool's check.
+        overrides = out_dir / "weight-overrides.json"
+        row = {"class": "Rings", "variant": "all", "mod": "suffix-x", "tier": 1, "weight": 800,
+               "source": "Craft of Exile 2", "url": "https://example.invalid", "read": "2026-12-17", "poe2db": 1}
+        empty = {"schema": 1, "source_note": "a note", "rows": []}
+        for data, code in ((empty, 0), (dict(empty, rows=[row]), 0), (dict(empty, rows=[dict(row, estimate=True)]), 0),
+                           (dict(empty, rows=[{"class": "Rings"}]), 1), (dict(empty, rows=[dict(row, text="x")]), 1),
+                           (dict(empty, rows=[dict(row, estimate=False)]), 1), (dict(empty, schema=2), 1),
+                           ({"rows": []}, 1), (dict(empty, rows={}), 1), (dict(empty, rows=[1]), 1), ([], 1)):
+            with self.subTest(data):
+                overrides.write_text(poe2db.dumps(data), encoding="utf-8", newline="\n")
+                self.assertEqual(check()[0], code)
+        for text, code in ((json.dumps(empty), 1), ("{", 1)):
+            with self.subTest(text):
+                overrides.write_text(text, encoding="utf-8")
+                self.assertEqual(check()[0], code)
+
+
+# --------------------------------------------------------------------------
+# Diff: what changed between two data folders
+
+class Diff(Poe2dbTestCase):
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.extract_pages(name="old")[0], 0)
+        # An older folder: its pages predate the two counts, and its third
+        # class is one the new folder does not have.
+        for path in (self.tmp / "old" / "classes").glob("*.json"):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for page in data["pages"]:
+                del page["unused_bases"], page["placeholders"]
+            path.write_text(poe2db.dumps(data), encoding="utf-8")
+        index = self.tmp / "old" / "index.json"
+        index.write_text(index.read_text(encoding="utf-8").replace('"class": "Jewels"', '"class": "Old Jewels"'),
+                         encoding="utf-8")
+
+    def report(self, pages, *extra):
+        code, _, err, _ = self.extract_pages(pages, "new")
+        self.assertEqual(code, 0, err)
+        code, out, err = run(["diff", str(self.tmp / "old"), str(self.tmp / "new"), *extra])
+        self.assertEqual(code, 0, err)
+        return out
+
+    @staticmethod
+    def section(report, name):
+        return report.split("\n## %s\n\n" % name)[1].split("\n\n## ")[0].rstrip("\n").split("\n")
+
+    def test_diff_lists_added_removed_and_side_flips(self):
+        def change(view):
+            for row in view["normal"]:
+                if row["ModFamilyList"] == ["MaximumVigour"]:
+                    row["str"] = row["str"].replace("to maximum", "to the maximum")  # reworded
+                if row["Name"] == "Glowing":
+                    row["str"] = row["str"].replace("(10", "(11")  # one tier's values
+                    row["DropChance"] = "1"
+                if "Lantern Skills" in row["str"]:
+                    row["ModGenerationTypeID"] = "1"  # a suffix before
+        html = edit_view(fixture_text("Gloves_str"), change)
+        html = html.replace(">Tinplate Mitts</a>", ">Brass Mitts</a>")
+        gloves = self.section(self.report({"Gloves_str": html}), "Gloves")
+        # The int page keeps the old wording, so the old modifier is there still, without its str tiers.
+        self.assertIn("- modifiers added: 1", gloves)
+        self.assertIn("  - prefix `+# to the maximum Vigour`", gloves)
+        self.assertIn("- side flips: 1", gloves)
+        self.assertIn("  - prefix `+# to Level of all Lantern Skills`, before a suffix", gloves)
+        self.assertIn("- tier changes: 1 values, 0 tiers added, 3 removed", gloves)
+        self.assertIn("    - str: tier 1 (Glowing, ilvl 30): 10 to 12 -> 11 to 12; weight 500 -> 1", gloves)
+        self.assertIn("    - str: old tier 1 (Stalwart, ilvl 40) removed: 15 to 19", gloves)
+        self.assertIn("- bases added: 1: Brass Mitts (str)", gloves)
+        self.assertIn("- bases removed: 1: Tinplate Mitts (str)", gloves)
+        self.assertTrue(any(line.startswith("- placeholder rows, normal, str: 0 of ")
+                            and " -> 1 of " in line for line in gloves), gloves)
+        self.assertNotIn("- modifiers removed", "\n".join(gloves))
+
+    def test_removed_modifiers_and_the_summary_table(self):
+        html = edit_view(fixture_text("Rings"), lambda v: v["normal"].pop())
+        out = self.report({"Rings": html})
+        old = json.loads((self.tmp / "old" / "classes" / "rings.json").read_text(encoding="utf-8"))
+        new = json.loads((self.tmp / "new" / "classes" / "rings.json").read_text(encoding="utf-8"))
+        gone = {m["id"] for m in old["mods"]} - {m["id"] for m in new["mods"]}
+        self.assertEqual(len(gone), 1)
+        self.assertIn("- modifiers removed: 1", self.section(out, "Rings"))
+        self.assertIn("| Rings | %d -> %d | 0 | 1 | 0 | 0 | 3 -> 3 | 0 | 0 | 0 of "
+                      % (len(old["mods"]), len(new["mods"])), out)
+        # Control: the class nothing happened to says so, apart from its placeholders.
+        gloves = self.section(out, "Gloves")
+        self.assertEqual([line for line in gloves if not line.startswith("- placeholder rows")], [])
+        self.assertIn("fetched 2026-10-28; new pages from https://poe2db.tw, fetched 2026-10-28.", out)
+
+    def test_diff_header_names_its_source(self):
+        out = self.report(None)
+        header = out.split("\n\n")[1]
+        self.assertEqual(header, "Written by `py -3 -m tools.crafting_helper.poe2db diff`. Old pages from "
+                                 "https://poe2db.tw, fetched 2026-10-28; new pages from https://poe2db.tw, "
+                                 "fetched 2026-10-28.")
+        # The site is read from the pages' own URLs, not written in: pages
+        # from elsewhere name elsewhere.
+        old, new = poe2db.load_data(self.tmp / "old"), poe2db.load_data(self.tmp / "new")
+        for data in new.values():
+            for page in data["pages"]:
+                page["url"] = page["url"].replace("https://poe2db.tw", "https://mirror.example.invalid")
+        moved = poe2db.diff_text(old, new).split("\n\n")[1]
+        self.assertIn("Old pages from https://poe2db.tw, fetched", moved)
+        self.assertIn("new pages from https://mirror.example.invalid, fetched", moved)
+
+    def test_a_class_on_one_side_only(self):
+        out = self.report(None)
+        self.assertEqual(self.section(out, "Jewels")[0], "The class is new.")
+        self.assertEqual(self.section(out, "Old Jewels")[0], "The class is gone.")
+        self.assertIn("- bases added: 1: Ruby (ruby)", self.section(out, "Jewels"))
+        self.assertIn("- bases removed: 1: Ruby (ruby)", self.section(out, "Old Jewels"))
+
+    def test_out_writes_the_same_text_and_a_bad_folder_is_an_error(self):
+        printed = self.report(None)
+        target = self.tmp / "report.md"
+        code, _, err = run(["diff", str(self.tmp / "old"), str(self.tmp / "new"), "--out", str(target)])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(target.read_bytes().decode("utf-8"), printed)
+        # The folders' own paths stay out of a report meant for the repository.
+        self.assertNotIn(str(self.tmp), printed)
+        code, _, err = run(["diff", str(self.tmp / "nowhere"), str(self.tmp / "new")])
+        self.assertEqual(code, 1)
+        self.assertIn("nowhere", err)
+
+
+# --------------------------------------------------------------------------
 # The real class table
 
 class ClassTable(unittest.TestCase):
-    def test_twenty_two_classes_on_fifty_two_pages(self):
+    def test_class_table_is_1_0(self):
         table = poe2db.CLASS_TABLE
-        self.assertEqual(len(table), 22)
-        self.assertEqual(sum(len(c.pages) for c in table), 52)
-        self.assertEqual(len({p.slug for c in table for p in c.pages}), 52)
+        self.assertEqual(len(table), 28)
+        self.assertEqual(sum(len(c.pages) for c in table), 56)
+        self.assertEqual(len({p.slug for c in table for p in c.pages}), 56)
         names = [c.name for c in table]
-        self.assertEqual(names[:5], ["Gloves", "Boots", "Helmets", "Body Armours", "Shields"])
+        self.assertEqual(names[:7], ["Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
+                                     "Crest Shields", "Targes"])
         self.assertEqual(names[-3:], ["Amulets", "Rings", "Jewels"])
         by_name = {c.name: c for c in table}
+        # The seven classes 1.0 added: one page each, under poe2db's own codes.
+        for name, code, slug in (("Tower Shields", "TowerShield", "Tower_Shields"),
+                                 ("Crest Shields", "CrestShield", "Crest_Shields"),
+                                 ("Targes", "Targe", "Targes"),
+                                 ("One Hand Swords", "One Hand Sword", "One_Hand_Swords"),
+                                 ("Two Hand Swords", "Two Hand Sword", "Two_Hand_Swords"),
+                                 ("Daggers", "Dagger", "Daggers"), ("Traps", "TrapTool", "Traps")):
+            with self.subTest(name):
+                self.assertEqual(by_name[name], poe2db.ItemClass(name, code, (poe2db.Page("all", slug),), False))
+        # The class they replace is gone, pages included.
+        self.assertNotIn(SHIELDS_BEFORE_1_0.name, by_name)
+        self.assertFalse({p.slug for p in SHIELDS_BEFORE_1_0.pages} & {p.slug for c in table for p in c.pages})
         self.assertEqual([p.slug for p in by_name["Body Armours"].pages][-1], "Body_Armours_str_dex_int")
-        self.assertEqual([p.variant for p in by_name["Shields"].pages], ["str", "str_dex", "str_int"])
         self.assertEqual(by_name["Quarterstaves"].code, "Warstaff")
         self.assertEqual([p.variant for p in by_name["Rings"].pages], ["all"])
         self.assertEqual(by_name["Jewels"].pages[4], poe2db.Page("time-lost-ruby", "Time-Lost_Ruby"))
@@ -762,6 +1188,12 @@ class ClassTable(unittest.TestCase):
         self.assertEqual(poe2db.build_index()["classes"][3],
                          {"class": "Body Armours", "file": "classes/body-armours.json",
                           "variants": ["str", "dex", "int", "str_dex", "str_int", "dex_int", "str_dex_int"]})
+
+    def test_the_list_pages(self):
+        self.assertEqual([p.slug for p in poe2db.LIST_PAGES],
+                         ["Stackable_Currency", "Omen", "Catalysts", "Essence", "Liquid_Emotions"])
+        slugs = {p.slug for c in poe2db.CLASS_TABLE for p in c.pages}
+        self.assertFalse(slugs & {p.slug for p in poe2db.LIST_PAGES})
 
     def test_default_data_folder_is_the_apps(self):
         self.assertEqual(poe2db.DEFAULT_DATA, ROOT / "apps" / "crafting-helper" / "data")

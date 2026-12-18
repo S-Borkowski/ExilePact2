@@ -6,13 +6,14 @@ held against the engine (`ch-engine`) through the shared case file
 `apps/crafting-helper/crates/ch-engine/tests/items/slots/cases.json`, and
 since 0.3.0 its reveal estimate through `reveal-odds.json` beside it:
 
-    py -3 -m tools.crafting_helper.slot_model check [--cases FILE] [--reveal FILE]
-    py -3 -m tools.crafting_helper.slot_model show [--cases FILE] [--reveal FILE]
+    py -3 -m tools.crafting_helper.slot_model check [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE]
+    py -3 -m tools.crafting_helper.slot_model show [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE]
 
 `check` plans every case with the four v2 blueprints (and reads the listed
 `fill-desecrate-exalt` for the baseline), computes every reveal case's
-chance, and fails, naming each difference, when a result departs from its
-file. `show` prints what the model computes, for writing a new case; a
+chance, plans every reroll case with the two chaos reroll blueprints,
+solves every recorded chain and recommendation, and fails, naming each
+difference, when a result departs from its file. `show` prints what the model computes, for writing a new case; a
 recorded expectation is never edited to match the model (a difference is a
 spec or model defect).
 
@@ -36,29 +37,69 @@ What is here:
 - readers for the spec's facts table and its relied-on table;
 - new in 0.3.0, the reveal's estimate (`reveal_chance`, the spec's "Reveal
   odds"), with its equal-weight switch `EXCLUSIVE_EQUAL_WEIGHT` and a
-  reader for `reveal-odds.json` (`reveal_problems`, which `check` runs).
+  reader for `reveal-odds.json` (`reveal_problems`, which `check` runs);
+- new in 1.0.1, modifier families as abstract tags, a swap currency with
+  its conflict value (`CONFLICT_VALUES`, every kind `refused`; the spec's
+  "Swap currency and modifier conflicts"), the Fracturing Orb, the Chaos
+  Orb reroll and the two chaos reroll blueprints (`REROLL_BLUEPRINTS`,
+  "Chaos reroll"), safe swaps ("Safe swaps"), held to the engine through
+  `reroll-cases.json`; and the route chain ("Route chance and expected
+  uses"): `solve_chain` solves an absorbing chain exactly, `simulate_chain`
+  runs it with a fixed seed to check that, and `recommend` compares two
+  routes, held to the engine through `route-chance.json`.
 
-The model has no spawn weights, no floors and no odds beyond a removal's
-certainty and the reveal's estimate, which takes its ordinary chance as
-given; the rest are the engine's (the spec's "Not covered").
+The model has no spawn weights and no floors: a case gives a chain's
+chances; the rest are the engine's (the spec's "Not covered").
 """
 from __future__ import annotations
 
 import argparse
 import copy
 import json
+import math
+import random
 import re
 import sys
 import tomllib
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "docs" / "models" / "crafting-slots-spec.md"
 CASES = ROOT / "apps" / "crafting-helper" / "crates" / "ch-engine" / "tests" / "items" / "slots" / "cases.json"
 REVEAL_ODDS = CASES.with_name("reveal-odds.json")
+REROLL_CASES = CASES.with_name("reroll-cases.json")
+ROUTE_CHANCE = CASES.with_name("route-chance.json")
 # A recorded reveal chance matches the model's within this.
 REVEAL_TOLERANCE = 1e-9
+# A recorded chain value matches the exact solution within this.
+CHAIN_TOLERANCE = 1e-9
+# Over this many states a route's chance is unknown (spec § "Route chance
+# and expected uses").
+STATE_CAP = 1000
+# The seeded simulation that checks the exact solution: its seed and tries,
+# and how many standard errors the exact value may lie from its estimate.
+SIM_SEED = 20261217
+SIM_TRIES = 20000
+SIM_ERRORS = 4
+# One simulated attempt stops after this many steps (a safety net; every
+# recorded chain ends long before it).
+SIM_STEP_LIMIT = 100000
+# A route chance's label, weakest first (spec § "Route chance and expected
+# uses"): a route carries the weakest of its steps'.
+CHAIN_LABELS = ("unknown", "estimate", "simulator-weights", "pre-1.0-weights")
+# What a swap currency does when the item already holds a modifier of its
+# modifier's family, per kind (spec § "Swap currency and modifier
+# conflicts"). Shipped: refused for every kind (`swap-family-refused`,
+# simulator); forced only through a value a test or a case supplies.
+CONFLICT_VALUES = {
+    "perfect-essence": "refused",
+    "corrupted-essence": "refused",
+    "alloy": "refused",
+    "liquid-emotion": "refused",
+}
+CONFLICTS = ("refused", "forced")
 # The reveal's estimate takes a class's exclusive modifiers as equally
 # likely (`exclusive-weights-unknown`, a reversible default). Off, an aimed
 # exclusive modifier makes the estimate unknown; the engine has a twin.
@@ -79,7 +120,7 @@ STEP_CAP = 16
 # Each source names the day it was read: fetched (a page) or reviewed (one
 # an issue records, maxroll's crafting guide in #35).
 FETCHED = re.compile(r"\b(?:fetched|reviewed) \d{4}-\d{2}-\d{2}\b")
-LABELS = ("measured", "documented", "not established")
+LABELS = ("measured", "documented", "simulator", "not established")
 
 EXALTS = ("exalted-orb", "greater-exalted-orb", "perfect-exalted-orb")
 AUGMENTS = ("orb-of-augmentation", "greater-orb-of-augmentation", "perfect-orb-of-augmentation")
@@ -94,8 +135,19 @@ ESSENCE_FAMILIES = (
 ESSENCES = tuple(f"{g}essence-of-{f}" for f in ESSENCE_FAMILIES for g in ("lesser-", "", "greater-"))
 ANNUL = "orb-of-annulment"
 CHAOS = "chaos-orb"
+CHAOS_GRADES = ("chaos-orb", "greater-chaos-orb", "perfect-chaos-orb")
+FRACTURE = "fracturing-orb"
 DESECRATE = "desecrate"
 REVEAL = "reveal"
+# The safe swap's placeholder: it resolves to the swap currency of the
+# target the swap aims at (spec § "Safe swaps").
+SWAP = "swap"
+# The grades with a minimum modifier level (`currency-min-level`); on a
+# jewel one is passed over, and the plain orb named (spec § "Chaos reroll").
+MIN_LEVEL_GRADES = frozenset(
+    c for c in EXALTS + AUGMENTS + TRANSMUTES + CHAOS_GRADES
+    if c.startswith(("greater-", "perfect-")))
+JEWELS = "Jewels"
 
 GREATER = "omen-of-greater-exaltation"
 WHITTLING = "omen-of-whittling"
@@ -106,7 +158,7 @@ SIDE_OMENS = {
     "annul": {PREFIX: "omen-of-sinistral-annulment", SUFFIX: "omen-of-dextral-annulment"},
     "desecrate": {PREFIX: "omen-of-sinistral-necromancy", SUFFIX: "omen-of-dextral-necromancy"},
 }
-REMOVALS = ("remove-unwanted", "remove-desecrated")
+REMOVALS = ("remove-unwanted", "remove-desecrated", "remove-down")
 # A desecrated modifier's lord to the omen that guarantees one of its
 # modifiers (spec § "`lord-omen`").
 LORD_OMENS = {
@@ -121,13 +173,21 @@ LORD_CLASSES = (
     "Two Hand Maces", "Quarterstaves", "Crossbows", "Talismans", "Amulets", "Rings",
 )
 
-# Every equipment class `fill-desecrate-exalt` names; jewels have no spawn
-# weights and no v2 blueprint names them.
+# Every equipment class `fill-desecrate-exalt` names, its Shields as the three
+# classes 1.0 split them into; jewels have no spawn weights and no v2
+# blueprint names them. 1.0's new weapon classes are not here: which omens
+# and bones cover them is not established (`docs/crafting-helper/patch-1-0.md`).
 EQUIPMENT_CLASSES = (
-    "Gloves", "Boots", "Helmets", "Body Armours", "Shields", "Quivers",
+    "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
+    "Crest Shields", "Targes", "Quivers",
     "Bucklers", "Foci", "Wands", "One Hand Maces", "Sceptres", "Spears",
     "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
     "Talismans", "Belts", "Amulets", "Rings",
+)
+# Every class the helper covers, 1.0's new weapon classes and jewels
+# included: the chaos reroll blueprints name all 28 (spec § "Chaos reroll").
+ALL_CLASSES = EQUIPMENT_CLASSES + (
+    "One Hand Swords", "Daggers", "Two Hand Swords", "Traps", JEWELS,
 )
 
 
@@ -147,8 +207,12 @@ def kind(currency):
         return "essence"
     if currency == ANNUL:
         return "annul"
-    if currency == CHAOS:
+    if currency in CHAOS_GRADES:
         return "chaos"
+    if currency == FRACTURE:
+        return "fracture"
+    if currency == SWAP:
+        return "swap"
     if currency == DESECRATE:
         return "desecrate"
     if currency == REVEAL:
@@ -177,6 +241,9 @@ class Mod:
     unrevealed: bool = False
     level: int | None = None
     waits_for: str | None = None  # an unrevealed modifier's bound target
+    # An abstract family tag (`family-excludes`); None shares no family.
+    family: str | None = None
+    crafted: bool = False
 
     @property
     def is_target(self):
@@ -208,6 +275,11 @@ class Target:
     # A desecrated-pool target's lord (a key of LORD_OMENS), when every tier
     # of its modifier names the same one; None otherwise.
     lord: str | None = None
+    # Its family tag, and the swap currency that adds it with the kind of
+    # that currency (a key of CONFLICT_VALUES), when one does.
+    family: str | None = None
+    swap: str | None = None
+    swap_kind: str | None = None
 
 
 @dataclass
@@ -224,6 +296,10 @@ class Case:
     # The sides on which the class has a desecrated modifier at the item's
     # level (the last-target desecration's pool condition).
     desecration_pool: frozenset = frozenset(SIDES)
+    # The item's rare limit per side (absent: 3 and 3), and the conflict
+    # value its swaps run under (absent: each kind's CONFLICT_VALUES).
+    limits: dict | None = None
+    conflict: str | None = None
 
 
 def _mod_from_dict(d):
@@ -237,6 +313,8 @@ def _mod_from_dict(d):
         unrevealed=bool(d.get("unrevealed", False)),
         level=d.get("level"),
         waits_for=d.get("waits_for"),
+        family=d.get("family"),
+        crafted=bool(d.get("crafted", False)),
     )
 
 
@@ -244,7 +322,8 @@ def case_from_dict(d):
     if d["rarity"] not in CAPS:
         raise ValueError(f"case {d['id']!r}: rarity {d['rarity']!r}")
     targets = tuple(
-        Target(t["alias"], t["side"], t.get("pool", "base"), t.get("essence"), t.get("lord"))
+        Target(t["alias"], t["side"], t.get("pool", "base"), t.get("essence"), t.get("lord"),
+               t.get("family"), t.get("swap"), t.get("swap_kind"))
         for t in d["targets"]
     )
     for t in targets:
@@ -252,9 +331,20 @@ def case_from_dict(d):
             raise ValueError(f"case {d['id']!r}: target {t}")
         if t.lord is not None and (t.pool != "desecrated" or t.lord not in LORD_OMENS):
             raise ValueError(f"case {d['id']!r}: target {t.alias!r} has lord {t.lord!r}")
+        if (t.swap is None) != (t.swap_kind is None) or (
+                t.swap_kind is not None and t.swap_kind not in CONFLICT_VALUES):
+            raise ValueError(f"case {d['id']!r}: target {t.alias!r} swap {t.swap!r} of kind {t.swap_kind!r}")
     pool = frozenset(d.get("desecration_pool", SIDES))
     if not pool <= set(SIDES):
         raise ValueError(f"case {d['id']!r}: desecration_pool {sorted(pool)}")
+    limits = d.get("limits")
+    if limits is not None and (set(limits) != set(SIDES)
+                               or not all(isinstance(v, int) and 0 <= v <= RARE_CAP + 1
+                                          for v in limits.values())):
+        raise ValueError(f"case {d['id']!r}: limits {limits!r}")
+    conflict = d.get("conflict")
+    if conflict is not None and conflict not in CONFLICTS:
+        raise ValueError(f"case {d['id']!r}: conflict {conflict!r} is not one of {CONFLICTS}")
     return Case(
         id=d["id"], cls=d["class"],
         item=Item(d["rarity"], [_mod_from_dict(m) for m in d["prefixes"]],
@@ -266,6 +356,8 @@ def case_from_dict(d):
         listed=d.get("listed"),
         about=d.get("about", ""),
         desecration_pool=pool,
+        limits=dict(limits) if limits is not None else None,
+        conflict=conflict,
     )
 
 
@@ -285,11 +377,24 @@ class State:
     fillers: int = 0
     desecration_pool: frozenset = frozenset(SIDES)
     cls: str = ""
+    limits: dict | None = None
+    conflict: str | None = None
 
     @classmethod
     def from_case(cls, case):
         return cls(copy.deepcopy(case.item), case.targets, case.blocked, case.hardest,
-                   desecration_pool=case.desecration_pool, cls=case.cls)
+                   desecration_pool=case.desecration_pool, cls=case.cls,
+                   limits=case.limits, conflict=case.conflict)
+
+
+def rare_cap(state, side):
+    """The side's limit on a rare: the item's own (a rare jewel's 2, a base
+    implicit's change), else 3 (spec § "Slot accounting")."""
+    return state.limits[side] if state.limits else RARE_CAP
+
+
+def slot_cap(state, rarity, side):
+    return rare_cap(state, side) if rarity == "rare" else CAPS[rarity]
 
 
 def present(state):
@@ -326,19 +431,19 @@ def removable(mod):
 
 def accounting(state):
     item = state.item
-    cap = CAPS[item.rarity]
     miss = missing(state)
     raw = {}
     for s in SIDES:
+        side_cap = slot_cap(state, item.rarity, s)
         mods = item.side(s)
-        free = cap - len(mods)
+        free = side_cap - len(mods)
         side_missing = [t.alias for t in miss if t.side == s]
         need = len(side_missing)
         need -= sum(1 for m in mods if m.unrevealed and m.waits_for in side_missing)
         if item.rarity == "magic":
-            need = min(need, cap - sum(1 for m in mods if m.is_target))
+            need = min(need, side_cap - sum(1 for m in mods if m.is_target))
         need = max(need, 0)
-        raw[s] = (cap, len(mods), free, need)
+        raw[s] = (side_cap, len(mods), free, need)
     out = {}
     for s in SIDES:
         cap, n, free, need = raw[s]
@@ -364,8 +469,8 @@ def landing_sides(state, currency, omens):
     if k not in ("exalt", "augment", "transmute"):
         raise ValueError(f"{currency!r} adds no random modifier")
     restricted = next((omen_side(o) for o in omens if o in SIDE_OMENS["exalt"].values()), None)
-    cap = CAPS["magic"] if k == "transmute" else CAPS[state.item.rarity]
-    sides = [s for s in SIDES if cap - len(state.item.side(s)) > 0]
+    rarity = "magic" if k == "transmute" else state.item.rarity
+    sides = [s for s in SIDES if slot_cap(state, rarity, s) - len(state.item.side(s)) > 0]
     if restricted is not None:
         return [restricted] if restricted in sides else []
     return sides
@@ -440,6 +545,9 @@ class Blueprint:
     starts: list
     steps: list
     relies_on: tuple = ()
+    # A chaos reroll blueprint: a fractured non-target is named and checked
+    # (`fractured-slot-used`), and its record says what a miss leads to.
+    reroll: bool = False
 
     def binds(self):
         return {s.bind for s in self.steps if s.bind}
@@ -475,7 +583,7 @@ DESECRATE_LAST = Step("desecrate-last", "desecrate", side="target", bind="last-r
                       actions=(Action(DESECRATE, ("side-omen", "lord-omen")),))
 
 ALL_GREATER = ("greater-with-side-omen", "greater-needs-two-free",
-               "whittling-mod-level", "fractured-not-removed")
+               "whittling-mod-level")
 # Every v2 blueprint's desecration carries `lord-omen` (spec § "`lord-omen`").
 LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
 
@@ -551,6 +659,188 @@ BLUEPRINTS = {
     ),
 }
 
+# The chaos reroll (spec § "Chaos reroll"): remove down to one unfractured
+# modifier (beside a fractured one, when the item has one), then Chaos Orb
+# until it is a target; a safe swap where its removal is certain (§ "Safe
+# swaps"); then rare-clean-then-slam's steps for the targets left.
+FRACTURE_STEP = Step("fracture", "fracture", actions=(Action(FRACTURE),))
+REMOVE_DOWN = Step("remove-down", "remove-down", side="unwanted", actions=(
+    Action(ANNUL, ("side-omen",)),
+    Action(ANNUL),
+))
+SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
+REROLL = Step("reroll", "reroll", actions=_grades(tuple(reversed(CHAOS_GRADES))))
+REROLL_STEPS = [REVEAL_LAST, LIGHT_LAST, REMOVE_DOWN, SWAP_STEP, REROLL, REMOVE, DESECRATE_LAST, SIDE_SLAM]
+REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
+    "open-side-landing", "omens-active-before-use", "removal-equally-likely",
+    "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
+    "chaos-replacement-side", "swap-family-refused", "crafted-second-refused",
+    "rare-jewel-two-two",
+)
+FRACTURE_FACTS = (
+    "abyss-mark-unfracturable", "unrevealed-unfracturable",
+    "fracture-count-excludes-unfracturable", "fracture-equally-likely", "fracture-any-class",
+)
+
+REROLL_BLUEPRINTS = {
+    "chaos-reroll": Blueprint(
+        id="chaos-reroll",
+        classes=ALL_CLASSES,
+        starts=[{"rarity": ("rare",)}],
+        steps=list(REROLL_STEPS),
+        relies_on=REROLL_FACTS,
+        reroll=True,
+    ),
+    "chaos-reroll-fracture-first": Blueprint(
+        id="chaos-reroll-fracture-first",
+        classes=ALL_CLASSES,
+        starts=[{"rarity": ("rare",), "fractured": False, "fracture_fits": True}],
+        steps=[FRACTURE_STEP] + list(REROLL_STEPS),
+        relies_on=REROLL_FACTS + FRACTURE_FACTS,
+        reroll=True,
+    ),
+}
+
+
+# --- the chaos reroll's pieces (spec §§ "Chaos reroll", "Swap currency and
+# modifier conflicts", "Safe swaps") ------------------------------------------
+
+
+def unfractured(state):
+    """(side, modifier) for every modifier on the item that is not fractured."""
+    return [(s, m) for s, m in state.item.placed() if not m.fractured]
+
+
+def fracturable(state):
+    """What a Fracturing Orb counts and may pick: a modifier that is not
+    fractured, desecrated or unrevealed (`fracture-count-excludes-
+    unfracturable`; the Abyss mark is not in the model's cases)."""
+    return [(s, m) for s, m in state.item.placed()
+            if not m.fractured and not m.desecrated and not m.unrevealed]
+
+
+def fracture_problem(state):
+    """Why a Fracturing Orb does not fit the item, or None (`fracture-four-
+    mods`; the reroll asks a target among what it may pick)."""
+    item = state.item
+    if item.rarity != "rare":
+        return "needs a rare item"
+    if any(m.fractured for m in item.mods()):
+        return "the item already has a fractured modifier"
+    can = fracturable(state)
+    if len(can) < 4:
+        return f"{len(can)} modifiers it can fracture, not four"
+    if not any(m.is_target for _, m in can):
+        return "no target among the modifiers it can fracture"
+    return None
+
+
+def reroll_one(state):
+    """The one unfractured modifier the reroll's Chaos Orb works on, as
+    (side, modifier), or None when the item holds another number of them."""
+    left = unfractured(state)
+    return left[0] if len(left) == 1 else None
+
+
+def chaos_placeable(state):
+    """The missing targets the reroll's Chaos Orb can add: base pool, not the
+    essence binding's, sharing no family with a modifier that stays
+    (`family-excludes`; the removed one's family may come back,
+    `chaos-replacement-family`), on a side with a free slot once the removal
+    is made (`chaos-replacement-side`)."""
+    one = reroll_one(state)
+    if one is None:
+        return []
+    side, removed = one
+    staying = {m.family for m in state.item.mods() if m is not removed and m.family}
+    claimed = state.bindings.get("essence")
+    out = []
+    for t in missing(state):
+        if t.pool != "base" or t.alias == claimed:
+            continue
+        if t.family is not None and t.family in staying:
+            continue
+        free = rare_cap(state, t.side) - len(state.item.side(t.side)) + (1 if side == t.side else 0)
+        if free > 0:
+            out.append(t)
+    return out
+
+
+def swap_target(state):
+    """The target a safe swap aims at: the first missing one, in target
+    order, whose swap currency is not on the blocked list."""
+    for t in missing(state):
+        if t.swap is not None and t.swap not in state.blocked:
+            return t
+    return None
+
+
+def conflict_value(state, target):
+    """`refused` or `forced`: the case's value, else the kind's shipped one."""
+    return state.conflict or CONFLICT_VALUES[target.swap_kind]
+
+
+@dataclass(frozen=True)
+class SwapFit:
+    """A swap currency that fits: what its removal may take, and the
+    conflicting modifier a forced conflict takes, when there is one."""
+    target: Target
+    at_risk: tuple  # (side, modifier) pairs
+    forced: object = None
+
+
+def swap_fit(state, target):
+    """(SwapFit, "") when the target's swap currency fits the item as it
+    stands, else (None, why) (spec § "Swap currency and modifier
+    conflicts")."""
+    item = state.item
+    if item.rarity != "rare":
+        return None, "needs a rare item"
+    crafted = next((m for m in item.mods() if m.crafted), None)
+    if crafted is not None:
+        return None, (f"{crafted.alias} is the item's crafted modifier, and a second crafted currency "
+                      "is refused (`crafted-second-refused`, simulator (Craft of Exile 2), not measured in game)")
+    conflicts = [(s, m) for s, m in item.placed()
+                 if target.family is not None and m.family == target.family]
+    fixed = next((m for _, m in conflicts if m.fractured), None)
+    if fixed is not None:
+        return None, (f"never usable on this item: {fixed.alias} is fractured and shares its family "
+                      "(`swap-family-refused`, simulator (Craft of Exile 2), not measured in game)")
+    if conflicts and conflict_value(state, target) == "refused":
+        alias = conflicts[0][1].alias
+        return None, (f"refused while {alias} shares its family: remove {alias} first "
+                      "(`swap-family-refused`, simulator (Craft of Exile 2), not measured in game)")
+    if conflicts:
+        at_risk = tuple(conflicts)
+        forced = conflicts[0][1]
+    else:
+        full = rare_cap(state, target.side) - len(item.side(target.side)) <= 0
+        sides = [target.side] if full else list(SIDES)
+        at_risk = tuple((s, m) for s, m in item.placed() if s in sides and not m.fractured)
+        forced = None
+        if not at_risk:
+            return None, ("no modifier it may remove: every modifier on its full side is fractured "
+                          "(`essence-full-side-removal`)")
+    # A random removal comes from the full side when the target's side is
+    # full, so its modifier always has room; a forced one frees a slot there
+    # only when the conflicting modifier is on that side.
+    if forced is not None:
+        free = rare_cap(state, target.side) - len(item.side(target.side))
+        if free + (1 if conflicts[0][0] == target.side else 0) <= 0:
+            return None, "no free slot where its modifier lands"
+    return SwapFit(target, at_risk, forced), ""
+
+
+def swap_loss(fit_):
+    """(targets, n): the chance its removal takes a target is targets in n
+    (`removal-equally-likely`); a forced removal takes its one modifier."""
+    risk = fit_.at_risk
+    return sum(1 for _, m in risk if m.is_target), len(risk)
+
+
+def is_swap_step(step):
+    return any(a.currency == SWAP for a in step.actions)
+
 
 # --- conditions and bindings -----------------------------------------------
 
@@ -611,6 +901,10 @@ def condition_failures(state, cond, acc):
         elif key == "desecrated_unwanted":
             ok = any(m.desecrated and not m.unrevealed and not m.is_target
                      for m in state.item.mods()) == want
+        elif key == "fractured":
+            ok = any(m.fractured for m in state.item.mods()) == want
+        elif key == "fracture_fits":
+            ok = (fracture_problem(state) is None) == want
         else:
             raise ValueError(f"the model does not know the condition {key!r}")
         if not ok:
@@ -629,6 +923,9 @@ def placeable(state, step):
     miss = missing(state)
     if step.bind == "essence":
         return [t for t in miss if t.alias == state.bindings.get("essence")]
+    if is_swap_step(step):
+        t = swap_target(state)
+        return [t] if t is not None else []
     claimed = state.bindings.get("essence")
     return [t for t in miss if t.pool == "base" and t.alias != claimed]
 
@@ -637,6 +934,15 @@ def goal_open(state, step, acc):
     g = step.goal
     if g == "add-wanted":
         return bool(placeable(state, step))
+    if g == "remove-down":
+        left = unfractured(state)
+        return len(left) >= 2 and any(removable(m) for _, m in left)
+    if g == "reroll":
+        one = reroll_one(state)
+        return (one is not None and not one[1].is_target and not one[1].unrevealed
+                and bool(missing(state)))
+    if g == "fracture":
+        return not any(m.fractured for m in state.item.mods())
     if g == "fill":
         return True
     if g == "desecrate":
@@ -681,6 +987,19 @@ def resolve_side(state, step, acc):
         deficit = {s: acc[s].need - acc[s].free for s in blocked}
         best = max(deficit.values())
         return _first_target_side(missing(state), [s for s in blocked if deficit[s] == best])
+    if rule == "unwanted":
+        # a side holding a removable non-target: first one whose unfractured
+        # modifiers are all non-targets, then the one with more removable
+        # non-targets, then the prefix side
+        sides = [s for s in SIDES if any(removable(m) for m in state.item.side(s))]
+        if not sides:
+            return None
+
+        def rank(s):
+            mods = state.item.side(s)
+            holds_target = any(m.is_target and not m.fractured for m in mods)
+            return (holds_target, -sum(1 for m in mods if removable(m)), SIDES.index(s))
+        return min(sides, key=rank)
     raise ValueError(f"the model does not know the side rule {rule!r}")
 
 
@@ -763,6 +1082,8 @@ def fit(state, step, side, index, acc):
     action = step.actions[index]
     if action.currency in state.blocked:
         return None, "blocked"
+    if state.cls == JEWELS and action.currency in MIN_LEVEL_GRADES:
+        return None, "has a minimum modifier level, which only adds cost on a jewel"
     omens = resolve_omens(state, step, side, action, acc)
     if omens is None:
         return None, "no side for its side omen"
@@ -792,7 +1113,7 @@ def fit(state, step, side, index, acc):
         t = target_by_alias(state, bound) if bound else None
         if t is None or t.essence != action.currency:
             return None, "does not add the bound target"
-        if RARE_CAP - len(item.side(t.side)) <= 0:
+        if rare_cap(state, t.side) - len(item.side(t.side)) <= 0:
             return None, "no free slot where it lands"
         return omens, ""
     if k == "desecrate":
@@ -815,9 +1136,24 @@ def fit(state, step, side, index, acc):
         if not at_risk(state, action.currency, omens):
             return None, "nothing it could take"
         return omens, ""
+    if k == "fracture":
+        why = fracture_problem(state)
+        return (None, why) if why else (omens, "")
+    if k == "swap":
+        t = swap_target(state)
+        if t is None:
+            return None, "no missing target a swap currency it may use adds"
+        got, why = swap_fit(state, t)
+        return (None, why) if got is None else (omens, "")
+    if k == "chaos" and WHITTLING not in omens:
+        if step.goal != "reroll":
+            raise ValueError("a Chaos Orb without Omen of Whittling is modelled for the reroll only")
+        if item.rarity != "rare":
+            return None, "needs a rare item"
+        if not chaos_placeable(state):
+            return None, "no missing target the Chaos Orb can add"
+        return omens, ""
     if k == "chaos":
-        if WHITTLING not in omens:
-            raise ValueError("a Chaos Orb without Omen of Whittling is not modelled")
         if whittle_certain(state, side) is None:
             return None, "the whittle is not certain"
         for j in range(index + 1, len(step.actions)):
@@ -840,6 +1176,17 @@ class Choice:
     side: str | None
     action: Action
     omens: list
+    # The currency as recorded: the action's, or for a swap the target's
+    # swap currency.
+    currency: str | None = None
+
+    @property
+    def kind(self):
+        return kind(self.action.currency)
+
+    @property
+    def named(self):
+        return self.currency or self.action.currency
 
 
 def evaluate(state, step, acc):
@@ -859,6 +1206,9 @@ def evaluate(state, step, acc):
     for i, action in enumerate(step.actions):
         omens, why = fit(state, step, side, i, acc)
         if omens is not None:
+            if action.currency == SWAP:
+                t = swap_target(state)
+                return Choice(step, t.side, action, omens, currency=t.swap)
             return Choice(step, side, action, omens)
         whys.append(why)
     if whys and all(w == "blocked" for w in whys):
@@ -870,7 +1220,7 @@ def removal_certain(state, choice):
     """Whether a removal's chosen alternative is certain to take only
     non-targets: a whittle is chosen only when certain; an annulment is
     certain when every modifier it may take is a non-target."""
-    if kind(choice.action.currency) == "chaos":
+    if choice.kind == "chaos":
         return True
     return all(not m.is_target for _, m in at_risk(state, choice.action.currency, choice.omens))
 
@@ -906,16 +1256,21 @@ def light_waits(state, bp, step, acc):
     return None
 
 
-def next_step(state, bp, acc):
+def next_step(state, bp, acc, swaps=True):
     """The next step (spec §§ "Candidates and the next step", "Certain
     removals first" and "A wrong reveal waits for the same-side exalt"): the
     first candidate in file order, unless it is not a certain removal and a
     later candidate is a `remove-unwanted` step whose chosen alternative is
     certain; then the first such later one. A Light step that waits is not
-    a candidate."""
+    a candidate. A safe swap is not picked by file order: with `swaps`, it
+    is the next step when the item as it stands is where § "Safe swaps"
+    places it."""
     reasons = {}
     first = None
+    picked = None
     for step in bp.steps:
+        if is_swap_step(step):
+            continue
         got = evaluate(state, step, acc)
         if isinstance(got, Choice):
             add = light_waits(state, bp, step, acc)
@@ -926,12 +1281,80 @@ def next_step(state, bp, acc):
             continue
         if first is None:
             if certain_removal(state, got):
-                return got, reasons
+                picked = got
+                break
             first = got
             continue
         if step.goal == "remove-unwanted" and removal_certain(state, got):
-            return got, reasons
-    return first, reasons
+            picked = got
+            break
+    picked = picked or first
+    if swaps:
+        swap = safe_swap(state, bp, acc)
+        if isinstance(swap, Choice):
+            return swap, reasons
+        if swap is not None:
+            reasons["swap"] = swap
+    return picked, reasons
+
+
+def swap_spot(state, bp):
+    """Where § "Safe swaps" places the swap on the route from this item, as
+    the number of steps from it (this item is 0). The route is projected
+    without the swap, every removal split by what it leaves behind, so the
+    states it reaches form a tree; on each way through it the walk stops at
+    the first state with no swap target. The answer is the earliest state,
+    on any outcome, where the swap fits and its removal is certain; with
+    none, the fitting state with the lowest chance of losing a target, the
+    earliest on a tie; None when it fits nowhere."""
+    certain = None
+    best = None
+    frontier = [(0, state)]
+    while frontier:
+        depth, st = frontier.pop(0)
+        t = swap_target(st)
+        if t is None:
+            continue
+        got, _ = swap_fit(st, t)
+        if got is not None:
+            lost, n = swap_loss(got)
+            if lost == 0:
+                certain = depth if certain is None else min(certain, depth)
+            elif best is None or (Fraction(lost, n), depth) < best:
+                best = (Fraction(lost, n), depth)
+        if depth >= STEP_CAP or certain is not None:
+            continue
+        ensure_bindings(st, bp)
+        if not missing(st):
+            continue
+        choice, _ = next_step(st, bp, accounting(st), swaps=False)
+        if choice is None:
+            continue
+        split = removal_split(st, choice)
+        if split is not None:
+            frontier.extend((depth + 1, o.state) for o in split)
+            continue
+        after = apply_hit(st, choice)
+        if after.item != st.item:
+            frontier.append((depth + 1, after))
+    if certain is not None:
+        return certain
+    return best[1] if best else None
+
+
+def safe_swap(state, bp, acc):
+    """The swap Choice when it is the next step here, else the reason it is
+    not (None when the blueprint has no swap step)."""
+    step = next((s for s in bp.steps if is_swap_step(s)), None)
+    if step is None:
+        return None
+    got = evaluate(state, step, acc)
+    if not isinstance(got, Choice):
+        return got
+    spot = swap_spot(state, bp)
+    if spot == 0:
+        return got
+    return f"waits for a later state of the route where its removal is safer (state {spot})"
 
 
 # --- the projection ----------------------------------------------------------
@@ -940,7 +1363,7 @@ def next_step(state, bp, acc):
 def removal_takes(state, choice):
     """(side, modifier) the removal takes if it hits."""
     item, omens, side = state.item, choice.omens, choice.side
-    if kind(choice.action.currency) == "chaos":
+    if choice.kind == "chaos":
         return side, whittle_certain(state, side)
     if LIGHT in omens:
         for s, m in item.placed():
@@ -956,16 +1379,45 @@ def removal_takes(state, choice):
     return None, None
 
 
-def _place(state, target):
-    state.item.side(target.side).append(Mod(target.alias, "target"))
+def _place(state, target, crafted=False):
+    state.item.side(target.side).append(Mod(target.alias, "target", family=target.family, crafted=crafted))
+
+
+def swap_takes(fit_):
+    """(side, modifier) a swap's removal takes if it hits: a forced one its
+    conflicting modifier; otherwise the first non-target it may take, in the
+    item's order (prefixes first, fillers last), else the first it may take."""
+    if fit_.forced is not None:
+        return next((s, m) for s, m in fit_.at_risk if m is fit_.forced)
+    risk = list(fit_.at_risk)
+    ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
+    return next((p for p in ordered if not p[1].is_target), ordered[0])
 
 
 def apply_hit(state, choice):
     new = copy.deepcopy(state)
     item = new.item
     step, omens, side = choice.step, choice.omens, choice.side
-    k = kind(choice.action.currency)
+    k = choice.kind
     count = 2 if GREATER in omens else 1
+    if k == "fracture":
+        for _, m in fracturable(new):
+            if m.is_target:
+                m.fractured = True
+                break
+        return new
+    if k == "swap":
+        got, _ = swap_fit(state, swap_target(state))
+        s, taken = swap_takes(got)
+        item.side(s).pop(state.item.side(s).index(taken))
+        _place(new, target_by_alias(new, got.target.alias), crafted=True)
+        return new
+    if k == "chaos" and step.goal == "reroll":
+        s, removed = reroll_one(state)
+        target = chaos_placeable(state)[0]
+        item.side(s).pop(state.item.side(s).index(removed))
+        _place(new, target_by_alias(new, target.alias))
+        return new
     if k in ("exalt", "augment", "transmute"):
         if k == "transmute":
             item.rarity = "magic"
@@ -993,6 +1445,7 @@ def apply_hit(state, choice):
             if m.unrevealed:
                 m.alias = m.waits_for or new.bindings.get(step.bind)
                 m.role, m.unrevealed, m.level, m.waits_for = "target", False, None, None
+                m.family = next((t.family for t in new.targets if t.alias == m.alias), None)
                 break
     else:
         s, taken = removal_takes(state, choice)
@@ -1001,13 +1454,112 @@ def apply_hit(state, choice):
     return new
 
 
+# --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The
+# reroll cases") ---------------------------------------------------------------
+
+
+@dataclass
+class Outcome:
+    """One outcome of a split removal: its share (given that the removal
+    took a non-target), what it leaves behind, the item it leaves, and the
+    route from there once projected."""
+    share: Fraction
+    leaves: dict
+    state: State
+    route: Route | None = None
+
+
+def leaves_behind(state, before_reroll):
+    """What an item left by a removal leaves behind for a later step, as the
+    two lists of missing targets, in target order, the record names:
+    `swap_conflict`, those whose swap currency a modifier on the item
+    conflicts with, and `family_excludes`, those whose family a modifier on
+    the item holds (`family-excludes`). Before a reroll the second is empty:
+    a removal down leaves only modifiers a later removal down takes or the
+    Chaos Orb replaces, and that one does not exclude its own family
+    (`chaos-replacement-family`)."""
+    families = {m.family for m in state.item.mods() if m.family}
+    miss = [t for t in missing(state) if t.family is not None and t.family in families]
+    return {
+        "swap_conflict": [t.alias for t in miss if t.swap is not None and t.swap not in state.blocked],
+        "family_excludes": [] if before_reroll else [t.alias for t in miss],
+    }
+
+
+def _possible_takes(state, choice):
+    """Every non-target a removal may take, as (side, modifier) pairs in the
+    order its one fixed take is chosen from (§ "Projection"); None for a
+    removal whose take is fixed (a whittle, Omen of Light, a forced swap)."""
+    if choice.kind == "swap":
+        got, _ = swap_fit(state, swap_target(state))
+        if got.forced is not None:
+            return None
+        risk = list(got.at_risk)
+        ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
+    elif choice.kind == "annul" and LIGHT not in choice.omens and choice.step.goal in REMOVALS:
+        risk = at_risk(state, choice.action.currency, choice.omens)
+        sides = [choice.side] + [s for s in SIDES if s != choice.side] if choice.side else list(SIDES)
+        ordered = []
+        for s in sides:
+            on = [p for p in risk if p[0] == s]
+            ordered += [p for p in on if p[1].role != "filler"] + [p for p in on if p[1].role == "filler"]
+    else:
+        return None
+    return [p for p in ordered if not p[1].is_target]
+
+
+def _take(state, choice, side, mod):
+    """The item once the removal took `mod` (a swap's target then placed)."""
+    new = copy.deepcopy(state)
+    new.item.side(side).pop(state.item.side(side).index(mod))
+    if choice.kind == "swap":
+        _place(new, target_by_alias(new, swap_target(state).alias), crafted=True)
+    return new
+
+
+def removal_split(state, choice):
+    """The outcomes of a removal whose possible takes leave different things
+    behind (spec § "Safe swaps"), else None, when its one take stands. Each
+    modifier it may take is equally likely (`removal-equally-likely`);
+    takes that leave the same thing behind are one outcome with their
+    shares summed, its item the one the first of them in the fixed take's
+    order leaves. Outcomes come fewer entries in `leaves` first, then by
+    their targets' places in target order: never by the item's listing."""
+    takes = _possible_takes(state, choice)
+    if not takes:
+        return None
+    before_reroll = choice.step.goal == "remove-down"
+    groups = {}
+    for s, m in takes:
+        after = _take(state, choice, s, m)
+        lv = leaves_behind(after, before_reroll)
+        key = (tuple(lv["swap_conflict"]), tuple(lv["family_excludes"]))
+        groups.setdefault(key, []).append((lv, after))
+    if len(groups) < 2:
+        return None
+    place = {t.alias: i for i, t in enumerate(state.targets)}
+
+    def order(key):
+        conflict, excludes = key
+        return (len(conflict) + len(excludes), [place[a] for a in conflict], [place[a] for a in excludes])
+
+    return [Outcome(Fraction(len(groups[key]), len(takes)), groups[key][0][0], groups[key][0][1])
+            for key in sorted(groups, key=order)]
+
+
 @dataclass
 class ProjectedStep:
     record: dict
     step: Step
     before: State
     accounting: dict
-    after: State
+    after: State | None  # None on a split removal: each outcome has its own
+    choice: Choice | None = None
+    outcomes: list | None = None
+
+    def afters(self):
+        """The items this step leaves: one, or one per outcome."""
+        return [o.state for o in self.outcomes] if self.outcomes else [self.after]
 
 
 @dataclass
@@ -1017,26 +1569,107 @@ class Route:
     kind: str | None = None  # the rejection, kebab case, as the engine serialises it
     why: str | None = None
     detail: object = None
+    # A chaos reroll route's fractured non-target: the side whose slot it
+    # holds for good (spec § "Chaos reroll").
+    fractured_slot: str | None = None
 
     def record(self):
         if self.kind is not None:
             return {"rejected": {"kind": self.kind}}
-        return {"complete": self.complete, "steps": [s.record for s in self.steps]}
+        return {"complete": self.complete, "steps": _steps_record(self, False)}
+
+    def reroll_record(self):
+        """The record `reroll-cases.json` keeps: each step also says what a
+        hit and a miss lead to, and the route names a fractured non-target's
+        side (spec § "Chaos reroll"); a split removal carries its outcomes
+        (§ "The reroll cases")."""
+        if self.kind is not None:
+            return {"rejected": {"kind": self.kind}}
+        return {"complete": self.complete, "fractured_slot": self.fractured_slot,
+                "steps": _steps_record(self, True)}
+
+    def walk(self):
+        """Every projected step, at every depth of the outcomes."""
+        for ps in self.steps:
+            yield ps
+            for o in ps.outcomes or ():
+                yield from o.route.walk()
+
+
+def _steps_record(route, reroll, reach=None):
+    """A route's steps as recorded. With `reroll`, each says what a hit and a
+    miss lead to (`split` on a split removal); inside an outcome a swap
+    carries `reach`, the product of the shares on the way to it."""
+    out = []
+    for i, ps in enumerate(route.steps):
+        rec = dict(ps.record)
+        if reach is not None and ps.choice.kind == "swap":
+            rec["reach"] = float(reach)
+        if reroll:
+            last = i == len(route.steps) - 1
+            rec["hit"] = "split" if ps.outcomes else ("done" if last and route.complete else "next")
+            rec["miss"] = miss_kind(ps)
+        if ps.outcomes:
+            rec["outcomes"] = [_outcome_record(o, reroll, (Fraction(1) if reach is None else reach) * o.share)
+                               for o in ps.outcomes]
+        out.append(rec)
+    return out
+
+
+def _outcome_record(o, reroll, reach):
+    rec = {"share": float(o.share),
+           "leaves": {"swap_conflict": list(o.leaves["swap_conflict"]),
+                      "family_excludes": list(o.leaves["family_excludes"])}}
+    if o.route.kind is not None:
+        rec["rejected"] = {"kind": o.route.kind}
+    else:
+        rec["complete"] = o.route.complete
+        rec["steps"] = _steps_record(o.route, reroll, reach)
+    return rec
+
+
+def miss_kind(ps):
+    """What a miss of a projected step leads to (spec § "Route chance and
+    expected uses"): `none` for a step that cannot miss, `target-lost` for
+    an uncertain removal (a swap's included), `repeat` for the reroll,
+    `filler` for an add, `fractured-non-target` for a fracture,
+    `wrong-reveal` for a reveal."""
+    rec, k = ps.record, ps.choice.kind
+    if rec["goal"] in REMOVALS or k == "swap":
+        return "none" if rec["certain"] else "target-lost"
+    if k == "fracture":
+        return "none" if rec["certain"] else "fractured-non-target"
+    if rec["goal"] == "reroll":
+        return "repeat"
+    if rec["goal"] == "fill":
+        return "none"
+    if k in ("exalt", "augment", "transmute"):
+        return "filler"
+    if k == "reveal":
+        return "wrong-reveal"
+    return "none"
 
 
 def _record(state, choice, acc):
     rec = {
         "goal": choice.step.goal,
         "side": choice.side,
-        "currency": choice.action.currency,
+        "currency": choice.named,
         "omens": list(choice.omens),
     }
     if choice.step.goal in REMOVALS:
-        if kind(choice.action.currency) == "chaos":
+        if choice.kind == "chaos":
             rec["certain"] = True
         else:
             risk = at_risk(state, choice.action.currency, choice.omens)
             rec["certain"] = all(not m.is_target for _, m in risk)
+    elif choice.kind == "fracture":
+        rec["certain"] = all(m.is_target for _, m in fracturable(state))
+    elif choice.kind == "swap":
+        lost, _ = swap_loss(swap_fit(state, swap_target(state))[0])
+        rec["certain"] = lost == 0
+        # why the swap was taken here (spec § "Safe swaps")
+        rec["placed"] = "certain" if lost == 0 else "lowest-loss"
     return rec
 
 
@@ -1050,27 +1683,65 @@ def plan(bp, case):
     if not any(not condition_failures(state, s, acc) for s in bp.starts):
         return Route([], kind="no-start-fits")
     for s in SIDES:
-        if sum(1 for t in state.targets if t.side == s) > RARE_CAP:
+        if sum(1 for t in state.targets if t.side == s) > rare_cap(state, s):
             return Route([], kind="targets-exceed-slots", detail=s)
+    fractured_slot = None
+    if bp.reroll:
+        why = fractured_slot_problem(state)
+        if why is not None:
+            return Route([], kind="fractured-slot-used", detail=why)
+        fractured_slot = next((s for s, m in state.item.placed() if m.fractured and not m.is_target), None)
     if (any(t.pool == "desecrated" for t in missing(state))
             and not any(st.goal == "desecrate" for st in bp.steps)):
         return Route([], kind="desecrated-target-unplaced")
+    route = _project(state, bp, 0)
+    route.fractured_slot = fractured_slot if route.kind is None else None
+    return route
+
+
+def _project(state, bp, depth):
+    """The steps from `state`, `depth` steps after the start (the step cap
+    counts the steps on one way from the start to an end). A removal that
+    splits ends the list, and each of its outcomes is projected on."""
     steps = []
     while True:
         ensure_bindings(state, bp)
         if not missing(state):
             return Route(steps, complete=True)
-        if len(steps) >= STEP_CAP:
+        if depth + len(steps) >= STEP_CAP:
             return Route(steps, kind="route-cannot-finish", why="step-cap")
         acc = accounting(state)
         choice, reasons = next_step(state, bp, acc)
         if choice is None:
             return Route(steps, kind="route-cannot-finish", why="no-candidate", detail=reasons)
+        split = removal_split(state, choice)
+        if split is not None:
+            steps.append(ProjectedStep(_record(state, choice, acc), choice.step, state, acc, None, choice,
+                                       outcomes=split))
+            for o in split:
+                o.route = _project(o.state, bp, depth + len(steps))
+            return Route(steps, complete=all(o.route.kind is None and o.route.complete for o in split))
         after = apply_hit(state, choice)
         if after.item == state.item:
             return Route(steps, kind="route-cannot-finish", why="no-change", detail=choice.step.id)
-        steps.append(ProjectedStep(_record(state, choice, acc), choice.step, state, acc, after))
+        steps.append(ProjectedStep(_record(state, choice, acc), choice.step, state, acc, after, choice))
         state = after
+
+
+def fractured_slot_problem(state):
+    """Why a fractured non-target leaves the targets no room, or None (spec
+    § "Chaos reroll"): on a side, the targets and the fractured non-targets
+    together exceed the rare limit, or a target shares a family with one."""
+    fixed = [(s, m) for s, m in state.item.placed() if m.fractured and not m.is_target]
+    for s in SIDES:
+        held = sum(1 for fs, _ in fixed if fs == s)
+        if held and sum(1 for t in state.targets if t.side == s) + held > rare_cap(state, s):
+            return f"the fractured {s} leaves too few {s} slots for the targets"
+    families = {m.family for _, m in fixed if m.family}
+    for t in state.targets:
+        if t.family is not None and t.family in families:
+            return f"target {t.alias} shares its family with a fractured modifier"
+    return None
 
 
 # --- invariants a projected step must keep ----------------------------------
@@ -1079,7 +1750,7 @@ def plan(bp, case):
 def omen_problems(pstep):
     """What a projected step is missing or gets wrong in its omen list."""
     rec, acc = pstep.record, pstep.accounting
-    k = kind(rec["currency"])
+    k = pstep.choice.kind if pstep.choice is not None else kind(rec["currency"])
     omens, side = rec["omens"], rec["side"]
     problems = []
     sided = [o for o in omens if omen_side(o)]
@@ -1289,6 +1960,271 @@ def reveal_problems(path=None):
     return problems
 
 
+# --- the chaos reroll's case file (spec § "Chaos reroll") --------------------
+
+
+def load_reroll_cases(path=None):
+    raw = json.loads(Path(path or REROLL_CASES).read_text(encoding="utf-8"))
+    return [case_from_dict(c) for c in raw["cases"]]
+
+
+def reroll_computed(case):
+    return {bp_id: plan(bp, case).reroll_record() for bp_id, bp in REROLL_BLUEPRINTS.items()}
+
+
+def reroll_problems(path=None):
+    """Each reroll case whose recorded route departs from the model's (a
+    split's `share` and a swap's `reach` within 1e-9)."""
+    problems = []
+    for case in load_reroll_cases(path):
+        got = reroll_computed(case)
+        for bp_id in REROLL_BLUEPRINTS:
+            want = case.expect.get(bp_id)
+            if want is None or not _close(want, got[bp_id]):
+                problems.append(f"{case.id} / {bp_id}: recorded {json.dumps(want)}, "
+                                f"model {json.dumps(got[bp_id])}")
+    return problems
+
+
+# --- the route chain (spec § "Route chance and expected uses") ---------------
+
+
+TERMINALS = ("done", "failed")
+
+
+def _chain_states(chain):
+    """The chain's states by id, each checked: an outcome goes to a state or
+    a terminal; a known state's chances are fractions that sum to 1; a state
+    whose odds are unknown says why."""
+    states = {}
+    for st in chain["states"]:
+        sid = st["id"]
+        if sid in TERMINALS or sid in states:
+            raise ValueError(f"chain {chain['id']!r}: state id {sid!r}")
+        states[sid] = st
+    if chain["start"] not in states:
+        raise ValueError(f"chain {chain['id']!r}: start {chain['start']!r} is not a state")
+    for sid, st in states.items():
+        if "unknown" in st:
+            if not str(st["unknown"]).strip():
+                raise ValueError(f"chain {chain['id']!r}: state {sid!r} is unknown with no reason")
+            continue
+        outs = st["outcomes"]
+        for o in outs:
+            if o["to"] not in states and o["to"] not in TERMINALS:
+                raise ValueError(f"chain {chain['id']!r}: state {sid!r} goes to {o['to']!r}")
+            if o["chance"] is None or not 0 <= o["chance"] <= 1:
+                raise ValueError(f"chain {chain['id']!r}: state {sid!r} has chance {o['chance']!r}")
+        if abs(sum(o["chance"] for o in outs) - 1) > CHAIN_TOLERANCE:
+            raise ValueError(f"chain {chain['id']!r}: the chances of state {sid!r} do not sum to 1")
+        if st.get("label") is not None and st["label"] not in CHAIN_LABELS[1:]:
+            raise ValueError(f"chain {chain['id']!r}: state {sid!r} label {st['label']!r}")
+    return states
+
+
+def _invert(a):
+    """The inverse of a square matrix, by Gauss-Jordan elimination with
+    partial pivoting; ValueError when it is singular."""
+    n = len(a)
+    m = [row[:] + [1.0 if i == j else 0.0 for j in range(n)] for i, row in enumerate(a)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda r: abs(m[r][col]))
+        if abs(m[pivot][col]) < 1e-15:
+            raise ValueError("the chain can loop for ever: a state never reaches an end")
+        m[col], m[pivot] = m[pivot], m[col]
+        p = m[col][col]
+        m[col] = [x / p for x in m[col]]
+        for r in range(n):
+            if r != col and m[r][col] != 0.0:
+                f = m[r][col]
+                m[r] = [x - f * y for x, y in zip(m[r], m[col])]
+    return [row[n:] for row in m]
+
+
+def solve_chain(chain):
+    """The route's chance, its label, the expected uses of every catalogue
+    item, the average tries of each step, and, when a step's odds are
+    unknown, that step and the partial total, solved exactly as an absorbing
+    chain (spec § "Route chance and expected uses").
+
+    `uses` and `partial` are expected uses over one attempt, which ends at
+    done, failed or (for `partial`) the first unknown step. A step's tries
+    are its expected uses on an attempt that reaches it. The step an unknown
+    route names is the first unknown state a breadth-first walk from the
+    start meets, outcomes in their listed order."""
+    states = _chain_states(chain)
+    start = chain["start"]
+    order, seen, queue, first_unknown = [], {start}, [start], None
+    while queue:
+        sid = queue.pop(0)
+        if sid in TERMINALS:
+            continue
+        order.append(sid)
+        st = states[sid]
+        if "unknown" in st:
+            first_unknown = first_unknown or sid
+            continue
+        for o in st["outcomes"]:
+            if o["chance"] > 0 and o["to"] not in seen:
+                seen.add(o["to"])
+                queue.append(o["to"])
+    if len(order) > STATE_CAP:
+        return {"chance": None, "label": "unknown", "uses": None, "tries": {},
+                "unknown": {"state": None, "step": None,
+                            "reason": f"the route has more than {STATE_CAP} states"},
+                "partial": None}
+    transient = [s for s in order if "unknown" not in states[s]]
+    idx = {s: i for i, s in enumerate(transient)}
+    n = len(transient)
+    a = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
+    for s in transient:
+        for o in states[s]["outcomes"]:
+            if o["to"] in idx:
+                a[idx[s]][idx[o["to"]]] -= o["chance"]
+    inv = _invert(a) if n else []
+    visits = {s: inv[idx[start]][idx[s]] for s in transient} if start in idx else {}
+    uses = {}
+    for s in transient:
+        for item_id, count in states[s].get("uses", {}).items():
+            uses[item_id] = uses.get(item_id, 0.0) + visits[s] * count
+    tries = {s: inv[idx[s]][idx[s]] for s in transient}
+    if first_unknown is not None:
+        st = states[first_unknown]
+        return {"chance": None, "label": "unknown", "uses": None, "tries": tries,
+                "unknown": {"state": first_unknown, "step": st["step"], "reason": st["unknown"]},
+                "partial": uses}
+    chance = sum(visits[s] * o["chance"] for s in transient for o in states[s]["outcomes"]
+                 if o["to"] == "done")
+    labels = {states[s].get("label") for s in transient} - {None}
+    label = next((lb for lb in CHAIN_LABELS if lb in labels), None)
+    return {"chance": chance, "label": label, "uses": uses, "tries": tries,
+            "unknown": None, "partial": None}
+
+
+def simulate_chain(chain, tries=SIM_TRIES, seed=SIM_SEED):
+    """The same chain run `tries` times with a fixed seed: the share of
+    attempts that end done and the mean uses of every catalogue item until
+    an attempt ends (done, failed or an unknown step), each with its
+    standard error. Deterministic for a given seed."""
+    states = _chain_states(chain)
+    rng = random.Random(seed)
+    done = 0
+    sums, squares = {}, {}
+    names = sorted({k for st in states.values() for k in st.get("uses", {})})
+    for _ in range(tries):
+        sid = chain["start"]
+        run = dict.fromkeys(names, 0.0)
+        for _ in range(SIM_STEP_LIMIT):
+            if sid in TERMINALS or "unknown" in states[sid]:
+                break
+            st = states[sid]
+            for item_id, count in st.get("uses", {}).items():
+                run[item_id] += count
+            r, acc, nxt = rng.random(), 0.0, None
+            for o in st["outcomes"]:
+                if o["chance"] <= 0:
+                    continue
+                acc += o["chance"]
+                nxt = o["to"]
+                if r < acc:
+                    break
+            sid = nxt
+        else:
+            raise ValueError(f"chain {chain['id']!r}: an attempt ran past {SIM_STEP_LIMIT} steps")
+        done += sid == "done"
+        for k, x in run.items():
+            sums[k] = sums.get(k, 0.0) + x
+            squares[k] = squares.get(k, 0.0) + x * x
+    p = done / tries
+    mean = {k: sums[k] / tries for k in names}
+    se = {k: math.sqrt(max(0.0, squares[k] / tries - mean[k] ** 2) * tries / (tries - 1) / tries)
+          for k in names}
+    return {"chance": p, "chance_se": math.sqrt(p * (1 - p) / tries), "uses": mean, "uses_se": se}
+
+
+def simulation_problems(chain, tries=SIM_TRIES, seed=SIM_SEED):
+    """Where the exact solution lies more than SIM_ERRORS standard errors
+    from the seeded simulation's estimate."""
+    exact, sim = solve_chain(chain), simulate_chain(chain, tries, seed)
+    problems = []
+    if exact["chance"] is not None:
+        if abs(exact["chance"] - sim["chance"]) > SIM_ERRORS * sim["chance_se"] + CHAIN_TOLERANCE:
+            problems.append(f"{chain['id']}: chance {exact['chance']} exact, {sim['chance']} simulated")
+    totals = exact["uses"] if exact["uses"] is not None else exact["partial"] or {}
+    for k in set(totals) | set(sim["uses"]):
+        want, got = totals.get(k, 0.0), sim["uses"].get(k, 0.0)
+        if abs(want - got) > SIM_ERRORS * sim["uses_se"].get(k, 0.0) + CHAIN_TOLERANCE:
+            problems.append(f"{chain['id']}: uses of {k} {want} exact, {got} simulated")
+    return problems
+
+
+def recommend(routes):
+    """Between the two routes of an unfractured start, given as [(id,
+    solve_chain result)], the one with the lower expected currency uses per
+    finished craft: one attempt's uses of every catalogue item over its
+    chance, a failed attempt counted as starting again on a like item (spec
+    § "Route chance and expected uses"). Nothing is recommended while either
+    route's chance or uses are unknown, or on a tie; a route that never
+    finishes (chance 0) is never recommended."""
+    per, missing_ = {}, []
+    for rid, r in routes:
+        if r["chance"] is None or r["uses"] is None:
+            per[rid] = None
+            missing_.append(rid)
+        elif r["chance"] <= CHAIN_TOLERANCE:
+            per[rid] = None
+        else:
+            per[rid] = sum(r["uses"].values()) / r["chance"]
+    best = None
+    if not missing_:
+        known = sorted((v, rid) for rid, v in per.items() if v is not None)
+        if len(known) == 1:
+            best = known[0][1]
+        elif len(known) > 1 and known[1][0] - known[0][0] > CHAIN_TOLERANCE * max(1.0, known[1][0]):
+            best = known[0][1]
+    return {"recommended": best, "per_craft": per, "missing": missing_}
+
+
+def _close(want, got, tol=CHAIN_TOLERANCE):
+    """Whether two recorded values agree, numbers within `tol`."""
+    if isinstance(want, bool) or isinstance(got, bool):
+        return want == got
+    if isinstance(want, (int, float)) and isinstance(got, (int, float)):
+        return abs(want - got) <= tol
+    if isinstance(want, dict) and isinstance(got, dict):
+        return want.keys() == got.keys() and all(_close(want[k], got[k], tol) for k in want)
+    if isinstance(want, list) and isinstance(got, list):
+        return len(want) == len(got) and all(_close(a, b, tol) for a, b in zip(want, got))
+    return want == got
+
+
+def load_route_chance(path=None):
+    return json.loads(Path(path or ROUTE_CHANCE).read_text(encoding="utf-8"))
+
+
+def chance_computed(data):
+    solved = {c["id"]: solve_chain(c) for c in data["chains"]}
+    recs = {r["id"]: recommend([(rid, solved[rid]) for rid in r["routes"]])
+            for r in data.get("recommendations", [])}
+    return solved, recs
+
+
+def chance_problems(path=None):
+    """Each recorded chain or recommendation that departs from the model."""
+    data = load_route_chance(path)
+    solved, recs = chance_computed(data)
+    problems = []
+    for c in data["chains"]:
+        if not _close(c["expect"], solved[c["id"]]):
+            problems.append(f"{c['id']} / chain: recorded {json.dumps(c['expect'])}, "
+                            f"model {json.dumps(solved[c['id']])}")
+    for r in data.get("recommendations", []):
+        if not _close(r["expect"], recs[r["id"]]):
+            problems.append(f"{r['id']} / recommendation: recorded {json.dumps(r['expect'])}, "
+                            f"model {json.dumps(recs[r['id']])}")
+    return problems
+
+
 # --- command line -----------------------------------------------------------
 
 
@@ -1300,8 +2236,8 @@ def computed(case):
     return result
 
 
-def check(path=CASES, reveal_path=None):
-    problems = reveal_problems(reveal_path)
+def check(path=CASES, reveal_path=None, reroll_path=None, chance_path=None):
+    problems = reveal_problems(reveal_path) + reroll_problems(reroll_path) + chance_problems(chance_path)
     for case in load_cases(path):
         got = computed(case)
         for bp_id in BLUEPRINTS:
@@ -1320,13 +2256,18 @@ def main(argv=None):
     ap.add_argument("command", choices=["check", "show"])
     ap.add_argument("--cases", default=str(CASES))
     ap.add_argument("--reveal", default=str(REVEAL_ODDS))
+    ap.add_argument("--reroll", default=str(REROLL_CASES))
+    ap.add_argument("--chance", default=str(ROUTE_CHANCE))
     args = ap.parse_args(argv)
     if args.command == "show":
         print(json.dumps({c.id: computed(c) for c in load_cases(args.cases)}, indent=2))
         print(json.dumps({c["id"]: reveal_chance(c["exclusive_pool"], c["exclusive_hits"], c["ordinary"],
                                                  c["echoes"]) for c in load_reveal_cases(args.reveal)}, indent=2))
+        print(json.dumps({c.id: reroll_computed(c) for c in load_reroll_cases(args.reroll)}, indent=2))
+        solved, recs = chance_computed(load_route_chance(args.chance))
+        print(json.dumps({"chains": solved, "recommendations": recs}, indent=2))
         return 0
-    problems = check(args.cases, args.reveal)
+    problems = check(args.cases, args.reveal, args.reroll, args.chance)
     for p in problems:
         print(p)
     print("ok" if not problems else f"{len(problems)} difference(s)")

@@ -52,7 +52,7 @@
       </div>
       <div class="col right">
         <BlockedForCraft blocked={planning.blocked} preview={planning.preview} {catalogue} {send} />
-        <RoutePreview {planning} {send} />
+        <RoutePreview {planning} prices={view.prices} {send} />
       </div>
     </div>
     <div class="bar start-bar" data-under="right">

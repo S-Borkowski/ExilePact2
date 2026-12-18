@@ -1,0 +1,22 @@
+Item Class: Daggers
+Rarity: Rare
+Plague Fang
+Obsidian Dagger
+--------
+Physical Damage: 33-68 (augmented)
+Critical Hit Chance: 12.60% (augmented)
+Attacks per Second: 1.60
+--------
+Requires: Level 54, 30 Dex, 30 Int
+--------
+Item Level: 58
+--------
+{ Implicit Modifier }
+Ambushing Hits with this weapon inflict Bleeding
+--------
+{ Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
+Adds 16(13-20) to 28(23-35) Physical Damage
+{ Suffix Modifier "of the Philosopher" (Tier: 4) — Attribute }
++22(21-24) to Intelligence
+{ Suffix Modifier "of Calamity" (Tier: 3) — Attack, Critical }
+40(37-46)% increased Critical Hit Chance

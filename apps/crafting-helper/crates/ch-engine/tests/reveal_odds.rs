@@ -21,6 +21,9 @@ use serde_json::Value;
 const LIFE: &str = "prefix-to-maximum-life";
 const MANA: &str = "prefix-to-maximum-mana";
 const ARMOUR: &str = "prefix-to-armour";
+const ACCURACY: &str = "prefix-to-accuracy-rating";
+const DEXTERITY: &str = "suffix-to-dexterity";
+const EVASION: &str = "prefix-to-evasion-rating";
 const FIRE: &str = "suffix-to-fire-resistance";
 const COLD: &str = "suffix-to-cold-resistance";
 const CHAOS: &str = "suffix-to-chaos-resistance";
@@ -38,6 +41,8 @@ const REVEAL_ECHOES: &str = "reveal-odds/test-reveal-echoes.toml";
 const PREFIX_EXALT: &str = "reveal-odds/test-prefix-exalt.toml";
 const DESECRATE: &str = "engine/test-desecrate.toml";
 const RING: &str = "engine/ring-rare-mana-fire.txt";
+/// Rare boots, whose every ordinary modifier has a real weight.
+const BOOTS: &str = "fracture/boots-four.txt";
 
 /// The basis words every estimate carries.
 const ALWAYS: [&str; 3] = ["estimate", "rests on", "reveal-exclusive-row"];
@@ -67,7 +72,8 @@ fn route(engine: &Engine, blueprint: &str, it: &Item, list: &[Target]) -> Route 
 
 /// `(percent, basis)` of known odds, after checking that `hits` and `total`
 /// agree with the percent within 0.01 percentage points and the basis is
-/// not a weight count; panics on unknown odds.
+/// not a weight count, and that the weights it carries as data are the ones
+/// its words name (the exalt draw's); panics on unknown odds.
 fn estimate(odds: &Option<Odds>) -> (f64, String) {
     match odds {
         Some(Odds::Known {
@@ -75,7 +81,22 @@ fn estimate(odds: &Option<Odds>) -> (f64, String) {
             hits,
             total,
             basis,
+            weights,
         }) => {
+            assert_eq!(
+                basis.contains("pre-1.0 weights from poe2db fetched"),
+                weights.poe2db.is_some(),
+                "{basis} / {weights:?}"
+            );
+            for source in &weights.overrides {
+                assert!(
+                    basis.contains(&format!(
+                        "tier weights from {} read {}",
+                        source.name, source.read
+                    )),
+                    "{basis}"
+                );
+            }
             assert!(*total > 0 && hits <= total, "{hits} of {total}");
             let ratio = *hits as f64 * 100.0 / *total as f64;
             assert!((ratio - percent).abs() <= 0.01, "{ratio} vs {percent}");
@@ -148,6 +169,18 @@ fn exclusive_pool(it: &Item, side: Kind) -> u32 {
         .iter()
         .filter(|m| m.kind == side && !m.family.iter().any(|f| on_item.contains(f)))
         .count() as u32
+}
+
+/// A ring lacking Accuracy (`tests/items/lord-omen/ring-2p1s.txt`): Mana T5
+/// and Life T4, Accuracy T3, Fire Resistance T5. Every ring prefix has a
+/// real weight.
+fn ring_targets() -> Vec<Target> {
+    targets(&[
+        (MANA, Some(5)),
+        (LIFE, Some(4)),
+        (ACCURACY, Some(3)),
+        (FIRE, Some(5)),
+    ])
 }
 
 /// The owner's belt targets (`tests/items/last-desecration/README.md`).
@@ -289,25 +322,25 @@ fn baseline_desecration_odds_stay_unknown() {
 
 // --- Targets ------------------------------------------------------------------
 
-/// The owner's belt with its unrevealed prefix, Armour the ordinary target:
-/// the first option is one of the belt's exclusive prefixes (none aimed),
-/// the other two each hit with the prefix exalt's chance q, and Omen of
-/// Abyssal Echoes rerolls once: 1 - ((1 - q)^2)^2. q is the chance the
-/// engine gives a prefix exalt on the belt before its desecration.
+/// A ring with an unrevealed prefix, Accuracy the ordinary target: the first
+/// option is one of the ring's exclusive prefixes (none aimed), the other two
+/// each hit with the prefix exalt's chance q, and Omen of Abyssal Echoes
+/// rerolls once: 1 - ((1 - q)^2)^2. q is the chance the engine gives a
+/// prefix exalt on the ring before its desecration.
 #[test]
 fn reveal_of_an_ordinary_target_is_two_exalt_draws_and_a_reroll() {
     let engine = test_engine();
-    let unrevealed = item("last-desecration/belt-unrevealed.txt");
-    let before = item("last-desecration/belt-2p1s.txt");
+    let unrevealed = item("reveal-odds/ring-unrevealed-prefix.txt");
+    let before = item("lord-omen/ring-2p1s.txt");
 
-    let exalt = first_step(&engine, "test-prefix-exalt", &before, &belt_targets());
+    let exalt = first_step(&engine, "test-prefix-exalt", &before, &ring_targets());
     let q = exalt.odds.as_ref().unwrap().percent().unwrap() / 100.0;
-    close(q, exalt_chance(&before, ARMOUR, 2, Kind::Prefix));
+    close(q, exalt_chance(&before, ACCURACY, 3, Kind::Prefix));
     assert!(q > 0.0 && q < 1.0, "{q}");
     assert!(exclusive_pool(&unrevealed, Kind::Prefix) > 0);
 
-    let step = first_step(&engine, "test-reveal-echoes", &unrevealed, &belt_targets());
-    assert_eq!(step.targets, [ARMOUR]);
+    let step = first_step(&engine, "test-reveal-echoes", &unrevealed, &ring_targets());
+    assert_eq!(step.targets, [ACCURACY]);
     let (percent, basis) = estimate(&step.odds);
     close(percent / 100.0, 1.0 - (1.0 - q).powi(4));
     assert_words(
@@ -315,6 +348,35 @@ fn reveal_of_an_ordinary_target_is_two_exalt_draws_and_a_reroll() {
         &["reveal-ordinary-exalt-weights", "Abyssal Echoes"],
         &["exclusive-weights-unknown", "necromancy-without-pool"],
     );
+}
+
+/// The owner's belt with its unrevealed prefix, Armour the ordinary target:
+/// one belt prefix has only poe2db's placeholder weight since 1.0, and
+/// Craft of Exile 2's weight stands in for it, so the exalt draw on that
+/// side is known and the reveal's estimate counts it: it carries both
+/// sources as data and names them. (A pool with a placeholder left is
+/// unknown, and the reveal with it: `ch-data`'s
+/// `pool_with_a_placeholder_left_stays_unknown`, and
+/// `reveal_with_no_spawn_weights_stays_unknown` below on a jewel.)
+#[test]
+fn reveal_of_an_ordinary_target_counts_the_looked_up_weights() {
+    let engine = test_engine();
+    let it = item("last-desecration/belt-unrevealed.txt");
+    let step = first_step(&engine, "test-reveal-echoes", &it, &belt_targets());
+    assert_eq!(step.targets, [ARMOUR]);
+    let (_, basis) = estimate(&step.odds);
+    assert_words(
+        &basis,
+        &["reveal-ordinary-exalt-weights", "Abyssal Echoes"],
+        &[],
+    );
+    assert!(
+        basis.contains("tier weights from Craft of Exile 2 read"),
+        "{basis}"
+    );
+    let weights = step.odds.as_ref().unwrap().weights().unwrap();
+    assert!(weights.poe2db.is_some(), "{weights:?}");
+    assert_eq!(weights.overrides[0].name, "Craft of Exile 2");
 }
 
 /// The belt with its unrevealed prefix, an exclusive prefix the target:
@@ -388,22 +450,17 @@ fn reveal_without_an_exclusive_pool_is_three_exalt_draws() {
     );
 }
 
-/// The owner's belt at item level 64 with an unrevealed prefix: below every
-/// belt exclusive modifier's level 65, so three exalt-like draws; the class
+/// The ring at item level 64 with an unrevealed prefix: below every ring
+/// exclusive modifier's level 65, so three exalt-like draws; the class
 /// has a pool at a higher level, so the basis does not name
 /// `necromancy-without-pool`.
 #[test]
 fn reveal_below_the_pool_level_is_three_exalt_draws() {
     let engine = test_engine();
-    let it = item("reveal-odds/belt-unrevealed-level-64.txt");
+    let it = item("reveal-odds/ring-unrevealed-prefix-level-64.txt");
     assert_eq!(exclusive_pool(&it, Kind::Prefix), 0);
-    let list = targets(&[
-        (LIFE, Some(2)),
-        (MANA, Some(2)),
-        (ARMOUR, Some(4)),
-        (FIRE, Some(3)),
-    ]);
-    let q = exalt_chance(&it, ARMOUR, 4, Kind::Prefix);
+    let list = ring_targets();
+    let q = exalt_chance(&it, ACCURACY, 3, Kind::Prefix);
     assert!(q > 0.0 && q < 1.0, "{q}");
 
     let step = first_step(&engine, "test-reveal", &it, &list);
@@ -425,15 +482,10 @@ fn reveal_below_the_pool_level_is_three_exalt_draws() {
 #[test]
 fn reveal_without_echoes_has_no_reroll() {
     let engine = test_engine();
-    let it = item("last-desecration/belt-unrevealed.txt");
-    let q = exalt_chance(
-        &item("last-desecration/belt-2p1s.txt"),
-        ARMOUR,
-        2,
-        Kind::Prefix,
-    );
+    let it = item("reveal-odds/ring-unrevealed-prefix.txt");
+    let q = exalt_chance(&item("lord-omen/ring-2p1s.txt"), ACCURACY, 3, Kind::Prefix);
 
-    let plain = first_step(&engine, "test-reveal", &it, &belt_targets());
+    let plain = first_step(&engine, "test-reveal", &it, &ring_targets());
     let (p, basis) = estimate(&plain.odds);
     close(p / 100.0, 1.0 - (1.0 - q).powi(2));
     assert_words(
@@ -442,7 +494,7 @@ fn reveal_without_echoes_has_no_reroll() {
         &["Abyssal Echoes"],
     );
 
-    let echoes = first_step(&engine, "test-reveal-echoes", &it, &belt_targets());
+    let echoes = first_step(&engine, "test-reveal-echoes", &it, &ring_targets());
     let (e, _) = estimate(&echoes.odds);
     close(e / 100.0, 1.0 - (1.0 - p / 100.0).powi(2));
 }
@@ -486,26 +538,27 @@ fn reveal_with_no_spawn_weights_stays_unknown() {
 
 /// A listed route evaluates its reveal on the starting item, before the
 /// desecration: no unrevealed modifier, so the reveal takes the side its
-/// aims are on (the ring's suffixes: one of its exclusive suffixes first,
+/// aims are on (the boots' suffixes: one of its exclusive suffixes first,
 /// then two suffix exalt draws, rerolled with Echoes). Control: aims on
 /// both sides leave the side unknown.
 #[test]
 fn listed_reveal_before_its_desecration_takes_the_aims_side() {
     let engine = test_engine();
-    let ring = item(RING);
+    let boots = item(BOOTS);
     let list = targets(&[
-        (MANA, Some(5)),
-        (FIRE, Some(5)),
+        (LIFE, Some(3)),
+        (DEXTERITY, Some(3)),
         (COLD, Some(5)),
         (CHAOS, Some(3)),
     ]);
-    let r = route(&engine, "test-desecrate", &ring, &list);
+    let r = route(&engine, "test-desecrate", &boots, &list);
     let reveal = &r.steps[1];
     assert_eq!(reveal.goal, Goal::Reveal);
     let target = reveal.target.clone().expect("a bound reveal");
-    let floor = if target == COLD { 5 } else { 3 };
-    assert!(exclusive_pool(&ring, Kind::Suffix) > 0);
-    let q = exalt_chance(&ring, &target, floor, Kind::Suffix);
+    assert_eq!(target, CHAOS, "the hardest");
+    let floor = 3;
+    assert!(exclusive_pool(&boots, Kind::Suffix) > 0);
+    let q = exalt_chance(&boots, &target, floor, Kind::Suffix);
     let (percent, basis) = estimate(&reveal.odds);
     close(percent / 100.0, 1.0 - (1.0 - q).powi(4));
     assert_words(
@@ -514,8 +567,8 @@ fn listed_reveal_before_its_desecration_takes_the_aims_side() {
         &["exclusive-weights-unknown", "necromancy-without-pool"],
     );
 
-    let both = targets(&[(MANA, Some(5)), (LIFE, Some(8)), (COLD, Some(5))]);
-    let step = first_step(&engine, "test-reveal", &ring, &both);
+    let both = targets(&[(LIFE, Some(3)), (EVASION, Some(5)), (COLD, Some(5))]);
+    let step = first_step(&engine, "test-reveal", &boots, &both);
     let reason = unknown(&step.odds);
     assert!(
         reason.contains("not known before the desecration"),
@@ -526,11 +579,11 @@ fn listed_reveal_before_its_desecration_takes_the_aims_side() {
     let (_, first) = start(
         &engine,
         "test-reveal-echoes",
-        &ring,
-        &targets(&[(MANA, Some(5)), (COLD, Some(5))]),
+        &boots,
+        &targets(&[(LIFE, Some(3)), (COLD, Some(5))]),
         &[],
     );
-    let q = exalt_chance(&ring, COLD, 5, Kind::Suffix);
+    let q = exalt_chance(&boots, COLD, 5, Kind::Suffix);
     let (percent, _) = estimate(&first.odds);
     close(percent / 100.0, 1.0 - (1.0 - q).powi(4));
 }

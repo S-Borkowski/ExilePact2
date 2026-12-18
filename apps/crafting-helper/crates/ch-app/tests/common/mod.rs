@@ -66,18 +66,28 @@ pub struct Recorded {
     pub opened: Vec<String>,
     /// Opening the browser fails with this reason.
     pub open_fails: Option<String>,
-    /// How often the app asked for the trade site's league list, and how
-    /// many of those asks have returned.
-    pub league_calls: usize,
-    pub league_returned: usize,
-    /// What the next league list ask returns; `None`: a failure.
-    pub league_answer: Option<Result<Answer, String>>,
-    /// A league list ask waits while this is set (a slow answer).
-    pub league_held: bool,
+    /// Every hour the app asked GGG's exchange data for (the price request
+    /// and the league refresh alike), in order, and how many of those asks
+    /// have returned.
+    pub feed_hours: Vec<u64>,
+    pub feed_returned: usize,
+    /// What the next feed ask returns; `None`: a failure.
+    pub feed_answer: Option<Result<Answer, String>>,
+    /// A feed ask waits while this is set (a slow answer).
+    pub feed_held: bool,
+    /// The UTC clock the shell gives, in unix seconds; `None`: [`FAKE_NOW`].
+    pub utc_now: Option<u64>,
 }
 
-/// What an unanswered league list ask says.
-pub const NO_LEAGUE_ANSWER: &str = "the fake shell has no league list";
+/// What an unanswered feed ask says.
+pub const NO_FEED_ANSWER: &str = "the fake shell has no exchange data";
+
+/// The fake shell's UTC clock unless a test sets another: 2026-12-17 19:20
+/// UTC, when the hour asked for is [`FAKE_HOUR`].
+pub const FAKE_NOW: u64 = 1_797_535_200;
+/// 2026-12-17 17:00 UTC: the hour asked for at [`FAKE_NOW`], ended an hour
+/// and twenty minutes before.
+pub const FAKE_HOUR: u64 = 1_797_526_800;
 
 /// What a busy clipboard's read says, as the glue reports it after its
 /// retries.
@@ -90,24 +100,34 @@ pub const BUSY: &str = "another program holds the clipboard";
 #[derive(Clone, Default)]
 pub struct FakeShell {
     pub rec: Arc<Mutex<Recorded>>,
-    /// Wakes a league list ask held on `league_held`.
-    pub league_gate: Arc<Condvar>,
+    /// Wakes a feed ask held on `feed_held`.
+    pub feed_gate: Arc<Condvar>,
 }
 
 impl FakeShell {
-    /// The league list asks answer `answer`.
-    pub fn answer_leagues(&self, answer: Result<Answer, String>) {
-        self.rec().league_answer = Some(answer);
+    /// The feed asks answer `answer`.
+    pub fn answer_feed(&self, answer: Result<Answer, String>) {
+        self.rec().feed_answer = Some(answer);
     }
 
-    /// Holds league list asks in flight, or lets them return.
-    pub fn hold_leagues(&self, held: bool) {
-        self.rec().league_held = held;
-        self.league_gate.notify_all();
+    /// Holds feed asks in flight, or lets them return.
+    pub fn hold_feed(&self, held: bool) {
+        self.rec().feed_held = held;
+        self.feed_gate.notify_all();
     }
 
-    pub fn league_calls(&self) -> usize {
-        self.rec().league_calls
+    /// How many times the app asked GGG's exchange data for an hour.
+    pub fn feed_calls(&self) -> usize {
+        self.rec().feed_hours.len()
+    }
+
+    pub fn feed_hours(&self) -> Vec<u64> {
+        self.rec().feed_hours.clone()
+    }
+
+    /// Sets the shell's UTC clock.
+    pub fn set_utc(&self, now: u64) {
+        self.rec().utc_now = Some(now);
     }
 
     pub fn with_taken(taken: &[&str]) -> FakeShell {
@@ -217,40 +237,99 @@ impl Shell for FakeShell {
         }
     }
 
-    fn fetch_trade_leagues(&self) -> Result<Answer, String> {
+    fn fetch_exchange_hour(&self, hour: u64) -> Result<Answer, String> {
         let mut r = self.rec();
-        r.league_calls += 1;
-        while r.league_held {
-            r = self.league_gate.wait(r).unwrap();
+        r.feed_hours.push(hour);
+        while r.feed_held {
+            r = self.feed_gate.wait(r).unwrap();
         }
-        r.league_returned += 1;
-        r.league_answer
+        r.feed_returned += 1;
+        r.feed_answer
             .clone()
-            .unwrap_or_else(|| Err(NO_LEAGUE_ANSWER.to_string()))
+            .unwrap_or_else(|| Err(NO_FEED_ANSWER.to_string()))
+    }
+
+    fn utc_now(&self) -> u64 {
+        self.rec().utc_now.unwrap_or(FAKE_NOW)
     }
 }
 
-/// The trade site's league list as it answered on 2026-10-30: `result`, a
-/// list of `{id, realm, text}`, here with `entries` as (id, realm).
-pub fn leagues_answer(entries: &[(&str, &str)]) -> Answer {
-    let result: Vec<Value> = entries
-        .iter()
-        .map(|(id, realm)| json!({ "id": id, "realm": realm, "text": id }))
-        .collect();
+/// The feed ids of the three quote currencies (`data/price-ids.json`'s rows
+/// for the Exalted, Chaos and Divine Orb).
+pub const EXALTED: &str = "Metadata/Items/Currency/CurrencyAddModToRare";
+pub const CHAOS: &str = "Metadata/Items/Currency/CurrencyRerollRare";
+pub const DIVINE: &str = "Metadata/Items/Currency/CurrencyModValues";
+
+/// One market of an hour of the exchange data, shaped as GGG documents it:
+/// `league`, the pair `a`/`b` with `va` and `vb` of each traded.
+pub fn market(league: &str, a: &str, b: &str, va: u64, vb: u64) -> Value {
+    json!({
+        "league": league,
+        "market_id": format!("{a}|{b}"),
+        "market_pair": [a, b],
+        "volume_traded": { a: va, b: vb },
+        "lowest_stock": { a: 0, b: 0 },
+        "highest_stock": { a: 0, b: 0 },
+        "lowest_ratio": { a: 1, b: 1 },
+        "highest_ratio": { a: 1, b: 1 },
+    })
+}
+
+/// An hour's answer (status 200) holding `markets`.
+pub fn feed_answer(markets: Vec<Value>) -> Answer {
     Answer {
         status: 200,
-        body: serde_json::to_vec(&json!({ "result": result })).unwrap(),
+        body: serde_json::to_vec(&json!({ "next_change_id": FAKE_HOUR + 3600, "markets": markets }))
+            .unwrap(),
     }
 }
 
-/// A refreshed list unlike the shipped one: a new league first, then two
-/// of the shipped.
+/// An hour's answer in which each of `leagues` has one market: the Chaos
+/// Orb traded against the Exalted Orb, 12 for 1.
+pub fn leagues_answer(leagues: &[&str]) -> Answer {
+    feed_answer(
+        leagues
+            .iter()
+            .map(|l| market(l, CHAOS, EXALTED, 10, 120))
+            .collect(),
+    )
+}
+
+/// Leagues of a refresh unlike the shipped list: a new league first, then
+/// two of the shipped.
 pub const SITE_LEAGUES: [&str; 3] = ["Dawn of the Hunt", "HC Dawn of the Hunt", "Standard"];
 
-/// [`SITE_LEAGUES`], each in the poe2 realm.
+/// The price [`priced_hour`] gives each item, in Exalted Orbs.
+pub const HOUR_PRICE: f64 = 3.0;
+
+/// An hour in which `league` traded every catalogue item with a feed id
+/// (`data/price-ids.json`) but the Exalted Orb against the Exalted Orb, 100
+/// of each for 300 Exalted Orbs ([`HOUR_PRICE`] each); the items in
+/// `thin` 4 for 12 (thinly traded, the same price); the items in
+/// `left_out` in no market (no price). Standard traded the Chaos Orb too.
+pub fn priced_hour(league: &str, left_out: &[&str], thin: &[&str]) -> Answer {
+    let mut markets = Vec::new();
+    for row in ch_app::prices::price_ids().unwrap() {
+        let Some(feed) = row.base_item.as_deref() else {
+            continue;
+        };
+        if feed == EXALTED || left_out.contains(&row.id.as_str()) {
+            continue;
+        }
+        let (n, paid) = if thin.contains(&row.id.as_str()) {
+            (4, 12)
+        } else {
+            (100, 300)
+        };
+        markets.push(market(league, feed, EXALTED, n, paid));
+    }
+    markets.push(market("Standard", CHAOS, EXALTED, 10, 50));
+    feed_answer(markets)
+}
+
+/// An hour in which [`SITE_LEAGUES`] each had a market.
 pub fn site_leagues() -> Answer {
-    let entries: Vec<(&str, &str)> = SITE_LEAGUES.iter().map(|l| (*l, "poe2")).collect();
-    leagues_answer(&entries)
+    leagues_answer(&SITE_LEAGUES)
 }
 
 /// Waits until a league refresh ended: the app is no longer refreshing and
@@ -685,6 +764,16 @@ pub const CLOSE: &str = "close-a-side";
 pub fn slots_item(name: &str) -> String {
     let path = app_root()
         .join("crates/ch-engine/tests/items/slots")
+        .join(format!("{name}.txt"));
+    read_item(&path)
+}
+
+/// One of `ch-engine`'s swap conflict items
+/// (`crates/ch-engine/tests/items/conflicts/`, constructed): `ring-regen-t4`
+/// holds a Mana Regeneration Rate, Essence of Hysteria's family.
+pub fn conflicts_item(name: &str) -> String {
+    let path = app_root()
+        .join("crates/ch-engine/tests/items/conflicts")
         .join(format!("{name}.txt"));
     read_item(&path)
 }

@@ -658,6 +658,39 @@
             "mod_id": "prefix-to-maximum-mana",
             "side": "prefix",
             "text": "+# to maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "prefix-flasks-gain-charges-per-second",
+            "side": "prefix",
+            "text": "Flasks gain # charges per Second"
           }
         ],
         "suffixes": [
@@ -1155,7 +1188,9 @@
         "rarity": "Magic"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [],
+        "recommendation": null,
         "rejected": [
           {
             "blueprint": "amulets-resist-spirit",
@@ -1178,6 +1213,16 @@
             "reason": "not a blueprint for Belts"
           },
           {
+            "blueprint": "chaos-reroll-fracture-first",
+            "name": "Fracture a target, annul down, then Chaos Orb",
+            "reason": "no start fits the item (the item is magic, not rare; a Fracturing Orb needs a rare item)"
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "name": "Annul down, then Chaos Orb the last one",
+            "reason": "no start fits the item (the item is magic, not rare)"
+          },
+          {
             "blueprint": "close-a-side",
             "name": "Close the finished side, then slam the open one",
             "reason": "no start fits the item (the item is magic, not rare; no side is closable | the item is magic, not rare)"
@@ -1189,7 +1234,7 @@
           },
           {
             "blueprint": "fracture-first",
-            "name": "Fracture a target first, after Essence of the Abyss",
+            "name": "Fracture a target first",
             "reason": "no start fits the item (the item is magic, not rare; 0 wanted modifiers, at least 1 needed; 1 modifiers, at least 4 needed)"
           },
           {
@@ -1201,11 +1246,6 @@
             "blueprint": "full-rare-desecration-rescue",
             "name": "Rescue a full rare with one target missing by desecration",
             "reason": "no start fits the item (the item is magic, not rare; 1 modifiers, at least 6 needed)"
-          },
-          {
-            "blueprint": "gloves-crit-melee",
-            "name": "Gloves: critical damage, melee levels and attack speed",
-            "reason": "not a blueprint for Belts"
           },
           {
             "blueprint": "jewellery-catalyst-exalt",
@@ -1235,11 +1275,6 @@
           {
             "blueprint": "rings-resist-whittle",
             "name": "Rings: resistances by whittling",
-            "reason": "not a blueprint for Belts"
-          },
-          {
-            "blueprint": "time-lost-jewel-radius",
-            "name": "Time-Lost jewels: suffixes, a desecration and the radius",
             "reason": "not a blueprint for Belts"
           },
           {
@@ -1314,7 +1349,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,
@@ -1323,6 +1359,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

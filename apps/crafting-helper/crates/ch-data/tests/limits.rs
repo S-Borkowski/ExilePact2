@@ -8,7 +8,7 @@
 //! existing `{ Implicit Modifier }` form with each `#` replaced by the low
 //! end of its range.
 
-use ch_data::{class_data, item_affix_limits, AffixLimits};
+use ch_data::{class_data, item_affix_limits, low_high, AffixLimits};
 use ch_item::{Item, ItemClass, Rarity};
 
 fn limits(prefixes: usize, suffixes: usize) -> AffixLimits {
@@ -53,7 +53,7 @@ fn data_implicits(class: &str, base: &str) -> String {
         block.push_str("{ Implicit Modifier }\n");
         assert_eq!(implicit.lines.len(), implicit.values.len(), "{base}");
         for (line, value) in implicit.lines.iter().zip(&implicit.values) {
-            block.push_str(&line.replacen('#', &format!("{}", value[0] as i64), 1));
+            block.push_str(&line.replacen('#', &format!("{}", low_high(*value).0 as i64), 1));
             block.push('\n');
         }
     }

@@ -15,7 +15,7 @@ Item Level: 76
 { Prefix Modifier "Consistent" (Tier: 4) — Attack }
 +150(124-167) to Accuracy Rating
 { Prefix Modifier "Snowy" (Tier: 3) — Elemental, Cold, Damage }
-+20(18-22)% increased Cold Damage
++25(23-28)% increased Cold Damage
 { Fractured Suffix Modifier "of the Kiln" (Tier: 5) — Elemental, Fire, Resistance }
 +23(21-25)% to Fire Resistance (fractured)
 { Unrevealed Desecrated Suffix Modifier }

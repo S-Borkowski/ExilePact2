@@ -138,7 +138,8 @@ fn an_item_with_a_desecrated_target_keeps_its_route() {
 /// The owner's belt, Armour the one target missing: both rare routes
 /// desecrate on the prefix side with Omen of Sinistral Necromancy and
 /// reveal with Omen of Abyssal Echoes (the desecration's odds unknown, the
-/// reveal's an estimate: tests/reveal_odds.rs), instead of closing the
+/// reveal's an estimate over the belt's prefix weights, Craft of Exile 2's
+/// among them: tests/reveal_odds.rs), instead of closing the
 /// suffix side and slamming; the guide walks the same two steps to done.
 #[test]
 fn the_last_target_on_an_undesecrated_rare_is_desecrated() {
@@ -173,7 +174,9 @@ fn the_last_target_on_an_undesecrated_rare_is_desecrated() {
         );
         let reveal = &r.steps[1];
         assert!(
-            reveal.odds.as_ref().is_some_and(|o| o.percent().is_some()),
+            matches!(&reveal.odds, Some(ch_engine::Odds::Known { basis, weights, .. })
+                if basis.starts_with("an estimate")
+                    && weights.overrides.iter().any(|s| s.name == "Craft of Exile 2")),
             "{reveal:?}"
         );
         for s in &r.steps {

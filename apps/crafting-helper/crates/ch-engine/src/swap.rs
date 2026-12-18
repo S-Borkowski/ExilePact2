@@ -16,6 +16,7 @@ use ch_blueprint::{Side, Spanned, Step};
 use ch_data::Odds;
 use serde::Serialize;
 
+use crate::conflict;
 use crate::context::{side_of, Ctx, ModInfo, Role, State};
 use crate::odds::{is_essence_swap, swap_removal_side};
 use crate::route::StepView;
@@ -58,12 +59,14 @@ pub struct Survival {
 /// it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct EssenceSwap {
-    /// The side it removes from: the Crystallisation omen's, else the
-    /// target's when that side is full (`essence-full-side-removal`, not
-    /// established); `None`, either side.
+    /// The side it removes from: under a `forced` conflict value the
+    /// conflicting modifier's; else the Crystallisation omen's, else the
+    /// target's when that side is full (`essence-full-side-removal`,
+    /// simulator); `None`, either side.
     pub side: Option<Side>,
     /// The modifiers it may take, in the item's order: every one there that
-    /// is not fractured (`fractured-not-removed`, not established).
+    /// is not fractured (`fractured-not-removed`, documented); under a
+    /// `forced` conflict value, the conflicting one alone.
     pub removes: Vec<SwapMod>,
     /// The fractured modifiers there, which it leaves.
     pub fractured: Vec<SwapMod>,
@@ -86,7 +89,11 @@ pub(crate) fn essence_swap(
         return None;
     }
     let t = pick.target?;
-    let side = swap_removal_side(ctx, st, &pick.action, t);
+    let forced = conflict::forced_removal(ctx, st, &pick.action.uses, Some(t));
+    let side = match forced {
+        Some(i) => Some(st.mods[i].side),
+        None => swap_removal_side(ctx, st, &pick.action, t),
+    };
     let there = |m: &&ModInfo| side.is_none_or(|s| s == m.side);
     let named = |m: &ModInfo| SwapMod {
         side: side_of(m.side),
@@ -98,12 +105,15 @@ pub(crate) fn essence_swap(
             _ => None,
         },
     };
+    // Under a `forced` conflict value the removal takes the conflicting
+    // modifier and nothing else.
     let removes: Vec<SwapMod> = st
         .mods
         .iter()
-        .filter(there)
-        .filter(|m| !m.fractured)
-        .map(named)
+        .enumerate()
+        .filter(|(i, m)| forced.is_none_or(|f| f == *i) && there(m))
+        .filter(|(_, m)| !m.fractured)
+        .map(|(_, m)| named(m))
         .collect();
     let fractured: Vec<SwapMod> = st
         .mods
@@ -116,6 +126,7 @@ pub(crate) fn essence_swap(
         .mods
         .iter()
         .position(|m| m.unrevealed && !m.fractured && side.is_none_or(|s| s == m.side))
+        .filter(|_| forced.is_none())
         .map(|unrevealed| {
             let n = removes.len() as u64;
             let odds = Odds::known(

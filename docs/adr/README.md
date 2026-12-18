@@ -14,3 +14,5 @@ so and links the new one.
 | Entry | Decision | Status |
 |---|---|---|
 | [0001](0001-crafting-helper-route-design.md) | Crafting Helper: blueprints may be state-ordered, planned from each side's free slots | Accepted, 2026-10-29 |
+| [0002](0002-crafting-helper-weight-sources.md) | Crafting Helper: a placeholder makes its pool unknown; another source's weight enters row by row through `weight-overrides.json`, never over a real poe2db weight; every chance says which weights it counted | Accepted, 2026-12-17 |
+| [0003](0003-crafting-helper-prices-from-the-exchange-feed.md) | Crafting Helper: prices and league names come only from GGG's public Currency Exchange feed, one ended hour per open with *Show average cost* on (off by default) plus the league refresh's click; no retry, polling or cache; the hour asked is the one before the last ended one | Accepted, 2026-12-18 |

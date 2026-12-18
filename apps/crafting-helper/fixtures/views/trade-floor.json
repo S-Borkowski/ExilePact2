@@ -1617,32 +1617,50 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
             "name": "Rings: flat attack damage and resistances",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "rings-resist-whittle",
+          "chance": "unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
           "name": "Rings: resistances by whittling",
           "source": "Discord post 10, owner's paste, 2026-10-28",
           "steps": [
@@ -1651,14 +1669,19 @@
               "fallback": null,
               "id": "chaos",
               "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 1,
-              "odds": "~4.5% ((6000 of 132355 weight) times (2 of 2 removable modifiers are not wanted))",
+              "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Chaos Orb"
               ]
@@ -1668,14 +1691,19 @@
               "fallback": null,
               "id": "whittle",
               "instruction": "Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 2,
-              "odds": "~4.5% ((6000 of 132355 weight) times (the lowest modifier level (33) is unique))",
+              "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (the lowest modifier level (33) is unique))",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Chaos Orb",
                 "Omen of Whittling"
@@ -1686,14 +1714,19 @@
               "fallback": null,
               "id": "desecrate",
               "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Fire Resistance, +#% to Cold Resistance or +#% to Lightning Resistance",
+              "note": null,
               "number": 3,
               "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Preserved Collarbone",
                 "Omen of Dextral Necromancy"
@@ -1704,46 +1737,69 @@
               "fallback": null,
               "id": "reveal",
               "instruction": "Reveal at the Well of Souls for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 4,
-              "odds": "~15% (an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 8.02% of the time; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)",
+              "odds": "~14% (an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.51% of the time (6000 of 79850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 90 tier weights from Craft of Exile 2 read 2026-12-17); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Reveal at the Well of Souls"
               ]
             }
-          ]
+          ],
+          "uses": null
         },
         "route_number": 2,
         "routes": [
           {
             "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
             "name": "Rings: flat attack damage and resistances",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
             "name": "Rings: resistances by whittling",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
           }
         ]
       },
@@ -1860,6 +1916,8 @@
       "Runeforged Apostle Leggings",
       "Runeforged Bastion Sabatons",
       "Runeforged Blacksteel Sabatons",
+      "Runeforged Bladed Shoes",
+      "Runeforged Bold Sabatons",
       "Runeforged Bound Sandals",
       "Runeforged Braced Sabatons",
       "Runeforged Bronze Greaves",
@@ -1874,26 +1932,33 @@
       "Runeforged Dragonscale Boots",
       "Runeforged Drakeskin Boots",
       "Runeforged Dunerunner Sandals",
+      "Runeforged Elaborate Sandals",
       "Runeforged Elegant Greaves",
       "Runeforged Elegant Slippers",
       "Runeforged Embossed Boots",
+      "Runeforged Embroidered Boots",
       "Runeforged Faithful Leggings",
       "Runeforged Feathered Sandals",
       "Runeforged Flared Boots",
       "Runeforged Flax Sandals",
+      "Runeforged Flexile Sabatons",
       "Runeforged Fortress Sabatons",
       "Runeforged Frayed Shoes",
+      "Runeforged Gilt Leggings",
       "Runeforged Hunting Shoes",
       "Runeforged Iron Greaves",
       "Runeforged Laced Boots",
       "Runeforged Lattice Sandals",
+      "Runeforged Leatherplate Boots",
       "Runeforged Lizardscale Boots",
       "Runeforged Luxurious Slippers",
       "Runeforged Mail Sabatons",
+      "Runeforged Monument Greaves",
       "Runeforged Noble Sabatons",
       "Runeforged Ornate Greaves",
       "Runeforged Padded Leggings",
       "Runeforged Pelt Leggings",
+      "Runeforged Pious Leggings",
       "Runeforged Quickslip Shoes",
       "Runeforged Rawhide Boots",
       "Runeforged Reefsteel Greaves",
@@ -1906,15 +1971,17 @@
       "Runeforged Silk Slippers",
       "Runeforged Stacked Sabatons",
       "Runeforged Steelpoint Shoes",
-      "Runeforged Steeltoe Boots",
       "Runeforged Stone Greaves",
       "Runeforged Straw Sandals",
       "Runeforged Studded Boots",
+      "Runeforged Studded Sandals",
       "Runeforged Tasalian Greaves",
       "Runeforged Threaded Shoes",
+      "Runeforged Totemic Greaves",
       "Runeforged Treerunner Shoes",
       "Runeforged Trimmed Greaves",
       "Runeforged Vaal Greaves",
+      "Runeforged Velour Shoes",
       "Runeforged Veteran Sabatons",
       "Runeforged Wanderer Shoes",
       "Runeforged Warlock Leggings",
@@ -1937,9 +2004,9 @@
       "Runemastered Secured Leggings",
       "Runemastered Silk Slippers",
       "Runemastered Stacked Sabatons",
-      "Runemastered Steeltoe Boots",
       "Runemastered Stone Greaves",
       "Runemastered Straw Sandals",
+      "Runemastered Studded Boots",
       "Runemastered Threaded Shoes",
       "Runemastered Trimmed Greaves",
       "Runemastered Velour Shoes",
@@ -1955,7 +2022,6 @@
       "Soldiering Sabatons",
       "Stacked Sabatons",
       "Steelpoint Shoes",
-      "Steeltoe Boots",
       "Stone Greaves",
       "Straw Sandals",
       "Studded Boots",
@@ -1981,28 +2047,35 @@
       "Boots",
       "Helmets",
       "Body Armours",
-      "Shields",
+      "Tower Shields",
+      "Crest Shields",
+      "Targes",
       "Quivers",
       "Bucklers",
       "Foci",
       "Wands",
       "One Hand Maces",
+      "One Hand Swords",
+      "Daggers",
       "Sceptres",
       "Spears",
       "Bows",
       "Staves",
       "Two Hand Maces",
+      "Two Hand Swords",
       "Quarterstaves",
       "Crossbows",
       "Talismans",
+      "Traps",
       "Belts",
       "Amulets",
       "Rings",
       "Jewels"
     ],
     "count_line": "Your picks are all prefixes and a magic item holds one, so the search asks for one.",
-    "league": "Forbidden Rites",
-    "link": "https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A65%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_2250533757%22%2C%22value%22%3A%7B%22min%22%3A30%7D%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A1%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_2250533757%22%2C%22value%22%3A%7B%22weight%22%3A1.4%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Bangled%20Sandals%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A65%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_2250533757%22%2C%22value%22%3A%7B%22min%22%3A30%7D%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A1%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_2250533757%22%2C%22value%22%3A%7B%22weight%22%3A1.4%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Bangled%20Sandals%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
     "not_searchable": [
       {
         "mod_id": "prefix-increased-energy-shield-2",
@@ -2056,11 +2129,13 @@
             "label": "At least T7"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-energy-shield",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Energy Shield",
         "weight": "6.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2096,11 +2171,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-movement-speed",
         "picked": true,
         "side": "prefix",
         "text": "#% increased Movement Speed",
         "weight": "22.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2140,11 +2217,13 @@
             "label": "At least T7"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-energy-shield",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Energy Shield",
         "weight": "6.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2192,11 +2271,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-life",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Life",
         "weight": "4.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2244,11 +2325,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-mana",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Mana",
         "weight": "4.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       }
     ],
@@ -2256,6 +2339,7 @@
       "base": "Bangled Sandals",
       "both_slots": true,
       "class": "Boots",
+      "fractured": false,
       "item_level": null,
       "open": true,
       "picks": [
@@ -2307,11 +2391,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-life-regeneration-per-second",
         "picked": false,
         "side": "suffix",
         "text": "# Life Regeneration per second",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2327,11 +2413,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-energy-shield-recharge-rate",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Energy Shield Recharge Rate",
         "weight": "65.5",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2355,11 +2443,13 @@
             "label": "At least T3"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-rarity-of-items-found",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Rarity of Items found",
         "weight": "21.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2391,11 +2481,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-reduced-chill-duration-on-you",
         "picked": false,
         "side": "suffix",
         "text": "#% reduced Chill Duration on you",
         "weight": "26.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2427,11 +2519,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-reduced-freeze-duration-on-you",
         "picked": false,
         "side": "suffix",
         "text": "#% reduced Freeze Duration on you",
         "weight": "26.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2463,11 +2557,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-reduced-shock-duration-on-you",
         "picked": false,
         "side": "suffix",
         "text": "#% reduced Shock duration on you",
         "weight": "26.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2511,11 +2607,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-intelligence",
         "picked": false,
         "side": "suffix",
         "text": "+# to Intelligence",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2571,11 +2669,13 @@
             "label": "At least T11"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-stun-threshold",
         "picked": false,
         "side": "suffix",
         "text": "+# to Stun Threshold",
         "weight": "7.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2611,11 +2711,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-chaos-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Chaos Resistance",
         "weight": "43.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2659,11 +2761,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-cold-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Cold Resistance",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2707,11 +2811,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-fire-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Fire Resistance",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2755,11 +2861,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-lightning-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Lightning Resistance",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       }
     ],

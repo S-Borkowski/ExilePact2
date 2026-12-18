@@ -260,7 +260,7 @@ fn a_held_plain_pair_with_a_hybrids_lines_reads_as_a_change() {
     let reavers = "{ Prefix Modifier \"Reaver's\" (Tier: 6) — Damage, Physical, Attack }\n28(25-34)% increased Physical Damage\n+55(47-72) to Accuracy Rating\n";
     let focused =
         "{ Prefix Modifier \"Focused\" (Tier: 8) — Attack }\n+70(61-84) to Accuracy Rating\n";
-    let calamity = "\n{ Suffix Modifier \"of Calamity\" (Tier: 3) — Attack, Critical }\n+3.52(3.11-3.8)% to Critical Hit Chance";
+    let calamity = "\n{ Suffix Modifier \"of Calamity\" (Tier: 3) — Attack, Critical }\n40(37-46)% increased Critical Hit Chance";
     let text = hybrid_crossbow_text();
     assert!(text.contains(reavers) && text.contains(calamity));
     let after = text.replace(reavers, focused);
@@ -278,7 +278,7 @@ fn a_held_plain_pair_with_a_hybrids_lines_reads_as_a_change() {
         let read = changed(classify(&read_of(&[&tooltip(&after, alt)]), &prior));
         assert_eq!(key(&read), key(&parse(&after)), "alt={alt}");
         assert!(
-            has(&key(&read), "suffix-to-critical-hit-chance", 3),
+            has(&key(&read), "suffix-increased-critical-hit-chance", 3),
             "alt={alt}"
         );
     }
@@ -615,15 +615,15 @@ fn a_belt_with_charm_slots_and_a_flask_implicit_reads_unchanged() {
         { Implicit Modifier }\n\
         20% of Flask Recovery applied Instantly\n\
         --------\n\
-        { Prefix Modifier \"Athlete's\" (Tier: 2) — Life }\n\
-        +131(120-149) to maximum Life\n\
+        { Prefix Modifier \"Virile\" (Tier: 3) — Life }\n\
+        +131(120-139) to maximum Life\n\
         { Prefix Modifier \"Cobalt\" (Tier: 8) — Mana }\n\
         +19(15-24) to maximum Mana\n\
         { Suffix Modifier \"of the Goliath\" (Tier: 4) — Attribute }\n\
         +26(25-27) to Strength\n";
     let belt = parse(text);
     let k = key(&belt);
-    assert!(has(&k, "prefix-to-maximum-life", 2), "{k:?}");
+    assert!(has(&k, "prefix-to-maximum-life", 3), "{k:?}");
     assert!(has(&k, "prefix-to-maximum-mana", 8), "{k:?}");
     assert!(has(&k, "suffix-to-strength", 4), "{k:?}");
 

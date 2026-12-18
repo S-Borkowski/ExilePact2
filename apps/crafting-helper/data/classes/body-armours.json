@@ -7,113 +7,155 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Body_Armours_str",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 98,
+        "bloodmark": 5,
+        "bonded": 99,
         "corrupted": 9,
-        "corruption_upgrade": 16,
-        "socketable": 120,
+        "corruption_upgrade": 9,
+        "socketable": 121,
         "soul": 21
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 10
       }
     },
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Body_Armours_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 98,
+        "bloodmark": 5,
+        "bonded": 99,
         "corrupted": 9,
-        "corruption_upgrade": 16,
-        "socketable": 120,
+        "corruption_upgrade": 9,
+        "socketable": 121,
         "soul": 21
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 12
       }
     },
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Body_Armours_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 98,
+        "bloodmark": 5,
+        "bonded": 99,
         "corrupted": 9,
-        "corruption_upgrade": 16,
-        "socketable": 120,
+        "corruption_upgrade": 9,
+        "socketable": 121,
         "soul": 21
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 3,
+        "desecrated": 11
       }
     },
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Body_Armours_str_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 98,
+        "bloodmark": 6,
+        "bonded": 99,
         "corrupted": 9,
-        "corruption_upgrade": 16,
-        "socketable": 120,
+        "corruption_upgrade": 9,
+        "socketable": 121,
         "soul": 21
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 12
       }
     },
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Body_Armours_str_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 98,
+        "bloodmark": 6,
+        "bonded": 99,
         "corrupted": 9,
-        "corruption_upgrade": 16,
-        "socketable": 120,
+        "corruption_upgrade": 9,
+        "socketable": 121,
         "soul": 21
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 3,
+        "desecrated": 11
       }
     },
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Body_Armours_dex_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 98,
+        "bloodmark": 6,
+        "bonded": 99,
         "corrupted": 9,
-        "corruption_upgrade": 16,
-        "socketable": 120,
+        "corruption_upgrade": 9,
+        "socketable": 121,
         "soul": 21
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 3,
+        "desecrated": 13
       }
     },
     {
       "variant": "str_dex_int",
       "url": "https://poe2db.tw/us/Body_Armours_str_dex_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 98,
+        "bloodmark": 7,
+        "bonded": 99,
         "corrupted": 8,
-        "corruption_upgrade": 15,
-        "socketable": 120,
+        "corruption_upgrade": 8,
+        "socketable": 121,
         "soul": 21
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 203,
+        "desecrated": 13
       }
     }
   ],
@@ -122,25 +164,26 @@
       "name": "Abyssal Cuirass",
       "variant": "str",
       "req_level": 73,
-      "implicits": [
-        {
-          "lines": [
-            "Regenerate #% of maximum Life per second"
-          ],
-          "values": [
-            [
-              1.5,
-              2.5
-            ]
-          ]
-        }
-      ]
+      "implicits": []
     },
     {
       "name": "Adherent's Raiment",
       "variant": "int",
       "req_level": 59,
       "implicits": []
+    },
+    {
+      "name": "Adorned Coat",
+      "variant": "dex",
+      "req_level": 73,
+      "implicits": [
+        {
+          "lines": [
+            "You are Immune to Bleeding"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Altar Robe",
@@ -169,34 +212,16 @@
     {
       "name": "Arcane Raiment",
       "variant": "int",
-      "req_level": 73,
+      "req_level": 67,
       "implicits": [
         {
           "lines": [
-            "#% increased Energy Shield Recharge Rate"
+            "+# to maximum number of Elemental Infusions"
           ],
           "values": [
             [
-              20,
-              25
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Armoured Vest",
-      "variant": "dex",
-      "req_level": 73,
-      "implicits": [
-        {
-          "lines": [
-            "#% increased Elemental Ailment Threshold"
-          ],
-          "values": [
-            [
-              30,
-              40
+              1,
+              1
             ]
           ]
         }
@@ -218,19 +243,7 @@
       "name": "Assassin Garb",
       "variant": "dex_int",
       "req_level": 73,
-      "implicits": [
-        {
-          "lines": [
-            "#% increased Movement Speed"
-          ],
-          "values": [
-            [
-              5,
-              5
-            ]
-          ]
-        }
-      ]
+      "implicits": []
     },
     {
       "name": "Austere Garb",
@@ -269,6 +282,24 @@
       "implicits": []
     },
     {
+      "name": "Belted Coat",
+      "variant": "dex",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "Charms applied to you have #% increased Effect"
+          ],
+          "values": [
+            [
+              15,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Bone Raiment",
       "variant": "int",
       "req_level": 16,
@@ -296,7 +327,19 @@
       "name": "Champion Cuirass",
       "variant": "str",
       "req_level": 58,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "Grants #% of this item's Armour to Allies in your Presence"
+          ],
+          "values": [
+            [
+              10,
+              15
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Chieftain Cuirass",
@@ -307,7 +350,7 @@
     {
       "name": "Clandestine Jacket",
       "variant": "dex_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -325,8 +368,15 @@
     {
       "name": "Colosseum Plate",
       "variant": "str",
-      "req_level": 52,
-      "implicits": []
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Cannot be Light Stunned"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Conjurer Mantle",
@@ -349,18 +399,13 @@
     {
       "name": "Conqueror Plate",
       "variant": "str",
-      "req_level": 68,
+      "req_level": 67,
       "implicits": [
         {
           "lines": [
-            "#% increased Stun Threshold"
+            "Intimidate enemies when they Hit you"
           ],
-          "values": [
-            [
-              30,
-              40
-            ]
-          ]
+          "values": []
         }
       ]
     },
@@ -391,16 +436,16 @@
     {
       "name": "Corvus Mantle",
       "variant": "str_int",
-      "req_level": 68,
+      "req_level": 67,
       "implicits": [
         {
           "lines": [
-            "+# to Spirit"
+            "Temporary Minion Skills have +# to Limit of Minions summoned"
           ],
           "values": [
             [
-              20,
-              30
+              1,
+              2
             ]
           ]
         }
@@ -455,24 +500,6 @@
       ]
     },
     {
-      "name": "Devout Garb",
-      "variant": "dex_int",
-      "req_level": 68,
-      "implicits": [
-        {
-          "lines": [
-            "+#% to Chaos Resistance"
-          ],
-          "values": [
-            [
-              7,
-              13
-            ]
-          ]
-        }
-      ]
-    },
-    {
       "name": "Elegant Plate",
       "variant": "str",
       "req_level": 54,
@@ -487,16 +514,16 @@
     {
       "name": "Enlightened Robe",
       "variant": "int",
-      "req_level": 68,
+      "req_level": 73,
       "implicits": [
         {
           "lines": [
-            "#% increased Mana Regeneration Rate"
+            "#% increased effect of Arcane Surge on you"
           ],
           "values": [
             [
-              40,
-              50
+              25,
+              35
             ]
           ]
         }
@@ -517,8 +544,15 @@
     {
       "name": "Exquisite Vest",
       "variant": "dex",
-      "req_level": 65,
-      "implicits": []
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Ignore all Movement Penalties from Armour"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Falconer's Jacket",
@@ -595,20 +629,44 @@
     {
       "name": "Gilded Vestments",
       "variant": "str_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
       "name": "Gladiator Armour",
       "variant": "str_dex",
       "req_level": 58,
-      "implicits": []
+      "implicits": [
+        {
+          "lines": [
+            "Generate # Glory when Hit by an Enemy"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Glorious Plate",
       "variant": "str",
-      "req_level": 65,
-      "implicits": []
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Skills generate # Glory when you Warcry"
+          ],
+          "values": [
+            [
+              3,
+              5
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Golden Mail",
@@ -662,8 +720,20 @@
     {
       "name": "Hardleather Coat",
       "variant": "dex",
-      "req_level": 56,
-      "implicits": []
+      "req_level": 58,
+      "implicits": [
+        {
+          "lines": [
+            "Gain Deflection Rating equal to #% of Evasion Rating"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Hatungo Garb",
@@ -674,8 +744,20 @@
     {
       "name": "Havoc Raiment",
       "variant": "int",
-      "req_level": 65,
-      "implicits": []
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Offering Skills have #% increased Buff effect"
+          ],
+          "values": [
+            [
+              20,
+              30
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Hawker's Jacket",
@@ -704,16 +786,16 @@
     {
       "name": "Heroic Armour",
       "variant": "str_dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": [
         {
           "lines": [
-            "+# to maximum Life"
+            "Banner Skills have #% increased Aura Magnitudes"
           ],
           "values": [
             [
-              60,
-              80
+              12,
+              20
             ]
           ]
         }
@@ -734,7 +816,7 @@
     {
       "name": "Imperial Robe",
       "variant": "int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -776,8 +858,20 @@
     {
       "name": "Lamellar Mail",
       "variant": "str_dex",
-      "req_level": 52,
-      "implicits": []
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Cooldown Recovery Rate"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Layered Vest",
@@ -804,27 +898,15 @@
       "implicits": []
     },
     {
-      "name": "Mail Coat",
-      "variant": "dex",
-      "req_level": 68,
-      "implicits": [
-        {
-          "lines": [
-            "#% reduced Slowing Potency of Debuffs on You"
-          ],
-          "values": [
-            [
-              20,
-              30
-            ]
-          ]
-        }
-      ]
-    },
-    {
       "name": "Mail Vestments",
       "variant": "str_int",
       "req_level": 16,
+      "implicits": []
+    },
+    {
+      "name": "Maji Platemail",
+      "variant": "str_dex",
+      "req_level": 65,
       "implicits": []
     },
     {
@@ -848,7 +930,7 @@
     {
       "name": "Monastic Garb",
       "variant": "dex_int",
-      "req_level": 56,
+      "req_level": 58,
       "implicits": []
     },
     {
@@ -894,6 +976,24 @@
       "implicits": []
     },
     {
+      "name": "Overclad Armour",
+      "variant": "str_dex",
+      "req_level": 73,
+      "implicits": [
+        {
+          "lines": [
+            "Gain #% of Evasion Rating as extra Armour"
+          ],
+          "values": [
+            [
+              5,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Patchwork Vest",
       "variant": "dex",
       "req_level": 45,
@@ -915,12 +1015,6 @@
       "name": "Pilgrim Vestments",
       "variant": "str_int",
       "req_level": null,
-      "implicits": []
-    },
-    {
-      "name": "Plated Raiment",
-      "variant": "int",
-      "req_level": 58,
       "implicits": []
     },
     {
@@ -966,13 +1060,13 @@
       ]
     },
     {
-      "name": "Revered Vestments",
-      "variant": "str_int",
-      "req_level": 65,
+      "name": "Reckoner Jacket",
+      "variant": "dex_int",
+      "req_level": 61,
       "implicits": [
         {
           "lines": [
-            "+#% to all Maximum Elemental Resistances"
+            "Gain # Tailwind when you enter Stealth"
           ],
           "values": [
             [
@@ -980,6 +1074,19 @@
               1
             ]
           ]
+        }
+      ]
+    },
+    {
+      "name": "Revered Vestments",
+      "variant": "str_int",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Immune to Curses"
+          ],
+          "values": []
         }
       ]
     },
@@ -1020,10 +1127,29 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Abyssal Cuirass",
+      "variant": "str",
+      "req_level": 73,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Adherent's Raiment",
       "variant": "int",
       "req_level": 59,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Adorned Coat",
+      "variant": "dex",
+      "req_level": 73,
+      "implicits": [
+        {
+          "lines": [
+            "You are Immune to Bleeding"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Runeforged Altar Robe",
@@ -1044,9 +1170,33 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Arcane Raiment",
+      "variant": "int",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "+# to maximum number of Elemental Infusions"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runeforged Ascetic Garb",
       "variant": "dex_int",
       "req_level": 51,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Assassin Garb",
+      "variant": "dex_int",
+      "req_level": 73,
       "implicits": []
     },
     {
@@ -1062,6 +1212,24 @@
             [
               10,
               15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Belted Coat",
+      "variant": "dex",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "Charms applied to you have #% increased Effect"
+          ],
+          "values": [
+            [
+              15,
+              25
             ]
           ]
         }
@@ -1086,9 +1254,33 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Champion Cuirass",
+      "variant": "str",
+      "req_level": 58,
+      "implicits": [
+        {
+          "lines": [
+            "Grants #% of this item's Armour to Allies in your Presence"
+          ],
+          "values": [
+            [
+              10,
+              15
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runeforged Chieftain Cuirass",
       "variant": "str",
       "req_level": 50,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Clandestine Jacket",
+      "variant": "dex_int",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1102,6 +1294,19 @@
       "variant": "str_dex",
       "req_level": 26,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Colosseum Plate",
+      "variant": "str",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Cannot be Light Stunned"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Runeforged Conjurer Mantle",
@@ -1124,18 +1329,13 @@
     {
       "name": "Runeforged Conqueror Plate",
       "variant": "str",
-      "req_level": 68,
+      "req_level": 67,
       "implicits": [
         {
           "lines": [
-            "#% increased Stun Threshold"
+            "Intimidate enemies when they Hit you"
           ],
-          "values": [
-            [
-              30,
-              40
-            ]
-          ]
+          "values": []
         }
       ]
     },
@@ -1162,6 +1362,24 @@
       "variant": "dex",
       "req_level": 45,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Corvus Mantle",
+      "variant": "str_int",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "Temporary Minion Skills have +# to Limit of Minions summoned"
+          ],
+          "values": [
+            [
+              1,
+              2
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runeforged Dastard Armour",
@@ -1218,10 +1436,41 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Enlightened Robe",
+      "variant": "int",
+      "req_level": 73,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased effect of Arcane Surge on you"
+          ],
+          "values": [
+            [
+              25,
+              35
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runeforged Explorer Armour",
       "variant": "str_dex",
       "req_level": 33,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Exquisite Vest",
+      "variant": "dex_int",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Ignore all Movement Penalties from Armour"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Runeforged Falconer's Jacket",
@@ -1300,6 +1549,48 @@
       "variant": "str",
       "req_level": 38,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Gilded Vestments",
+      "variant": "str_int",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Gladiator Armour",
+      "variant": "str_dex",
+      "req_level": 58,
+      "implicits": [
+        {
+          "lines": [
+            "Generate # Glory when Hit by an Enemy"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Glorious Plate",
+      "variant": "str",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Skills generate # Glory when you Warcry"
+          ],
+          "values": [
+            [
+              3,
+              5
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runeforged Golden Mail",
@@ -1390,10 +1681,46 @@
       ]
     },
     {
+      "name": "Runeforged Hardleather Coat",
+      "variant": "dex",
+      "req_level": 58,
+      "implicits": [
+        {
+          "lines": [
+            "Gain Deflection Rating equal to #% of Evasion Rating"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runeforged Hatungo Garb",
       "variant": "dex_int",
       "req_level": 59,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Havoc Raiment",
+      "variant": "int",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Offering Skills have #% increased Buff effect"
+          ],
+          "values": [
+            [
+              20,
+              30
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runeforged Hawker's Jacket",
@@ -1420,9 +1747,33 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Heroic Armour",
+      "variant": "str_dex",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Banner Skills have #% increased Aura Magnitudes"
+          ],
+          "values": [
+            [
+              12,
+              20
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runeforged Hexer's Robe",
       "variant": "int",
       "req_level": 11,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Imperial Robe",
+      "variant": "int",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1460,6 +1811,24 @@
       "variant": "str_dex",
       "req_level": 45,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Lamellar Mail",
+      "variant": "str_dex",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Cooldown Recovery Rate"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runeforged Layered Vest",
@@ -1504,6 +1873,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Monastic Garb",
+      "variant": "dex_int",
+      "req_level": 58,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Mystic Raiment",
       "variant": "int",
       "req_level": 49,
@@ -1528,6 +1903,24 @@
             [
               1.5,
               2.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Overclad Armour",
+      "variant": "str_dex",
+      "req_level": 73,
+      "implicits": [
+        {
+          "lines": [
+            "Gain #% of Evasion Rating as extra Armour"
+          ],
+          "values": [
+            [
+              5,
+              8
             ]
           ]
         }
@@ -1590,6 +1983,37 @@
               13
             ]
           ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Reckoner Jacket",
+      "variant": "dex_int",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Gain # Tailwind when you enter Stealth"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Revered Vestments",
+      "variant": "str_int",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Immune to Curses"
+          ],
+          "values": []
         }
       ]
     },
@@ -1765,6 +2189,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Scholar's Raiment",
+      "variant": "int",
+      "req_level": 58,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Scoundrel Jacket",
       "variant": "dex_int",
       "req_level": 45,
@@ -1873,12 +2303,6 @@
       "implicits": []
     },
     {
-      "name": "Runeforged Slayer Armour",
-      "variant": "str_dex",
-      "req_level": 73,
-      "implicits": []
-    },
-    {
       "name": "Runeforged Sleek Jacket",
       "variant": "dex_int",
       "req_level": 65,
@@ -1915,6 +2339,24 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Strider Vest",
+      "variant": "dex",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Effect of your Mark Skills"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runeforged Studded Vest",
       "variant": "dex",
       "req_level": 26,
@@ -1931,8 +2373,8 @@
           ],
           "values": [
             [
-              20,
-              30
+              30,
+              20
             ]
           ]
         }
@@ -1969,10 +2411,77 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Tournament Mail",
+      "variant": "str_dex",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "+#% to Cold Resistance"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Tournament Mail",
+      "variant": "str_dex",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "+#% to Fire Resistance"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Tournament Mail",
+      "variant": "str_dex",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "+#% to Lightning Resistance"
+          ],
+          "values": [
+            [
+              20,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runeforged Trailblazer Armour",
       "variant": "str_dex",
       "req_level": 59,
       "implicits": []
+    },
+    {
+      "name": "Runeforged Umbral Garb",
+      "variant": "dex_int",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "Gain Accuracy Rating equal to your Intelligence"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Runeforged Utzaal Cuirass",
@@ -2002,6 +2511,12 @@
       "name": "Runeforged Vagabond Armour",
       "variant": "str_dex",
       "req_level": 16,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Venerated Mantle",
+      "variant": "str_int",
+      "req_level": 58,
       "implicits": []
     },
     {
@@ -2071,6 +2586,30 @@
       ]
     },
     {
+      "name": "Runeforged Zenith Vestments",
+      "variant": "str_int",
+      "req_level": 73,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Adorned Coat",
+      "variant": "dex",
+      "req_level": 80,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Elemental Ailment Threshold"
+          ],
+          "values": [
+            [
+              30,
+              40
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runemastered Altar Robe",
       "variant": "int",
       "req_level": 55,
@@ -2095,18 +2634,18 @@
       "implicits": []
     },
     {
-      "name": "Runemastered Armoured Vest",
-      "variant": "dex",
-      "req_level": 80,
+      "name": "Runemastered Arcane Raiment",
+      "variant": "int",
+      "req_level": 75,
       "implicits": [
         {
           "lines": [
-            "#% increased Elemental Ailment Threshold"
+            "#% increased Mana Regeneration Rate"
           ],
           "values": [
             [
-              30,
-              40
+              40,
+              50
             ]
           ]
         }
@@ -2177,24 +2716,6 @@
       "variant": "int",
       "req_level": 55,
       "implicits": []
-    },
-    {
-      "name": "Runemastered Enlightened Robe",
-      "variant": "int",
-      "req_level": 75,
-      "implicits": [
-        {
-          "lines": [
-            "#% increased Mana Regeneration Rate"
-          ],
-          "values": [
-            [
-              40,
-              50
-            ]
-          ]
-        }
-      ]
     },
     {
       "name": "Runemastered Explorer Armour",
@@ -2411,12 +2932,6 @@
       "implicits": []
     },
     {
-      "name": "Runemastered Plated Raiment",
-      "variant": "int",
-      "req_level": 65,
-      "implicits": []
-    },
-    {
       "name": "Runemastered Primal Markings",
       "variant": "dex_int",
       "req_level": 80,
@@ -2441,14 +2956,9 @@
       "implicits": [
         {
           "lines": [
-            "+#% to all Maximum Elemental Resistances"
+            "Immune to Curses"
           ],
-          "values": [
-            [
-              1,
-              1
-            ]
-          ]
+          "values": []
         },
         {
           "lines": [
@@ -2470,14 +2980,9 @@
       "implicits": [
         {
           "lines": [
-            "+#% to all Maximum Elemental Resistances"
+            "Immune to Curses"
           ],
-          "values": [
-            [
-              1,
-              1
-            ]
-          ]
+          "values": []
         },
         {
           "lines": [
@@ -2499,14 +3004,9 @@
       "implicits": [
         {
           "lines": [
-            "+#% to all Maximum Elemental Resistances"
+            "Immune to Curses"
           ],
-          "values": [
-            [
-              1,
-              1
-            ]
-          ]
+          "values": []
         }
       ]
     },
@@ -2562,6 +3062,12 @@
       "name": "Runemastered Scalper's Jacket",
       "variant": "dex_int",
       "req_level": 55,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Scholar's Raiment",
+      "variant": "int",
+      "req_level": 65,
       "implicits": []
     },
     {
@@ -2629,6 +3135,24 @@
       "variant": "str_int",
       "req_level": 65,
       "implicits": []
+    },
+    {
+      "name": "Runemastered Torment Jacket",
+      "variant": "dex_int",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Gain # Tailwind when you enter Stealth"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runemastered Vaal Cuirass",
@@ -2730,6 +3254,12 @@
       "name": "Scalper's Jacket",
       "variant": "dex_int",
       "req_level": 39,
+      "implicits": []
+    },
+    {
+      "name": "Scholar's Raiment",
+      "variant": "int",
+      "req_level": 58,
       "implicits": []
     },
     {
@@ -2847,12 +3377,6 @@
       "implicits": []
     },
     {
-      "name": "Slayer Armour",
-      "variant": "str_dex",
-      "req_level": 73,
-      "implicits": []
-    },
-    {
       "name": "Sleek Jacket",
       "variant": "dex_int",
       "req_level": 65,
@@ -2891,8 +3415,20 @@
     {
       "name": "Strider Vest",
       "variant": "dex",
-      "req_level": 52,
-      "implicits": []
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Effect of your Mark Skills"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Studded Vest",
@@ -2911,8 +3447,8 @@
           ],
           "values": [
             [
-              20,
-              30
+              30,
+              20
             ]
           ]
         }
@@ -2955,15 +3491,9 @@
       "implicits": []
     },
     {
-      "name": "Torment Jacket",
-      "variant": "dex_int",
-      "req_level": 65,
-      "implicits": []
-    },
-    {
       "name": "Tournament Mail",
       "variant": "str_dex",
-      "req_level": 68,
+      "req_level": 67,
       "implicits": [
         {
           "lines": [
@@ -2981,7 +3511,7 @@
     {
       "name": "Tournament Mail",
       "variant": "str_dex",
-      "req_level": 68,
+      "req_level": 67,
       "implicits": [
         {
           "lines": [
@@ -2999,7 +3529,7 @@
     {
       "name": "Tournament Mail",
       "variant": "str_dex",
-      "req_level": 68,
+      "req_level": 67,
       "implicits": [
         {
           "lines": [
@@ -3019,6 +3549,19 @@
       "variant": "str_dex",
       "req_level": 59,
       "implicits": []
+    },
+    {
+      "name": "Umbral Garb",
+      "variant": "dex_int",
+      "req_level": 67,
+      "implicits": [
+        {
+          "lines": [
+            "Gain Accuracy Rating equal to your Intelligence"
+          ],
+          "values": []
+        }
+      ]
     },
     {
       "name": "Utzaal Cuirass",
@@ -3053,7 +3596,7 @@
     {
       "name": "Venerated Mantle",
       "variant": "str_int",
-      "req_level": 54,
+      "req_level": 57,
       "implicits": []
     },
     {
@@ -7827,8 +8370,8 @@
             "weight": 1000,
             "values": [
               [
-                200,
-                214
+                225,
+                250
               ]
             ]
           },
@@ -7839,8 +8382,8 @@
             "weight": 1000,
             "values": [
               [
-                190,
-                199
+                200,
+                224
               ]
             ]
           },
@@ -7851,8 +8394,8 @@
             "weight": 1000,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -7863,8 +8406,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -7875,8 +8418,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -7887,8 +8430,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -7899,8 +8442,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -7911,8 +8454,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -7924,7 +8467,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -7985,8 +8528,8 @@
             "weight": 1000,
             "values": [
               [
-                200,
-                214
+                225,
+                250
               ]
             ]
           },
@@ -7997,8 +8540,8 @@
             "weight": 1000,
             "values": [
               [
-                190,
-                199
+                200,
+                224
               ]
             ]
           },
@@ -8009,8 +8552,8 @@
             "weight": 1000,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -8021,8 +8564,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -8033,8 +8576,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -8045,8 +8588,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -8057,8 +8600,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -8069,8 +8612,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -8082,7 +8625,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -8143,8 +8686,8 @@
             "weight": 1000,
             "values": [
               [
-                200,
-                214
+                225,
+                250
               ]
             ]
           },
@@ -8155,8 +8698,8 @@
             "weight": 1000,
             "values": [
               [
-                190,
-                199
+                200,
+                224
               ]
             ]
           },
@@ -8167,8 +8710,8 @@
             "weight": 1000,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -8179,8 +8722,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -8191,8 +8734,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -8203,8 +8746,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -8215,8 +8758,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -8227,8 +8770,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -8240,7 +8783,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -8301,8 +8844,8 @@
             "weight": 1000,
             "values": [
               [
-                200,
-                214
+                225,
+                250
               ]
             ]
           },
@@ -8313,8 +8856,8 @@
             "weight": 1000,
             "values": [
               [
-                190,
-                199
+                200,
+                224
               ]
             ]
           },
@@ -8325,8 +8868,8 @@
             "weight": 1000,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -8337,8 +8880,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -8349,8 +8892,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -8361,8 +8904,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -8373,8 +8916,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -8385,8 +8928,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -8398,7 +8941,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -8459,8 +9002,8 @@
             "weight": 1000,
             "values": [
               [
-                200,
-                214
+                225,
+                250
               ]
             ]
           },
@@ -8471,8 +9014,8 @@
             "weight": 1000,
             "values": [
               [
-                190,
-                199
+                200,
+                224
               ]
             ]
           },
@@ -8483,8 +9026,8 @@
             "weight": 1000,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -8495,8 +9038,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -8507,8 +9050,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -8519,8 +9062,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -8531,8 +9074,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -8543,8 +9086,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -8556,7 +9099,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -8617,8 +9160,8 @@
             "weight": 1000,
             "values": [
               [
-                200,
-                214
+                225,
+                250
               ]
             ]
           },
@@ -8629,8 +9172,8 @@
             "weight": 1000,
             "values": [
               [
-                190,
-                199
+                200,
+                224
               ]
             ]
           },
@@ -8641,8 +9184,8 @@
             "weight": 1000,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -8653,8 +9196,8 @@
             "weight": 1000,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -8665,8 +9208,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -8677,8 +9220,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -8689,8 +9232,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -8701,8 +9244,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -8714,7 +9257,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -8775,8 +9318,8 @@
             "weight": 1,
             "values": [
               [
-                200,
-                214
+                225,
+                250
               ]
             ]
           },
@@ -8787,8 +9330,8 @@
             "weight": 1,
             "values": [
               [
-                190,
-                199
+                200,
+                224
               ]
             ]
           },
@@ -8799,8 +9342,8 @@
             "weight": 1,
             "values": [
               [
-                175,
-                189
+                180,
+                199
               ]
             ]
           },
@@ -8811,8 +9354,8 @@
             "weight": 1,
             "values": [
               [
-                150,
-                174
+                160,
+                179
               ]
             ]
           },
@@ -8823,8 +9366,8 @@
             "weight": 1,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -8835,8 +9378,8 @@
             "weight": 1,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -8847,8 +9390,8 @@
             "weight": 1,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -8859,8 +9402,8 @@
             "weight": 1,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -8872,7 +9415,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -11208,8 +11751,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -11220,8 +11763,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -11232,8 +11775,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -11244,8 +11787,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -11256,8 +11799,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -11270,8 +11813,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -11282,8 +11825,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -11294,8 +11837,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -11306,8 +11849,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -11318,8 +11861,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -11332,8 +11875,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -11344,8 +11887,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -11356,8 +11899,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -11368,8 +11911,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -11380,8 +11923,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -11394,8 +11937,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -11406,8 +11949,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -11418,8 +11961,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -11430,8 +11973,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -11442,8 +11985,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -11456,8 +11999,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -11468,8 +12011,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -11480,8 +12023,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -11492,8 +12035,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -11504,8 +12047,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -11518,8 +12061,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -11530,8 +12073,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -11542,8 +12085,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -11554,8 +12097,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -11566,8 +12109,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -11580,8 +12123,8 @@
             "weight": 1,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -11592,8 +12135,8 @@
             "weight": 1,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -11604,8 +12147,8 @@
             "weight": 1,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -11616,8 +12159,8 @@
             "weight": 1,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -11628,8 +12171,8 @@
             "weight": 1,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -12102,8 +12645,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -12114,8 +12657,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -12126,8 +12669,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -12138,8 +12681,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -12150,8 +12693,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -12164,8 +12707,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -12176,8 +12719,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -12188,8 +12731,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -12200,8 +12743,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -12212,8 +12755,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -12226,8 +12769,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -12238,8 +12781,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -12250,8 +12793,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -12262,8 +12805,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -12274,8 +12817,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -12288,8 +12831,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -12300,8 +12843,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -12312,8 +12855,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -12324,8 +12867,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -12336,8 +12879,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -12350,8 +12893,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -12362,8 +12905,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -12374,8 +12917,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -12386,8 +12929,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -12398,8 +12941,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -12412,8 +12955,8 @@
             "weight": 500,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -12424,8 +12967,8 @@
             "weight": 500,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -12436,8 +12979,8 @@
             "weight": 500,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -12448,8 +12991,8 @@
             "weight": 500,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -12460,8 +13003,8 @@
             "weight": 500,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -12474,8 +13017,8 @@
             "weight": 1,
             "values": [
               [
-                56,
-                60
+                60,
+                56
               ]
             ]
           },
@@ -12486,8 +13029,8 @@
             "weight": 1,
             "values": [
               [
-                51,
-                55
+                55,
+                51
               ]
             ]
           },
@@ -12498,8 +13041,8 @@
             "weight": 1,
             "values": [
               [
-                46,
-                50
+                50,
+                46
               ]
             ]
           },
@@ -12510,8 +13053,8 @@
             "weight": 1,
             "values": [
               [
-                41,
-                45
+                45,
+                41
               ]
             ]
           },
@@ -12522,8 +13065,8 @@
             "weight": 1,
             "values": [
               [
-                36,
-                40
+                40,
+                36
               ]
             ]
           }
@@ -18237,8 +18780,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -18251,8 +18794,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -18265,8 +18808,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -18279,8 +18822,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -18293,8 +18836,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -18307,8 +18850,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -18321,8 +18864,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                35
+                35,
+                25
               ]
             ]
           }
@@ -19017,8 +19560,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -19031,8 +19574,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -19045,8 +19588,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -19059,8 +19602,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -19073,8 +19616,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -19087,8 +19630,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -19101,8 +19644,8 @@
             "weight": 1,
             "values": [
               [
-                17,
-                25
+                25,
+                17
               ]
             ]
           }
@@ -19197,8 +19740,8 @@
       ],
       "values": [
         [
-          15,
-          30
+          30,
+          15
         ]
       ],
       "variants": [
@@ -19712,8 +20255,8 @@
       ],
       "values": [
         [
-          85,
-          99
+          100,
+          119
         ]
       ],
       "variants": [
@@ -20274,8 +20817,8 @@
       ],
       "values": [
         [
-          100,
-          119
+          120,
+          139
         ]
       ],
       "variants": [

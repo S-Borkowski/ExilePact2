@@ -7,17 +7,23 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Spears",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 70,
-        "corrupted": 13,
-        "corruption_upgrade": 20,
+        "corrupted": 12,
+        "corruption_upgrade": 12,
         "destruction": 9,
         "socketable": 97
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 10,
+        "desecrated": 17
       }
     }
   ],
@@ -32,6 +38,17 @@
             "Grants Skill: Spear Throw"
           ],
           "values": []
+        },
+        {
+          "lines": [
+            "Strikes are Ancestrally Boosted, no more than once every # seconds"
+          ],
+          "values": [
+            [
+              6,
+              6
+            ]
+          ]
         }
       ]
     },
@@ -48,11 +65,35 @@
         },
         {
           "lines": [
-            "Bleeding you inflict deals Damage #% faster"
+            "Bleeding you inflict deals damage #% faster"
           ],
           "values": [
             [
               10,
+              20
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bladed Spear",
+      "variant": "all",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Spear Throw"
+          ],
+          "values": []
+        },
+        {
+          "lines": [
+            "#% of Blood Loss on enemies Leeched as Life on Killing Blow"
+          ],
+          "values": [
+            [
+              15,
               20
             ]
           ]
@@ -178,6 +219,12 @@
             "Grants Skill: Spear Throw"
           ],
           "values": []
+        },
+        {
+          "lines": [
+            "Final Strikes can be performed twice in succession"
+          ],
+          "values": []
         }
       ]
     },
@@ -245,11 +292,17 @@
     {
       "name": "Helix Spear",
       "variant": "all",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": [
         {
           "lines": [
             "Grants Skill: Spear Throw"
+          ],
+          "values": []
+        },
+        {
+          "lines": [
+            "Physical Damage with Hits is Lucky"
           ],
           "values": []
         }
@@ -305,7 +358,7 @@
         },
         {
           "lines": [
-            "Bleeding you inflict deals Damage #% faster"
+            "Bleeding you inflict deals damage #% faster"
           ],
           "values": [
             [
@@ -363,6 +416,12 @@
             "Grants Skill: Spear Throw"
           ],
           "values": []
+        },
+        {
+          "lines": [
+            "Final Strikes can be performed twice in succession"
+          ],
+          "values": []
         }
       ]
     },
@@ -379,7 +438,7 @@
         },
         {
           "lines": [
-            "Bleeding you inflict deals Damage #% faster"
+            "Bleeding you inflict deals damage #% faster"
           ],
           "values": [
             [
@@ -513,6 +572,17 @@
             "Grants Skill: Spear Throw"
           ],
           "values": []
+        },
+        {
+          "lines": [
+            "Strikes are Ancestrally Boosted, no more than once every # seconds"
+          ],
+          "values": [
+            [
+              6,
+              6
+            ]
+          ]
         }
       ]
     },
@@ -542,7 +612,7 @@
         },
         {
           "lines": [
-            "Bleeding you inflict deals Damage #% faster"
+            "Bleeding you inflict deals damage #% faster"
           ],
           "values": [
             [
@@ -593,13 +663,24 @@
     {
       "name": "Striking Spear",
       "variant": "all",
-      "req_level": 55,
+      "req_level": 58,
       "implicits": [
         {
           "lines": [
             "Grants Skill: Spear Throw"
           ],
           "values": []
+        },
+        {
+          "lines": [
+            "+# to Spirit"
+          ],
+          "values": [
+            [
+              20,
+              20
+            ]
+          ]
         }
       ]
     },
@@ -628,15 +709,26 @@
       ]
     },
     {
-      "name": "Sword Spear",
+      "name": "Temple Spear",
       "variant": "all",
-      "req_level": 52,
+      "req_level": 76,
       "implicits": [
         {
           "lines": [
             "Grants Skill: Spear Throw"
           ],
           "values": []
+        },
+        {
+          "lines": [
+            "+# to Spirit"
+          ],
+          "values": [
+            [
+              20,
+              20
+            ]
+          ]
         }
       ]
     },
@@ -1829,6 +1921,33 @@
       }
     },
     {
+      "id": "suffix-chance-when-you-gain-a-frenzy-charge-to-gain-an-additional-frenzy-charge",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AdditionalChargeChance"
+      ],
+      "lines": [
+        "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Frenzy",
+            "ilvl": 50,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                50
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-increased-attack-speed",
       "section": "normal",
       "kind": "suffix",
@@ -1940,86 +2059,125 @@
       }
     },
     {
-      "id": "suffix-increased-stun-duration",
+      "id": "suffix-increased-critical-hit-chance",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "StunDurationIncreasePercent"
+        "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "#% increased Stun Duration"
+        "#% increased Critical Hit Chance"
       ],
       "tiers": {
         "all": [
           {
             "tier": 1,
-            "name": "of the Concussion",
-            "ilvl": 71,
-            "weight": 1000,
+            "name": "of Unmaking",
+            "ilvl": 73,
+            "weight": 1,
             "values": [
               [
-                27,
-                30
+                57,
+                66
               ]
             ]
           },
           {
             "tier": 2,
-            "name": "of Staggering",
-            "ilvl": 58,
-            "weight": 1000,
+            "name": "of Ruin",
+            "ilvl": 59,
+            "weight": 1,
             "values": [
               [
-                23,
-                26
+                47,
+                56
               ]
             ]
           },
           {
             "tier": 3,
-            "name": "of Slamming",
+            "name": "of Calamity",
             "ilvl": 44,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                20,
-                22
+                37,
+                46
               ]
             ]
           },
           {
             "tier": 4,
-            "name": "of Stunning",
+            "name": "of Disaster",
             "ilvl": 30,
-            "weight": 1000,
+            "weight": 1,
             "values": [
               [
-                17,
-                19
+                27,
+                36
               ]
             ]
           },
           {
             "tier": 5,
-            "name": "of Dazing",
-            "ilvl": 18,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
-                14,
-                16
+                17,
+                26
               ]
             ]
           },
           {
             "tier": 6,
-            "name": "of Impact",
-            "ilvl": 5,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 1,
+            "weight": 1,
             "values": [
               [
-                11,
-                13
+                10,
+                16
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-increased-magnitude-of-damaging-ailments-you-inflict",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "AilmentEffect"
+      ],
+      "lines": [
+        "#% increased Magnitude of Damaging Ailments you inflict"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Degeneration",
+            "ilvl": 70,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                45
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Slow Demise",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                30
               ]
             ]
           }
@@ -2095,6 +2253,33 @@
               [
                 15,
                 15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-reduced-movement-speed-penalty-from-using-skills-while-moving",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MovementVelocityPenalty"
+      ],
+      "lines": [
+        "#% reduced Movement Speed Penalty from using Skills while moving"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Unencumbrance",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                10
               ]
             ]
           }
@@ -2594,93 +2779,6 @@
               [
                 10,
                 11
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "suffix-to-critical-hit-chance",
-      "section": "normal",
-      "kind": "suffix",
-      "family": [
-        "CriticalStrikeChanceIncrease"
-      ],
-      "lines": [
-        "+#% to Critical Hit Chance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Unmaking",
-            "ilvl": 73,
-            "weight": 125,
-            "values": [
-              [
-                4.41,
-                5
-              ]
-            ]
-          },
-          {
-            "tier": 2,
-            "name": "of Ruin",
-            "ilvl": 59,
-            "weight": 250,
-            "values": [
-              [
-                3.81,
-                4.4
-              ]
-            ]
-          },
-          {
-            "tier": 3,
-            "name": "of Calamity",
-            "ilvl": 44,
-            "weight": 500,
-            "values": [
-              [
-                3.11,
-                3.8
-              ]
-            ]
-          },
-          {
-            "tier": 4,
-            "name": "of Disaster",
-            "ilvl": 30,
-            "weight": 1000,
-            "values": [
-              [
-                2.11,
-                2.7
-              ]
-            ]
-          },
-          {
-            "tier": 5,
-            "name": "of Havoc",
-            "ilvl": 20,
-            "weight": 1000,
-            "values": [
-              [
-                1.51,
-                2.1
-              ]
-            ]
-          },
-          {
-            "tier": 6,
-            "name": "of Menace",
-            "ilvl": 1,
-            "weight": 1000,
-            "values": [
-              [
-                1.01,
-                1.5
               ]
             ]
           }
@@ -3240,87 +3338,6 @@
       }
     },
     {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-cold-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "ColdResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Cold Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Kurgal's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-fire-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "FireResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Fire Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Amanamu's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-prefix-attacks-with-this-weapon-penetrate-lightning-resistance",
-      "section": "desecrated",
-      "kind": "prefix",
-      "family": [
-        "LightningResistancePenetration"
-      ],
-      "lines": [
-        "Attacks with this Weapon Penetrate #% Lightning Resistance"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "Ulaman's",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "desecrated-prefix-companions-deal-increased-damage",
       "section": "desecrated",
       "kind": "prefix",
@@ -3346,6 +3363,87 @@
               [
                 40,
                 59
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "ColdResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Cold Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Kurgal's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-fire-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "FireResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Fire Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Amanamu's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-prefix-hits-with-this-weapon-penetrate-lightning-resistance",
+      "section": "desecrated",
+      "kind": "prefix",
+      "family": [
+        "LightningResistancePenetration"
+      ],
+      "lines": [
+        "Hits with this Weapon Penetrate #% Lightning Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Ulaman's",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                25
               ]
             ]
           }
@@ -3404,33 +3502,6 @@
               [
                 25,
                 35
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-suffix-chance-to-pierce-an-enemy",
-      "section": "desecrated",
-      "kind": "suffix",
-      "family": [
-        "ChanceToPierce"
-      ],
-      "lines": [
-        "#% chance to Pierce an Enemy"
-      ],
-      "tiers": {
-        "all": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                40,
-                60
               ]
             ]
           }
@@ -3538,7 +3609,7 @@
         "Immobilise"
       ],
       "lines": [
-        "#% increased Immobilisation buildup"
+        "#% increased Immobilisation Buildup"
       ],
       "tiers": {
         "all": [
@@ -3605,6 +3676,33 @@
               [
                 15,
                 20
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-surpassing-chance-to-pierce-a-target",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "ChanceToPierce"
+      ],
+      "lines": [
+        "+#% Surpassing chance to Pierce a target"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                40,
+                60
               ]
             ]
           }
@@ -3685,7 +3783,7 @@
       ],
       "lines": [
         "+# to Accuracy Rating",
-        "#% increased Attack Speed"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
@@ -3919,12 +4017,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          2.11,
-          2.7
+          27,
+          36
         ]
       ],
       "variants": [
@@ -3932,7 +4030,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 4
         }
       }
@@ -4288,12 +4386,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          3.11,
-          3.8
+          37,
+          46
         ]
       ],
       "variants": [
@@ -4301,7 +4399,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 3
         }
       }
@@ -4611,12 +4709,12 @@
         "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "+#% to Critical Hit Chance"
+        "#% increased Critical Hit Chance"
       ],
       "values": [
         [
-          1.51,
-          2.1
+          17,
+          26
         ]
       ],
       "variants": [
@@ -4624,7 +4722,7 @@
       ],
       "matches": {
         "all": {
-          "mod": "suffix-to-critical-hit-chance",
+          "mod": "suffix-increased-critical-hit-chance",
           "tier": 5
         }
       }

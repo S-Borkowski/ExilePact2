@@ -1,0 +1,1665 @@
+{
+  "schema": 1,
+  "source_note": "Base item ids from poe2db's item pages (poe2db.tw; its wiki content is CC BY-NC-SA 3.0), each read from the page's own Type row on the row's read date; an id is the game's identifier for the item, by Grinding Gear Games. `seen` says whether the id was a market key in one recorded hour of GGG's Currency Exchange feed, and is null when no hour was given. An item without an id says why.",
+  "rows": [
+    {
+      "id": "arcanists-etcher",
+      "base_item": "Metadata/Items/Currency/CurrencyMagicQuality",
+      "source": "https://poe2db.tw/us/Arcanists_Etcher",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "armourers-scrap",
+      "base_item": "Metadata/Items/Currency/CurrencyArmourQuality",
+      "source": "https://poe2db.tw/us/Armourers_Scrap",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "artificers-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyAddEquipmentSocket",
+      "source": "https://poe2db.tw/us/Artificers_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "auric-gold",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeJewellery",
+      "source": "https://poe2db.tw/us/Auric_Gold",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "blacksmiths-whetstone",
+      "base_item": "Metadata/Items/Currency/CurrencyWeaponQuality",
+      "source": "https://poe2db.tw/us/Blacksmiths_Whetstone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "bloodstone-of-sevira",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeVampireJewel",
+      "source": "https://poe2db.tw/us/Bloodstone_of_Sevira",
+      "read": "2026-12-18",
+      "seen": false
+    },
+    {
+      "id": "bloodvial-of-eldra",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeEzomyte",
+      "source": "https://poe2db.tw/us/Bloodvial_of_Eldra",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "bloodvial-of-komaki",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeKarui",
+      "source": "https://poe2db.tw/us/Bloodvial_of_Komaki",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "bloodvial-of-rithva",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeMaraketh",
+      "source": "https://poe2db.tw/us/Bloodvial_of_Rithva",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "bloodvial-of-sevira",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeVampireJewellery",
+      "source": "https://poe2db.tw/us/Bloodvial_of_Sevira",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "chaos-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyRerollRare",
+      "source": "https://poe2db.tw/us/Chaos_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "crimson-iron",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeWeaponLow",
+      "source": "https://poe2db.tw/us/Crimson_Iron",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "divine-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyModValues",
+      "source": "https://poe2db.tw/us/Divine_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "eternal-gold",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeJewelleryHigh",
+      "source": "https://poe2db.tw/us/Eternal_Gold",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "exalted-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyAddModToRare",
+      "source": "https://poe2db.tw/us/Exalted_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "fracturing-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyFractureRare",
+      "source": "https://poe2db.tw/us/Fracturing_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-chaos-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyRerollRare2",
+      "source": "https://poe2db.tw/us/Greater_Chaos_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-exalted-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyAddModToRare2",
+      "source": "https://poe2db.tw/us/Greater_Exalted_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-orb-of-augmentation",
+      "base_item": "Metadata/Items/Currency/CurrencyAddModToMagic2",
+      "source": "https://poe2db.tw/us/Greater_Orb_of_Augmentation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-orb-of-transmutation",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeToMagic2",
+      "source": "https://poe2db.tw/us/Greater_Orb_of_Transmutation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-regal-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeMagicToRare2",
+      "source": "https://poe2db.tw/us/Greater_Regal_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "hinekoras-lock",
+      "base_item": "Metadata/Items/Currency/CurrencyHinekorasLock",
+      "source": "https://poe2db.tw/us/Hinekoras_Lock",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "incurable-hide",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeArmour",
+      "source": "https://poe2db.tw/us/Incurable_Hide",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "mirror-of-kalandra",
+      "base_item": "Metadata/Items/Currency/CurrencyDuplicate",
+      "source": "https://poe2db.tw/us/Mirror_of_Kalandra",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "orb-of-alchemy",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeToRare",
+      "source": "https://poe2db.tw/us/Orb_of_Alchemy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "orb-of-annulment",
+      "base_item": "Metadata/Items/Currency/CurrencyRemoveMod",
+      "source": "https://poe2db.tw/us/Orb_of_Annulment",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "orb-of-augmentation",
+      "base_item": "Metadata/Items/Currency/CurrencyAddModToMagic",
+      "source": "https://poe2db.tw/us/Orb_of_Augmentation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "orb-of-chance",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeRandomly",
+      "source": "https://poe2db.tw/us/Orb_of_Chance",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "orb-of-transmutation",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeToMagic",
+      "source": "https://poe2db.tw/us/Orb_of_Transmutation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-chaos-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyRerollRare3",
+      "source": "https://poe2db.tw/us/Perfect_Chaos_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-exalted-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyAddModToRare3",
+      "source": "https://poe2db.tw/us/Perfect_Exalted_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-orb-of-augmentation",
+      "base_item": "Metadata/Items/Currency/CurrencyAddModToMagic3",
+      "source": "https://poe2db.tw/us/Perfect_Orb_of_Augmentation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-orb-of-transmutation",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeToMagic3",
+      "source": "https://poe2db.tw/us/Perfect_Orb_of_Transmutation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-regal-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeMagicToRare3",
+      "source": "https://poe2db.tw/us/Perfect_Regal_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "raw-bloodstone",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeJewel",
+      "source": "https://poe2db.tw/us/Raw_Bloodstone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "regal-orb",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeMagicToRare",
+      "source": "https://poe2db.tw/us/Regal_Orb",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "sanguar-oil",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeJewelleryModTier",
+      "source": "https://poe2db.tw/us/Sanguar_Oil",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "sanguar-resin",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeWeaponModTier",
+      "source": "https://poe2db.tw/us/Sanguar_Resin",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "sanguar-thread",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeArmourModTier",
+      "source": "https://poe2db.tw/us/Sanguar_Thread",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "sanguine-iron",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeWeapon",
+      "source": "https://poe2db.tw/us/Sanguine_Iron",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "scarlet-hide",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeArmourLow",
+      "source": "https://poe2db.tw/us/Scarlet_Hide",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "scroll-of-wisdom",
+      "base_item": "Metadata/Items/Currency/CurrencyIdentification",
+      "source": "https://poe2db.tw/us/Scroll_of_Wisdom",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "sovereign-iron",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeWeaponHigh",
+      "source": "https://poe2db.tw/us/Sovereign_Iron",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "undying-hide",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeArmourHigh",
+      "source": "https://poe2db.tw/us/Undying_Hide",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "vermilion-gold",
+      "base_item": "Metadata/Items/Currency/ConquerorsReforgeJewelleryLow",
+      "source": "https://poe2db.tw/us/Vermilion_Gold",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-abyssal-echoes",
+      "base_item": "Metadata/Items/Currency/OmenOnAbyssRerollOptions",
+      "source": "https://poe2db.tw/us/Omen_of_Abyssal_Echoes",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-catalysing-exaltation",
+      "base_item": "Metadata/Items/Currency/OmenOnExaltConsumeQuality",
+      "source": "https://poe2db.tw/us/Omen_of_Catalysing_Exaltation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-chance",
+      "base_item": "Metadata/Items/Currency/OmenOnChanceNotDestroy",
+      "source": "https://poe2db.tw/us/Omen_of_Chance",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-dextral-alchemy",
+      "base_item": "Metadata/Items/Currency/OmenOnAlchemyMaximumSuffixes",
+      "source": "https://poe2db.tw/us/Omen_of_Dextral_Alchemy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-dextral-annulment",
+      "base_item": "Metadata/Items/Currency/OmenOnAnnulRemoveSuffixes",
+      "source": "https://poe2db.tw/us/Omen_of_Dextral_Annulment",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-dextral-coronation",
+      "base_item": "Metadata/Items/Currency/OmenOnRegalSuffix",
+      "source": "https://poe2db.tw/us/Omen_of_Dextral_Coronation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-dextral-crystallisation",
+      "base_item": "Metadata/Items/Currency/OmenOnPerfectEssenceSuffix",
+      "source": "https://poe2db.tw/us/Omen_of_Dextral_Crystallisation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-dextral-erasure",
+      "base_item": "Metadata/Items/Currency/OmenOnChaosSuffix",
+      "source": "https://poe2db.tw/us/Omen_of_Dextral_Erasure",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-dextral-exaltation",
+      "base_item": "Metadata/Items/Currency/OmenOnExaltAddSuffixes",
+      "source": "https://poe2db.tw/us/Omen_of_Dextral_Exaltation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-dextral-necromancy",
+      "base_item": "Metadata/Items/Currency/OmenOnAbyssAddSuffixes",
+      "source": "https://poe2db.tw/us/Omen_of_Dextral_Necromancy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-greater-annulment",
+      "base_item": "Metadata/Items/Currency/OmenOnAnnulRemoveTwoMods",
+      "source": "https://poe2db.tw/us/Omen_of_Greater_Annulment",
+      "read": "2026-12-18",
+      "seen": false
+    },
+    {
+      "id": "omen-of-greater-exaltation",
+      "base_item": "Metadata/Items/Currency/OmenOnExaltAddTwoMods",
+      "source": "https://poe2db.tw/us/Omen_of_Greater_Exaltation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-homogenising-coronation",
+      "base_item": "Metadata/Items/Currency/OmenOnRegalAddExistingModType",
+      "source": "https://poe2db.tw/us/Omen_of_Homogenising_Coronation",
+      "read": "2026-12-18",
+      "seen": false
+    },
+    {
+      "id": "omen-of-homogenising-exaltation",
+      "base_item": "Metadata/Items/Currency/OmenOnExaltAddExistingModType",
+      "source": "https://poe2db.tw/us/Omen_of_Homogenising_Exaltation",
+      "read": "2026-12-18",
+      "seen": false
+    },
+    {
+      "id": "omen-of-light",
+      "base_item": "Metadata/Items/Currency/OmenOnAnnulRemoveAbyssMod",
+      "source": "https://poe2db.tw/us/Omen_of_Light",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-recombination",
+      "base_item": "Metadata/Items/Currency/OmenRecombination",
+      "source": "https://poe2db.tw/us/Omen_of_Recombination",
+      "read": "2026-12-18",
+      "seen": false
+    },
+    {
+      "id": "omen-of-sanctification",
+      "base_item": "Metadata/Items/Currency/OmenOnDivineSanctify",
+      "source": "https://poe2db.tw/us/Omen_of_Sanctification",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-sinistral-alchemy",
+      "base_item": "Metadata/Items/Currency/OmenOnAlchemyMaximumPrefixes",
+      "source": "https://poe2db.tw/us/Omen_of_Sinistral_Alchemy",
+      "read": "2026-12-18",
+      "seen": false
+    },
+    {
+      "id": "omen-of-sinistral-annulment",
+      "base_item": "Metadata/Items/Currency/OmenOnAnnulRemovePrefixes",
+      "source": "https://poe2db.tw/us/Omen_of_Sinistral_Annulment",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-sinistral-coronation",
+      "base_item": "Metadata/Items/Currency/OmenOnRegalPrefix",
+      "source": "https://poe2db.tw/us/Omen_of_Sinistral_Coronation",
+      "read": "2026-12-18",
+      "seen": false
+    },
+    {
+      "id": "omen-of-sinistral-crystallisation",
+      "base_item": "Metadata/Items/Currency/OmenOnPerfectEssencePrefix",
+      "source": "https://poe2db.tw/us/Omen_of_Sinistral_Crystallisation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-sinistral-erasure",
+      "base_item": "Metadata/Items/Currency/OmenOnChaosPrefix",
+      "source": "https://poe2db.tw/us/Omen_of_Sinistral_Erasure",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-sinistral-exaltation",
+      "base_item": "Metadata/Items/Currency/OmenOnExaltAddPrefixes",
+      "source": "https://poe2db.tw/us/Omen_of_Sinistral_Exaltation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-sinistral-necromancy",
+      "base_item": "Metadata/Items/Currency/OmenOnAbyssAddPrefixes",
+      "source": "https://poe2db.tw/us/Omen_of_Sinistral_Necromancy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-the-blackblooded",
+      "base_item": "Metadata/Items/Currency/OmenOnAbyssGuarenteeLichTypeMod3",
+      "source": "https://poe2db.tw/us/Omen_of_the_Blackblooded",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-the-blessed",
+      "base_item": "Metadata/Items/Currency/OmenOnDivineRerollImplicits",
+      "source": "https://poe2db.tw/us/Omen_of_the_Blessed",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-the-liege",
+      "base_item": "Metadata/Items/Currency/OmenOnAbyssGuarenteeLichTypeMod2",
+      "source": "https://poe2db.tw/us/Omen_of_the_Liege",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-the-sovereign",
+      "base_item": "Metadata/Items/Currency/OmenOnAbyssGuarenteeLichTypeMod1",
+      "source": "https://poe2db.tw/us/Omen_of_the_Sovereign",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "omen-of-whittling",
+      "base_item": "Metadata/Items/Currency/OmenOnChaosLowestLevelMod",
+      "source": "https://poe2db.tw/us/Omen_of_Whittling",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "altered-collarbone",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketBreach",
+      "source": "https://poe2db.tw/us/Altered_Collarbone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-collarbone",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketJewelleryHigh",
+      "source": "https://poe2db.tw/us/Ancient_Collarbone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-jawbone",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketWeaponHigh",
+      "source": "https://poe2db.tw/us/Ancient_Jawbone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-rib",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketArmourHigh",
+      "source": "https://poe2db.tw/us/Ancient_Rib",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "gnawed-collarbone",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketJewelleryLow",
+      "source": "https://poe2db.tw/us/Gnawed_Collarbone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "gnawed-jawbone",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketWeaponLow",
+      "source": "https://poe2db.tw/us/Gnawed_Jawbone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "gnawed-rib",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketArmourLow",
+      "source": "https://poe2db.tw/us/Gnawed_Rib",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "preserved-collarbone",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketJewellery",
+      "source": "https://poe2db.tw/us/Preserved_Collarbone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "preserved-cranium",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketJewel",
+      "source": "https://poe2db.tw/us/Preserved_Cranium",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "preserved-jawbone",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketWeapon",
+      "source": "https://poe2db.tw/us/Preserved_Jawbone",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "preserved-rib",
+      "base_item": "Metadata/Items/Currency/AbyssalBenchTicketArmour",
+      "source": "https://poe2db.tw/us/Preserved_Rib",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "blazing-flux",
+      "base_item": "Metadata/Items/Currency/CurrencyArcaneFluxFire",
+      "source": "https://poe2db.tw/us/Blazing_Flux",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "chilling-flux",
+      "base_item": "Metadata/Items/Currency/CurrencyArcaneFluxCold",
+      "source": "https://poe2db.tw/us/Chilling_Flux",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "crackling-flux",
+      "base_item": "Metadata/Items/Currency/CurrencyArcaneFluxLightning",
+      "source": "https://poe2db.tw/us/Crackling_Flux",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-flux",
+      "base_item": "Metadata/Items/Currency/CurrencyUpgradeInherentTo20",
+      "source": "https://poe2db.tw/us/Perfect_Flux",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "void-flux",
+      "base_item": "Metadata/Items/Currency/CurrencyArcaneFluxChaos",
+      "source": "https://poe2db.tw/us/Void_Flux",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "adaptive-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityAttribute",
+      "source": "https://poe2db.tw/us/Adaptive_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "carapace-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityDefences",
+      "source": "https://poe2db.tw/us/Carapace_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "chayulas-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityChaos",
+      "source": "https://poe2db.tw/us/Chayulas_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "eshs-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityLightning",
+      "source": "https://poe2db.tw/us/Eshs_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "flesh-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityLife",
+      "source": "https://poe2db.tw/us/Flesh_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "necrotic-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityMinion",
+      "source": "https://poe2db.tw/us/Necrotic_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "neural-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityMana",
+      "source": "https://poe2db.tw/us/Neural_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "reaver-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityAttack",
+      "source": "https://poe2db.tw/us/Reaver_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-adaptive-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityAttribute",
+      "source": "https://poe2db.tw/us/Refined_Adaptive_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-carapace-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityDefences",
+      "source": "https://poe2db.tw/us/Refined_Carapace_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-chayulas-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityChaos",
+      "source": "https://poe2db.tw/us/Refined_Chayulas_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-eshs-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityLightning",
+      "source": "https://poe2db.tw/us/Refined_Eshs_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-flesh-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityLife",
+      "source": "https://poe2db.tw/us/Refined_Flesh_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-necrotic-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityMinion",
+      "source": "https://poe2db.tw/us/Refined_Necrotic_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-neural-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityMana",
+      "source": "https://poe2db.tw/us/Refined_Neural_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-reaver-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityAttack",
+      "source": "https://poe2db.tw/us/Refined_Reaver_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-sibilant-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityCaster",
+      "source": "https://poe2db.tw/us/Refined_Sibilant_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-skittering-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualitySpeed",
+      "source": "https://poe2db.tw/us/Refined_Skittering_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-tuls-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityCold",
+      "source": "https://poe2db.tw/us/Refined_Tuls_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-uul-netols-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityPhysical",
+      "source": "https://poe2db.tw/us/Refined_Uul-Netols_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "refined-xophs-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelQualityFire",
+      "source": "https://poe2db.tw/us/Refined_Xophs_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "sibilant-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityCaster",
+      "source": "https://poe2db.tw/us/Sibilant_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "skittering-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualitySpeed",
+      "source": "https://poe2db.tw/us/Skittering_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "tuls-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityCold",
+      "source": "https://poe2db.tw/us/Tuls_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "uul-netols-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityPhysical",
+      "source": "https://poe2db.tw/us/Uul-Netols_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "xophs-catalyst",
+      "base_item": "Metadata/Items/Currency/CurrencyJewelleryQualityFire",
+      "source": "https://poe2db.tw/us/Xophs_Catalyst",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-abrasion",
+      "base_item": "Metadata/Items/Currency/CurrencyEssencePhysical",
+      "source": "https://poe2db.tw/us/Essence_of_Abrasion",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-alacrity",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceSpeedCaster",
+      "source": "https://poe2db.tw/us/Essence_of_Alacrity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-battle",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceAttack",
+      "source": "https://poe2db.tw/us/Essence_of_Battle",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-command",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceAlly",
+      "source": "https://poe2db.tw/us/Essence_of_Command",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-delirium",
+      "base_item": "Metadata/Items/Currency/CurrencyCorruptedEssenceDelirium",
+      "source": "https://poe2db.tw/us/Essence_of_Delirium",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-electricity",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceLightning",
+      "source": "https://poe2db.tw/us/Essence_of_Electricity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-enhancement",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceDefences",
+      "source": "https://poe2db.tw/us/Essence_of_Enhancement",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-flames",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceFire",
+      "source": "https://poe2db.tw/us/Essence_of_Flames",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-grounding",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceLightningResist",
+      "source": "https://poe2db.tw/us/Essence_of_Grounding",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-haste",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceSpeed",
+      "source": "https://poe2db.tw/us/Essence_of_Haste",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-horror",
+      "base_item": "Metadata/Items/Currency/CurrencyCorruptedEssenceHorror",
+      "source": "https://poe2db.tw/us/Essence_of_Horror",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-hysteria",
+      "base_item": "Metadata/Items/Currency/CurrencyCorruptedEssenceHysteria",
+      "source": "https://poe2db.tw/us/Essence_of_Hysteria",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-ice",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceCold",
+      "source": "https://poe2db.tw/us/Essence_of_Ice",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-insanity",
+      "base_item": "Metadata/Items/Currency/CurrencyCorruptedEssenceInsanity",
+      "source": "https://poe2db.tw/us/Essence_of_Insanity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-insulation",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceFireResist",
+      "source": "https://poe2db.tw/us/Essence_of_Insulation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-opulence",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceRarity",
+      "source": "https://poe2db.tw/us/Essence_of_Opulence",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-ruin",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceChaos",
+      "source": "https://poe2db.tw/us/Essence_of_Ruin",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-seeking",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceCritical",
+      "source": "https://poe2db.tw/us/Essence_of_Seeking",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-sorcery",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceCaster",
+      "source": "https://poe2db.tw/us/Essence_of_Sorcery",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-thawing",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceColdResist",
+      "source": "https://poe2db.tw/us/Essence_of_Thawing",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-the-abyss",
+      "base_item": "Metadata/Items/Currency/CurrencyCorruptedEssenceAbyss",
+      "source": "https://poe2db.tw/us/Essence_of_the_Abyss",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-the-body",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceLife",
+      "source": "https://poe2db.tw/us/Essence_of_the_Body",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-the-breach",
+      "base_item": "Metadata/Items/Currency/CurrencyCorruptedEssenceBreach",
+      "source": "https://poe2db.tw/us/Essence_of_the_Breach",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-the-infinite",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceAttribute",
+      "source": "https://poe2db.tw/us/Essence_of_the_Infinite",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "essence-of-the-mind",
+      "base_item": "Metadata/Items/Currency/CurrencyEssenceMana",
+      "source": "https://poe2db.tw/us/Essence_of_the_Mind",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-abrasion",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssencePhysical",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Abrasion",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-alacrity",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceSpeedCaster",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Alacrity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-battle",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceAttack",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Battle",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-command",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceAlly",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Command",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-electricity",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceLightning",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Electricity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-enhancement",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceDefences",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Enhancement",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-flames",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceFire",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Flames",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-grounding",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceLightningResist",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Grounding",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-haste",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceSpeed",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Haste",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-ice",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceCold",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Ice",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-insulation",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceFireResist",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Insulation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-opulence",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceRarity",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Opulence",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-ruin",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceChaos",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Ruin",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-seeking",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceCritical",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Seeking",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-sorcery",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceCaster",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Sorcery",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-thawing",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceColdResist",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_Thawing",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-the-body",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceLife",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_the_Body",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-the-infinite",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceAttribute",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_the_Infinite",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "greater-essence-of-the-mind",
+      "base_item": "Metadata/Items/Currency/CurrencyGreaterEssenceMana",
+      "source": "https://poe2db.tw/us/Greater_Essence_of_the_Mind",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-abrasion",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssencePhysical",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Abrasion",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-alacrity",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceSpeedCaster",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Alacrity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-battle",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceAttack",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Battle",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-command",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceAlly",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Command",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-electricity",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceLightning",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Electricity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-enhancement",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceDefences",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Enhancement",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-flames",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceFire",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Flames",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-grounding",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceLightningResist",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Grounding",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-haste",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceSpeed",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Haste",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-ice",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceCold",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Ice",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-insulation",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceFireResist",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Insulation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-opulence",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceRarity",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Opulence",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-ruin",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceChaos",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Ruin",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-seeking",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceCritical",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Seeking",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-sorcery",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceCaster",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Sorcery",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-thawing",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceColdResist",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_Thawing",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-the-body",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceLife",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_the_Body",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-the-infinite",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceAttribute",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_the_Infinite",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "lesser-essence-of-the-mind",
+      "base_item": "Metadata/Items/Currency/CurrencyLesserEssenceMana",
+      "source": "https://poe2db.tw/us/Lesser_Essence_of_the_Mind",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-abrasion",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssencePhysical",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Abrasion",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-alacrity",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceSpeedCaster",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Alacrity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-battle",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceAttack",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Battle",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-command",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceAlly",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Command",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-electricity",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceLightning",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Electricity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-enhancement",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceDefences",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Enhancement",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-flames",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceFire",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Flames",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-grounding",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceLightningResist",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Grounding",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-haste",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceSpeed",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Haste",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-ice",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceCold",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Ice",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-insulation",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceFireResist",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Insulation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-opulence",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceRarity",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Opulence",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-ruin",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceChaos",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Ruin",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-seeking",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceCritical",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Seeking",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-sorcery",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceCaster",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Sorcery",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-thawing",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceColdResist",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_Thawing",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-the-body",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceLife",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_the_Body",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-the-infinite",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceAttribute",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_the_Infinite",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "perfect-essence-of-the-mind",
+      "base_item": "Metadata/Items/Currency/CurrencyPerfectEssenceMana",
+      "source": "https://poe2db.tw/us/Perfect_Essence_of_the_Mind",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "adaptive-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy2",
+      "source": "https://poe2db.tw/us/Adaptive_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "celestial-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy10",
+      "source": "https://poe2db.tw/us/Celestial_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "cyclonic-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy6",
+      "source": "https://poe2db.tw/us/Cyclonic_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "expansive-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy4",
+      "source": "https://poe2db.tw/us/Expansive_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "mystic-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy8",
+      "source": "https://poe2db.tw/us/Mystic_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "prismatic-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy7",
+      "source": "https://poe2db.tw/us/Prismatic_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "protective-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy3",
+      "source": "https://poe2db.tw/us/Protective_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "runic-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy1",
+      "source": "https://poe2db.tw/us/Runic_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "sovereign-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy9",
+      "source": "https://poe2db.tw/us/Sovereign_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "swift-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy5",
+      "source": "https://poe2db.tw/us/Swift_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "the-runebinders-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy12",
+      "source": "https://poe2db.tw/us/The_Runebinders_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "the-runefathers-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy13",
+      "source": "https://poe2db.tw/us/The_Runefathers_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "transcendent-alloy",
+      "base_item": "Metadata/Items/Currency/CurrencyVerisiumAlloy11",
+      "source": "https://poe2db.tw/us/Transcendent_Alloy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-concentrated-liquid-fear",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost8",
+      "source": "https://poe2db.tw/us/Ancient_Concentrated_Liquid_Fear",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-concentrated-liquid-isolation",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost10",
+      "source": "https://poe2db.tw/us/Ancient_Concentrated_Liquid_Isolation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-concentrated-liquid-suffering",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost9",
+      "source": "https://poe2db.tw/us/Ancient_Concentrated_Liquid_Suffering",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-diluted-liquid-greed",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost3",
+      "source": "https://poe2db.tw/us/Ancient_Diluted_Liquid_Greed",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-diluted-liquid-guilt",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost2",
+      "source": "https://poe2db.tw/us/Ancient_Diluted_Liquid_Guilt",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-diluted-liquid-ire",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost1",
+      "source": "https://poe2db.tw/us/Ancient_Diluted_Liquid_Ire",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-liquid-despair",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost7",
+      "source": "https://poe2db.tw/us/Ancient_Liquid_Despair",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-liquid-disgust",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost6",
+      "source": "https://poe2db.tw/us/Ancient_Liquid_Disgust",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-liquid-envy",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost5",
+      "source": "https://poe2db.tw/us/Ancient_Liquid_Envy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-liquid-paranoia",
+      "base_item": "Metadata/Items/Currency/DistilledEmotionTimeLost4",
+      "source": "https://poe2db.tw/us/Ancient_Liquid_Paranoia",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-potent-liquid-contempt",
+      "base_item": "Metadata/Items/Currency/EndgameDistilledEmotionTimeLost3",
+      "source": "https://poe2db.tw/us/Ancient_Potent_Liquid_Contempt",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-potent-liquid-ferocity",
+      "base_item": "Metadata/Items/Currency/EndgameDistilledEmotionTimeLost2",
+      "source": "https://poe2db.tw/us/Ancient_Potent_Liquid_Ferocity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "ancient-potent-liquid-melancholy",
+      "base_item": "Metadata/Items/Currency/EndgameDistilledEmotionTimeLost1",
+      "source": "https://poe2db.tw/us/Ancient_Potent_Liquid_Melancholy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "concentrated-liquid-fear",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion8",
+      "source": "https://poe2db.tw/us/Concentrated_Liquid_Fear",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "concentrated-liquid-isolation",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion10",
+      "source": "https://poe2db.tw/us/Concentrated_Liquid_Isolation",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "concentrated-liquid-suffering",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion9",
+      "source": "https://poe2db.tw/us/Concentrated_Liquid_Suffering",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "diluted-liquid-greed",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion3",
+      "source": "https://poe2db.tw/us/Diluted_Liquid_Greed",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "diluted-liquid-guilt",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion2",
+      "source": "https://poe2db.tw/us/Diluted_Liquid_Guilt",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "diluted-liquid-ire",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion1",
+      "source": "https://poe2db.tw/us/Diluted_Liquid_Ire",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "liquid-despair",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion7",
+      "source": "https://poe2db.tw/us/Liquid_Despair",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "liquid-disgust",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion6",
+      "source": "https://poe2db.tw/us/Liquid_Disgust",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "liquid-envy",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion5",
+      "source": "https://poe2db.tw/us/Liquid_Envy",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "liquid-paranoia",
+      "base_item": "Metadata/Items/Currency/DistilledEmotion4",
+      "source": "https://poe2db.tw/us/Liquid_Paranoia",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "potent-liquid-contempt",
+      "base_item": "Metadata/Items/Currency/EndgameDistilledEmotion3",
+      "source": "https://poe2db.tw/us/Potent_Liquid_Contempt",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "potent-liquid-ferocity",
+      "base_item": "Metadata/Items/Currency/EndgameDistilledEmotion2",
+      "source": "https://poe2db.tw/us/Potent_Liquid_Ferocity",
+      "read": "2026-12-18",
+      "seen": true
+    },
+    {
+      "id": "potent-liquid-melancholy",
+      "base_item": "Metadata/Items/Currency/EndgameDistilledEmotion1",
+      "source": "https://poe2db.tw/us/Potent_Liquid_Melancholy",
+      "read": "2026-12-18",
+      "seen": true
+    }
+  ]
+}

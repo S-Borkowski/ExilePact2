@@ -7,103 +7,139 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Gloves_str",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "decay": 23,
         "marksman": 28,
         "socketable": 116
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 5,
+        "desecrated": 8
       }
     },
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Gloves_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "decay": 23,
         "marksman": 28,
         "socketable": 116
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 5,
+        "desecrated": 10
       }
     },
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Gloves_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "decay": 23,
         "marksman": 28,
         "socketable": 116
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 5,
+        "desecrated": 11
       }
     },
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Gloves_str_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "decay": 23,
         "marksman": 28,
         "socketable": 116
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 5,
+        "desecrated": 10
       }
     },
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Gloves_str_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "decay": 23,
         "marksman": 28,
         "socketable": 116
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 5,
+        "desecrated": 11
       }
     },
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Gloves_dex_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
-        "corruption_upgrade": 16,
+        "corruption_upgrade": 9,
         "decay": 23,
         "marksman": 28,
         "socketable": 116
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 5,
+        "desecrated": 13
       }
     }
   ],
@@ -117,7 +153,7 @@
     {
       "name": "Adorned Gloves",
       "variant": "int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -207,7 +243,7 @@
     {
       "name": "Burnished Gauntlets",
       "variant": "str_dex",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -232,6 +268,12 @@
       "name": "Cultist Gauntlets",
       "variant": "str_dex",
       "req_level": 75,
+      "implicits": []
+    },
+    {
+      "name": "Destroyer Mitts",
+      "variant": "str",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -267,13 +309,13 @@
     {
       "name": "Embroidered Gloves",
       "variant": "int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
       "name": "Engraved Bracers",
       "variant": "dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -297,7 +339,7 @@
     {
       "name": "Furtive Wraps",
       "variant": "dex_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -331,12 +373,6 @@
       "implicits": []
     },
     {
-      "name": "Grand Mitts",
-      "variant": "str",
-      "req_level": 65,
-      "implicits": []
-    },
-    {
       "name": "Grim Gloves",
       "variant": "int",
       "req_level": 65,
@@ -345,7 +381,7 @@
     {
       "name": "Hardened Bracers",
       "variant": "dex",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -435,7 +471,7 @@
     {
       "name": "Ornate Gauntlets",
       "variant": "str_dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -477,7 +513,7 @@
     {
       "name": "Righteous Cuffs",
       "variant": "str_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -502,6 +538,12 @@
       "name": "Runeforged Adherent Cuffs",
       "variant": "str_int",
       "req_level": 80,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Adorned Gloves",
+      "variant": "int",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -571,6 +613,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Burnished Gauntlets",
+      "variant": "str_dex",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Commander Gauntlets",
       "variant": "str_dex",
       "req_level": 70,
@@ -580,6 +628,12 @@
       "name": "Runeforged Cultist Gauntlets",
       "variant": "str_dex",
       "req_level": 75,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Destroyer Mitts",
+      "variant": "str",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -601,9 +655,15 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Embroidered Gloves",
+      "variant": "int",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Engraved Bracers",
       "variant": "dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -622,6 +682,12 @@
       "name": "Runeforged Firm Bracers",
       "variant": "dex",
       "req_level": 11,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Furtive Wraps",
+      "variant": "dex_int",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -658,6 +724,12 @@
       "name": "Runeforged Grim Gloves",
       "variant": "int",
       "req_level": 65,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Hardened Bracers",
+      "variant": "dex",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -721,6 +793,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Ornate Gauntlets",
+      "variant": "str_dex",
+      "req_level": 61,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Ornate Mitts",
       "variant": "str",
       "req_level": 70,
@@ -747,6 +825,12 @@
     {
       "name": "Runeforged Refined Bracers",
       "variant": "dex",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Righteous Cuffs",
+      "variant": "str_int",
       "req_level": 54,
       "implicits": []
     },
@@ -778,6 +862,12 @@
       "name": "Runeforged Secured Wraps",
       "variant": "dex_int",
       "req_level": 80,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Signet Cuffs",
+      "variant": "str_int",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -847,9 +937,21 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Titan Mitts",
+      "variant": "str",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Torn Gloves",
       "variant": "int",
       "req_level": null,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Utility Wraps",
+      "variant": "dex_int",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -892,6 +994,12 @@
       "name": "Runemastered Bolstered Mitts",
       "variant": "str",
       "req_level": 38,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Buckled Wraps",
+      "variant": "dex_int",
+      "req_level": 65,
       "implicits": []
     },
     {
@@ -1083,7 +1191,7 @@
     {
       "name": "Signet Cuffs",
       "variant": "str_int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -1167,7 +1275,7 @@
     {
       "name": "Titan Mitts",
       "variant": "str",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1179,7 +1287,7 @@
     {
       "name": "Utility Wraps",
       "variant": "dex_int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -3709,8 +3817,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -3721,8 +3829,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -3733,8 +3841,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -3745,8 +3853,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -3758,7 +3866,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -3819,8 +3927,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -3831,8 +3939,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -3843,8 +3951,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -3855,8 +3963,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -3868,7 +3976,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -3929,8 +4037,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -3941,8 +4049,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -3953,8 +4061,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -3965,8 +4073,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -3978,7 +4086,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -4039,8 +4147,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -4051,8 +4159,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -4063,8 +4171,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -4075,8 +4183,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -4088,7 +4196,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -4149,8 +4257,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -4161,8 +4269,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -4173,8 +4281,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -4185,8 +4293,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -4198,7 +4306,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -4259,8 +4367,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -4271,8 +4379,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -4283,8 +4391,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -4295,8 +4403,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -4308,7 +4416,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -8906,22 +9014,22 @@
       }
     },
     {
-      "id": "suffix-increased-critical-damage-bonus",
+      "id": "suffix-increased-critical-hit-chance",
       "section": "normal",
       "kind": "suffix",
       "family": [
-        "CriticalStrikeMultiplier"
+        "CriticalStrikeChanceIncrease"
       ],
       "lines": [
-        "#% increased Critical Damage Bonus"
+        "#% increased Critical Hit Chance"
       ],
       "tiers": {
         "str": [
           {
             "tier": 1,
-            "name": "of Ferocity",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Ruin",
+            "ilvl": 58,
+            "weight": 1,
             "values": [
               [
                 30,
@@ -8931,9 +9039,9 @@
           },
           {
             "tier": 2,
-            "name": "of Fury",
-            "ilvl": 45,
-            "weight": 500,
+            "name": "of Calamity",
+            "ilvl": 44,
+            "weight": 1,
             "values": [
               [
                 25,
@@ -8943,9 +9051,9 @@
           },
           {
             "tier": 3,
-            "name": "of Rage",
-            "ilvl": 31,
-            "weight": 1000,
+            "name": "of Disaster",
+            "ilvl": 30,
+            "weight": 1,
             "values": [
               [
                 20,
@@ -8955,9 +9063,9 @@
           },
           {
             "tier": 4,
-            "name": "of Anger",
-            "ilvl": 21,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
                 15,
@@ -8967,9 +9075,9 @@
           },
           {
             "tier": 5,
-            "name": "of Ire",
-            "ilvl": 8,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 5,
+            "weight": 1,
             "values": [
               [
                 10,
@@ -8981,9 +9089,9 @@
         "dex": [
           {
             "tier": 1,
-            "name": "of Ferocity",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Ruin",
+            "ilvl": 58,
+            "weight": 1,
             "values": [
               [
                 30,
@@ -8993,9 +9101,9 @@
           },
           {
             "tier": 2,
-            "name": "of Fury",
-            "ilvl": 45,
-            "weight": 500,
+            "name": "of Calamity",
+            "ilvl": 44,
+            "weight": 1,
             "values": [
               [
                 25,
@@ -9005,9 +9113,9 @@
           },
           {
             "tier": 3,
-            "name": "of Rage",
-            "ilvl": 31,
-            "weight": 1000,
+            "name": "of Disaster",
+            "ilvl": 30,
+            "weight": 1,
             "values": [
               [
                 20,
@@ -9017,9 +9125,9 @@
           },
           {
             "tier": 4,
-            "name": "of Anger",
-            "ilvl": 21,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
                 15,
@@ -9029,9 +9137,9 @@
           },
           {
             "tier": 5,
-            "name": "of Ire",
-            "ilvl": 8,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 5,
+            "weight": 1,
             "values": [
               [
                 10,
@@ -9043,9 +9151,9 @@
         "int": [
           {
             "tier": 1,
-            "name": "of Ferocity",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Ruin",
+            "ilvl": 58,
+            "weight": 1,
             "values": [
               [
                 30,
@@ -9055,9 +9163,9 @@
           },
           {
             "tier": 2,
-            "name": "of Fury",
-            "ilvl": 45,
-            "weight": 500,
+            "name": "of Calamity",
+            "ilvl": 44,
+            "weight": 1,
             "values": [
               [
                 25,
@@ -9067,9 +9175,9 @@
           },
           {
             "tier": 3,
-            "name": "of Rage",
-            "ilvl": 31,
-            "weight": 1000,
+            "name": "of Disaster",
+            "ilvl": 30,
+            "weight": 1,
             "values": [
               [
                 20,
@@ -9079,9 +9187,9 @@
           },
           {
             "tier": 4,
-            "name": "of Anger",
-            "ilvl": 21,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
                 15,
@@ -9091,9 +9199,9 @@
           },
           {
             "tier": 5,
-            "name": "of Ire",
-            "ilvl": 8,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 5,
+            "weight": 1,
             "values": [
               [
                 10,
@@ -9105,9 +9213,9 @@
         "str_dex": [
           {
             "tier": 1,
-            "name": "of Ferocity",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Ruin",
+            "ilvl": 58,
+            "weight": 1,
             "values": [
               [
                 30,
@@ -9117,9 +9225,9 @@
           },
           {
             "tier": 2,
-            "name": "of Fury",
-            "ilvl": 45,
-            "weight": 500,
+            "name": "of Calamity",
+            "ilvl": 44,
+            "weight": 1,
             "values": [
               [
                 25,
@@ -9129,9 +9237,9 @@
           },
           {
             "tier": 3,
-            "name": "of Rage",
-            "ilvl": 31,
-            "weight": 1000,
+            "name": "of Disaster",
+            "ilvl": 30,
+            "weight": 1,
             "values": [
               [
                 20,
@@ -9141,9 +9249,9 @@
           },
           {
             "tier": 4,
-            "name": "of Anger",
-            "ilvl": 21,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
                 15,
@@ -9153,9 +9261,9 @@
           },
           {
             "tier": 5,
-            "name": "of Ire",
-            "ilvl": 8,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 5,
+            "weight": 1,
             "values": [
               [
                 10,
@@ -9167,9 +9275,9 @@
         "str_int": [
           {
             "tier": 1,
-            "name": "of Ferocity",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Ruin",
+            "ilvl": 58,
+            "weight": 1,
             "values": [
               [
                 30,
@@ -9179,9 +9287,9 @@
           },
           {
             "tier": 2,
-            "name": "of Fury",
-            "ilvl": 45,
-            "weight": 500,
+            "name": "of Calamity",
+            "ilvl": 44,
+            "weight": 1,
             "values": [
               [
                 25,
@@ -9191,9 +9299,9 @@
           },
           {
             "tier": 3,
-            "name": "of Rage",
-            "ilvl": 31,
-            "weight": 1000,
+            "name": "of Disaster",
+            "ilvl": 30,
+            "weight": 1,
             "values": [
               [
                 20,
@@ -9203,9 +9311,9 @@
           },
           {
             "tier": 4,
-            "name": "of Anger",
-            "ilvl": 21,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
                 15,
@@ -9215,9 +9323,9 @@
           },
           {
             "tier": 5,
-            "name": "of Ire",
-            "ilvl": 8,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 5,
+            "weight": 1,
             "values": [
               [
                 10,
@@ -9229,9 +9337,9 @@
         "dex_int": [
           {
             "tier": 1,
-            "name": "of Ferocity",
-            "ilvl": 59,
-            "weight": 250,
+            "name": "of Ruin",
+            "ilvl": 58,
+            "weight": 1,
             "values": [
               [
                 30,
@@ -9241,9 +9349,9 @@
           },
           {
             "tier": 2,
-            "name": "of Fury",
-            "ilvl": 45,
-            "weight": 500,
+            "name": "of Calamity",
+            "ilvl": 44,
+            "weight": 1,
             "values": [
               [
                 25,
@@ -9253,9 +9361,9 @@
           },
           {
             "tier": 3,
-            "name": "of Rage",
-            "ilvl": 31,
-            "weight": 1000,
+            "name": "of Disaster",
+            "ilvl": 30,
+            "weight": 1,
             "values": [
               [
                 20,
@@ -9265,9 +9373,9 @@
           },
           {
             "tier": 4,
-            "name": "of Anger",
-            "ilvl": 21,
-            "weight": 1000,
+            "name": "of Havoc",
+            "ilvl": 20,
+            "weight": 1,
             "values": [
               [
                 15,
@@ -9277,9 +9385,9 @@
           },
           {
             "tier": 5,
-            "name": "of Ire",
-            "ilvl": 8,
-            "weight": 1000,
+            "name": "of Menace",
+            "ilvl": 5,
+            "weight": 1,
             "values": [
               [
                 10,
@@ -16227,158 +16335,6 @@
       }
     },
     {
-      "id": "desecrated-suffix-chance-for-attack-hits-to-apply-incision",
-      "section": "desecrated",
-      "kind": "suffix",
-      "family": [
-        "IncisionChance"
-      ],
-      "lines": [
-        "#% chance for Attack Hits to apply Incision"
-      ],
-      "tiers": {
-        "int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ],
-        "str_int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ],
-        "dex_int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                15,
-                25
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-suffix-chance-to-daze-on-hit",
-      "section": "desecrated",
-      "kind": "suffix",
-      "family": [
-        "DazeBuildup"
-      ],
-      "lines": [
-        "#% chance to Daze on Hit"
-      ],
-      "tiers": {
-        "str": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "dex": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "int": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "str_dex": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "str_int": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ],
-        "dex_int": [
-          {
-            "tier": 1,
-            "name": "of Amanamu",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                10,
-                20
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "desecrated-suffix-chance-to-gain-arcane-surge-when-you-deal-a-critical-hit",
       "section": "desecrated",
       "kind": "suffix",
@@ -16544,200 +16500,6 @@
       }
     },
     {
-      "id": "desecrated-suffix-increased-chance-to-inflict-bleeding",
-      "section": "desecrated",
-      "kind": "suffix",
-      "family": [
-        "BleedChanceIncrease"
-      ],
-      "lines": [
-        "#% increased chance to inflict Bleeding"
-      ],
-      "tiers": {
-        "str": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "dex": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "str_dex": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "str_int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "dex_int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "desecrated-suffix-increased-chance-to-poison",
-      "section": "desecrated",
-      "kind": "suffix",
-      "family": [
-        "PoisonChanceIncrease"
-      ],
-      "lines": [
-        "#% increased chance to Poison"
-      ],
-      "tiers": {
-        "str": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "dex": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "str_dex": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "str_int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ],
-        "dex_int": [
-          {
-            "tier": 1,
-            "name": "of Ulaman",
-            "ilvl": 65,
-            "weight": 1,
-            "values": [
-              [
-                20,
-                30
-              ]
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "desecrated-suffix-increased-immobilisation-buildup",
       "section": "desecrated",
       "kind": "suffix",
@@ -16745,7 +16507,7 @@
         "Immobilise"
       ],
       "lines": [
-        "#% increased Immobilisation buildup"
+        "#% increased Immobilisation Buildup"
       ],
       "tiers": {
         "dex": [
@@ -17884,30 +17646,12 @@
         "dex_int"
       ],
       "matches": {
-        "str": {
-          "mod": "suffix-increased-critical-damage-bonus",
-          "tier": 2
-        },
-        "dex": {
-          "mod": "suffix-increased-critical-damage-bonus",
-          "tier": 2
-        },
-        "int": {
-          "mod": "suffix-increased-critical-damage-bonus",
-          "tier": 2
-        },
-        "str_dex": {
-          "mod": "suffix-increased-critical-damage-bonus",
-          "tier": 2
-        },
-        "str_int": {
-          "mod": "suffix-increased-critical-damage-bonus",
-          "tier": 2
-        },
-        "dex_int": {
-          "mod": "suffix-increased-critical-damage-bonus",
-          "tier": 2
-        }
+        "str": null,
+        "dex": null,
+        "int": null,
+        "str_dex": null,
+        "str_int": null,
+        "dex_int": null
       }
     },
     {
@@ -18217,8 +17961,8 @@
       ],
       "values": [
         [
-          70,
-          84
+          80,
+          99
         ]
       ],
       "variants": [
@@ -18909,8 +18653,8 @@
       ],
       "values": [
         [
-          85,
-          99
+          100,
+          119
         ]
       ],
       "variants": [

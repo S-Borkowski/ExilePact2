@@ -94,6 +94,7 @@
         item_level: sel.item_level,
         picks: sel.picks.map((p) => ({ mod_id: p.mod_id, floor: p.floor })),
         both_slots: sel.both_slots,
+        fractured: sel.fractured,
       },
     });
   }

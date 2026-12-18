@@ -29,7 +29,7 @@
             "desecrated": false,
             "fractured": false,
             "lines": [
-              "+130(120-149) to maximum Life"
+              "+150(140-159) to maximum Life"
             ],
             "meets_target": true,
             "side": "prefix",
@@ -106,10 +106,15 @@
           "fallback": null,
           "id": "remove",
           "instruction": "Orb of Annulment with Omen of Sinistral Annulment to remove 38(35-40)% increased Flask Life Recovery rate; it takes one modifier at random",
+          "note": null,
           "number": 3,
           "odds": "~33% (1 of 3 removable modifiers are not wanted)",
+          "outcomes": [],
+          "reach": null,
+          "risk": "Takes a target 2 in 3: +# to maximum Life or +# to maximum Mana.",
           "survival": null,
           "targets": [],
+          "tries": null,
           "uses": [
             "Orb of Annulment",
             "Omen of Sinistral Annulment"
@@ -130,7 +135,7 @@
     "line_count": 24,
     "looks_like_item": true,
     "source": "paste",
-    "text": "Item Class: Belts\nRarity: Rare\nCord Snare\nHeavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots — Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) — Life }\n+130(120-149) to maximum Life\n{ Prefix Modifier \"Gentian\" (Tier: 2) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Regenerating\" (Tier: 1) }\n38(35-40)% increased Flask Life Recovery rate\n{ Suffix Modifier \"of the Volcano\" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance\n{ Suffix Modifier \"of the Ice\" (Tier: 2) — Elemental, Cold, Resistance }\n+38(36-40)% to Cold Resistance\n{ Suffix Modifier \"of the Leviathan\" (Tier: 3) — Attribute }\n+29(28-30) to Strength"
+    "text": "Item Class: Belts\nRarity: Rare\nCord Snare\nHeavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots — Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) — Life }\n+150(140-159) to maximum Life\n{ Prefix Modifier \"Gentian\" (Tier: 2) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Regenerating\" (Tier: 1) }\n38(35-40)% increased Flask Life Recovery rate\n{ Suffix Modifier \"of the Volcano\" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance\n{ Suffix Modifier \"of the Ice\" (Tier: 2) — Elemental, Cold, Resistance }\n+38(36-40)% to Cold Resistance\n{ Suffix Modifier \"of the Leviathan\" (Tier: 3) — Attribute }\n+29(28-30) to Strength"
   },
   "hotkey": "Ctrl+Alt+X",
   "overlay": {
@@ -144,7 +149,8 @@
         "step": "slam-open-side",
         "summary": "no target gained or lost"
       },
-      "odds": "~33% (1 of 3 removable modifiers are not wanted)",
+      "odds": "takes a target 2 in 3; ~33% (1 of 3 removable modifiers are not wanted)",
+      "odds_warning": true,
       "on_hit": "On a hit: the next step is picked from the item after the hit",
       "on_miss": "On a miss: the next step is picked from the item after the miss",
       "route_name": "Close the finished side, then slam the open one",
@@ -175,7 +181,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,
@@ -184,6 +191,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

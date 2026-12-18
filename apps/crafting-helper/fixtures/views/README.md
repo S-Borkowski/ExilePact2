@@ -22,11 +22,15 @@ the targets and the whittling route chosen:
   before any target is changed: the item's own two modifiers (mana and
   strength, each at T5) ticked as targets and met, and the route the
   engine previews for them.
-- `craft-planning`: planning, the route previewed with known odds for the
-  orbs, `odds unknown: …` for the desecration, and an estimate for the
-  reveal (`~15% (an estimate: …; rests on the not-established
-  reveal-exclusive-row, reveal-ordinary-exalt-weights)`, since 0.3.0). Each step
-  line carries the target modifiers a hit of it may place (`targets`) and
+- `craft-planning`: planning, the route previewed: the orbs' odds and the
+  reveal's estimate known, each naming poe2db's pre-1.0 weights and Craft
+  of Exile 2's for the five ring suffix tiers poe2db shows only its
+  placeholder for (`5 of 178 tier weights from Craft of Exile 2 read
+  2026-12-17`), and the desecration's `odds unknown: …`, pointing at the
+  reveal. This is the view the pages' tests read `odds unknown` from:
+  since the looked-up weights, no other route step of these views is
+  unknown but a desecration's. Each step line
+  carries the target modifiers a hit of it may place (`targets`) and
   an instruction composed from its data (the currency, its omens, the side
   and those modifiers); the route carries no blueprint notes. The
   whittle's desecration names Omen of Dextral Necromancy (all three
@@ -98,10 +102,9 @@ chosen:
   desecrated modifier will be a prefix, for +# to Armour` (the wording
   since 0.2.0), then the reveal with Omen of Abyssal Echoes, neither with
   a Fallback line. The desecration's odds are `odds unknown: …`, its
-  reason pointing at the reveal; the reveal's are an estimate naming the
-  facts it rests on and the Echoes reroll (0.3.0). Every other view's
-  route says the same: a reveal's odds an estimate, a desecration's
-  unknown.
+  reason pointing at the reveal; the reveal's are an estimate, which names
+  Craft of Exile 2's weights for the belt prefix tiers poe2db shows only
+  its placeholder for.
 - `craft-miss-clean`: the same craft started, the suffix side closed (a
   hit) and the slam on the prefix side missed (Flask Life Recovery): on
   `remove`, numbered as the craft's third step. Mana, a target, is the
@@ -129,6 +132,16 @@ Resistance as the targets:
   offered, take `+# to Strength and Dexterity` or `+# to Strength and
   Intelligence`, which keep the ordinary `+# to Strength` out of the
   exalt's pool, and that exalt's chance of a target before and after.
+  Every belt suffix has a real weight, so this view carries the known
+  odds, and the reveal's estimate, the exalt's chance and the Blocker line
+  all say the weights are poe2db's from before 1.0. The reveal's estimate
+  also names the facts it rests on and the Echoes reroll (`~12% (an
+  estimate: …, each a target 3.19% of the time (2000 of 62700 weight,
+  pre-1.0 weights from poe2db fetched …); …; rests on the not-established
+  reveal-exclusive-row, reveal-ordinary-exalt-weights, …)`); the exalt's
+  chance is `~9.9% (2000 of 20150 weight, pre-1.0 weights from poe2db
+  fetched …)`, and the Blocker line ends `from ~17% to ~20% (pre-1.0
+  weights from poe2db fetched …)`.
   Every other step line of every view carries `blocker: null`.
 
 One craft state uses the essence swap ring
@@ -149,6 +162,56 @@ as the targets (0.2.0):
   essence's modifier and the re-plan if it does not. Then the reveal of
   the desecrated target. Every other step line of every view carries
   `survival: null`.
+
+Since 1.0.1 every preview carries the route's chance (`route.chance`), its
+average uses (`route.uses`, null with the chance unknown), each select
+option's short chance and whether it is recommended, the fractured notice
+(set only in `craft-essence-swap`: `+23(21-25)% to Fire Resistance is
+fractured and not a target: it holds a suffix slot for good. Your targets
+still fit: 3 of the 3 suffixes.`) and the recommendation (null in the
+views above), and each step line its
+average tries, risk, note, reach and a split removal's outcomes (null or
+empty above). A listed route's chance is `unknown: a listed route follows
+its blueprint's transitions, …` and its options say `chance unknown`. Four
+views show the Chaos reroll routes and a refused swap, on `ch-engine`'s
+constructed items (`crates/ch-engine/tests/items/slots/` and
+`conflicts/`):
+
+- `craft-reroll-fractured`: the ring `reroll-fractured-start` (a fractured
+  maximum Mana target) with maximum Mana T4 and Fire Resistance T4 on the
+  Chaos reroll (`chaos-reroll`): two annulments, each naming the fractured
+  Mana as staying, then the Perfect Chaos Orb with its average tries
+  (`On average 23 tries.`); the route's chance (`certain that the craft
+  finishes, misses and loops counted (weights from Craft of Exile 2 read
+  …; pre-1.0 weights from poe2db fetched …)`) and its average uses.
+- `craft-reroll-choice`: the belt `rare-no-target` (no fractured modifier)
+  with Flask Mana Recovery T5, Armour T4 and maximum Life T4, on the
+  annul-down route: both reroll routes in the select with their short
+  chances, the fracture-first one `recommended`, the recommendation with
+  both routes' numbers, and the third annulment's risk (`Takes a target 1
+  in 2: #% increased Flask Mana Recovery rate. Route 5 keeps them.`). The
+  Fracturing Orb's note is on the other route, which `tests/route_chance.rs`
+  previews.
+- `craft-reroll-split`: the ring `reroll-safe-swap` (a fractured Mana
+  target, a lower Mana Regeneration Rate and a Lightning Resistance) with
+  maximum Mana T4 and Mana Regeneration Rate T2 on the Chaos reroll: the
+  annulment as step 1 and its two outcomes, `If 24(20-29)% increased Mana
+  Regeneration Rate goes (1 in 2, ~50%):` with Essence of Hysteria as step
+  2 and its reach (`Reached on ~50% of attempts.`), and `… stays (1 in 2,
+  ~50%):` with the Perfect Chaos Orb as step 2 and its average tries.
+- `craft-swap-refused`: the ring `ring-regen-t4` (a Mana Regeneration Rate
+  T4, Essence of Hysteria's family) with maximum Mana T5, Cold Resistance
+  T5 and Mana Regeneration Rate T2 on `fractured-essence-swap`: the
+  essence step left out, the route's first step (the desecration, `odds
+  unknown`) carrying the Fallback line `… instead of Essence of Hysteria:
+  Essence of Hysteria is refused while 35(30-39)% increased Mana
+  Regeneration Rate is on the item: they share a family. Remove that
+  modifier first to use it. The refusal is a simulator reading (Craft of
+  Exile 2), not measured in game.`; the route's chance unknown, as the
+  engine says why.
+
+`craft-planning` stays the view the pages' tests read a step's `odds
+unknown` from (above).
 
 Every guiding view carries the overlay's content (`overlay.guide`: the
 current step, both branch lines, the last outcome and the screen watch's
@@ -185,17 +248,20 @@ screenshots):
 
 Every view carries the trade panel's part (`trade`), closed in all of them
 but the `trade-*` ones (a closed part carries the selection and the league
-alone). The trade views open the panel over the ring's planning craft,
+with its note alone; `league_note` is `null` in every view, the league
+being a shipped one). The trade views open the panel over the ring's planning craft,
 which stays as `craft-planning` shows it, each through `set_trade_search`
 as the page sends it (the whole selection), with the default league
-`Forbidden Rites`:
+`Conquerors of Wraeclast`:
 
 - `trade-empty`: the panel just opened: no class chosen, every class
   offered, no rows, no link; the search disabled beside `Choose an item
   class.`
 - `trade-picking`: Rings, Sapphire Ring, item level 75, `+# to maximum
   Life` (prefix) and `+#% to Fire Resistance` (suffix) picked at Any tier,
-  Both slots: every row with its weight from the spawn weights, the hybrid
+  Both slots: every row with its weight from the spawn weights (poe2db's,
+  and Craft of Exile 2's for the ring suffix tiers poe2db shows only its
+  placeholder for), the hybrid
   in the not-searchable list, the count line asking for two, the link built
   and the search enabled.
 - `trade-one-side`: the same base with two suffixes picked (fire and cold
@@ -209,9 +275,67 @@ as the page sends it (the whole selection), with the default league
   is 65 (the tier's item level), the selection's `item_level` stays
   `null`, and the link's item-level filter is 65. Every other view's
   `suggested_item_level` is `null` (no floor picked, or the panel closed).
+- `trade-fractured` (since 1.0.1): the jewel base of
+  `trade-default-weight` with *Search for* on "A rare base with a fractured
+  modifier" (`selection.fractured` true; every other view has it false) and
+  its first prefix picked: the count line asks for a rare item with that
+  modifier fractured, the link is built and the search enabled. The one
+  suffix the trade site lists no fractured stat for (`Recover #% of maximum
+  Mana on Kill`) carries `fractured_reason`, `no fractured stat for this
+  modifier on the trade site`, for the page to disable; every other row's is
+  `null`. Each real weight's row in the other trade views carries
+  `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-17`, with `; Craft
+  of Exile 2 read 2026-12-17` for a pool holding its weights); a default's
+  is `null`.
 - `trade-refused`: after `trade-picking`, a `set_trade_search` naming a
   base type Rings does not have (Iron Mitts): the error status line, the
   selection and the link as they were.
+
+The prices (`crafting-helper-1-0-cost`): every view above is made with
+*Show average cost* off and carries no `prices` field at all (absent, not
+`null`). The three `prices-*` views are a start with it saved on and
+nothing grabbed, the fake shell answering the open's one request with a
+hand-written hour (the default league traded the Chaos and Divine Orb
+against the Exalted Orb) for the hour to 18:00 UTC on 2026-12-17:
+
+- `prices-asking`: the request held in flight: `state` `asking`, the line
+  naming the hour asked for, `league` the Settings league, `priced` 0.
+- `prices-ready`: the answer read: `state` `ready`, the stamp `Prices:
+  Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.`, and the
+  number of catalogue items priced.
+- `prices-none`: the request failed (`the request timed out`): `state`
+  `none`, `No prices: the request timed out. They are asked for again the
+  next time the helper opens.`, `league` `null` (a failure names none).
+
+The six `cost-*` views are the average cost (`crafting-helper-1-0-cost`):
+a start with *Show average cost* saved on whose open read a hand-written
+hour in which the default league traded every catalogue item with a feed
+id against the Exalted Orb at 3 Exalted Orbs each, 100 of each (none of it
+a market price), then an item planned on a route. Only with the switch on
+does a route carry `cost`, a step `cost`, the recommendation `by_cost` and
+the planning view `base_price`; every other view lacks the fields
+(absent, not `null`).
+
+- `cost-priced`: the ring with a fractured target on the Chaos reroll
+  route, which always finishes: `about <x> Exalted Orbs per attempt`
+  with the chance's label, each step's `about <x> Exalted Orbs on
+  average`, and the Perfect Chaos Orb (4 traded) marked thinly traded.
+- `cost-compared`: the ring with no target on the annul-down route: both
+  reroll routes priced, so the recommendation compares cost per finished
+  item (`by_cost`), the base not counted.
+- `cost-base-price`: the same ring on the fracture-first route with a base
+  price of 5 typed: `about <y> Exalted Orbs per finished item with the
+  base at 5 Exalted Orbs`, counted in the comparison too, and the planning
+  view's `base_price` `5`.
+- `cost-partial`: the blocker's belt and route with Omen of Abyssal Echoes
+  in no market: `about <x> Exalted Orbs, not counting 1.1 Omen of Abyssal
+  Echoes (no price) and everything from step 4 (odds unknown)`.
+- `cost-no-trades`: the default league traded nothing that hour: no cost
+  anywhere, the recommendation by uses as before, and `No prices: there
+  were no trades in Conquerors of Wraeclast in the hour to …`.
+- `cost-old-league`: the Settings league changed to Standard after the
+  prices were read: the costs stay, and the stamp says `(prices from
+  Conquerors of Wraeclast; the next open asks for Standard)`.
 
 Nothing else may be here: `fixtures_are_current` fails on any other JSON
 file. The views are made by `crates/ch-app/tests/fixtures.rs` by driving the

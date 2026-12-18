@@ -37,7 +37,7 @@
 //! A file that says `order = "state"` is state-ordered: the engine takes the
 //! first step whose `guard` holds (and whose goal is not met) on the item as
 //! it stands, so it has no transitions, and `side` may name a rule
-//! (`target`, `close`, `blocked`) instead of a side. It names the
+//! (`target`, `close`, `blocked`, `unwanted`) instead of a side. It names the
 //! not-established facts its route relies on in `relies_on`. The rules are
 //! docs/models/crafting-slots-spec.md, "Route rules".
 //!
@@ -153,6 +153,10 @@ named_enum! {
         Close = "close",
         /// The blocked side (with two, the larger deficit first).
         Blocked = "blocked",
+        /// A side holding a removable non-target: first one whose
+        /// unfractured modifiers are all non-targets, then the one with more
+        /// removable non-targets, then the prefix side (`remove-down` only).
+        Unwanted = "unwanted",
     }
 }
 
@@ -191,6 +195,13 @@ named_enum! {
         Fracture = "fracture",
         /// The player does it and confirms: no check, no odds.
         Manual = "manual",
+        /// State order only: an Orb of Annulment brings the item down to one
+        /// unfractured modifier, beside the fractured one when there is one
+        /// (docs/models/crafting-slots-spec.md, "Chaos reroll").
+        RemoveDown = "remove-down",
+        /// State order only: a Chaos Orb replaces the one unfractured
+        /// modifier until it is a target.
+        Reroll = "reroll",
     }
 }
 
@@ -375,6 +386,15 @@ pub struct Condition {
     /// same way.
     #[serde(default)]
     pub modifiers_at_most: Option<Spanned<u32>>,
+    /// State order only: `true`, a fractured modifier is on the item,
+    /// target or not; `false`, none is.
+    #[serde(default)]
+    pub fractured: Option<Spanned<bool>>,
+    /// State order only: a Fracturing Orb fits the item (a rare with no
+    /// fractured modifier and four it can fracture) and a target is among
+    /// the modifiers it may pick.
+    #[serde(default)]
+    pub fracture_fits: Option<Spanned<bool>>,
     /// Step conditions only: at least this many free prefix slots.
     #[serde(default)]
     pub free_prefixes_at_least: Option<Spanned<u32>>,
@@ -413,7 +433,11 @@ impl Condition {
         "desecrated_unwanted",
         "modifiers_at_least",
         "modifiers_at_most",
+        "fractured",
+        "fracture_fits",
     ];
+    /// The keys a blueprint may use only with `order = "state"`.
+    pub const STATE_ONLY_KEYS: &'static [&'static str] = &["fractured", "fracture_fits"];
     /// The keys only a step's `requires`, `until` and `guard` may use.
     pub const STEP_ONLY_KEYS: &'static [&'static str] = &[
         "free_prefixes_at_least",
@@ -443,7 +467,7 @@ pub struct Step {
     pub side: Option<Spanned<Side>>,
     /// State order only: the rule that picks the side on the item as it
     /// stands, when the file's `side` names one (`target`, `close`,
-    /// `blocked`).
+    /// `blocked`, `unwanted`).
     pub side_rule: Option<Spanned<SideRule>>,
     /// Which target the step aims at.
     pub bind: Option<Spanned<Binding>>,
@@ -542,7 +566,7 @@ impl From<StepFile> for Step {
 
 impl Step {
     /// Every word a step's `side` may hold: the sides, then the rules.
-    pub const SIDE_WORDS: &'static [&'static str] = &["prefix", "suffix", "target", "close", "blocked"];
+    pub const SIDE_WORDS: &'static [&'static str] = &["prefix", "suffix", "target", "close", "blocked", "unwanted"];
 
     /// The transition on a hit, with the default applied. `until_holds`
     /// says whether the step's `until` holds on the new item (`true` when
@@ -570,8 +594,10 @@ impl Step {
 #[serde(deny_unknown_fields)]
 pub struct Action {
     /// A catalogue id, a data-backed essence, alloy or liquid id, or the
-    /// placeholder `desecrate` (the bones that fit the item) or `reveal`
-    /// (the reveal at the Well of Souls).
+    /// placeholder `desecrate` (the bones that fit the item), `reveal`
+    /// (the reveal at the Well of Souls) or `swap` (state order: the swap
+    /// currency of the first missing target one aims at, placed where its
+    /// removal is safe).
     pub currency: Spanned<String>,
     /// Omen ids, or the placeholder `side-omen` (the Sinistral or Dextral
     /// omen of this currency for the bound target's side).

@@ -10,7 +10,7 @@
 //!
 //! Every number here is [`Slots`]'s. Listed blueprints never come here.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use ch_blueprint::catalogue::{
     bones_for, entry, Currency, Effect, ItemGroup, OmenChange, GREATER_OMEN, SIDE_OMEN,
@@ -19,15 +19,18 @@ use ch_blueprint::{Action, Binding, Goal, Rarity as BpRarity, SideRule, Spanned,
 use ch_data::{Kind, Section};
 
 use crate::catalogue::data_entries;
+use crate::conflict;
 use crate::context::{
     condition_failures, item_rarity, kind_of, side_of, Ctx, ModInfo, Role, State,
 };
 use crate::odds::{
     add_sides, has_omen_change, is_essence_swap, step_odds, swap_removal_side, with_basis_note,
 };
+use crate::reroll::{self, is_swap_step};
 use crate::route::{
-    essence_adds, essence_binds_any, essence_fits_rarity, greater_fits, hardest, try_alternative,
-    AltProblem, ChosenAction, LordOmen, Rejection, Skipped, Stall, StepView,
+    essence_adds, essence_fits_rarity, greater_fits, hardest, try_alternative, AltProblem,
+    ChosenAction, Leaves, LordOmen, Placed, Rejection, Skipped, SplitOutcome, Stall, StepHit,
+    StepMiss, StepRisk, StepView,
 };
 use crate::slots::{at_risk, removable, whittle_certain, Slots, Takes, SIDES};
 use crate::swap;
@@ -61,11 +64,15 @@ pub(crate) struct Pick {
 /// The route preview: the steps, those never taken (with why, on the item
 /// as it stands), and the bindings the projection made.
 pub(crate) struct Projection {
+    /// The steps up to the end, or up to a split removal, the last step
+    /// then, whose outcomes carry the rest (`StepView::outcomes`).
     pub steps: Vec<StepView>,
-    /// The item as each step finds it, one per step.
+    /// The item as each of `steps` finds it, one per step.
     pub states: Vec<State>,
     pub skipped: Vec<Skipped>,
     pub bindings: Bindings,
+    /// Every outcome of every split removal finishes.
+    pub complete: bool,
 }
 
 fn binding_of(step: &Step) -> Option<Binding> {
@@ -215,6 +222,13 @@ pub(crate) fn placeable(
 ) -> Vec<usize> {
     let missing = st.missing(ctx.targets.len());
     let claimed = bound(ctx, steps, bindings, Binding::Essence);
+    // The safe swap places the target its currency aims at.
+    if is_swap_step(step) {
+        return reroll::swap_aim(ctx, st)
+            .map(|(t, _)| t)
+            .into_iter()
+            .collect();
+    }
     if binding_of(step) == Some(Binding::Essence) {
         return claimed
             .filter(|t| missing.contains(t))
@@ -238,6 +252,10 @@ fn goal_open(
 ) -> Result<(), String> {
     let missing = st.missing(ctx.targets.len());
     let (open, why) = match *step.goal.get_ref() {
+        Goal::AddWanted if is_swap_step(step) => (
+            !placeable(ctx, st, step, steps, bindings).is_empty(),
+            "no missing target is added by a swap currency that aims at it and is not blocked",
+        ),
         Goal::AddWanted => (
             !placeable(ctx, st, step, steps, bindings).is_empty(),
             "no target it can place is missing",
@@ -253,6 +271,31 @@ fn goal_open(
         Goal::Reveal => (st.has_unrevealed(), "no unrevealed modifier"),
         Goal::RemoveUnwanted => (slots.any(|s| s.blocked), "no side is blocked"),
         Goal::RemoveDesecrated => (st.has_desecrated(), "no desecrated modifier"),
+        Goal::Fracture => (
+            !st.mods.iter().any(|m| m.fractured),
+            "a fractured modifier is on the item",
+        ),
+        Goal::RemoveDown => {
+            let left = reroll::unfractured(st);
+            if left.len() < 2 {
+                (false, "at most one unfractured modifier is left")
+            } else {
+                (
+                    left.iter().any(|&i| removable(&st.mods[i])),
+                    "no unfractured modifier a removal may aim at",
+                )
+            }
+        }
+        Goal::Reroll => match reroll::reroll_one(st) {
+            None => (false, "the item holds no single unfractured modifier"),
+            Some(i) if matches!(st.mods[i].role, Role::Wanted(_)) => {
+                (false, "its one unfractured modifier is a target")
+            }
+            Some(i) if st.mods[i].unrevealed => {
+                (false, "its one unfractured modifier is unrevealed")
+            }
+            Some(_) => (!missing.is_empty(), "no target is missing"),
+        },
         other => {
             return Err(format!(
                 "a state-ordered route has no rule for a `{}` step",
@@ -338,6 +381,23 @@ fn resolve_side(
                 }
             }
         }
+        // A side holding a removable non-target: one whose unfractured
+        // modifiers are all non-targets first, then the one with more
+        // removable non-targets, then the prefix side.
+        SideRule::Unwanted => SIDES
+            .into_iter()
+            .enumerate()
+            .filter_map(|(order, side)| {
+                let on: Vec<&ModInfo> = st.mods.iter().filter(|m| m.side == side).collect();
+                let count = on.iter().filter(|m| removable(m)).count();
+                let holds_target = on
+                    .iter()
+                    .any(|m| !m.fractured && matches!(m.role, Role::Wanted(_)));
+                (count > 0).then_some(((holds_target, usize::MAX - count, order), side))
+            })
+            .min_by_key(|(rank, _)| *rank)
+            .map(|(_, side)| Some(side))
+            .ok_or_else(|| "no side holds a removable non-target".to_string()),
     }
 }
 
@@ -453,7 +513,7 @@ fn desecration_passed_over(
 }
 
 /// What a removal alternative takes.
-fn takes(action: &ChosenAction) -> Takes {
+pub(crate) fn takes(action: &ChosenAction) -> Takes {
     if has_omen_change(action, OmenChange::DesecratedOnly) {
         Takes::Desecrated
     } else {
@@ -512,6 +572,39 @@ fn fit(
             }
             Ok(chosen)
         }
+        // The safe swap: the currency of the target it aims at, whose
+        // conflict and the one-crafted limit `try_alternative` checked
+        // (the spec's "Safe swaps").
+        Effect::Swap if chosen.data_backed && is_swap_step(step) => {
+            if rarity != Some(BpRarity::Rare) {
+                return unfit("a swap currency needs a rare item");
+            }
+            Ok(chosen)
+        }
+        // The reroll's Chaos Orb replaces the one unfractured modifier (the
+        // spec's "Chaos reroll").
+        Effect::Swap if !chosen.data_backed && goal == Goal::Reroll => {
+            if rarity != Some(BpRarity::Rare) {
+                return unfit("it needs a rare item");
+            }
+            let adds = reroll::chaos_placeable(ctx, st, can);
+            if adds.is_empty() {
+                return unfit("no missing target it can add");
+            }
+            if !adds
+                .iter()
+                .any(|&t| reroll::grade_reaches(ctx, t, chosen.min_modifier_level))
+            {
+                return unfit(
+                    "its minimum modifier level is above every tier it could add a target at",
+                );
+            }
+            Ok(chosen)
+        }
+        Effect::Fracture => match crate::fracture::fracture_fits(ctx, st) {
+            Ok(()) => Ok(chosen),
+            Err(why) => unfit(&why),
+        },
         // A Perfect or special essence on a Rare item: it removes a
         // modifier, like a Chaos Orb, then adds its own (the spec's
         // "Certain removals first", engine-only).
@@ -645,8 +738,7 @@ pub(crate) fn evaluate(
 ) -> Result<Pick, String> {
     let step = steps[index].get_ref();
     if let Some(guard) = &step.guard {
-        let binds = || essence_binds_any(ctx, st, true);
-        let failed = condition_failures(guard.get_ref(), st, &ctx.targets, &binds);
+        let failed = condition_failures(guard.get_ref(), ctx, st);
         if !failed.is_empty() {
             return Err(format!("its guard does not hold ({})", failed.join("; ")));
         }
@@ -672,6 +764,30 @@ pub(crate) fn evaluate(
     let mut reasons = Vec::new();
     for i in 0..step.actions.len() {
         match fit(ctx, st, slots, step, i, side, target, essence_for, &can) {
+            // The safe swap aims at its target, on that target's side.
+            Ok(action) if is_swap_step(step) => {
+                return Ok(Pick {
+                    index,
+                    side: can.first().map(|&t| ctx.targets[t].side),
+                    target: can.first().copied(),
+                    aims: can,
+                    action,
+                });
+            }
+            // The reroll aims at the targets its Chaos Orb can add.
+            Ok(action) if *step.goal.get_ref() == Goal::Reroll => {
+                let aims = reroll::chaos_placeable(ctx, st, &can)
+                    .into_iter()
+                    .filter(|&t| reroll::grade_reaches(ctx, t, action.min_modifier_level))
+                    .collect();
+                return Ok(Pick {
+                    index,
+                    side,
+                    target,
+                    aims,
+                    action,
+                });
+            }
             Ok(action) => {
                 let aims = target.map_or(can, |t| vec![t]);
                 return Ok(Pick {
@@ -754,41 +870,154 @@ fn light_waits(
 /// candidate in file order, unless it is not a certain removal and a later
 /// candidate is a `remove-unwanted` step (or an essence swap) that is; then
 /// the first such later one (the spec's "Certain removals first"). An Omen
-/// of Light step that waits for a same-side add is passed over.
+/// of Light step that waits for a same-side add is passed over. The safe
+/// swap is not picked by file order: it is the next step when the item as
+/// it stands is where the spec's "Safe swaps" places it ([`safe_swap`]).
 pub(crate) fn next_step(
     ctx: &Ctx,
     st: &State,
     steps: &[Spanned<Step>],
     bindings: &Bindings,
 ) -> Result<Pick, Vec<String>> {
+    next_step_with(ctx, st, steps, bindings, true)
+}
+
+/// [`next_step`]; `swaps` false leaves the safe swap out (the projection
+/// [`swap_spot`] walks).
+fn next_step_with(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    bindings: &Bindings,
+    swaps: bool,
+) -> Result<Pick, Vec<String>> {
     let slots = Slots::new(st, &ctx.targets);
     let mut reasons = Vec::new();
     let mut first: Option<Pick> = None;
+    let mut picked: Option<Pick> = None;
     for index in 0..steps.len() {
+        if is_swap_step(steps[index].get_ref()) {
+            continue;
+        }
         let goal = *steps[index].get_ref().goal.get_ref();
-        let picked = evaluate(ctx, st, &slots, steps, index, bindings).and_then(|pick| {
+        let candidate = evaluate(ctx, st, &slots, steps, index, bindings).and_then(|pick| {
             match light_waits(ctx, st, &slots, steps, index, bindings) {
                 Some(why) => Err(why),
                 None => Ok(pick),
             }
         });
-        match picked {
+        match candidate {
             Ok(pick) if first.is_none() => {
                 if certain_removal(ctx, st, goal, &pick) {
-                    return Ok(pick);
+                    picked = Some(pick);
+                    break;
                 }
                 first = Some(pick);
             }
             Ok(pick) => {
                 let moves = goal == Goal::RemoveUnwanted || is_essence_swap(&pick.action);
                 if moves && certain_removal(ctx, st, goal, &pick) {
-                    return Ok(pick);
+                    picked = Some(pick);
+                    break;
                 }
             }
             Err(why) => reasons.push(format!("`{}`: {why}", steps[index].get_ref().id.get_ref())),
         }
     }
-    first.ok_or(reasons)
+    if swaps {
+        if let Some(index) = steps.iter().position(|s| is_swap_step(s.get_ref())) {
+            match safe_swap(ctx, st, steps, bindings, index) {
+                Ok(pick) => return Ok(pick),
+                Err(why) => {
+                    reasons.push(format!("`{}`: {why}", steps[index].get_ref().id.get_ref()))
+                }
+            }
+        }
+    }
+    picked.or(first).ok_or(reasons)
+}
+
+/// The safe swap at `index` when it is the next step on the item as it
+/// stands, else why not: it fits here and [`swap_spot`] places it here.
+fn safe_swap(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    bindings: &Bindings,
+    index: usize,
+) -> Result<Pick, String> {
+    let slots = Slots::new(st, &ctx.targets);
+    let pick = evaluate(ctx, st, &slots, steps, index, bindings)?;
+    match swap_spot(ctx, st, steps, bindings, index) {
+        Some(0) => Ok(pick),
+        Some(later) => Err(format!(
+            "it waits for a later state of the route, {later} steps on, where its removal is safer"
+        )),
+        None => Err("no state of the route has it fitting".to_string()),
+    }
+}
+
+/// Where the spec's "Safe swaps" places the swap at `index` on the route
+/// from this item, as the number of steps from it (this item is 0). The
+/// route is projected without the swap, every removal split by what it
+/// leaves behind, so the states it reaches form a tree; on each way through
+/// it the walk stops at the first state the swap aims at nothing. The
+/// earliest state, on any outcome, where the swap fits and its removal is
+/// certain; with none, the fitting state with the lowest chance of losing a
+/// target, the earliest on a tie; `None` when it fits nowhere.
+fn swap_spot(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    bindings: &Bindings,
+    index: usize,
+) -> Option<usize> {
+    let mut certain: Option<usize> = None;
+    // The lowest chance of losing a target so far, as (lost, of), with its
+    // state.
+    let mut best: Option<((u64, u64), usize)> = None;
+    let mut frontier = VecDeque::from([(0usize, st.clone(), bindings.clone())]);
+    while let Some((depth, mut st, mut bindings)) = frontier.pop_front() {
+        if reroll::swap_aim(ctx, &st).is_none() {
+            continue;
+        }
+        let slots = Slots::new(&st, &ctx.targets);
+        if let Ok(pick) = evaluate(ctx, &st, &slots, steps, index, &bindings) {
+            if let Some(t) = pick.target {
+                let (lost, of) = reroll::swap_loss(ctx, &st, &pick.action, t);
+                if lost == 0 {
+                    certain = Some(certain.map_or(depth, |c| c.min(depth)));
+                } else if best.is_none_or(|((l, o), d)| {
+                    let (mine, theirs) = (lost * o, l * of);
+                    mine < theirs || (mine == theirs && depth < d)
+                }) {
+                    best = Some(((lost, of), depth));
+                }
+            }
+        }
+        if depth >= STEP_CAP || certain.is_some() {
+            continue;
+        }
+        ensure_bindings(ctx, &st, steps, &mut bindings);
+        mark_waiting(ctx, &mut st, steps, &bindings);
+        if st.missing(ctx.targets.len()).is_empty() {
+            continue;
+        }
+        let Ok(pick) = next_step_with(ctx, &st, steps, &bindings, false) else {
+            continue;
+        };
+        if let Some(split) = removal_split(ctx, &st, steps, &pick) {
+            for outcome in split {
+                frontier.push_back((depth + 1, outcome.state, bindings.clone()));
+            }
+            continue;
+        }
+        let after = apply_hit(ctx, &st, steps, &pick, &bindings);
+        if after.mods != st.mods || after.rarity != st.rarity {
+            frontier.push_back((depth + 1, after, bindings));
+        }
+    }
+    certain.or(best.map(|(_, depth)| depth))
 }
 
 /// The step as the player sees it. On an item the projection changed, the
@@ -819,7 +1048,12 @@ pub(crate) fn view_with(
     let swap = swap::essence_swap(ctx, st, steps, bindings, &pick, outcomes);
     let step = steps[pick.index].get_ref();
     let goal = *step.goal.get_ref();
-    let odds = step_odds(ctx, st, goal, &pick.aims, &pick.action).map(|o| {
+    let safe_swap = is_swap_step(step).then_some(pick.target).flatten();
+    let odds = match safe_swap {
+        Some(t) => Some(reroll::swap_odds(ctx, st, &pick.action, t)),
+        None => step_odds(ctx, st, goal, &pick.aims, &pick.action),
+    };
+    let odds = odds.map(|o| {
         if st.projected {
             with_basis_note(o, "if the earlier steps hit")
         } else {
@@ -827,6 +1061,16 @@ pub(crate) fn view_with(
         }
     });
     let instead_of_desecration = desecration_passed_over(ctx, st, steps, bindings, pick.index);
+    let certain = step_certain(ctx, st, step, &pick);
+    let miss = miss_kind(step, &pick.action, certain);
+    let risk = step_risk(ctx, st, step, &pick, miss);
+    let placed = safe_swap.map(|_| {
+        if certain {
+            Placed::Certain
+        } else {
+            Placed::LowestLoss
+        }
+    });
     StepView {
         id: step.id.get_ref().clone(),
         say: step.say.get_ref().clone(),
@@ -843,10 +1087,123 @@ pub(crate) fn view_with(
         odds,
         instead_of_desecration,
         swap,
+        hit: None,
+        miss: Some(miss),
+        placed,
+        reach: None,
+        outcomes: Vec::new(),
+        risk,
+        tries: None,
+        expected_uses: BTreeMap::new(),
     }
 }
 
-fn set_rarity(ctx: &Ctx, st: &mut State, rarity: BpRarity) {
+/// What a removal or a swap may take, by position in `st.mods`, and the
+/// target a swap adds after it (docs/models/crafting-slots-spec.md, "Route
+/// chance and expected uses", what a miss leads to): a safe swap's
+/// removal, an essence swap's (its forced take alone under a `forced`
+/// conflict), or a removal goal's. `Err` for any other step. The route
+/// chance's miss and the step's [`StepView::risk`] both read this.
+pub(crate) fn removal_risk(
+    ctx: &Ctx,
+    st: &State,
+    step: &Step,
+    pick: &Pick,
+) -> Result<(Vec<usize>, Option<usize>), String> {
+    let action = &pick.action;
+    let goal = *step.goal.get_ref();
+    if is_swap_step(step) {
+        let t = pick.target.ok_or("a safe swap aims at no target")?;
+        return Ok((reroll::swap_at_risk(ctx, st, action, t).0, Some(t)));
+    }
+    if is_essence_swap(action) {
+        let t = pick.target.ok_or("an essence swap aims at no target")?;
+        let risk = match conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
+            Some(i) => vec![i],
+            None => at_risk(st, Takes::Any(swap_removal_side(ctx, st, action, t))),
+        };
+        return Ok((risk, Some(t)));
+    }
+    if matches!(
+        goal,
+        Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown
+    ) {
+        return Ok((at_risk(st, takes(action)), None));
+    }
+    Err(format!(
+        "what a miss of `{}` leads to is not followed by the route chance",
+        step.id.get_ref()
+    ))
+}
+
+/// The step's [`StepRisk`]: with `miss` a lost target, the targets among
+/// what its removal may take, out of how many it may take.
+fn step_risk(ctx: &Ctx, st: &State, step: &Step, pick: &Pick, miss: StepMiss) -> Option<StepRisk> {
+    if miss != StepMiss::TargetLost {
+        return None;
+    }
+    let (risk, _) = removal_risk(ctx, st, step, pick).ok()?;
+    let targets: Vec<String> = risk
+        .iter()
+        .filter_map(|&i| match st.mods[i].role {
+            Role::Wanted(t) => Some(ctx.targets[t].mod_id.clone()),
+            _ => None,
+        })
+        .collect();
+    (!targets.is_empty()).then_some(StepRisk {
+        targets,
+        of: risk.len(),
+    })
+}
+
+/// Whether the step cannot miss: a removal that may take only non-targets
+/// (a whittle fits only when certain), a safe swap whose removal may, a
+/// fracture whose every pick is a target.
+fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
+    let goal = *step.goal.get_ref();
+    if is_swap_step(step) {
+        return pick
+            .target
+            .is_some_and(|t| reroll::swap_loss(ctx, st, &pick.action, t).0 == 0);
+    }
+    match goal {
+        Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown => {
+            certain_removal(ctx, st, goal, pick)
+        }
+        Goal::Fracture => crate::fracture::fracture_odds(ctx, st).percent() == Some(100.0),
+        _ => false,
+    }
+}
+
+/// What a miss of the step leads to (docs/models/crafting-slots-spec.md,
+/// "Chaos reroll", the table of what a hit and a miss lead to).
+pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> StepMiss {
+    let goal = *step.goal.get_ref();
+    let removal = matches!(
+        goal,
+        Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown
+    );
+    if removal || is_swap_step(step) {
+        return if certain {
+            StepMiss::None
+        } else {
+            StepMiss::TargetLost
+        };
+    }
+    match (goal, action.effect) {
+        (Goal::Fracture, _) if certain => StepMiss::None,
+        (Goal::Fracture, _) => StepMiss::FracturedNonTarget,
+        (Goal::Reroll, _) => StepMiss::Repeat,
+        (Goal::Fill, _) => StepMiss::None,
+        (_, Effect::Add | Effect::Augment | Effect::Transmute) if !action.data_backed => {
+            StepMiss::Filler
+        }
+        (_, Effect::Reveal) => StepMiss::WrongReveal,
+        _ => StepMiss::None,
+    }
+}
+
+pub(crate) fn set_rarity(ctx: &Ctx, st: &mut State, rarity: BpRarity) {
     st.rarity = Some(rarity);
     if let Some(limits) = ch_data::item_affix_limits(ctx.item, &item_rarity(rarity)) {
         st.limits = limits;
@@ -855,13 +1212,14 @@ fn set_rarity(ctx: &Ctx, st: &mut State, rarity: BpRarity) {
 
 /// A modifier the projection adds: a target (at its floor, level unknown),
 /// a filler, or an unrevealed desecrated one.
-fn projected_mod(side: Kind, role: Role) -> ModInfo {
+pub(crate) fn projected_mod(side: Kind, role: Role) -> ModInfo {
     ModInfo {
         index: PROJECTED,
         side,
         fractured: false,
         desecrated: false,
         unrevealed: false,
+        crafted: false,
         mod_id: None,
         tier: None,
         family: Vec::new(),
@@ -921,14 +1279,152 @@ fn first_removable(st: &State, side: Option<Kind>) -> Option<usize> {
 
 /// The position in `st.mods` of the non-target an essence swap adding
 /// target `t` takes if it hits, on its removal's side.
+/// Under a `forced` conflict value, the conflicting modifier
+/// ([`conflict::forced_removal`]).
 fn swap_takes(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Option<usize> {
-    first_removable(st, swap_removal_side(ctx, st, action, t))
+    conflict::forced_removal(ctx, st, &action.uses, Some(t))
+        .or_else(|| first_removable(st, swap_removal_side(ctx, st, action, t)))
+}
+
+/// The position in `st.mods` of the modifier the safe swap's removal takes
+/// if it hits: under `forced` the conflicting one; otherwise the first
+/// non-target it may take, in the item's order (prefixes first, fillers
+/// last), else the first it may take.
+fn swap_fixed_take(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Option<usize> {
+    let (risk, _) = reroll::swap_at_risk(ctx, st, action, t);
+    risk.iter()
+        .copied()
+        .find(|&i| !matches!(st.mods[i].role, Role::Wanted(_)))
+        .or(risk.first().copied())
+}
+
+/// One outcome of a split removal before it is projected on.
+pub(crate) struct Split {
+    pub share: f64,
+    pub leaves: Leaves,
+    pub state: State,
+}
+
+/// Every non-target a removal may take, in the order its one fixed take is
+/// chosen from (the spec's "Projection"): a removal step's Orb of
+/// Annulment (its side first, fillers last on each side) or the safe swap's
+/// removal (prefixes first, fillers last). `None` for any other step, and
+/// for a removal whose take is fixed (a whittle, Omen of Light, a forced
+/// swap).
+fn possible_takes(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    pick: &Pick,
+) -> Option<Vec<usize>> {
+    let step = steps[pick.index].get_ref();
+    let goal = *step.goal.get_ref();
+    let action = &pick.action;
+    let ordered: Vec<usize> = if action.data_backed && is_swap_step(step) {
+        let (risk, forced) = reroll::swap_at_risk(ctx, st, action, pick.target?);
+        if forced {
+            return None;
+        }
+        risk
+    } else if action.effect == Effect::Remove
+        && !action.data_backed
+        && takes(action) != Takes::Desecrated
+        && matches!(
+            goal,
+            Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown
+        )
+    {
+        let risk = at_risk(st, takes(action));
+        let sides = pick.side.map_or(SIDES.to_vec(), |s| vec![s, s.other()]);
+        let mut ordered = Vec::with_capacity(risk.len());
+        for side in sides {
+            for filler in [false, true] {
+                ordered.extend(
+                    risk.iter()
+                        .copied()
+                        .filter(|&i| st.mods[i].side == side && st.mods[i].filler == filler),
+                );
+            }
+        }
+        ordered
+    } else {
+        return None;
+    };
+    Some(
+        ordered
+            .into_iter()
+            .filter(|&i| !matches!(st.mods[i].role, Role::Wanted(_)))
+            .collect(),
+    )
+}
+
+/// The outcomes of a removal whose possible takes leave different things
+/// behind (docs/models/crafting-slots-spec.md, "Safe swaps"), or `None`
+/// when its one take stands. Each modifier it may take is as likely
+/// (`removal-equally-likely`); takes that leave the same thing behind are
+/// one outcome with their shares summed, its item the one the first of
+/// them leaves. Fewer entries in `leaves` first, then by their targets'
+/// places in target order: never by the item's listing.
+pub(crate) fn removal_split(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    pick: &Pick,
+) -> Option<Vec<Split>> {
+    let takes = possible_takes(ctx, st, steps, pick)?;
+    let step = steps[pick.index].get_ref();
+    let before_reroll = *step.goal.get_ref() == Goal::RemoveDown;
+    let swap_target = is_swap_step(step).then_some(pick.target).flatten();
+    let mut groups: Vec<(Leaves, State, usize)> = Vec::new();
+    for &i in &takes {
+        let mut after = st.clone();
+        after.projected = true;
+        after.mods.remove(i);
+        if let Some(t) = swap_target {
+            place(ctx, &mut after, t);
+            if let Some(m) = after.mods.last_mut() {
+                m.crafted = true;
+            }
+        }
+        let leaves = reroll::leaves_behind(ctx, &after, before_reroll);
+        match groups.iter_mut().find(|(l, _, _)| *l == leaves) {
+            Some(group) => group.2 += 1,
+            None => groups.push((leaves, after, 1)),
+        }
+    }
+    if groups.len() < 2 {
+        return None;
+    }
+    let places = |ids: &[String]| -> Vec<usize> {
+        ids.iter()
+            .map(|id| ctx.target_index(id).unwrap_or(usize::MAX))
+            .collect()
+    };
+    groups.sort_by_key(|(l, _, _)| {
+        (
+            l.swap_conflict.len() + l.family_excludes.len(),
+            places(&l.swap_conflict),
+            places(&l.family_excludes),
+        )
+    });
+    let total = takes.len() as f64;
+    Some(
+        groups
+            .into_iter()
+            .map(|(leaves, state, n)| Split {
+                share: n as f64 / total,
+                leaves,
+                state,
+            })
+            .collect(),
+    )
 }
 
 /// Whether the candidate is a certain removal (the spec's "Certain removals
 /// first"): a removal whose chosen alternative may take only non-targets
 /// (a whittle fits only when certain), or an essence swap whose removal
-/// may take only non-targets.
+/// may take only non-targets (under a `forced` conflict, the one
+/// conflicting modifier).
 fn certain_removal(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
     let only_non_targets = |takes: Takes| {
         at_risk(st, takes)
@@ -936,11 +1432,14 @@ fn certain_removal(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
             .all(|i| !matches!(st.mods[i].role, Role::Wanted(_)))
     };
     match goal {
-        Goal::RemoveUnwanted | Goal::RemoveDesecrated => {
+        Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown => {
             is_whittle(&pick.action) || only_non_targets(takes(&pick.action))
         }
         Goal::AddWanted if is_essence_swap(&pick.action) => pick.target.is_some_and(|t| {
-            only_non_targets(Takes::Any(swap_removal_side(ctx, st, &pick.action, t)))
+            match conflict::forced_removal(ctx, st, &pick.action.uses, Some(t)) {
+                Some(i) => !matches!(st.mods[i].role, Role::Wanted(_)),
+                None => only_non_targets(Takes::Any(swap_removal_side(ctx, st, &pick.action, t))),
+            }
         }),
         _ => false,
     }
@@ -965,6 +1464,34 @@ pub(crate) fn apply_hit(
         1
     };
     match action.effect {
+        // The safe swap: its removal's one take, then its target placed as
+        // the item's crafted modifier (`one-crafted-one-desecrated`).
+        Effect::Swap if action.data_backed && is_swap_step(step) => {
+            if let Some(t) = pick.target {
+                if let Some(i) = swap_fixed_take(ctx, st, action, t) {
+                    new.mods.remove(i);
+                }
+                place(ctx, &mut new, t);
+                if let Some(m) = new.mods.last_mut() {
+                    m.crafted = true;
+                }
+            }
+        }
+        // The reroll: the first target its Chaos Orb can add replaces the
+        // one unfractured modifier.
+        Effect::Swap if !action.data_backed && *step.goal.get_ref() == Goal::Reroll => {
+            if let (Some(i), Some(&t)) = (reroll::reroll_one(st), pick.aims.first()) {
+                new.mods.remove(i);
+                place(ctx, &mut new, t);
+            }
+        }
+        // The first target the orb may pick, in the item's order, becomes
+        // fractured.
+        Effect::Fracture => {
+            if let Some(i) = crate::fracture::first_target(ctx, st) {
+                new.mods[i].fractured = true;
+            }
+        }
         Effect::Upgrade if action.data_backed => {
             set_rarity(ctx, &mut new, BpRarity::Rare);
             if let Some(t) = pick.target {
@@ -977,6 +1504,11 @@ pub(crate) fn apply_hit(
                     new.mods.remove(i);
                 }
                 place(ctx, &mut new, t);
+                // The swap's modifier is the item's one crafted modifier
+                // (`one-crafted-one-desecrated`).
+                if let Some(m) = new.mods.last_mut() {
+                    m.crafted = true;
+                }
             }
         }
         Effect::Add | Effect::Augment | Effect::Transmute => {
@@ -1070,65 +1602,31 @@ pub(crate) fn mark_waiting(
 }
 
 /// The route preview from the item as it stands (the spec's
-/// "Projection"), or the rejection when its hit path cannot finish.
+/// "Projection"), or the rejection when its hit path cannot finish. A
+/// removal that splits ends the list, and each of its outcomes is
+/// projected on ([`removal_split`]).
 pub(crate) fn project(
     ctx: &Ctx,
     steps: &[Spanned<Step>],
     item: &State,
 ) -> Result<Projection, Rejection> {
     let mut bindings = Bindings::new();
-    let mut st = item.clone();
-    let mut views: Vec<StepView> = Vec::new();
-    let mut states: Vec<State> = Vec::new();
     let mut first_reasons: Option<Vec<String>> = None;
-    loop {
-        ensure_bindings(ctx, &st, steps, &mut bindings);
-        mark_waiting(ctx, &mut st, steps, &bindings);
-        if st.missing(ctx.targets.len()).is_empty() {
-            break;
-        }
-        if views.len() >= STEP_CAP {
-            return Err(Rejection::RouteCannotFinish {
-                why: Stall::StepCap,
-                step: None,
-                reasons: Vec::new(),
-            });
-        }
-        if first_reasons.is_none() {
-            let slots = Slots::new(&st, &ctx.targets);
-            first_reasons = Some(
-                (0..steps.len())
-                    .map(|i| match evaluate(ctx, &st, &slots, steps, i, &bindings) {
-                        Ok(_) => light_waits(ctx, &st, &slots, steps, i, &bindings)
-                            .unwrap_or_else(|| "not needed on the hit path".to_string()),
-                        Err(why) => why,
-                    })
-                    .collect(),
-            );
-        }
-        let pick = next_step(ctx, &st, steps, &bindings).map_err(|reasons| {
-            Rejection::RouteCannotFinish {
-                why: Stall::NoCandidate,
-                step: None,
-                reasons,
-            }
-        })?;
-        let after = apply_hit(ctx, &st, steps, &pick, &bindings);
-        if after.mods == st.mods && after.rarity == st.rarity {
-            return Err(Rejection::RouteCannotFinish {
-                why: Stall::NoChange,
-                step: Some(steps[pick.index].get_ref().id.get_ref().clone()),
-                reasons: Vec::new(),
-            });
-        }
-        views.push(view(ctx, &st, steps, &bindings, pick));
-        states.push(st);
-        st = after;
-    }
+    let listed = project_list(
+        ctx,
+        steps,
+        item.clone(),
+        &mut bindings,
+        0,
+        None,
+        &mut first_reasons,
+    )?;
+    let mut taken: Vec<&str> = Vec::new();
+    taken_ids(&listed.steps, &mut taken);
     let skipped = steps
         .iter()
         .enumerate()
-        .filter(|(_, s)| !views.iter().any(|v| v.id == *s.get_ref().id.get_ref()))
+        .filter(|(_, s)| !taken.contains(&s.get_ref().id.get_ref().as_str()))
         .map(|(i, s)| Skipped {
             step: s.get_ref().id.get_ref().clone(),
             why: first_reasons
@@ -1137,9 +1635,154 @@ pub(crate) fn project(
         })
         .collect();
     Ok(Projection {
-        steps: views,
-        states,
+        steps: listed.steps,
+        states: listed.states,
         skipped,
         bindings,
+        complete: listed.complete,
+    })
+}
+
+/// The ids of the steps a projection takes, at every depth of its
+/// outcomes.
+fn taken_ids<'a>(views: &'a [StepView], out: &mut Vec<&'a str>) {
+    for v in views {
+        out.push(&v.id);
+        for o in &v.outcomes {
+            taken_ids(&o.steps, out);
+        }
+    }
+}
+
+/// One list of a projection: the steps from an item to the end or to a
+/// split removal, the item each finds, and whether every way on finishes.
+struct Listed {
+    steps: Vec<StepView>,
+    states: Vec<State>,
+    complete: bool,
+}
+
+/// The steps from `st`, `depth` steps after the start (the step cap counts
+/// the steps on one way from the start to an end). `reach` is the chance of
+/// reaching `st` through the splits before it, `None` before any.
+fn project_list(
+    ctx: &Ctx,
+    steps: &[Spanned<Step>],
+    mut st: State,
+    bindings: &mut Bindings,
+    depth: usize,
+    reach: Option<f64>,
+    first_reasons: &mut Option<Vec<String>>,
+) -> Result<Listed, Rejection> {
+    let mut views: Vec<StepView> = Vec::new();
+    let mut states: Vec<State> = Vec::new();
+    let complete = loop {
+        ensure_bindings(ctx, &st, steps, bindings);
+        mark_waiting(ctx, &mut st, steps, bindings);
+        if st.missing(ctx.targets.len()).is_empty() {
+            break true;
+        }
+        if depth + views.len() >= STEP_CAP {
+            return Err(Rejection::RouteCannotFinish {
+                why: Stall::StepCap,
+                step: None,
+                reasons: Vec::new(),
+            });
+        }
+        if first_reasons.is_none() {
+            let slots = Slots::new(&st, &ctx.targets);
+            *first_reasons = Some(
+                (0..steps.len())
+                    .map(|i| match evaluate(ctx, &st, &slots, steps, i, bindings) {
+                        Ok(_) => light_waits(ctx, &st, &slots, steps, i, bindings)
+                            .unwrap_or_else(|| "not needed on the hit path".to_string()),
+                        Err(why) => why,
+                    })
+                    .collect(),
+            );
+        }
+        let pick = next_step(ctx, &st, steps, bindings).map_err(|reasons| {
+            Rejection::RouteCannotFinish {
+                why: Stall::NoCandidate,
+                step: None,
+                reasons,
+            }
+        })?;
+        if let Some(split) = removal_split(ctx, &st, steps, &pick) {
+            let mut view = view(ctx, &st, steps, bindings, pick);
+            view.hit = Some(StepHit::Split);
+            let below = depth + views.len() + 1;
+            let mut all = true;
+            for outcome in split {
+                let mut own = bindings.clone();
+                let share = outcome.share;
+                let reached = reach.unwrap_or(1.0) * share;
+                let projected = project_list(
+                    ctx,
+                    steps,
+                    outcome.state,
+                    &mut own,
+                    below,
+                    Some(reached),
+                    first_reasons,
+                );
+                view.outcomes.push(match projected {
+                    Ok(listed) => {
+                        all &= listed.complete;
+                        SplitOutcome {
+                            share,
+                            leaves: outcome.leaves,
+                            complete: listed.complete,
+                            steps: listed.steps,
+                            rejected: None,
+                        }
+                    }
+                    Err(rejection) => {
+                        all = false;
+                        SplitOutcome {
+                            share,
+                            leaves: outcome.leaves,
+                            complete: false,
+                            steps: Vec::new(),
+                            rejected: Some(rejection),
+                        }
+                    }
+                });
+            }
+            views.push(view);
+            states.push(st);
+            break all;
+        }
+        let after = apply_hit(ctx, &st, steps, &pick, bindings);
+        if after.mods == st.mods && after.rarity == st.rarity {
+            return Err(Rejection::RouteCannotFinish {
+                why: Stall::NoChange,
+                step: Some(steps[pick.index].get_ref().id.get_ref().clone()),
+                reasons: Vec::new(),
+            });
+        }
+        views.push(view(ctx, &st, steps, bindings, pick));
+        states.push(st);
+        st = after;
+    };
+    let last = views.len().saturating_sub(1);
+    for (i, v) in views.iter_mut().enumerate() {
+        if v.hit.is_none() {
+            v.hit = Some(if i == last && complete {
+                StepHit::Done
+            } else {
+                StepHit::Next
+            });
+        }
+        // A safe swap reached through a split carries the chance of
+        // reaching it.
+        if v.placed.is_some() {
+            v.reach = reach;
+        }
+    }
+    Ok(Listed {
+        steps: views,
+        states,
+        complete,
     })
 }

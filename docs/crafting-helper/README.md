@@ -6,7 +6,10 @@ hotkey (`Ctrl+Alt+X` by default) or `Ctrl+V` in its window, and the window
 becomes the craft window: it shows the item and its modifiers, lets you pick
 the modifiers you want as targets (each with a tier floor), and previews the
 route a crafting blueprint takes to them, each step with its currency, its
-omens and its rough odds, or "odds unknown" and why. *Start crafting* turns
+omens and its rough odds, or "odds unknown" and why, and the route with
+its chance of finishing, or "unknown" and the step that makes it so; on any
+rare it can offer a Chaos reroll route that starts from the item as it
+stands. *Start crafting* turns
 it into a guide: you take the step in the game and hover the item, and the
 app reads the item's tooltip from the game's window with Windows' own OCR
 and says whether the step hit or missed and what to do next. A read it
@@ -19,8 +22,8 @@ keyboard hook, sends the game no keys, reads no game memory, moves no
 mouse and clicks nothing. A button opens Craft of Exile in your web
 browser for the crafting this app does not cover, and the *Find a base on
 trade* panel opens a trade site search, in the same browser, for a magic
-base that already carries the modifiers you want, so a craft can start
-from a bought base.
+base that already carries the modifiers you want, or a rare base with one
+of them fractured, so a craft can start from a bought base.
 
 - UI direction, windows and states: [`ui-design.md`](ui-design.md)
 - The design reviews: the craft window's direction, before it was built
@@ -30,6 +33,10 @@ from a bought base.
   ([`design/review-overlay.md`](design/review-overlay.md))
 - What each crafting item does to an item's modifiers:
   [`crafting-mechanics.md`](crafting-mechanics.md)
+- What Path of Exile 2 1.0 changed for crafting, each change with its source
+  and date, and what is still open: [`patch-1-0.md`](patch-1-0.md); the
+  same for the modifier data, tier by tier:
+  [`patch-1-0-data-diff.md`](patch-1-0-data-diff.md)
 - Research note (poe2db's modifier pages, the data extractor, the data
   files, the trade site's stat ids, the item tooltip on screen):
   [`crafting-helper-research.md`](crafting-helper-research.md)
@@ -53,6 +60,17 @@ from a bought base.
   ordinary window titled "Crafting Helper", resizable and in the taskbar.
   Closing the window quits the app. Only one copy runs; starting a second
   brings the first to the front.
+- **The game version and the item classes it knows.** The rules and the
+  modifier data are Path of Exile 2 1.0.0c's, read on 2026-12-17
+  ([`patch-1-0.md`](patch-1-0.md)). It knows 28 classes: Gloves, Boots,
+  Helmets, Body Armours, Tower Shields, Crest Shields, Targes, Bucklers,
+  Foci, Quivers, Wands, Staves, Sceptres, One Hand Maces, Two Hand Maces,
+  One Hand Swords, Two Hand Swords, Daggers, Spears, Quarterstaves, Bows,
+  Crossbows, Talismans, Traps, Belts, Amulets, Rings and Jewels. Tower
+  Shields, Crest Shields and Targes take the place of the old single shield
+  class; they, the swords, Daggers and Traps are new in 1.0. Since 1.0.1
+  the two Chaos reroll routes name all 28 classes, the swords, Daggers and
+  Traps included (below).
 - **Grabbing an item.** In the game, hover the item and press
   `Ctrl+Alt+C`, the game's own copy of the item's text. Then either:
   - press the app's **hotkey**, `Ctrl+Alt+X` by default, a global shortcut
@@ -123,8 +141,8 @@ from a bought base.
     why it does not apply, and above those lines the app may propose
     lowering one target's tier (below). *Start crafting* starts the guide.
 
-    Seven of the eighteen blueprints are **state-ordered** (four since
-    0.1.1, two more since 0.1.4, one since 0.2.0): the
+    Nine of the eighteen blueprints are **state-ordered** (four since
+    0.1.1, two more since 0.1.4, one since 0.2.0, two since 1.0.1): the
     engine plans them from each side's free slots rather than a fixed
     order, taking the first step whose condition holds on the item as it
     stands, so an item part-way through a craft (a rare with some of the
@@ -167,22 +185,23 @@ from a bought base.
     item's level, each taken as equally likely; the other two are drawn
     like an Exalted Orb over the side's ordinary modifiers; with no
     exclusive modifier on that side, all three are; and Omen of Abyssal
-    Echoes counts as one reroll when no target is offered (`~24% (an
-    estimate: the first option one of 8 exclusive prefix modifiers; …;
+    Echoes counts as one reroll when no target is offered (`~12% (an
+    estimate: the first option one of 12 exclusive suffix modifiers; …;
     rests on the not-established reveal-exclusive-row, …)`). The odds name
     the not-established facts the estimate rests on, and stay unknown
-    where an Exalted Orb's would (a jewel's ordinary target). When the
+    where an Exalted Orb's would (a jewel's ordinary target, or one on a
+    side with a modifier that has no real weight, below). When the
     last target cannot be desecrated, the route keeps the step it took
     before, and that step's Fallback line says why (`Perfect Exalted Orb
     instead of a desecration: Omen of Sinistral Necromancy blocked`): the
     item's class has no desecrated modifier on that side at the item's
-    level (body armours, boots, gloves, helmets, shields and bucklers
-    have no desecrated prefix, sceptres none at all, and every equipment
-    desecrated modifier needs item level 65), or the bone or the
-    Necromancy omen is blocked. A plain bone without the omen is never
-    offered in its place, since it could land on the other side. An item
-    that already has its desecrated modifier, two or more missing
-    targets, and a magic or normal item keep the route as before.
+    level (body armours, boots, gloves, helmets, the three shield classes
+    and bucklers have no desecrated prefix, sceptres no desecrated modifier
+    at all, and every equipment desecrated modifier needs item level 65), or
+    the bone or the Necromancy omen is blocked. A plain bone without the
+    omen is never offered in its place, since it could land on the other
+    side. An item that already has its desecrated modifier, two or more
+    missing targets, and a magic or normal item keep the route as before.
 
     **What the crafting guides teach** (since 0.1.4, issue #35). The
     maxroll and Mobalytics crafting guides add four routes: a physical
@@ -190,11 +209,11 @@ from a bought base.
     (Bows, Crossbows, One Hand Maces, Quarterstaves, Spears, Talismans,
     Two Hand Maces), a body armour with one top defence prefix whose other
     prefixes are added together once only that side is open, a rare with
-    four modifiers whose target is fractured first, after Essence of the
-    Abyss, and the rescue of a full rare that lacks one target, by a
-    desecration on that target's side. Every route keeps to 0.5's one
-    crafted modifier per item (an essence's, an alloy's or a liquid
-    emotion's), so `weapons-alloy-budget`, which used two alloys, no
+    four modifiers whose target is fractured first (until 1.0.1 after
+    Essence of the Abyss, below), and the rescue of a full rare that lacks
+    one target, by a desecration on that target's side. Every route keeps to
+    the game's one crafted modifier per item (an essence's, an alloy's or a
+    liquid emotion's), so `weapons-alloy-budget`, which used two alloys, no
     longer ships. And every route follows the guides' good practice:
     - a step whose odds its exclusions settle says so, 100% or 0%, even
       where the weights are unknown (a jewel's isolation);
@@ -207,6 +226,201 @@ from a bought base.
       costs more there: the plain orb is offered instead.
     How they work: [`blueprints.md`](blueprints.md) § "The seed
     blueprints".
+
+    **What 1.0 changed in the routes** (since 1.0.1). Each rule is GGG's or
+    the game's own text, with its source in
+    [`patch-1-0.md`](patch-1-0.md), unless it says otherwise:
+    - A **Fracturing Orb** is offered only on a rare with no fractured
+      modifier and at least four it can fracture. A desecrated modifier is
+      not one of them, and the route does not count an unrevealed one or
+      Essence of the Abyss's mark either (whether the game does is not
+      established). So `fracture-first` no longer uses Essence of the Abyss:
+      one target among four is a one in four chance.
+    - The modifiers of **Essence of the Breach** and the two **Liquid
+      Contempts** arrive fractured and crafted. Nothing removes them, they
+      keep their slot, and no other essence, alloy or liquid emotion is
+      offered after them. The flat attack damage ring and the
+      three-on-one-side jewel were reworked around that.
+    - A **flux** converts one matching resistance at random, so its step
+      shows a chance: certain where every resistance it can take gives your
+      target, a share where a wanted one could be taken too (each equally
+      likely: simulator (Craft of Exile 2), not measured in game). The tier
+      it lands on is not counted.
+    - A **Crystallisation omen** works with an alloy, so a route that uses
+      the two together no longer rests on an open question.
+    - Two routes are gone, because the game no longer allows their crafts:
+      the gloves with critical damage, which no longer rolls on gloves, and
+      the Time-Lost jewel with a larger radius.
+
+    **What the odds are based on** (since 1.0.1). A known chance is worked
+    from spawn weights, and it says which it counted. poe2db's show the
+    numbers they showed before 1.0, so a chance that counts them says so,
+    with the day the page was read (`~9.9% (2000 of 20150 weight, pre-1.0
+    weights from poe2db fetched 2026-12-17)`); whether they still hold in
+    1.0 is not established. For nearly every modifier that is new or moved
+    in 1.0, and for every modifier of the seven new classes and the body
+    armours of all three attributes, poe2db shows a placeholder 1 instead
+    of a weight. For those 1,485 tiers, every one outside the jewels, the
+    app counts the weight Craft of Exile 2's data gives, row by row
+    (`data/weight-overrides.json`, which keeps poe2db's 1 beside it), and
+    the chance names that source and its date too (`5 of 178 tier weights
+    from Craft of Exile 2 read 2026-12-17`), or says that poe2db has no
+    weight for the pool when every weight it counted is Craft of Exile 2's.
+    Those values are the site's, which credits community-gathered data for
+    them, not weights measured in the game. 98 of them, a flat 500 on every
+    tier of a modifier that may be the site's default rather than a
+    gathered value, are flagged, and a chance that counts one says
+    `estimate`. A pool that still holds a placeholder leaves every chance
+    on that side unknown, and the step says how many there are and names
+    one (`odds unknown: no real weight for … tiers the add can roll, such as
+    … (poe2db shows its placeholder 1)`): since 1.0.1 that is every jewel,
+    where neither source has a weight. Counting a placeholder as a weight
+    of 1, as the app did before 1.0.1, made every other modifier look
+    likelier than it is. Why: [ADR 0002](../adr/0002-crafting-helper-weight-sources.md).
+
+    **The Chaos reroll on any rare** (since 1.0.1). Two state-ordered
+    routes, `chaos-reroll` and `chaos-reroll-fracture-first`, name all 28
+    classes and start from the rare as it stands. They rank after every
+    other route of the same item, so the select offers them as the last
+    routes.
+    - **A fractured target on the item**: Orbs of Annulment take the item
+      down to the fractured modifier and one more, each naming the
+      fractured one as staying (a Chaos Orb or an annulment never takes a
+      fractured modifier, documented since 1.0), then a Chaos Orb, best
+      grade first, rerolls that one modifier until it is a target at its
+      floor, with its average tries (`On average 23 tries.`). That the new
+      modifier may be of the removed one's family and never of a family
+      still on the item is the simulator's reading
+      (`chaos-replacement-family`); that it lands on either side with a free
+      slot is not established (`chaos-replacement-side`). With only the
+      fractured modifier left, an add comes first.
+    - **No fractured modifier**: two routes, fracture a target first (where
+      a Fracturing Orb fits the item and a target is among what it may
+      pick; a miss fractures a non-target, the case below) or annul down to
+      one modifier and reroll it. Above the route select a **Recommended**
+      line names the route with fewer average currency uses per finished
+      item and gives both routes' numbers (`Route 5, fracture a target
+      first: on average 31 currency uses per finished item, against 36 for
+      Route 6, annul down to one modifier. A failed attempt counts as
+      starting again on a like item.`); the select marks it `·
+      recommended`. When either number is unknown the line reads "No
+      recommendation" and says what is missing.
+    - **A fractured modifier that is not a target**: a line above the route
+      says which side's slot it holds for good and whether your targets
+      still fit beside it (`+23(21-25)% to Fire Resistance is fractured and
+      not a target: it holds a suffix slot for good. Your targets still
+      fit: 3 of the 3 suffixes.`). When they do not, or a target shares its
+      family, the line starts with `!` and no reroll route is offered.
+    - **A step that may take a target says so.** An annulment or a swap
+      that may take one of your targets carries a **Risk** line with the
+      chance in words and numbers and the targets it may take, then the
+      route that keeps them, if one does (`Takes a target 1 in 2: #%
+      increased Flask Mana Recovery rate. Route 5 keeps them.`). Nothing is
+      annulled on a route without it.
+    - **The safe swap.** Where a missing target's swap currency (a Perfect
+      or corrupted essence, an alloy, a liquid emotion) can add it at its
+      floor, the route places it where everything it can remove is
+      unwanted, in place of the Chaos Orb loop there, or, with no such
+      point, where the chance of losing a target is lowest, with the Risk
+      line. A currency is aimed only where the modifier data pairs it with
+      the target's tier, and the data pairs the two only when their value
+      ranges are equal. The Celestial Alloy adds a hybrid modifier, maximum
+      Mana with one level of all Spell Skills, that no Staff or Wand tier
+      has, so it is paired with nothing and never aimed at a maximum Mana
+      target; a step of your own blueprint that binds it to one is refused
+      when the blueprint loads, with the reason.
+    - **A removal whose outcome decides what comes next is shown split.**
+      When an annulment may take, or leave, the modifier that blocks a later
+      swap, the route ends at that step and shows each outcome with its
+      share and its own numbered steps (`If 24(20-29)% increased Mana
+      Regeneration Rate goes (1 in 2, ~50%):` with the essence, `… stays (1
+      in 2, ~50%):` with the Chaos Orb), and a swap inside an outcome says
+      how often it is reached (`Reached on ~50% of attempts.`). The guide
+      reads the item after the removal and takes the step that outcome
+      calls for. How they work: [`blueprints.md`](blueprints.md) § "The
+      chaos reroll".
+
+    **A swap currency whose family is on the item is refused** (since
+    1.0.1). A Perfect or corrupted essence, an alloy or a liquid emotion
+    removes a random modifier and adds its own. While the item holds a
+    modifier of the same family, at any tier, the helper never plans that
+    currency, in any route, and says why and what would make it usable,
+    in a Fallback line or under "No route reaches these targets"
+    (`Essence of Hysteria is refused while 35(30-39)% increased Mana
+    Regeneration Rate is on the item: they share a family. Remove that
+    modifier first to use it. The refusal is a simulator reading (Craft of
+    Exile 2), not measured in game.`); with that modifier fractured, the
+    currency cannot be used on the item at all. GGG's notes and poe2db's
+    item text say nothing of this case; Craft of Exile 2 refuses it every
+    time, by its own code, so the refusal is labelled as the simulator's
+    and what the game does is not established
+    ([`patch-1-0.md`](patch-1-0.md) § "Not established"). The simulator
+    also refuses a second crafted currency on an item that already has a
+    crafted modifier, even a fractured one, so a reroll route plans no
+    swap on an item that holds a crafted modifier the app can see.
+
+    **Chance, tries and the route's chance** (since 1.0.1, always shown:
+    chance needs no network and has no setting). Each step's odds stay the
+    chance of one try; a step the route repeats until it lands adds its
+    average tries (`On average 8.3 tries.`), and an unknown never becomes a
+    number. Under the route select, a **Chance** line gives the chance that
+    the craft finishes with misses and loops counted, and the weakest
+    source it counted (`~34% that the craft finishes, misses and loops
+    counted (pre-1.0 weights from poe2db fetched 2026-12-17)`), or
+    `unknown:` with the step that makes it so, its
+    reason, and the average uses up to that step. Under it, the average
+    currency and omen uses of one attempt (`On average per attempt: 2 Orb
+    of Annulment, 23 Perfect Chaos Orb.`). Each option of the route select
+    carries its route's short chance (`Route 2 · ~34%`, `Route 3 · chance
+    unknown`). A listed route's chance is unknown: it follows its
+    blueprint's fixed transitions, not the item. A step that rests on a
+    simulator reading carries a **Note** line saying so with the label
+    written out. The overlay shows a step's average tries beside its odds,
+    and leaves the route's chance, the Risk and Note lines and the average
+    uses to the main window.
+
+    **Average cost** (since 1.0.1, only with *Show average cost* on in
+    Settings, *Cost*; off by default, and with it off no cost line is
+    drawn and no price is asked for). Each time the app opens with the
+    switch on, it asks GGG's public Currency Exchange data for one
+    completed hour, once (Privacy), and reads the prices of your trade
+    league from that answer on this machine. Each step then shows its
+    average spend after its average tries (`about 3 Exalted Orbs on
+    average`): the step's average uses of each currency, omen, bone,
+    essence and retry, times that item's price. Under the average uses a
+    **Cost** line gives one attempt's average spend, and, when the route's
+    chance is known and below certain, the spend per finished item (`about
+    65 Exalted Orbs per attempt; about 93 Exalted Orbs per finished item
+    with the base at 5 Exalted Orbs`). The **Base price** field beside it is
+    the one price you type: what you paid for the base, in Exalted Orbs,
+    counted once per finished item, kept in memory for this craft and
+    never saved; left empty, the per-item spend says it leaves the base
+    out. Every other price comes from the hour's answer. Under the Cost
+    line, a stamp names where the prices are from (`Prices: Conquerors of
+    Wraeclast, the hour to 18:00 UTC, 2026-12-17.`). A price is in
+    Exalted Orbs: an item's trades against the Exalted, Chaos and Divine
+    Orb in that hour and league, pooled by volume, the Chaos and Divine
+    Orb converted at their own trades against the Exalted Orb in the same
+    hour (our rule, not GGG's or the market's:
+    [`docs/models/crafting-cost-spec.md`](../models/crafting-cost-spec.md)).
+    An item with fewer than 10 traded in the hour is named as thinly
+    traded with its count (`Thinly traded in the hour: Perfect Chaos Orb (4
+    traded).`). An item with no trade in that hour has no price, never a
+    price of zero: the total leaves it out and names it with its average
+    uses, and a route with an unknown step counts up to that step and names
+    it (`about 13 Exalted Orbs, not counting 1.1 Omen of Abyssal Echoes (no
+    price) and everything from step 4 (odds unknown)`). A cost built on an
+    estimate or on pre-1.0 weights says so in its chance's words. When
+    every currency of both offered reroll routes has a price, the
+    recommendation compares them by spend per finished item and says so;
+    otherwise it compares average uses as before. A league with no trades
+    in that hour, or a request that failed, gives no number and one line
+    (`No prices: <reason>. They are asked for again the next time the
+    helper opens.`); after you change the league the stamp says the prices
+    are the old league's until the next open. Prices are never fetched on
+    a timer, after a failure or on a league change. Why that hour, and
+    what was measured of the feed:
+    [`price-feed-research.md`](price-feed-research.md).
 
     **Desecrations name their Necromancy omen** (since 0.2.0, issue #37).
     Every desecration that has to land on one side tells you to use Omen
@@ -249,9 +463,12 @@ from a bought base.
     show it), under its odds: `Blocker: If +#% to Cold Resistance is not offered,
     take +# to Strength and Dexterity or +# to Strength and Intelligence
     (keeps out +# to Strength): the suffix exalt's chance of a target goes
-    from ~17% to ~20%`. It names at most three desecrated modifiers, best
-    first, those of equal chance together, and only those that raise the
-    exalt's chance; with none, there is no Blocker line. Only desecrated
+    from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-17)`.
+    The brackets mean that both chances are worked from weights that date
+    from before 1.0 (What the odds are based on, above). It names at most
+    three desecrated modifiers, best first, those of equal chance together,
+    and only those that raise the exalt's chance; with none, there is no
+    Blocker line. Only desecrated
     modifiers are candidates, and the app does not read the Well of Souls
     screen, so it cannot tell which of them were offered (Known
     limitations). Listed-order routes give no blocker advice.
@@ -361,9 +578,27 @@ from a bought base.
   for that level and up; a level you type replaces it. Each modifier shows its
   **weight**, higher the rarer it is to roll on that base (12.0: about 1
   in 12 modifiers added to that side of the base is this one, at the floor
-  or better), from the modifier data's spawn weights; where the data has
-  none for that base (every jewel, some tiers), the weight is a stated
-  default, tagged "default" with its reason. **Match** chooses *Both
+  or better), from the spawn weights the odds use (What the odds are based
+  on, above): poe2db's, from before 1.0, and Craft of Exile 2's where
+  poe2db has none, a picked modifier's line naming which with its date
+  (`weight: pre-1.0, poe2db fetched 2026-12-17`, `weight: Craft of Exile 2
+  read 2026-12-17, poe2db shows only its placeholder`, since 1.0.1). Where
+  any modifier of that side has no real weight (since 1.0.1 every jewel),
+  every weight on the side is a stated default of 1.0, tagged "default"
+  with its reason (since 1.0.1; before, only that modifier's was).
+  **Search for** (since 1.0.1) chooses *A magic base* (the default, the
+  search below) or *A rare base with a fractured modifier*, the start of a
+  Chaos reroll route: the search then asks for a **rare**, fractured,
+  uncorrupted item of that base whose one pick is fractured (`The search
+  asks for a rare item with +# to maximum Life fractured.`), by the trade
+  site's fractured stat id for it, with the pick's floor and item level as
+  in the magic search and no Match group. It takes one pick: with more, the
+  picks are kept and the search is disabled (`! A fractured search takes
+  one modifier: remove <n>.`). A modifier the trade site lists no
+  fractured stat for (one, a jewel's `Recover #% of maximum Mana on
+  Kill`) is disabled with that reason. The mode carries the tag "not
+  verified on results": that the site's results honour it has not been
+  checked (Known limitations). **Match** chooses *Both
   slots* (the default: a prefix and a suffix from your picks, two in all,
   since a magic item holds one of each) or *At least one*; a line says
   what the search will ask for, and why when it is one. **Search on the
@@ -383,20 +618,26 @@ from a bought base.
   memory for this run, never saved. How it looks:
   [`ui-design.md`](ui-design.md) § "Find a base on trade".
 - **The trade league**: the search opens in the league chosen in
-  Settings, *Trade* (`Forbidden Rites` by default). The **League**
-  dropdown offers the six leagues this version shipped with, and the
-  **refresh icon** beside it asks the trade site for its current leagues
-  (one request, only on that click; Privacy). The refreshed list lasts
+  Settings, *Trade* (`Conquerors of Wraeclast` by default since 1.0.1). The
+  **League** dropdown offers the four leagues this version shipped with, and the
+  **refresh icon** beside it asks GGG's public exchange data which leagues
+  traded in a recent full hour and adds those the list lacks (one request,
+  only on that click; Privacy). The refreshed list lasts
   until the app closes and is never saved; the league you chose is saved
-  and always offered, even when a list lacks it.
+  and always offered, even when a list lacks it. A saved league in neither
+  the shipped list nor this run's refreshed one is kept, never replaced, and
+  flagged (since 1.0.1): Settings' Trade note and the trade panel's league
+  line say `The saved league is not in the current list and may have
+  ended.`
 - **A Settings window**, opened from the *Settings* button at the right of
-  the main window's header, holds six sections, *Appearance* (the
+  the main window's header, holds seven sections, *Appearance* (the
   **Theme**: *Exile*, the Quest Tracker's steel and masonry look and the
   default, or *Claude*, the look before it, which every window follows at
   once), *Grab* (the hotkey),
   *Overlay* (where the overlay sits, and whether the app reads the item
-  from the screen), *Blocked currencies*, *Trade* (the league) and
-  *Updates*, and the line "Created by ST4H". While a
+  from the screen), *Blocked currencies*, *Trade* (the league), *Cost*
+  (*Show average cost*, off by default) and *Updates*, and the line
+  "Created by ST4H". While a
   check has found a newer version, the *Settings* button says so in words
   (`Update <version>`, beside a green dot).
 - **Blocked currencies**: a saved list of crafting items (currencies,
@@ -507,10 +748,12 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
   `top-center`, `top-right`, `bottom-left`, `bottom-center` or
   `bottom-right`; any other value, or none, loads the default,
   `top-center`), `screen_watch` (*Read the item from the screen*; any
-  value but `false`, or none, loads it on) and `trade_league` (the league
+  value but `false`, or none, loads it on), `show_cost` (*Show average
+  cost*: the price request at each start; any value but `true`, or none,
+  loads it off) and `trade_league` (the league
   the trade search opens in, as the trade site writes it: 1 to 64
   characters once trimmed, with no control character; anything else, or
-  none, loads the default, `Forbidden Rites`) and `theme` (the Settings
+  none, loads the default, `Conquerors of Wraeclast`) and `theme` (the Settings
   window's *Theme*, `"exile"` or `"claude"`; any other value, or none,
   loads Exile; [`ui-design.md`](ui-design.md) § "Theme"). A craft's own changes to the
   blocked list, the trade panel's selection and a refreshed league list
@@ -597,11 +840,22 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
       <reason>` for a selection the app did not take or a search it could
       not open (no class, base type or pick, a link over 2,000
       characters);
-    - `trade: leagues refreshed, <n> leagues, <s> skipped` (`1 league`)
-      when a refresh's answer was taken, and `trade: league refresh
-      refused: <reason>` when it was not (the request failed, the site
-      answered another status than 200, the answer was over 64 KiB, not a
-      league list, over 50 entries, or left no league).
+    - `trade: leagues refreshed, <n> leagues, <a> added, <s> skipped`
+      (`1 league`) when a refresh's answer was taken, and `trade: league
+      refresh refused: <reason>` when it was not (the request failed, the
+      exchange data answered another status than 200, the answer was over
+      16 MiB, not GGG's exchange data, named over 50 leagues, or named no
+      public league, or this computer's clock reads a time before the
+      first hour the helper asks for).
+  - The price request's `prices:` lines, counts and reasons only, never a
+    league: `prices: asking for one hour` when a start with *Show average
+    cost* on sends it, then `prices: read, <k> items priced, <t> of <m>
+    markets traded`, `prices: none: <reason>` (the request failed, the
+    answer's status was not 200, the answer was not GGG's exchange data,
+    or `the league had no trades in that hour`), or instead of all of
+    these `prices: not asked: <reason>` when the clock reads a time before
+    the first hour the helper asks for; `cost: on` or `cost: off` when the
+    setting changes.
   - `blocked currencies: N ids` when the list changes; `settings refused:
     <reason>` when the Settings window sends a change the app does not
     take; `error: settings window: <reason>` when that window could not be
@@ -674,20 +928,37 @@ closing the main window quits the app with it. From the top:
   this craft* uses the same picker over the craft's own list.
 - **Trade** (since 0.1.3): *League*, a dropdown of the leagues offered,
   the saved one selected, with the refresh icon beside it ("Refresh the
-  league list from the trade site"), and the help line "The league the
-  trade search opens in. The refresh button asks the trade site
-  (pathofexile.com) for its current leagues; nothing is sent until you
-  click it, and the new list lasts until the app closes." Before a
-  refresh the dropdown offers the six leagues this version shipped with
-  (Forbidden Rites, HC Forbidden Rites, Runes of Aldur, HC Runes of Aldur,
-  Standard, Hardcore); after one, the trade site's Path of Exile 2
-  leagues in its order, leaving out another realm's, a private league
-  and a name the app would not take. The saved league is always offered,
-  last when the list lacks it. While a refresh runs the icon is disabled
-  and the note reads "Refreshing the league list…"; then `Refreshed: <n>
-  leagues from the trade site.` (with `; <s> skipped`), or `! Not
-  refreshed: <reason>. The list and your league are unchanged.` A second
-  click while one runs sends nothing.
+  league list from GGG's exchange data"), and the help line "The league
+  the trade search opens in, and the one prices are for. The refresh
+  button asks GGG's public exchange data (web.poecdn.com) which leagues
+  traded in a recent full hour, and adds them to the list; it reads league
+  names, never prices. Nothing is sent until you click it, and the new
+  list lasts until the app closes."
+  It asks for the same hour the price request would. Before a
+  refresh the dropdown offers the four leagues this version shipped with
+  (Conquerors of Wraeclast, HC Conquerors of Wraeclast, Standard,
+  Hardcore); after one, those four, then each league the hour's markets
+  name that the list lacks, in the answer's order, leaving out a private
+  league (`<name> (PL<digits>)`), `Early Access` and `HC Early Access`,
+  and a name the app would not take. A refresh adds and never removes: a
+  league with no market in that hour stays. The saved league is always
+  offered, last when the list lacks it. While a refresh runs the icon is
+  disabled and the note reads "Refreshing the league list…"; then
+  `Refreshed: <n> leagues, <a> of them added from GGG's exchange data.`
+  (`…from GGG's exchange data, none of them new.` when it added none), or
+  `! Not refreshed: <reason>. The list and your league are unchanged.` A
+  second click while one runs sends nothing. While the saved league is in neither
+  list, the note says, after any of these, `The saved league is not in the
+  current list and may have ended.` (since 1.0.1).
+- **Cost**: one switch, *Show average cost*, off by default, with the help
+  line "Off: the helper sends no price request and shows no cost. On: each
+  time the helper opens, it asks GGG's public exchange data
+  (web.poecdn.com) once for a recent full hour, and shows the average cost
+  at your trade league's prices in that hour beside each step and the
+  craft." Turned on, the line under it
+  says "Prices are asked for the next time the helper opens."; a failed
+  price request is said beside the costs, not here. Chance has no switch:
+  it is always shown.
 - **Updates**, the waystone roller's section: *Automatically check for
   updates* (off), with the helper text "Asks GitHub once a day whether a
   newer version is out. Downloads nothing: an update is installed only when
@@ -709,12 +980,16 @@ The main window's commands are `get_view`, `grab_text` (the paste's text),
 `open_settings`, and the craft window's `set_targets` (the whole list of
 targets, each a modifier id and a floor or none), `set_craft_blocked` (the
 craft's whole blocked list, catalogue ids only; never saved),
+`set_base_price` (what the planning item's base cost, a number of Exalted
+Orbs from 0 up, or none to clear it; kept in memory for the craft until
+the next grab, never saved, and refused with *Show average cost* off),
 `choose_route` (a blueprint id the preview offers), `accept_craft`,
 `end_craft` and `open_craft_of_exile`, which takes no argument: the
 address is the app's own; and the trade panel's `set_trade_search` (the
 panel's whole selection: whether it is open, the class, the base type,
 the minimum item level, the picks, each a modifier id and a floor or
-none, and *Both slots*; no field names an address) and
+none, *Both slots*, and since 1.0.1 `fractured`, *Search for*'s rare base
+with a fractured modifier; no field names an address) and
 `open_trade_search`, which takes no argument: the app builds the link from
 its own state. Each craft and trade command answers with the view. Both
 windows may send `get_catalogue`, which answers the catalogue grouped by
@@ -726,10 +1001,10 @@ shows, its position and, while guiding, the step it shows) and
 watch's line. The Settings window's commands are `get_app_settings`,
 `set_hotkey`,
 `update_settings` (an object of `check_updates`, `blocked_currencies`,
-`overlay_position`, `screen_watch`, `trade_league` and `theme`, any of
-them, and nothing else; a position the app does not know, a league name it
-would not load, or a theme other than `"exile"` or `"claude"`, is refused
-whole), `refresh_trade_leagues` (no argument;
+`overlay_position`, `screen_watch`, `trade_league`, `theme` and, since
+1.0.1, `show_cost`, any of them, and nothing else; a position the app does
+not know, a league name it would not load, or a theme other than `"exile"`
+or `"claude"`, is refused whole), `refresh_trade_leagues` (no argument;
 the only way the league request is sent), `check_for_updates`, `install_update`
 (the only way an install starts) and `cancel_update`; it is sent
 `ch:app-settings`. The overlay listens to `ch:view` and sends nothing but
@@ -756,6 +1031,40 @@ Run from `apps/crafting-helper/` (or with `npm --prefix apps/crafting-helper`).
 The data extractor, `py -3 -m tools.crafting_helper.poe2db`, is described in
 the research note:
 [`crafting-helper-research.md#data-extractor`](crafting-helper-research.md#data-extractor).
+
+The weight import (since 1.0.1), developer-only and offline, writes and
+checks `apps/crafting-helper/data/weight-overrides.json`, the weights from
+another source for tiers poe2db shows only its placeholder for:
+
+| Command | What it does |
+|---|---|
+| `py -3 -m tools.crafting_helper.weight_overrides import <research file>... [--data DIR]` | Writes the file from research files (Craft of Exile 2's weights, read by hand into JSON kept outside the checkout) and the shipped class data, sorted, the same bytes on a second run. A row enters only where the class file's ordinary pool holds that tier at poe2db's placeholder 1; a row with no usable value is left out and counted; a row that does not fit the data stops the import, every misfit printed and nothing written. Never copies a modifier's text. |
+| `py -3 -m tools.crafting_helper.weight_overrides check [--data DIR]` | Reads only the shipped file and class data, holds every row to the import's rules (the `estimate` flag worked out again) and the file to the bytes `import` writes; prints each problem and exits 1 on any. |
+
+The rules, the rows' keys and what backs the values: the research note's
+[Data files](crafting-helper-research.md#data-files) and
+[ADR 0002](../adr/0002-crafting-helper-weight-sources.md).
+
+The price tools (since 1.0.1), developer-only; the app uses none of them at
+run time:
+
+| Command | What it does |
+|---|---|
+| `py -3 -m tools.crafting_helper.price_ids fetch [--cache DIR] [--lists-cache DIR] [--delay S]` | Asks poe2db.tw for the item page of every catalogue item its cache lacks (robots.txt first, one request at a time, at least 3 seconds apart, poe2db's User-Agent), into its own cache, `%LOCALAPPDATA%\ExilePact2\crafting-helper\price-ids-cache\` by default, refused inside a git checkout. It reads poe2db's five list pages from `poe2db.py`'s page cache and never writes there. A second run asks only for what is missing. |
+| `py -3 -m tools.crafting_helper.price_ids extract [--market FILE] [--out FILE]` | Offline: writes `apps/crafting-helper/data/price-ids.json`, one row per catalogue item with the base item id the exchange data names it by (the page's own `Type` row), the page's URL and the day it was read, or no id and the reason. Two items with one id stop it with nothing written. `--market` takes a local copy of one hour's answer, kept outside the checkout, and marks each id as seen trading in that hour or not. |
+| `py -3 -m tools.crafting_helper.price_ids check [--data FILE]` | Holds the shipped file to its rules and to the catalogue (the same ids in the same order, an id for each of the Exalted, Chaos and Divine Orb); prints each problem and exits 1 on any. |
+| `py -3 -m tools.crafting_helper.price_feed probe <id> [--save DIR]` | One GET for one hour of the exchange data, `<id>` the unix time the hour starts at, refused unsent for an hour that has not been over for an hour (`SETTLE_SECONDS`, the same margin as the app's). Prints the status, the caching headers, the size and one word, `replaced`, `sticky` or `not-established`. It exists for the measurement in [`price-feed-research.md`](price-feed-research.md); an answer is kept only with `--save`, outside every checkout. |
+| `py -3 -m tools.crafting_helper.cost_model check` / `show` | The cost model, stdlib only and built from [`docs/models/crafting-cost-spec.md`](../models/crafting-cost-spec.md) alone: `check` prices and costs every case of `ch-engine`'s `tests/items/cost/price-cases.json` and `cost-cases.json` and names each difference (`ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs` hold the app to the same files); `show` prints what it computes, for writing a new case. It sends nothing. |
+
+**Refreshing the price ids when the catalogue gains an item.** A new
+catalogue entry (`ch-blueprint`'s `catalogue.rs`, then
+`fixtures/catalogue.json` with `CH_FIXTURES=1`) needs its row in
+`price-ids.json`, or `ch-app`'s `every_catalogue_item_has_a_price_id_row`
+and `price_ids check` fail. Run `price_ids fetch` (it asks only for the new
+pages), then `price_ids extract` and `price_ids check`, and read the new
+rows: an item poe2db links to no page, or whose page has no `Type` row,
+gets a row with no id and its reason and is shown without a price. Never
+write a row by hand.
 
 ## Privacy
 
@@ -803,8 +1112,9 @@ the research note:
   craft's counts, ids, refusal reasons and outcome words.
 - **Its other effects outside its windows** are the overlay over the game
   while a craft is guided, the refusal tone, the
-  update check's requests to GitHub, the trade site's league list when you
-  click the refresh icon, opening Craft of Exile or the trade search in
+  update check's requests to GitHub, one hour of GGG's public exchange data
+  at each start with *Show average cost* on (off by default) and when you
+  click the league refresh icon, opening Craft of Exile or the trade search in
   the default browser when you press its button and, when you press the
   install button, replacing its own exe.
 - **Two web addresses, each opened only by its button.** *Explore more
@@ -826,16 +1136,19 @@ the research note:
   trade search's link carries** the base type, the minimum item level if
   you set one, the league and the trade site's ids of the modifiers you
   picked, with a minimum value where you chose a tier floor and each
-  one's weight; the site sees them, with
+  one's weight (for *A rare base with a fractured modifier*, since 1.0.1:
+  the one pick's fractured stat id with its floor, and the rarity and
+  fractured filters, no weight); the site sees them, with
   your browser's own cookies and session there, as for any search you
   make. The app sends the trade site no search itself (it never asks the
   site for a search id: the link is built on this machine) and writes
   nothing to the clipboard: the link is shown for you to select and copy.
   The guard pins each of these (`tests.test_crafting_helper_guard`).
-- **Network: only the update check, the install and the league list, only
-  when you ask.** With *Automatically check for updates* off (the
-  default), no *Check now* pressed and the league refresh icon not
-  clicked, the app sends and receives nothing (the Craft of Exile page
+- **Network: only the update check, the install, the league list and the
+  prices, only when you ask.** With *Automatically check for updates* off
+  (the default), *Show average cost* off (the default), no *Check now*
+  pressed and the league refresh icon not clicked, the app sends and
+  receives nothing (the Craft of Exile page
   and the trade search are your browser's connections, not the app's). A
   check is one `GET
   https://api.github.com/repos/S-Borkowski/ExilePact2/releases?per_page=30`,
@@ -858,36 +1171,70 @@ the research note:
   or keeps the address. Each download stops at the size the release lists
   (at most 64 MiB for the exe, 4 KiB for the signature), after 30 s without
   a byte, or after 15 minutes in all.
-- **The league list** (since 0.1.3), only when you click the refresh icon
-  beside *League* in Settings, *Trade* (the `refresh_trade_leagues`
-  command, which takes no argument): one `GET
-  https://www.pathofexile.com/api/trade2/data/leagues`, port 443 only,
-  from Rust through the same shared `ep-net` and WinHTTP, with two
-  headers, `Accept: application/json` and the same `User-Agent`, and
-  nothing of your settings, item or searches. Never at start, on a timer,
-  on opening Settings or the trade panel, after an update check or on a
-  settings change; a click while one runs sends nothing. The answer is
-  read up to 64 KiB within 20 s (the release list's timeouts), only its
-  Path of Exile 2, non-private league names are kept, in memory for this
-  run, and the answer is never saved or logged: the next start offers the
-  shipped list again and sends nothing.
+- **One hour of GGG's public exchange data**: one `GET
+  https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, where
+  `<hour>` is the unix time the hour starts at and the only thing the
+  request carries that changes, port 443 only, from Rust through the same
+  shared `ep-net` and WinHTTP, with `Accept: application/json`, the same
+  `User-Agent` and the `Accept-Encoding: gzip` WinHTTP adds, and nothing
+  of your settings, league, item or searches (the answer holds every
+  league, and the app reads yours from it on this machine). The hour is
+  the latest one that ended at least an hour before, by this computer's
+  UTC clock (the hour before the last ended one); a clock that reads a
+  time before 2026-12-13 18:00 UTC sends nothing, and `ep-net` refuses an
+  hour that has not been over for an hour. The answer is read up to
+  16 MiB (decompressed) within 20 s (the release list's timeouts), no
+  redirect is followed, and the answer is never saved or logged. It is
+  sent in two cases only:
+  - **The prices**, only with *Show average cost* on (Settings; off by
+    default and off unless saved as on): once each time the app starts,
+    on a thread of its own. Never on a timer, after a failure, on a league
+    change or when you turn the setting on (the next start asks). The
+    prices are read for the league chosen in Settings and kept in memory
+    for this run; a failed or refused answer, a 429 included, is shown as
+    the reason there are no prices and is never retried.
+  - **The league list** (since 0.1.3; from GGG's exchange data since
+    1.0.1, the trade site's list before), only when you click the refresh icon beside *League* in
+    Settings, *Trade* (the `refresh_trade_leagues` command, which takes no
+    argument): the league names the hour's markets carry, never prices,
+    in memory for this run. Never at start, on a timer, on opening
+    Settings or the trade panel, after an update check or on a settings
+    change; a click while one runs sends nothing. The next start offers
+    the shipped list again. With *Show average cost* off, this click is
+    the only thing that contacts the exchange data.
 - For every request: no cookie and no credential is sent, the proxy is the
   system's, and TLS and its certificate checks are Windows'. GitHub, or
-  for the league list the trade site, sees your IP address and those
-  headers; nothing else leaves. The app's code
+  for the prices and the league list GGG's `web.poecdn.com`, sees your IP
+  address and those headers (and, for the latter, the hour); nothing else
+  leaves. The app's code
   outside the shared `ep-net` crate has no network code
   (`tests.test_crafting_helper_guard`). (WebView2, Microsoft's runtime that
   draws the windows, may connect on its own, as for the quest tracker.) The
-  data extractor asks poe2db.tw for pages only when a developer runs it.
+  data extractor and the price id tool (`price_ids.py`) ask poe2db.tw for
+  pages, and the feed probe (`price_feed.py`) GGG's exchange data for one
+  hour, only when a developer runs them; the app runs none of them.
+  1.0.1's reroll routes, chance lines, refused swaps, fractured search and
+  Craft of Exile 2's weights change none of this: the weights are built
+  into the exe, a chance is worked out on this machine, and the fractured
+  search is a link your browser opens like the magic one. Its average cost
+  adds only the price request above, with its switch off by default; the
+  price ids are built into the exe and each price is worked out on this
+  machine. The weight import and the cost model read only local files and
+  send nothing.
 - **What it writes**: `settings.json` and `diag.log` in its folder (Command
   reference). The log holds the hotkey, the grabs' line counts, refusals,
   the blocked list's length, the `craft:` lines, the `overlay:` and
   `watch:` lines (states, counts and the game's client size), the Craft of
   Exile line, the `trade:` lines (counts and reasons), the `updates:`
-  lines and the `theme:` line; nothing about your account or character, no
-  item text, no OCR text, no window title, no image, no league, base, modifier or trade
-  link, and nothing of GitHub's or the trade site's answers.
-  `settings.json` holds the league you chose. An
+  lines, the `theme:` line and, since 1.0.1, the `cost:` line (the switch
+  turned on or off), the `prices:` lines (asked, how many items were
+  priced and how many markets traded, or the reason there are no prices)
+  and `craft: base price set` or `cleared`; nothing about your account or
+  character, no item text, no OCR text, no window title, no image, no
+  league, base, modifier, price or trade link, and nothing of GitHub's,
+  the trade site's or the exchange data's answers but those counts.
+  `settings.json` holds the league you chose and whether *Show average
+  cost* is on; the base price is never saved. An
   install also writes beside the exe, under the running exe's own name:
   `Crafting Helper.exe.download` while
   it downloads (deleted when the install fails or is cancelled) and
@@ -897,24 +1244,29 @@ the research note:
 
 | Path | What it holds |
 |---|---|
-| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) and the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the refresh answer read and filtered; the request itself is the shell's `fetch_trade_leagues`). Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
+| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on), and with `show_cost` on the craft window's average cost in words (`craft.rs`: each step's, the route's per attempt and per finished item or its partial total, the thin mark, the reroll routes compared by cost, and the base price `set_base_price` keeps for the craft in memory; the numbers are `ch-engine`'s `cost.rs`). Both requests are the shell's `fetch_exchange_hour`. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
 | `apps/crafting-helper/crates/ch-watch/` | The screen watch's pure part, with no thread, clock or Windows call: the locator that finds item tooltips in a copy of the game's client (`locator.rs`), the reader that OCRs each tooltip's crop through the calls it is given and reports one under the overlay as covered (`reader.rs`), the matcher that tells no tooltip, covered, another item, unreadable (with the reason), unchanged or changed from the read lines and the item the step was shown on (`matcher.rs`, `text.rs`), and `item_key`, what "the same item" means for the guide. Takes the quest tracker's `qt-screen`, and `qt-capture` for its screenshot tests alone. |
 | `apps/quest-tracker/crates/qt-screen/`, `qt-capture/` | The quest tracker's screen crates, taken **by path and unchanged**: `qt-screen` (the image, the boxes, the OCR line, the fuzzy match) by `ch-watch` and the glue, `qt-capture` (the game's client area, the GDI copy, the overlay's own rect and Windows' OCR) by the glue and by `ch-watch`'s tests. Each takes its package keys from its own workspace; a change there is a change to this app ([Maintenance triggers](#maintenance-triggers)). |
 | `apps/crafting-helper/crates/ch-item/` | The item text parser, a std-only crate; the craft window parses each grab with it: [`crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md). |
-| `apps/crafting-helper/crates/ch-data/` | The modifier data under `data/`, embedded at build time: an item's variant from its base type, what it can roll at its item level, the join of each parsed modifier to its data modifier and tier, the affix limits (`AFFIX_LIMITS`), and one step's add and removal odds, or `unknown` with the reason; and the `trade` module, pure and offline: the trade stat ids (`trade-stats.json`, embedded), a modifier's start weight or the stated default, what a base offers the trade panel, and the trade site's search JSON ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md) § "Trade: start weights and the search query"). |
+| `apps/crafting-helper/crates/ch-data/` | The modifier data under `data/`, embedded at build time: an item's variant from its base type, what it can roll at its item level, the join of each parsed modifier to its data modifier and tier, the affix limits (`AFFIX_LIMITS`), and one step's add and removal odds, or `unknown` with the reason, with the weight overrides (`overrides.rs`); and the `trade` module, pure and offline: the trade stat ids (`trade-stats.json`, embedded), a modifier's start weight or the stated default, what a base offers the trade panel, and the trade site's search JSON ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md) § "Trade: start weights and the search query"). |
 | `apps/crafting-helper/crates/ch-blueprint/` | The blueprint format: the model (`model.rs`, listed and state order), the static catalogue of currencies, omens, bones, fluxes and catalysts with their ids, and the not-established fact ids `relies_on` may name (`catalogue.rs`), the structural validator whose every error is `<path>:<line>:<col>: <message>` (`validate.rs`), and the shipped blueprints, embedded by `build.rs`. |
-| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
-| `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules, the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
+| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, and routes compared by cost only when every currency of both has a price; held to `tests/items/cost/cost-cases.json`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
+| `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured, simulator or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules, the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
+| `docs/models/crafting-cost-spec.md` | Since 1.0.1: what one hour's answer of GGG's exchange data holds and our rule from it to a price in Exalted Orbs, what a step and a route cost, the partial total, the thin mark and the comparison by cost, each claim labelled documented, measured, our rule or not established. The cost model (`cost_model.py`) is built from it alone, and the engine and `ch-app` are held to its case files. |
+| `apps/crafting-helper/crates/ch-engine/tests/items/cost/` | Since 1.0.1: the cost model's case files, `price-cases.json` (hand-written answers of a few markets each and the prices the rule gives) and `cost-cases.json` (routes' costs, partial totals and comparisons), read by `cost_model.py check`, `ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs`. |
 | `apps/crafting-helper/blueprints/` | The shipped blueprints, one TOML file each: how to write one is [`blueprints.md`](blueprints.md). |
-| `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the league list's fetch (`ep_net::fetch_trade_leagues`) over the shared `ep-net`, and the restart into an installed update. |
+| `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the exchange data's fetch for the prices and the league list (`ep_net::fetch_exchange_hour`) over the shared `ep-net`, and the restart into an installed update. |
 | `apps/crafting-helper/src/` | The main page (`App.svelte`; the shared parts under `components/`: the grab prompt, the grabbed text, the status line and `CurrencyPicker.svelte`; the craft area under `craft/`, one component per part, from `CraftArea.svelte`; the trade panel under `trade/`, `TradePanel.svelte` and `TradeModifiers.svelte`; the commands `bridge.ts`, the paste route `paste.ts`, the view's types `ipc.ts`), the Settings window's page under `src/settings/` (`settings.html`, one component per section, listed in `sections.ts`, the league's `TradeSection.svelte` among them) and the overlay's under `src/overlay/` (`overlay.html`, `Overlay.svelte`: the step panel). |
 | `apps/crafting-helper/theme/` | The quest tracker's theme files, copied byte for byte (`theme.test.ts`, `steel-kit.test.ts`): `tokens.css` and `fonts/` (the Claude theme) and `exile.css` (the Exile palette); the kit's two rasters in `materials/raster/`; and `materials/requested/`, where requested art is dropped in by name beside its `manifest.json` (it holds the owner's eight delivered files, stored byte for byte) ([`design/ASSET-REQUESTS.md`](design/ASSET-REQUESTS.md)). The Exile theme's own rules are `src/steel.css`, its frame `src/components/MaterialFrame.svelte`. |
 | `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible) and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
 | `apps/crafting-helper/data/` | The modifier data the extractor writes ([research note](crafting-helper-research.md#data-files)), embedded by `ch-data` when the app is built. |
-| `apps/crafting-helper/data/trade-stats.json` | The trade site's stat ids for every class's ordinary-pool modifiers, or why one is not searchable (`hybrid`, `no trade stat`), with the source URL and fetch date; written by `trade_stats.py map`, embedded by `ch-data` ([research note](crafting-helper-research.md#trade-stat-ids)). |
+| `apps/crafting-helper/data/catalogue-seen.json` | The item names poe2db's currency, omen, catalyst, essence and liquid emotion lists showed on the fetch day, with each list's URL and date; written by `poe2db.py extract`. A test holds the catalogue to it, so no route can name an item poe2db no longer lists. |
+| `apps/crafting-helper/data/weight-overrides.json` | Spawn weights from a source other than poe2db, one row per tier with the source, its URL, the date read, poe2db's placeholder beside the value used and, where flagged, `estimate`; written by `weight_overrides.py import` from research files, never by hand, checked by its `check`, embedded by `ch-data` ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md), "Overrides"). Since 1.0.1 it holds 1,485 rows from Craft of Exile 2 ([research note](crafting-helper-research.md#data-files)). |
+| `apps/crafting-helper/data/trade-stats.json` | The trade site's stat ids for every class's ordinary-pool modifiers, or why one is not searchable (`hybrid`, `no trade stat`), and since 1.0.1 each mapped one's fractured stat ids where the site lists them, with the source URL and fetch date; written by `trade_stats.py map`, embedded by `ch-data` ([research note](crafting-helper-research.md#trade-stat-ids)). |
+| `apps/crafting-helper/data/price-ids.json` | Since 1.0.1: the base item id GGG's exchange data names each catalogue item by, one row per catalogue id, with the poe2db page it was read from and the date, whether it was seen trading in one recorded hour, and, for a row with no id, the reason; written by `price_ids.py extract`, checked by its `check`, embedded by `ch-app`'s `prices.rs` (Command reference). |
 | `apps/crafting-helper/fixtures/` | `views/`, one main window view per state (the craft window's included, [`views/README.md`](../../apps/crafting-helper/fixtures/views/README.md)), `app-settings/`, one Settings window view per update, install and settings state, and `catalogue.json`, the `get_catalogue` answer, shared by the page's tests and `ch-app`'s. |
-| `apps/shared/` | The update code the three apps share, its own Cargo workspace: `ep-net` (the only network code, the league list's fixed request included) and `ep-update`: [`docs/app-updates.md`](../app-updates.md). |
-| `tools/crafting_helper/` | The poe2db data extractor (`poe2db.py`), the trade stat mapper (`trade_stats.py`: `fetch` the trade site's public stat list into a cache outside the checkout, `map` it to `trade-stats.json`, `check` the shipped file; developer-only), the release cutter (`release.py`) and the slot model (`slot_model.py`, stdlib only, built from the spec alone: `py -3 -m tools.crafting_helper.slot_model check` plans every case of `cases.json` and names each difference). |
+| `apps/shared/` | The update code the three apps share, its own Cargo workspace: `ep-net` (the only network code, the exchange data's fixed request included) and `ep-update`: [`docs/app-updates.md`](../app-updates.md). |
+| `tools/crafting_helper/` | The poe2db data extractor (`poe2db.py`: `fetch`, `extract`, `check`, and `diff`, which prints what changed between two data folders), the trade stat mapper (`trade_stats.py`: `fetch` the trade site's public stat list into a cache outside the checkout, `map` it to `trade-stats.json` and print every modifier whose stat ids changed, `check` the shipped file; developer-only), the release cutter (`release.py`), the slot model (`slot_model.py`, stdlib only, built from the spec alone: `py -3 -m tools.crafting_helper.slot_model check` plans every case of `cases.json` and names each difference) and, since 1.0.1, the price tools: the price id table's writer (`price_ids.py`), the one-request feed probe (`price_feed.py`) and the cost model (`cost_model.py`) (Command reference). |
 | `.github/workflows/crafting-helper-release.yml` | The release build: from a pushed tag to a draft release. |
 
 Tests (none opens a window, reads a real clipboard, copies the screen or
@@ -934,19 +1286,27 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test watch    # the screen watch, fake backend
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test trade    # the trade panel and its link, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test trade_leagues  # the league setting and its refresh, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test prices  # the cost switch, the one price request per open, the hour, the price rule, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test cost  # the average cost on the craft window, the base price, the old league's stamp
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test cost  # a step's and a route's cost against the cost model's cases
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test route_chance  # the chance, tries, recommendation, risk, split and refused-swap lines, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked        # the locator, reader and matcher, synthetic images and lines
 CH_TOOLTIP_SHOTS="$USERPROFILE/crafting-helper-shots" cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --test shots -- --include-ignored  # reads images and OCR: the owner's screenshots
 cargo run --release --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --example shot_timings -- <image.png> [left top right bottom]  # reads an image and OCR: one shot's times
 cargo test --manifest-path apps/quest-tracker/Cargo.toml -p qt-capture --locked -- --include-ignored  # reads OCR: qt-capture's own tests and its OCR self-test
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked         # the data: join, valid modifiers, odds
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test weights  # pools with no real weight, the age of a weight, overrides
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test trade  # start weights, the offer, the trade query
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test codex_breakpoints  # the codex's item-level breakpoints against the data
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-blueprint --locked    # the format, the catalogue, the validator
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-blueprint --locked --test conflicts  # the swap conflict values: one per kind, every shipped one refused
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-blueprint --locked --test reroll  # the chaos reroll's goals, side rule, placeholder and conditions
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked       # route choice, outcomes, the seeds' paths, state order, the parity test
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test slots  # the parity test: the engine against the slot model's cases
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test seeds_guides  # the four blueprints from the guides: hit, miss, refused start
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test rules  # jewels, weak-magic-start, certain removals first, essence swaps
-cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test fracture  # the fracture goal, the count conditions, a full-side desecration
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test fracture  # the Fracturing Orb's rules, the count conditions, a full-side desecration
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test rules_1_0  # fluxes, Breach and Contempt, Crystallisation with an alloy
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test relax  # the one-target tier relaxation when no route exists
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test blocker  # the reveal step's blocker advice
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test essence_swap  # the fractured essence swap: survival, both outcomes, the Dusk Ring
@@ -954,7 +1314,10 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test full_side_omen  # no side Exaltation omen on an exalt whose other side is full, both orders
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test reveal_odds  # a reveal's estimated chance against the model's cases, both orders
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test seeds_codex  # jewellery-catalyst-exalt: hit, miss, refused start
-py -3 -m unittest tests.test_crafting_helper_slot_model                                # the slot model: its baselines, cases, invariants and reveal odds
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test reroll  # the chaos reroll routes against the model's reroll cases, safe swaps, split removals
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test route_chance  # the route's chance and expected uses against the model's chains
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test conflicts  # a swap on its own family: refused as shipped, forced under a test value
+py -3 -m unittest tests.test_crafting_helper_slot_model                                # the slot model: its baselines, cases, invariants, reveal odds, reroll cases and route chains
 py -3 -m unittest tests.test_crafting_helper_mechanics_doc                             # crafting-mechanics.md: headings, sources, labels
 cargo run --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --example check_blueprints -- apps/crafting-helper/blueprints  # check blueprints
 npm --prefix apps/crafting-helper test                                                  # the pages, in jsdom
@@ -966,7 +1329,15 @@ py -3 -m unittest tests.test_crafting_helper_guard                              
 py -3 -m unittest tests.test_crafting_helper_release                                    # the release cutter and workflow
 py -3 -m unittest tests.test_crafting_helper_poe2db tests.test_crafting_helper_data     # the data extractor and the shipped data
 py -3 -m unittest tests.test_crafting_helper_trade_stats                               # the trade stat mapper, offline
+py -3 -m unittest tests.test_crafting_helper_weight_overrides                          # the weight import and its check, on small made-up files
+py -3 -m unittest tests.test_crafting_helper_price_ids                                 # the price id table: fetch on a fake site, extract, check, the shipped file
+py -3 -m unittest tests.test_crafting_helper_price_feed                                # the feed probe on a fake sender; the app's and ep-net's margin equal the tool's
+py -3 -m unittest tests.test_crafting_helper_cost_model                                # the cost model: its baselines, the price and cost cases, the seeded simulation
+py -3 -m tools.crafting_helper.price_ids check                                         # the shipped price-ids.json against its rules and the catalogue
+py -3 -m tools.crafting_helper.cost_model check                                        # the cost model against its case files
+py -3 -m tools.crafting_helper.poe2db check                                            # every shipped data file against its schema
 py -3 -m tools.crafting_helper.trade_stats check                                       # the shipped trade-stats.json against the class files
+py -3 -m tools.crafting_helper.weight_overrides check                                  # the shipped weight-overrides.json against the import's rules and the class files
 cargo test --manifest-path apps/shared/Cargo.toml --locked --workspace                   # the shared update crates, 127.0.0.1 only
 py -3 -m unittest tests.test_app_updates_guard                                          # the shared crates' guard
 ```
@@ -1141,8 +1512,10 @@ py -3 -m unittest tests.test_app_updates_guard                                  
 - **The trade panel and the league.** `ch-data`'s `tests/trade.rs` holds
   the baseline (the add pool's odds unchanged,
   `trade_baseline_add_pool_odds_are_unchanged`) and the targets on the
-  shipped data: a rarer modifier and a stricter floor weigh more, a base
-  without spawn weights takes the default and says why, the offer lists
+  shipped data: a rarer modifier and a stricter floor weigh more, a side
+  with a modifier that has no real weight takes the default and says why, a
+  range poe2db prints high end first reads as its sorted pair
+  (`reversed_range_reads_as_its_sorted_pair`), the offer lists
   the ordinary pool with what can be searched, and the query asks for a
   magic item of the base with one entry per modifier, weights ordered by
   rarity and over each modifier's top value, so Live 2's ring with
@@ -1167,17 +1540,56 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   suggestion itself. `tests/trade_leagues.rs`
   holds the league list: nothing asked for at start or by default
   (`trade_leagues_are_not_requested_at_startup_or_by_default_baseline`),
-  a refresh fills the list for this run, a failed, malformed or oversized
-  answer keeps the list and the league, other realms, private leagues and
-  bad names skipped, a second refresh while one runs sends no request,
-  the saved league always offered, and log lines with counts only; the
-  fake shell answers, so no test reaches the trade site, and `ep-net`'s
-  own tests send the league request to their 127.0.0.1 server.
-  `tests.test_crafting_helper_trade_stats` runs the mapper's rules
-  (match, hybrid, no trade stat, duplicate ids, local) on a synthetic stat
-  list and class files, each with a negative control, with no network.
-  The page's `src/trade/trade-panel.test.ts` and the Settings window's
-  tests render the trade fixtures (`fixtures/views/trade-*.json`,
+  a refresh asks the exchange data for the price request's hour
+  (`refresh_reads_leagues_from_the_feed`) and adds the names the list
+  lacks for this run (`refreshed_leagues_are_added_to_the_shipped_list`),
+  never touching the prices (`refresh_updates_leagues_and_never_prices`,
+  `refresh_with_cost_off_is_the_only_feed_request`), a failed, malformed
+  or oversized answer keeps the list and the league, private leagues, the
+  two `Early Access` names and bad names skipped
+  (`private_and_early_access_leagues_are_left_out`), a second refresh
+  while one runs sends no request, the saved league always offered, a
+  saved league that ended kept (`saved_ended_league_is_kept_baseline`)
+  and flagged (`saved_ended_league_is_flagged`, beside
+  `a_listed_league_is_not_flagged`), and log lines with counts only.
+  `tests/prices.rs` holds the cost switch and the price request: off by
+  default and nothing sent (`no_request_at_open_baseline`,
+  `cost_is_off_by_default`, `cost_off_sends_no_price_request`), one
+  request per open and none on a league change, after a failure or when
+  the switch is turned on mid-run, the hour's edges and the clock's floor,
+  no lock held across the request and a closed app's answer dropped, a
+  failed or malformed answer giving no prices and saying why, prices
+  keeping their league, a league with no trades in the hour, the open's
+  request never touching the league list, the price rule to parity with
+  `ch-engine/tests/items/cost/price-cases.json`
+  (`price_matches_the_model_cases`) and a price id row for every
+  catalogue item (`every_catalogue_item_has_a_price_id_row`).
+  `tests/cost.rs` holds the average cost on the craft window: none of it,
+  and the chance as before, with the switch off
+  (`chance_is_shown_with_cost_off`, `cost_off_draws_no_cost`); each step's
+  and the route's cost beside the stamp of the league and the hour
+  (`cost_lines_name_the_league_and_the_hour`); the base price typed,
+  checked and never saved (`base_price_is_typed_and_never_saved`); the
+  thin mark (`a_thinly_traded_item_is_marked`); the chance's own label on
+  a cost (`a_cost_says_estimate_and_pre_1_0_weights_as_its_chance_does`);
+  the old league's prices after a league change
+  (`old_league_prices_are_labelled_after_a_league_change`); and a partial
+  total naming an unpriced item and an unknown step. `ch-engine`'s
+  `tests/cost.rs` holds the numbers to the cost model's cases
+  (`cost_matches_the_model_cases`): expected uses times price, a missing
+  price and an unknown step giving a partial total that names them, the
+  base price kept apart, routes compared by cost only when every price is
+  known, and with no prices the recommendation by uses unchanged
+  (`recommendation_without_prices_is_by_uses_baseline`). The view
+  fixtures `cost-priced`, `cost-compared`, `cost-base-price`,
+  `cost-partial`, `cost-no-trades` and `cost-old-league` show each. The fake
+  shell answers and gives the UTC clock, so no test reaches the network,
+  and `ep-net`'s own tests send the exchange request to their 127.0.0.1
+  server. `tests.test_crafting_helper_trade_stats` runs the
+  mapper's rules (match, hybrid, no trade stat, duplicate ids, local) on a
+  synthetic stat list and class files, each with a negative control, with no
+  network. The page's `src/trade/trade-panel.test.ts` and the Settings
+  window's tests render the trade fixtures (`fixtures/views/trade-*.json`,
   `fixtures/app-settings/trade-league*.json`); `trade-floor` (0.1.4) shows
   the suggestion in the blank field and the help line
   (`trade_item_level_suggestion_shows_in_the_blank_field`).
@@ -1221,7 +1633,9 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   `accepting_the_relaxation_previews_a_route`); and the reveal step
   names the blocker with the exalt's chance before and after
   (`reveal_step_names_the_blocker_with_before_and_after`, beside
-  `no_blocker_line_on_a_last_desecration_baseline`). `ch-engine`'s
+  `no_blocker_line_on_a_last_desecration_baseline`) and says once where
+  their weights come from
+  (`blocker_line_says_once_where_its_weights_come_from`). `ch-engine`'s
   `tests/relax.rs` (the belt's baseline with no route, Greater Essence of
   Insulation proposed, a blocked essence moving the proposal to the next
   target, none for a selection that already routes) and
@@ -1285,7 +1699,57 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   `tests/last_desecration.rs` shows the estimate in the craft window
   (`reveal_step_shows_an_estimate_that_names_its_facts`, beside
   `desecration_step_odds_stay_unknown_beside_the_reveal_estimate`), and
-  the page's `src/app.test.ts` renders it from `craft-last-desecration`.
+  the page's `src/app.test.ts` renders it from `craft-blocker`, whose belt
+  suffixes all have a real weight; `craft-last-desecration`'s prefix reveal,
+  unknown on the 1.0 data alone, is an estimate since 1.0.1 that names both
+  weight sources (`reveal_beside_an_overridden_modifier_names_both_sources`).
+- **The 1.0 rules and the honest weights (#70).** `ch-data`'s
+  `tests/weights.rs` holds that a fully weighted pool computes as before,
+  that one modifier without a real weight makes its pool unknown with the
+  reason, beside the old rule kept as a baseline
+  (`mixed_pool_counts_the_placeholder_as_one_baseline`), that a known chance
+  says its weights are from before 1.0, and that an override counts and
+  names its source. `ch-engine`'s `tests/fracture.rs` holds the Fracturing
+  Orb's 1.0 rule beside the rule before it
+  (`fracture_four_modifiers_of_any_kind_baseline`,
+  `fracture_needs_four_fracturable_modifiers`), and `tests/rules_1_0.rs` a
+  flux on one, two and unclear resistances, the Breach and Contempt
+  modifiers that nothing removes, and a Crystallisation omen with an alloy.
+  `tests/shipped.rs` holds that the shipped blueprints name only 1.0 classes
+  and that the two 1.0 retired, and `fracture-first` as it was, are refused
+  with their reason (`tests/items/retired-1-0/`).
+  `tests.test_crafting_helper_data` holds every name of the app's catalogue
+  to poe2db's item lists.
+- **The reroll routes, the route's chance and the imported weights
+  (1.0.1).** Each new rule sits beside a `_baseline` test of the path it
+  leaves alone. `ch-data`'s `tests/weights.rs`: an override counts only
+  over a placeholder (`weight_override_of_a_real_weight_is_refused`), the
+  shipped rows fit the class files
+  (`shipped_weight_overrides_fit_the_class_files`), a chance names both
+  sources, says `estimate` for a flagged row and that poe2db has no weight
+  when every counted weight is an override, and a pool with a placeholder
+  left stays unknown; `tests.test_crafting_helper_weight_overrides` runs the
+  import and its check on small made-up research files. `ch-engine`'s
+  `tests/conflicts.rs` (items in `tests/items/conflicts/`): a swap on its
+  own family refused with its label, the same swap certain under a
+  `forced` value only the test hands the engine, a fractured conflict never
+  usable, the Crystallisation-excluded side, a second crafted currency and
+  a full side of fractured modifiers, beside
+  `swap_without_a_family_conflict_is_offered_baseline`; `ch-blueprint`'s
+  `tests/conflicts.rs` holds every shipped conflict value `refused`.
+  `ch-engine`'s `tests/reroll.rs` holds the two reroll blueprints to the
+  slot model's reroll cases (`tests/items/slots/reroll-cases.json`) at every
+  depth of a split removal, and `tests/route_chance.rs` the engine's chain
+  solver to the model's (`tests/items/slots/route-chance.json`), with a
+  loop's chance that is not the product of its steps, the average tries,
+  an unknown step named, an estimate labelled, every outcome of a split
+  counted, the recommendation and a listed route's unknown chance.
+  `ch-app`'s `tests/route_chance.rs` holds the words on the craft window's
+  pages, and `tests/trade.rs` and `ch-data`'s `tests/trade.rs` the
+  fractured search beside `magic_search_is_unchanged_baseline`. The view
+  fixtures `craft-reroll-fractured`, `craft-reroll-choice`,
+  `craft-reroll-split`, `craft-swap-refused` and `trade-fractured` show
+  each in the browser preview.
 - `tests.test_crafting_helper_mechanics_doc` reads
   [`crafting-mechanics.md`](crafting-mechanics.md): its headings, a
   source for every entry, and since 0.1.4 every guide fact labelled
@@ -1316,10 +1780,10 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   called once in the glue and registered without its link handler, and no
   command taking an address or a path (`open_craft_of_exile`,
   `open_trade_search` and `refresh_trade_leagues` take only the app
-  state); the one request beside GitHub's, the trade site's league list:
-  `ep-net`'s `TRADE_LEAGUES_HOST` and `TRADE_LEAGUES_PATH` pinned and
-  defined once outside tests, and `ep_net::fetch_trade_leagues` named by
-  the glue alone, once, and by no source of the quest tracker, the
+  state); the one request beside GitHub's, one hour of GGG's exchange
+  data (`web.poecdn.com`): `ep-net`'s `EXCHANGE_HOST` and
+  `EXCHANGE_PATH_PREFIX` pinned and defined once outside tests, and
+  `ep_net::fetch_exchange_hour` named by the glue alone, once, and by no source of the quest tracker, the
   waystone roller or `ep-update`; no address, `window.open`, change of
   `location`, new-window link or opener command in the pages, and the
   bridge declaring each of the three commands once, taking
@@ -1366,9 +1830,10 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   `README.md` says which are real and which constructed), and
   `seeds_guides.rs` each guide blueprint on a start it refuses too
   (`<id>_start_refuses`: a weak magic prefix, or a rare with the wrong
-  modifier count); `seeds_gear.rs`'s
-  `gloves_crit_melee_essence_miss_goes_on` holds that the gloves' essence
-  is used once; `tests/rules.rs` (0.1.4) holds the guides' route rules
+  modifier count); `seeds_gear.rs` also holds that a ring with three flat
+  damage targets has no room for the Breach modifier
+  (`a_ring_with_three_flat_targets_has_no_room_for_the_breach_modifier`);
+  `tests/rules.rs` (0.1.4) holds the guides' route rules
   over test blueprints under `tests/items/rules/`, each beside a
   baseline: a jewel offered the plain Exalted Orb where a ring keeps the
   Perfect one, `weak-magic-start` on magic boots with T3 movement speed at
@@ -1431,13 +1896,21 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   Necromancy blocked (as before the rule). The parity test does not
   compare odds or Fallback lines.
 
-**Refreshing the modifier data**: see the research note's
-[Data extractor](crafting-helper-research.md#data-extractor).
+**Refreshing the modifier data**: copy `apps/crafting-helper/data/`
+somewhere outside the checkout, run `py -3 -m tools.crafting_helper.poe2db
+fetch`, then `extract`, `check`, and `diff <the copy>
+apps/crafting-helper/data` to read what changed. What each command does and
+refuses is the research note's
+[Data extractor](crafting-helper-research.md#data-extractor). Then refresh
+the trade stat ids (below), since `trade_stats check` refuses a file whose
+modifier ids are not the class files'.
 
 **Refreshing the trade stat ids** (after a data refresh, or when the trade
 site changes its stat list): `py -3 -m tools.crafting_helper.trade_stats
 fetch` (one request, into the cache outside the checkout), then `map`
-(offline; prints the coverage per class) and `check`, then the `ch-data`
+(offline; prints the coverage per class and every modifier whose stat ids
+differ from the file it replaces: read each, as the site can give one
+stat's old text to another) and `check`, then the `ch-data`
 and `ch-app` trade tests, whose anchors move with an id. The rules and the
 last coverage are the research note's
 [Trade stat ids](crafting-helper-research.md#trade-stat-ids).
@@ -1499,6 +1972,78 @@ release already exists, only its assets are replaced.
 
 ## Known limitations
 
+- **Nothing of 1.0 was tried in the game.** The 1.0 rules come from GGG's
+  patch notes, poe2db and, where the text says so, Craft of Exile 2's
+  simulator; none was measured in game, and the screen reader has not been
+  run on a screenshot of a 1.0 tooltip (its real-shot set is from
+  2026-10-29). What no source answers, what the app does meanwhile and the
+  cheapest check for each are in [`patch-1-0.md`](patch-1-0.md)
+  § "Not established".
+- **The names of the seven new classes are poe2db's.** The text the game
+  prints after `Item Class:` for Tower Shields, Crest Shields, Targes, One
+  Hand Swords, Two Hand Swords, Daggers and Traps, and the word its tooltip
+  shows, are not established. The app expects poe2db's plural in the copy
+  and its singular on the tooltip (`Tower Shield`). If the game writes
+  another name, a grab of that class is refused as unknown until one string
+  in `ch-item` is changed.
+- **Only the Chaos reroll routes cover One Hand Swords, Two Hand Swords,
+  Daggers and Traps** (since 1.0.1). The older weapon routes leave them
+  out: every one desecrates, and which bones and lord omens work on the new
+  weapons is not established, so a reroll route that reaches a last-target
+  desecration on one of them rests on that too. That a grab of these
+  classes is read at all rests on the class names above, which no copy
+  from the game has confirmed; the tests build their items from poe2db's
+  names. The three shield classes are in every route the old Shields class
+  was in.
+- **The Chaos reroll routes rest on simulator readings and statements,
+  not on crafts in the game** (since 1.0.1). That the Chaos Orb's new
+  modifier may be of the removed one's family and never of a family that
+  stays (`chaos-replacement-family`), that every class can be fractured
+  (`fracture-any-class`) and that the Fracturing Orb picks each modifier
+  it can fracture equally (`fracture-equally-likely`) are the simulator's,
+  not measured in game; that the new modifier lands on either side with a
+  free slot (`chaos-replacement-side`), that an annulment takes each
+  modifier it may take equally (`removal-equally-likely`) and that a rare
+  jewel holds two and two (`rare-jewel-two-two`) are not established. The
+  Risk lines, the split shares and every reroll chance rest on them. A
+  jewel's reroll shows `odds unknown` with the reason, as its pools have
+  no weights. The routes are proven by the engine's walks and the model's
+  cases over constructed items, with no craft taken in the game.
+- **A swap currency on its own family is refused on the simulator's word**
+  (since 1.0.1). GGG's notes and poe2db's item text do not say what a
+  Perfect or corrupted essence, an alloy or a liquid emotion does on an
+  item that already holds a modifier of its family; Craft of Exile 2's
+  code refuses it before any removal, so its tries are no evidence about
+  the game. The helper follows it, one value per kind, and says so on the
+  route. If the game instead takes that modifier for certain, the helper
+  misses a certain swap; that behaviour is built and tested, and an
+  in-game result changes one value ([`patch-1-0.md`](patch-1-0.md) § "Not
+  established"). Perfect Essence of the Infinite, which the simulator did
+  not refuse, is aimed by no route.
+- **The route's chance is a model of the route, not a simulation.** It
+  follows the state-ordered route's next-step choice through every hit,
+  miss and loop, with each step's rough chance, so it inherits every
+  assumption those rest on (above and below). The recommendation's "a
+  failed attempt counts as starting again on a like item" is our rule for
+  comparing the two routes, not a fact about the game. A listed route's
+  chance is unknown, and so is any route that can reach a step whose odds
+  are unknown (a jewel's pools, a desecration, or a slam beside the
+  modifier a missed reveal leaves). The chance counts no cost; the average
+  cost is its own line (only with *Show average cost* on, off by default),
+  and its limits are below.
+- **The fractured search is not verified on results** (since 1.0.1). The
+  search uses the trade site's fractured stat ids and its `fractured_item`
+  filter, read in the site's own lists on 2026-12-17; the site's bot check
+  stopped the research browser before a result was read. Whether its
+  results are all rare items with that modifier fractured, and whether a
+  fractured modifier would also match the ordinary search, are not
+  established. The panel tags the mode "not verified on results" until a
+  live check of a built link.
+- **An item from before 1.0 may hold a modifier the data no longer has**, as
+  1.0 reworded or removed some (a crossbow's flat critical hit chance, a
+  jewel's critical spell damage). Such a modifier is shown as copied but
+  matches nothing, so the odds of a step that adds to its item are unknown.
+  How 1.0 shows it on an old item is not established.
 - **Reading the item from the screen was measured in one live session.**
   How the tooltip looks, where it draws and what OCR reads of it were
   measured on the owner's screenshots (2026-10-29: 2560 x 1440
@@ -1596,12 +2141,41 @@ release already exists, only its assets are replaced.
   changes, the guide and its history live in memory: quitting the app ends
   the craft, and the next start begins with nothing grabbed.
 - **The crafting engine's limits** show in the craft window:
-  - **Odds are often unknown.** Every jewel (poe2db shows no spawn weights
-    for jewels), every desecration (it only adds an unrevealed modifier;
-    the reveal decides whether it becomes a target), every flux (how it
-    maps tiers is not established), and a target whose weight is the
-    site's placeholder 1 give `unknown` with the reason. Known odds are
-    one step's rough chance, never a simulation or an expected cost.
+  - **Odds are unknown on jewels and for desecrations.** Every
+    desecration (it only adds an unrevealed modifier; the reveal decides
+    whether it becomes a target) and every side on which a modifier that can
+    roll has no real weight give `unknown` with the reason. Since 1.0.1
+    every ordinary pool but the jewels' has a weight for every tier,
+    poe2db's or Craft of Exile 2's; the jewels' 16 pools have none from
+    either source (both give every jewel modifier 1), so a jewel's add is
+    unknown. An add is still known on such a side when the modifiers without
+    a weight cannot roll (one of their family is on the item), and still
+    certain when only the target can. A step's odds are one try's rough
+    chance; the route's chance (above) chains them, never a simulation.
+  - **Known odds use weights from before 1.0 and from Craft of Exile 2,
+    neither measured in the game.** Of the 5,947 equipment tiers that kept
+    their text, name and level, 5,943 show on poe2db the number they had on
+    2026-10-28: that fits poe2db not having refreshed them, and it fits
+    weights the game did not change, and which it is is not established.
+    The 1,485 tiers poe2db shows only its placeholder for take Craft of
+    Exile 2's weight, which that site credits to community-gathered data.
+    Where poe2db weighs the same tiers the site agrees with it (342 of 342
+    in the 24 pools with gaps), and on the three shield classes 375 of 389
+    rows equal the old Shields weights; on the body armours of all three
+    attributes, Daggers, both Swords and Traps nothing checks them. 98
+    rows, a flat 500 on every tier of a modifier, may be the site's default
+    and are flagged, and a chance that counts one says `estimate`.
+    Daggers' critical hit chance reads 250, 500, 500 on its three best
+    tiers where One Hand Swords' reads 125, 250, 500, possibly a slip on
+    the site; it is used as given. An add's odds, a reveal's estimate with
+    an ordinary target, the route's chance, the Blocker line and the trade
+    panel's weights all name the weights they count
+    ([ADR 0002](../adr/0002-crafting-helper-weight-sources.md)).
+  - **A flux's chance leaves out the tier.** It is the chance that the flux
+    converts a resistance you can spare. How it maps the old tier to the new
+    one is not established, and neither is whether it counts a modifier of
+    several resistances or can be spent on a fractured one: with either on
+    the item the odds are unknown.
   - **A reveal's chance is an estimate** (since 0.3.0). It rests on three
     facts that are not established, each named in the odds: that one
     option is always an exclusive modifier while the class has one on
@@ -1627,17 +2201,16 @@ release already exists, only its assets are replaced.
     implicit that says so: Dusk Ring and Dusk Amulet one more prefix and
     one fewer suffix, Gloam Ring and Gloam Amulet the reverse, Distorted
     Amulet one fewer suffix, Twisted Amulet one fewer prefix (poe2db's base
-    rows in the shipped data, fetched 2026-10-28;
+    rows in the shipped data, fetched 2026-12-17;
     [`crafting-mechanics.md`](crafting-mechanics.md) § "Item basics"). The
     Magic and Rare limits are documented (poe2db's item text, the spec's
     `magic-slots` and `rare-slots`), the jewel and Contempt ones are the
-    owner's; none is measured from the game, and every state-ordered
-    route's slot accounting and the target choices' greying rest on them.
-    How the game writes a base's limit implicit in a `Ctrl+Alt+C` copy is
-    not measured either (no copied item has one): the app reads it in the
-    form of the data's line, `+1 Prefix Modifier allowed` or `-1 Suffix
-    Modifier allowed`, and `ch-data`'s `tests/limits.rs` builds its items
-    that way.
+    owner's; none is measured from the game, and every state-ordered route's
+    slot accounting and the target choices' greying rest on them. How the
+    game writes a base's limit implicit in a `Ctrl+Alt+C` copy is not
+    measured either (no copied item has one): the app reads it in the form
+    of the data's line, `+1 Prefix Modifier allowed` or `-1 Suffix Modifier
+    allowed`, and `ch-data`'s `tests/limits.rs` builds its items that way.
   - **The last-target desecration rests on the data's level and pool.**
     Whether the class has a desecrated modifier on the target's side at
     the item's level is read from the shipped data (every equipment
@@ -1647,14 +2220,16 @@ release already exists, only its assets are replaced.
     chance is only an estimate (above). That a reveal on a side with no
     exclusive modifier offers ordinary ones is the wiki's observation
     (`necromancy-without-pool`). The Necromancy and Abyssal Echoes omens are assumed active
-    before use (`omens-active-before-use`, now all seven state-ordered
+    before use (`omens-active-before-use`, now all nine state-ordered
     routes').
   - **The fractured essence swap rests on statements, not measurements**
     (since 0.2.0). That a Perfect or special essence on a full side
-    removes from that side (`essence-full-side-removal`), never a
-    fractured modifier (`fractured-not-removed`), each modifier it may
-    take equally likely (`removal-equally-likely`), is what community
-    guides and the owner say, not established and not measured; that the
+    removes from that side (`essence-full-side-removal`) is the
+    simulator's reading since 1.0.1, not measured in game; that each
+    modifier it may take is equally likely (`removal-equally-likely`) is
+    what community guides and the owner say, not established and not
+    measured (that it never takes a fractured one is documented since
+    1.0); that the
     removal may take an unrevealed desecrated modifier is the owner's
     statement alone. The Survival line's chance and the annulment's
     chance of sparing the essence's modifier rest on them. No Perfect
@@ -1662,17 +2237,19 @@ release already exists, only its assets are replaced.
     target: the route uses Essence of Hysteria. What the route plans
     after an annulment that took the essence's modifier is the engine's
     reading, pinned only as far as the essence step coming back; the
-    Python slot model has no essence swap.
+    Python slot model has no `fractured-essence-swap` (since 1.0.1 it
+    models the reroll routes' safe swap, not this blueprint).
   - **The tier join is measured on five items.** The tier the engine
     derives from poe2db's levels equalled the game's `Tier:` on all 18
-    joined modifiers of the owner's five real items
-    (`real_fixture_tiers_equal_game_tiers`); a class or modifier none of
-    them carries has not been compared.
+    modifiers of the owner's five real items, on the data of 2026-10-28. On
+    the 1.0 data 16 of them still join, at the same tiers
+    (`real_fixture_tiers_equal_game_tiers`); 1.0 reworded or removed the
+    other two. The items were copied before 1.0, and a class or modifier
+    none of them carries has not been compared.
   - **A blueprint cannot branch into another**, and steps resting on a
-    mechanic not established (alloys with Crystallisation omens, flux tier
-    mapping, catalyst quality, rune sockets) are kept and said so in the
-    blueprint file's `notes`, which the craft window does not show;
-    catalyst and rune steps are manual.
+    mechanic not established (flux tier mapping, catalyst quality, rune
+    sockets) are kept and said so in the blueprint file's `notes`, which the
+    craft window does not show; catalyst and rune steps are manual.
   - **Catalyst quality and modifier tags are not read** (since 0.2.0).
     The app reads neither an item's catalyst quality nor which kind a
     modifier is, and does not map a target to its catalyst, so
@@ -1692,34 +2269,44 @@ release already exists, only its assets are replaced.
     ([`crafting-helper-research.md`](crafting-helper-research.md)
     § "Crafting Codex review (issue #40)").
   - **One crafted modifier per item is checked on the blueprints, not
-    on the item.** Since 0.5 an item holds at most one crafted modifier
-    (an essence's of any grade, a special essence's, a liquid emotion's
-    or an alloy's). Every shipped blueprint places at most one, and the
-    check refuses one that places two with no annulment or Chaos Orb
-    step between them, or repeats a crafted step on a miss. That is a
-    plausibility check: the removal between two crafted steps may take
-    another modifier. The app cannot see a crafted modifier the item
-    already had before the craft (whether a `Ctrl+Alt+C` copy marks one
-    is not measured), so a route may still offer an essence on such an
-    item. What the game does then was not tried here; the outcome is
-    classified from the item as usual.
+    on the item**, but for one left by Essence of the Breach or a Liquid
+    Contempt (since 1.0.1 the app knows those by their line, and offers no
+    crafted currency beside one). Since 0.5 an item holds at most one
+    crafted modifier (an essence's of any grade, a special essence's, a
+    liquid emotion's or an alloy's). Every shipped blueprint places at most
+    one, and the check refuses one that places two with no annulment or
+    Chaos Orb step between them, or repeats a crafted step on a miss. That
+    is a plausibility check: the removal between two crafted steps may take
+    another modifier. The app cannot see any other crafted modifier the item
+    already had before the craft (whether a `Ctrl+Alt+C` copy marks one is
+    not measured), so a route may still offer an essence on such an item.
+    What the game does then was not tried here; the outcome is classified
+    from the item as usual.
   - **Alloys count as the crafted modifier.** The 0.5.0 patch notes have
     an alloy add a crafted modifier by replacing one already on the item,
     and an item holds one, so an alloy's modifier is the item's one
     (`alloy-counts-as-crafted`, documented). `boots-runic-ward` keeps its
     Sovereign Alloy and drops the post's Essence of Horror for it, and
     `weapons-alloy-budget`, built on two alloys, was retired.
-  - **The Fracturing Orb's odds rest on two community readings.** The
-    odds count the explicit modifiers that are not fractured, not
-    desecrated (revealed or not) and not the Mark of the Abyssal Lord
-    (Essence of the Abyss's modifier), and take each as equally likely.
-    That the orb never picks the mark (`abyss-mark-unfracturable`) or a
-    desecrated modifier (`desecrated-unfracturable`; that it skips an
-    unrevealed one too is our reading) is what the Mobalytics guides say,
-    not established and not measured; the step's basis names both. If
-    either is false, `fracture-first`'s one in three is one in four.
-    `fracture-first` uses no Crystallisation omen on its Essence of the
-    Abyss, so the essence can take the target off; that ends the craft.
+  - **What the Fracturing Orb counts is partly open** (rewritten for
+    1.0.1). That it needs four modifiers it can fracture, on an item with no
+    fractured one, and never takes a desecrated one is documented. That an
+    unrevealed modifier is never taken is the simulator's (Craft of Exile
+    2), not measured in game (`unrevealed-unfracturable`). That neither
+    counts towards the four (`fracture-count-excludes-unfracturable`), nor
+    the Mark of the Abyssal Lord (`abyss-mark-unfracturable`), is how the
+    app reads the text, not established: if the game counts them, the app
+    refuses an orb that would have worked, and says what it left out. With
+    the mark on the item the orb's odds are unknown.
+  - **Forgemarks and Bloodmarks are in no route.** 1.0's new currencies and
+    the Forgemaster's Bench are in the blocked-currency list by name only:
+    how the marks roll is not established.
+  - **Two routes were retired with 1.0**: gloves with critical damage and
+    the Time-Lost jewel with a larger radius
+    ([`blueprints.md`](blueprints.md), "Retired with 1.0"). The
+    three-on-one-side jewel no longer takes its liquid off, so its other
+    side has room for one target, and the flat attack damage ring has room
+    for two flat damage prefixes, not three.
   - **A desecration on a full side** (`full-rare-desecration-rescue`)
     assumes the Necromancy omen makes the desecration take its random
     modifier from that side (`full-desecration-same-side`, not
@@ -1744,13 +2331,13 @@ release already exists, only its assets are replaced.
     it at, and only when a route through that currency then exists; it
     never raises a floor or lowers two targets together, so a list that
     would need two lowered gets no proposal.
-  - **The state-ordered routes rely on facts that are not established.**
-    Each of the seven names them in its `relies_on` (and since 0.2.1 every
+  - **The state-ordered routes rely on facts that are not established**
+    or that rest on the simulator alone. Each of the nine names them in its `relies_on` (and since 0.2.1 every
     listed blueprint with a side-omened exalt names `open-side-landing`
     too, below), by their id in the spec's facts table
     ([`crafting-slots-spec.md`](../models/crafting-slots-spec.md)
-    § "Facts"); community guides state them or they are inferred, and
-    none was measured in the game. "The first four" below are
+    § "Facts"); community guides or Craft of Exile 2's simulator state
+    them, or they are inferred, and none was measured in the game. "The first four" below are
     `close-a-side`, `essence-desecrate-double-slam`,
     `magic-augment-essence` and `rare-clean-then-slam`: Omen of Greater
     Exaltation with a Sinistral or Dextral Exaltation omen adding both
@@ -1764,40 +2351,49 @@ release already exists, only its assets are replaced.
     0.2.1, when the app stops naming a side Exaltation omen on an exalt
     whose other side is full, every blueprint with a side-omened exalt,
     listed ones included: `amulets-resist-spirit`, `boots-runic-ward`,
-    `caster-cast-speed`, `fracture-first`, `gloves-crit-melee`,
-    `jewellery-catalyst-exalt`, `rings-flat-attack` and
-    `time-lost-jewel-radius`), Whittling
-    taking the lowest modifier level (`whittling-mod-level`, the first
-    four), a fractured modifier never being annulled or chaosed
-    (`fractured-not-removed`, the first four), the Necromancy and Abyssal
-    Echoes omens needing to be active before use
-    (`omens-active-before-use`, all seven since 0.1.2's last-target
-    desecration, 0.1.4 and 0.2.0), and what Sinistral Necromancy does on a class
-    with no desecrated prefixes (`necromancy-without-pool`,
-    `essence-desecrate-double-slam`'s alone among them: the last-target
-    desecration is never offered without a pool, so it does not rely on
-    it). The two listed guide blueprints of 0.1.4 name theirs too:
-    `fracture-first` relies on `fractured-not-removed`,
-    `omens-active-before-use`, `abyss-mark-unfracturable`,
-    `desecrated-unfracturable` and (0.2.1) `open-side-landing`, and
-    `full-rare-desecration-rescue` on
+    `caster-cast-speed`, `fracture-first`, `jewellery-catalyst-exalt` and
+    `rings-flat-attack`), Whittling taking the lowest modifier level
+    (`whittling-mod-level`, the first four), the Necromancy and Abyssal
+    Echoes omens needing to be active before use (`omens-active-before-use`,
+    all seven since 0.1.2's last-target desecration, 0.1.4 and 0.2.0), and
+    what Sinistral Necromancy does on a class with no desecrated prefixes
+    (`necromancy-without-pool`, `essence-desecrate-double-slam`'s alone
+    among them: the last-target desecration is never offered without a pool,
+    so it does not rely on it). The two listed guide blueprints of 0.1.4
+    name theirs too: `fracture-first` relies on `omens-active-before-use`,
+    `abyss-mark-unfracturable`, `unrevealed-unfracturable` and
+    `fracture-count-excludes-unfracturable` (both since 1.0.1) and (0.2.1)
+    `open-side-landing`, and `full-rare-desecration-rescue` on
     `omens-active-before-use`, `necromancy-without-pool`,
     `removal-equally-likely` and `full-desecration-same-side`. The
     state-ordered `fractured-essence-swap` (0.2.0) relies on
-    `essence-full-side-removal`, `fractured-not-removed`,
-    `removal-equally-likely` and `omens-active-before-use`. The craft window does
-    not show `relies_on`: the blueprint files and
-    [`blueprints.md`](blueprints.md) § "The seed blueprints" carry it. If
-    one of them is false in the game, the step is still shown as the
-    route has it, and what the currency did is classified from the item
-    as usual, as a miss or as unexpected.
+    `essence-full-side-removal`, `removal-equally-likely` and
+    `omens-active-before-use`. The two Chaos reroll routes (1.0.1) end as
+    `rare-clean-then-slam` does and name its facts and the lord omens'
+    (`lord-with-side-omen`, `lord-omen-classes`), and their own:
+    `removal-equally-likely`, `essence-full-side-removal`,
+    `family-excludes`, `chaos-replacement-family`, `chaos-replacement-side`,
+    `swap-family-refused`, `crafted-second-refused` and
+    `rare-jewel-two-two`; `chaos-reroll-fracture-first` adds the Fracturing
+    Orb's `abyss-mark-unfracturable`, `unrevealed-unfracturable`,
+    `fracture-count-excludes-unfracturable`, `fracture-equally-likely` and
+    `fracture-any-class`. That nothing removes a fractured modifier and
+    that a desecrated one cannot be fractured left these lists in 1.0.1:
+    1.0's own text documents both. The craft window does not show
+    `relies_on`: the blueprint files and [`blueprints.md`](blueprints.md) §
+    "The seed blueprints" carry it. If one of them is false in the game, the
+    step is still shown as the route has it, and what the currency did is
+    classified from the item as usual, as a miss or as unexpected.
   - **A state-ordered preview assumes every step hits** and nothing else
     changes: no modifier lands where the step did not aim, no omen is
     wasted, and every fact above holds. A whittle's added modifier is not
     shown; a filler that closes a side is shown as "any modifier"; a later
     step's odds are read off that projected item ("if the earlier steps
     hit"), so they are rougher than the first step's. A preview longer
-    than 16 steps is rejected as one that cannot finish. The odds of an
+    than 16 steps is rejected as one that cannot finish. Since 1.0.1 a
+    removal whose outcome decides the next step is the exception: the
+    preview shows each outcome with its share, and the route's chance
+    counts every miss and loop. The odds of an
     uncertain removal assume each modifier it may take is equally likely
     to go (`removal-equally-likely`, not established).
 - **The "looks like an item" check is the first line only.** A text is
@@ -1884,11 +2480,11 @@ release already exists, only its assets are replaced.
   the button opens whatever the site serves there until the app is
   updated.
 - **Not every modifier can be searched on trade.** A modifier with more
-  than one line (a hybrid, 77 of the 900 ordinary-pool modifiers) is not
+  than one line (a hybrid, 86 of the 1,056 ordinary-pool modifiers) is not
   searchable: the trade site lists each line as a stat of its own, and a
   search by one line would also find the plain modifier with that line.
   Neither is a modifier whose text the site's stat list does not carry
-  (32, such as `#% reduced Attribute Requirements`, which the site lists
+  (47, such as `#% reduced Attribute Requirements`, which the site lists
   only as `increased`); the app does not guess a rewrite. Both are listed
   under *Not searchable on trade* with the reason
   ([research note](crafting-helper-research.md#trade-stat-ids)).
@@ -1908,36 +2504,113 @@ release already exists, only its assets are replaced.
   whether the site honours a sort carried in the link is not
   established. Click the Weighted Sum column to rank the results by
   rarity.
-- **A weight is one add's odds**, from poe2db's spawn weights: about 1 in
-  N modifiers added to that side of that base is this one, at the floor
-  or better. Where the data has no usable spawn weight (every jewel page,
-  the `str_dex_int` body armour page, a tier without one), the
-  weight is a stated default (the median of that side's weighed
-  modifiers, or 1.0), tagged "default" with its reason, not a measurement.
-- **The league goes stale each league.** The default (`Forbidden Rites`)
-  and the six shipped leagues are the trade site's list of 2026-10-29 and
-  2026-10-30. When a new league starts, the refresh icon fetches the
-  current list for that run (it is not saved: the next start offers the
-  shipped six again, and your chosen league, which is saved); the default
-  and the shipped list change only with a new version.
+- **A weight is one add's odds**, from the spawn weights the craft
+  window's odds use (poe2db's from before 1.0, and Craft of Exile 2's
+  where poe2db has none; "Known odds use weights from before 1.0 and from
+  Craft of Exile 2" above): about 1 in N modifiers added to that side of
+  that base is this one, at the floor or better. Where any modifier of
+  that side has no real spawn weight, every weight on the side is a stated
+  default of 1.0, tagged "default" with its reason, not a measurement: the
+  weighted sum then ranks that side by how high each modifier rolled
+  alone. Since 1.0.1 that is every jewel and no other class.
+- **An average cost is one hour's trades in one league** (since 1.0.1).
+  The prices are what the hour's trades in your league add up to, by our
+  rule ([`crafting-cost-spec.md`](../models/crafting-cost-spec.md)),
+  not what you will pay: the exchange's offers when you buy, and any
+  other hour or league, are not in the answer. Whether one hour's volumes
+  are a fair price is a judgement, not a fact. The cost itself is an
+  average over many crafts, like the average tries it is built on, and
+  only as good as the chance it rests on, whose label it carries.
+- **The hour asked for is one to two hours old** (since 1.0.1). The app
+  asks for the latest hour that ended at least an hour before, by the
+  PC's UTC clock. That margin is our judgement, not GGG's: the feed
+  answered an hour 1 hour 43 minutes after its end (`measured`,
+  2026-12-17) and an hour that had answered "not ready" while it ran 14
+  hours after its end (`measured`, 2026-12-18, one request at one CDN
+  edge), and that an edge which cached the "not ready" answer serves the
+  hour once it has been over for an hour is `not established`. The probe
+  did not decide between asking for the last ended hour ten minutes after
+  its end and the hour before it (it asked too late to tell them apart),
+  so the app takes the older hour. Where an edge still serves "not
+  ready", the cost line says there are no prices and why, and the next
+  open asks again.
+  [`price-feed-research.md`](price-feed-research.md) has the
+  measurements and what would close each open point.
+- **A clock more than an hour fast must be corrected before you turn on
+  *Show average cost*.** The hour comes from this computer's clock, and
+  `ep-net` checks the hour against the same clock, so a clock more than an
+  hour fast asks for an hour that is still running: the feed answers "not
+  ready", the app shows no prices, and that answer can stay cached at
+  GGG's CDN for others asking for the same hour (its headers give it a
+  year; one request at one CDN edge found it replaced 14 hours after the
+  hour ended, and when, or whether always, it goes is `not established`,
+  [`price-feed-research.md`](price-feed-research.md) § "The probe of
+  2026-12-18"). A clock up to an hour fast asks for an hour over
+  by less than an hour, which no measurement here covers. The app cannot
+  see a wrong clock without a second request, which it never sends.
+- **The three quote currencies disagree.** An item trades against the
+  Exalted, Chaos and Divine Orb in separate markets, and in the one hour
+  measured (2026-12-17, Conquerors of Wraeclast) the price implied through
+  the Divine Orb was a median of about 2.1 times the price through the
+  Exalted Orb, over 329 items (`measured`, one hour, one league,
+  [`crafting-cost-spec.md`](../models/crafting-cost-spec.md) § "Why
+  pool"). The app pools the
+  three by volume rather than pick one (our rule), so a price sits between
+  them, weighted by where the trading was.
+- **A thinly traded item's price is weak.** An item with fewer than 10
+  traded in the hour is named as thinly traded, with its count (our rule:
+  the threshold is ours, not the market's); its price can rest on one or
+  two trades. In the hour measured, 57 of the 663 items that traded against
+  a quote were thinly traded (`measured`).
+- **An item with no id or no trade in the hour has no price.** Each
+  catalogue item's id in the exchange data is read from its poe2db page
+  (`price-ids.json`, with each page's URL and the date read); all 237 have
+  one, and 7 of them were not seen trading in the one hour recorded. An
+  item with no id, or with no trade against a quote with a rate that hour,
+  has no price: the total leaves it out and names it, never counting it as
+  free. A league with no trades in that hour has no prices at all and says
+  so; the chances are unaffected.
+- **The `Early Access` leagues are left out of the league list.** The
+  exchange data named `Early Access` and `HC Early Access` in the hour
+  measured, and the trade site's own league list of 2026-12-17 did not;
+  what they are is `not established`, so the refresh never adds them.
+  Private leagues (`<name> (PL<digits>)`) are left out too, and a league
+  with no market in the hour asked for is not in that hour's answer, so a
+  refresh adds names and never removes one.
+- **The league goes stale each league.** The default (`Conquerors of
+  Wraeclast`) and the four shipped leagues are the trade site's list of
+  2026-12-17. When a new league starts, the refresh icon adds, for that
+  run, the leagues that traded in a recent full hour of GGG's exchange
+  data (since 1.0.1; the trade site's list before), once the new league
+  has trades there (it is not saved: the next start offers the shipped
+  four again, and your chosen league, which is saved); the default and
+  the shipped list change only with a new version.
+- **A saved league that ended stays chosen** until you pick another. The
+  settings file saves every setting whenever one changes, so a copy that
+  never chose a league can hold an older version's default, `Forbidden
+  Rites`, and the app cannot tell that from your choice: it keeps the
+  league and says it may have ended. A private league, or one newer than
+  the list, gets the same line.
 - **The local-stat rule is a reading.** Armour classes (but for Accuracy
   Rating) and martial weapons search the trade site's `(Local)` stat ids,
   the others its plain ids. This follows the site's list and the game's
   local-modifier convention and was not measured; a wrong choice finds
   the wrong items, or none.
 - **The trade site's interface can change.** The search link's `?q=`
-  form, the query's `count` and `weight` groups, the stat ids and the
-  league list's shape are the site's, read from its public lists and not
-  confirmed by GGG; a change can make the link open an empty or refused
-  search, or a refresh refused, until the app is updated (Maintenance
-  triggers). The app never sends a search itself, so a broken link shows
+  form, the query's `count` and `weight` groups and the stat ids are the
+  site's, read from its public lists and not confirmed by GGG; a change
+  can make the link open an empty or refused search until the app is
+  updated (Maintenance triggers). The league list comes, since 1.0.1,
+  from GGG's documented exchange data, whose address or shape can change
+  too; a refresh then changes nothing and a price request gives no
+  prices, each saying why. The app never sends a search itself, so a broken link shows
   in your browser, not in the app.
 - **The link is copied by hand.** The app writes nothing to the
   clipboard; select the link in the panel and press `Ctrl+C`.
 - **0.1.3's trade panel and league list are proven by tests.** The panel,
   the link it builds and the league refresh run in `ch-app`'s tests with a
-  fake shell, and the league request in `ep-net`'s against a 127.0.0.1
-  server; whether the trade site answers the built link as intended is
+  fake shell, and the request (the exchange data's since 1.0.1) in
+  `ep-net`'s against a 127.0.0.1 server; whether the trade site answers the built link as intended is
   checked in a live session, not by the tests.
 
 ## Maintenance triggers
@@ -1966,8 +2639,20 @@ release already exists, only its assets are replaced.
   `GAME_WINDOW_TITLE` in `ch-app`'s `screen.rs` (and the waystone roller's
   own copy).
 - **A game patch** that adds, removes or rewords modifiers or crafting
-  items: refresh the data with the extractor and update
-  [`crafting-mechanics.md`](crafting-mechanics.md). The screen watch
+  items: list what it changed first, one row each with its source and date,
+  and what no source answers, as [`patch-1-0.md`](patch-1-0.md) does for
+  1.0, and check that poe2db's pages already show the patch. Then refresh
+  the data with the extractor, read its `diff`, and update the spec and
+  [`crafting-mechanics.md`](crafting-mechanics.md) before the engine and
+  the blueprints. A patch that changes modifiers also means reading Craft
+  of Exile 2's weights again for every tier poe2db shows only its
+  placeholder for, once that site shows the patch, and importing them
+  (`weight_overrides import`, which refuses research that no longer fits
+  the data), and mapping the trade stat ids again, which refreshes their
+  fractured ids too. A new item class also needs its one string in `ch-item`'s
+  `model.rs`, its tooltip word in `ch-watch`'s `matcher.rs`, a row in
+  `poe2db.py`'s class table and a place in one of `trade_stats.py`'s three
+  class sets. The screen watch
   matches tooltip lines against the same data, so run `ch-watch`'s tests
   (and the real-shot run where the shots are) after a refresh.
 - **A data refresh**: an essence, alloy or liquid emotion renamed or
@@ -1975,7 +2660,15 @@ release already exists, only its assets are replaced.
   needs a catalogue entry in `ch-blueprint`'s `catalogue.rs`. Run
   `check_blueprints` on `apps/crafting-helper/blueprints/` and the
   `ch-data` and `ch-engine` tests ([`blueprints.md`](blueprints.md)); the
-  odds anchors in `ch-data`'s tests change with the weights. A catalogue
+  odds anchors in `ch-data`'s tests change with the weights. A refresh that
+  changes a tier `weight-overrides.json` covers (poe2db giving it a real
+  weight, the tier gone or renumbered) makes `ch-data` refuse the row and
+  `weight_overrides check` fail: the research files are then stale. Look
+  the weights up again for the new data patch, into new research files,
+  and run `weight_overrides import` (Command reference); never edit the
+  file by hand or drop a row to make it load. When poe2db refreshes its
+  weights for 1.0, the words `pre-1.0 weights` in `ch-data`'s `odds.rs` and
+  this guide's text about them go too. A catalogue
   id that goes away is also dropped from saved blocked lists at the next
   start, and `fixtures/catalogue.json` and the craft window's fixtures
   change with it (`CH_FIXTURES=1`, Working on the app).
@@ -1992,6 +2685,15 @@ release already exists, only its assets are replaced.
   (`facts_match_the_spec_table` fails until they agree) and the
   `relies_on` of each blueprint that names it; a fact a session measures
   is relabelled measured there.
+- **An in-game result on a swap currency's own family** (`patch-1-0.md`
+  § "Not established"): a currency kind found to take the conflicting
+  modifier for certain changes its one conflict value in `ch-blueprint`'s
+  catalogue from `refused` to `forced`, with the fact relabelled measured
+  in the spec's table and in [`crafting-mechanics.md`](crafting-mechanics.md);
+  the forced behaviour is already built and tested, and
+  `ch-blueprint`'s `tests/conflicts.rs`, which holds every shipped value
+  `refused`, changes with it. A refusal measured in the game relabels the
+  fact and changes no value.
 - **poe2db's pages changing**: the extractor stops with an error naming the
   page; see the research note.
 - **Craft of Exile's address changing** (the site leaving
@@ -2007,13 +2709,48 @@ release already exists, only its assets are replaced.
   `trade-stats.json` whose modifier ids are not the class files'. A change
   to the search address or the query's form: `TRADE_SEARCH_URL` in
   `ch-app`'s `trade.rs` and the guard's `TRADE_SEARCH_URL` together, or
-  `ch-data`'s `trade_query`, with this guide's Privacy section. A change
-  to the league list's address or shape: `ep-net`'s `TRADE_LEAGUES_HOST`
-  and `TRADE_LEAGUES_PATH` with the guard's pins, or `ch-app`'s
-  `league.rs`.
-- **A new league**: `DEFAULT_TRADE_LEAGUE` and `SHIPPED_TRADE_LEAGUES` in
-  `ch-app`'s `league.rs` (the refresh icon covers a run until then), with
-  the tests and fixtures that name them (`CH_FIXTURES=1`) and this guide.
+  `ch-data`'s `trade_query`, with this guide's Privacy section.
+- **GGG's exchange data changing its host or shape** (since 1.0.1; the
+  feed at `https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, read
+  in GGG's developer reference): a new host or path means `ep-net`'s
+  `EXCHANGE_HOST` and `EXCHANGE_PATH_PREFIX`, the guard's pins,
+  `price_feed.py`'s `FEED_HOST` and `FEED_PATH` and this guide's Privacy
+  section together; a new answer shape (the `markets` list, a market's
+  `league`, `market_pair` or `volume_traded`) means the cost spec and
+  model ([`crafting-cost-spec.md`](../models/crafting-cost-spec.md),
+  `cost_model.py`) and their case files first, then `ch-app`'s
+  `prices.rs` (the prices) and `league.rs` (the league names). Until then
+  a price request gives no prices and a refresh changes nothing, each
+  with the reason, and the rest of the app works. A new quote currency, or the Exalted, Chaos or Divine Orb's id
+  changing, is a change to the spec's rule before the code.
+- **GGG removing old hours** from the feed, or changing how long after
+  its end an hour answers: the app asks only for the hour before the last
+  ended one, so it is unaffected while that hour is kept. A shorter or
+  longer wait changes `ASK_AFTER_END` in `ch-app`'s `prices.rs`,
+  `EXCHANGE_SETTLE` in `ep-net` and `SETTLE_SECONDS` in `price_feed.py`
+  together (`tests.test_crafting_helper_price_feed` holds them equal), with
+  the research note's rule and this guide's Privacy and Known limitations.
+  `FEED_FLOOR` (2026-12-13 18:00 UTC) is the earliest hour this project
+  measured, our floor for a wrong clock, not GGG's history; if GGG drops
+  hours after it, the floor still only stops a request for an hour that
+  cannot be right.
+- **A new catalogue item** (a new currency, omen, essence or other
+  crafting item in `ch-blueprint`'s catalogue) needs its row in
+  `apps/crafting-helper/data/price-ids.json`, from its poe2db page, or
+  `ch-app`'s `every_catalogue_item_has_a_price_id_row` fails: Command
+  reference, "Refreshing the price ids when the catalogue gains an item".
+  An item poe2db moves to another page, or whose base item id changes,
+  needs the same refresh.
+- **A new league** after `Conquerors of Wraeclast`: `DEFAULT_TRADE_LEAGUE`
+  (the first softcore league of the site's list that is not permanent) and
+  `SHIPPED_TRADE_LEAGUES` in `ch-app`'s `league.rs` (the refresh icon covers
+  a run until then, once the league trades in the exchange data), with the
+  tests and fixtures that name them (`CH_FIXTURES=1`) and this guide.
+  Prices are read for the Settings league by its exact name, so a league
+  the exchange data names differently from the trade site has no prices
+  until the names agree. A new pair of names like `Early Access`, which
+  the refresh leaves out, means reading what they are before adding them
+  to `league.rs`'s filter or taking them out of it.
 - **A dependency bump**: keep the versions equal to the quest tracker's
   (`LockedToQuestTrackerPins`); bump them together.
 - **GitHub changes its API or its release flow**: the release list's
@@ -2030,6 +2767,118 @@ release already exists, only its assets are replaced.
   built with the old key cannot install a release signed with the new one.
 
 ## Release notes
+
+### 1.0.1
+
+Crafting for Path of Exile 2 1.0 (#70), a Chaos reroll route on any rare,
+with the chance of the whole craft, and, if you turn it on, the average
+cost of each step and of the craft at your league's prices.
+
+- **The modifiers, tiers and bases are 1.0's**, refreshed on 2026-12-17:
+  new modifiers, changed values, spell and minion skill levels as prefixes
+  on caster weapons, and critical damage gone from gloves. Tower Shields,
+  Crest Shields and Targes take the place of Shields, and One Hand Swords,
+  Two Hand Swords, Daggers and Traps are new; *Find a base on trade* offers
+  them, though a few of their bases are missing from the trade site's own
+  item list (we compared names only), so a search for one of those may
+  come back empty. Grabbing an item of these seven classes has not been
+  tried in the game yet: if a grab says `<class text> is not a class the
+  helper crafts` for one of them, please report it with the text it
+  names, which is what the game wrote after `Item Class:`.
+- **A Chaos reroll route on any rare, of any class.** It starts from the
+  item as it stands. With a fractured target, Orbs of Annulment take the
+  item down to that modifier and one more, and a Chaos Orb rerolls that
+  one until it is a target at its floor. With no fractured modifier, it
+  offers fracturing a target first or annulling down to one modifier, and
+  recommends one with the numbers that decided it. With a fractured
+  modifier that is not a target, it says the slot is used for good and
+  goes on only if your targets still fit. The new weapon classes, swords,
+  Daggers and Traps, have routes through it. A step that may take one of
+  your targets says how likely that is and which route keeps them.
+- **Safe swaps.** A Perfect or corrupted essence, an alloy or a liquid
+  emotion that adds a missing target is placed where everything it can
+  remove is unwanted. Where an annulment before it decides whether it can
+  be used, the route shows each outcome with its share instead of one
+  fixed path.
+- **A swap currency whose family is already on the item is refused**, and
+  the route says which modifier blocks it and to remove that modifier
+  first. That is what Craft of Exile 2's simulator does; what the game
+  does is not established, and the route says so.
+- **Every step shows its chance per try and, when it repeats, its average
+  tries** (`On average 8.3 tries.`), and the route shows its chance of
+  finishing with misses and loops counted, and the average currency uses
+  of one attempt, or "unknown" with the step that makes it so. The route
+  select shows each route's chance. Chance is always shown: it needs no
+  network and has no setting.
+- **Odds are known on far more items.** Where poe2db shows only a
+  placeholder weight (most modifiers new or moved in 1.0, every modifier of
+  the new classes and the three-attribute body armours), the app now uses
+  the weight Craft of Exile 2 gives for that modifier, 1,485 tier weights
+  in all, and every chance names the source it counted with its date
+  (`5 of 178 tier weights from Craft of Exile 2 read 2026-12-17`). Those
+  values are the site's, which credits community-gathered data for them,
+  not measured in the game; 98 that look like the site's flat default say
+  "estimate". Only jewels, which neither source has weights for, and
+  desecrations are left without weights; a step can still say "odds
+  unknown" for another reason, which it names (a Fracturing Orb beside the
+  Mark of the Abyssal Lord, for example). A pool with a placeholder left is
+  never counted as if it were a weight.
+- **A chance says how old its weights are.** poe2db's weights are the
+  numbers it showed before 1.0, and whether they still hold is not known,
+  so an orb's chance, a reveal's estimate, the route's chance and the
+  Blocker line say "pre-1.0 weights" whenever they count them.
+- **The routes follow 1.0's crafting rules.** A Fracturing Orb is offered
+  only on a rare with no fractured modifier and four modifiers it can
+  fracture. Essence of the Breach and the Liquid Contempts leave a modifier
+  that never comes off, so nothing plans to remove it or to add another
+  crafted modifier after it. A flux converts one resistance at random, and
+  its step now shows the chance that it takes the right one.
+- **Two routes are gone and three changed**, because 1.0 no longer allows
+  the crafts behind them. Gone: gloves with critical damage, and the
+  Time-Lost jewel with a larger radius. Changed: fracturing a target first
+  no longer starts with Essence of the Abyss, so one target among four is a
+  one in four chance; the flat attack damage ring aims at two flat damage
+  prefixes instead of three; and the jewel with three modifiers on one side
+  keeps its liquid's extra slot and takes one target on the other side.
+- **Find a base on trade can search for a rare base with a fractured
+  modifier**, the start of a Chaos reroll: pick one modifier and choose
+  *A rare base with a fractured modifier* under *Search for*. It is tagged
+  "not verified on results" until we have checked what the trade site
+  returns. Each modifier's weight now says where it comes from, and only a
+  jewel's side falls back to the stated default weight.
+- **Average cost, off by default.** Turn on *Show average cost* in
+  Settings, *Cost*, and each time the helper opens it asks GGG's public
+  Currency Exchange data once for a recent full hour (one to two hours
+  old) and shows, beside each step, what it costs on average with its
+  repeats, omens, bones and essences counted, and for the whole craft the
+  average spend per attempt and, when the chance is known, per finished
+  item, with the league and the hour the prices are from. Prices are in
+  Exalted Orbs, from what traded in your league that hour against the
+  Exalted, Chaos and Divine Orb. Type what you paid for the base in *Base
+  price* to count it; it is never saved. An item with no trades that hour
+  is named rather than counted as free, a thinly traded one is marked,
+  and when both reroll routes can be priced the recommendation compares
+  them by cost. Nothing is fetched on a timer, after a failure or when
+  you change the league; with the switch off the helper sends no price
+  request at all. If your PC's clock runs more than an hour fast, correct
+  it before turning this on.
+- **The trade league is Conquerors of Wraeclast by default**, and the
+  refresh icon now adds the leagues that traded in a recent hour of GGG's
+  public exchange data, in place of the trade site's list; it reads
+  league names only, never prices, and adds to the list without removing
+  any. A league you saved is kept. If it is in neither list, Settings and
+  the trade panel say it may have ended, so pick another one there if
+  your searches come back empty.
+- **The Celestial Alloy is no longer paired with maximum Mana.** On Staves
+  and Wands it adds maximum Mana together with a level of all Spell
+  Skills, which no maximum Mana tier there has, yet the modifier data
+  (1.0.0's too) paired it with one. The helper's own routes never aimed
+  it. A blueprint of your own with a step that binds the Celestial Alloy
+  to a maximum Mana target on a Staff or a Wand used to be told the alloy
+  adds that modifier; it is now refused when it loads, with a message
+  that the step never binds and what the alloy adds. The data now pairs
+  an essence, alloy or liquid emotion with a tier only when their values
+  are equal.
 
 ### 1.0.0
 

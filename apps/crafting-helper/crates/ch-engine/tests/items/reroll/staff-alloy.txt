@@ -1,0 +1,11 @@
+Item Class: Staves
+Rarity: Rare
+Doom Loop
+Ashen Staff
+--------
+Item Level: 82
+--------
+{ Fractured Prefix Modifier "Incanter's" (Tier: 3) }
+71(67-76)% more Spell Damage (fractured)
+{ Suffix Modifier "of the Philosopher" (Tier: 4) }
++22(21-24) to Intelligence

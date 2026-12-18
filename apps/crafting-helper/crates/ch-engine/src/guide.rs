@@ -21,10 +21,10 @@ use crate::context::{
     condition_failures, kind_of, rarity_name, side_word, Ctx, ModInfo, Refusal, Role, State, Target,
 };
 use crate::engine::Engine;
+use crate::fracture;
 use crate::odds::has_omen_change;
 use crate::route::{
-    essence_binds_any, pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick,
-    StepView,
+    pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick, StepView,
 };
 use crate::slots::Slots;
 use crate::state_order;
@@ -191,7 +191,7 @@ impl Engine {
                 blueprint: blueprint.to_string(),
             })?;
         let ctx =
-            Ctx::new(item, targets, blocked).map_err(|refusal| GuideError::Refused { refusal })?;
+            Ctx::new(item, targets, blocked, self.conflicts()).map_err(|refusal| GuideError::Refused { refusal })?;
         let route =
             route_for(&ctx, resolved).map_err(|rejection| GuideError::Rejected { rejection })?;
         let st = State::new(item, &ctx.targets);
@@ -223,7 +223,7 @@ impl Engine {
     /// The guide's current step on the item: its action and odds.
     pub fn current(&self, guide: &Guide, item: &Item) -> Result<StepView, GuideError> {
         let (steps, index, order) = self.locate(guide)?;
-        let ctx = Ctx::new(item, &guide.targets, &guide.blocked)
+        let ctx = Ctx::new(item, &guide.targets, &guide.blocked, self.conflicts())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st = State::new(item, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -248,7 +248,7 @@ impl Engine {
         let step = steps[index].get_ref();
         // The contexts borrow these while the guide moves on.
         let (targets, blocked) = (guide.targets.clone(), guide.blocked.clone());
-        let ctx = Ctx::new(before, &targets, &blocked)
+        let ctx = Ctx::new(before, &targets, &blocked, self.conflicts())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st_before = State::new(before, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -316,7 +316,7 @@ impl Engine {
             });
         }
 
-        let ctx_after = Ctx::new(after, &targets, &blocked)
+        let ctx_after = Ctx::new(after, &targets, &blocked, self.conflicts())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let aims: Vec<usize> = view
             .targets
@@ -354,6 +354,14 @@ impl Engine {
                     .iter()
                     .any(|m| m.is_unwanted() && side.is_none_or(|s| m.side == s))
             }
+            // Certain and hit as for `remove-unwanted`: a non-target went,
+            // from either side when the annulment has no side omen.
+            Goal::RemoveDown => kept && removed.iter().any(|m| m.is_unwanted()),
+            // The Chaos Orb replaced the one modifier with a target; any
+            // missing target landing is a hit.
+            Goal::Reroll => {
+                kept && (0..ctx.targets.len()).any(|t| !st_before.present(t) && st_after.present(t))
+            }
             Goal::Fill => kept && !added.is_empty(),
             Goal::Desecrate => kept && added.iter().any(|m| m.unrevealed),
             Goal::RemoveDesecrated => kept && removed.iter().any(|m| m.desecrated),
@@ -387,10 +395,10 @@ impl Engine {
             });
         }
         let transition = if hit {
-            let until_holds = step.until.as_ref().is_none_or(|u| {
-                let binds = || essence_binds_any(&ctx_after, &st_after, true);
-                condition_failures(u.get_ref(), &st_after, &ctx_after.targets, &binds).is_empty()
-            });
+            let until_holds = step
+                .until
+                .as_ref()
+                .is_none_or(|u| condition_failures(u.get_ref(), &ctx_after, &st_after).is_empty());
             step.hit_transition(until_holds)
         } else {
             step.miss_transition()
@@ -558,8 +566,7 @@ fn walk_from(
             }
             StepPick::Take(view) => {
                 if let Some(requires) = &step.requires {
-                    let binds = || essence_binds_any(ctx, st, true);
-                    let failed = condition_failures(requires.get_ref(), st, &ctx.targets, &binds);
+                    let failed = condition_failures(requires.get_ref(), ctx, st);
                     if !failed.is_empty() {
                         return (stuck(guide, id, failed), skipped);
                     }
@@ -704,8 +711,10 @@ fn fit_reasons(
     }
     let action = action.expect("an effect other than manual comes from an action");
 
+    // Essence of the Breach's and Contempt's own modifier arrives fractured.
+    let arrived = |m: &ModInfo| fracture::arrives_fractured(ctx, &action.uses, m);
     if effect != Effect::Fracture
-        && (removed.iter().any(|m| m.fractured) || added.iter().any(|m| m.fractured))
+        && (removed.iter().any(|m| m.fractured) || added.iter().any(|m| m.fractured && !arrived(m)))
     {
         reasons.push("a fractured modifier changed".to_string());
     }
@@ -772,7 +781,8 @@ fn effect_misfit(
         t
     };
     let (fits, expected): (bool, String) = match action.effect {
-        Effect::Manual | Effect::Omen => (true, String::new()),
+        // A mark currency is in no blueprint (`ch-blueprint` refuses it).
+        Effect::Manual | Effect::Omen | Effect::Mark => (true, String::new()),
         Effect::Add => {
             let n = if has_omen_change(action, OmenChange::AddTwo) {
                 2

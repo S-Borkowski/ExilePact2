@@ -30,7 +30,7 @@ const PHYS: &str = "prefix-increased-physical-damage";
 const FLAT_PHYS: &str = "prefix-adds-to-physical-damage";
 /// `Ulaman's` on a bow, its one tier.
 const LIGHTNING_PEN: &str =
-    "desecrated-prefix-attacks-with-this-weapon-penetrate-lightning-resistance";
+    "desecrated-prefix-hits-with-this-weapon-penetrate-lightning-resistance";
 const ATTACK_SPEED: &str = "suffix-increased-attack-speed";
 const CRIT_DAMAGE: &str = "suffix-to-critical-damage-bonus";
 const DEXTERITY: &str = "suffix-to-dexterity";

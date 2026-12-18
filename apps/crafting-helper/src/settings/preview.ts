@@ -29,8 +29,10 @@ const FIXTURES: Record<string, Loader> = import.meta.env.DEV
  * The fixtures: one per check state and one per install state (`install-*`;
  * the install state `none` is `idle`'s and `ready` is `available`'s), then a
  * refused hotkey, a saved blocked list, the overlay's settings changed
- * from their defaults, and the Trade section's three (a league other than
- * the default, a refresh running, a refused refresh). What
+ * from their defaults, the Trade section's four (a league other than the
+ * default, a refresh running, a refresh that added leagues, a refused
+ * refresh) and the Cost section's two (*Show average cost* saved on, and
+ * turned on in this run). What
  * `fixtures/app-settings/README.md` lists.
  */
 export const PREVIEW_STATES = [
@@ -50,7 +52,10 @@ export const PREVIEW_STATES = [
   'overlay-settings',
   'trade-league',
   'trade-league-refreshing',
+  'trade-league-refreshed',
   'trade-league-refresh-refused',
+  'cost-on',
+  'cost-turned-on',
 ] as const;
 export type PreviewState = (typeof PREVIEW_STATES)[number];
 

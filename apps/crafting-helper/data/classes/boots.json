@@ -7,97 +7,133 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Boots_str",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 17,
+        "corruption_upgrade": 10,
         "socketable": 114
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 15
       }
     },
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Boots_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 17,
+        "corruption_upgrade": 10,
         "socketable": 114
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 15
       }
     },
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Boots_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 17,
+        "corruption_upgrade": 10,
         "socketable": 114
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 15
       }
     },
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Boots_str_dex",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 17,
+        "corruption_upgrade": 10,
         "socketable": 114
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 15
       }
     },
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Boots_str_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 17,
+        "corruption_upgrade": 10,
         "socketable": 114
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 15
       }
     },
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Boots_dex_int",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 17,
+        "corruption_upgrade": 10,
         "socketable": 114
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 0,
+        "desecrated": 15
       }
     }
   ],
@@ -141,13 +177,13 @@
     {
       "name": "Bladed Shoes",
       "variant": "dex_int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
       "name": "Bold Sabatons",
       "variant": "str_dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -249,7 +285,7 @@
     {
       "name": "Elaborate Sandals",
       "variant": "int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -273,7 +309,7 @@
     {
       "name": "Embroidered Boots",
       "variant": "dex",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -303,7 +339,7 @@
     {
       "name": "Flexile Sabatons",
       "variant": "str_dex",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -321,7 +357,7 @@
     {
       "name": "Gilt Leggings",
       "variant": "str_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -363,7 +399,7 @@
     {
       "name": "Leatherplate Boots",
       "variant": "dex",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -393,7 +429,7 @@
     {
       "name": "Monument Greaves",
       "variant": "str",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -423,7 +459,7 @@
     {
       "name": "Pious Leggings",
       "variant": "str_int",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -472,6 +508,18 @@
       "name": "Runeforged Blacksteel Sabatons",
       "variant": "str_dex",
       "req_level": 80,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Bladed Shoes",
+      "variant": "dex_int",
+      "req_level": 61,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Bold Sabatons",
+      "variant": "str_dex",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -559,6 +607,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Elaborate Sandals",
+      "variant": "int",
+      "req_level": 61,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Elegant Greaves",
       "variant": "str",
       "req_level": 54,
@@ -574,6 +628,12 @@
       "name": "Runeforged Embossed Boots",
       "variant": "dex",
       "req_level": 16,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Embroidered Boots",
+      "variant": "dex",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -601,6 +661,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Flexile Sabatons",
+      "variant": "str_dex",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Fortress Sabatons",
       "variant": "str_dex",
       "req_level": 75,
@@ -610,6 +676,12 @@
       "name": "Runeforged Frayed Shoes",
       "variant": "dex_int",
       "req_level": 5,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Gilt Leggings",
+      "variant": "str_int",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -637,6 +709,12 @@
       "implicits": []
     },
     {
+      "name": "Runeforged Leatherplate Boots",
+      "variant": "dex",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
       "name": "Runeforged Lizardscale Boots",
       "variant": "dex",
       "req_level": 33,
@@ -652,6 +730,12 @@
       "name": "Runeforged Mail Sabatons",
       "variant": "str_dex",
       "req_level": 6,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Monument Greaves",
+      "variant": "str",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -676,6 +760,12 @@
       "name": "Runeforged Pelt Leggings",
       "variant": "str_int",
       "req_level": 33,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Pious Leggings",
+      "variant": "str_int",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -751,12 +841,6 @@
       "implicits": []
     },
     {
-      "name": "Runeforged Steeltoe Boots",
-      "variant": "dex",
-      "req_level": 28,
-      "implicits": []
-    },
-    {
       "name": "Runeforged Stone Greaves",
       "variant": "str",
       "req_level": 33,
@@ -771,6 +855,18 @@
     {
       "name": "Runeforged Studded Boots",
       "variant": "dex",
+      "req_level": 28,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Studded Boots",
+      "variant": "dex",
+      "req_level": 54,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Studded Sandals",
+      "variant": "int",
       "req_level": 54,
       "implicits": []
     },
@@ -784,6 +880,12 @@
       "name": "Runeforged Threaded Shoes",
       "variant": "dex_int",
       "req_level": 16,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Totemic Greaves",
+      "variant": "str",
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -802,6 +904,12 @@
       "name": "Runeforged Vaal Greaves",
       "variant": "str",
       "req_level": 75,
+      "implicits": []
+    },
+    {
+      "name": "Runeforged Velour Shoes",
+      "variant": "dex_int",
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1057,12 +1165,6 @@
       ]
     },
     {
-      "name": "Runemastered Steeltoe Boots",
-      "variant": "dex",
-      "req_level": 40,
-      "implicits": []
-    },
-    {
       "name": "Runemastered Stone Greaves",
       "variant": "str",
       "req_level": 55,
@@ -1085,6 +1187,12 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Runemastered Studded Boots",
+      "variant": "dex",
+      "req_level": 48,
+      "implicits": []
     },
     {
       "name": "Runemastered Threaded Shoes",
@@ -1213,12 +1321,6 @@
       "implicits": []
     },
     {
-      "name": "Steeltoe Boots",
-      "variant": "dex",
-      "req_level": 28,
-      "implicits": []
-    },
-    {
       "name": "Stone Greaves",
       "variant": "str",
       "req_level": 33,
@@ -1233,13 +1335,19 @@
     {
       "name": "Studded Boots",
       "variant": "dex",
+      "req_level": 28,
+      "implicits": []
+    },
+    {
+      "name": "Studded Boots",
+      "variant": "dex",
       "req_level": 54,
       "implicits": []
     },
     {
       "name": "Studded Sandals",
       "variant": "int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -1257,7 +1365,7 @@
     {
       "name": "Totemic Greaves",
       "variant": "str",
-      "req_level": 65,
+      "req_level": 61,
       "implicits": []
     },
     {
@@ -1281,7 +1389,7 @@
     {
       "name": "Velour Shoes",
       "variant": "dex_int",
-      "req_level": 52,
+      "req_level": 54,
       "implicits": []
     },
     {
@@ -3601,8 +3709,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -3613,8 +3721,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -3625,8 +3733,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -3637,8 +3745,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -3650,7 +3758,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -3711,8 +3819,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -3723,8 +3831,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -3735,8 +3843,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -3747,8 +3855,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -3760,7 +3868,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -3821,8 +3929,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -3833,8 +3941,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -3845,8 +3953,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -3857,8 +3965,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -3870,7 +3978,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -3931,8 +4039,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -3943,8 +4051,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -3955,8 +4063,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -3967,8 +4075,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -3980,7 +4088,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -4041,8 +4149,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -4053,8 +4161,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -4065,8 +4173,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -4077,8 +4185,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -4090,7 +4198,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -4151,8 +4259,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -4163,8 +4271,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -4175,8 +4283,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -4187,8 +4295,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -4200,7 +4308,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -12072,8 +12180,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12086,8 +12194,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12100,8 +12208,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12114,8 +12222,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12128,8 +12236,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12142,8 +12250,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12266,8 +12374,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12280,8 +12388,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12294,8 +12402,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12308,8 +12416,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12322,8 +12430,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12336,8 +12444,8 @@
             "weight": 1,
             "values": [
               [
-                20,
-                30
+                30,
+                20
               ]
             ]
           }
@@ -12363,8 +12471,8 @@
             "weight": 1,
             "values": [
               [
-                12,
-                20
+                20,
+                12
               ]
             ]
           }
@@ -12377,8 +12485,8 @@
             "weight": 1,
             "values": [
               [
-                12,
-                20
+                20,
+                12
               ]
             ]
           }
@@ -12391,8 +12499,8 @@
             "weight": 1,
             "values": [
               [
-                12,
-                20
+                20,
+                12
               ]
             ]
           }
@@ -12405,8 +12513,8 @@
             "weight": 1,
             "values": [
               [
-                12,
-                20
+                20,
+                12
               ]
             ]
           }
@@ -12419,8 +12527,8 @@
             "weight": 1,
             "values": [
               [
-                12,
-                20
+                20,
+                12
               ]
             ]
           }
@@ -12433,8 +12541,8 @@
             "weight": 1,
             "values": [
               [
-                12,
-                20
+                20,
+                12
               ]
             ]
           }
@@ -13743,8 +13851,8 @@
       ],
       "values": [
         [
-          70,
-          84
+          80,
+          99
         ]
       ],
       "variants": [
@@ -14370,8 +14478,8 @@
       ],
       "values": [
         [
-          85,
-          99
+          100,
+          119
         ]
       ],
       "variants": [

@@ -1,31 +1,34 @@
-# Any equipment, listed: on a rare with four modifiers, Essence of the Abyss
-# swaps one for its mark so a Fracturing Orb has one fewer to pick from,
-# the fractured target is kept while the rest is annulled and Chaos-rolled,
-# then a desecration and side-restricted slams finish it. Paraphrased from
-# the guides `source` names; never paste their text here.
+# Any equipment, listed: on a rare with four modifiers a Fracturing Orb can
+# fracture, one of them a target, the orb is the gamble; the fractured target
+# is kept while the rest is annulled and Chaos-rolled, then a desecration and
+# side-restricted slams finish it. Paraphrased from the guides `source`
+# names; never paste their text here. The guides' Essence of the Abyss before
+# the orb is left out since 1.0: the file that used it is
+# crates/ch-engine/tests/items/retired-1-0/fracture-first.toml.
 id = "fracture-first"
-name = "Fracture a target first, after Essence of the Abyss"
+name = "Fracture a target first"
 classes = [
-    "Gloves", "Boots", "Helmets", "Body Armours", "Shields", "Quivers",
-    "Bucklers", "Foci", "Wands", "One Hand Maces", "Sceptres", "Spears",
+    "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
+    "Crest Shields", "Targes", "Quivers", "Bucklers", "Foci", "Wands",
+    "One Hand Maces", "Sceptres", "Spears",
     "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
     "Talismans", "Belts", "Amulets", "Rings",
 ]
-source = "Mobalytics, SSF crafting guide, Fracturing Orb with Essence of the Abyss (https://mobalytics.gg/poe-2/guides/ssf-crafting) and Fracturing Orbs guide (https://mobalytics.gg/poe-2/guides/fracturing-orbs), fetched 2026-10-30"
+source = "Mobalytics, SSF crafting guide, its Fracturing Orb route less the Essence of the Abyss (https://mobalytics.gg/poe-2/guides/ssf-crafting), and Fracturing Orbs guide (https://mobalytics.gg/poe-2/guides/fracturing-orbs), fetched 2026-10-30"
 notes = """
-A paraphrase of the guides. A Fracturing Orb needs a rare with four \
-modifiers and fixes one of them at random; Essence of the Abyss first \
-swaps a modifier for the Mark of the Abyssal Lord, which the guides say \
-the orb never picks, so a single target among the other three is one \
-chance in three instead of one in four (abyss-mark-unfracturable, not \
-established; a desecrated modifier is left out the same way, \
-desecrated-unfracturable). The guides guard the target from the essence \
-with the other side's Crystallisation omen; this route cannot name that \
-side, so it uses no omen, and an essence that takes a target off is a \
-miss that gives the item up. With the target fractured, Orbs of \
+A paraphrase of the guides. Since 1.0 a Fracturing Orb needs a rare with \
+no fractured modifier and at least four it can fracture, and fixes one of \
+them at random, so one target among four is one chance in four. A \
+desecrated modifier cannot be fractured (documented); this route does not \
+count one towards the four, revealed or not, nor the Mark of the Abyssal \
+Lord (unrevealed-unfracturable, fracture-count-excludes-unfracturable and \
+abyss-mark-unfracturable). The guides first used Essence of the Abyss, so \
+that its mark took one of the four places and was never picked; under the \
+1.0 rule that leaves three, so the essence is left out. With the target \
+fractured, Orbs of \
 Annulment bring the item down to it and one more modifier, and Chaos \
 Orbs reroll that one until a second target is on; the annulments and \
-Chaos Orbs leave the fractured modifier alone (fractured-not-removed). \
+Chaos Orbs leave the fractured modifier alone, which nothing removes. \
 The hardest remaining target is then desecrated on its side with Omen of \
 Sinistral or Dextral Necromancy and revealed with Omen of Abyssal \
 Echoes, both active before use (omens-active-before-use); a wrong reveal \
@@ -35,10 +38,10 @@ moves on. The guides finish with a filler slam and a Perfect essence \
 with Crystallisation instead: no Perfect essence can aim at a target \
 here, so that step is left out."""
 relies_on = [
-    "fractured-not-removed",
     "omens-active-before-use",
     "abyss-mark-unfracturable",
-    "desecrated-unfracturable",
+    "unrevealed-unfracturable",
+    "fracture-count-excludes-unfracturable",
     "lord-with-side-omen",
     "lord-omen-classes",
     "open-side-landing",
@@ -51,17 +54,8 @@ modifiers_at_most = 4
 fractured_wanted = false
 wanted_at_least = 1
 
-# The essence swaps a random modifier for its mark; losing a target to it
-# ends the craft.
-[[step]]
-id = "abyss"
-say = "Essence of the Abyss: a random modifier becomes the Mark of the Abyssal Lord"
-goal = "fill"
-on_miss = "abandon"
-
-[[step.action]]
-currency = "essence-of-the-abyss"
-
+# Fracturing a modifier that is not a target ends the craft: nothing takes a
+# fractured modifier off.
 [[step]]
 id = "fracture"
 say = "Fracture a target"

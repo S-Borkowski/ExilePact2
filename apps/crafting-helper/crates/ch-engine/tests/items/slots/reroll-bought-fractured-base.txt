@@ -1,0 +1,20 @@
+Item Class: Daggers
+Rarity: Rare
+Doom Loop
+Obsidian Dagger
+--------
+Physical Damage: 33-68 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.60
+--------
+Requires: Level 54, 30 Dex, 30 Int
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+Ambushing Hits with this weapon inflict Bleeding
+--------
+{ Fractured Prefix Modifier "Annealed" (Tier: 4) }
+Adds 16(13-20) to 29(23-35) Physical Damage (fractured)
+{ Suffix Modifier "of the Philosopher" (Tier: 4) }
++22(21-24) to Intelligence

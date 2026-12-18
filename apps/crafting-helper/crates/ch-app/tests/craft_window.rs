@@ -446,8 +446,9 @@ fn targets_plan_a_route_with_odds_in_words() {
     assert!(preview.rejected.is_empty());
     assert!(p.can_accept);
 
-    // The whittling route: chaos, whittle, desecrate, reveal, with known
-    // odds for the orbs and unknown odds, in words, for the desecration.
+    // The whittling route: chaos, whittle, desecrate, reveal. Since 1.0 a
+    // ring suffix has only poe2db's placeholder weight, and Craft of Exile
+    // 2's stands in for it: the orbs' odds are known and name both sources.
     let view = app.choose_route(WHITTLE);
     // The status line names no blueprint (the diag line names its id).
     assert_eq!(status(&view).1, "Route chosen.");
@@ -467,7 +468,8 @@ fn targets_plan_a_route_with_odds_in_words() {
     assert_eq!(route.steps[1].uses, ["Chaos Orb", "Omen of Whittling"]);
     let first = route.steps[0].odds.as_deref().unwrap();
     assert!(
-        first.starts_with('~') && first.contains("% (") && first.contains("weight"),
+        first.contains("pre-1.0 weights from poe2db fetched 20")
+            && first.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
         "{first}"
     );
     let desecrate = route.steps[2].odds.as_deref().unwrap();
@@ -755,7 +757,7 @@ const NECROMANCY: [(&str, &str, &str); 2] = [
 /// The magic Heavy Belt `ch-engine`'s relaxation tests read
 /// (`crates/ch-engine/tests/items/relax/belt-magic-life.txt`, constructed):
 /// maximum Life T2, no suffix.
-const MAGIC_BELT: &str = "Item Class: Belts\nRarity: Magic\nAthlete's Heavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots \u{2014} Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) \u{2014} Life }\n+130(120-149) to maximum Life\n";
+const MAGIC_BELT: &str = "Item Class: Belts\nRarity: Magic\nAthlete's Heavy Belt\n--------\nRequires: Level 40\n--------\nItem Level: 82\n--------\n{ Implicit Modifier }\nHas 2 Charm Slots \u{2014} Unscalable Value\n--------\n{ Prefix Modifier \"Athlete's\" (Tier: 2) \u{2014} Life }\n+150(140-159) to maximum Life\n";
 
 /// Fire Resistance at floor T3, Cold and Lightning Resistance at T2: the
 /// magic belt's list that routes on its Greater Essence of Insulation.
@@ -768,6 +770,30 @@ fn magic_belt_targets() -> Vec<Target> {
     .iter()
     .map(|(id, floor)| Target::new(*id, Some(*floor)))
     .collect()
+}
+
+/// Where every modifier an orb can roll has a real weight (a belt's
+/// suffixes), the odds are a chance, and the line says the weights are from
+/// before 1.0.
+#[test]
+fn known_odds_say_their_weights_are_pre_1_0() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(MAGIC_BELT));
+    app.set_targets(&magic_belt_targets());
+    let view = app.choose_route("essence-desecrate-double-slam");
+    let route = planning(&view).preview.as_ref().unwrap().route.clone();
+    let steps = route.expect("the essence route").steps;
+    let slam = steps
+        .iter()
+        .find(|s| s.uses[0] == "Perfect Exalted Orb")
+        .unwrap_or_else(|| panic!("no exalt: {steps:?}"));
+    let odds = slam.odds.as_deref().unwrap();
+    assert!(
+        odds.starts_with('~') && odds.contains(" weight, pre-1.0 weights from poe2db fetched 20"),
+        "{odds}"
+    );
+    app.shutdown();
 }
 
 #[test]
@@ -784,7 +810,7 @@ fn an_unsided_desecration_names_no_omen_baseline() {
         .replace("\r\n", "\n");
     let item = ch_app::ch_item::parse(&text).unwrap();
     let targets: Vec<Target> = [
-        ("prefix-increased-spell-damage", Some(4)),
+        ("prefix-more-spell-damage", Some(4)),
         ("suffix-increased-critical-hit-chance-for-spells", Some(4)),
         ("desecrated-prefix-increased-elemental-damage", None),
     ]
@@ -1491,6 +1517,21 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
         "{before} {after}"
     );
     assert_ne!(before, after);
+    // Where the weights both chances count come from: the chance's data,
+    // which its basis says in words.
+    let Odds::Known { basis, weights, .. } = &advice.before else {
+        panic!("a known chance: {:?}", advice.before);
+    };
+    let fetched = weights.poe2db.as_deref().expect("poe2db's weights");
+    assert!(fetched.starts_with("20"), "{fetched}");
+    let mut source = format!("pre-1.0 weights from poe2db fetched {fetched}");
+    assert!(basis.contains(&source), "{basis}");
+    for other in &weights.overrides {
+        source += &format!("; weights from {} read {}", other.name, other.read);
+    }
+    if weights.estimate {
+        source += ", some of them an estimate";
+    }
 
     let line = steps[2]
         .blocker
@@ -1500,7 +1541,7 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
     assert_eq!(
         line,
         format!(
-            "If {COLD_TEXT} is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from {before} to {after}"
+            "If {COLD_TEXT} is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from {before} to {after} ({source})"
         )
     );
     // Every other step has none.
@@ -1531,6 +1572,221 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
     assert_eq!(step.id, "reveal", "{:?}", guiding(&view).history);
     assert_eq!(step.blocker.as_deref(), Some(line));
     app.shutdown();
+}
+
+#[test]
+fn blocker_line_says_once_where_its_weights_come_from() {
+    use ch_app::ch_data::{CountedSource, WeightSources};
+    use ch_app::ch_engine::ch_blueprint::Side;
+    use ch_app::ch_engine::{BlockerAdvice, BlockerMod, BlockerPick};
+    use ch_app::craft::blocker_line;
+    const POE2DB: &str = "pre-1.0 weights from poe2db fetched 2026-12-17";
+    const OVERRIDE: &str = "weights from Test Source read 2026-12-18";
+    let poe2db = WeightSources {
+        poe2db: Some("2026-12-17".into()),
+        ..Default::default()
+    };
+    let other = WeightSources {
+        overrides: vec![CountedSource {
+            name: "Test Source".into(),
+            read: "2026-12-18".into(),
+        }],
+        ..Default::default()
+    };
+    let named = |text: &str| BlockerMod {
+        mod_id: text.to_string(),
+        lines: vec![text.to_string()],
+    };
+    let line = |before: &Odds, afters: &[&Odds]| {
+        blocker_line(&BlockerAdvice {
+            step: "reveal".to_string(),
+            position: 2,
+            target: Some(named("Target")),
+            side: Side::Suffix,
+            exalt_step: "slam".to_string(),
+            exalt_position: 3,
+            before: before.clone(),
+            picks: ["A", "B", "C"]
+                .iter()
+                .zip(afters)
+                .map(|(m, after)| BlockerPick {
+                    mods: vec![named(m)],
+                    keeps_out: Vec::new(),
+                    after: (*after).clone(),
+                })
+                .collect(),
+        })
+    };
+    // The basis text is made different on purpose: the line reads the data.
+    let weighed = |hits, source: &WeightSources| {
+        Odds::known(hits, 100, &format!("weight, counted {hits}")).with_weights(source.clone())
+    };
+    let start = "If Target is not offered, take A: the suffix exalt's chance of a target goes from";
+    let (low, mid, high) = (
+        weighed(10, &poe2db),
+        weighed(20, &poe2db),
+        weighed(30, &poe2db),
+    );
+    let certain = Odds::certain(true, "the pool holds only targets, each tier counting");
+    let none = Odds::certain(false, "no target is in the pool");
+
+    // Two picks that count the same weights: said once, after the last one.
+    assert_eq!(
+        line(&low, &[&high, &mid]),
+        format!("{start} ~10% to ~30%; else B: from ~10% to ~20% ({POE2DB})")
+    );
+    // One chance from weights is enough, whichever it is.
+    assert_eq!(
+        line(&low, &[&certain]),
+        format!("{start} ~10% to certain ({POE2DB})")
+    );
+    assert_eq!(
+        line(&none, &[&high]),
+        format!("{start} no chance to ~30% ({POE2DB})")
+    );
+    // Two sources, each once, in the order the line counts them.
+    assert_eq!(
+        line(&low, &[&weighed(30, &other), &mid]),
+        format!("{start} ~10% to ~30%; else B: from ~10% to ~20% ({POE2DB}; {OVERRIDE})")
+    );
+    // Both in one chance, one of its weights flagged: said once, with the
+    // flag at the end.
+    let both = WeightSources {
+        estimate: true,
+        ..poe2db.and(&other)
+    };
+    assert_eq!(
+        line(&low, &[&weighed(30, &both), &weighed(20, &other)]),
+        format!(
+            "{start} ~10% to ~30%; else B: from ~10% to ~20% \
+             ({POE2DB}; {OVERRIDE}, some of them an estimate)"
+        )
+    );
+    // No chance counts a weight: nothing to say.
+    assert_eq!(
+        line(&none, &[&certain]),
+        format!("{start} no chance to certain")
+    );
+    // A count of something else is not a count of weights.
+    let modifiers = Odds::known(1, 4, "modifiers, each equally likely");
+    assert_eq!(
+        line(&none, &[&modifiers]),
+        format!("{start} no chance to ~25%")
+    );
+    // An unknown chance stays in words and adds no source.
+    assert_eq!(
+        line(&low, &[&Odds::unknown("no real weight")]),
+        format!("{start} ~10% to odds unknown ({POE2DB})")
+    );
+}
+
+/// The rings as their class file holds them, no override applied, with an
+/// override (an invented weight, from an invented source) for every tier
+/// of cast speed, poe2db's placeholders.
+fn rings_with_test_rows() -> ch_app::ch_data::ClassData {
+    use ch_app::ch_data::{ClassData, WeightOverride, EMBEDDED_CLASSES};
+    let (_, text) = EMBEDDED_CLASSES
+        .iter()
+        .find(|(file, _)| *file == "classes/rings.json")
+        .expect("the rings' class file");
+    let mut rings: ClassData = serde_json::from_str(text).unwrap();
+    let rows: Vec<WeightOverride> = rings
+        .find_mod("suffix-increased-cast-speed")
+        .unwrap()
+        .tiers_on("all")
+        .iter()
+        .map(|t| WeightOverride {
+            class: "Rings".into(),
+            variant: "all".into(),
+            mod_id: "suffix-increased-cast-speed".into(),
+            tier: t.tier,
+            weight: 600,
+            source: "Test Source".into(),
+            url: "https://example.invalid/rings".into(),
+            read: "2026-12-18".into(),
+            poe2db: 1,
+            estimate: false,
+        })
+        .collect();
+    rings.apply_overrides(&rows).unwrap();
+    rings
+}
+
+/// Two chances on the same override source that count a different number
+/// of its tiers (the rings' suffixes at two item levels).
+fn two_counts_of_one_source() -> (Odds, Odds) {
+    let rings = rings_with_test_rows();
+    let at = |level| {
+        rings
+            .add_pool("all", level, &[ch_app::ch_data::Kind::Suffix], &[], None)
+            .odds(COLD, 1)
+    };
+    (at(82), at(30))
+}
+
+/// What made the line say one source twice, when it compared the text
+/// after the weight count, and what stays: each chance's basis counts the
+/// source's tiers in its own pool, so the two texts differ.
+#[test]
+fn basis_counts_one_source_per_pool_baseline() {
+    let (before, after) = two_counts_of_one_source();
+    let text = |odds: &Odds| match odds {
+        Odds::Known { basis, .. } => basis.clone(),
+        other => panic!("a known chance: {other:?}"),
+    };
+    let (before, after) = (text(&before), text(&after));
+    assert!(before.contains("5 of "), "{before}");
+    assert!(after.contains("2 of "), "{after}");
+    for basis in [&before, &after] {
+        assert!(
+            basis.contains("tier weights from Test Source read 2026-12-18"),
+            "{basis}"
+        );
+    }
+    let source = |basis: &str| basis.split_once(" weight, ").unwrap().1.to_string();
+    assert_ne!(source(&before), source(&after));
+}
+
+/// The line reads the chances' sources as data: one source counted in
+/// two pools, with a different number of its tiers in each, is said once.
+#[test]
+fn blocker_line_names_each_weight_source_once() {
+    use ch_app::ch_engine::ch_blueprint::Side;
+    use ch_app::ch_engine::{BlockerAdvice, BlockerMod, BlockerPick};
+    use ch_app::craft::blocker_line;
+    let (before, after) = two_counts_of_one_source();
+    let fetched = before.weights().unwrap().poe2db.clone().expect("poe2db's");
+    assert_eq!(fetched, after.weights().unwrap().poe2db.clone().unwrap());
+    let named = |text: &str| BlockerMod {
+        mod_id: text.to_string(),
+        lines: vec![text.to_string()],
+    };
+    let line = blocker_line(&BlockerAdvice {
+        step: "reveal".to_string(),
+        position: 2,
+        target: Some(named("Target")),
+        side: Side::Suffix,
+        exalt_step: "slam".to_string(),
+        exalt_position: 3,
+        before,
+        picks: vec![BlockerPick {
+            mods: vec![named("A")],
+            keeps_out: Vec::new(),
+            after,
+        }],
+    });
+    assert_eq!(
+        line.matches("from Test Source read 2026-12-18").count(),
+        1,
+        "{line}"
+    );
+    assert!(
+        line.ends_with(&format!(
+            "(pre-1.0 weights from poe2db fetched {fetched}; \
+             weights from Test Source read 2026-12-18)"
+        )),
+        "{line}"
+    );
 }
 
 /// The shipped route that swaps a full side's throwaway for Essence of
@@ -1728,6 +1984,12 @@ fn accept_starts_the_guide_on_the_previewed_route() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = whittle_planned(tmp.path(), &shell);
+    let planning_odds = planning(&app.get_view())
+        .preview
+        .as_ref()
+        .and_then(|p| p.route.as_ref())
+        .map(|r| r.steps[0].odds.clone())
+        .unwrap();
     let view = app.accept_craft();
     assert_eq!(
         status(&view),
@@ -1743,7 +2005,17 @@ fn accept_starts_the_guide_on_the_previewed_route() {
     assert_eq!((step.step.id.as_str(), step.step.number), ("chaos", 1));
     assert_eq!(step.try_number, 1);
     assert_eq!(step.step.uses, ["Chaos Orb"]);
-    assert!(step.step.odds.as_deref().unwrap().starts_with('~'));
+    assert_eq!(
+        step.step.odds.as_deref(),
+        planning_odds.as_deref(),
+        "the guide says the previewed step's odds"
+    );
+    assert!(step
+        .step
+        .odds
+        .as_deref()
+        .unwrap()
+        .contains("tier weights from Craft of Exile 2 read"));
     // The next step by its composed instruction, never the blueprint's text.
     assert_eq!(
         step.on_hit,

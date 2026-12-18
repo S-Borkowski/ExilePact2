@@ -1,0 +1,27 @@
+# A test blueprint (engine tests only): annul an unwanted modifier, plain and
+# then held to the suffixes.
+id = "test-annul"
+name = "Test: annul an unwanted modifier"
+classes = ["Jewels", "Rings"]
+source = "ch-engine tests"
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "annul"
+say = "Annul an unwanted modifier"
+goal = "remove-unwanted"
+
+[[step.action]]
+currency = "orb-of-annulment"
+
+[[step]]
+id = "annul-suffix"
+say = "Annul an unwanted suffix"
+goal = "remove-unwanted"
+side = "suffix"
+
+[[step.action]]
+currency = "orb-of-annulment"
+omens = ["omen-of-dextral-annulment"]

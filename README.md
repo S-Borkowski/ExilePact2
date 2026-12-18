@@ -115,11 +115,14 @@ with the game's own `Ctrl+Alt+C`, then press the app's hotkey
 (`Ctrl+Alt+X`, changeable, never `Ctrl+Alt+C`) or `Ctrl+V` in its window,
 and the window shows the item and its modifiers, lets you pick target
 modifiers and previews the route a crafting blueprint takes to them, with
-each step's currency, omens and rough odds. *Start crafting* guides you:
+each step's currency, omens and rough odds, its average tries where it
+repeats, and the route's chance of finishing; on any rare it can offer a
+Chaos reroll route from the item as it stands. *Start crafting* guides you:
 take the step in the game and hover the item, and the app reads the item's
 tooltip from the game's window with Windows' own OCR and says whether the
 step hit or missed and what is next; when it cannot read the item, you
-grab it again. While a craft is guided and the game is in front, a
+grab it again. Its modifier data and crafting rules are Path of Exile 2
+1.0's. While a craft is guided and the game is in front, a
 click-through overlay over the game shows the current step, where a hit
 and a miss go, the last outcome and what the screen watch is doing, at the
 place chosen in Settings. It
@@ -128,14 +131,18 @@ of the game's window in memory (never saved, logged or sent), uses no
 keyboard hook and sends the game nothing: no keys, no mouse input, no
 memory read. Its *Settings* window holds the hotkey, the overlay's
 position, a switch for reading the screen, a saved list of blocked
-currencies, the trade League (with a refresh icon that asks the trade
-site for its league list, only when clicked) and, like the siblings', an
+currencies, the trade League (with a refresh icon that asks GGG's public
+Currency Exchange data which leagues traded in a recent hour, only when
+clicked), *Show average cost* (off by default; when on, the app asks that
+data once per start for one recent hour and shows each step's and the
+craft's average cost at your league's prices) and, like the siblings', an
 update check that runs only when you ask (*Check now*, or *Automatically
 check for updates*, off by default) and an install of a signed newer
 version on a button press ([`docs/app-updates.md`](docs/app-updates.md));
 otherwise it makes no network request. *Find a base on trade* builds an
-official trade-site search for a base with the modifiers you pick and
-opens it in your browser; the app sends that search nothing itself.
+official trade-site search for a magic base with the modifiers you pick,
+or a rare base with one of them fractured, and opens it in your browser;
+the app sends that search nothing itself.
 
 - Guide (privacy, commands, known limitations, release notes):
   [`docs/crafting-helper/README.md`](docs/crafting-helper/README.md)
@@ -168,12 +175,12 @@ npm --prefix apps/crafting-helper run release
 | `apps/waystone-roller/` | The waystone roller: the search-string engine and app logic as Rust crates, the Tauri glue, the Svelte UI and the mod data. |
 | `tools/waystone_roller/` | Developer-only: the release cutter and the poe2db Waystones data tool. |
 | `apps/crafting-helper/` | The crafting helper: the app logic, the item text parser, the crafting engine and the screen watch as Rust crates (the screen watch takes the quest tracker's `qt-screen` and `qt-capture` by path), the Tauri glue, the Svelte UI, the blueprints and the modifier data. |
-| `tools/crafting_helper/` | Developer-only: the poe2db modifier data extractor, the trade stat mapper (`trade_stats.py`, which writes `data/trade-stats.json`), the slot model (`slot_model.py`, a stdlib model of how crafting routes use an item's free slots, checked against the engine's case file), and the release cutter (`release.py`). |
+| `tools/crafting_helper/` | Developer-only: the poe2db modifier data extractor (`poe2db.py`, which also prints what a refresh changed), the trade stat mapper (`trade_stats.py`, which writes `data/trade-stats.json`), the slot model (`slot_model.py`, a stdlib model of how crafting routes use an item's free slots, checked against the engine's case file), the price tools (`price_ids.py`, which writes `data/price-ids.json`, the item ids GGG's exchange data names; `price_feed.py`, a one-request probe of that data; `cost_model.py`, a stdlib model of a price and a route's cost, checked against the engine's case files), and the release cutter (`release.py`). |
 | `apps/shared/` | The update code the three apps share, a Cargo workspace of its own: `ep-net`, the only network code, and `ep-update`, the check, the install and the signature check ([`docs/app-updates.md`](docs/app-updates.md)). |
 | `.github/workflows/` | The three release builds (the quest tracker's, the waystone roller's and the crafting helper's), and the opt-in AI review. |
 | `docs/quest-tracker/` | The quest tracker's guide, research note and design. |
 | `docs/waystone-roller/` | The waystone roller's guide, research note and UI design. |
-| `docs/crafting-helper/` | The crafting helper's guide, UI design, research note and crafting mechanics. |
+| `docs/crafting-helper/` | The crafting helper's guide, UI design, research note and crafting mechanics, and what Path of Exile 2 1.0 changed for crafting ([`patch-1-0.md`](docs/crafting-helper/patch-1-0.md)). |
 | `docs/RUNTIME_DATA_MODELS.md` | Facts about the game that every mod can use, each labelled measured or read. |
 | `tools/`, `tests/` | The tests for all of the above, and the agent tooling's own tools. |
 | `AGENTS.md`, `.claude/`, `.codex/`, `docs/agents/`, `docs/tools/` | The rules and tooling for coding agents. |

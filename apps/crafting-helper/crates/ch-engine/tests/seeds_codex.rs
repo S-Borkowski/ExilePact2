@@ -24,6 +24,7 @@ const COLD: &str = "suffix-to-cold-resistance";
 
 const CATALYSING: &str = "omen-of-catalysing-exaltation";
 const DEXTRAL_EXALTATION: &str = "omen-of-dextral-exaltation";
+const SINISTRAL_EXALTATION: &str = "omen-of-sinistral-exaltation";
 const DEXTRAL_ANNULMENT: &str = "omen-of-dextral-annulment";
 
 /// An engine over the codex blueprint alone, read from the shipped folder.
@@ -183,10 +184,17 @@ fn jewellery_catalyst_exalt_start_refuses() {
     assert!(plan.routes.iter().any(|r| r.blueprint == ID));
 }
 
-/// The slam on the clean ring, with `ids` blocked.
+/// The slam on a clean ring that lacks a prefix, with `ids` blocked. The
+/// odds tests take this side: every ring prefix has a real weight, and one
+/// ring suffix has none, which leaves a suffix slam's odds unknown.
 fn slam(ids: &[&str]) -> StepView {
+    let list = targets(&[(MANA, Some(5)), (LIFE, Some(4)), (FIRE, Some(5))]);
     let plan = codex()
-        .plan(&state("01-start"), &ring_targets(), &blocked(ids))
+        .plan(
+            &item("engine/ring-rare-mana-fire.txt"),
+            &list,
+            &blocked(ids),
+        )
         .unwrap();
     let route = plan
         .routes
@@ -209,7 +217,7 @@ fn a_plain_slam_carries_no_catalyst_note_baseline() {
     assert_eq!(plain.action.as_ref().unwrap().alternative, 2);
     assert_eq!(
         uses(&plain),
-        owned("greater-exalted-orb", &[DEXTRAL_EXALTATION])
+        owned("greater-exalted-orb", &[SINISTRAL_EXALTATION])
     );
     let (_, _, basis) = known(&plain.odds);
     assert!(!basis.contains(CATALYST_NOTE), "{basis}");
@@ -230,8 +238,32 @@ fn a_catalysing_slam_says_the_favour_is_not_counted() {
     let cheaper = slam(&["greater-exalted-orb"]);
     assert_eq!(
         uses(&cheaper),
-        owned("exalted-orb", &[CATALYSING, DEXTRAL_EXALTATION])
+        owned("exalted-orb", &[CATALYSING, SINISTRAL_EXALTATION])
     );
     let (_, _, basis) = known(&cheaper.odds);
+    assert!(basis.ends_with(CATALYST_NOTE), "{basis}");
+}
+
+/// The suffix slam of the walk: known, counting poe2db's weights and Craft
+/// of Exile 2's for cast speed, which poe2db has none for, and naming both;
+/// with Omen of Catalysing Exaltation, its basis ends with the note that the
+/// favour is not counted, as every catalysing slam's does.
+#[test]
+fn a_suffix_slam_on_a_ring_counts_both_weight_sources() {
+    let engine = codex();
+    let plan = engine
+        .plan(&state("01-start"), &ring_targets(), &[])
+        .unwrap();
+    let step = plan.routes[0]
+        .steps
+        .iter()
+        .find(|s| s.id == "slam")
+        .unwrap();
+    let (_, _, basis) = known(&step.odds);
+    assert!(basis.contains("pre-1.0 weights from poe2db"), "{basis}");
+    assert!(
+        basis.contains("tier weights from Craft of Exile 2 read"),
+        "{basis}"
+    );
     assert!(basis.ends_with(CATALYST_NOTE), "{basis}");
 }

@@ -15,19 +15,25 @@ fn every_class_string_maps_to_its_class() {
         "Body Armours",
         "Helmets",
         "Quivers",
-        "Shields",
+        "Tower Shields",
+        "Crest Shields",
+        "Targes",
         "Bucklers",
         "Foci",
         "Wands",
         "One Hand Maces",
+        "One Hand Swords",
+        "Daggers",
         "Sceptres",
         "Spears",
         "Bows",
         "Staves",
         "Two Hand Maces",
+        "Two Hand Swords",
         "Quarterstaves",
         "Crossbows",
         "Talismans",
+        "Traps",
         "Jewels",
         "Belts",
         "Amulets",
@@ -63,6 +69,19 @@ fn unknown_class_is_kept_as_other() {
     assert_eq!(item.class, ItemClass::Other("Waystones".into()));
     assert_eq!(item.class.as_str(), "Waystones");
     assert!(item.report.unparsed.is_empty());
+}
+
+/// Patch 1.0 split `Shields` into three classes: a text that still says so
+/// is any other class, not one of the three by guess.
+#[test]
+fn the_retired_shields_class_is_kept_as_other() {
+    let item = parse_ok(&text(&[
+        "Item Class: Shields",
+        "Rarity: Normal",
+        "Vaal Tower Shield",
+    ]));
+    assert_eq!(item.class, ItemClass::Other("Shields".into()));
+    assert!(ItemClass::ALL.iter().all(|c| c.as_str() != "Shields"));
 }
 
 #[test]
@@ -263,7 +282,7 @@ fn properties_keep_order_value_text_and_augmented() {
 
 #[test]
 fn flag_lines_set_the_item_flags() {
-    let corrupted = parse_ok(&constructed("shields-rare-corrupted.txt"));
+    let corrupted = parse_ok(&constructed("tower-shields-rare-corrupted.txt"));
     assert!(corrupted.corrupted && !corrupted.mirrored && !corrupted.unidentified);
     let mirrored = parse_ok(&constructed("two-hand-maces-rare-mirrored.txt"));
     assert!(mirrored.mirrored && !mirrored.corrupted);

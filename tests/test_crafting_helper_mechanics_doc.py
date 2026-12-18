@@ -19,7 +19,11 @@ claim against the game) depend on a fixed shape, which these cases pin:
   `## Sources` names each guide with that date (`test_guide_facts_are_labelled`).
   The PoE2 Crafting Codex reviewed for issue #40 is one of those guides: its
   sixteen places each carry a tag naming the codex URL (with the section's
-  anchor), and `## Sources` lists the bare URL.
+  anchor), and `## Sources` lists the bare URL;
+- every entry Path of Exile 2 1.0 changed carries a tag dated 2026-12-17 with
+  its label and its GGG, poe2db or simulator source
+  (`test_1_0_changes_are_labelled`), and what 1.0 ended is no longer stated
+  as the rule (`test_pre_1_0_rules_are_gone`).
 
 Each check is a small function over the doc's text, and each keeps a negative
 control beside it: a synthetic doc the function must refuse, so a check that
@@ -47,6 +51,7 @@ REQUIRED_HEADINGS = [
     "Fluxes",
     "Catalysts",
     "Liquid emotions",
+    "Forgemarks and Bloodmarks",
     "Out of scope",
     "Crafting patterns seen",
     "Gaps",
@@ -54,7 +59,7 @@ REQUIRED_HEADINGS = [
 
 # The sections whose every `###` entry must carry a `Source:` line.
 SOURCED_SECTIONS = REQUIRED_HEADINGS[
-    REQUIRED_HEADINGS.index("Currency"):REQUIRED_HEADINGS.index("Liquid emotions") + 1
+    REQUIRED_HEADINGS.index("Currency"):REQUIRED_HEADINGS.index("Forgemarks and Bloodmarks") + 1
 ]
 
 REQUIRED_TERMS = [
@@ -96,6 +101,10 @@ REQUIRED_TERMS = [
     "Perfect Essence",
     "Void Flux",
     "Minimum Modifier Level",
+    "Crimson Iron",
+    "Sanguar Resin",
+    "Bloodvial of Komaki",
+    "Forgemaster's Bench",
 ]
 
 POST_COUNT = 14
@@ -174,6 +183,71 @@ LABELLED_PLACES = [
     (("Desecration", None), CODEX),
     (("Out of scope", "- **Corruption, Vaal Orb included"), CODEX),
     ((GUIDE_SECTION, "- **Item-level breakpoints"), CODEX),
+]
+
+# What 1.0 changed, tagged in place like the guide facts but dated the day the
+# 1.0 pages were read: "(label: <label>; <source URL>, ... 2026-12-17)".
+PATCH_DATE = "2026-12-17"
+PATCH_NOTES_100 = "https://pathofexile2.com/community/post/683"
+PATCH_NOTES_100C = "https://pathofexile2.com/community/post/12865"
+KEYWORDS = "https://poe2db.tw/us/Keywords"
+STACKABLE = "https://poe2db.tw/us/Stackable_Currency"
+LIQUIDS = "https://poe2db.tw/us/Liquid_Emotions"
+SIMULATOR = "https://beta.craftofexile.com/?game=poe2"
+SIMULATOR_LABEL = "simulator (Craft of Exile 2), not measured in game"
+PATCH_TAG = re.compile(
+    r"\(label: (documented|not established|" + re.escape(SIMULATOR_LABEL) + r"); ([^()]*?\b"
+    + PATCH_DATE + r"\b[^()]*)\)"
+)
+PATCH_PLACES = [
+    (("Item basics", "- **Modifier groups"), "documented", PATCH_NOTES_100),
+    # A swap currency on its own group (the routes workorder): nothing in
+    # GGG's or poe2db's text, refused by the simulator.
+    (("Item basics", "- **Modifier groups"), "not established", PATCH_NOTES_100),
+    (("Item basics", "- **Modifier groups"), "not established", STACKABLE),
+    (("Item basics", "- **Modifier groups"), SIMULATOR_LABEL, SIMULATOR),
+    # The weights poe2db lacks, taken from the simulator's data row by row
+    # (the routes workorder): the simulator's values, labelled as such.
+    (("Item basics", "- **Spawn weight"), "documented", "https://poe2db.tw/us/Wands"),
+    (("Item basics", "- **Spawn weight"), SIMULATOR_LABEL, SIMULATOR),
+    (("Item basics", "- **Crafted and desecrated modifiers"), "documented", KEYWORDS),
+    (("Item basics", "- **Fractured."), "documented", KEYWORDS),
+    (("Currency", "Fracturing Orb"), "documented", PATCH_NOTES_100),
+    (("Currency", "Fracturing Orb"), "documented", "https://poe2db.tw/us/Fracturing_Orb"),
+    (("Currency", "Fracturing Orb"), SIMULATOR_LABEL, SIMULATOR),
+    (("Currency", "Fracturing Orb"), "not established", PATCH_NOTES_100),
+    (("Essences", "Perfect Essence"), "documented", "https://poe2db.tw/us/Essence"),
+    (("Essences", "Essence of the Abyss"), "documented", KEYWORDS),
+    (("Essences", "Essence of the Breach"), "documented", PATCH_NOTES_100),
+    (("Desecration", "Desecration and reveal"), "documented", KEYWORDS),
+    (("Omens", "Omen of Sinistral Crystallisation"), "documented", PATCH_NOTES_100),
+    (("Omens", "Omen of Dextral Crystallisation"), "documented", PATCH_NOTES_100),
+    (("Omens", "Omen of Sanctification"), "documented", KEYWORDS),
+    (("Alloys", "Swift Alloy"), "documented", PATCH_NOTES_100),
+    (("Alloys", "Celestial Alloy"), "documented", PATCH_NOTES_100),
+    (("Alloys", "Mystic Alloy"), "documented", STACKABLE),
+    (("Alloys", "The Runebinder's Alloy"), "documented", STACKABLE),
+    (("Fluxes", None), "documented", PATCH_NOTES_100),
+    (("Fluxes", None), SIMULATOR_LABEL, SIMULATOR),
+    (("Catalysts", None), "documented", PATCH_NOTES_100),
+    (("Liquid emotions", "Despair"), "documented", PATCH_NOTES_100),
+    (("Liquid emotions", "Fear"), "documented", PATCH_NOTES_100),
+    (("Liquid emotions", "Melancholy"), "documented", PATCH_NOTES_100),
+    (("Liquid emotions", "Contempt"), "documented", PATCH_NOTES_100),
+    (("Forgemarks and Bloodmarks", None), "documented", KEYWORDS),
+    (("Forgemarks and Bloodmarks", "Upgrading Forgemarks"), "documented", PATCH_NOTES_100C),
+]
+
+# Statements of the rule before 1.0, each in the place it stood.
+PRE_1_0_RULES = [
+    (("Currency", "Fracturing Orb"), "with at least four modifiers, picks"),
+    (("Omens", "Omen of Sinistral Crystallisation"), "names essences only"),
+    (("Alloys", "Swift Alloy"), "flask charge gain on belts,"),
+    (("Alloys", "Celestial Alloy"), "accuracy with attack speed"),
+    (("Fluxes", "Blazing Flux"), "Turns every"),
+    (("Fluxes", "Void Flux"), "Turns every"),
+    (("Liquid emotions", "Melancholy"), "radius to Very Large, a prefix"),
+    (("Gaps", None), "Not established whether alloys count"),
 ]
 
 
@@ -348,6 +422,31 @@ def guide_label_problems(text):
     return problems
 
 
+def patch_label_problems(text):
+    """Each place 1.0 changed carries a tag dated 2026-12-17 with the label
+    and the source `PATCH_PLACES` gives it."""
+    problems = []
+    for (title, key), label, url in PATCH_PLACES:
+        where = f"## {title}" + (f" / {key}" if key else "")
+        body = place_text(text, title, key)
+        if body is None:
+            problems.append(f"{where}: missing")
+            continue
+        tags = PATCH_TAG.findall(" ".join(body.split()))
+        if not any(tag == label and url in source for tag, source in tags):
+            problems.append(f"{where}: no '{label}' tag dated {PATCH_DATE} that names {url}")
+    sources = " ".join(bullets(section(text, "Sources") or ""))
+    for url in (PATCH_NOTES_100, PATCH_NOTES_100C, KEYWORDS, SIMULATOR):
+        if url not in sources:
+            problems.append(f"## Sources does not list {url}")
+    return problems
+
+
+def stale_rules(text):
+    return [f"## {title} / {key}: {old!r}" for (title, key), old in PRE_1_0_RULES
+            if old in " ".join((place_text(text, title, key) or "").split())]
+
+
 def minimal_doc():
     """A synthetic doc with the right shape, for the negative controls."""
     parts = ["# Title\n"]
@@ -463,6 +562,27 @@ class MechanicsDoc(unittest.TestCase):
             head + "\n## Gaps\n" + rest + guide + principles))
         self.assertTrue(guide_label_problems(self.text.replace(
             "## Gaps\n", "## Gaps\n\n- **Alloys and the crafted limit.** Open.\n", 1)))
+
+    def test_1_0_changes_are_labelled(self):
+        self.assertEqual(patch_label_problems(self.text), [])
+        # Negative controls: an unlabelled doc, a tag with another date, and a
+        # simulator result written as documented.
+        self.assertTrue(patch_label_problems(minimal_doc()))
+        fracture = place_text(self.text, "Currency", "Fracturing Orb")
+        for old, new in ((PATCH_DATE, "2026-10-28"),
+                         ("(label: " + SIMULATOR_LABEL, "(label: documented"),
+                         (PATCH_NOTES_100, "https://example.invalid/")):
+            with self.subTest(old=old):
+                flat = " ".join(fracture.split())
+                self.assertIn(old, flat)
+                broken = self.text.replace(fracture, "\n" + flat.replace(old, new) + "\n\n")
+                self.assertTrue(patch_label_problems(broken))
+
+    def test_pre_1_0_rules_are_gone(self):
+        self.assertEqual(stale_rules(self.text), [])
+        # Control: the old sentence put back is caught.
+        flux = place_text(self.text, "Fluxes", "Blazing Flux")
+        self.assertTrue(stale_rules(self.text.replace(flux, "\nTurns every cold one.\n" + flux)))
 
 
 if __name__ == "__main__":

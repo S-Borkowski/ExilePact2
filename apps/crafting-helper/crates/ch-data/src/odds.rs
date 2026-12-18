@@ -2,15 +2,14 @@
 //! a simulation: one step, from the data's weights, or "unknown" with the
 //! reason when the weights are not established.
 
+use std::collections::BTreeMap;
+
 use ch_item::{Item, ItemClass, Rarity};
 use serde::Serialize;
 
 use crate::join::{join, Join};
 use crate::lookup::variant_of;
-use crate::model::{ClassData, Kind, Section, Tier, WeightBasis};
-
-/// poe2db writes a weight of 1 where it has no real one.
-pub const PLACEHOLDER_WEIGHT: u32 = 1;
+use crate::model::{ClassData, Kind, Section, Tier, WeightBasis, PLACEHOLDER_WEIGHT};
 
 /// The lines a Contempt liquid emotion adds (data `jewels.json`, family
 /// `MaxPrefixMaxSuffix`): as a prefix it allows one more suffix, as a suffix
@@ -155,6 +154,57 @@ fn limit_change(template: &str, value: Option<&ch_item::Value>) -> Option<(Kind,
     Some((side, sign * amount))
 }
 
+/// An override source a chance counted: its name and the date it was read.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct CountedSource {
+    pub name: String,
+    pub read: String,
+}
+
+/// Which weights a known chance counted, as data beside its basis text, so
+/// a reader never has to take them out of the words. Empty for a chance
+/// that counts no weight (modifiers, a certainty).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct WeightSources {
+    /// The fetch date of the poe2db page whose pre-1.0 weights the chance
+    /// counts; `None` when it counts none of poe2db's.
+    pub poe2db: Option<String>,
+    /// Each other source whose weights it counts, in name and date order.
+    pub overrides: Vec<CountedSource>,
+    /// A counted tier is flagged an estimate (`weight-overrides.json`'s
+    /// `estimate`).
+    pub estimate: bool,
+}
+
+impl WeightSources {
+    /// Counts no weight at all.
+    pub fn is_empty(&self) -> bool {
+        self.poe2db.is_none() && self.overrides.is_empty()
+    }
+
+    /// Every weight it counts is an override: poe2db has no weight for the
+    /// pool.
+    pub fn poe2db_has_none(&self) -> bool {
+        self.poe2db.is_none() && !self.overrides.is_empty()
+    }
+
+    /// The weights of both: a product of two chances counts each.
+    pub fn and(&self, other: &WeightSources) -> WeightSources {
+        let mut overrides = self.overrides.clone();
+        for source in &other.overrides {
+            if !overrides.contains(source) {
+                overrides.push(source.clone());
+            }
+        }
+        overrides.sort();
+        WeightSources {
+            poe2db: self.poe2db.clone().or_else(|| other.poe2db.clone()),
+            overrides,
+            estimate: self.estimate || other.estimate,
+        }
+    }
+}
+
 /// A rough single-step chance: known, with its basis, or unknown, with the
 /// reason.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -167,6 +217,9 @@ pub enum Odds {
         total: u64,
         /// What `hits` and `total` count (`8000 of 69500 weight`).
         basis: String,
+        /// Which weights it counted; what `basis` says of them in words.
+        #[serde(skip_serializing_if = "WeightSources::is_empty")]
+        weights: WeightSources,
     },
     Unknown {
         reason: String,
@@ -185,6 +238,36 @@ impl Odds {
             hits,
             total,
             basis: format!("{hits} of {total} {unit}"),
+            weights: WeightSources::default(),
+        }
+    }
+
+    /// The same chance, saying it counted `weights` (a reveal's estimate
+    /// over an exalt's draw). An unknown chance stays as it is.
+    pub fn with_weights(self, weights: WeightSources) -> Odds {
+        match self {
+            Odds::Known {
+                percent,
+                hits,
+                total,
+                basis,
+                ..
+            } => Odds::Known {
+                percent,
+                hits,
+                total,
+                basis,
+                weights,
+            },
+            unknown => unknown,
+        }
+    }
+
+    /// Which weights a known chance counted; `None` for an unknown one.
+    pub fn weights(&self) -> Option<&WeightSources> {
+        match self {
+            Odds::Known { weights, .. } => Some(weights),
+            Odds::Unknown { .. } => None,
         }
     }
 
@@ -195,6 +278,7 @@ impl Odds {
             hits: u64::from(yes),
             total: 1,
             basis: basis.into(),
+            weights: WeightSources::default(),
         }
     }
 
@@ -215,6 +299,7 @@ impl Odds {
             hits: (fraction * MILLIONTHS as f64).round() as u64,
             total: MILLIONTHS,
             basis: basis.into(),
+            weights: WeightSources::default(),
         }
     }
 
@@ -231,8 +316,8 @@ impl Odds {
         }
     }
 
-    /// Both known: their product (an add times a removal factor). Unknown
-    /// if either is.
+    /// Both known: their product (an add times a removal factor), counting
+    /// the weights of both. Unknown if either is.
     pub fn times(&self, other: &Odds) -> Odds {
         match (self, other) {
             (
@@ -241,18 +326,21 @@ impl Odds {
                     hits: ha,
                     total: ta,
                     basis: ba,
+                    weights: wa,
                 },
                 Odds::Known {
                     percent: b,
                     hits: hb,
                     total: tb,
                     basis: bb,
+                    weights: wb,
                 },
             ) => Odds::Known {
                 percent: a * b / 100.0,
                 hits: ha * hb,
                 total: ta * tb,
                 basis: format!("({ba}) times ({bb})"),
+                weights: wa.and(wb),
             },
             (Odds::Unknown { reason }, _) | (_, Odds::Unknown { reason }) => {
                 Odds::unknown(reason.clone())
@@ -274,9 +362,80 @@ pub struct PoolEntry<'a> {
 pub struct Pool<'a> {
     pub sides: Vec<Kind>,
     pub entries: Vec<PoolEntry<'a>>,
+    /// The ISO date the poe2db page the weights came from was fetched.
+    pub fetched: &'a str,
 }
 
 impl Pool<'_> {
+    fn tiers(&self) -> impl Iterator<Item = (&str, &Tier)> {
+        self.entries
+            .iter()
+            .flat_map(|e| e.tiers.iter().map(move |t| (e.id, *t)))
+    }
+
+    /// Why the pool's weights decide nothing: how many of its tiers have no
+    /// real weight, and one of them. Counting such a tier as anything would
+    /// make every other modifier's chance a number made from an unknown.
+    /// `None` when every tier that can roll has a weight.
+    pub fn unweighed(&self) -> Option<String> {
+        let mut without = self.tiers().filter(|(_, t)| t.weight.is_none());
+        let (id, tier) = without.next()?;
+        Some(format!(
+            "no real weight for {} of the {} tiers the add can roll, such as {id} tier {} \
+             (poe2db shows its placeholder {PLACEHOLDER_WEIGHT})",
+            without.count() + 1,
+            self.tiers().count(),
+            tier.tier
+        ))
+    }
+
+    /// `hits` of the pool's whole weight, saying where the weights come
+    /// from, as data ([`WeightSources`]) and in its basis: poe2db's are from
+    /// before 1.0 (whether they still hold is not established), an override
+    /// names its own source and date, how many of its weights are flagged an
+    /// estimate, and, when every weight counted is one, that poe2db has none
+    /// for the pool. For a pool [`Pool::unweighed`] finds nothing in.
+    pub fn share(&self, hits: u64) -> Odds {
+        self.share_of(hits, "weight")
+    }
+
+    fn share_of(&self, hits: u64, unit: &str) -> Odds {
+        let total = self
+            .tiers()
+            .filter_map(|(_, t)| t.weight)
+            .map(u64::from)
+            .sum();
+        let rows = self.tiers().count();
+        // Per source: its tiers in the pool, and how many are estimates.
+        let mut from: BTreeMap<(&str, &str), (usize, usize)> = BTreeMap::new();
+        for source in self.tiers().filter_map(|(_, t)| t.weight_source.as_ref()) {
+            let counts = from.entry((&source.name, &source.read)).or_default();
+            counts.0 += 1;
+            counts.1 += usize::from(source.estimate);
+        }
+        let mut weights = WeightSources::default();
+        let mut unit = unit.to_string();
+        if from.values().map(|(count, _)| count).sum::<usize>() < rows {
+            unit += &format!(", pre-1.0 weights from poe2db fetched {}", self.fetched);
+            weights.poe2db = Some(self.fetched.to_string());
+        }
+        for ((name, read), (count, estimates)) in from {
+            unit += &format!(", {count} of {rows} tier weights from {name} read {read}");
+            if estimates > 0 {
+                unit += &format!(", {estimates} of them an estimate");
+                weights.estimate = true;
+            }
+            weights.overrides.push(CountedSource {
+                name: name.to_string(),
+                read: read.to_string(),
+            });
+        }
+        if weights.poe2db_has_none() {
+            unit += ", poe2db has no weight for this pool";
+        }
+        Odds::known(hits, total, &unit).with_weights(weights)
+    }
+
     /// Certain to hit when the pool is `target` alone and each of its tiers
     /// counts at `floor`: the exclusions leave one outcome, whatever the
     /// weights. `None` otherwise.
@@ -307,50 +466,29 @@ impl Pool<'_> {
     /// The chance the add rolls `target` at tier `floor` or better: the
     /// target's counting weight over the pool's. Certain, weights aside,
     /// when the pool is the target alone and each of its tiers counts, and
-    /// certain not to hit when the target is not in the pool and a weight
-    /// is missing. Otherwise unknown when a counting target tier's weight
-    /// is missing or the placeholder 1, or any pool tier's weight is
-    /// missing; a 1 elsewhere counts as 1.
+    /// certain not to hit when the target is not in the pool. Otherwise
+    /// unknown when any tier in the pool has no real weight
+    /// ([`Pool::unweighed`]).
     pub fn odds(&self, target: &str, floor: u32) -> Odds {
         if let Some(hit) = self.certain_hit(target, floor) {
             return hit;
         }
-        let mut total: u64 = 0;
-        for e in &self.entries {
-            for t in &e.tiers {
-                match t.weight {
-                    Some(w) => total += u64::from(w),
-                    None => {
-                        if let Some(miss) = self.certainty(target, floor) {
-                            return miss;
-                        }
-                        return Odds::unknown(format!(
-                            "{} tier {} has no weight in the data",
-                            e.id, t.tier
-                        ));
-                    }
-                }
-            }
+        if let Some(reason) = self.unweighed() {
+            return self
+                .certainty(target, floor)
+                .unwrap_or_else(|| Odds::unknown(reason));
         }
         let Some(entry) = self.entries.iter().find(|e| e.id == target) else {
-            return Odds::known(0, total, "weight (the target is not in the pool)");
+            return self.share_of(0, "weight (the target is not in the pool)");
         };
-        let mut hits: u64 = 0;
-        for t in entry.tiers.iter().filter(|t| t.tier <= floor) {
-            match t.weight {
-                Some(w) if w != PLACEHOLDER_WEIGHT => hits += u64::from(w),
-                _ => {
-                    return Odds::unknown(format!(
-                        "{target} tier {} has no real weight in the data",
-                        t.tier
-                    ))
-                }
-            }
-        }
-        if total == 0 {
-            return Odds::unknown("the pool is empty");
-        }
-        Odds::known(hits, total, "weight")
+        let hits = entry
+            .tiers
+            .iter()
+            .filter(|t| t.tier <= floor)
+            .filter_map(|t| t.weight)
+            .map(u64::from)
+            .sum();
+        self.share(hits)
     }
 }
 
@@ -405,6 +543,7 @@ impl ClassData {
         Pool {
             sides: sides.to_vec(),
             entries,
+            fetched: self.page(variant).map_or("", |p| p.fetched.as_str()),
         }
     }
 }
@@ -488,8 +627,14 @@ pub fn add_odds(item: &Item, target: &str, floor: u32, options: &AddOptions) -> 
         return pool.odds(target, floor);
     }
     // Without spawn weights, a pool whose exclusions leave one outcome is
-    // still certain.
-    pool.certainty(target, floor).unwrap_or_else(no_spawn)
+    // still certain, and one whose every tier is overridden has weights.
+    if let Some(certain) = pool.certainty(target, floor) {
+        return certain;
+    }
+    if pool.unweighed().is_some() {
+        return no_spawn();
+    }
+    pool.odds(target, floor)
 }
 
 fn count_side(joined: &Join, side: Kind) -> usize {

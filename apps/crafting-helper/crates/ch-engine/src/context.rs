@@ -4,6 +4,7 @@
 
 use std::fmt;
 
+use ch_blueprint::catalogue::ConflictValue;
 use ch_blueprint::{Condition, Rarity as BpRarity, Side};
 use ch_data::{AffixLimits, ClassData, Join, Kind, Section, VariantUnknown};
 use ch_item::{Form, Item, Rarity};
@@ -49,7 +50,7 @@ pub struct TargetInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "refusal", rename_all = "kebab-case")]
 pub enum Refusal {
-    /// Not one of the 22 equipment classes.
+    /// Not one of the 28 classes of the data.
     ClassOutOfScope {
         class: String,
     },
@@ -149,6 +150,9 @@ pub(crate) struct Ctx<'a> {
     pub item_level: u32,
     pub targets: Vec<TargetInfo>,
     pub blocked: &'a [String],
+    /// The swap currencies' conflict values a test handed the engine;
+    /// empty, the shipped ones (`ch_blueprint::catalogue::conflict_value`).
+    pub conflicts: &'static [ConflictValue],
 }
 
 impl<'a> Ctx<'a> {
@@ -158,6 +162,7 @@ impl<'a> Ctx<'a> {
         item: &'a Item,
         targets: &[Target],
         blocked: &'a [String],
+        conflicts: &'static [ConflictValue],
     ) -> Result<Ctx<'a>, Refusal> {
         let (data, variant) = ch_data::variant_of(item).map_err(|why| match why {
             VariantUnknown::ClassOutOfScope { class } => Refusal::ClassOutOfScope { class },
@@ -242,6 +247,7 @@ impl<'a> Ctx<'a> {
             item_level,
             targets: infos,
             blocked,
+            conflicts,
         })
     }
 
@@ -276,6 +282,7 @@ pub(crate) struct ModInfo {
     pub fractured: bool,
     pub desecrated: bool,
     pub unrevealed: bool,
+    pub crafted: bool,
     /// The data modifier it joined to.
     pub mod_id: Option<String>,
     pub tier: Option<u32>,
@@ -352,6 +359,7 @@ impl State {
                     fractured: jm.fractured,
                     desecrated: jm.desecrated,
                     unrevealed: jm.unrevealed,
+                    crafted: m.crafted,
                     mod_id: matched.map(|f| f.mod_id.clone()),
                     tier: matched.map(|f| f.tier),
                     family: matched.map(|f| f.family.clone()).unwrap_or_default(),
@@ -418,13 +426,12 @@ impl State {
 }
 
 /// Every part of `cond` the item fails, in words; empty when it holds.
-/// `essence_binds` is asked only when the condition names it.
-pub(crate) fn condition_failures(
-    cond: &Condition,
-    st: &State,
-    targets: &[TargetInfo],
-    essence_binds: &dyn Fn() -> bool,
-) -> Vec<String> {
+/// Whether an essence binds (`essence_binds`, a Normal item counting as
+/// Magic) and whether a Fracturing Orb fits (`fracture_fits`) are asked
+/// only when the condition names them.
+pub(crate) fn condition_failures(cond: &Condition, ctx: &Ctx, st: &State) -> Vec<String> {
+    let targets = &ctx.targets;
+    let essence_binds = || crate::route::essence_binds_any(ctx, st, true);
     let mut failed = Vec::new();
     let wanted = |side: Option<Kind>| {
         st.mods
@@ -481,6 +488,19 @@ pub(crate) fn condition_failures(
             failed.push("a fractured modifier is present".to_string());
         }
         _ => {}
+    }
+    let fractured = st.mods.iter().any(|m| m.fractured);
+    match flag(&cond.fractured) {
+        Some(true) if !fractured => failed.push("no fractured modifier".to_string()),
+        Some(false) if fractured => failed.push("a fractured modifier is present".to_string()),
+        _ => {}
+    }
+    if let Some(want) = flag(&cond.fracture_fits) {
+        match (crate::fracture::fracture_fits(ctx, st), want) {
+            (Err(why), true) => failed.push(why),
+            (Ok(()), false) => failed.push("a Fracturing Orb fits the item".to_string()),
+            _ => {}
+        }
     }
     if let Some(most) = num(&cond.unwanted_at_most) {
         let have = st.mods.iter().filter(|m| m.is_unwanted()).count() as u32;

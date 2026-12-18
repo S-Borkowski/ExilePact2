@@ -11,7 +11,6 @@ relies_on = [
     "greater-needs-two-free",
     "open-side-landing",
     "whittling-mod-level",
-    "fractured-not-removed",
 ]
 
 [[start]]

@@ -1,0 +1,23 @@
+Item Class: Tower Shields
+Rarity: Rare
+Dread Ward
+Aged Tower Shield
+--------
+Block chance: 26%
+Armour: 320
+--------
+Requires: Level 45, 78 Str
+--------
+Sockets: S
+--------
+Item Level: 60
+--------
+{ Implicit Modifier }
+Grants Skill: Raise Shield
+--------
+{ Prefix Modifier "Encased" (Tier: 4) — Defences, Armour }
++170(160-190) to Armour
+{ Suffix Modifier "of the Tempest" (Tier: 4) — Elemental, Lightning, Resistance }
++28(26-30)% to Lightning Resistance
+--------
+Corrupted

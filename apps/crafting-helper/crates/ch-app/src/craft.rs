@@ -79,6 +79,15 @@
 //!   when the step was taken in place of the last target's desecration,
 //!   saying why ([`desecration_fallback_line`]).
 //!
+//! - **The average cost** (`ui-design.md` § "Average cost"), only with *Show
+//!   average cost* on and the hour's prices read ([`Costing`]): each step's
+//!   cost ([`step_cost_line`]), the route's per attempt and per finished
+//!   item or its partial total naming what it leaves out
+//!   ([`route_cost_view`]), and the reroll routes compared by cost when
+//!   every currency of both has a price, all worked by `ch_engine::cost`.
+//!   The base price (`set_base_price`) is the craft's, in memory only: a
+//!   grab outside guiding clears it, and it is never saved.
+//!
 //! The copy marked Rust's in `docs/crafting-helper/ui-design.md` §
 //! "Rust-produced copy" is made here: a step's instruction and target
 //! modifiers ([`step_instruction`], [`step_targets`]), [`odds_words`],
@@ -86,25 +95,30 @@
 //! ([`branch_lines`], [`state_branch_lines`]) and the history summary
 //! ([`summary`]).
 
+use std::collections::BTreeMap;
+
 use ch_engine::ch_blueprint::catalogue::{
     bones_for, Currency, Effect, ItemGroup, OmenChange, OmenFits, EXALTED_ORBS, GREATER_OMEN,
-    LORD_OMEN, SIDE_OMEN,
+    LORD_OMEN, SIDE_OMEN, SIMULATOR_LABEL,
 };
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
-use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod};
+use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources};
 use ch_engine::ch_item::{self, Item, Rarity};
+use ch_engine::cost::{self, BasePrice, Basis, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
-    catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChosenAction, Engine, EssenceSwap,
-    Guide, Next, Outcome, OutcomeKind, Refusal, Route, Started, Status, StepView, SwapMod, Target,
-    WantedMod,
+    catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
+    EssenceSwap, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
+    Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod,
 };
 
+use crate::prices::Prices;
 use crate::settings::CatalogueEntry;
 use crate::view::{
     BlockedFrom, ChosenTarget, CraftBlockedEntry, CraftBlockedView, CraftItemView, CraftMode,
     CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
-    ItemModView, ModSide, OutcomeSource, OutcomeWord, PlanningView, PreviewView, RejectedLine,
-    RelaxationView, RouteChoice, RouteView, StepLineView, TargetChoice, TargetChoices,
+    ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
+    PreviewView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView,
+    RouteView, StepLineView, TargetChoice, TargetChoices,
 };
 
 /// Craft of Exile's Path of Exile 2 calculator, opened in the default
@@ -156,6 +170,41 @@ pub(crate) struct Craft {
     added: Vec<String>,
     /// The Settings ids this craft allows.
     excepted: Vec<String>,
+    /// The base price typed for this craft (`set_base_price`); cleared by
+    /// a grab outside guiding, never saved.
+    base_price: Option<BasePrice>,
+}
+
+/// What the costs read, with *Show average cost* on: the hour's prices by
+/// catalogue id when they were read with trades in them, and how many of
+/// each thinly traded item traded.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Costing {
+    book: Option<PriceBook>,
+    thin: BTreeMap<String, u64>,
+}
+
+impl Costing {
+    /// From this open's prices; `None`: nothing read, or no trades.
+    pub(crate) fn new(prices: Option<&Prices>) -> Costing {
+        let Some(p) = prices.filter(|p| p.traded()) else {
+            return Costing::default();
+        };
+        let priced = p.items.iter().filter_map(|(id, ip)| {
+            ip.price
+                .filter(|x| x.is_finite() && *x > 0.0)
+                .map(|x| (id.clone(), x))
+        });
+        Costing {
+            book: PriceBook::new(priced.collect()).ok(),
+            thin: p
+                .items
+                .iter()
+                .filter(|(_, ip)| ip.thin && ip.price.is_some())
+                .map(|(id, ip)| (id.clone(), ip.traded.unwrap_or(0)))
+                .collect(),
+        }
+    }
 }
 
 /// What a grab did to the craft, for the status line and `diag.log`.
@@ -446,6 +495,8 @@ impl Craft {
             };
             return observe(engine, g, text, checked);
         }
+        // The base price belongs to the craft at hand: the next grab ends it.
+        self.base_price = None;
         match checked {
             Ok(grabbed) => {
                 if !matches!(self.mode, Mode::Planning(_)) {
@@ -606,6 +657,35 @@ impl Craft {
         })
     }
 
+    /// `set_base_price`: what the planning item's base cost, in Exalted
+    /// Orbs, or `None` to clear it. A number that is not finite, is below 0
+    /// or past `ch_engine::cost::MAX_BASE_PRICE` is refused. Kept for this
+    /// craft in memory, never saved.
+    pub(crate) fn set_base_price(&mut self, price: Option<f64>) -> CommandResult {
+        self.planning_item()?;
+        let checked = price
+            .map(|p| {
+                BasePrice::new(p).map_err(|_| {
+                    format!(
+                        "a base price is a number of Exalted Orbs from 0 to {}",
+                        cost::MAX_BASE_PRICE
+                    )
+                })
+            })
+            .transpose()?;
+        self.base_price = checked;
+        Ok(match checked {
+            Some(b) => Done {
+                diag: "craft: base price set".to_string(),
+                status: format!("Base price: {}.", orbs(b.value())),
+            },
+            None => Done {
+                diag: "craft: base price cleared".to_string(),
+                status: "Base price cleared.".to_string(),
+            },
+        })
+    }
+
     /// `choose_route`: one of the routes the preview offers.
     pub(crate) fn choose_route(
         &mut self,
@@ -691,8 +771,14 @@ impl Craft {
         }
     }
 
-    /// The view of the craft, with the Settings blocked list now.
-    pub(crate) fn view(&self, engine: Option<&Engine>, settings: &[String]) -> CraftView {
+    /// The view of the craft, with the Settings blocked list now, and with
+    /// *Show average cost* on what the costs read.
+    pub(crate) fn view(
+        &self,
+        engine: Option<&Engine>,
+        settings: &[String],
+        costing: Option<&Costing>,
+    ) -> CraftView {
         let mut view = CraftView {
             mode: self.mode(),
             refusal: None,
@@ -702,8 +788,10 @@ impl Craft {
         match &self.mode {
             Mode::None => {}
             Mode::Refused(why) => view.refusal = Some(why.clone()),
-            Mode::Planning(g) => view.planning = Some(self.planning_view(engine, g, settings)),
-            Mode::Guiding(g) => view.guiding = Some(guiding_view(engine, g)),
+            Mode::Planning(g) => {
+                view.planning = Some(self.planning_view(engine, g, settings, costing))
+            }
+            Mode::Guiding(g) => view.guiding = Some(guiding_view(engine, g, costing)),
         }
         view
     }
@@ -713,6 +801,7 @@ impl Craft {
         engine: Option<&Engine>,
         grabbed: &Grabbed,
         settings: &[String],
+        costing: Option<&Costing>,
     ) -> PlanningView {
         let item = &grabbed.item;
         let valid = valid_mods(item);
@@ -800,6 +889,7 @@ impl Craft {
                 &self.targets,
                 &effective,
                 self.chosen_route.as_deref(),
+                costing.map(|c| (c, self.base_price)),
             )),
             _ => None,
         };
@@ -811,6 +901,10 @@ impl Craft {
             blocked,
             preview,
             can_accept,
+            base_price: self
+                .base_price
+                .filter(|_| costing.is_some())
+                .map(|b| b.value().to_string()),
         }
     }
 }
@@ -1001,6 +1095,7 @@ fn preview(
     targets: &[Target],
     blocked: &[String],
     chosen: Option<&str>,
+    costing: Option<(&Costing, Option<BasePrice>)>,
 ) -> PreviewView {
     let plan = match engine.plan(item, targets, blocked) {
         Ok(plan) => plan,
@@ -1016,9 +1111,12 @@ fn preview(
                     reason: why.to_string(),
                 }],
                 relaxation: None,
+                fractured: None,
+                recommendation: None,
             }
         }
     };
+    let fractured = fractured_notice(item, targets);
     let Some(route) = previewed(&plan.routes, chosen) else {
         return PreviewView {
             route: None,
@@ -1031,10 +1129,12 @@ fn preview(
                 .map(|r| RejectedLine {
                     blueprint: r.blueprint.clone(),
                     name: blueprint_name(engine, &r.blueprint),
-                    reason: r.reason.to_string(),
+                    reason: refused_reason(engine, item, targets, &r.reason.to_string()),
                 })
                 .collect(),
             relaxation: relaxation(engine, item, targets, blocked),
+            fractured,
+            recommendation: None,
         };
     };
     let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
@@ -1085,8 +1185,30 @@ fn preview(
             .as_ref()
             .filter(|a| a.position == i && a.step == s.id)
             .map(blocker_line);
+        line.outcomes = outcome_views(blueprint, s, i + 1, item, blocked, targets);
         steps.push(line);
     }
+    add_keeper(&mut steps, &route.steps, &keeper_sentence(&plan, route));
+    if let Some((c, _)) = costing {
+        add_costs(&mut steps, &route.steps, c);
+    }
+    if let Some(refused) = refusal_fallback(engine, item, targets, route) {
+        if let Some(first) = steps.first_mut() {
+            first.fallback = joined_fallback(first.fallback.take(), Some(refused));
+        }
+    }
+    // With every currency of both reroll routes priced, compared by cost.
+    let by_cost = route.recommendation.as_ref().and_then(|rec| {
+        let (c, base) = costing?;
+        cost_recommendation(engine, &plan, rec, c, base)
+    });
+    let recommended = match &by_cost {
+        Some((best, _)) => best.clone(),
+        None => route
+            .recommendation
+            .as_ref()
+            .and_then(|r| r.recommended.clone()),
+    };
     let routes: Vec<RouteChoice> = plan
         .routes
         .iter()
@@ -1095,13 +1217,36 @@ fn preview(
             number: i + 1,
             blueprint: r.blueprint.clone(),
             name: r.name.clone(),
+            chance: r
+                .chance
+                .chance
+                .map_or_else(|| "chance unknown".to_string(), chance_percent),
+            recommended: recommended.as_deref() == Some(r.blueprint.as_str()),
         })
         .collect();
+    let recommendation = match by_cost {
+        Some((_, view)) => Some(view),
+        None => route.recommendation.as_ref().map(|r| {
+            let mut view = recommendation_view(engine, &plan, r);
+            if let Some((c, base)) = costing {
+                view.text.push_str(&uses_kept_words(&plan, r, c, base));
+            }
+            view
+        }),
+    };
     PreviewView {
         route: Some(RouteView {
             blueprint: route.blueprint.clone(),
             name: route.name.clone(),
             source: source_line(&route.source),
+            chance: chance_line(blueprint, route, &steps),
+            uses: route
+                .chance
+                .uses
+                .as_ref()
+                .filter(|u| u.values().any(|&n| n > 0.0))
+                .map(|u| format!("On average per attempt: {}.", uses_list(u, &route.steps))),
+            cost: costing.and_then(|(c, base)| route_cost_view(route, &steps, c, base)),
             steps,
         }),
         // A route's number is its place in the engine's order, so choosing
@@ -1118,6 +1263,8 @@ fn preview(
         routes,
         rejected: Vec::new(),
         relaxation: None,
+        fractured,
+        recommendation,
     }
 }
 
@@ -1143,7 +1290,7 @@ fn relaxation(
     })
 }
 
-fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
+fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>) -> GuidingView {
     let blueprint = engine
         .and_then(|e| e.blueprint(&g.guide.blueprint))
         .map(|r| r.blueprint());
@@ -1178,7 +1325,22 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
                 without,
             );
             // The current step is the first of the projection made on the
-            // item it is shown on.
+            // item it is shown on: its average tries, and its average cost,
+            // are that projection's.
+            let first = engine
+                .filter(|_| blueprint.is_some_and(|b| b.order() == Order::State))
+                .and_then(|engine| {
+                    let started = engine
+                        .start(&g.guide.blueprint, item, own, &g.guide.blocked)
+                        .ok()?;
+                    let first = started.route.steps.into_iter().next()?;
+                    (first.id == shown.step.id).then_some(first)
+                });
+            line.tries = first.as_ref().and_then(tries_line);
+            line.cost = first
+                .as_ref()
+                .zip(costing)
+                .and_then(|(first, c)| step_cost_line(first, c));
             line.blocker = engine.and_then(|engine| {
                 blocker_at(
                     engine,
@@ -1215,6 +1377,12 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
                     fallback: None,
                     blocker: None,
                     survival: None,
+                    tries: None,
+                    risk: None,
+                    note: None,
+                    reach: None,
+                    outcomes: Vec::new(),
+                    cost: None,
                 },
             ))
         }
@@ -1491,6 +1659,18 @@ fn step_line(
         // The caller's: it knows where the step stands in the projection.
         blocker: None,
         survival: survival_line(step, item, targets),
+        tries: tries_line(step),
+        risk: risk_line(step, item),
+        note: blueprint.and_then(|b| note_line(b, step)),
+        reach: step
+            .reach
+            .map(|r| format!("Reached on {} of attempts.", chance_percent(r))),
+        // The caller's, as the blocker: a split's outcomes are numbered on
+        // from the step's place.
+        outcomes: Vec::new(),
+        // The caller's: only the preview's projection and the guide's
+        // current step know their expected uses.
+        cost: None,
     }
 }
 
@@ -1728,6 +1908,25 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
         if let Some(action) = &step.action {
             return removal_instruction(action, item, wanted);
         }
+    }
+    if step.goal == Goal::RemoveDown {
+        // A reroll's annulment never takes a fractured modifier: it says
+        // so in the essence swap's words.
+        let fractured: Vec<String> = ch_data::join(item)
+            .mods
+            .iter()
+            .filter(|jm| jm.fractured)
+            .map(|jm| item_mod_text(item, jm.index))
+            .collect();
+        return match fractured.as_slice() {
+            [] => step.say.clone(),
+            [one] => format!("{}; {one} is fractured and stays", step.say),
+            many => format!(
+                "{}; {} are fractured and stay",
+                step.say,
+                word_list(many, "and")
+            ),
+        };
     }
     if step.goal == Goal::Fill {
         if let Some(action) = &step.action {
@@ -2182,20 +2381,22 @@ pub fn odds_words(odds: &Odds) -> String {
 pub fn odds_percent(odds: &Odds) -> String {
     match odds {
         Odds::Unknown { .. } => "odds unknown".to_string(),
-        Odds::Known { percent, .. } => {
-            let p = *percent;
-            if p >= 100.0 {
-                "certain".to_string()
-            } else if p <= 0.0 {
-                "no chance".to_string()
-            } else if p < 1.0 {
-                "under 1%".to_string()
-            } else if p < 10.0 {
-                format!("~{p:.1}%")
-            } else {
-                format!("~{p:.0}%")
-            }
-        }
+        Odds::Known { percent, .. } => percent_words(*percent),
+    }
+}
+
+/// A percent from 0 to 100 in [`odds_percent`]'s forms.
+fn percent_words(p: f64) -> String {
+    if p >= 100.0 {
+        "certain".to_string()
+    } else if p <= 0.0 {
+        "no chance".to_string()
+    } else if p < 1.0 {
+        "under 1%".to_string()
+    } else if p < 10.0 {
+        format!("~{p:.1}%")
+    } else {
+        format!("~{p:.0}%")
     }
 }
 
@@ -2203,7 +2404,11 @@ pub fn odds_percent(odds: &Odds) -> String {
 /// is not offered, take <modifiers> (keeps out <competitors>): the <side>
 /// exalt's chance of a target goes from <before> to <after>`, then `; else
 /// <modifiers> (keeps out …): from <before> to <after>` for each further
-/// pick, best first, in [`odds_percent`]'s forms.
+/// pick, best first, in [`odds_percent`]'s forms. Where the weights those
+/// chances count come from ends the line in brackets, each source said
+/// once whatever count of its tiers each chance holds, and `some of them
+/// an estimate` when a chance counts a flagged weight; a line none of whose
+/// chances counts a weight has no brackets.
 pub fn blocker_line(advice: &BlockerAdvice) -> String {
     let target = advice
         .target
@@ -2235,7 +2440,47 @@ pub fn blocker_line(advice: &BlockerAdvice) -> String {
             line.push_str(&format!("; else {}: from {before} to {after}", pick(p)));
         }
     }
+    let mut sources: Vec<String> = Vec::new();
+    let mut estimate = false;
+    for odds in std::iter::once(&advice.before).chain(advice.picks.iter().map(|p| &p.after)) {
+        let Some(weights) = odds.weights() else {
+            continue;
+        };
+        estimate |= weights.estimate;
+        for source in weight_sources(weights) {
+            if !sources.contains(&source) {
+                sources.push(source);
+            }
+        }
+    }
+    if !sources.is_empty() {
+        let estimate = if estimate {
+            ", some of them an estimate"
+        } else {
+            ""
+        };
+        line.push_str(&format!(" ({}{estimate})", sources.join("; ")));
+    }
     line
+}
+
+/// Where the weights a chance counts come from, one phrase per source, read
+/// from the chance's data (`ch-data`'s `WeightSources`), never from its
+/// basis text, which also holds a count of the pool's tiers: poe2db's
+/// pre-1.0 weights with their fetch date, then each other source with the
+/// date it was read. Nothing for a chance that counts no weight.
+fn weight_sources(weights: &WeightSources) -> Vec<String> {
+    weights
+        .poe2db
+        .iter()
+        .map(|fetched| format!("pre-1.0 weights from poe2db fetched {fetched}"))
+        .chain(
+            weights
+                .overrides
+                .iter()
+                .map(|s| format!("weights from {} read {}", s.name, s.read)),
+        )
+        .collect()
 }
 
 /// A target's floor options: `As high as possible (T<best>)`, then
@@ -2757,6 +3002,954 @@ pub fn outcome_title(word: OutcomeWord) -> &'static str {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Chance, tries and the reroll routes (`ui-design.md` § "Chance, tries and
+// the reroll routes", § "A split removal").
+
+/// A chance from 0 to 1 in the odds' percent forms: `certain` at 1 (within
+/// rounding), `no chance` at 0, else as [`odds_percent`] writes a percent.
+fn chance_percent(chance: f64) -> String {
+    if chance >= 1.0 - 1e-9 {
+        "certain".to_string()
+    } else {
+        percent_words(chance * 100.0)
+    }
+}
+
+/// A count of tries or uses: one decimal under 10 (`8.3`, a whole one
+/// without its `.0`), a whole number from 10 up with a thousands separator
+/// past 999 (`145`, `1,250`).
+fn count_form(x: f64) -> String {
+    if x < 10.0 {
+        let s = format!("{x:.1}");
+        return s.strip_suffix(".0").map_or_else(|| s.clone(), str::to_string);
+    }
+    let whole = format!("{x:.0}");
+    let mut out = String::new();
+    for (i, c) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// A step's average tries: `On average <n> tries.` on a step the route
+/// repeats until it lands (the engine's tries above 1). `None` on a step
+/// taken once, a certain step, one with unknown odds, and where the engine
+/// worked no tries (a listed route).
+pub fn tries_line(step: &StepView) -> Option<String> {
+    let tries = step.tries?;
+    let uncertain = matches!(step.odds, Some(Odds::Known { percent, .. }) if percent < 100.0);
+    (uncertain && tries > 1.0 + 1e-9).then(|| format!("On average {} tries.", count_form(tries)))
+}
+
+/// A removal's or a swap's risk: `Takes a target <h> in <n>: <targets>.`,
+/// and for a swap placed at the least risky point of its route why it is
+/// there. The route that keeps the targets is the preview's
+/// ([`keeper_sentence`]). `None` on a step that takes no target.
+pub fn risk_line(step: &StepView, item: &Item) -> Option<String> {
+    let risk = step.risk.as_ref()?;
+    let names: Vec<String> = risk.targets.iter().map(|t| mod_text_of(item, t)).collect();
+    let mut line = format!(
+        "Takes a target {} in {}: {}.",
+        risk.targets.len(),
+        risk.of,
+        word_list(&names, "or")
+    );
+    if step.placed == Some(Placed::LowestLoss) {
+        line.push_str(
+            " No point of the route leaves only non-targets for it to take; this one risks least.",
+        );
+    }
+    Some(line)
+}
+
+/// A simulator label as the end of a sentence: `simulator reading (Craft of
+/// Exile 2), not measured in game`.
+fn reading(label: &str) -> String {
+    label.replacen("simulator", "simulator reading", 1)
+}
+
+/// A step's note: the Fracturing Orb step of a blueprint that relies on
+/// `fracture-any-class` (every class taken as fracturable, a simulator
+/// reading). `None` otherwise.
+pub fn note_line(blueprint: &Blueprint, step: &StepView) -> Option<String> {
+    let fractures = step
+        .action
+        .as_ref()
+        .is_some_and(|a| a.effect == Effect::Fracture);
+    let relies = blueprint
+        .relies_on
+        .as_ref()
+        .is_some_and(|r| r.get_ref().iter().any(|f| f.get_ref() == "fracture-any-class"));
+    (fractures && relies).then(|| {
+        format!(
+            "That every class can be fractured is a {}.",
+            reading(SIMULATOR_LABEL)
+        )
+    })
+}
+
+/// A split removal's outcomes, each with its line and its steps numbered on
+/// from `number`, the split's place; a step that splits again carries its
+/// own. Empty on a step that does not split.
+fn outcome_views(
+    blueprint: Option<&Blueprint>,
+    split: &StepView,
+    number: usize,
+    item: &Item,
+    blocked: &[String],
+    targets: &[Target],
+) -> Vec<OutcomeView> {
+    let lines = outcome_lines(item, targets, split);
+    split
+        .outcomes
+        .iter()
+        .zip(lines)
+        .map(|(o, text)| OutcomeView {
+            text,
+            steps: o
+                .steps
+                .iter()
+                .enumerate()
+                .map(|(j, s)| {
+                    let shown = Shown {
+                        step: s.clone(),
+                        by_level: false,
+                    };
+                    let place = number + 1 + j;
+                    let mut line =
+                        step_line(blueprint, &shown, place, item, blocked, targets, |_| None);
+                    line.outcomes = outcome_views(blueprint, s, place, item, blocked, targets);
+                    line
+                })
+                .collect(),
+            rejected: o.rejected.as_ref().map(ToString::to_string),
+        })
+        .collect()
+}
+
+/// Each outcome's line: `If <modifier> goes (<share>):` for the outcome
+/// that took the modifier deciding the split, `If <modifier> stays
+/// (<share>):` for one that left it (several joined by `and`, which then
+/// `go` or `stay`), or `Outcome <k> of <n> (<share>):` when no modifier on
+/// the item decides it. The deciding modifiers are those on the item, not
+/// meeting a target, that share a family with a target an outcome leaves
+/// behind (`Leaves`).
+fn outcome_lines(item: &Item, targets: &[Target], split: &StepView) -> Vec<String> {
+    let join = ch_data::join(item);
+    let data = ch_data::variant_of(item).ok().map(|(data, _)| data);
+    let family_of = |id: &str| -> Vec<String> {
+        data.and_then(|d| d.find_mod(id))
+            .map(|m| m.family.clone())
+            .unwrap_or_default()
+    };
+    let floors = target_floors(item, targets);
+    // The item's modifiers that do not meet a target, with their families.
+    let others: Vec<(String, Vec<String>)> = join
+        .mods
+        .iter()
+        .filter_map(|jm| {
+            let m = jm.matched()?;
+            let meets = floors
+                .iter()
+                .any(|(id, floor)| *id == m.mod_id && m.tier <= *floor);
+            (!meets).then(|| (item_mod_text(item, jm.index), m.family.clone()))
+        })
+        .collect();
+    let deciding_for = |ids: &[&String]| -> Vec<String> {
+        let families: Vec<String> = ids.iter().flat_map(|id| family_of(id)).collect();
+        others
+            .iter()
+            .filter(|(_, f)| f.iter().any(|x| families.contains(x)))
+            .map(|(text, _)| text.clone())
+            .collect()
+    };
+    fn left(o: &ch_engine::SplitOutcome) -> Vec<&String> {
+        o.leaves
+            .swap_conflict
+            .iter()
+            .chain(&o.leaves.family_excludes)
+            .collect()
+    }
+    let every: Vec<&String> = split.outcomes.iter().flat_map(left).collect();
+    let deciding = deciding_for(&every);
+    let n = split.outcomes.len();
+    split
+        .outcomes
+        .iter()
+        .enumerate()
+        .map(|(k, o)| {
+            let share = share_words(o.share);
+            let stays = deciding_for(&left(o));
+            let verb = |one: &str, many: &str, list: &[String]| {
+                if list.len() == 1 { one } else { many }.to_string()
+            };
+            if !stays.is_empty() {
+                let v = verb("stays", "stay", &stays);
+                format!("If {} {v} ({share}):", word_list(&stays, "and"))
+            } else if !deciding.is_empty() {
+                let v = verb("goes", "go", &deciding);
+                format!("If {} {v} ({share}):", word_list(&deciding, "and"))
+            } else {
+                format!("Outcome {} of {n} ({share}):", k + 1)
+            }
+        })
+        .collect()
+}
+
+/// A modifier on the item by its lines, joined by ` / `, without its
+/// `(fractured)` marker.
+fn item_mod_text(item: &Item, index: usize) -> String {
+    let lines: Vec<String> = item.modifiers[index]
+        .lines
+        .iter()
+        .map(|l| unmarked(&l.text))
+        .collect();
+    lines.join(" / ")
+}
+
+/// A modifier line without its `(fractured)` marker.
+fn unmarked(text: &str) -> String {
+    text.trim_end()
+        .strip_suffix("(fractured)")
+        .map_or(text, str::trim_end)
+        .to_string()
+}
+
+/// An outcome's share: `<a> in <b>, <p>` when a fraction with a
+/// denominator up to 12 is exact, else the percent alone.
+fn share_words(share: f64) -> String {
+    let percent = chance_percent(share);
+    (1..=12u32)
+        .find_map(|b| {
+            let a = (share * f64::from(b)).round();
+            ((a / f64::from(b) - share).abs() < 1e-9 && a >= 1.0)
+                .then(|| format!("{a:.0} in {b}, {percent}"))
+        })
+        .unwrap_or(percent)
+}
+
+/// Whether a step of `steps`, or of an outcome below one, may take a
+/// target.
+fn any_risk(steps: &[StepView]) -> bool {
+    steps
+        .iter()
+        .any(|s| s.risk.is_some() || s.outcomes.iter().any(|o| any_risk(&o.steps)))
+}
+
+/// The risk line's second sentence in a preview: `Route <k> keeps them.`
+/// naming the first other state-ordered route of the plan that finishes
+/// and has no step that may take a target, else `No route keeps them.`
+fn keeper_sentence(plan: &Plan, route: &Route) -> String {
+    plan.routes
+        .iter()
+        .enumerate()
+        .find(|(_, r)| {
+            r.blueprint != route.blueprint
+                && r.order == Order::State
+                && r.complete
+                && !any_risk(&r.steps)
+        })
+        .map_or_else(
+            || "No route keeps them.".to_string(),
+            |(i, _)| format!("Route {} keeps them.", i + 1),
+        )
+}
+
+/// Ends each risk line of `lines` (the preview of `steps`, outcomes
+/// included) with `keeper`, except a swap's placed at the least risky
+/// point, whose line already says why it is there.
+fn add_keeper(lines: &mut [StepLineView], steps: &[StepView], keeper: &str) {
+    for (line, step) in lines.iter_mut().zip(steps) {
+        if step.placed != Some(Placed::LowestLoss) {
+            if let Some(risk) = line.risk.as_mut() {
+                risk.push(' ');
+                risk.push_str(keeper);
+            }
+        }
+        for (o, so) in line.outcomes.iter_mut().zip(&step.outcomes) {
+            add_keeper(&mut o.steps, &so.steps, keeper);
+        }
+    }
+}
+
+/// The catalogue ids a reason names between backticks.
+fn named_currencies(reason: &str) -> Vec<&str> {
+    reason
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .filter(|id| catalogue_item(id).is_some())
+        .collect()
+}
+
+/// A swap currency's refusal in words (`ui-design.md` § "Rust-produced
+/// copy", "Refused swap").
+pub fn refusal_words(refusal: &SwapRefusal) -> String {
+    let currency = currency_name(&refusal.currency);
+    let modifier: Vec<String> = refusal.modifier.split(" / ").map(unmarked).collect();
+    let modifier = modifier.join(" / ");
+    let label = reading(&refusal.label);
+    if refusal.fractured {
+        format!(
+            "{currency} cannot be used on this item: {modifier} is fractured and shares a \
+             family with its modifier. The refusal is a {label}."
+        )
+    } else {
+        format!(
+            "{currency} is refused while {modifier} is on the item: they share a family. \
+             Remove that modifier first to use it. The refusal is a {label}."
+        )
+    }
+}
+
+/// The refusal a reason rests on (`swap-family-refused`), read again from
+/// the engine for a currency the reason names. `None` otherwise.
+fn refusal_in(engine: &Engine, item: &Item, targets: &[Target], reason: &str) -> Option<SwapRefusal> {
+    if !reason.contains("swap-family-refused") {
+        return None;
+    }
+    named_currencies(reason)
+        .into_iter()
+        .find_map(|id| engine.swap_refusal(item, targets, id))
+}
+
+/// A rejection's reason, a swap currency's refusal said in words.
+fn refused_reason(engine: &Engine, item: &Item, targets: &[Target], reason: &str) -> String {
+    refusal_in(engine, item, targets, reason).map_or_else(|| reason.to_string(), |r| refusal_words(&r))
+}
+
+/// The Fallback line of a route whose swap currency is refused and left
+/// out: `<used> instead of <currency>: <refusal>`, on its first step.
+fn refusal_fallback(
+    engine: &Engine,
+    item: &Item,
+    targets: &[Target],
+    route: &Route,
+) -> Option<String> {
+    let refusal = route
+        .skipped
+        .iter()
+        .find_map(|s| refusal_in(engine, item, targets, &s.why))?;
+    let used = route
+        .steps
+        .first()?
+        .action
+        .as_ref()
+        .map_or_else(|| "this step".to_string(), uses_words);
+    Some(format!(
+        "{used} instead of {}: {}",
+        currency_name(&refusal.currency),
+        refusal_words(&refusal)
+    ))
+}
+
+/// What a reroll route does, for the recommendation: `fracture a target
+/// first` for the one with a fracture step, else `annul down to one
+/// modifier`.
+fn reroll_words(engine: &Engine, blueprint: &str) -> &'static str {
+    let fractures = engine.blueprint(blueprint).is_some_and(|r| {
+        r.blueprint()
+            .steps
+            .iter()
+            .any(|s| *s.get_ref().goal.get_ref() == Goal::Fracture)
+    });
+    if fractures {
+        "fracture a target first"
+    } else {
+        "annul down to one modifier"
+    }
+}
+
+/// The recommendation between the two Chaos reroll routes, by their numbers
+/// in the plan.
+fn recommendation_view(engine: &Engine, plan: &Plan, rec: &Recommendation) -> RecommendationView {
+    let number = |id: &str| {
+        plan.routes
+            .iter()
+            .position(|r| r.blueprint == id)
+            .map_or(0, |i| i + 1)
+    };
+    let named = |id: &str| format!("Route {}, {}", number(id), reroll_words(engine, id));
+    let per = |id: &str| rec.per_craft.get(id).copied().flatten();
+    let why = |id: &str| {
+        plan.routes
+            .iter()
+            .find(|r| r.blueprint == id)
+            .and_then(|r| r.chance.unknown.as_ref())
+            .map_or_else(
+                || "it never finishes".to_string(),
+                |u| u.reason.trim_end_matches('.').to_string(),
+            )
+    };
+    let [a, b] = rec.routes.as_slice() else {
+        return RecommendationView {
+            route: None,
+            text: rec.assumption.clone(),
+            by_cost: false,
+        };
+    };
+    match (&rec.recommended, per(a), per(b)) {
+        (Some(best), Some(_), Some(_)) => {
+            let other = if best == a { b } else { a };
+            RecommendationView {
+                route: Some(number(best)),
+                text: format!(
+                    "{}: on average {} currency uses per finished item, against {} for {}. A \
+                     failed attempt counts as starting again on a like item.",
+                    named(best),
+                    count_form(per(best).unwrap_or_default()),
+                    count_form(per(other).unwrap_or_default()),
+                    named(other)
+                ),
+                by_cost: false,
+            }
+        }
+        (None, Some(x), Some(_)) => RecommendationView {
+            route: None,
+            text: format!(
+                "{} and {}: on average {} currency uses per finished item each. A failed \
+                 attempt counts as starting again on a like item.",
+                named(a),
+                named(b),
+                count_form(x)
+            ),
+            by_cost: false,
+        },
+        (_, known_a, known_b) => {
+            let say = |id: &str, known: Option<f64>| match known {
+                Some(x) => format!(
+                    "Route {}: on average {} currency uses per finished item.",
+                    number(id),
+                    count_form(x)
+                ),
+                None => format!("Route {}'s chance is unknown ({}).", number(id), why(id)),
+            };
+            RecommendationView {
+                route: None,
+                text: format!("{} {}", say(a, known_a), say(b, known_b)),
+                by_cost: false,
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The average cost (`ui-design.md` § "Average cost"; the numbers are
+// `ch_engine::cost`'s).
+
+/// A number of Exalted Orbs with its unit: `5 Exalted Orbs`, `1 Exalted
+/// Orb`, `12.5 Exalted Orbs`, as typed.
+fn orbs(x: f64) -> String {
+    let n = x.to_string();
+    format!("{n} Exalted Orb{}", if n == "1" { "" } else { "s" })
+}
+
+/// An average cost: `about <x> Exalted Orbs`, the number in the tries'
+/// form; `under 0.1 Exalted Orbs` for a cost the form would show as 0.
+fn money(x: f64) -> String {
+    if x > 0.0 && x < 0.05 {
+        return "under 0.1 Exalted Orbs".to_string();
+    }
+    let n = count_form(x);
+    format!("about {n} Exalted Orb{}", if n == "1" { "" } else { "s" })
+}
+
+/// A catalogue item's English name, else its id.
+fn item_name(id: &str) -> String {
+    catalogue_item(id).map_or_else(|| id.to_string(), |c| c.name.clone())
+}
+
+/// Spends some catalogue item (a reveal at the Well of Souls is none).
+fn spends(uses: &BTreeMap<String, f64>) -> bool {
+    uses.iter()
+        .any(|(id, &n)| n > 0.0 && !NOT_ITEMS.contains(&id.as_str()))
+}
+
+/// `<n> <name> (no price)` for each currency left out, its expected uses
+/// in the tries' form.
+fn unpriced_words(missing: &[Unpriced]) -> Vec<String> {
+    missing
+        .iter()
+        .map(|m| format!("{} {} (no price)", count_form(m.uses), item_name(&m.id)))
+        .collect()
+}
+
+/// A step's average cost on an attempt that reaches it: `about <x>
+/// Exalted Orbs on average`, or `no price for <names>` when it spends a
+/// currency with no price. `None` with no prices, or on a step whose
+/// expected uses are unknown or spend nothing.
+pub(crate) fn step_cost_line(step: &StepView, costing: &Costing) -> Option<String> {
+    let book = costing.book.as_ref()?;
+    if !spends(&step.expected_uses) {
+        return None;
+    }
+    let c = cost::step_cost(&step.expected_uses, book);
+    Some(match c.cost {
+        Some(x) => format!("{} on average", money(x)),
+        None => {
+            let names: Vec<String> = c.missing.iter().map(|m| item_name(&m.id)).collect();
+            format!("no price for {}", word_list(&names, "and"))
+        }
+    })
+}
+
+/// Sets each line's cost from its step in the preview's projection
+/// (outcomes included), as [`add_keeper`] walks them.
+fn add_costs(lines: &mut [StepLineView], steps: &[StepView], costing: &Costing) {
+    for (line, step) in lines.iter_mut().zip(steps) {
+        line.cost = step_cost_line(step, costing);
+        for (o, so) in line.outcomes.iter_mut().zip(&step.outcomes) {
+            add_costs(&mut o.steps, &so.steps, costing);
+        }
+    }
+}
+
+/// The route's average cost (see [`RouteCostView`]): `None` with no
+/// prices.
+pub(crate) fn route_cost_view(
+    route: &Route,
+    lines: &[StepLineView],
+    costing: &Costing,
+    base: Option<BasePrice>,
+) -> Option<RouteCostView> {
+    let book = costing.book.as_ref()?;
+    let chance = &route.chance;
+    let Some(totals) = chance.uses.as_ref().or(chance.partial.as_ref()) else {
+        return Some(RouteCostView {
+            text: "No average cost: the route's average uses are unknown, as its chance is."
+                .to_string(),
+            complete: false,
+            thin: None,
+        });
+    };
+    if chance.unknown.is_none() && !spends(totals) {
+        return None;
+    }
+    let c = cost::route_cost(chance, book, base);
+    let mut left_out = unpriced_words(&c.missing);
+    let mut text = if let Some(unknown) = &c.unknown {
+        let place = unknown
+            .step
+            .as_ref()
+            .and_then(|id| every_line(lines).into_iter().find(|l| l.id == *id));
+        left_out.push(match place {
+            Some(l) => format!("everything from step {} (odds unknown)", l.number),
+            None => "everything from a step off this list (odds unknown)".to_string(),
+        });
+        match c.attempt {
+            Some(a) => format!("{}, not counting {}", money(a), word_list(&left_out, "and")),
+            None => format!("No number: not counting {}", word_list(&left_out, "and")),
+        }
+    } else {
+        match c.attempt {
+            None => format!("No number: not counting {}", word_list(&left_out, "and")),
+            Some(a) => {
+                let mut t = format!("{} per attempt", money(a));
+                if !left_out.is_empty() {
+                    t.push_str(&format!(", not counting {}", word_list(&left_out, "and")));
+                }
+                if let (Some(p), false) = (c.per_item, c.certain) {
+                    t.push_str(&format!("; {} per finished item", money(p)));
+                    t.push_str(&match base {
+                        Some(b) => format!(" with the base at {}", orbs(b.value())),
+                        None => ", the base not counted".to_string(),
+                    });
+                }
+                t
+            }
+        }
+    };
+    // A total carries the chance's label, in the chance's own words.
+    let label = chance_label(c.label, &route.steps);
+    if !label.is_empty() {
+        text.push_str(&format!(" ({label})"));
+    }
+    let thin: Vec<String> = totals
+        .iter()
+        .filter(|(id, &n)| n > 0.0 && book.get(id).is_some())
+        .filter_map(|(id, _)| {
+            let traded = costing.thin.get(id)?;
+            Some(format!("{} ({traded} traded)", item_name(id)))
+        })
+        .collect();
+    Some(RouteCostView {
+        text,
+        complete: c.complete,
+        thin: (!thin.is_empty())
+            .then(|| format!("Thinly traded in the hour: {}.", thin.join(", "))),
+    })
+}
+
+/// The base price's part of a comparison by cost.
+fn base_words(base: Option<BasePrice>) -> String {
+    match base {
+        Some(b) => format!("the base at {} counted in both", orbs(b.value())),
+        None => "the base not counted".to_string(),
+    }
+}
+
+/// The two reroll routes compared by cost per finished item, when every
+/// currency of both has a price (`ch_engine::cost::compare`): the route
+/// recommended and the line; `None` when the comparison stays on uses.
+fn cost_recommendation(
+    engine: &Engine,
+    plan: &Plan,
+    rec: &Recommendation,
+    costing: &Costing,
+    base: Option<BasePrice>,
+) -> Option<(Option<String>, RecommendationView)> {
+    let book = costing.book.as_ref()?;
+    let [a, b] = rec.routes.as_slice() else {
+        return None;
+    };
+    let chance_of = |id: &str| {
+        plan.routes
+            .iter()
+            .find(|r| r.blueprint == id)
+            .map(|r| &r.chance)
+    };
+    let routes = [(a.as_str(), chance_of(a)?), (b.as_str(), chance_of(b)?)];
+    let c = cost::compare(&routes, Some(book), base);
+    if c.basis != Basis::Cost {
+        return None;
+    }
+    let number = |id: &str| {
+        plan.routes
+            .iter()
+            .position(|r| r.blueprint == id)
+            .map_or(0, |i| i + 1)
+    };
+    let named = |id: &str| format!("Route {}, {}", number(id), reroll_words(engine, id));
+    let per = |id: &str| c.per_item.get(id).copied().flatten();
+    const AGAIN: &str = "A failed attempt counts as starting again on a like item.";
+    let base = base_words(base);
+    let text = match (&c.recommended, per(a), per(b)) {
+        (Some(best), Some(_), Some(_)) => {
+            let other = if best == a { b } else { a };
+            format!(
+                "{}: {} per finished item, against {} for {}, {base}. {AGAIN}",
+                named(best),
+                money(per(best).unwrap_or_default()),
+                money(per(other).unwrap_or_default()),
+                named(other)
+            )
+        }
+        (Some(best), _, _) => {
+            let other = if best == a { b } else { a };
+            format!(
+                "{}: {} per finished item, {base}; {} never finishes. {AGAIN}",
+                named(best),
+                money(per(best).unwrap_or_default()),
+                named(other)
+            )
+        }
+        (None, Some(x), Some(_)) => format!(
+            "{} and {}: {} per finished item each, {base}. {AGAIN}",
+            named(a),
+            named(b),
+            money(x)
+        ),
+        (None, _, _) => format!("{} and {} never finish.", named(a), named(b)),
+    };
+    let route = c.recommended.as_deref().map(number);
+    Some((
+        c.recommended.clone(),
+        RecommendationView {
+            route,
+            text,
+            by_cost: true,
+        },
+    ))
+}
+
+/// With prices read but one missing for a currency of the two reroll
+/// routes, the comparison stays on uses and says which: ` Compared by
+/// currency uses: no price for <names>.`; empty otherwise.
+fn uses_kept_words(
+    plan: &Plan,
+    rec: &Recommendation,
+    costing: &Costing,
+    base: Option<BasePrice>,
+) -> String {
+    let Some(book) = costing.book.as_ref() else {
+        return String::new();
+    };
+    let chances: Vec<(&str, &ch_engine::RouteChance)> = rec
+        .routes
+        .iter()
+        .filter_map(|id| {
+            plan.routes
+                .iter()
+                .find(|r| r.blueprint == *id)
+                .map(|r| (id.as_str(), &r.chance))
+        })
+        .collect();
+    let c = cost::compare(&chances, Some(book), base);
+    if c.unpriced.is_empty() {
+        return String::new();
+    }
+    let names: Vec<String> = c.unpriced.iter().map(|id| item_name(id)).collect();
+    format!(
+        " Compared by currency uses: no price for {}.",
+        word_list(&names, "and")
+    )
+}
+
+/// Every step of `steps`, outcomes included, depth first.
+fn every_step(steps: &[StepView]) -> Vec<&StepView> {
+    let mut all = Vec::new();
+    for s in steps {
+        all.push(s);
+        for o in &s.outcomes {
+            all.extend(every_step(&o.steps));
+        }
+    }
+    all
+}
+
+/// Every line of `lines`, outcomes included, depth first.
+fn every_line(lines: &[StepLineView]) -> Vec<&StepLineView> {
+    let mut all = Vec::new();
+    for l in lines {
+        all.push(l);
+        for o in &l.outcomes {
+            all.extend(every_line(&o.steps));
+        }
+    }
+    all
+}
+
+/// Uses as `<n> <name>, …`, in the route's order of first use (the
+/// currency, then its omens), any other after them by id.
+fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
+    let mut order: Vec<&str> = Vec::new();
+    for s in every_step(steps) {
+        if let Some(a) = &s.action {
+            for id in std::iter::once(&a.uses).chain(&a.omens) {
+                if !order.contains(&id.as_str()) {
+                    order.push(id);
+                }
+            }
+        }
+    }
+    for id in uses.keys() {
+        if !order.contains(&id.as_str()) {
+            order.push(id);
+        }
+    }
+    let words: Vec<String> = order
+        .iter()
+        .filter_map(|id| {
+            let n = *uses.get(*id)?;
+            // A catalogue item: a reveal at the Well of Souls is no currency.
+            let name = catalogue_item(id)?.name.clone();
+            (n > 0.0).then(|| format!("{} {name}", count_form(n)))
+        })
+        .collect();
+    words.join(", ")
+}
+
+/// The route's chance: `~<p> that the craft finishes, misses and loops
+/// counted (<label>)`, or `unknown: …` naming the step that makes it so and
+/// the partial total.
+pub fn chance_line(blueprint: Option<&Blueprint>, route: &Route, lines: &[StepLineView]) -> String {
+    let chance = &route.chance;
+    if let Some(c) = chance.chance {
+        let label = chance_label(chance.label, &route.steps);
+        let label = if label.is_empty() {
+            String::new()
+        } else {
+            format!(" ({label})")
+        };
+        return format!(
+            "{} that the craft finishes, misses and loops counted{label}",
+            chance_percent(c)
+        );
+    }
+    let Some(unknown) = &chance.unknown else {
+        return "unknown".to_string();
+    };
+    let reason = unknown.reason.trim_end_matches('.');
+    let place = unknown
+        .step
+        .as_ref()
+        .and_then(|id| every_line(lines).into_iter().find(|l| l.id == *id));
+    let mut line = match (&unknown.step, place) {
+        (Some(_), Some(l)) => {
+            let odds_unknown = l.odds.as_deref().is_some_and(|o| o.starts_with("odds unknown"));
+            if odds_unknown {
+                format!(
+                    "unknown: step {}, {}, has odds unknown: {reason}.",
+                    l.number, l.instruction
+                )
+            } else {
+                format!("unknown: step {}, {}: {reason}.", l.number, l.instruction)
+            }
+        }
+        (Some(id), None) => {
+            let say = blueprint
+                .and_then(|b| blueprint_step(b, id))
+                .map_or_else(|| id.clone(), |s| s.say.get_ref().clone());
+            format!("unknown: a step off this list ({say}): {reason}.")
+        }
+        (None, _) => format!("unknown: {reason}."),
+    };
+    if let Some(partial) = chance.partial.as_ref().filter(|p| p.values().any(|&n| n > 0.0)) {
+        let upto = place.map_or_else(|| "there".to_string(), |l| format!("step {}", l.number));
+        line.push_str(&format!(
+            " Up to {upto}, on average: {}.",
+            uses_list(partial, &route.steps)
+        ));
+    }
+    line
+}
+
+/// The route chance's label in words: an estimate's what, then where the
+/// weights it counts come from (Craft of Exile 2's, then poe2db's), each
+/// said once. Empty when no chance counts a weight or an estimate.
+fn chance_label(label: Option<ChanceLabel>, steps: &[StepView]) -> String {
+    let Some(label) = label.filter(|l| *l != ChanceLabel::Unknown) else {
+        return String::new();
+    };
+    let all = every_step(steps);
+    let mut parts: Vec<String> = Vec::new();
+    if label == ChanceLabel::Estimate {
+        let basis = all.iter().find_map(|s| match &s.odds {
+            Some(Odds::Known { basis, .. }) if basis.starts_with("an estimate") => {
+                Some(basis.split(" (").next().unwrap_or(basis).to_string())
+            }
+            _ => None,
+        });
+        let flagged = all
+            .iter()
+            .any(|s| s.odds.as_ref().and_then(Odds::weights).is_some_and(|w| w.estimate));
+        parts.push(basis.unwrap_or_else(|| {
+            if flagged {
+                "an estimate: a weight it counts is flagged as one".to_string()
+            } else {
+                "an estimate: a step reached after a miss has estimated odds".to_string()
+            }
+        }));
+    }
+    let weights: Vec<&WeightSources> = all
+        .iter()
+        .filter_map(|s| s.odds.as_ref().and_then(Odds::weights))
+        .collect();
+    for w in &weights {
+        for s in &w.overrides {
+            let source = format!("weights from {} read {}", s.name, s.read);
+            if !parts.contains(&source) {
+                parts.push(source);
+            }
+        }
+    }
+    for w in &weights {
+        if let Some(fetched) = &w.poe2db {
+            let source = format!("pre-1.0 weights from poe2db fetched {fetched}");
+            if !parts.contains(&source) {
+                parts.push(source);
+            }
+        }
+    }
+    parts.join("; ")
+}
+
+/// The notice for a fractured modifier on the item that is not a target:
+/// the side whose slot it holds for good, and whether the targets still
+/// fit beside it. `None` with no such modifier.
+fn fractured_notice(item: &Item, targets: &[Target]) -> Option<NoticeView> {
+    let join = ch_data::join(item);
+    let floors = target_floors(item, targets);
+    let jm = join.mods.iter().find(|jm| {
+        jm.fractured
+            && jm.matched().is_some_and(|m| {
+                !floors
+                    .iter()
+                    .any(|(id, floor)| *id == m.mod_id && m.tier <= *floor)
+            })
+    })?;
+    let m = jm.matched()?;
+    let modifier = item_mod_text(item, jm.index);
+    let side = match jm.kind {
+        Kind::Prefix => "prefix",
+        Kind::Suffix => "suffix",
+    };
+    let opening = format!("{modifier} is fractured and not a target: it holds a {side} slot for good");
+    // A target of its family (its own modifier at a better tier included,
+    // since it meets none) can no longer be added.
+    let data = ch_data::variant_of(item).ok().map(|(data, _)| data);
+    let shared = targets.iter().find(|t| {
+        data.and_then(|d| d.find_mod(&t.mod_id))
+            .is_some_and(|d| d.family.iter().any(|f| m.family.contains(f)))
+    });
+    if let Some(t) = shared {
+        return Some(NoticeView {
+            text: format!(
+                "! {opening}, and it shares a family with {}, which can no longer be added.",
+                mod_text_of(item, &t.mod_id)
+            ),
+            warning: true,
+        });
+    }
+    let counts = side_counts(item, &valid_mods(item), targets)?;
+    let c = counts.on(jm.kind);
+    let sides = match jm.kind {
+        Kind::Prefix => "prefixes",
+        Kind::Suffix => "suffixes",
+    };
+    Some(if c.total() > c.limit {
+        NoticeView {
+            text: format!(
+                "! {opening}, and your targets need {} of the {} {sides}, so they no longer fit.",
+                c.total(),
+                c.limit
+            ),
+            warning: true,
+        }
+    } else {
+        NoticeView {
+            text: format!(
+                "{opening}. Your targets still fit: {} of the {} {sides}.",
+                c.total(),
+                c.limit
+            ),
+            warning: false,
+        }
+    })
+}
+
+/// The overlay's odds row for a guiding step: the step's odds with its
+/// average tries after the percent (`~12%, on average 8.3 tries (<basis>)`)
+/// and its risk's short form before it (`takes a target 1 in 3; ~33% (…)`).
+pub fn overlay_odds(step: &StepLineView) -> Option<String> {
+    let odds = step.odds.clone()?;
+    let mut odds = match step
+        .tries
+        .as_deref()
+        .and_then(|t| t.strip_prefix("On average "))
+        .and_then(|t| t.strip_suffix(" tries."))
+    {
+        Some(n) => match odds.split_once(" (") {
+            Some((percent, basis)) => format!("{percent}, on average {n} tries ({basis}"),
+            None => format!("{odds}, on average {n} tries"),
+        },
+        None => odds,
+    };
+    if let Some(short) = step
+        .risk
+        .as_deref()
+        .and_then(|r| r.split_once(':'))
+        .map(|(short, _)| short.replacen("Takes", "takes", 1))
+    {
+        odds = format!("{short}; {odds}");
+    }
+    Some(odds)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2848,7 +4041,7 @@ mod tests {
             ),
             "{effect:?}"
         );
-        let view = craft.view(Some(engine), &[]);
+        let view = craft.view(Some(engine), &[], None);
         let step = view.guiding.unwrap().step.unwrap().step;
         assert_eq!(step.id, "fill-clean");
         step
@@ -2915,7 +4108,7 @@ mod tests {
         craft.set_targets(Some(&engine), targets, &[]).unwrap();
         let list: Vec<String> = blocked.iter().map(|s| s.to_string()).collect();
         craft.set_blocked(list, &[]).unwrap();
-        let view = craft.view(Some(&engine), &[]);
+        let view = craft.view(Some(&engine), &[], None);
         let route = view.planning.unwrap().preview.unwrap().route.unwrap();
         assert_eq!(route.steps[0].id, "slam");
         route.steps[0].fallback.clone()

@@ -1,0 +1,51 @@
+{
+  "craft": {
+    "guiding": null,
+    "mode": "none",
+    "planning": null,
+    "refusal": null
+  },
+  "grab": null,
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": null,
+    "position": "top-center",
+    "visible": false
+  },
+  "prices": {
+    "hour": 1797526800,
+    "league": "Conquerors of Wraeclast",
+    "league_changed": false,
+    "line": "Prices: asking GGG's exchange data for the hour to 18:00 UTC, 2026-12-17.",
+    "priced": 0,
+    "state": "asking"
+  },
+  "status": null,
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

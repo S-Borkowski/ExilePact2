@@ -7,15 +7,21 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Amulets",
-      "fetched": "2026-10-28",
+      "fetched": "2026-12-17",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "bloodmark": 9,
         "breach_otherworldly": 4,
         "corrupted": 12,
-        "corruption_upgrade": 19
+        "corruption_upgrade": 12
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 9,
+        "desecrated": 31
       }
     }
   ],
@@ -422,6 +428,17 @@
         },
         {
           "lines": [
+            "Grants Skill: Level # Arcane Parry"
+          ],
+          "values": [
+            [
+              11,
+              11
+            ]
+          ]
+        },
+        {
+          "lines": [
             "Grants Skill: Level # Raging Spirits"
           ],
           "values": [
@@ -719,6 +736,50 @@
         },
         {
           "lines": [
+            "Grants Skill: Level # Seething Metal"
+          ],
+          "values": [
+            [
+              11,
+              11
+            ]
+          ]
+        },
+        {
+          "lines": [
+            "Grants Skill: Level # Scrap Collector"
+          ],
+          "values": [
+            [
+              11,
+              11
+            ]
+          ]
+        },
+        {
+          "lines": [
+            "Grants Skill: Level # Jagged Edge"
+          ],
+          "values": [
+            [
+              11,
+              11
+            ]
+          ]
+        },
+        {
+          "lines": [
+            "Grants Skill: Level # Spirits of Solerai"
+          ],
+          "values": [
+            [
+              11,
+              11
+            ]
+          ]
+        },
+        {
+          "lines": [
             "-# Prefix Modifier allowed"
           ],
           "values": [
@@ -869,7 +930,7 @@
         },
         {
           "lines": [
-            "Grants Skill: Level # Mirage Archer"
+            "Grants Skill: Level # Projected Mirage"
           ],
           "values": [
             [
@@ -881,6 +942,28 @@
         {
           "lines": [
             "Grants Skill: Level # Feral Invocation"
+          ],
+          "values": [
+            [
+              11,
+              11
+            ]
+          ]
+        },
+        {
+          "lines": [
+            "Grants Skill: Level # Grim Bargain"
+          ],
+          "values": [
+            [
+              11,
+              11
+            ]
+          ]
+        },
+        {
+          "lines": [
+            "Grants Skill: Level # Cloak of Darkness"
           ],
           "values": [
             [
@@ -973,6 +1056,24 @@
             [
               2,
               3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Scarlet Pendant",
+      "variant": "all",
+      "req_level": 60,
+      "implicits": [
+        {
+          "lines": [
+            "#% of Skill Mana Costs Converted to Life Costs"
+          ],
+          "values": [
+            [
+              15,
+              25
             ]
           ]
         }
@@ -1544,8 +1645,8 @@
             "weight": 1000,
             "values": [
               [
-                27,
-                30
+                39,
+                45
               ]
             ]
           },
@@ -1556,8 +1657,8 @@
             "weight": 1000,
             "values": [
               [
-                23,
-                26
+                33,
+                38
               ]
             ]
           },
@@ -1568,8 +1669,8 @@
             "weight": 1000,
             "values": [
               [
-                18,
-                22
+                27,
+                32
               ]
             ]
           },
@@ -1580,8 +1681,8 @@
             "weight": 1000,
             "values": [
               [
-                13,
-                17
+                21,
+                26
               ]
             ]
           },
@@ -1592,8 +1693,8 @@
             "weight": 1000,
             "values": [
               [
-                8,
-                12
+                15,
+                20
               ]
             ]
           },
@@ -1604,8 +1705,8 @@
             "weight": 1000,
             "values": [
               [
-                3,
-                7
+                9,
+                14
               ]
             ]
           }
@@ -1877,8 +1978,8 @@
             "weight": 1000,
             "values": [
               [
-                120,
-                149
+                140,
+                159
               ]
             ]
           },
@@ -1889,8 +1990,8 @@
             "weight": 1000,
             "values": [
               [
-                100,
-                119
+                120,
+                139
               ]
             ]
           },
@@ -1901,8 +2002,8 @@
             "weight": 1000,
             "values": [
               [
-                85,
-                99
+                100,
+                119
               ]
             ]
           },
@@ -1913,8 +2014,8 @@
             "weight": 1000,
             "values": [
               [
-                70,
-                84
+                80,
+                99
               ]
             ]
           },
@@ -1926,7 +2027,7 @@
             "values": [
               [
                 60,
-                69
+                79
               ]
             ]
           },
@@ -2381,8 +2482,8 @@
             "weight": 1,
             "values": [
               [
-                25,
-                28
+                21,
+                24
               ]
             ]
           },
@@ -2393,8 +2494,8 @@
             "weight": 1,
             "values": [
               [
-                22,
-                24
+                19,
+                20
               ]
             ]
           },
@@ -2405,8 +2506,8 @@
             "weight": 1,
             "values": [
               [
-                19,
-                21
+                17,
+                18
               ]
             ]
           },
@@ -2417,8 +2518,8 @@
             "weight": 1,
             "values": [
               [
-                16,
-                18
+                15,
+                16
               ]
             ]
           },
@@ -2430,7 +2531,7 @@
             "values": [
               [
                 13,
-                15
+                14
               ]
             ]
           },
@@ -2556,7 +2657,7 @@
             "values": [
               [
                 35,
-                38
+                40
               ]
             ]
           },
@@ -3450,6 +3551,57 @@
             "name": "of the Mage",
             "ilvl": 10,
             "weight": 500,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-level-of-all-trap-skills",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Trap Skills"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Sabotage",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Shrapnel",
+            "ilvl": 41,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Explosives",
+            "ilvl": 5,
+            "weight": 1,
             "values": [
               [
                 1,
@@ -4806,8 +4958,8 @@
             "weight": 1,
             "values": [
               [
-                10,
-                15
+                15,
+                10
               ]
             ]
           }
@@ -5173,8 +5325,8 @@
       ],
       "values": [
         [
-          70,
-          84
+          80,
+          99
         ]
       ],
       "variants": [
@@ -5195,7 +5347,7 @@
       "alloy": false,
       "removes": true,
       "kind": "prefix",
-      "ilvl": 1,
+      "ilvl": 72,
       "family": [
         "LocalMaximumQuality"
       ],
@@ -5511,8 +5663,8 @@
       ],
       "values": [
         [
-          85,
-          99
+          100,
+          119
         ]
       ],
       "variants": [

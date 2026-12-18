@@ -1617,32 +1617,50 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
             "name": "Rings: flat attack damage and resistances",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "rings-resist-whittle",
+          "chance": "unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
           "name": "Rings: resistances by whittling",
           "source": "Discord post 10, owner's paste, 2026-10-28",
           "steps": [
@@ -1651,14 +1669,19 @@
               "fallback": null,
               "id": "chaos",
               "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 1,
-              "odds": "~4.5% ((6000 of 132355 weight) times (2 of 2 removable modifiers are not wanted))",
+              "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Chaos Orb"
               ]
@@ -1668,14 +1691,19 @@
               "fallback": null,
               "id": "whittle",
               "instruction": "Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 2,
-              "odds": "~4.5% ((6000 of 132355 weight) times (the lowest modifier level (33) is unique))",
+              "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (the lowest modifier level (33) is unique))",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Chaos Orb",
                 "Omen of Whittling"
@@ -1686,14 +1714,19 @@
               "fallback": null,
               "id": "desecrate",
               "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Fire Resistance, +#% to Cold Resistance or +#% to Lightning Resistance",
+              "note": null,
               "number": 3,
               "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Preserved Collarbone",
                 "Omen of Dextral Necromancy"
@@ -1704,46 +1737,69 @@
               "fallback": null,
               "id": "reveal",
               "instruction": "Reveal at the Well of Souls for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 4,
-              "odds": "~15% (an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 8.02% of the time; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)",
+              "odds": "~14% (an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.51% of the time (6000 of 79850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 90 tier weights from Craft of Exile 2 read 2026-12-17); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Reveal at the Well of Souls"
               ]
             }
-          ]
+          ],
+          "uses": null
         },
         "route_number": 2,
         "routes": [
           {
             "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
             "name": "Rings: flat attack damage and resistances",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
             "name": "Rings: resistances by whittling",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
           }
         ]
       },
@@ -1814,28 +1870,35 @@
       "Boots",
       "Helmets",
       "Body Armours",
-      "Shields",
+      "Tower Shields",
+      "Crest Shields",
+      "Targes",
       "Quivers",
       "Bucklers",
       "Foci",
       "Wands",
       "One Hand Maces",
+      "One Hand Swords",
+      "Daggers",
       "Sceptres",
       "Spears",
       "Bows",
       "Staves",
       "Two Hand Maces",
+      "Two Hand Swords",
       "Quarterstaves",
       "Crossbows",
       "Talismans",
+      "Traps",
       "Belts",
       "Amulets",
       "Rings",
       "Jewels"
     ],
     "count_line": "The search asks for two: one prefix and one suffix.",
-    "league": "Forbidden Rites",
-    "link": "https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_1782086450%22%7D%2C%7B%22id%22%3A%22explicit.stat_1104825894%22%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A2%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_1782086450%22%2C%22value%22%3A%7B%22weight%22%3A0.06667%7D%7D%2C%7B%22id%22%3A%22explicit.stat_1104825894%22%2C%22value%22%3A%7B%22weight%22%3A0.06667%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_1782086450%22%7D%2C%7B%22id%22%3A%22explicit.stat_1104825894%22%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A2%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_1782086450%22%2C%22value%22%3A%7B%22weight%22%3A0.06667%7D%7D%2C%7B%22id%22%3A%22explicit.stat_1104825894%22%2C%22value%22%3A%7B%22weight%22%3A0.125%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
     "not_searchable": [
       {
         "mod_id": "suffix-minions-have-to-all-elemental-resistances",
@@ -1853,7 +1916,7 @@
     "pick_limit": null,
     "prefixes": [
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -1865,15 +1928,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-faster-start-of-energy-shield-recharge",
         "picked": true,
         "side": "prefix",
         "text": "#% faster start of Energy Shield Recharge",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -1885,15 +1950,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-area-of-effect",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Area of Effect",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -1905,15 +1972,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-area-of-effect-of-curses",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Area of Effect of Curses",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -1925,15 +1994,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-chaos-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Chaos Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -1945,15 +2016,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-cold-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Cold Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -1965,15 +2038,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-curse-magnitudes",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Curse Magnitudes",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -1985,15 +2060,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-damage-if-you-have-consumed-a-corpse-recently",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Damage if you have Consumed a Corpse Recently",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2005,15 +2082,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-damage-while-shapeshifted",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Damage while Shapeshifted",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2025,15 +2104,39 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
+        "mod_id": "prefix-increased-damage-with-daggers",
+        "picked": false,
+        "side": "prefix",
+        "text": "#% increased Damage with Daggers",
+        "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-damage-with-plant-skills",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Damage with Plant Skills",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2045,15 +2148,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-elemental-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Elemental Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2065,15 +2170,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-energy-shield-from-equipped-focus",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Energy Shield from Equipped Focus",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2085,15 +2192,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-ignite-magnitude",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Ignite Magnitude",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2105,15 +2214,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-magnitude-of-ailments-you-inflict",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Magnitude of Ailments you inflict",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2125,15 +2236,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-magnitude-of-damaging-ailments-you-inflict-with-critical-hits",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Magnitude of Damaging Ailments you inflict with Critical Hits",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2145,15 +2258,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-magnitude-of-shock-you-inflict",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Magnitude of Shock you inflict",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2165,15 +2280,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-maximum-energy-shield",
         "picked": false,
         "side": "prefix",
         "text": "#% increased maximum Energy Shield",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2185,15 +2302,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-presence-area-of-effect",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Presence Area of Effect",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2205,15 +2324,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-spell-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Spell Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2225,15 +2346,39 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
+        "mod_id": "prefix-increased-trap-damage",
+        "picked": false,
+        "side": "prefix",
+        "text": "#% increased Trap Damage",
+        "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-withered-magnitude",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Withered Magnitude",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2245,15 +2390,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-damage-penetrates-cold-resistance",
         "picked": false,
         "side": "prefix",
         "text": "Damage Penetrates #% Cold Resistance",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2265,15 +2412,39 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
+        "mod_id": "prefix-fragment-skills-deal-increased-damage",
+        "picked": false,
+        "side": "prefix",
+        "text": "Fragment Skills deal #% increased Damage",
+        "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
         "mod_id": "prefix-minions-deal-increased-damage",
         "picked": false,
         "side": "prefix",
         "text": "Minions deal #% increased Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2285,15 +2456,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-offerings-have-increased-maximum-life",
         "picked": false,
         "side": "prefix",
         "text": "Offerings have #% increased Maximum Life",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no prefix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every prefix on this base",
         "floor": null,
         "floors": [
           {
@@ -2305,11 +2478,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-triggered-spells-deal-increased-spell-damage",
         "picked": false,
         "side": "prefix",
         "text": "Triggered Spells deal #% increased Spell Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       }
     ],
@@ -2317,6 +2492,7 @@
       "base": "Sapphire",
       "both_slots": true,
       "class": "Jewels",
+      "fractured": false,
       "item_level": null,
       "open": true,
       "picks": [
@@ -2332,7 +2508,7 @@
     },
     "suffixes": [
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2344,15 +2520,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-faster-curse-activation",
         "picked": true,
         "side": "suffix",
         "text": "#% faster Curse Activation",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2364,15 +2542,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-cast-speed",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Cast Speed",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2384,15 +2564,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-chance-to-inflict-ailments",
         "picked": false,
         "side": "suffix",
         "text": "#% increased chance to inflict Ailments",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2404,15 +2586,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-chance-to-shock",
         "picked": false,
         "side": "suffix",
         "text": "#% increased chance to Shock",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2424,15 +2608,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-chill-duration-on-enemies",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Chill Duration on Enemies",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2444,15 +2630,39 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
+        "mod_id": "suffix-increased-cooldown-recovery-rate-for-throwing-traps",
+        "picked": false,
+        "side": "suffix",
+        "text": "#% increased Cooldown Recovery Rate for throwing Traps",
+        "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-critical-damage-bonus",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Critical Damage Bonus",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2464,75 +2674,17 @@
             "label": "At least T1"
           }
         ],
-        "mod_id": "suffix-increased-critical-hit-chance",
-        "picked": false,
-        "side": "suffix",
-        "text": "#% increased Critical Hit Chance",
-        "weight": "1.0",
-        "weight_source": "default"
-      },
-      {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
-        "floor": null,
-        "floors": [
-          {
-            "floor": null,
-            "label": "Any tier"
-          },
-          {
-            "floor": 1,
-            "label": "At least T1"
-          }
-        ],
-        "mod_id": "suffix-increased-critical-hit-chance-for-spells",
-        "picked": false,
-        "side": "suffix",
-        "text": "#% increased Critical Hit Chance for Spells",
-        "weight": "1.0",
-        "weight_source": "default"
-      },
-      {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
-        "floor": null,
-        "floors": [
-          {
-            "floor": null,
-            "label": "Any tier"
-          },
-          {
-            "floor": 1,
-            "label": "At least T1"
-          }
-        ],
-        "mod_id": "suffix-increased-critical-spell-damage-bonus",
-        "picked": false,
-        "side": "suffix",
-        "text": "#% increased Critical Spell Damage Bonus",
-        "weight": "1.0",
-        "weight_source": "default"
-      },
-      {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
-        "floor": null,
-        "floors": [
-          {
-            "floor": null,
-            "label": "Any tier"
-          },
-          {
-            "floor": 1,
-            "label": "At least T1"
-          }
-        ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-curse-duration",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Curse Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2544,15 +2696,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-duration-of-damaging-ailments-on-enemies",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Duration of Damaging Ailments on Enemies",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2564,15 +2718,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-flammability-magnitude",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Flammability Magnitude",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2584,15 +2740,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-freeze-buildup",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Freeze Buildup",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2604,15 +2762,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-freeze-buildup-with-quarterstaves",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Freeze Buildup with Quarterstaves",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2624,15 +2784,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-freeze-threshold",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Freeze Threshold",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2644,15 +2806,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-mana-regeneration-rate",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Mana Regeneration Rate",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2664,15 +2828,39 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
+        "mod_id": "suffix-increased-shade-duration",
+        "picked": false,
+        "side": "suffix",
+        "text": "#% increased Shade duration",
+        "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-shock-duration",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Shock Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2684,15 +2872,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-skill-effect-duration",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Skill Effect Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2704,35 +2894,17 @@
             "label": "At least T1"
           }
         ],
-        "mod_id": "suffix-increased-skill-speed-while-shapeshifted",
-        "picked": false,
-        "side": "suffix",
-        "text": "#% increased Skill Speed while Shapeshifted",
-        "weight": "1.0",
-        "weight_source": "default"
-      },
-      {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
-        "floor": null,
-        "floors": [
-          {
-            "floor": null,
-            "label": "Any tier"
-          },
-          {
-            "floor": 1,
-            "label": "At least T1"
-          }
-        ],
+        "fractured_reason": null,
         "mod_id": "suffix-of-damage-is-taken-from-mana-before-life",
         "picked": false,
         "side": "suffix",
         "text": "#% of Damage is taken from Mana before Life",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2744,15 +2916,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-of-damage-taken-recouped-as-life",
         "picked": false,
         "side": "suffix",
         "text": "#% of Damage taken Recouped as Life",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2764,15 +2938,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-maximum-cold-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Maximum Cold Resistance",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2784,15 +2960,61 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
+        "mod_id": "suffix-add-of-maximum-energy-shield-to-your-ailment-threshold",
+        "picked": false,
+        "side": "suffix",
+        "text": "Add #% of maximum Energy Shield to your Ailment Threshold",
+        "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
+        "mod_id": "suffix-add-of-maximum-energy-shield-to-your-stun-threshold",
+        "picked": false,
+        "side": "suffix",
+        "text": "Add #% of maximum Energy Shield to your Stun Threshold",
+        "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
         "mod_id": "suffix-damaging-ailments-deal-damage-faster",
         "picked": false,
         "side": "suffix",
         "text": "Damaging Ailments deal damage #% faster",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2804,15 +3026,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-debuffs-on-you-expire-faster",
         "picked": false,
         "side": "suffix",
         "text": "Debuffs on you expire #% faster",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2824,15 +3048,17 @@
             "label": "At least T1"
           }
         ],
-        "mod_id": "suffix-gain-additional-ailment-threshold-equal-to-of-maximum-energy-shield",
+        "fractured_reason": null,
+        "mod_id": "suffix-hazards-have-surpassing-chance-to-rearm",
         "picked": false,
         "side": "suffix",
-        "text": "Gain additional Ailment Threshold equal to #% of maximum Energy Shield",
+        "text": "Hazards have #% Surpassing Chance to Rearm",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2844,35 +3070,17 @@
             "label": "At least T1"
           }
         ],
-        "mod_id": "suffix-gain-additional-stun-threshold-equal-to-of-maximum-energy-shield",
-        "picked": false,
-        "side": "suffix",
-        "text": "Gain additional Stun Threshold equal to #% of maximum Energy Shield",
-        "weight": "1.0",
-        "weight_source": "default"
-      },
-      {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
-        "floor": null,
-        "floors": [
-          {
-            "floor": null,
-            "label": "Any tier"
-          },
-          {
-            "floor": 1,
-            "label": "At least T1"
-          }
-        ],
+        "fractured_reason": null,
         "mod_id": "suffix-meta-skills-gain-increased-energy",
         "picked": false,
         "side": "suffix",
         "text": "Meta Skills gain #% increased Energy",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2884,15 +3092,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-minions-have-increased-attack-and-cast-speed",
         "picked": false,
         "side": "suffix",
         "text": "Minions have #% increased Attack and Cast Speed",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2904,15 +3114,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-minions-have-increased-critical-damage-bonus",
         "picked": false,
         "side": "suffix",
         "text": "Minions have #% increased Critical Damage Bonus",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2924,35 +3136,17 @@
             "label": "At least T1"
           }
         ],
-        "mod_id": "suffix-minions-have-increased-critical-hit-chance",
-        "picked": false,
-        "side": "suffix",
-        "text": "Minions have #% increased Critical Hit Chance",
-        "weight": "1.0",
-        "weight_source": "default"
-      },
-      {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
-        "floor": null,
-        "floors": [
-          {
-            "floor": null,
-            "label": "Any tier"
-          },
-          {
-            "floor": 1,
-            "label": "At least T1"
-          }
-        ],
+        "fractured_reason": null,
         "mod_id": "suffix-offering-skills-have-increased-duration",
         "picked": false,
         "side": "suffix",
         "text": "Offering Skills have #% increased Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2964,15 +3158,17 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-recover-of-maximum-life-on-kill",
         "picked": false,
         "side": "suffix",
         "text": "Recover #% of maximum Life on Kill",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
-        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, as no suffix on this base has a spawn weight",
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
         "floor": null,
         "floors": [
           {
@@ -2984,11 +3180,35 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": "no fractured stat for this modifier on the trade site",
         "mod_id": "suffix-recover-of-maximum-mana-on-kill",
         "picked": false,
         "side": "suffix",
         "text": "Recover #% of maximum Mana on Kill",
         "weight": "1.0",
+        "weight_from": null,
+        "weight_source": "default"
+      },
+      {
+        "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
+        "mod_id": "suffix-shades-have-increased-maximum-life",
+        "picked": false,
+        "side": "suffix",
+        "text": "Shades have #% increased maximum Life",
+        "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       }
     ],

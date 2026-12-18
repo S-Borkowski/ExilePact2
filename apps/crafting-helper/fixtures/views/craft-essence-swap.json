@@ -1616,7 +1616,7 @@
             "desecrated": false,
             "fractured": false,
             "lines": [
-              "+20(18-22)% increased Cold Damage"
+              "+25(23-28)% increased Cold Damage"
             ],
             "meets_target": false,
             "side": "prefix",
@@ -1659,32 +1659,53 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": {
+          "text": "+23(21-25)% to Fire Resistance is fractured and not a target: it holds a suffix slot for good. Your targets still fit: 3 of the 3 suffixes.",
+          "warning": false
+        },
         "other_routes": [
           {
             "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
             "name": "Rings: resistances by whittling",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "full-rare-desecration-rescue",
+            "chance": "chance unknown",
             "name": "Rescue a full rare with one target missing by desecration",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "chance unknown",
             "name": "Clean a rare, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "fractured-essence-swap",
+          "chance": "certain that the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers, 1 of them aimed, each taken as equally likely; the other two drawn like an Exalted Orb over the ordinary suffixes, none a target; rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, exclusive-weights-unknown, if the earlier steps hit)",
           "name": "Fractured essence swap",
           "source": "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others",
           "steps": [
@@ -1693,12 +1714,17 @@
               "fallback": null,
               "id": "essence",
               "instruction": "Essence of Hysteria for #% increased Mana Regeneration Rate (suffix); it removes the unrevealed desecrated suffix or +10(9-12) to Dexterity, one at random; +23(21-25)% to Fire Resistance is fractured and stays",
+              "note": null,
               "number": 1,
               "odds": "certain ((Essence of Hysteria adds suffix-increased-mana-regeneration-rate at T2) times (2 of 2 removable modifiers are not wanted))",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": "The unrevealed desecrated suffix survives the swap 1 in 2 (each modifier it may take equally likely; owner-stated, not established). If it stays, Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold and Chaos Resistances (suffix). If it goes, Orb of Annulment with Omen of Dextral Annulment to remove +10(9-12) to Dexterity; it takes one modifier at random, so it spares #% increased Mana Regeneration Rate 1 in 2; if it takes it, the route re-plans when the item is read again.",
               "targets": [
                 "#% increased Mana Regeneration Rate"
               ],
+              "tries": null,
               "uses": [
                 "Essence of Hysteria"
               ]
@@ -1708,45 +1734,68 @@
               "fallback": null,
               "id": "reveal-last",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold and Chaos Resistances (suffix)",
+              "note": null,
               "number": 2,
               "odds": "~13% (an estimate: the first option one of 15 exclusive suffix modifiers, 1 of them aimed, each taken as equally likely; the other two drawn like an Exalted Orb over the ordinary suffixes, none a target; rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, exclusive-weights-unknown, if the earlier steps hit)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Cold and Chaos Resistances"
               ],
+              "tries": "On average 7.8 tries.",
               "uses": [
                 "Reveal at the Well of Souls",
                 "Omen of Abyssal Echoes"
               ]
             }
-          ]
+          ],
+          "uses": "On average per attempt: 1 Essence of Hysteria, 7.8 Omen of Abyssal Echoes, 6.8 Omen of Dextral Necromancy, 6.8 Omen of Light, 6.8 Omen of the Blackblooded, 6.8 Orb of Annulment, 6.8 Preserved Collarbone."
         },
         "route_number": 2,
         "routes": [
           {
             "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
             "name": "Rings: resistances by whittling",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "fractured-essence-swap",
+            "chance": "certain",
             "name": "Fractured essence swap",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "full-rare-desecration-rescue",
+            "chance": "chance unknown",
             "name": "Rescue a full rare with one target missing by desecration",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "chance unknown",
             "name": "Clean a rare, then side slams",
-            "number": 5
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
           }
         ]
       },
@@ -1786,7 +1835,7 @@
     "line_count": 23,
     "looks_like_item": true,
     "source": "paste",
-    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nRequires: Level 20\n--------\nItem Level: 76\n--------\n{ Implicit Modifier — Chaos, Resistance }\n+7(7-13)% to Chaos Resistance\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating\n{ Prefix Modifier \"Snowy\" (Tier: 3) — Elemental, Cold, Damage }\n+20(18-22)% increased Cold Damage\n{ Fractured Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance (fractured)\n{ Unrevealed Desecrated Suffix Modifier }\n{ Suffix Modifier \"of the Lynx\" (Tier: 7) — Attribute }\n+10(9-12) to Dexterity"
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nRequires: Level 20\n--------\nItem Level: 76\n--------\n{ Implicit Modifier — Chaos, Resistance }\n+7(7-13)% to Chaos Resistance\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating\n{ Prefix Modifier \"Snowy\" (Tier: 3) — Elemental, Cold, Damage }\n+25(23-28)% increased Cold Damage\n{ Fractured Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance (fractured)\n{ Unrevealed Desecrated Suffix Modifier }\n{ Suffix Modifier \"of the Lynx\" (Tier: 7) — Attribute }\n+10(9-12) to Dexterity"
   },
   "hotkey": "Ctrl+Alt+X",
   "overlay": {
@@ -1805,7 +1854,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
-    "league": "Forbidden Rites",
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
     "link": null,
     "not_searchable": [],
     "pick_limit": null,
@@ -1814,6 +1864,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

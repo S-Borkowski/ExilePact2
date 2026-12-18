@@ -9,10 +9,15 @@
   // the app opens what it built from its own state.
   //
   // Layout: from 880 px two columns, about 45 % and 55 %, each scrolling on
-  // its own (Base, Match, League and the link left; Modifiers right), the
-  // Search bar at the left column's foot; below, one column scrolling as a
-  // whole (Base, Modifiers, Match, League and the link), the bar at the
-  // window's foot.
+  // its own (Base, Search for, Match, League and the link left; Modifiers
+  // right), the Search bar at the left column's foot; below, one column
+  // scrolling as a whole (Base, Search for, Modifiers, Match, League and the
+  // link), the bar at the window's foot.
+  //
+  // *Search for* (since 1.0.1): a magic base, or a rare base with the one
+  // pick fractured. In the fractured mode the Match group is left out (one
+  // pick has no slots to match) and Rust's count line sits under Search for;
+  // switching keeps every pick, and Rust says how many to remove.
   import type { Send } from '../bridge';
   import type { TradePickChoice, TradeSelection, TradeView } from '../ipc';
   import TradeModifiers from './TradeModifiers.svelte';
@@ -59,6 +64,7 @@
       item_level: currentLevel(),
       picks: sel.picks.map((p) => ({ mod_id: p.mod_id, floor: p.floor })),
       both_slots: sel.both_slots,
+      fractured: sel.fractured,
       ...change,
     };
   }
@@ -110,6 +116,15 @@
       radio.checked = (radio.value === 'both') === sel.both_slots;
     }
     setSearch({ both_slots: both });
+  }
+
+  function setFractured(event: Event, fractured: boolean): void {
+    // The group shows the view's choice until the next view says otherwise.
+    const group = (event.currentTarget as HTMLInputElement).closest('fieldset');
+    for (const radio of group?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []) {
+      radio.checked = (radio.value === 'fractured') === sel.fractured;
+    }
+    setSearch({ fractured });
   }
 
   const pick = (picks: TradePickChoice[]): void => setSearch({ picks });
@@ -175,6 +190,40 @@
         {/if}
       </section>
 
+      <fieldset
+        class="group search-for"
+        aria-describedby={[sel.fractured ? `${uid}-unverified` : '', sel.fractured && trade.count_line ? `${uid}-count` : '']
+          .filter(Boolean)
+          .join(' ') || undefined}
+      >
+        <legend class="section-title caps">Search for</legend>
+        <label class="choice">
+          <input type="radio" data-art-placeholder="ch-radio" name="{uid}-search-for" value="magic" checked={!sel.fractured} onchange={(e) => setFractured(e, false)} />
+          <span class="choice-text">
+            <span class="choice-name">A magic base</span>
+            <span class="hint">Carries your picks; you craft it from magic.</span>
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" data-art-placeholder="ch-radio" name="{uid}-search-for" value="fractured" checked={sel.fractured} onchange={(e) => setFractured(e, true)} />
+          <span class="choice-text">
+            <!-- No white space before the tag's hidden comma: a screen reader
+                 hears "<name>, not verified on results". -->
+            <span class="choice-name">A rare base with a fractured modifier<span class="visually-hidden">{', '}</span><span class="tag">not verified on results</span></span>
+            <span class="hint">Has your one pick fractured, so a Chaos reroll keeps it.</span>
+          </span>
+        </label>
+        {#if sel.fractured}
+          <p class="help" id="{uid}-unverified">
+            Not verified on results yet: check that the items the trade site lists show this modifier as fractured.
+          </p>
+          {#if trade.count_line}
+            <p class="count-line" id="{uid}-count">{trade.count_line}</p>
+          {/if}
+        {/if}
+      </fieldset>
+
+      {#if !sel.fractured}
       <fieldset class="group match" aria-describedby={trade.count_line ? `${uid}-count` : undefined}>
         <legend class="section-title caps">Match</legend>
         <label class="choice">
@@ -195,12 +244,14 @@
           <p class="count-line" id="{uid}-count">{trade.count_line}</p>
         {/if}
       </fieldset>
+      {/if}
 
       <section class="group league-link" aria-label="League and trade link">
         <p class="league">
           <span class="league-label caps">League</span>
           <span class="league-name">{trade.league}</span>
           <button type="button" class="btn small" onclick={() => send('open_settings', {})}>Change</button>
+          {#if trade.league_note}<span class="league-note">{trade.league_note}</span>{/if}
         </p>
         {#if trade.link !== null}
           <label class="label" for="{uid}-link">Trade link</label>
@@ -294,7 +345,8 @@
     display: contents;
   }
 
-  .base {
+  .base,
+  .search-for {
     order: 1;
   }
 
@@ -396,6 +448,13 @@
     font-size: var(--size-label);
   }
 
+  /* The fractured choice's "not verified on results", after its name: the
+     outlined caption-size tag the Modifiers' "default" wears. */
+  .choice-name .tag {
+    margin-left: calc(var(--space-unit) * 2);
+    white-space: nowrap;
+  }
+
   .league {
     display: flex;
     flex-wrap: wrap;
@@ -416,6 +475,14 @@
     overflow-wrap: anywhere;
     color: var(--color-text-primary);
     font-size: var(--size-step);
+    line-height: var(--line-step);
+  }
+
+  /* On a line of its own under the league and Change. */
+  .league-note {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+    font-size: var(--size-label);
     line-height: var(--line-step);
   }
 

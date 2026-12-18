@@ -1,20 +1,22 @@
 //! The rough single-step odds of a step's first try on the item: never a
 //! simulation, and "unknown" with the reason where the weights are not
-//! established (every jewel page, desecration, fluxes). A reveal's are an
+//! established (every jewel page, a pool with a placeholder weight in it,
+//! desecration). A Fracturing Orb's are in `fracture.rs` and a flux's in
+//! `flux.rs`. A reveal's are an
 //! estimate from the spec's model ("Reveal odds"), its basis naming the
-//! not-established facts it rests on.
+//! not-established facts it rests on and, with an ordinary target, where
+//! the weights behind it come from.
 
 use ch_blueprint::catalogue::{self, Effect, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
-use ch_data::{Kind, Odds, Removal, Section, WeightBasis, PLACEHOLDER_WEIGHT};
+use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
 
 use crate::catalogue::data_entries;
+use crate::conflict;
 use crate::context::{item_rarity, kind_of, side_word, Ctx, ModInfo, Role, State};
+use crate::flux::flux_odds;
+use crate::fracture::fracture_odds;
 use crate::route::ChosenAction;
-
-/// The data-backed id of Essence of the Abyss, whose modifier (the Mark of
-/// the Abyssal Lord) a Fracturing Orb does not pick.
-const ABYSS_ESSENCE: &str = "essence-of-the-abyss";
 
 /// The odds basis note of a slam with Omen of Catalysing Exaltation.
 pub const CATALYST_NOTE: &str =
@@ -154,12 +156,18 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
             Some(counting as f64 / m.tiers.len() as f64)
         })
         .sum();
-    // q: one Exalted Orb draw on the side, as an exalt's add odds.
-    let q = if ordinary.is_empty() {
-        Some(0.0)
+    // q: one Exalted Orb draw on the side, as an exalt's add odds, with
+    // that draw's basis and weights: they say where the weights come from.
+    let (q, draw_basis, draw_weights) = if ordinary.is_empty() {
+        (0.0, None, WeightSources::default())
     } else {
         match add_chance(ctx, st, &ordinary, &[side], None) {
-            Odds::Known { percent, .. } => Some(percent / 100.0),
+            Odds::Known {
+                percent,
+                basis,
+                weights,
+                ..
+            } => (percent / 100.0, Some(basis), weights),
             Odds::Unknown { reason } => {
                 return Odds::unknown(format!(
                     "{reason}, and a reveal's ordinary options are drawn like an Exalted Orb's \
@@ -169,7 +177,7 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
         }
     };
     let echoes = has_omen_change(action, OmenChange::RerollOptions);
-    let Some(chance) = reveal_chance(n, hits, q, echoes) else {
+    let Some(chance) = reveal_chance(n, hits, Some(q), echoes) else {
         return Odds::unknown(format!(
             "the weights among the exclusive {word} modifiers are not established \
              ({EXCLUSIVE_WEIGHTS})"
@@ -178,20 +186,23 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
 
     let mut rests_on = vec![REVEAL_ROW];
     let mut said: Vec<String> = Vec::new();
-    let exalt = |count: &str| {
-        match q {
-        Some(q) if !ordinary.is_empty() => format!(
+    let exalt = |count: &str| match &draw_basis {
+        Some(basis) => format!(
             "{count} drawn like an Exalted Orb over the ordinary {word}es, each a target {:.2}% \
-             of the time",
+             of the time ({basis})",
             q * 100.0
         ),
-        _ => format!("{count} drawn like an Exalted Orb over the ordinary {word}es, none a target"),
-    }
+        None => {
+            format!("{count} drawn like an Exalted Orb over the ordinary {word}es, none a target")
+        }
     };
     if n > 0 {
         let aimed = if hits > 0.0 {
             rests_on.push(EXCLUSIVE_WEIGHTS);
-            format!(", {} of them aimed, each taken as equally likely", trim(hits))
+            format!(
+                ", {} of them aimed, each taken as equally likely",
+                trim(hits)
+            )
         } else {
             String::new()
         };
@@ -233,6 +244,7 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
             rests_on.join(", ")
         ),
     )
+    .with_weights(draw_weights)
 }
 
 /// `0.5`, `1`: a tier share without trailing zeros.
@@ -268,7 +280,7 @@ pub(crate) fn step_odds(
         }
         Effect::Desecrate => return Some(Odds::unknown(DESECRATION_UNKNOWN)),
         Effect::Reveal => return Some(reveal_odds(ctx, st, aims, action)),
-        Effect::Convert => return Some(Odds::unknown("how a flux maps tiers is not established")),
+        Effect::Convert if goal == Goal::Convert => return Some(flux_odds(ctx, st, aims, action)),
         _ => {}
     }
     Some(match goal {
@@ -288,44 +300,9 @@ pub(crate) fn step_odds(
         )),
         Goal::Fracture => fracture_odds(ctx, st),
         Goal::Manual => return None,
+        Goal::RemoveDown => removal_chance(st, action),
+        Goal::Reroll => crate::reroll::reroll_odds(ctx, st, aims, action),
     })
-}
-
-/// A Fracturing Orb's odds: the share of targets among the modifiers it
-/// may pick. It never picks a fractured modifier, and (not established) a
-/// desecrated one, revealed or not, or the Mark of the Abyssal Lord, the
-/// modifier Essence of the Abyss adds (read from the data's lines for it).
-fn fracture_odds(ctx: &Ctx, st: &State) -> Odds {
-    let mark: Vec<Vec<String>> = data_entries(ctx.data, ABYSS_ESSENCE)
-        .iter()
-        .map(|e| e.essence.lines.clone())
-        .collect();
-    let pool: Vec<&ModInfo> = st
-        .mods
-        .iter()
-        .filter(|m| !m.fractured && !m.desecrated && !m.unrevealed && !mark.contains(&m.templates))
-        .collect();
-    let left_out = "the Mark of the Abyssal Lord and desecrated modifiers left out, \
-                    not established: abyss-mark-unfracturable, desecrated-unfracturable";
-    if pool.is_empty() {
-        return Odds::unknown(format!("no modifier the orb can fracture ({left_out})"));
-    }
-    let hits = pool
-        .iter()
-        .filter(|m| matches!(m.role, Role::Wanted(_)))
-        .count() as u64;
-    let total = pool.len() as u64;
-    if hits == total {
-        return Odds::certain(
-            true,
-            format!("every modifier the orb can fracture is a target ({left_out})"),
-        );
-    }
-    Odds::known(
-        hits,
-        total,
-        &format!("modifiers the orb can fracture are targets ({left_out})"),
-    )
 }
 
 /// A desecration with a Necromancy omen on an item whose omen side is full
@@ -333,7 +310,7 @@ fn fracture_odds(ctx: &Ctx, st: &State) -> Odds {
 /// `full-desecration-same-side`). Its odds are the removal's: the share of
 /// non-targets among that side's modifiers a removal may take. The reveal's
 /// own chance is not in them. `None` when the side has a free slot.
-fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> Option<Odds> {
+pub(crate) fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> Option<Odds> {
     let side = action.side.map(kind_of)?;
     if st.free(side) > 0 || st.count(side) == 0 {
         return None;
@@ -382,7 +359,7 @@ pub(crate) fn is_essence_swap(action: &ChosenAction) -> bool {
 
 /// The side an essence swap that adds target `t` removes from: its
 /// Crystallisation omen's; with none, `t`'s side when that side is full
-/// (not established: `essence-full-side-removal`); otherwise either side
+/// (simulator: `essence-full-side-removal`); otherwise either side
 /// (`None`).
 pub(crate) fn swap_removal_side(
     ctx: &Ctx,
@@ -400,6 +377,12 @@ pub(crate) fn swap_removal_side(
 /// The chance the modifier the action removes is not a wanted one.
 pub(crate) fn removal_chance(st: &State, action: &ChosenAction) -> Odds {
     removal_odds(st, action.side.map(kind_of), removal_rule(action))
+}
+
+/// The chance a random removal from `side` (either side, with none) takes a
+/// modifier that is not wanted.
+pub(crate) fn removal_random(st: &State, side: Option<Kind>) -> Odds {
+    removal_odds(st, side, Removal::Random)
 }
 
 /// `ch-data`'s removal odds on the joined item; on an item the projection
@@ -519,6 +502,11 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                     true,
                     format!("{} adds {} at T{tier}", action.name, target.mod_id),
                 );
+                if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
+                    let wanted = matches!(st.mods[i].role, Role::Wanted(_));
+                    let basis = conflict::forced_basis(ctx, st, &action.uses, i);
+                    return add.times(&Odds::certain(!wanted, basis));
+                }
                 return if is_essence_swap(action) {
                     let side = swap_removal_side(ctx, st, action, t);
                     add.times(&removal_odds(st, side, Removal::Random))
@@ -570,11 +558,13 @@ pub(crate) fn with_basis_note(odds: Odds, note: &str) -> Odds {
             hits,
             total,
             basis,
+            weights,
         } => Odds::Known {
             percent,
             hits,
             total,
             basis: format!("{basis}, {note}"),
+            weights,
         },
         unknown => unknown,
     }
@@ -585,7 +575,8 @@ pub(crate) fn with_basis_note(odds: Odds, note: &str) -> Odds {
 /// rules are `ch-data`'s (`ClassData::add_pool`, `Pool::odds`), widened to
 /// several targets: certain, weights aside, when the pool's exclusions
 /// leave only aims whose every tier counts, and certain not to hit when
-/// they leave every aim out and the weights cannot say so.
+/// they leave every aim out and the weights cannot say so; unknown when a
+/// tier in the pool has no real weight (`Pool::unweighed`).
 pub(crate) fn add_chance(
     ctx: &Ctx,
     st: &State,
@@ -654,50 +645,227 @@ pub(crate) fn add_chance(
     }
     let no_aim = !pool.entries.iter().any(|e| floor_of(e.id).is_some());
     let left_out = || Odds::certain(false, "no target is in the pool");
-    if !spawn {
+    // Without spawn weights a pool still has them when an override gives
+    // every tier in it one.
+    if !spawn && pool.unweighed().is_some() {
         return if no_aim { left_out() } else { no_spawn() };
     }
-    let mut total: u64 = 0;
-    for entry in &pool.entries {
-        for tier in &entry.tiers {
-            match tier.weight {
-                Some(w) => total += u64::from(w),
-                None if no_aim => return left_out(),
-                None => {
-                    return Odds::unknown(format!(
-                        "{} tier {} has no weight in the data",
-                        entry.id, tier.tier
-                    ))
-                }
-            }
+    if no_aim && pool.unweighed().is_some() {
+        return left_out();
+    }
+    if let Some(reason) = pool.unweighed() {
+        return Odds::unknown(reason);
+    }
+    let hits = pool
+        .entries
+        .iter()
+        .filter_map(|entry| floor_of(entry.id).map(|floor| (entry, floor)))
+        .flat_map(|(entry, floor)| entry.tiers.iter().filter(move |t| t.tier <= floor))
+        .filter_map(|t| t.weight)
+        .map(u64::from)
+        .sum();
+    pool.share(hits)
+}
+
+/// What one random add on `sides` lands, as chances that sum to 1: each of
+/// `aims` at its floor or better, and, per side, anything else there (the
+/// route chain's filler; docs/models/crafting-slots-spec.md, "Route chance
+/// and expected uses"). The pool, the weights and the certainties are
+/// [`add_chance`]'s, split by target and by side: the targets' chances sum
+/// to its chance. `Err` with why when the split is not known: its chance is
+/// unknown, or the pool has no weights where they decide which target or
+/// which side.
+pub(crate) struct Draw {
+    pub hits: Vec<(usize, f64)>,
+    pub misses: Vec<(Kind, f64)>,
+}
+
+pub(crate) fn add_draw(
+    ctx: &Ctx,
+    st: &State,
+    aims: &[usize],
+    sides: &[Kind],
+    min_modifier_level: Option<u32>,
+) -> Result<Draw, String> {
+    let chance = match add_chance(ctx, st, aims, sides, min_modifier_level) {
+        Odds::Unknown { reason } => return Err(reason),
+        known => known.percent().unwrap_or(0.0) / 100.0,
+    };
+    let aims: Vec<usize> = aims
+        .iter()
+        .copied()
+        .filter(|&t| sides.contains(&ctx.targets[t].side))
+        .collect();
+    // Certain either way, with nothing for the weights to decide.
+    if chance >= 1.0 - 1e-12 {
+        if let [only] = aims.as_slice() {
+            return Ok(Draw {
+                hits: vec![(*only, 1.0)],
+                misses: Vec::new(),
+            });
         }
     }
-    let mut hits: u64 = 0;
-    for &t in aims {
-        let target = &ctx.targets[t];
-        let Some(entry) = pool.entries.iter().find(|e| e.id == target.mod_id) else {
-            continue;
-        };
-        for tier in entry.tiers.iter().filter(|x| x.tier <= target.floor) {
-            match tier.weight {
-                Some(w) if w != PLACEHOLDER_WEIGHT => hits += u64::from(w),
-                _ => {
-                    return Odds::unknown(format!(
-                        "{} tier {} has no real weight in the data",
-                        target.mod_id, tier.tier
-                    ))
-                }
-            }
+    if chance <= 1e-12 {
+        if let [only] = sides {
+            return Ok(Draw {
+                hits: Vec::new(),
+                misses: vec![(*only, 1.0)],
+            });
         }
     }
+    let families: Vec<String> = st
+        .mods
+        .iter()
+        .filter(|m| !m.unrevealed && !m.filler)
+        .flat_map(|m| m.family.iter().cloned())
+        .collect();
+    let pool = ctx.data.add_pool(
+        ctx.variant,
+        ctx.item_level,
+        sides,
+        &families,
+        min_modifier_level,
+    );
+    if let Some(reason) = pool.unweighed() {
+        return Err(format!(
+            "{reason}, and the weights decide which target or which side an add lands on"
+        ));
+    }
+    let weight = |entry: &ch_data::PoolEntry, floor: Option<u32>| -> u64 {
+        entry
+            .tiers
+            .iter()
+            .filter(|t| floor.is_none_or(|f| t.tier <= f))
+            .filter_map(|t| t.weight)
+            .map(u64::from)
+            .sum()
+    };
+    let total: u64 = pool.entries.iter().map(|e| weight(e, None)).sum();
     if total == 0 {
-        return Odds::unknown("the pool is empty");
+        return Err("the add's pool has no weight".to_string());
     }
-    Odds::known(hits, total, "weight")
+    let mut hits = Vec::new();
+    let mut side_hits: Vec<(Kind, u64)> = Vec::new();
+    for &t in &aims {
+        let target = &ctx.targets[t];
+        let w: u64 = pool
+            .entries
+            .iter()
+            .filter(|e| e.id == target.mod_id)
+            .map(|e| weight(e, Some(target.floor)))
+            .sum();
+        if w > 0 {
+            hits.push((t, w as f64 / total as f64));
+            side_hits.push((target.side, w));
+        }
+    }
+    let mut misses = Vec::new();
+    for &side in sides {
+        let on_side: u64 = pool
+            .entries
+            .iter()
+            .filter(|e| e.kind == side)
+            .map(|e| weight(e, None))
+            .sum();
+        let aimed: u64 = side_hits
+            .iter()
+            .filter(|(s, _)| *s == side)
+            .map(|(_, w)| w)
+            .sum();
+        let other = on_side.saturating_sub(aimed);
+        if other > 0 {
+            misses.push((side, other as f64 / total as f64));
+        }
+    }
+    Ok(Draw { hits, misses })
 }
 
 /// A target's add odds on its own side, slots aside: what "hardest"
 /// compares.
 pub(crate) fn target_difficulty(ctx: &Ctx, st: &State, t: usize) -> Option<f64> {
     add_chance(ctx, st, &[t], &[ctx.targets[t].side], None).percent()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Engine, Odds, Target};
+    use std::path::{Path, PathBuf};
+
+    fn items_path(rel: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/items")
+            .join(rel)
+    }
+
+    /// The basis of the first step `blueprint` (`tests/items/<file>`) plans
+    /// on the item (`tests/items/<item>`); panics on unknown odds.
+    fn first_basis(file: &str, blueprint: &str, item: &str, targets: &[(&str, u32)]) -> String {
+        let engine = Engine::load(&[items_path(file)]).unwrap();
+        let text = std::fs::read_to_string(items_path(item)).unwrap();
+        let item = ch_item::parse(&text.replace("\r\n", "\n")).unwrap();
+        let targets: Vec<Target> = targets
+            .iter()
+            .map(|(id, floor)| Target::new(*id, Some(*floor)))
+            .collect();
+        let plan = engine.plan(&item, &targets, &[]).unwrap();
+        let route = plan
+            .routes
+            .iter()
+            .find(|r| r.blueprint == blueprint)
+            .unwrap_or_else(|| panic!("{blueprint} has no route"));
+        match &route.steps[0].odds {
+            Some(Odds::Known { basis, .. }) => basis.clone(),
+            other => panic!("expected known odds, got {other:?}"),
+        }
+    }
+
+    const RING: [(&str, u32); 4] = [
+        ("prefix-to-maximum-mana", 5),
+        ("prefix-to-maximum-life", 4),
+        ("prefix-to-accuracy-rating", 3),
+        ("suffix-to-fire-resistance", 5),
+    ];
+
+    /// A reveal whose ordinary target counts rests on the weights the prefix
+    /// exalt of the same ring counts, so its basis carries the exalt's words
+    /// for them, with and without an exclusive pool.
+    #[test]
+    fn a_reveal_of_an_ordinary_target_says_where_its_weights_come_from() {
+        let exalt = first_basis(
+            "reveal-odds/test-prefix-exalt.toml",
+            "test-prefix-exalt",
+            "lord-omen/ring-2p1s.txt",
+            &RING,
+        );
+        assert!(
+            exalt.contains("pre-1.0 weights from poe2db fetched 20"),
+            "{exalt}"
+        );
+        let reveal = |item| first_basis("reveal-odds/test-reveal.toml", "test-reveal", item, &RING);
+        let with_pool = reveal("reveal-odds/ring-unrevealed-prefix.txt");
+        assert!(with_pool.contains(&exalt), "{with_pool}\nlacks\n{exalt}");
+        // At item level 64 the pool, and so the count, is another.
+        let without = reveal("reveal-odds/ring-unrevealed-prefix-level-64.txt");
+        assert!(
+            without.contains("pre-1.0 weights from poe2db fetched 20"),
+            "{without}"
+        );
+    }
+
+    /// With only an exclusive target no spawn weight is counted, so none is
+    /// named.
+    #[test]
+    fn a_reveal_of_an_exclusive_target_names_no_weights() {
+        let basis = first_basis(
+            "reveal-odds/test-reveal.toml",
+            "test-reveal",
+            "last-desecration/belt-unrevealed.txt",
+            &[(
+                "desecrated-prefix-chance-for-charms-you-use-to-not-consume-charges",
+                1,
+            )],
+        );
+        assert!(basis.contains("exclusive-weights-unknown"), "{basis}");
+        assert!(!basis.contains("poe2db"), "{basis}");
+    }
 }

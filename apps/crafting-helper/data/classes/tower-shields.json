@@ -1,0 +1,4107 @@
+{
+  "schema": 1,
+  "class": "Tower Shields",
+  "code": "TowerShield",
+  "source_note": "Item class modifier data from poe2db (poe2db.tw; its wiki content is CC BY-NC-SA 3.0); modifier lines, affix names, base names and essence names are game text by Grinding Gear Games, quoted under the owner's 2026-10-24 decision. Values are replaced by # and kept beside each line; hidden stats are left out.",
+  "pages": [
+    {
+      "variant": "all",
+      "url": "https://poe2db.tw/us/Tower_Shields",
+      "fetched": "2026-12-17",
+      "weights": {
+        "normal": "not-established",
+        "desecrated": "not-established"
+      },
+      "ignored": {
+        "bonded": 81,
+        "corrupted": 7,
+        "corruption_upgrade": 7,
+        "socketable": 94
+      },
+      "unused_bases": 0,
+      "placeholders": {
+        "normal": 123,
+        "desecrated": 17
+      }
+    }
+  ],
+  "bases": [
+    {
+      "name": "Aged Tower Shield",
+      "variant": "all",
+      "req_level": 45,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Ancestor Tower Shield",
+      "variant": "all",
+      "req_level": 50,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Barricade Tower Shield",
+      "variant": "all",
+      "req_level": 16,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Blacksteel Tower Shield",
+      "variant": "all",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Braced Tower Shield",
+      "variant": "all",
+      "req_level": 12,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Bulwark Tower Shield",
+      "variant": "all",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Crucible Tower Shield",
+      "variant": "all",
+      "req_level": 45,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Cultist Tower Shield",
+      "variant": "all",
+      "req_level": 51,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Defiant Tower Shield",
+      "variant": "all",
+      "req_level": 58,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Effigial Tower Shield",
+      "variant": "all",
+      "req_level": 21,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Fortress Tower Shield",
+      "variant": "all",
+      "req_level": 70,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Glacial Fortress",
+      "variant": "all",
+      "req_level": 70,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Golden Flame",
+      "variant": "all",
+      "req_level": 15,
+      "implicits": [
+        {
+          "lines": [
+            "+#% to Chaos Resistance"
+          ],
+          "values": [
+            [
+              11,
+              19
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Golden Shield",
+      "variant": "all",
+      "req_level": null,
+      "implicits": []
+    },
+    {
+      "name": "Goldworked Tower Shield",
+      "variant": "all",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Heraldric Tower Shield",
+      "variant": "all",
+      "req_level": 33,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Metalworked Tower Shield",
+      "variant": "all",
+      "req_level": 48,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Noble Tower Shield",
+      "variant": "all",
+      "req_level": 59,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Painted Tower Shield",
+      "variant": "all",
+      "req_level": 6,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Phalanx Tower Shield",
+      "variant": "all",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Rampart Tower Shield",
+      "variant": "all",
+      "req_level": 28,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Royal Tower Shield",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Ancestor Tower Shield",
+      "variant": "all",
+      "req_level": 50,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Barricade Tower Shield",
+      "variant": "all",
+      "req_level": 16,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Blacksteel Tower Shield",
+      "variant": "all",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Braced Tower Shield",
+      "variant": "all",
+      "req_level": 12,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Bulwark Tower Shield",
+      "variant": "all",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Crucible Tower Shield",
+      "variant": "all",
+      "req_level": 45,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Defiant Tower Shield",
+      "variant": "all",
+      "req_level": 58,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Effigial Tower Shield",
+      "variant": "all",
+      "req_level": 21,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Fortress Tower Shield",
+      "variant": "all",
+      "req_level": 70,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Goldworked Tower Shield",
+      "variant": "all",
+      "req_level": 61,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Heraldric Tower Shield",
+      "variant": "all",
+      "req_level": 33,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Noble Tower Shield",
+      "variant": "all",
+      "req_level": 59,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Painted Tower Shield",
+      "variant": "all",
+      "req_level": 6,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Phalanx Tower Shield",
+      "variant": "all",
+      "req_level": 54,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Rampart Tower Shield",
+      "variant": "all",
+      "req_level": 28,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Royal Tower Shield",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Splintered Tower Shield",
+      "variant": "all",
+      "req_level": null,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Stone Tower Shield",
+      "variant": "all",
+      "req_level": 36,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Tawhoan Tower Shield",
+      "variant": "all",
+      "req_level": 80,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Vaal Tower Shield",
+      "variant": "all",
+      "req_level": 75,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Barricade Tower Shield",
+      "variant": "all",
+      "req_level": 38,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Blacksteel Tower Shield",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Braced Tower Shield",
+      "variant": "all",
+      "req_level": 38,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Crucible Tower Shield",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Parry"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Crucible Tower Shield",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        },
+        {
+          "lines": [
+            "#% of Damage is taken from Mana before Life"
+          ],
+          "values": [
+            [
+              15,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Crucible Tower Shield",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        },
+        {
+          "lines": [
+            "Recover # Runic Ward when you Block"
+          ],
+          "values": [
+            [
+              15,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Crucible Tower Shield",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Effigial Tower Shield",
+      "variant": "all",
+      "req_level": 38,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Glacial Fortress",
+      "variant": "all",
+      "req_level": 70,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Heraldric Tower Shield",
+      "variant": "all",
+      "req_level": 50,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Painted Tower Shield",
+      "variant": "all",
+      "req_level": 38,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Rampart Tower Shield",
+      "variant": "all",
+      "req_level": 40,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Splintered Tower Shield",
+      "variant": "all",
+      "req_level": 38,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runemastered Vaal Tower Shield",
+      "variant": "all",
+      "req_level": 75,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Splintered Tower Shield",
+      "variant": "all",
+      "req_level": null,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Stone Tower Shield",
+      "variant": "all",
+      "req_level": 36,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Tawhoan Tower Shield",
+      "variant": "all",
+      "req_level": 80,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Vaal Tower Shield",
+      "variant": "all",
+      "req_level": 75,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Raise Shield"
+          ],
+          "values": []
+        }
+      ]
+    }
+  ],
+  "mods": [
+    {
+      "id": "prefix-to-physical-thorns-damage",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "Thorns"
+      ],
+      "lines": [
+        "# to # Physical Thorns damage"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Jagged",
+            "ilvl": 74,
+            "weight": 1,
+            "values": [
+              [
+                101,
+                151
+              ],
+              [
+                152,
+                220
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Edged",
+            "ilvl": 63,
+            "weight": 1,
+            "values": [
+              [
+                64,
+                97
+              ],
+              [
+                98,
+                145
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Spiked",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                40,
+                60
+              ],
+              [
+                61,
+                92
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Pointed",
+            "ilvl": 38,
+            "weight": 1,
+            "values": [
+              [
+                24,
+                35
+              ],
+              [
+                36,
+                53
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "Barbed",
+            "ilvl": 19,
+            "weight": 1,
+            "values": [
+              [
+                11,
+                16
+              ],
+              [
+                17,
+                23
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "Spiny",
+            "ilvl": 10,
+            "weight": 1,
+            "values": [
+              [
+                5,
+                7
+              ],
+              [
+                7,
+                10
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "Thorny",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-armour",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "DefencesPercent"
+      ],
+      "lines": [
+        "#% increased Armour"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Impenetrable",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                101,
+                110
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Impregnable",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                92,
+                100
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Girded",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                80,
+                91
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Thickened",
+            "ilvl": 54,
+            "weight": 1,
+            "values": [
+              [
+                68,
+                79
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "Buttressed",
+            "ilvl": 46,
+            "weight": 1,
+            "values": [
+              [
+                56,
+                67
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "Lobstered",
+            "ilvl": 35,
+            "weight": 1,
+            "values": [
+              [
+                43,
+                55
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "Layered",
+            "ilvl": 16,
+            "weight": 1,
+            "values": [
+              [
+                27,
+                42
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "Reinforced",
+            "ilvl": 2,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                26
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-armour-2",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "DefencesPercentAndStunThreshold"
+      ],
+      "lines": [
+        "#% increased Armour",
+        "+# to Stun Threshold"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Mammoth's",
+            "ilvl": 74,
+            "weight": 1,
+            "values": [
+              [
+                39,
+                42
+              ],
+              [
+                95,
+                136
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Elephant's",
+            "ilvl": 63,
+            "weight": 1,
+            "values": [
+              [
+                33,
+                38
+              ],
+              [
+                64,
+                94
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Rhino's",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                27,
+                32
+              ],
+              [
+                41,
+                63
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Armadillo's",
+            "ilvl": 38,
+            "weight": 1,
+            "values": [
+              [
+                21,
+                26
+              ],
+              [
+                25,
+                40
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "Crab's",
+            "ilvl": 19,
+            "weight": 1,
+            "values": [
+              [
+                14,
+                20
+              ],
+              [
+                14,
+                24
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "Beetle's",
+            "ilvl": 10,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                13
+              ],
+              [
+                8,
+                13
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-increased-block-chance",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "IncreasedShieldBlockPercentage"
+      ],
+      "lines": [
+        "#% increased Block chance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Adamant",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                25,
+                30
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Unrelenting",
+            "ilvl": 33,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                24
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Steadfast",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                19
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-to-armour",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "BaseLocalDefences"
+      ],
+      "lines": [
+        "+# to Armour"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Unmoving",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                249,
+                277
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Abating",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                222,
+                248
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Enveloped",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                191,
+                221
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Encased",
+            "ilvl": 54,
+            "weight": 1,
+            "values": [
+              [
+                160,
+                190
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "Carapaced",
+            "ilvl": 46,
+            "weight": 1,
+            "values": [
+              [
+                128,
+                159
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "Plated",
+            "ilvl": 33,
+            "weight": 1,
+            "values": [
+              [
+                99,
+                127
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "Fortified",
+            "ilvl": 25,
+            "weight": 1,
+            "values": [
+              [
+                78,
+                98
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "Ribbed",
+            "ilvl": 16,
+            "weight": 1,
+            "values": [
+              [
+                57,
+                77
+              ]
+            ]
+          },
+          {
+            "tier": 9,
+            "name": "Studded",
+            "ilvl": 8,
+            "weight": 1,
+            "values": [
+              [
+                28,
+                56
+              ]
+            ]
+          },
+          {
+            "tier": 10,
+            "name": "Lacquered",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                16,
+                27
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefix-to-maximum-life",
+      "section": "normal",
+      "kind": "prefix",
+      "family": [
+        "IncreasedLife"
+      ],
+      "lines": [
+        "+# to maximum Life"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "Vigorous",
+            "ilvl": 70,
+            "weight": 1,
+            "values": [
+              [
+                180,
+                199
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "Fecund",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                160,
+                179
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "Athlete's",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                140,
+                159
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "Virile",
+            "ilvl": 54,
+            "weight": 1,
+            "values": [
+              [
+                120,
+                139
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "Rotund",
+            "ilvl": 46,
+            "weight": 1,
+            "values": [
+              [
+                100,
+                119
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "Robust",
+            "ilvl": 38,
+            "weight": 1,
+            "values": [
+              [
+                80,
+                99
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "Stout",
+            "ilvl": 33,
+            "weight": 1,
+            "values": [
+              [
+                60,
+                79
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "Stalwart",
+            "ilvl": 24,
+            "weight": 1,
+            "values": [
+              [
+                40,
+                59
+              ]
+            ]
+          },
+          {
+            "tier": 9,
+            "name": "Sanguine",
+            "ilvl": 16,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                39
+              ]
+            ]
+          },
+          {
+            "tier": 10,
+            "name": "Healthy",
+            "ilvl": 6,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                29
+              ]
+            ]
+          },
+          {
+            "tier": 11,
+            "name": "Hale",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                19
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-additional-physical-damage-reduction",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ReducedPhysicalDamageTaken"
+      ],
+      "lines": [
+        "#% additional Physical Damage Reduction"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Conservator",
+            "ilvl": 77,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                8
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Protector",
+            "ilvl": 66,
+            "weight": 1,
+            "values": [
+              [
+                7,
+                7
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of the Sentry",
+            "ilvl": 53,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                6
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of the Custodian",
+            "ilvl": 41,
+            "weight": 1,
+            "values": [
+              [
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of the Watchman",
+            "ilvl": 32,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-reduced-attribute-requirements",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "LocalAttributeRequirements"
+      ],
+      "lines": [
+        "#% reduced Attribute Requirements"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Proficient",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                35,
+                35
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Skilled",
+            "ilvl": 52,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                30
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of the Talented",
+            "ilvl": 40,
+            "weight": 1,
+            "values": [
+              [
+                25,
+                25
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of the Apt",
+            "ilvl": 32,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                20
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of the Worthy",
+            "ilvl": 24,
+            "weight": 1,
+            "values": [
+              [
+                15,
+                15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-strength",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "Strength"
+      ],
+      "lines": [
+        "+# to Strength"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Titan",
+            "ilvl": 74,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                33
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Leviathan",
+            "ilvl": 66,
+            "weight": 1,
+            "values": [
+              [
+                28,
+                30
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of the Goliath",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                25,
+                27
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of the Gorilla",
+            "ilvl": 44,
+            "weight": 1,
+            "values": [
+              [
+                21,
+                24
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of the Lion",
+            "ilvl": 33,
+            "weight": 1,
+            "values": [
+              [
+                17,
+                20
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of the Bear",
+            "ilvl": 22,
+            "weight": 1,
+            "values": [
+              [
+                13,
+                16
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "of the Wrestler",
+            "ilvl": 11,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                12
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "of the Brute",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                5,
+                8
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-stun-threshold",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "StunThreshold"
+      ],
+      "lines": [
+        "+# to Stun Threshold"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Obsidian Skin",
+            "ilvl": 72,
+            "weight": 1,
+            "values": [
+              [
+                254,
+                304
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Corundum Skin",
+            "ilvl": 63,
+            "weight": 1,
+            "values": [
+              [
+                207,
+                253
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Adamantite Skin",
+            "ilvl": 54,
+            "weight": 1,
+            "values": [
+              [
+                164,
+                206
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of Platinum Skin",
+            "ilvl": 45,
+            "weight": 1,
+            "values": [
+              [
+                125,
+                163
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of Granite Skin",
+            "ilvl": 36,
+            "weight": 1,
+            "values": [
+              [
+                98,
+                124
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of Steel Skin",
+            "ilvl": 29,
+            "weight": 1,
+            "values": [
+              [
+                73,
+                97
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "of Iron Skin",
+            "ilvl": 22,
+            "weight": 1,
+            "values": [
+              [
+                50,
+                72
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "of Stone Skin",
+            "ilvl": 15,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                49
+              ]
+            ]
+          },
+          {
+            "tier": 9,
+            "name": "of Reinforced Skin",
+            "ilvl": 8,
+            "weight": 1,
+            "values": [
+              [
+                12,
+                29
+              ]
+            ]
+          },
+          {
+            "tier": 10,
+            "name": "of Thick Skin",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                11
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-of-armour-also-applies-to-elemental-damage",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ArmourAppliesToElementalDamage"
+      ],
+      "lines": [
+        "+#% of Armour also applies to Elemental Damage"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Thermokryptance",
+            "ilvl": 81,
+            "weight": 1,
+            "values": [
+              [
+                44,
+                50
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Furring",
+            "ilvl": 66,
+            "weight": 1,
+            "values": [
+              [
+                38,
+                43
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Padding",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                32,
+                37
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of Lining",
+            "ilvl": 36,
+            "weight": 1,
+            "values": [
+              [
+                26,
+                31
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of Sheathing",
+            "ilvl": 16,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                25
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of Covering",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                14,
+                19
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-all-maximum-elemental-resistances",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MaximumResistances"
+      ],
+      "lines": [
+        "+#% to all Maximum Elemental Resistances"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Everlasting",
+            "ilvl": 81,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Deathless",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-chaos-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ChaosResistance"
+      ],
+      "lines": [
+        "+#% to Chaos Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Bameth",
+            "ilvl": 81,
+            "weight": 1,
+            "values": [
+              [
+                24,
+                27
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Exile",
+            "ilvl": 68,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                23
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Expulsion",
+            "ilvl": 56,
+            "weight": 1,
+            "values": [
+              [
+                16,
+                19
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of Eviction",
+            "ilvl": 44,
+            "weight": 1,
+            "values": [
+              [
+                12,
+                15
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of Banishment",
+            "ilvl": 30,
+            "weight": 1,
+            "values": [
+              [
+                8,
+                11
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of the Lost",
+            "ilvl": 16,
+            "weight": 1,
+            "values": [
+              [
+                4,
+                7
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-cold-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "ColdResistance"
+      ],
+      "lines": [
+        "+#% to Cold Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Haast",
+            "ilvl": 82,
+            "weight": 1,
+            "values": [
+              [
+                41,
+                45
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Ice",
+            "ilvl": 71,
+            "weight": 1,
+            "values": [
+              [
+                36,
+                40
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of the Polar Bear",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                35
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of the Walrus",
+            "ilvl": 50,
+            "weight": 1,
+            "values": [
+              [
+                26,
+                30
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of the Yeti",
+            "ilvl": 38,
+            "weight": 1,
+            "values": [
+              [
+                21,
+                25
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of the Narwhal",
+            "ilvl": 26,
+            "weight": 1,
+            "values": [
+              [
+                16,
+                20
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "of the Penguin",
+            "ilvl": 14,
+            "weight": 1,
+            "values": [
+              [
+                11,
+                15
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "of the Seal",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-fire-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "FireResistance"
+      ],
+      "lines": [
+        "+#% to Fire Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Tzteosh",
+            "ilvl": 82,
+            "weight": 1,
+            "values": [
+              [
+                41,
+                45
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Magma",
+            "ilvl": 71,
+            "weight": 1,
+            "values": [
+              [
+                36,
+                40
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of the Volcano",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                35
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of the Furnace",
+            "ilvl": 48,
+            "weight": 1,
+            "values": [
+              [
+                26,
+                30
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of the Kiln",
+            "ilvl": 36,
+            "weight": 1,
+            "values": [
+              [
+                21,
+                25
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of the Drake",
+            "ilvl": 24,
+            "weight": 1,
+            "values": [
+              [
+                16,
+                20
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "of the Salamander",
+            "ilvl": 12,
+            "weight": 1,
+            "values": [
+              [
+                11,
+                15
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "of the Whelpling",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-lightning-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "LightningResistance"
+      ],
+      "lines": [
+        "+#% to Lightning Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Ephij",
+            "ilvl": 82,
+            "weight": 1,
+            "values": [
+              [
+                41,
+                45
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Lightning",
+            "ilvl": 71,
+            "weight": 1,
+            "values": [
+              [
+                36,
+                40
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of the Maelstrom",
+            "ilvl": 60,
+            "weight": 1,
+            "values": [
+              [
+                31,
+                35
+              ]
+            ]
+          },
+          {
+            "tier": 4,
+            "name": "of the Tempest",
+            "ilvl": 49,
+            "weight": 1,
+            "values": [
+              [
+                26,
+                30
+              ]
+            ]
+          },
+          {
+            "tier": 5,
+            "name": "of the Thunderhead",
+            "ilvl": 37,
+            "weight": 1,
+            "values": [
+              [
+                21,
+                25
+              ]
+            ]
+          },
+          {
+            "tier": 6,
+            "name": "of the Storm",
+            "ilvl": 25,
+            "weight": 1,
+            "values": [
+              [
+                16,
+                20
+              ]
+            ]
+          },
+          {
+            "tier": 7,
+            "name": "of the Squall",
+            "ilvl": 13,
+            "weight": 1,
+            "values": [
+              [
+                11,
+                15
+              ]
+            ]
+          },
+          {
+            "tier": 8,
+            "name": "of the Cloud",
+            "ilvl": 1,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                10
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-maximum-chaos-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MaximumChaosResistance"
+      ],
+      "lines": [
+        "+#% to Maximum Chaos Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Harmony",
+            "ilvl": 81,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Concord",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Regularity",
+            "ilvl": 68,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-maximum-cold-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MaximumColdResist"
+      ],
+      "lines": [
+        "+#% to Maximum Cold Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Mammoth",
+            "ilvl": 81,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Tundra",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Furs",
+            "ilvl": 68,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-maximum-fire-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MaximumFireResist"
+      ],
+      "lines": [
+        "+#% to Maximum Fire Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Solar Storm",
+            "ilvl": 81,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of the Molten Core",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of the Bushfire",
+            "ilvl": 68,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "suffix-to-maximum-lightning-resistance",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MaximumLightningResistance"
+      ],
+      "lines": [
+        "+#% to Maximum Lightning Resistance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Lightning Rod",
+            "ilvl": 81,
+            "weight": 1,
+            "values": [
+              [
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Shockproofing",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "tier": 3,
+            "name": "of Impedance",
+            "ilvl": 68,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-mana-gained-when-you-block",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "GainManaOnBlock"
+      ],
+      "lines": [
+        "# Mana gained when you Block"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Kurgal",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                6,
+                12
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-of-damage-taken-recouped-as-life",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "DamageTakenGainedAsLife"
+      ],
+      "lines": [
+        "#% of Damage taken Recouped as Life"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                20
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-of-damage-taken-recouped-as-mana",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "PercentDamageGoesToMana"
+      ],
+      "lines": [
+        "#% of Damage taken Recouped as Mana"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Kurgal",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                10,
+                20
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-of-physical-damage-taken-as-lightning-damage-while-blocking",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "PhysicalDamageTakenAsLightningWhileActiveBlocking",
+        "BlockDamageTakenWhileActiveBlocking"
+      ],
+      "lines": [
+        "#% of Physical damage taken as Lightning damage while Blocking",
+        "You take +#% of damage from Blocked Hits while Blocking"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Ulaman",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                40
+              ],
+              [
+                8,
+                15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-reduced-effect-of-curses-on-you",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "ReducedCurseEffect"
+      ],
+      "lines": [
+        "#% reduced effect of Curses on you"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                35,
+                25
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-dexterity-and-intelligence",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "Dexterity",
+        "Intelligence"
+      ],
+      "lines": [
+        "+# to Dexterity and Intelligence"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Kurgal",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-strength-and-dexterity",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "Strength",
+        "Dexterity"
+      ],
+      "lines": [
+        "+# to Strength and Dexterity"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Ulaman",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-strength-and-intelligence",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "Strength",
+        "Intelligence"
+      ],
+      "lines": [
+        "+# to Strength and Intelligence"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                9,
+                15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-of-armour-also-applies-to-chaos-damage",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "ArmourAppliesToChaosDamage"
+      ],
+      "lines": [
+        "+#% of Armour also applies to Chaos Damage"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Kurgal",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                23,
+                31
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-all-maximum-resistances",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "MaximumResistances"
+      ],
+      "lines": [
+        "+#% to all maximum Resistances"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-cold-and-chaos-resistances",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "ColdAndChaosDamageResistance"
+      ],
+      "lines": [
+        "+#% to Cold and Chaos Resistances"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Kurgal",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                13,
+                17
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-fire-and-chaos-resistances",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "FireAndChaosDamageResistance"
+      ],
+      "lines": [
+        "+#% to Fire and Chaos Resistances"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                13,
+                17
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-lightning-and-chaos-resistances",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "LightningAndChaosDamageResistance"
+      ],
+      "lines": [
+        "+#% to Lightning and Chaos Resistances"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Ulaman",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                13,
+                17
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-to-maximum-block-chance",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "MaximumBlockChance"
+      ],
+      "lines": [
+        "+#% to maximum Block chance"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Ulaman",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-hits-have-reduced-critical-hit-chance-against-you",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "ChanceToTakeCriticalStrike"
+      ],
+      "lines": [
+        "Hits have #% reduced Critical Hit Chance against you"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Ulaman",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                25,
+                17
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-shield-skills-fully-break-armour-when-they-heavy-stun-targets",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "ShieldSkillsStunningAlsoFullyBreaksArmour"
+      ],
+      "lines": [
+        "Shield Skills fully Break Armour when they Heavy Stun targets"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "desecrated-suffix-your-heavy-stun-buildup-empties-faster",
+      "section": "desecrated",
+      "kind": "suffix",
+      "family": [
+        "HeavyStunDecayRate"
+      ],
+      "lines": [
+        "Your Heavy Stun buildup empties #% faster"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of Amanamu",
+            "ilvl": 65,
+            "weight": 1,
+            "values": [
+              [
+                30,
+                40
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "essences": [
+    {
+      "name": "Essence of Enhancement",
+      "slug": "Essence_of_Enhancement",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "prefix",
+      "ilvl": 46,
+      "family": [
+        "DefencesPercent"
+      ],
+      "lines": [
+        "#% increased Armour, Evasion and Energy Shield"
+      ],
+      "values": [
+        [
+          56,
+          67
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "prefix-increased-armour",
+          "tier": 5
+        }
+      }
+    },
+    {
+      "name": "Essence of Grounding",
+      "slug": "Essence_of_Grounding",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 37,
+      "family": [
+        "LightningResistance"
+      ],
+      "lines": [
+        "+#% to Lightning Resistance"
+      ],
+      "values": [
+        [
+          21,
+          25
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-lightning-resistance",
+          "tier": 5
+        }
+      }
+    },
+    {
+      "name": "Essence of Hysteria",
+      "slug": "Essence_of_Hysteria",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": true,
+      "kind": "prefix",
+      "ilvl": 33,
+      "family": [
+        "IncreasedShieldBlockPercentage"
+      ],
+      "lines": [
+        "#% increased Block chance"
+      ],
+      "values": [
+        [
+          20,
+          24
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "prefix-increased-block-chance",
+          "tier": 2
+        }
+      }
+    },
+    {
+      "name": "Essence of Insulation",
+      "slug": "Essence_of_Insulation",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 36,
+      "family": [
+        "FireResistance"
+      ],
+      "lines": [
+        "+#% to Fire Resistance"
+      ],
+      "values": [
+        [
+          21,
+          25
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-fire-resistance",
+          "tier": 5
+        }
+      }
+    },
+    {
+      "name": "Essence of Ruin",
+      "slug": "Essence_of_Ruin",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 30,
+      "family": [
+        "ChaosResistance"
+      ],
+      "lines": [
+        "+#% to Chaos Resistance"
+      ],
+      "values": [
+        [
+          8,
+          11
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-chaos-resistance",
+          "tier": 5
+        }
+      }
+    },
+    {
+      "name": "Essence of Thawing",
+      "slug": "Essence_of_Thawing",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 38,
+      "family": [
+        "ColdResistance"
+      ],
+      "lines": [
+        "+#% to Cold Resistance"
+      ],
+      "values": [
+        [
+          21,
+          25
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-cold-resistance",
+          "tier": 5
+        }
+      }
+    },
+    {
+      "name": "Essence of the Abyss",
+      "slug": "Essence_of_the_Abyss",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": true,
+      "kind": "prefix",
+      "ilvl": 1,
+      "family": [
+        "EssenceAbyss"
+      ],
+      "lines": [
+        "Mark of the Abyssal Lord"
+      ],
+      "values": [],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Essence of the Abyss",
+      "slug": "Essence_of_the_Abyss",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": true,
+      "kind": "suffix",
+      "ilvl": 1,
+      "family": [
+        "EssenceAbyss"
+      ],
+      "lines": [
+        "Mark of the Abyssal Lord"
+      ],
+      "values": [],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Essence of the Body",
+      "slug": "Essence_of_the_Body",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "prefix",
+      "ilvl": 46,
+      "family": [
+        "IncreasedLife"
+      ],
+      "lines": [
+        "+# to maximum Life"
+      ],
+      "values": [
+        [
+          100,
+          119
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "prefix-to-maximum-life",
+          "tier": 5
+        }
+      }
+    },
+    {
+      "name": "Essence of the Infinite",
+      "slug": "Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 33,
+      "family": [
+        "Dexterity"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          17,
+          20
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Essence of the Infinite",
+      "slug": "Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 33,
+      "family": [
+        "Intelligence"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          17,
+          20
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Essence of the Infinite",
+      "slug": "Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 33,
+      "family": [
+        "Strength"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          17,
+          20
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-strength",
+          "tier": 5
+        }
+      }
+    },
+    {
+      "name": "Greater Essence of Enhancement",
+      "slug": "Greater_Essence_of_Enhancement",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "prefix",
+      "ilvl": 54,
+      "family": [
+        "DefencesPercent"
+      ],
+      "lines": [
+        "#% increased Armour, Evasion and Energy Shield"
+      ],
+      "values": [
+        [
+          68,
+          79
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "prefix-increased-armour",
+          "tier": 4
+        }
+      }
+    },
+    {
+      "name": "Greater Essence of Grounding",
+      "slug": "Greater_Essence_of_Grounding",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 60,
+      "family": [
+        "LightningResistance"
+      ],
+      "lines": [
+        "+#% to Lightning Resistance"
+      ],
+      "values": [
+        [
+          31,
+          35
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-lightning-resistance",
+          "tier": 3
+        }
+      }
+    },
+    {
+      "name": "Greater Essence of Insulation",
+      "slug": "Greater_Essence_of_Insulation",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 60,
+      "family": [
+        "FireResistance"
+      ],
+      "lines": [
+        "+#% to Fire Resistance"
+      ],
+      "values": [
+        [
+          31,
+          35
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-fire-resistance",
+          "tier": 3
+        }
+      }
+    },
+    {
+      "name": "Greater Essence of Ruin",
+      "slug": "Greater_Essence_of_Ruin",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 56,
+      "family": [
+        "ChaosResistance"
+      ],
+      "lines": [
+        "+#% to Chaos Resistance"
+      ],
+      "values": [
+        [
+          16,
+          19
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-chaos-resistance",
+          "tier": 3
+        }
+      }
+    },
+    {
+      "name": "Greater Essence of Thawing",
+      "slug": "Greater_Essence_of_Thawing",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 60,
+      "family": [
+        "ColdResistance"
+      ],
+      "lines": [
+        "+#% to Cold Resistance"
+      ],
+      "values": [
+        [
+          31,
+          35
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-cold-resistance",
+          "tier": 3
+        }
+      }
+    },
+    {
+      "name": "Greater Essence of the Body",
+      "slug": "Greater_Essence_of_the_Body",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "prefix",
+      "ilvl": 54,
+      "family": [
+        "IncreasedLife"
+      ],
+      "lines": [
+        "+# to maximum Life"
+      ],
+      "values": [
+        [
+          120,
+          139
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "prefix-to-maximum-life",
+          "tier": 4
+        }
+      }
+    },
+    {
+      "name": "Greater Essence of the Infinite",
+      "slug": "Greater_Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 55,
+      "family": [
+        "Dexterity"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          25,
+          27
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Greater Essence of the Infinite",
+      "slug": "Greater_Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 55,
+      "family": [
+        "Intelligence"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          25,
+          27
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Greater Essence of the Infinite",
+      "slug": "Greater_Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 55,
+      "family": [
+        "Strength"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          25,
+          27
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-strength",
+          "tier": 3
+        }
+      }
+    },
+    {
+      "name": "Lesser Essence of Enhancement",
+      "slug": "Lesser_Essence_of_Enhancement",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "prefix",
+      "ilvl": 16,
+      "family": [
+        "DefencesPercent"
+      ],
+      "lines": [
+        "#% increased Armour, Evasion and Energy Shield"
+      ],
+      "values": [
+        [
+          27,
+          42
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "prefix-increased-armour",
+          "tier": 7
+        }
+      }
+    },
+    {
+      "name": "Lesser Essence of Grounding",
+      "slug": "Lesser_Essence_of_Grounding",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 13,
+      "family": [
+        "LightningResistance"
+      ],
+      "lines": [
+        "+#% to Lightning Resistance"
+      ],
+      "values": [
+        [
+          11,
+          15
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-lightning-resistance",
+          "tier": 7
+        }
+      }
+    },
+    {
+      "name": "Lesser Essence of Insulation",
+      "slug": "Lesser_Essence_of_Insulation",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 12,
+      "family": [
+        "FireResistance"
+      ],
+      "lines": [
+        "+#% to Fire Resistance"
+      ],
+      "values": [
+        [
+          11,
+          15
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-fire-resistance",
+          "tier": 7
+        }
+      }
+    },
+    {
+      "name": "Lesser Essence of Ruin",
+      "slug": "Lesser_Essence_of_Ruin",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 16,
+      "family": [
+        "ChaosResistance"
+      ],
+      "lines": [
+        "+#% to Chaos Resistance"
+      ],
+      "values": [
+        [
+          4,
+          7
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-chaos-resistance",
+          "tier": 6
+        }
+      }
+    },
+    {
+      "name": "Lesser Essence of Thawing",
+      "slug": "Lesser_Essence_of_Thawing",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 14,
+      "family": [
+        "ColdResistance"
+      ],
+      "lines": [
+        "+#% to Cold Resistance"
+      ],
+      "values": [
+        [
+          11,
+          15
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-cold-resistance",
+          "tier": 7
+        }
+      }
+    },
+    {
+      "name": "Lesser Essence of the Body",
+      "slug": "Lesser_Essence_of_the_Body",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "prefix",
+      "ilvl": 16,
+      "family": [
+        "IncreasedLife"
+      ],
+      "lines": [
+        "+# to maximum Life"
+      ],
+      "values": [
+        [
+          30,
+          39
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "prefix-to-maximum-life",
+          "tier": 9
+        }
+      }
+    },
+    {
+      "name": "Lesser Essence of the Infinite",
+      "slug": "Lesser_Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 11,
+      "family": [
+        "Dexterity"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          9,
+          12
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Lesser Essence of the Infinite",
+      "slug": "Lesser_Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 11,
+      "family": [
+        "Intelligence"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          9,
+          12
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Lesser Essence of the Infinite",
+      "slug": "Lesser_Essence_of_the_Infinite",
+      "group": "essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": false,
+      "kind": "suffix",
+      "ilvl": 11,
+      "family": [
+        "Strength"
+      ],
+      "lines": [
+        "+# to Strength, Dexterity or Intelligence"
+      ],
+      "values": [
+        [
+          9,
+          12
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": {
+          "mod": "suffix-to-strength",
+          "tier": 7
+        }
+      }
+    },
+    {
+      "name": "Protective Alloy",
+      "slug": "Protective_Alloy",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": true,
+      "removes": true,
+      "kind": "suffix",
+      "ilvl": 13,
+      "family": [
+        "GainFlatLifeOnBlock"
+      ],
+      "lines": [
+        "Recover # Runic Ward when you Block"
+      ],
+      "values": [
+        [
+          10,
+          15
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Sovereign Alloy",
+      "slug": "Sovereign_Alloy",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": true,
+      "removes": true,
+      "kind": "prefix",
+      "ilvl": 25,
+      "family": [
+        "LocalRunicWardPercent"
+      ],
+      "lines": [
+        "#% increased Runic Ward"
+      ],
+      "values": [
+        [
+          24,
+          30
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Swift Alloy",
+      "slug": "Swift_Alloy",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": true,
+      "removes": true,
+      "kind": "suffix",
+      "ilvl": 45,
+      "family": [
+        "SummonTotemCastSpeed"
+      ],
+      "lines": [
+        "#% increased Totem Placement speed"
+      ],
+      "values": [
+        [
+          30,
+          49
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    }
+  ],
+  "liquid": []
+}

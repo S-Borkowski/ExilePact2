@@ -18,7 +18,7 @@ pub enum Form {
     Undetermined,
 }
 
-/// The `Item Class:` line: the 22 equipment classes the crafting helper
+/// The `Item Class:` line: the 28 equipment classes the crafting helper
 /// covers, or the text of any other class.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ItemClass {
@@ -27,48 +27,60 @@ pub enum ItemClass {
     BodyArmours,
     Helmets,
     Quivers,
-    Shields,
+    TowerShields,
+    CrestShields,
+    Targes,
     Bucklers,
     Foci,
     Wands,
     OneHandMaces,
+    OneHandSwords,
+    Daggers,
     Sceptres,
     Spears,
     Bows,
     Staves,
     TwoHandMaces,
+    TwoHandSwords,
     Quarterstaves,
     Crossbows,
     Talismans,
+    Traps,
     Jewels,
     Belts,
     Amulets,
     Rings,
-    /// A class outside the 22 (`Waystones`, `Stackable Currency`, …).
+    /// A class outside the 28 (`Waystones`, `Stackable Currency`, …).
     Other(String),
 }
 
 impl ItemClass {
-    /// The 22 in-scope classes.
-    pub const ALL: [ItemClass; 22] = [
+    /// The 28 in-scope classes.
+    pub const ALL: [ItemClass; 28] = [
         ItemClass::Gloves,
         ItemClass::Boots,
         ItemClass::BodyArmours,
         ItemClass::Helmets,
         ItemClass::Quivers,
-        ItemClass::Shields,
+        ItemClass::TowerShields,
+        ItemClass::CrestShields,
+        ItemClass::Targes,
         ItemClass::Bucklers,
         ItemClass::Foci,
         ItemClass::Wands,
         ItemClass::OneHandMaces,
+        ItemClass::OneHandSwords,
+        ItemClass::Daggers,
         ItemClass::Sceptres,
         ItemClass::Spears,
         ItemClass::Bows,
         ItemClass::Staves,
         ItemClass::TwoHandMaces,
+        ItemClass::TwoHandSwords,
         ItemClass::Quarterstaves,
         ItemClass::Crossbows,
         ItemClass::Talismans,
+        ItemClass::Traps,
         ItemClass::Jewels,
         ItemClass::Belts,
         ItemClass::Amulets,
@@ -76,7 +88,8 @@ impl ItemClass {
     ];
 
     /// The class as the `Item Class:` line writes it (a guess for the
-    /// equipment classes until the owner's pastes confirm them).
+    /// equipment classes until the owner's pastes confirm them; the seven
+    /// classes new in patch 1.0 use poe2db's plural names).
     pub fn as_str(&self) -> &str {
         match self {
             ItemClass::Gloves => "Gloves",
@@ -84,19 +97,25 @@ impl ItemClass {
             ItemClass::BodyArmours => "Body Armours",
             ItemClass::Helmets => "Helmets",
             ItemClass::Quivers => "Quivers",
-            ItemClass::Shields => "Shields",
+            ItemClass::TowerShields => "Tower Shields",
+            ItemClass::CrestShields => "Crest Shields",
+            ItemClass::Targes => "Targes",
             ItemClass::Bucklers => "Bucklers",
             ItemClass::Foci => "Foci",
             ItemClass::Wands => "Wands",
             ItemClass::OneHandMaces => "One Hand Maces",
+            ItemClass::OneHandSwords => "One Hand Swords",
+            ItemClass::Daggers => "Daggers",
             ItemClass::Sceptres => "Sceptres",
             ItemClass::Spears => "Spears",
             ItemClass::Bows => "Bows",
             ItemClass::Staves => "Staves",
             ItemClass::TwoHandMaces => "Two Hand Maces",
+            ItemClass::TwoHandSwords => "Two Hand Swords",
             ItemClass::Quarterstaves => "Quarterstaves",
             ItemClass::Crossbows => "Crossbows",
             ItemClass::Talismans => "Talismans",
+            ItemClass::Traps => "Traps",
             ItemClass::Jewels => "Jewels",
             ItemClass::Belts => "Belts",
             ItemClass::Amulets => "Amulets",

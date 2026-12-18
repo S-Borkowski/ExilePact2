@@ -1,8 +1,8 @@
-//! The five equipment seed blueprints, each walked twice: a hit path (every step taken hits and the guide
-//! reaches done) and a miss path (a miss follows the blueprint's miss
-//! transition, and the walk then reaches done). The item states are in
+//! The four equipment seed blueprints, each walked twice: a hit path (every
+//! step taken hits and the guide reaches done) and a miss path (a miss
+//! follows the blueprint's miss transition, and the walk then reaches done). The item states are in
 //! `tests/items/gear/<blueprint id>/` (its README says which are
-//! constructed), plus `ch-item`'s real Sirenscale Gloves. Four are shipped
+//! constructed). Three are shipped
 //! (`apps/crafting-helper/blueprints/`); `fill-desecrate-exalt` is retired
 //! from the shipped set and walked from its test copy, the listed-order
 //! baseline (`tests/items/gear/fill-desecrate-exalt/`).
@@ -13,15 +13,14 @@ use std::path::PathBuf;
 
 use ch_engine::{Engine, Next, Outcome, OutcomeKind, Status, StepView, Target};
 use ch_item::Item;
-use common::{blocked, crate_dir, item, next_step, observe, real, start, targets};
+use common::{blocked, crate_dir, item, next_step, observe, start, targets};
 
 use OutcomeKind::{Hit, Miss};
 
-const IDS: [&str; 5] = [
+const IDS: [&str; 4] = [
     "fill-desecrate-exalt",
     "rings-resist-whittle",
     "rings-flat-attack",
-    "gloves-crit-melee",
     "amulets-resist-spirit",
 ];
 
@@ -34,7 +33,7 @@ const CHAOS: &str = "suffix-to-chaos-resistance";
 /// The retired blueprint, kept as a test blueprint beside its walk's items.
 const RETIRED: &str = "fill-desecrate-exalt";
 
-/// An engine over this file's five blueprints, read from the shipped
+/// An engine over this file's four blueprints, read from the shipped
 /// folder and, for the retired one, from its test copy (not
 /// `Engine::shipped`, so another item's blueprint cannot break these
 /// walks).
@@ -58,14 +57,10 @@ fn gear() -> Engine {
     })
 }
 
-/// An item state of `blueprint`'s walks: `real:<name>` is one of
-/// `ch-item`'s real fixtures, anything else a file under
+/// An item state of `blueprint`'s walks, a file under
 /// `tests/items/gear/<blueprint>/`.
 fn state(blueprint: &str, file: &str) -> Item {
-    match file.strip_prefix("real:") {
-        Some(name) => real(name),
-        None => item(&format!("gear/{blueprint}/{file}")),
-    }
+    item(&format!("gear/{blueprint}/{file}"))
 }
 
 /// One change of the item and what the guide must make of it.
@@ -156,14 +151,16 @@ fn gained(out: &Outcome) -> Vec<&str> {
 
 // --- fill-desecrate-exalt (roadmap; retired, its test copy) --------------
 
-/// Life T3 (the plain Essence of the Body's tier on rings), fire and cold
-/// resistance T4, chaos resistance T3 (the hardest: 250 weight a tier).
+/// Life T3 (the plain Essence of the Body's tier on rings), chaos resistance
+/// T3, fire and cold resistance T4. One ring suffix has no real weight, so
+/// the odds of every suffix target are unknown and the hardest is the first
+/// one listed: chaos resistance.
 fn fill_targets() -> Vec<Target> {
     targets(&[
         (LIFE, Some(3)),
+        (CHAOS, Some(3)),
         (FIRE, Some(4)),
         (COLD, Some(4)),
-        (CHAOS, Some(3)),
     ])
 }
 
@@ -448,14 +445,13 @@ fn a_mixed_side_whittle_defers_its_necromancy_omen() {
 
 const PHYS_ATTACK: &str = "prefix-adds-to-physical-damage-to-attacks";
 const LIGHTNING_ATTACK: &str = "prefix-adds-to-lightning-damage-to-attacks";
-const COLD_ATTACK: &str = "prefix-adds-to-cold-damage-to-attacks";
 
-/// Three flat attack prefixes at T5 or better, fire resistance at T4.
+/// Two flat attack prefixes at T5 or better, fire resistance at T4: the
+/// Breach modifier keeps the third prefix slot for good.
 fn flat_targets() -> Vec<Target> {
     targets(&[
         (PHYS_ATTACK, Some(5)),
         (LIGHTNING_ATTACK, Some(5)),
-        (COLD_ATTACK, Some(5)),
         (FIRE, Some(4)),
     ])
 }
@@ -469,12 +465,11 @@ fn rings_flat_attack_hit_path() {
         "breach",
         &[
             // The essence swaps a suffix for its quality-cap modifier,
-            // which joins no modifier of the data.
+            // which joins no modifier of the data and stays to the end.
             change("02-breach.txt", Hit, "next", "catalyst"),
             change("03-catalysts.txt", Hit, "next", "chaos"),
-            change("04-chaos-lightning.txt", Hit, "next", "last-flat"),
-            change("05-slam-cold.txt", Hit, "next", "suffixes"),
-            change("06-whittle-fire.txt", Hit, "next", "done"),
+            change("04-chaos-lightning.txt", Hit, "next", "suffixes"),
+            change("05-whittle-fire.txt", Hit, "next", "done"),
         ],
     );
     assert_eq!(uses(&first).0, "essence-of-the-breach");
@@ -482,14 +477,12 @@ fn rings_flat_attack_hit_path() {
     assert_eq!(
         uses(next_of(&outs[2])),
         (
-            "perfect-exalted-orb".to_string(),
-            vec!["omen-of-sinistral-exaltation".to_string()]
+            "chaos-orb".to_string(),
+            vec!["omen-of-whittling".to_string()]
         )
     );
     assert_eq!(gained(&outs[2]), [LIGHTNING_ATTACK]);
-    assert_eq!(gained(&outs[3]), [COLD_ATTACK]);
-    assert_eq!(gained(&outs[4]), [FIRE]);
-    assert_eq!(skipped(&outs[4]), ["clean-prefix"]);
+    assert_eq!(gained(&outs[3]), [FIRE]);
     assert!(outs.iter().all(|o| o.result == Hit));
 }
 
@@ -504,164 +497,38 @@ fn rings_flat_attack_miss_path() {
             change("02-breach.txt", Hit, "next", "catalyst"),
             change("03-catalysts.txt", Hit, "next", "chaos"),
             // Accuracy, not a flat damage modifier: chaos again.
-            change("07-chaos-miss.txt", Miss, "repeat", "chaos"),
-            change("04-chaos-lightning.txt", Hit, "next", "last-flat"),
-            // The slam lands mana: annul it from the prefix side, slam again.
-            change(
-                "08-slam-miss.txt",
-                Miss,
-                "goto:clean-prefix",
-                "clean-prefix",
-            ),
-            change("04-chaos-lightning.txt", Hit, "goto:last-flat", "last-flat"),
-            change("05-slam-cold.txt", Hit, "next", "suffixes"),
-            change("06-whittle-fire.txt", Hit, "next", "done"),
+            change("06-chaos-miss.txt", Miss, "repeat", "chaos"),
+            change("04-chaos-lightning.txt", Hit, "next", "suffixes"),
+            // The whittle lands lightning resistance: whittle again.
+            change("07-whittle-miss.txt", Miss, "repeat", "suffixes"),
+            change("05-whittle-fire.txt", Hit, "next", "done"),
         ],
     );
-    assert_eq!(
-        uses(next_of(&outs[4])),
-        (
-            "orb-of-annulment".to_string(),
-            vec!["omen-of-sinistral-annulment".to_string()]
-        )
-    );
-    assert!(outs[4].lost.is_empty() && outs[5].lost.is_empty());
-}
-
-// --- gloves-crit-melee (post 9) ------------------------------------------
-
-const CRIT_DAMAGE: &str = "suffix-increased-critical-damage-bonus";
-const ATTACK_SPEED: &str = "suffix-increased-attack-speed";
-const ES_PERCENT: &str = "prefix-increased-energy-shield";
-const REAL_GLOVES: &str = "real:gloves-rare-rune-desecrated-ctrl-alt-c.txt";
-
-#[test]
-fn gloves_crit_melee_hit_path() {
-    // Critical damage at Essence of Hysteria's tier (T2), lightning damage
-    // to attacks at T3, attack speed at T2.
-    let list = targets(&[
-        (CRIT_DAMAGE, Some(2)),
-        (LIGHTNING_ATTACK, Some(3)),
-        (ATTACK_SPEED, Some(2)),
-    ]);
-    let (first, outs) = walk(
-        "gloves-crit-melee",
-        &list,
-        "01-start.txt",
-        "exalt-suffix",
-        &[
-            change("02-exalt-suffix.txt", Hit, "next", "hysteria"),
-            change("03-hysteria.txt", Hit, "next", "block-prefix"),
-            change("04-block-prefix.txt", Hit, "next", "reveal-blocker"),
-            change("05-blocker-revealed.txt", Hit, "next", "slam-prefix"),
-            change("06-slam-lightning.txt", Hit, "next", "light"),
-            change("07-light.txt", Hit, "next", "slam-again"),
-            change("08-slam-again.txt", Hit, "next", "desecrate-suffix"),
-            change("09-desecrate-suffix.txt", Hit, "next", "reveal"),
-            change("10-reveal-attack-speed.txt", Hit, "next", "done"),
-        ],
-    );
-    assert_eq!(
-        uses(&first),
-        (
-            "exalted-orb".to_string(),
-            vec!["omen-of-dextral-exaltation".to_string()]
-        )
-    );
-    let hysteria = next_of(&outs[0]);
-    assert_eq!(hysteria.target.as_deref(), Some(CRIT_DAMAGE));
-    assert_eq!(
-        uses(hysteria),
-        (
-            "essence-of-hysteria".to_string(),
-            vec!["omen-of-dextral-crystallisation".to_string()]
-        )
-    );
-    assert_eq!(gained(&outs[1]), [CRIT_DAMAGE]);
-    assert_eq!(
-        uses(next_of(&outs[1])),
-        (
-            "preserved-rib".to_string(),
-            vec!["omen-of-sinistral-necromancy".to_string()]
-        )
-    );
-    // The last target is a suffix: Dextral Necromancy.
-    let desecrate = next_of(&outs[6]);
-    assert_eq!(desecrate.target.as_deref(), Some(ATTACK_SPEED));
-    assert_eq!(
-        uses(desecrate).1,
-        vec!["omen-of-dextral-necromancy".to_string()]
-    );
-    assert_eq!(gained(&outs[8]), [ATTACK_SPEED]);
-    assert!(outs.iter().all(|o| o.result == Hit));
+    assert!(outs.iter().all(|o| o.lost.is_empty()));
 }
 
 #[test]
-fn gloves_crit_melee_miss_path() {
-    // Increased energy shield at T2 and attack speed at T2: the late states
-    // are ch-item's real Sirenscale Gloves, whose desecrated suffix
-    // revealed as chaos resistance ("of Exile"), not attack speed.
-    let list = targets(&[(ES_PERCENT, Some(2)), (ATTACK_SPEED, Some(2))]);
-    let (_, outs) = walk(
-        "gloves-crit-melee",
-        &list,
-        "01-start.txt",
-        "exalt-suffix",
-        &[
-            change("02-exalt-suffix.txt", Hit, "next", "block-prefix"),
-            change("11-miss-block-prefix.txt", Hit, "next", "reveal-blocker"),
-            change("12-miss-blocker-revealed.txt", Hit, "next", "slam-prefix"),
-            // The slam lands mana: the post goes on to the Omen of Light.
-            change("13-miss-slam-mana.txt", Miss, "next", "light"),
-            change("14-miss-light.txt", Hit, "next", "slam-again"),
-            change("15-miss-slam-again.txt", Hit, "next", "desecrate-suffix"),
-            change("16-miss-desecrate-suffix.txt", Hit, "next", "reveal"),
-            change(REAL_GLOVES, Miss, "goto:light", "light"),
-            // No free prefix any more: the slam is left out.
-            change("17-miss-light-again.txt", Hit, "next", "desecrate-suffix"),
-            change("16-miss-desecrate-suffix.txt", Hit, "next", "reveal"),
-            change("18-miss-reveal-attack-speed.txt", Hit, "next", "done"),
-        ],
+fn a_ring_with_three_flat_targets_has_no_room_for_the_breach_modifier() {
+    let mut list = flat_targets();
+    list.push(Target::new(
+        "prefix-adds-to-cold-damage-to-attacks",
+        Some(5),
+    ));
+    let plan = gear()
+        .plan(&state("rings-flat-attack", "01-start.txt"), &list, &[])
+        .unwrap();
+    let rejected = plan
+        .rejected
+        .iter()
+        .find(|r| r.blueprint == "rings-flat-attack")
+        .expect("three prefixes and the Breach modifier do not fit");
+    let why = rejected.reason.to_string();
+    assert!(
+        why.contains(
+            "Essence of the Breach keeps a prefix slot for good, which leaves 2 for 3 targets"
+        ),
+        "{why}"
     );
-    assert_eq!(skipped(&outs[0]), ["hysteria"], "no essence target");
-    assert!(outs[3].gained.is_empty());
-    assert_eq!(gained(&outs[5]), [ES_PERCENT]);
-    assert!(outs[7].gained.is_empty() && outs[7].lost.is_empty());
-    assert_eq!(skipped(&outs[8]), ["slam-again"]);
-    assert_eq!(gained(&outs[10]), [ATTACK_SPEED]);
-}
-
-#[test]
-fn gloves_crit_melee_essence_miss_goes_on() {
-    // Intelligence is a target here, so Dextral Crystallisation taking it
-    // for the critical damage is a miss. Since 0.5 the item holds at most
-    // one crafted modifier, and the essence's is it: a second Essence of
-    // Hysteria cannot apply, so the miss goes on to the blocker and never
-    // repeats the essence.
-    let list = targets(&[
-        (CRIT_DAMAGE, Some(2)),
-        ("suffix-to-intelligence", Some(5)),
-        (ATTACK_SPEED, Some(2)),
-    ]);
-    let engine = gear();
-    let blueprint = "gloves-crit-melee";
-    let first = state(blueprint, "01-start.txt");
-    let (mut guide, step) = start(&engine, blueprint, &first, &list, &[]);
-    assert_eq!(step.id, "exalt-suffix");
-    let exalted = state(blueprint, "02-exalt-suffix.txt");
-    let out = observe(&engine, &mut guide, &first, &exalted);
-    assert_eq!(out.result, Hit, "{:?}", out.reasons);
-    assert_eq!(next_of(&out).id, "hysteria");
-
-    let essence = state(blueprint, "03-hysteria.txt");
-    let out = observe(&engine, &mut guide, &exalted, &essence);
-    assert_eq!(out.result, Miss, "{:?}", out.reasons);
-    assert_eq!(gained(&out), [CRIT_DAMAGE]);
-    let lost: Vec<&str> = out.lost.iter().map(|w| w.mod_id.as_str()).collect();
-    assert_eq!(lost, ["suffix-to-intelligence"]);
-    assert_eq!(out.transition.as_deref(), Some("next"));
-    assert_eq!(next_of(&out).id, "block-prefix");
-    assert_eq!(guide.status, Status::Active);
 }
 
 // --- amulets-resist-spirit (post 14) -------------------------------------

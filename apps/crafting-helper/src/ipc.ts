@@ -63,8 +63,14 @@ export interface OverlayGuide {
   instruction: string;
   /** The currency's name, then each omen's, while active. */
   uses: string[];
-  /** The odds in words, while active. */
+  /**
+   * The odds in words, while active: since 1.0.1 with the average tries after
+   * the percent (`~12%, on average 8.3 tries (…)`) and, on a step that may
+   * take a target, the risk's short form before it (`takes a target 1 in 3; …`).
+   */
   odds: string | null;
+  /** The odds row takes the warning colour: the step may take a target. */
+  odds_warning: boolean;
   /** Why it is stuck or must be planned again: the first reason. */
   why: string | null;
   /** `On a hit: …`, while active or stuck. */
@@ -104,6 +110,34 @@ export interface View {
   craft: CraftView;
   /** The *Find a base on trade* panel: always present; its selection says whether it is open. */
   trade: TradeView;
+  /**
+   * Where the prices are from, or why there are none: present only with
+   * *Show average cost* on and a price request made at this open; absent
+   * (not null) otherwise. The page does not draw it yet.
+   */
+  prices?: PricesView;
+}
+
+export const PRICES_STATES = ['asking', 'ready', 'no_trades', 'none'] as const;
+export type PricesState = (typeof PRICES_STATES)[number];
+
+/**
+ * This open's prices, as Rust words them: `line` is the stamp (`Prices:
+ * <league>, the hour to <hh>:00 UTC, <date>.`, with the old league named
+ * after a league change), the hour being asked for, or `No prices: <reason>.
+ * They are asked for again the next time the helper opens.`
+ */
+export interface PricesView {
+  state: PricesState;
+  line: string;
+  /** The league the prices are for; null when no answer was read. */
+  league: string | null;
+  /** The hour asked for (the unix time it starts at); null when nothing was sent. */
+  hour: number | null;
+  /** The Settings league changed since: these are the old league's prices. */
+  league_changed: boolean;
+  /** How many catalogue items have a price. */
+  priced: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -251,6 +285,70 @@ export interface StepLineView {
    * goes, in Rust's words; null on every other step.
    */
   survival: string | null;
+  /** On a step the route repeats until it lands: `On average <n> tries.`; null otherwise. */
+  tries: string | null;
+  /**
+   * On a removal or swap that may take a target: `Takes a target <h> in <n>:
+   * <targets>.` and the route that keeps them, or why this point was chosen;
+   * null otherwise.
+   */
+  risk: string | null;
+  /** A fact the step rests on that is a simulator reading, as a sentence with its label; null otherwise. */
+  note: string | null;
+  /** On a swap inside an outcome of a split removal: `Reached on <p> of attempts.`; null otherwise. */
+  reach: string | null;
+  /** A split removal's outcomes, each with its line and its steps; empty on every other step. */
+  outcomes: OutcomeView[];
+  /**
+   * With *Show average cost* on and the hour's prices read, on a step whose
+   * expected uses the route worked out: `about <x> Exalted Orbs on average`,
+   * or `no price for <name>`; absent otherwise. The page does not draw it yet.
+   */
+  cost?: string;
+}
+
+/** One outcome of a split removal (`ui-design.md` § "A split removal"). */
+export interface OutcomeView {
+  /** `If <modifier> goes (1 in 2, ~50%):`, `… stays (…):` or `Outcome <k> of <n> (…):`. */
+  text: string;
+  /** The steps from the item this outcome leaves, numbered on from the split. */
+  steps: StepLineView[];
+  /** Why the route cannot finish from this outcome; `steps` is then empty. */
+  rejected: string | null;
+}
+
+/** A notice in the route part: Rust's words and whether they warn (the text then starts with `!`). */
+export interface NoticeView {
+  text: string;
+  warning: boolean;
+}
+
+/** The recommendation between the two Chaos reroll routes of an item with no fractured modifier. */
+export interface RecommendationView {
+  /** The recommended route's number; null with a number missing (the label is then "No recommendation"). */
+  route: number | null;
+  text: string;
+  /** Compared by cost per finished item (every currency of both routes priced); absent when by uses. */
+  by_cost?: boolean;
+}
+
+/**
+ * A route's average cost, in Rust's words, only with *Show average cost* on
+ * and the hour's prices read; the stamp of where the prices are from is the
+ * view's `prices`. The page does not draw it yet.
+ */
+export interface RouteCostView {
+  /**
+   * `about <x> Exalted Orbs per attempt; about <y> Exalted Orbs per finished
+   * item with the base at <b> Exalted Orbs` (or `, the base not counted`), a
+   * partial total naming what it leaves out, or why there is no number; the
+   * chance's label in brackets when it has one.
+   */
+  text: string;
+  /** Nothing left out, no unknown step. */
+  complete: boolean;
+  /** `Thinly traded in the hour: <name> (<n> traded), …`; null with none. */
+  thin: string | null;
 }
 
 /** The route the preview shows: what it targets and what to do, never the blueprint's notes. */
@@ -261,6 +359,15 @@ export interface RouteView {
   /** Where the technique came from (attribution). */
   source: string;
   steps: StepLineView[];
+  /**
+   * The chance that the craft finishes, misses and loops counted, with its
+   * label, or `unknown: …` naming the step that makes it so.
+   */
+  chance: string;
+  /** `On average per attempt: <n> <name>, …`; null with the chance unknown. */
+  uses: string | null;
+  /** The route's average cost; absent with *Show average cost* off or no prices read. */
+  cost?: RouteCostView;
 }
 
 export interface RouteChoice {
@@ -268,6 +375,10 @@ export interface RouteChoice {
   number: number;
   blueprint: string;
   name: string;
+  /** The route's chance in short: `~34%`, `certain` or `chance unknown`. */
+  chance: string;
+  /** The reroll recommendation names this route. */
+  recommended: boolean;
 }
 
 export interface RejectedLine {
@@ -288,6 +399,10 @@ export interface PreviewView {
   rejected: RejectedLine[];
   /** With no route, the one target floor that, lowered, lets a route exist; null otherwise. */
   relaxation: RelaxationView | null;
+  /** A fractured modifier on the item that is not a target: the slot it holds and whether the targets fit. */
+  fractured: NoticeView | null;
+  /** With both Chaos reroll routes of an unfractured item offered. */
+  recommendation: RecommendationView | null;
 }
 
 /** A tier relaxation: accepting it sends `set_targets` with `mod_id`'s floor changed to `to`. */
@@ -313,6 +428,8 @@ export interface PlanningView {
   preview: PreviewView | null;
   /** `accept_craft` would start: there is a previewed route. */
   can_accept: boolean;
+  /** The base price typed for this craft (`set_base_price`), as a number in words; absent when none is typed or *Show average cost* is off. */
+  base_price?: string;
 }
 
 export interface CurrentStepView {
@@ -381,6 +498,8 @@ export interface TradeSelection {
   picks: TradePickChoice[];
   /** *Both slots* (the default); false is *At least one*. */
   both_slots: boolean;
+  /** *Search for* (since 1.0.1): a rare base with the one pick fractured; false (the default) is a magic base. */
+  fractured: boolean;
 }
 
 /** One searchable modifier the base offers. */
@@ -399,6 +518,10 @@ export interface TradeModView {
   weight_source: TradeWeightSource;
   /** For a default weight: why the data has none here. */
   default_reason: string | null;
+  /** For a real weight: where and when its weights come from (`weight: pre-1.0, poe2db fetched 2026-12-17`); null for a default. */
+  weight_from: string | null;
+  /** Why the fractured search cannot take this modifier; null when the trade site lists a fractured stat for it. */
+  fractured_reason: string | null;
 }
 
 /** A modifier the base offers that the trade site cannot search for. */
@@ -410,7 +533,7 @@ export interface TradeUnsearchableView {
   reason: string;
 }
 
-/** The trade panel's part of the view; closed, it carries the selection and the league alone. */
+/** The trade panel's part of the view; closed, it carries the selection and the league (with its note) alone. */
 export interface TradeView {
   selection: TradeSelection;
   /** Every item class, in the data's order. */
@@ -434,6 +557,8 @@ export interface TradeView {
   suggested_item_level: number | null;
   /** The league the search opens in (Settings, Trade). */
   league: string;
+  /** Says the league may have ended, or null while the shipped or the refreshed list holds it. */
+  league_note: string | null;
   /** The link the search button opens, shown read-only; never made a link by the page. */
   link: string | null;
   /** `open_trade_search` would open the link. */
@@ -562,6 +687,8 @@ const chosen = record<ChosenTarget>({
   floor_in_force: uint,
   best_tier: uint,
 });
+/** A split removal's outcome holds step lines: checked through this, defined below. */
+const outcome: Check = (v, p, out) => outcomeFields(v, p, out);
 const stepLine = record<StepLineView>({
   id: str,
   number: uint,
@@ -572,8 +699,15 @@ const stepLine = record<StepLineView>({
   fallback: nullable(str),
   blocker: nullable(str),
   survival: nullable(str),
+  tries: nullable(str),
+  risk: nullable(str),
+  note: nullable(str),
+  reach: nullable(str),
+  outcomes: list(outcome),
+  cost: optional(str),
 });
-const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str });
+const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
+const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str, chance: str, recommended: bool });
 const planning = record<PlanningView>({
   item,
   choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice) }),
@@ -584,15 +718,28 @@ const planning = record<PlanningView>({
   }),
   preview: nullable(
     record<PreviewView>({
-      route: nullable(record<RouteView>({ blueprint: str, name: str, source: str, steps: list(stepLine) })),
+      route: nullable(
+        record<RouteView>({
+          blueprint: str,
+          name: str,
+          source: str,
+          steps: list(stepLine),
+          chance: str,
+          uses: nullable(str),
+          cost: optional(record<RouteCostView>({ text: str, complete: bool, thin: nullable(str) })),
+        }),
+      ),
       route_number: nullable(uint),
       routes: list(routeChoice),
       other_routes: list(routeChoice),
       rejected: list(record<RejectedLine>({ blueprint: str, name: str, reason: str })),
       relaxation: nullable(record<RelaxationView>({ text: str, mod_id: str, from: uint, to: uint, currency: str })),
+      fractured: nullable(record<NoticeView>({ text: str, warning: bool })),
+      recommendation: nullable(record<RecommendationView>({ route: nullable(uint), text: str, by_cost: optional(bool) })),
     }),
   ),
   can_accept: bool,
+  base_price: optional(str),
 });
 const historyEntry = record<HistoryEntry>({
   number: uint,
@@ -625,6 +772,7 @@ const overlay = record<OverlayView>({
       instruction: str,
       uses: list(str),
       odds: nullable(str),
+      odds_warning: bool,
       why: nullable(str),
       on_hit: nullable(str),
       on_miss: nullable(str),
@@ -661,6 +809,8 @@ const tradeMod = record<TradeModView>({
   weight: str,
   weight_source: oneOf(TRADE_WEIGHT_SOURCES),
   default_reason: nullable(str),
+  weight_from: nullable(str),
+  fractured_reason: nullable(str),
 });
 const trade = record<TradeView>({
   selection: record<TradeSelection>({
@@ -670,6 +820,7 @@ const trade = record<TradeView>({
     item_level: nullable(uint),
     picks: list(record<TradePickChoice>({ mod_id: str, floor: nullable(uint) })),
     both_slots: bool,
+    fractured: bool,
   }),
   classes: list(str),
   bases: list(str),
@@ -681,9 +832,19 @@ const trade = record<TradeView>({
   count_line: nullable(str),
   suggested_item_level: nullable(uint),
   league: str,
+  league_note: nullable(str),
   link: nullable(str),
   can_search: bool,
   why_not: nullable(statusLine),
+});
+
+const prices = record<PricesView>({
+  state: oneOf(PRICES_STATES),
+  line: str,
+  league: nullable(str),
+  hour: nullable(uint),
+  league_changed: bool,
+  priced: uint,
 });
 
 const view = record<View>({
@@ -695,6 +856,7 @@ const view = record<View>({
   update_available: nullable(str),
   craft,
   trade,
+  prices: optional(prices),
 });
 
 /** Every way `value` differs from a `View`; empty when it is one. */

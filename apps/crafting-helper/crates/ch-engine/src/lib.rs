@@ -48,6 +48,21 @@
 //!   odds stay unknown.
 //! - [`catalogue`]: every crafting item a blueprint or the blocked list may
 //!   name, static and data-backed.
+//! - Route chance (docs/models/crafting-slots-spec.md, "Route chance and
+//!   expected uses"): a state-ordered route's item states form a chain,
+//!   solved exactly ([`chain::solve`], never simulated), so each
+//!   [`Route`] carries its [`RouteChance`] (the chance of the whole craft
+//!   with misses and loops counted, its weakest-link [`ChanceLabel`], the
+//!   expected uses of every catalogue item, or unknown with the step that
+//!   makes it so and the partial total) and each projected step its
+//!   average tries and expected uses. The two chaos reroll routes of an
+//!   unfractured start carry a [`Recommendation`].
+//! - [`cost`] (docs/models/crafting-cost-spec.md, "What a step and a route
+//!   cost"): pure, given prices by catalogue id ([`cost::PriceBook`]), a
+//!   step's and a route's average cost from their expected uses, the cost
+//!   per finished item with a typed base price, the partial total naming
+//!   what it leaves out, and the routes compared by cost only when every
+//!   currency of every compared route has a price, by uses otherwise.
 //!
 //! Every type M5 renders derives `Serialize`; the guide's state ([`Guide`])
 //! derives `Deserialize` too. `ch_data`, `ch_blueprint` and `ch_item` are
@@ -59,7 +74,7 @@
 //! let text = r#"
 //! id = "slam"
 //! name = "Slam"
-//! classes = ["Rings"]
+//! classes = ["Boots"]
 //! source = "roadmap"
 //!
 //! [[start]]
@@ -77,7 +92,7 @@
 //! let engine = Engine::new(vec![checked]).unwrap();
 //!
 //! let item = ch_item::parse(
-//!     "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n",
+//!     "Item Class: Boots\nRarity: Rare\nDoom Loop\nCavalry Boots\n--------\nItem Level: 76\n",
 //! )
 //! .unwrap();
 //! let targets = [Target::new("prefix-to-maximum-life", Some(8))];
@@ -94,11 +109,18 @@ pub use ch_item;
 
 mod blocker;
 mod catalogue;
+pub mod chain;
+mod chance;
+mod conflict;
 mod context;
+pub mod cost;
 mod engine;
+mod flux;
+mod fracture;
 mod guide;
 mod odds;
 mod relax;
+mod reroll;
 mod route;
 mod slots;
 mod state_order;
@@ -107,6 +129,8 @@ mod swap;
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
+pub use chain::{ChanceLabel, Recommendation};
+pub use conflict::SwapRefusal;
 pub use context::{Refusal, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
 pub use guide::{
@@ -115,7 +139,8 @@ pub use guide::{
 pub use odds::{reveal_chance, reveal_chance_with, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT};
 pub use relax::Relaxation;
 pub use route::{
-    ChosenAction, Plan, Rejected, Rejection, Route, Skipped, Stall, StepView, WaitingLordOmen,
+    ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,
+    SplitOutcome, Stall, StepHit, StepMiss, StepRisk, StepView, UnknownStep, WaitingLordOmen,
 };
 pub use state_order::STEP_CAP;
-pub use swap::{EssenceSwap, SwapMod, Survival};
+pub use swap::{EssenceSwap, Survival, SwapMod};

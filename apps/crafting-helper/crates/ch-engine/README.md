@@ -278,8 +278,9 @@ One step, never a simulation: an add is the targets' counting weight
 on (`ch-data`'s pool, Minimum Modifier Level included); a removal is the
 chance the removed modifier is not a wanted one (whittling: certain when
 the lowest level is unique; Omen of Light: the desecrated one); an essence
-is certain, times the removal factor when it removes. Desecration, fluxes
-and every jewel are unknown, with the exceptions below; a reveal is an
+is certain, times the removal factor when it removes. Desecration and
+every jewel are unknown, with the exceptions below, and so is any pool
+holding a modifier with only poe2db's placeholder weight; a reveal is an
 estimate since 0.3.0 (below).
 
 Since 0.1.4: an add whose pool's exclusions leave only the target, every
@@ -287,13 +288,29 @@ tier counting, is certain, and one that leaves it out is certain not to
 hit, weights or not (`ch-data`'s `Pool::certainty`), so an isolation
 shows on a jewel too. An essence swap's removal factor is over its
 removal's side (the Crystallisation omen's, or the full side of the
-essence's modifier, above). A Fracturing Orb is the share of targets
-among the modifiers it may fracture: explicit, not fractured, not
-desecrated (revealed or not) and not the Mark of the Abyssal Lord
-(`fracture_odds`; the basis names `abyss-mark-unfracturable` and
-`desecrated-unfracturable`, not established). A listed desecration with a
+essence's modifier, above). A listed desecration with a
 Necromancy omen on a full side is its removal's share of non-targets on
 that side, not counting the reveal (`full-desecration-same-side`).
+
+Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
+
+- **A Fracturing Orb** fits an item with no fractured modifier and at least
+  four it can fracture: not desecrated, revealed or not, and not the Mark of
+  the Abyssal Lord. With fewer it is unfit and the reason names what was left
+  out and how that is known. Its odds are the targets' share of those
+  modifiers, and unknown beside the mark (`abyss-mark-unfracturable`).
+- **A flux** converts one matching resistance at random: certain where each
+  one it may take gives the target, a share where a wanted one matches too
+  (simulator (Craft of Exile 2), not measured in game), unknown where a
+  modifier of several resistances or a fractured one matches. With its own
+  resistance on the item the step is skipped.
+- **The Breach and Contempt modifiers** arrive fractured and crafted: the
+  guide accepts one from its own currency, no removal counts it, its step is
+  done when it is on the item, and no other crafted currency is offered
+  beside it. Essence of the Breach is unfit when the targets need every
+  prefix slot.
+- **`resolve`** refuses an `essence` step none of whose essences adds, on any
+  class of the blueprint, a modifier a target can name.
 
 Since 0.2.0: an exalt with Omen of Catalysing Exaltation has the plain
 slam's odds, its basis ending with `CATALYST_NOTE` ("the catalyst's favour
@@ -314,7 +331,9 @@ the floor), q the side's plain exalt chance for the ordinary aims
 `EXCLUSIVE_EQUAL_WEIGHT` is the switch that takes exclusive modifiers as
 equally likely (off, an exclusive aim is unknown). The result is
 `ch_data::Odds::estimate`, known, its basis saying `an estimate`, what it
-counted and the not-established facts it `rests on`:
+counted, for an ordinary aim that exalt draw's weight count and its source
+(`pre-1.0 weights` from poe2db, or an override's), and the not-established
+facts it `rests on`:
 `reveal-exclusive-row` always, `reveal-ordinary-exalt-weights` when an
 ordinary aim counted, `exclusive-weights-unknown` when an exclusive one
 did, `necromancy-without-pool` when the class has no exclusive modifier on
@@ -413,6 +432,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test last_desecration
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test rules
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fracture
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test rules_1_0
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test seeds_guides
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test relax
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test blocker
@@ -461,8 +481,9 @@ odds, side and order (`an_essence_swap_shows_its_removal_odds`,
 `an_essence_swap_with_a_target_on_its_side_keeps_file_order_baseline`).
 `tests/fracture.rs` (0.1.4) covers the `fracture` goal and the count
 conditions over constructed boots in `tests/items/fracture/`: the
-Fracturing Orb's odds leave out the Abyss mark and desecrated modifiers
-(`fracture_odds_leave_out_the_abyss_mark_and_desecrated`), a fractured
+Fracturing Orb's 1.0 rules beside the rule before them
+(`fracture_four_modifiers_of_any_kind_baseline`,
+`fracture_needs_four_fracturable_modifiers` and the three after it), a fractured
 target is a hit and another fractured modifier a miss, the counts take
 every explicit modifier, and a desecration on a full side shows its
 removal's odds (`a_desecration_on_a_full_side_shows_the_removal_odds`).
@@ -532,7 +553,7 @@ unit test reads a lord from tier names, two lords or none giving nothing.
 annulled with Dextral Annulment, then the catalysts again) and
 `_start_refuses` (a modifier that is not a target, a magic item) over the
 constructed ring in `tests/items/codex/` (its README lists them), and its
-slam's odds: the plain slam's numbers with the catalyst note
+slam's odds: on a prefix the plain slam's numbers with the catalyst note
 (`a_catalysing_slam_says_the_favour_is_not_counted`), and no note on a
 slam without Catalysing (`a_plain_slam_carries_no_catalyst_note_baseline`).
 `tests/reveal_odds.rs` (0.3.0) runs the slot model's reveal cases,
@@ -540,12 +561,21 @@ slam without Catalysing (`a_plain_slam_carries_no_catalyst_note_baseline`).
 (`reveal_chance_matches_the_model_cases`, with the equal-weight switch on
 and off), keeps a desecration's own odds unknown and its binding as
 before (`baseline_desecration_odds_stay_unknown`), and plans over the
-owner's belt and the constructed items and test blueprints in
+owner's belt, a ring, boots and the constructed items and test blueprints in
 `tests/items/reveal-odds/` (its README lists them): an ordinary target's
 two exalt draws and reroll, an exclusive target's one in the side's pool,
 three draws with no pool on the side or below its level, no reroll
-without Omen of Abyssal Echoes, a jewel's ordinary target unknown, and a
-listed reveal before its desecration taking its aims' side.
+without Omen of Abyssal Echoes, a jewel's ordinary target and one beside a
+modifier with no real weight unknown, and a
+listed reveal before its desecration taking its aims' side. Two unit tests
+in `src/odds.rs` hold what the estimate says of its weights:
+`a_reveal_of_an_ordinary_target_says_where_its_weights_come_from` and
+`a_reveal_of_an_exclusive_target_names_no_weights`.
+`tests/rules_1_0.rs` (1.0) covers a flux on one, two and unclear matching
+resistances, the Breach and Contempt modifiers that nothing removes, and a
+Crystallisation omen with an alloy. `tests/shipped.rs` also holds the
+shipped class lists to the 28 classes and checks that the blueprints 1.0
+retired, kept in `tests/items/retired-1-0/`, are refused with their reason.
 `tests/common/` holds the helpers every engine test file shares. A `-p` build does not need the npm
 build.
 

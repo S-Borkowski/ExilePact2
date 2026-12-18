@@ -28,6 +28,10 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-relaxation',
   'craft-blocker',
   'craft-essence-swap',
+  'craft-reroll-fractured',
+  'craft-reroll-choice',
+  'craft-reroll-split',
+  'craft-swap-refused',
   'craft-close-side',
   'craft-last-desecration',
   'craft-side-full',
@@ -52,9 +56,30 @@ export const TRADE_FIXTURE_NAMES = [
   'trade-default-weight',
   'trade-refused',
   'trade-floor',
+  'trade-fractured',
 ] as const;
 
-/** Every main-view state, one file each: M3's, the overlay's two, the craft window's, then the trade panel's. */
+/**
+ * The prices' states with *Show average cost* on, one file each, nothing
+ * grabbed (`fixtures/views/README.md`); every other view has no `prices`.
+ */
+export const PRICES_FIXTURE_NAMES = ['prices-asking', 'prices-ready', 'prices-none'] as const;
+
+/**
+ * The average cost with *Show average cost* on, one file each, an item
+ * planned (`fixtures/views/README.md`); every other view has no `cost`,
+ * `by_cost` or `base_price`.
+ */
+export const COST_FIXTURE_NAMES = [
+  'cost-priced',
+  'cost-compared',
+  'cost-base-price',
+  'cost-partial',
+  'cost-no-trades',
+  'cost-old-league',
+] as const;
+
+/** Every main-view state, one file each: M3's, the overlay's two, the craft window's, the trade panel's, then the prices' and the cost's. */
 export const FIXTURE_NAMES = [
   'empty',
   'grabbed-item',
@@ -65,6 +90,8 @@ export const FIXTURE_NAMES = [
   'overlay-not-in-front',
   ...CRAFT_FIXTURE_NAMES,
   ...TRADE_FIXTURE_NAMES,
+  ...PRICES_FIXTURE_NAMES,
+  ...COST_FIXTURE_NAMES,
 ] as const;
 
 /** `fixtures/catalogue.json`: what `get_catalogue` answers, written by `ch-app`'s fixtures test. */

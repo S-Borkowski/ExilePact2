@@ -1,0 +1,21 @@
+# A test blueprint (engine tests only): Essence of Hysteria, which adds a
+# suffix, with Omen of Sinistral Crystallisation, so its removal comes from
+# the prefixes, on a rare ring.
+id = "test-swap-sinistral"
+name = "Test: an essence swap crystallised to the other side"
+classes = ["Rings"]
+source = "ch-engine tests"
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "essence"
+say = "Essence of Hysteria with Omen of Sinistral Crystallisation"
+goal = "add-wanted"
+bind = "essence"
+on_miss = "next"
+
+[[step.action]]
+currency = "essence-of-hysteria"
+omens = ["omen-of-sinistral-crystallisation"]

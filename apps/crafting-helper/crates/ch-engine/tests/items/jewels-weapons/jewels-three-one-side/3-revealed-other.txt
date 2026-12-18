@@ -6,15 +6,15 @@ Sapphire
 Item Level: 82
 --------
 { Prefix Modifier "Mystic" (Tier: 1) — Caster, Damage }
-12(5-15)% increased Spell Damage
+12(8-12)% increased Spell Damage
 { Prefix Modifier "Shimmering" (Tier: 1) — Energy Shield }
-16(10-20)% increased maximum Energy Shield
+16(12-18)% increased maximum Energy Shield
 { Desecrated Prefix Modifier "Lightless" (Tier: 1) }
 8(5-10)% increased Armour
 6(4-8)% increased Attack Damage
 { Suffix Modifier "of Continuation" (Tier: 1) — Caster, Curse }
-21(15-25)% increased Curse Duration
-{ Suffix Modifier }
+21(16-24)% increased Curse Duration
+{ Fractured Crafted Suffix Modifier }
 +1 Prefix Modifier allowed
 --------
 Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

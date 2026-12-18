@@ -9,7 +9,7 @@ advanced layout (docs/RUNTIME_DATA_MODELS.md § "Item text"), on the Heavy
 Belt, item level 82, of `ch-engine`'s slot case `rare-no-target`, with
 affix names, tiers and value ranges taken from
 `apps/crafting-helper/data/classes/belts.json` so each modifier joins its
-data modifier. Its modifier levels (the data tier's item level) decide
+data modifier (Life T2's range is patch 1.0's). Its modifier levels (the data tier's item level) decide
 what a whittle takes; only their order matters.
 
 Targets: maximum Life T2 and maximum Mana T2 (on it), Armour T2 (missing);
@@ -35,9 +35,10 @@ targets, through two more constructed states:
 | `belt-magic-desecrated.txt` | The same plus an unrevealed desecrated suffix: the reveal is the current step. |
 
 `tests/craft_window.rs` and `tests/fixtures.rs` (`craft-essence-swap`)
-show the shipped `fractured-essence-swap` on two rings copied unchanged
-from `ch-engine`'s `crates/ch-engine/tests/items/essence-swap/`
-(constructed; that folder's README says how):
+show the shipped `fractured-essence-swap` on two rings copied from
+`ch-engine`'s `crates/ch-engine/tests/items/essence-swap/` (constructed;
+that folder's README says how), the first with Cold Damage T3 at patch
+1.0's values:
 
 | File | State |
 |---|---|

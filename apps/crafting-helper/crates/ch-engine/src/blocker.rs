@@ -89,7 +89,7 @@ impl Engine {
         blocked: &[String],
         blueprint: &str,
     ) -> Result<Option<BlockerAdvice>, Refusal> {
-        let ctx = Ctx::new(item, targets, blocked)?;
+        let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
         let Some(resolved) = self.blueprint(blueprint) else {
             return Ok(None);
         };

@@ -136,7 +136,10 @@ describe('the main view never scrolls past its content', () => {
     for (const el of Array.from(document.querySelectorAll('style[data-probe]'))) el.remove();
   });
 
-  it('no_positioned_element_escapes_its_scroll_pane', async () => {
+  // Measured at most 4898 ms with the suite run alone (2026-12-18).
+  // At the final gate, run beside other checks, tests of this kind timed out
+  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('no_positioned_element_escapes_its_scroll_pane', { timeout: 25_000 }, async () => {
     // The views with the longest lists: the ring's and the belt's target
     // choices, and the trade panel's modifier lists.
     let seen = 0;
@@ -152,10 +155,7 @@ describe('the main view never scrolls past its content', () => {
     // The views draw the hidden spans this is about.
     expect(seen).toBeGreaterThan(20);
     expect(problems).toEqual([]);
-    // Five full views, each element's cascade read rule by rule: alone it
-    // takes a few seconds, and beside the cargo suites of a parallel verify
-    // it outran vitest's 5 s default. The limit only bounds a hang.
-  }, 60_000);
+  });
 
   it('an_unpinned_absolute_box_in_a_scroll_pane_is_caught', () => {
     // The negative control: the check finds the shape the bug had, and

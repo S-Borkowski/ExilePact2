@@ -1,6 +1,8 @@
 //! The fracture goal, the modifier count conditions and a desecration on a
-//! full side (issue #35): a Fracturing Orb's odds leave out what it does not
-//! pick, its outcome is a hit only when a target became fractured, a count
+//! full side (issue #35): a Fracturing Orb needs four modifiers it can
+//! fracture and none fractured (docs/models/crafting-slots-spec.md,
+//! `fracture-four-mods`), its odds leave out what it does not pick, its
+//! outcome is a hit only when a target became fractured, a count
 //! condition counts every explicit modifier, and a desecration whose side
 //! is full shows its removal's odds. Over the test blueprints and the
 //! constructed boots in `tests/items/fracture/` (see its README).
@@ -8,7 +10,7 @@
 mod common;
 
 use ch_engine::{Next, Odds, OutcomeKind, Rejection, Target};
-use ch_item::Item;
+use ch_item::{Item, ModKind};
 use common::{engine, item, observe, start, targets};
 
 const SPEED: &str = "prefix-increased-movement-speed";
@@ -16,6 +18,9 @@ const FIRE: &str = "suffix-to-fire-resistance";
 const EVASION: &str = "prefix-to-evasion-rating";
 
 const FRACTURE: &str = "test-fracture";
+const FRACTURE_FILE: &str = "fracture/test-fracture.toml";
+const FRACTURE_ANY: &str = "test-fracture-any";
+const FRACTURE_ANY_FILE: &str = "fracture/test-fracture-any.toml";
 const DESECRATE: &str = "test-full-desecration";
 
 /// `tests/items/fracture/<name>.txt`.
@@ -36,6 +41,7 @@ fn known(odds: &Option<Odds>) -> (u64, u64, f64, String) {
             total,
             percent,
             basis,
+            ..
         }) => (*hits, *total, *percent, basis.clone()),
         other => panic!("expected known odds, got {other:?}"),
     }
@@ -43,30 +49,163 @@ fn known(odds: &Option<Odds>) -> (u64, u64, f64, String) {
 
 /// The fracture step's odds on the item, as the started guide shows them.
 fn fracture_odds(name: &str) -> (u64, u64, f64, String) {
-    let engine = engine(&["fracture/test-fracture.toml"]);
-    let (_, step) = start(&engine, FRACTURE, &boots(name), &boot_targets(), &[]);
+    orb_odds(FRACTURE, FRACTURE_FILE, name)
+}
+
+/// The same from the blueprint whose start takes four modifiers or more.
+fn fracture_odds_any(name: &str) -> (u64, u64, f64, String) {
+    orb_odds(FRACTURE_ANY, FRACTURE_ANY_FILE, name)
+}
+
+fn orb_odds(blueprint: &str, file: &str, name: &str) -> (u64, u64, f64, String) {
+    let engine = engine(&[file]);
+    let (_, step) = start(&engine, blueprint, &boots(name), &boot_targets(), &[]);
     assert_eq!(step.id, "fracture");
     known(&step.odds)
 }
 
+/// Why the orb's step fits nowhere on the item; panics when it does.
+fn orb_refused(blueprint: &str, name: &str) -> String {
+    let engine = engine(&[FRACTURE_FILE, FRACTURE_ANY_FILE]);
+    let plan = engine.plan(&boots(name), &boot_targets(), &[]).unwrap();
+    let rejected = plan
+        .rejected
+        .iter()
+        .find(|r| r.blueprint == blueprint)
+        .unwrap_or_else(|| panic!("{name}: {blueprint} is not refused"));
+    match &rejected.reason {
+        Rejection::NoAlternativeFits { step, reasons } => {
+            assert_eq!(step, "fracture");
+            reasons.join("; ")
+        }
+        other => panic!("{name}: {other}"),
+    }
+}
+
+/// The modifiers of an item, as the rule before 1.0 saw them: how many there
+/// are, of any kind, and how many the orb could pick, the Mark of the
+/// Abyssal Lord and what is desecrated left out.
+fn before_1_0(it: &Item) -> (usize, usize) {
+    let explicit: Vec<_> = it
+        .modifiers
+        .iter()
+        .filter(|m| matches!(m.kind, ModKind::Prefix | ModKind::Suffix))
+        .collect();
+    let picked = explicit
+        .iter()
+        .filter(|m| {
+            let mark = m.lines.iter().any(|l| l.text == "Mark of the Abyssal Lord");
+            !mark && !m.desecrated && !m.unrevealed
+        })
+        .count();
+    (explicit.len(), picked)
+}
+
+/// Baseline, the rule before 1.0: a rare with four modifiers of any kind
+/// took a Fracturing Orb, and the pick left the Mark of the Abyssal Lord
+/// out. The retired `fracture-first` is written on it: exactly four
+/// modifiers, Essence of the Abyss, then the orb. What 1.0 makes of the same
+/// items is in the tests after this one.
 #[test]
-fn fracture_odds_leave_out_the_abyss_mark_and_desecrated() {
-    // Nothing to leave out: two targets of four modifiers.
+fn fracture_four_modifiers_of_any_kind_baseline() {
+    let text = common::item_text("retired-1-0/fracture-first.toml");
+    let start = text.find("[[start]]").unwrap();
+    let abyss = text.find("currency = \"essence-of-the-abyss\"").unwrap();
+    let orb = text.find("currency = \"fracturing-orb\"").unwrap();
+    assert!(
+        start < abyss && abyss < orb,
+        "the essence goes before the orb"
+    );
+    let condition = &text[start..abyss];
+    assert!(condition.contains("modifiers_at_least = 4"));
+    assert!(condition.contains("modifiers_at_most = 4"));
+
+    // Four of any kind each time, so the old rule let the orb be used; the
+    // targets among what it could pick were its odds.
+    assert_eq!(before_1_0(&boots("boots-four")), (4, 4));
+    assert_eq!(before_1_0(&boots("boots-four-mark")), (4, 3));
+    assert_eq!(before_1_0(&boots("boots-four-mark-desecrated")), (4, 2));
+}
+
+#[test]
+fn fracture_needs_four_fracturable_modifiers() {
+    // Four ordinary modifiers, two of them targets.
     let (hits, total, percent, basis) = fracture_odds("boots-four");
     assert_eq!((hits, total, percent), (2, 4, 50.0));
-    assert!(basis.contains("abyss-mark-unfracturable"), "{basis}");
-    assert!(basis.contains("desecrated-unfracturable"), "{basis}");
+    assert_eq!(basis, "2 of 4 modifiers the orb can fracture are targets");
 
-    // The Mark of the Abyssal Lord in the Life prefix's place: the orb
-    // picks among the other three, one target more likely.
-    let (hits, total, _, _) = fracture_odds("boots-four-mark");
-    assert_eq!((hits, total), (2, 3));
+    // Four modifiers still, and the mark is one of them.
+    let why = orb_refused(FRACTURE, "boots-four-mark");
+    assert!(
+        why.contains("at least 4 modifiers it can fracture, and the item has 3"),
+        "{why}"
+    );
+    assert!(why.contains("abyss-mark-unfracturable"), "{why}");
 
-    // The mark and an unrevealed desecrated suffix: what is left is the two
-    // targets, so the fracture is certain. Counted as four, it would be half.
-    let (hits, total, percent, basis) = fracture_odds("boots-four-mark-desecrated");
-    assert_eq!((hits, total, percent), (1, 1, 100.0));
-    assert!(basis.contains("every modifier the orb can fracture is a target"), "{basis}");
+    // The mark and an unrevealed one: both named, each with its label.
+    let why = orb_refused(FRACTURE, "boots-four-mark-desecrated");
+    assert!(why.contains("the item has 2"), "{why}");
+    for words in [
+        "abyss-mark-unfracturable",
+        "unrevealed-unfracturable",
+        "simulator (Craft of Exile 2), not measured in game",
+        "not established",
+    ] {
+        assert!(why.contains(words), "`{words}` missing from: {why}");
+    }
+}
+
+#[test]
+fn fracture_is_refused_on_a_fractured_item() {
+    // A modifier that is no target is fractured: the orb has nothing to do.
+    let why = orb_refused(FRACTURE_ANY, "boots-fractured-other");
+    assert!(why.contains("no fractured modifier"), "{why}");
+    assert!(why.contains("is fractured"), "{why}");
+    // Control: the same boots with nothing fractured.
+    assert_eq!(fracture_odds_any("boots-four").0, 2);
+}
+
+#[test]
+fn fracture_does_not_count_a_desecrated_modifier() {
+    // Four modifiers, one of them revealed and desecrated: three count.
+    let why = orb_refused(FRACTURE_ANY, "boots-four-desecrated");
+    assert!(why.contains("the item has 3"), "{why}");
+    assert!(why.contains("it cannot be fractured"), "{why}");
+    // Four others beside it: the orb fits, and picks among the four.
+    let (hits, total, _, basis) = fracture_odds_any("boots-five-desecrated");
+    assert_eq!((hits, total), (2, 4));
+    assert!(
+        basis.contains("the desecrated modifier left out"),
+        "{basis}"
+    );
+    assert!(
+        basis.contains("fracture-count-excludes-unfracturable"),
+        "{basis}"
+    );
+}
+
+#[test]
+fn fracture_odds_unknown_beside_the_abyss_mark() {
+    // Four modifiers the orb can fracture and the mark: it fits, and
+    // whether it can pick the mark is not established.
+    let engine = engine(&[FRACTURE_ANY_FILE]);
+    let (_, step) = start(
+        &engine,
+        FRACTURE_ANY,
+        &boots("boots-five-mark"),
+        &boot_targets(),
+        &[],
+    );
+    match &step.odds {
+        Some(Odds::Unknown { reason }) => {
+            assert!(reason.contains("abyss-mark-unfracturable"), "{reason}");
+            assert!(reason.contains("patch-1-0.md"), "{reason}");
+        }
+        other => panic!("expected unknown odds, got {other:?}"),
+    }
+    // Control: the same boots with Life in the mark's place.
+    let (hits, total, _, _) = fracture_odds_any("boots-five");
+    assert_eq!((hits, total), (2, 5));
 }
 
 #[test]
@@ -74,7 +213,12 @@ fn a_fractured_target_is_a_fracture_hit() {
     let engine = engine(&["fracture/test-fracture.toml"]);
     let before = boots("boots-four");
     let (mut guide, _) = start(&engine, FRACTURE, &before, &boot_targets(), &[]);
-    let out = observe(&engine, &mut guide, &before, &boots("boots-fractured-target"));
+    let out = observe(
+        &engine,
+        &mut guide,
+        &before,
+        &boots("boots-fractured-target"),
+    );
     assert_eq!(out.result, OutcomeKind::Hit, "{:?}", out.reasons);
     assert!(out.lost.is_empty());
     assert_eq!(out.transition.as_deref(), Some("next"));
@@ -86,7 +230,12 @@ fn a_fractured_non_target_is_a_fracture_miss() {
     let engine = engine(&["fracture/test-fracture.toml"]);
     let before = boots("boots-four");
     let (mut guide, _) = start(&engine, FRACTURE, &before, &boot_targets(), &[]);
-    let out = observe(&engine, &mut guide, &before, &boots("boots-fractured-other"));
+    let out = observe(
+        &engine,
+        &mut guide,
+        &before,
+        &boots("boots-fractured-other"),
+    );
     // The Life prefix fractured: a fracture as expected, of the wrong one.
     assert_eq!(out.result, OutcomeKind::Miss, "{:?}", out.reasons);
     assert!(out.reasons.is_empty(), "{:?}", out.reasons);
@@ -97,7 +246,11 @@ fn a_fractured_non_target_is_a_fracture_miss() {
     let plan = engine
         .plan(&boots("boots-fractured-target"), &boot_targets(), &[])
         .unwrap();
-    let route = plan.routes.iter().find(|r| r.blueprint == FRACTURE).unwrap();
+    let route = plan
+        .routes
+        .iter()
+        .find(|r| r.blueprint == FRACTURE)
+        .unwrap();
     assert!(route.steps.is_empty());
     assert_eq!(
         route.skipped[0].why,
@@ -114,6 +267,8 @@ fn modifier_count_conditions_count_every_explicit_modifier() {
             None => Ok(()),
             Some(r) => match &r.reason {
                 Rejection::NoStartFits { failed } => Err(failed.clone()),
+                // The start fits, and the orb's own count is another matter.
+                Rejection::NoAlternativeFits { .. } => Ok(()),
                 other => panic!("{name}: {other}"),
             },
         }
@@ -162,6 +317,9 @@ fn a_desecration_on_a_full_side_shows_the_removal_odds() {
     let (_, step) = start(&engine, DESECRATE, &boots("boots-six"), &list, &[]);
     let (hits, total, _, basis) = known(&step.odds);
     assert_eq!((hits, total), (2, 3));
-    assert!(basis.contains("the reveal's chance not included"), "{basis}");
+    assert!(
+        basis.contains("the reveal's chance not included"),
+        "{basis}"
+    );
     assert!(basis.contains("full-desecration-same-side"), "{basis}");
 }

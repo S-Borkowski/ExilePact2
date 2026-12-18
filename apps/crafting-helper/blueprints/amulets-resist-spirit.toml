@@ -9,9 +9,12 @@ classes = ["Amulets"]
 source = "Discord post 14, owner's paste, 2026-10-28"
 notes = """
 The post does not name the item; an amulet fits its modifiers (inferred). \
-How a flux maps one resistance's tier to the other's is not established, \
-so the flux steps have no odds, and a flux that lands below the floor \
-counts as a miss. Each Chaos Orb and slam for "any top-tier resistance" is \
+Since 1.0 a flux converts one matching resistance, picked at random \
+(documented): with one on the amulet that one is certain, so each flux is \
+used while only one can match. It cannot make a second modifier of its own \
+type. How a flux maps one resistance's tier to the other's is not \
+established, so the odds leave the tier out, and a flux that lands below \
+the floor counts as a miss. Each Chaos Orb and slam for "any top-tier resistance" is \
 a manual step: the helper cannot tell which resistance the flux will want. \
 The desecrated suffix is a blocker (top-tier Intelligence or a resistance): \
 with the suffixes full, a Perfect Exalted Orb can only land a prefix. Only \
