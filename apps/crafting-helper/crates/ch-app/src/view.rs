@@ -731,9 +731,13 @@ pub struct PreviewView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FracturedBaseView {
-    /// The hardest target fractured: the one with the highest start weight
-    /// at its floor (the trade panel's "1 in N"); a default weight is never
-    /// the hardest. `None` when no target has a known weight.
+    /// The target whose fracture gives the best route
+    /// (`ch_engine::headline`): the lowest cost per finished item when
+    /// every entry with a route has a full cost, otherwise the highest
+    /// known route chance; on a tie, the hardest (the highest start weight
+    /// at its floor, the trade panel's "1 in N"), then list order. An entry
+    /// with no route, or whose base could not be built or planned, never
+    /// leads. `None` when no entry has a route.
     pub headline: Option<FracturedBaseEntry>,
     /// The other targets, in list order, opened on demand.
     pub others: Vec<FracturedBaseEntry>,
@@ -751,7 +755,9 @@ pub struct FracturedBaseEntry {
     /// What that base takes: with *Show average cost* on and a number, the
     /// cost per finished item in the three units (`about <x> Exalted Orbs ·
     /// …`); otherwise the route's chance in short (`~75%`, `certain`,
-    /// `chance unknown`); `no route` when the engine plans none.
+    /// `chance unknown`); `no route` when the engine plans none;
+    /// `cannot be planned: <reason>` when the base could not be built or
+    /// the engine refused it (`crate::craft::FRACTURED_BASE_REFUSED`).
     pub result: String,
     /// The route planned on it (the recommended one, or the first); `None`
     /// with no route.

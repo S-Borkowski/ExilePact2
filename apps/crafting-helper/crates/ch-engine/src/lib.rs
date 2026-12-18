@@ -37,8 +37,9 @@
 //! - [`Engine::fractured_bases`]: for an item with no fractured modifier,
 //!   each normal-section target's hypothetical base (the item made Rare
 //!   with only that target, at its floor, fractured; [`fractured_base_item`])
-//!   and the route planned on it, with its start weight so [`hardest`] can
-//!   pick the rarest.
+//!   and the route planned on it, or why the base could not be built or
+//!   planned, with its start weight; [`headline`] picks the entry with the
+//!   best route (ties to the rarest, [`hardest`]).
 //! - [`Engine::blocker_advice`]: for a state-ordered route whose reveal is
 //!   followed by an exalt on the same side, the desecrated modifiers to take
 //!   if the target is not offered, each with the exalt's chance of a target
@@ -145,7 +146,7 @@ pub use chain::{ChanceLabel, Recommendation};
 pub use conflict::SwapRefusal;
 pub use context::{flexible_floor, Refusal, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
-pub use fractured_base::{fractured_base_item, hardest, FracturedBase};
+pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, FracturedBase};
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };

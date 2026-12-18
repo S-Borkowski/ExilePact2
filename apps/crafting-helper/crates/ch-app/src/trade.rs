@@ -45,8 +45,9 @@
 //! stored selection is kept, so an edited one survives a close and reopen.
 //! With no craft, opening works as before. While the panel's class is the
 //! craft item's, the view lists the craft's targets the base offers as
-//! their own list ([`TradeView::craft_mods`]), rarest first, a default
-//! weight last; those rows leave the Prefixes and Suffixes lists.
+//! their own list ([`TradeView::craft_mods`]), rarest first by the start
+//! weight at the craft's floor in force, a default weight last; those rows
+//! leave the Prefixes and Suffixes lists.
 
 use ch_engine::ch_data::{
     class_data_by_name, index, start_weight, suggested_item_level, trade_offer, trade_query, Kind,
@@ -184,9 +185,10 @@ pub struct TradeView {
     pub not_searchable: Vec<TradeUnsearchableView>,
     /// While the panel's class is the craft item's and the craft has
     /// targets: the targets the base offers, as rows of their own, rarest
-    /// first (the highest 1-in-N weight), a default weight last, ties in
-    /// target order. These rows are not in `prefixes` or `suffixes`. Empty
-    /// otherwise.
+    /// first (the highest 1-in-N start weight at the craft's floor in force
+    /// and item level, the fractured-base note's measure, whatever floor
+    /// the row's pick has), a default weight last, ties in target order.
+    /// These rows are not in `prefixes` or `suffixes`. Empty otherwise.
     pub craft_mods: Vec<TradeModView>,
     /// The craft list's help line in the fractured search
     /// ([`CRAFT_MODS_FRACTURED_HELP`]); `None` otherwise, or with no list.
@@ -305,10 +307,11 @@ pub fn trade_link(league: &str, query: &Value) -> Result<String, TradeRefusal> {
     Ok(link)
 }
 
-/// The craft list's help line in the fractured search: the rarest target
-/// is the one worth buying fractured.
+/// The craft list's help line in the fractured search: the list leads with
+/// the rarest target, and which fracture gives the best route is the craft
+/// window's fractured-base note's to say (`crate::craft`), not this list's.
 pub const CRAFT_MODS_FRACTURED_HELP: &str =
-    "Fracture the rarest one: it leads this list, and every other target is easier to add.";
+    "The rarest leads this list. The craft window's fractured-base note names the fracture with the best route.";
 
 /// What the craft hands the trade panel: its item's class and base type
 /// and its targets, each with its floor in force, in list order
@@ -320,6 +323,18 @@ pub struct CraftTargets {
     pub base: Option<String>,
     /// (data modifier id, floor in force), in list order; never empty.
     pub targets: Vec<(String, u32)>,
+    /// The craft item's level: the "From the craft" rows rank by the start
+    /// weight at it, as the fractured-base note does. Not part of what a
+    /// fill compares ([`CraftTargets::same_fill`]).
+    pub item_level: Option<u32>,
+}
+
+impl CraftTargets {
+    /// Whether a fill from `other` would fill the same selection: the same
+    /// class, base type, targets and floors.
+    pub fn same_fill(&self, other: &CraftTargets) -> bool {
+        self.class == other.class && self.base == other.base && self.targets == other.targets
+    }
 }
 
 /// The panel's state: the selection, in memory only, and the craft the last
@@ -345,7 +360,7 @@ impl Trade {
         craft: Option<&CraftTargets>,
     ) -> Result<Option<String>, TradeRefusal> {
         if let Some(c) = craft.filter(|c| next.open && !self.sel.open && !c.targets.is_empty()) {
-            if self.filled.as_ref() != Some(c) {
+            if !self.filled.as_ref().is_some_and(|f| f.same_fill(c)) {
                 return Ok(Some(self.fill(next, c)));
             }
         }
@@ -683,6 +698,8 @@ impl Trade {
         }
         view.classes = index().classes.iter().map(|c| c.class.clone()).collect();
         view.suggested_item_level = self.suggested_item_level();
+        // The class data and the base's variant, for the craft rows' rank.
+        let mut offered_on = None;
         if let Some(data) = sel.class.as_deref().and_then(class_data_by_name) {
             for b in &data.bases {
                 if !view.bases.contains(&b.name) {
@@ -694,6 +711,7 @@ impl Trade {
                 .as_deref()
                 .and_then(|base| trade_offer(&data.class, base, sel.item_level).ok())
             {
+                offered_on = Some((data, offer.variant));
                 for m in offer.prefixes.iter().chain(&offer.suffixes) {
                     let side = side_of(m.kind);
                     if !m.search.searchable {
@@ -755,16 +773,27 @@ impl Trade {
                 *list = rest;
                 rows.extend(craft_rows);
             }
-            // Target order first, so a tie keeps it; then rarest first, a
-            // default weight last.
+            // Rarest first by the start weight at the craft's floor in force
+            // and its item level, the fractured-base note's own measure, not
+            // the row's shown weight (which follows the pick's floor); a
+            // default or unknown weight last. Target order first, so a tie
+            // keeps it.
+            let rank = |r: &TradeModView| -> Option<f64> {
+                let (data, variant) = offered_on?;
+                let (_, floor) = c.targets.iter().find(|(t, _)| *t == r.mod_id)?;
+                start_weight(data, variant, c.item_level, &r.mod_id, Some(*floor))
+                    .ok()
+                    .filter(|w| w.source != WeightSource::Default && w.weight.is_finite())
+                    .map(|w| w.weight)
+            };
             rows.sort_by_key(|r| order(&r.mod_id));
+            let keys: Vec<(String, Option<f64>)> =
+                rows.iter().map(|r| (r.mod_id.clone(), rank(r))).collect();
+            let key = |r: &TradeModView| {
+                let w = keys.iter().find(|(id, _)| *id == r.mod_id).and_then(|(_, w)| *w);
+                (w.is_none(), -w.unwrap_or(0.0))
+            };
             rows.sort_by(|a, b| {
-                let key = |r: &TradeModView| {
-                    (
-                        r.weight_source == TradeWeightSource::Default,
-                        -r.weight.parse::<f64>().unwrap_or(0.0),
-                    )
-                };
                 let (ka, kb) = (key(a), key(b));
                 ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
             });

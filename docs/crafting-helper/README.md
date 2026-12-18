@@ -269,10 +269,15 @@ of them fractured, so a craft can start from a bought base.
     - **What a fractured base would cost.** Under the cost (or the chance,
       with the cost off), **From a fractured base** shows what the same
       targets would take from a rare base of this item with one target
-      already fractured at its floor: the hardest target first (the one
-      with the highest weight on the trade panel; a default weight never
-      leads), with its cost in the three units, or its route's short
-      chance with the cost off, or `no route`; the other targets on demand.
+      already fractured at its floor: the best route first (the lowest
+      cost per finished item when every entry has one, otherwise the
+      highest chance; on a tie, the target hardest to roll, by its known
+      start weight at its floor), with its cost in the three units, or its
+      route's short chance with the cost off, `no route`, or `cannot be
+      planned:` and the reason when the base could not be built or
+      planned; the other targets on demand. A refused base never leads,
+      and each refusal is written once to `diag.log` with the modifier's
+      id and the reason.
       It always says that the fractured base's price and the annulments to
       clear an item down to it are not counted. It shows only in planning,
       with a route, on an item with no fractured modifier, and only for
@@ -676,9 +681,13 @@ of them fractured, so a craft can start from a bought base.
   at their floors.`). An edited selection survives a close and reopen
   until the craft's class, base, targets or floors change. While the
   panel's class is the craft item's, the craft's targets lead the
-  modifiers as their own group, **From the craft**, rarest first (a
-  default weight last), and leave the Prefixes and Suffixes lists; in the
-  fractured search its help line says to fracture the rarest one. How it looks:
+  modifiers as their own group, **From the craft**, rarest first by the
+  start weight at the floor in force (a default weight last, target order
+  on a tie), and leave the Prefixes and Suffixes lists; in the fractured
+  search its help line says that the list leads with the rarest, and that
+  the craft window's fractured-base note names the fracture with the best
+  route. The two rank different things (how rare a modifier is, how well a
+  route runs from it fractured), so their first entries can differ. How it looks:
   [`ui-design.md`](ui-design.md) § "Find a base on trade".
 - **The trade league**: the search opens in the league chosen in
   Settings, *Trade* (`Conquerors of Wraeclast` by default since 1.0.1). The
@@ -2868,7 +2877,7 @@ release already exists, only its assets are replaced.
 ### 1.0.2
 
 Shorter odds, a floor that takes what an essence gives, the cost in three
-currencies, what a fractured base would save, and a trade search filled
+currencies, what a fractured base would cost, and a trade search filled
 from your craft.
 
 - **Odds and chances are short.** A step's odds and the route's chance
@@ -2884,9 +2893,11 @@ from your craft.
   cost* on, the Cost line gives one total in all three side by side, from
   the hour's prices, and *Breakdown* opens what each currency adds.
 - **What a fractured base would cost.** Under the cost, the route shows
-  what the same targets would take from a rare base with the hardest one
-  already fractured, with the others on demand; the base's price and the
-  annulments to reach it are not counted.
+  what the same targets would take from a rare base with one of them
+  already fractured, the fracture with the best route first (ties to the
+  hardest target), with the others on demand; the base's price and the
+  annulments to reach it are not counted. A base that cannot be planned
+  says why instead of `no route`.
 - **Find a base on trade, filled from your craft.** Opening the panel
   during a craft fills it with the item's class, base and targets at their
   floors, the targets leading as their own group, rarest first.
@@ -2894,8 +2905,8 @@ from your craft.
   2026-12-18, so the panel's "not verified on results" tag is gone.
 - **The weights were compared with Craft of Exile 2's**, tier by tier:
   every tier both sites weigh agrees, and the tiers only Craft of Exile 2
-  weighs are the ones the app already took from it. Nothing about the odds
-  changed.
+  weighs are the ones the app already took from it. The comparison changed
+  no weight.
 
 ### 1.0.1
 

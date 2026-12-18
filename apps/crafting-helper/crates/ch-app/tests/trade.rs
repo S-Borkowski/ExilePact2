@@ -1218,10 +1218,33 @@ fn trade_reopen_keeps_an_edited_selection() {
     app.shutdown();
 }
 
+/// The start weight (1 in N) the craft list ranks `id` by: at its floor in
+/// force on the planning view, at the item level of `text`; `None` for a
+/// default weight.
+fn craft_rank(view: &View, text: &str, id: &str) -> Option<f64> {
+    let item = ch_app::ch_engine::ch_item::parse(text).unwrap();
+    let level = item.item_level.as_ref().map(|l| l.value);
+    let floor = view
+        .craft
+        .planning
+        .as_ref()
+        .unwrap()
+        .targets
+        .iter()
+        .find(|t| t.mod_id == id)
+        .map(|t| t.floor_in_force);
+    let data = ch_app::ch_data::class_data_by_name(RINGS).unwrap();
+    ch_app::ch_data::start_weight(data, "all", level, id, floor)
+        .ok()
+        .filter(|w| w.source != ch_app::ch_data::WeightSource::Default)
+        .map(|w| w.weight)
+}
+
 /// The craft's targets the base offers are a list of their own, rarest
-/// first (the highest 1-in-N weight), a default weight last; they leave
-/// the Prefixes and Suffixes lists, and keep their rows' fields. In the
-/// fractured search the list's help line says to fracture the rarest.
+/// first (the highest 1-in-N start weight at the craft's floor in force),
+/// a default weight last; they leave the Prefixes and Suffixes lists, and
+/// keep their rows' fields. In the fractured search the list has its help
+/// line.
 #[test]
 fn trade_craft_mods_lead_by_weight() {
     let tmp = tempfile::tempdir().unwrap();
@@ -1240,11 +1263,11 @@ fn trade_craft_mods_lead_by_weight() {
     want.sort_unstable();
     assert_eq!(sorted, want);
     // Rarest first, a default weight last, ties in target order.
+    let text = ring("01-start");
+    let planned = app.get_view();
     let key = |r: &TradeModView| {
-        (
-            r.weight_source == TradeWeightSource::Default,
-            -r.weight.parse::<f64>().unwrap(),
-        )
+        let w = craft_rank(&planned, &text, &r.mod_id);
+        (w.is_none(), -w.unwrap_or(0.0))
     };
     for pair in t.craft_mods.windows(2) {
         let (a, b) = (key(&pair[0]), key(&pair[1]));
@@ -1280,5 +1303,71 @@ fn trade_craft_mods_lead_by_weight() {
     other.picks.clear();
     let view = app.set_trade_search(&other);
     assert!(view.trade.craft_mods.is_empty() && view.trade.craft_mods_help.is_none());
+    app.shutdown();
+}
+
+/// The craft list ranks by the start weight at the craft's floor in force,
+/// not by the row's shown weight: a pick edited to another floor (or
+/// unpicked) changes the shown weight and leaves the order alone, so the
+/// list cannot disagree with the craft window's measure.
+#[test]
+fn trade_craft_mods_rank_by_the_floor_in_force() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    let text = ring("01-start");
+    app.grab_text(Some(&text));
+    let mut targets = vec![ch_app::ch_engine::Target::new(LIFE, Some(3))];
+    targets.extend(ring_targets());
+    app.set_targets(&targets);
+    let view = open_panel(&app);
+    let order = |v: &View| -> Vec<String> {
+        v.trade.craft_mods.iter().map(|r| r.mod_id.clone()).collect()
+    };
+    let before = order(&view);
+    let planned = app.get_view();
+    let ranks: Vec<Option<f64>> = before.iter().map(|id| craft_rank(&planned, &text, id)).collect();
+    for pair in ranks.windows(2) {
+        let key = |w: Option<f64>| (w.is_none(), -w.unwrap_or(0.0));
+        let (a, b) = (key(pair[0]), key(pair[1]));
+        assert!(a.0 < b.0 || (a.0 == b.0 && a.1 <= b.1), "{before:?} {ranks:?}");
+    }
+    // The last row's pick edited to its best tier, the first unpicked: the
+    // shown weights move, the order does not.
+    let mut sel = view.trade.selection.clone();
+    let last = before.last().unwrap().clone();
+    let first = before[0].clone();
+    for p in sel.picks.iter_mut() {
+        if p.mod_id == last {
+            p.floor = Some(1);
+        }
+    }
+    sel.picks.retain(|p| p.mod_id != first);
+    let edited = app.set_trade_search(&sel);
+    let shown = |v: &View, id: &str| {
+        v.trade.craft_mods.iter().find(|r| r.mod_id == id).unwrap().weight.clone()
+    };
+    assert_ne!(shown(&edited, &last), shown(&view, &last), "the shown weight moved");
+    assert_eq!(order(&edited), before);
+    app.shutdown();
+}
+
+/// In the fractured search the craft list's help line no longer tells the
+/// player to fracture the rarest: it says the list leads with the rarest
+/// and points at the craft window's fractured-base note for the best route.
+#[test]
+fn trade_fractured_help_points_at_the_note() {
+    let help = ch_app::CRAFT_MODS_FRACTURED_HELP;
+    assert!(!help.contains("Fracture the rarest one"), "{help}");
+    assert!(help.contains("rarest"), "{help}");
+    assert!(help.contains("fractured-base note") && help.contains("best route"), "{help}");
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&ring("01-start")));
+    app.set_targets(&ring_targets());
+    let mut sel = open_panel(&app).trade.selection;
+    sel.fractured = true;
+    sel.picks.truncate(1);
+    let view = app.set_trade_search(&sel);
+    assert_eq!(view.trade.craft_mods_help.as_deref(), Some(help));
     app.shutdown();
 }

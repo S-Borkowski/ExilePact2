@@ -761,15 +761,31 @@ fn target_weights() -> Vec<(String, u32, Option<f64>)> {
         .collect()
 }
 
-/// The note's headline is the target hardest to roll (the highest known
-/// 1-in-N start weight at its floor), fractured at that floor; the note
-/// always says what it does not count.
+/// The note leads with the best route (`ch_engine::headline`); on a tie,
+/// the target hardest to roll (the highest known 1-in-N start weight at
+/// its floor), fractured at that floor. On the reroll ring every target's
+/// fractured base routes with the same chance, so this is the tie case.
+/// The note always says what it does not count.
 #[test]
 fn fractured_base_headline_is_the_hardest_target() {
     let tmp = tempfile::tempdir().unwrap();
     let app = open(tmp.path(), &FakeShell::default(), false);
     let view = plan_reroll(&app, FRACTURE_FIRST);
     let note = fractured_base(&view).expect("the fractured-base note");
+    // The tie: every base's route has the same known chance.
+    let item = ch_app::ch_item::parse(&slots_item(NO_TARGET)).unwrap();
+    let bases = Engine::shipped()
+        .unwrap()
+        .fractured_bases(&item, &reroll_targets(), &[])
+        .unwrap();
+    let chances: Vec<Option<f64>> = bases
+        .iter()
+        .map(|b| b.route.as_ref().and_then(|r| r.chance.chance))
+        .collect();
+    assert!(
+        chances.iter().all(|c| c.is_some() && (c.unwrap() - chances[0].unwrap()).abs() <= 1e-9),
+        "{chances:?}"
+    );
     let weights = target_weights();
     let mut hardest: Option<&(String, u32, Option<f64>)> = None;
     for w in &weights {
@@ -893,5 +909,114 @@ fn fractured_base_without_cost_shows_the_chance() {
         .filter(|e| e.result.contains(" Exalted Orbs"))
         .count();
     assert_eq!(costed, routed);
+    app.shutdown();
+}
+
+/// A builder whose base for maximum Life cannot be built, and whose base
+/// for Armour the engine refuses (the text says it is corrupted); the
+/// third target's base is the shipped one.
+fn refusing_builder(
+    item: &ch_app::ch_item::Item,
+    mod_id: &str,
+    floor: u32,
+) -> Result<ch_app::ch_item::Item, String> {
+    match mod_id {
+        "prefix-to-maximum-life" => Err(format!("no base for {mod_id} at tier {floor}")),
+        "prefix-to-armour" => {
+            let base = ch_app::ch_engine::fractured_base_item(item, mod_id, floor)?;
+            let text = format!(
+                "Item Class: {}\nRarity: Rare\nPlanned Base\n{}\n--------\nItem Level: {}\n--------\nCorrupted\n",
+                base.class.as_str(),
+                base.base_type.as_deref().unwrap_or_default(),
+                base.item_level.as_ref().map(|l| l.value).unwrap_or_default(),
+            );
+            ch_app::ch_item::parse(&text).map_err(|e| e.to_string())
+        }
+        _ => ch_app::ch_engine::fractured_base_item(item, mod_id, floor),
+    }
+}
+
+/// A base that could not be built, or that the engine refused to plan,
+/// shows its reason where `no route` stood, and never leads the note.
+#[test]
+fn fractured_base_shows_the_refusal_reason() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = open(tmp.path(), &FakeShell::default(), false);
+    app.set_fractured_base_builder(refusing_builder);
+    let view = plan_reroll(&app, FRACTURE_FIRST);
+    let note = fractured_base(&view).expect("the note, refusals and all");
+    let entries: Vec<&ch_app::FracturedBaseEntry> =
+        note.headline.iter().chain(&note.others).collect();
+    assert_eq!(entries.len(), reroll_targets().len(), "no target dropped");
+    let entry = |id: &str| *entries.iter().find(|e| e.mod_id == id).unwrap();
+    let refused = ch_app::craft::FRACTURED_BASE_REFUSED;
+    assert_eq!(
+        entry("prefix-to-maximum-life").result,
+        format!("{refused}no base for prefix-to-maximum-life at tier 4")
+    );
+    assert_eq!(
+        entry("prefix-to-armour").result,
+        format!("{refused}the item is corrupted")
+    );
+    for id in ["prefix-to-maximum-life", "prefix-to-armour"] {
+        assert_ne!(entry(id).result, "no route");
+        assert_eq!(entry(id).route, None);
+    }
+    // The base built and planned leads: a refusal never does.
+    let head = note.headline.as_ref().expect("a headline");
+    assert_eq!(head.mod_id, "prefix-increased-flask-mana-recovery-rate");
+    assert!(!head.result.starts_with(refused), "{}", head.result);
+    // The control: the shipped builder refuses nothing here.
+    let tmp = tempfile::tempdir().unwrap();
+    let plain = open(tmp.path(), &FakeShell::default(), false);
+    let view = plan_reroll(&plain, FRACTURE_FIRST);
+    let note = fractured_base(&view).unwrap();
+    assert!(note
+        .headline
+        .iter()
+        .chain(&note.others)
+        .all(|e| !e.result.starts_with(refused)));
+    plain.shutdown();
+    app.shutdown();
+}
+
+/// Each refusal writes one `diag.log` line naming the target's modifier id
+/// and the reason, once however often the view is built, and never the
+/// item's text.
+#[test]
+fn fractured_base_refusal_is_logged() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = open(tmp.path(), &FakeShell::default(), false);
+    app.set_fractured_base_builder(refusing_builder);
+    plan_reroll(&app, FRACTURE_FIRST);
+    for _ in 0..3 {
+        app.get_view();
+    }
+    let mut lines: Vec<String> = diag_lines(tmp.path())
+        .into_iter()
+        .filter(|l| l.starts_with("craft: fractured base for "))
+        .collect();
+    lines.sort();
+    assert_eq!(
+        lines,
+        [
+            "craft: fractured base for prefix-to-armour refused: the item is corrupted",
+            "craft: fractured base for prefix-to-maximum-life refused: no base for prefix-to-maximum-life at tier 4",
+        ],
+        "one line per refusal"
+    );
+    let all = diag_lines(tmp.path()).join("\n");
+    let text = slots_item(NO_TARGET);
+    for line in text.lines().filter(|l| l.contains('(') || l.contains("Ring")) {
+        assert!(!all.contains(line.trim()), "diag.log holds item text: {line}");
+    }
+    // The control: no refusal, no line.
+    let tmp = tempfile::tempdir().unwrap();
+    let plain = open(tmp.path(), &FakeShell::default(), false);
+    plan_reroll(&plain, FRACTURE_FIRST);
+    assert!(diag_lines(tmp.path())
+        .iter()
+        .all(|l| !l.starts_with("craft: fractured base for ")));
+    plain.shutdown();
     app.shutdown();
 }

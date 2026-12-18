@@ -100,7 +100,8 @@
 //! - **From a fractured base** (1.0.2, [`fractured_base_view`]): in planning
 //!   with a route, for an item with no fractured modifier, the route and its
 //!   cost (or chance) from a base with each target already fractured, the
-//!   hardest target first, and [`FRACTURED_BASE_NOTE`].
+//!   best route first (ties to the hardest target), a base that could not
+//!   be built or planned with its reason, and [`FRACTURED_BASE_NOTE`].
 //!   The base price (`set_base_price`) is the craft's, in memory only: a
 //!   grab outside guiding clears it, and it is never saved.
 //!
@@ -124,7 +125,7 @@ use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightS
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::cost::{self, BasePrice, Basis, Per, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
-    catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
+    catalogue_item, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
     EssenceSwap, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
     Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod,
 };
@@ -192,6 +193,10 @@ pub(crate) struct Craft {
     /// The base price typed for this craft (`set_base_price`); cleared by
     /// a grab outside guiding, never saved.
     base_price: Option<BasePrice>,
+    /// How the fractured-base note builds its bases: a test's builder
+    /// (`crate::App::set_fractured_base_builder`), or `None` for
+    /// `ch_engine::fractured_base_item`.
+    pub(crate) base_builder: Option<BaseBuilder>,
 }
 
 /// What the costs read, with *Show average cost* on: the hour's prices by
@@ -622,6 +627,7 @@ impl Craft {
             class: item.class.as_str().to_string(),
             base: item.base_type.clone(),
             targets,
+            item_level: item.item_level.as_ref().map(|l| l.value),
         })
     }
 
@@ -865,11 +871,24 @@ impl Craft {
 
     /// The view of the craft, with the Settings blocked list now, and with
     /// *Show average cost* on what the costs read.
+    #[cfg(test)]
     pub(crate) fn view(
         &self,
         engine: Option<&Engine>,
         settings: &[String],
         costing: Option<&Costing>,
+    ) -> CraftView {
+        self.view_logged(engine, settings, costing, &mut Vec::new())
+    }
+
+    /// [`Craft::view`], with a `diag.log` line in `diag` for each target
+    /// the fractured-base note could not build or plan a base for.
+    pub(crate) fn view_logged(
+        &self,
+        engine: Option<&Engine>,
+        settings: &[String],
+        costing: Option<&Costing>,
+        diag: &mut Vec<String>,
     ) -> CraftView {
         let mut view = CraftView {
             mode: self.mode(),
@@ -881,7 +900,7 @@ impl Craft {
             Mode::None => {}
             Mode::Refused(why) => view.refusal = Some(why.clone()),
             Mode::Planning(g) => {
-                view.planning = Some(self.planning_view(engine, g, settings, costing))
+                view.planning = Some(self.planning_view(engine, g, settings, costing, diag))
             }
             Mode::Guiding(g) => view.guiding = Some(guiding_view(engine, g, costing)),
         }
@@ -894,6 +913,7 @@ impl Craft {
         grabbed: &Grabbed,
         settings: &[String],
         costing: Option<&Costing>,
+        diag: &mut Vec<String>,
     ) -> PlanningView {
         let item = &grabbed.item;
         let valid = valid_mods(item);
@@ -988,6 +1008,7 @@ impl Craft {
                 &effective,
                 self.chosen_route.as_deref(),
                 costing.map(|c| (c, self.base_price)),
+                (self.base_builder, diag),
             )),
             _ => None,
         };
@@ -1194,6 +1215,7 @@ fn preview(
     blocked: &[String],
     chosen: Option<&str>,
     costing: Option<(&Costing, Option<BasePrice>)>,
+    (builder, diag): (Option<BaseBuilder>, &mut Vec<String>),
 ) -> PreviewView {
     let plan = match engine.plan(item, targets, blocked) {
         Ok(plan) => plan,
@@ -1363,7 +1385,15 @@ fn preview(
         relaxation: None,
         fractured,
         recommendation,
-        fractured_base: fractured_base_view(engine, item, targets, blocked, costing.map(|(c, _)| c)),
+        fractured_base: fractured_base_view(
+            engine,
+            item,
+            targets,
+            blocked,
+            costing.map(|(c, _)| c),
+            builder.unwrap_or(ch_engine::fractured_base_item),
+            diag,
+        ),
     }
 }
 
@@ -1373,32 +1403,54 @@ pub const FRACTURED_BASE_NOTE: &str =
 
 /// The fractured-base note ([`FracturedBaseView`]): for an item with no
 /// fractured modifier, each normal-section target fractured alone on the
-/// item made Rare (`ch_engine::Engine::fractured_bases`), the hardest
-/// first. Each entry shows its route's cost per finished item in the three
-/// units with *Show average cost* on and a number (the base not counted),
-/// else the route's chance in short, or `no route`. `None` with no such
-/// target.
+/// item made Rare (`ch_engine::Engine::fractured_bases`, each base built by
+/// `build`), the best route first (`ch_engine::headline`: the lowest cost
+/// per finished item when every routed entry has one, else the highest
+/// known chance, a tie to the hardest target). Each entry shows its route's
+/// cost per finished item in the three units with *Show average cost* on
+/// and a number (the base not counted), else the route's chance in short,
+/// `no route` when the engine plans none, or [`FRACTURED_BASE_REFUSED`]
+/// with the reason when its base could not be built or planned; that
+/// reason also goes to `diag` as one `diag.log` line naming the target's
+/// modifier id (never item text). `None` with no such target.
 pub(crate) fn fractured_base_view(
     engine: &Engine,
     item: &Item,
     targets: &[Target],
     blocked: &[String],
     costing: Option<&Costing>,
+    build: BaseBuilder,
+    diag: &mut Vec<String>,
 ) -> Option<FracturedBaseView> {
-    let bases = engine.fractured_bases(item, targets, blocked).ok()?;
+    let bases = engine
+        .fractured_bases_with(item, targets, blocked, build)
+        .ok()?;
     if bases.is_empty() {
         return None;
     }
-    let hardest = ch_engine::hardest(&bases);
+    for b in &bases {
+        if let Some(why) = &b.refusal {
+            diag.push(format!("craft: fractured base for {} refused: {why}", b.mod_id));
+        }
+    }
+    let units = |route: &Route| {
+        let c = costing?;
+        let book = c.book.as_ref()?;
+        Some((cost::three_units(&route.chance, book, None)?, c))
+    };
+    // The cost per finished item, where it is a full number.
+    let per_item = |b: &ch_engine::FracturedBase| {
+        let route = b.route.as_ref()?;
+        let (u, _) = units(route)?;
+        (!u.at_least && route.chance.chance.is_some_and(|p| p > 0.0)).then_some(u.exalted)
+    };
+    let lead = ch_engine::headline(&bases, per_item);
     let entry = |b: &ch_engine::FracturedBase| {
-        let result = match &b.route {
-            None => "no route".to_string(),
-            Some(route) => costing
-                .and_then(|c| {
-                    let book = c.book.as_ref()?;
-                    let u = cost::three_units(&route.chance, book, None)?;
-                    Some(units_line(&u, &unit_amounts(&u, c)))
-                })
+        let result = match (&b.refusal, &b.route) {
+            (Some(why), _) => format!("{FRACTURED_BASE_REFUSED}{why}"),
+            (None, None) => "no route".to_string(),
+            (None, Some(route)) => units(route)
+                .map(|(u, c)| units_line(&u, &unit_amounts(&u, c)))
                 .unwrap_or_else(|| chance_short(route)),
         };
         FracturedBaseEntry {
@@ -1413,16 +1465,20 @@ pub(crate) fn fractured_base_view(
         }
     };
     Some(FracturedBaseView {
-        headline: hardest.map(|h| entry(&bases[h])),
+        headline: lead.map(|h| entry(&bases[h])),
         others: bases
             .iter()
             .enumerate()
-            .filter(|(i, _)| Some(*i) != hardest)
+            .filter(|(i, _)| Some(*i) != lead)
             .map(|(_, b)| entry(b))
             .collect(),
         note: FRACTURED_BASE_NOTE.to_string(),
     })
 }
+
+/// What a fractured-base entry shows before the reason its base could not
+/// be built or planned.
+pub const FRACTURED_BASE_REFUSED: &str = "cannot be planned: ";
 
 /// With no route, the engine's one-target tier relaxation in words: which
 /// floor to lower, to what, and the currency that then adds it.

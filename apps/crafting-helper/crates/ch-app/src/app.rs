@@ -513,6 +513,10 @@ pub struct App {
     /// [`App::emit_app_settings`] sends the newest view last (as the
     /// updater's own number does for its part).
     settings_seq: AtomicU64,
+    /// The fractured-base refusals the last view carried, as their
+    /// `diag.log` lines: a view logs only those the one before it did not
+    /// carry, so each refusal is one line, not one per view.
+    base_refusals: Mutex<Vec<String>>,
 }
 
 impl App {
@@ -686,6 +690,7 @@ impl App {
             overlay_order: Mutex::new(()),
             stopped: AtomicBool::new(false),
             settings_seq: AtomicU64::new(0),
+            base_refusals: Mutex::new(Vec::new()),
         });
         for n in notes {
             app.diag(&format!("settings: {n}"));
@@ -735,11 +740,41 @@ impl App {
         self.tick_updates(self.clock.now_ms());
     }
 
-    /// The view now.
+    /// The view now. A target the fractured-base note could not build or
+    /// plan a base for writes one `diag.log` line, the first view that
+    /// carries it.
     pub fn get_view(&self) -> View {
         let newer = self.updater.newer().map(|v| v.to_string());
-        let st = self.lock();
-        view_of(&st, self.engine.as_ref(), newer)
+        let mut refusals = Vec::new();
+        let view = {
+            let st = self.lock();
+            view_of(&st, self.engine.as_ref(), newer, &mut refusals)
+        };
+        let new: Vec<String> = {
+            let mut last = self
+                .base_refusals
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            let new = refusals
+                .iter()
+                .filter(|line| !last.contains(line))
+                .cloned()
+                .collect();
+            *last = refusals;
+            new
+        };
+        for line in new {
+            self.diag(&line);
+        }
+        view
+    }
+
+    /// A test's builder for the fractured-base note's bases, in place of
+    /// `ch_engine::fractured_base_item`: how a test sees a base that cannot
+    /// be built, or that the engine refuses. Not for the shell.
+    #[doc(hidden)]
+    pub fn set_fractured_base_builder(&self, build: ch_engine::BaseBuilder) {
+        self.lock().craft.base_builder = Some(build);
     }
 
     /// The global hotkey was pressed: reads the clipboard once and grabs
@@ -2125,12 +2160,20 @@ impl Drop for App {
     }
 }
 
-/// The view of `st`, with the newer version a check found.
-fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>) -> View {
+/// The view of `st`, with the newer version a check found; the craft's
+/// `diag.log` lines for its fractured-base refusals go to `diag`.
+fn view_of(
+    st: &State,
+    engine: Option<&Engine>,
+    update_available: Option<String>,
+    diag: &mut Vec<String>,
+) -> View {
     // With *Show average cost* on, the costs read this open's prices (the
     // old league's after a league change, which the stamp says).
     let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
-    let mut craft = st.craft.view(engine, &st.blocked_currencies, costing.as_ref());
+    let mut craft = st
+        .craft
+        .view_logged(engine, &st.blocked_currencies, costing.as_ref(), diag);
     if let Some(g) = craft.guiding.as_mut() {
         g.watch = watch_line_view(st);
     }

@@ -11,9 +11,16 @@
 //! and the recommended route (or the first) kept. Neither the base's price
 //! nor the currency to clear an item down to it is counted anywhere here.
 //!
+//! A target whose base cannot be built, or that the engine refuses to plan,
+//! keeps its reason ([`FracturedBase::refusal`]) instead of being dropped or
+//! shown as having no route.
+//!
 //! The hardest target is the one whose start weight at its floor
 //! (`ch_data::start_weight`, the trade panel's "1 in N") is highest; a
-//! default weight is never the hardest, and ties go to list order.
+//! default weight is never the hardest, and ties go to list order. The note
+//! leads with the best route ([`headline`]): the lowest cost per finished
+//! item when every routed entry has a full cost, otherwise the highest
+//! known route chance; a tie goes to the hardest, then list order.
 
 use ch_data::{low_high, Kind, Section, WeightSource};
 use ch_item::{Item, ModKind};
@@ -37,12 +44,19 @@ pub struct FracturedBase {
     /// The start weight at that floor, a 1-in-N add; `None` for a default
     /// or unknown weight.
     pub weight: Option<f64>,
-    /// The base, as parsed from its text.
-    pub item: Item,
+    /// The base, as parsed from its text; `None` when it could not be
+    /// built (`refusal` says why).
+    pub item: Option<Item>,
     /// The recommended route on it, else the first; `None` when the engine
-    /// plans none (or refuses the base).
+    /// plans none, or with a `refusal`.
     pub route: Option<Route>,
+    /// Why the base could not be built ([`fractured_base_item`]'s `Err`), or
+    /// why the engine refused to plan it; `None` otherwise.
+    pub refusal: Option<String>,
 }
+
+/// Two route scores closer than this are a tie.
+const TIE: f64 = 1e-9;
 
 /// The base text for `item` with only `mod_id` at tier `floor`, fractured;
 /// `Err` with the reason when the item has no base type or item level,
@@ -143,16 +157,89 @@ pub fn hardest(bases: &[FracturedBase]) -> Option<usize> {
     best.map(|(i, _)| i)
 }
 
+/// The entry the fractured-base note leads with: the best route. With
+/// `cost` (the cost per finished item, `None` when it has no full number)
+/// known for every entry with a route, the lowest; otherwise the highest
+/// known route chance. Within [`TIE`], the hardest by start weight
+/// ([`hardest`]'s rule), then list order. An entry with no route or a
+/// refusal never leads; `None` when no entry has a route.
+pub fn headline(bases: &[FracturedBase], cost: impl Fn(&FracturedBase) -> Option<f64>) -> Option<usize> {
+    let routed: Vec<usize> = bases
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| b.route.is_some() && b.refusal.is_none())
+        .map(|(i, _)| i)
+        .collect();
+    let costs: Vec<Option<f64>> = routed.iter().map(|&i| cost(&bases[i])).collect();
+    let by_cost = !costs.is_empty() && costs.iter().all(Option::is_some);
+    // Lower is better: the cost, or the chance negated.
+    let score = |k: usize| -> Option<f64> {
+        if by_cost {
+            costs[k]
+        } else {
+            bases[routed[k]]
+                .route
+                .as_ref()
+                .and_then(|r| r.chance.chance)
+                .map(|c| -c)
+        }
+    };
+    let mut best: Option<usize> = None;
+    for k in 0..routed.len() {
+        let Some(b) = best else {
+            best = Some(k);
+            continue;
+        };
+        let better = match (score(k), score(b)) {
+            (Some(x), Some(y)) if x < y - TIE => true,
+            (Some(x), Some(y)) if (x - y).abs() <= TIE => harder(&bases[routed[k]], &bases[routed[b]]),
+            (Some(_), None) => true,
+            (None, None) => harder(&bases[routed[k]], &bases[routed[b]]),
+            _ => false,
+        };
+        if better {
+            best = Some(k);
+        }
+    }
+    best.map(|k| routed[k])
+}
+
+/// `a` is harder than `b`: a known start weight above `b`'s (a default or
+/// unknown weight is never harder).
+fn harder(a: &FracturedBase, b: &FracturedBase) -> bool {
+    match (a.weight, b.weight) {
+        (Some(x), Some(y)) => x > y,
+        (Some(_), None) => true,
+        _ => false,
+    }
+}
+
+/// How a fractured base is built: [`fractured_base_item`]'s shape. A test
+/// hands [`Engine::fractured_bases_with`] another to see a base that cannot
+/// be built, or that the engine refuses, kept with its reason.
+pub type BaseBuilder = fn(&Item, &str, u32) -> Result<Item, String>;
+
 impl Engine {
     /// One [`FracturedBase`] per normal-section target, in target order;
     /// empty when the item has a fractured modifier. Refuses what
-    /// [`Engine::plan`] refuses. A target whose base cannot be built is
-    /// left out.
+    /// [`Engine::plan`] refuses. A target whose base cannot be built, or
+    /// whose base the engine refuses, is kept with its reason.
     pub fn fractured_bases(
         &self,
         item: &Item,
         targets: &[Target],
         blocked: &[String],
+    ) -> Result<Vec<FracturedBase>, Refusal> {
+        self.fractured_bases_with(item, targets, blocked, fractured_base_item)
+    }
+
+    /// [`Engine::fractured_bases`] with each base built by `build`.
+    pub fn fractured_bases_with(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        build: BaseBuilder,
     ) -> Result<Vec<FracturedBase>, Refusal> {
         let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
         if item.has_fractured() {
@@ -163,9 +250,6 @@ impl Engine {
             if info.section != Section::Normal {
                 continue;
             }
-            let Ok(base) = fractured_base_item(item, &info.mod_id, info.floor) else {
-                continue;
-            };
             let weight = ch_data::start_weight(
                 ctx.data,
                 ctx.variant,
@@ -176,16 +260,22 @@ impl Engine {
             .ok()
             .filter(|w| w.source != WeightSource::Default && w.weight.is_finite())
             .map(|w| w.weight);
-            let route = self.plan(&base, targets, blocked).ok().and_then(|plan| {
-                let recommended = plan
-                    .routes
-                    .iter()
-                    .find_map(|r| r.recommendation.as_ref()?.recommended.clone());
-                let pick = recommended
-                    .and_then(|id| plan.routes.iter().position(|r| r.blueprint == id))
-                    .unwrap_or(0);
-                plan.routes.into_iter().nth(pick)
-            });
+            let (base, route, refusal) = match build(item, &info.mod_id, info.floor) {
+                Err(why) => (None, None, Some(why)),
+                Ok(base) => match self.plan(&base, targets, blocked) {
+                    Err(why) => (Some(base), None, Some(why.to_string())),
+                    Ok(plan) => {
+                        let recommended = plan
+                            .routes
+                            .iter()
+                            .find_map(|r| r.recommendation.as_ref()?.recommended.clone());
+                        let pick = recommended
+                            .and_then(|id| plan.routes.iter().position(|r| r.blueprint == id))
+                            .unwrap_or(0);
+                        (Some(base), plan.routes.into_iter().nth(pick), None)
+                    }
+                },
+            };
             out.push(FracturedBase {
                 target: t,
                 mod_id: info.mod_id.clone(),
@@ -193,6 +283,7 @@ impl Engine {
                 weight,
                 item: base,
                 route,
+                refusal,
             });
         }
         Ok(out)
