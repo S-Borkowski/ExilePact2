@@ -74,7 +74,7 @@ describe('the average cost', () => {
     }
     // Positive control: the words do occur in the views the cost draws from.
     expect(JSON.stringify(COST_FIXTURE_NAMES.map((n) => fixtureView(n)))).toMatch(COST_WORDS);
-  }, 60_000);
+  });
 
   it('cost_line_stamp_and_step_costs_follow_the_average_uses', async () => {
     const view = fixtureView('cost-priced');

@@ -559,10 +559,7 @@ describe('the craft window', () => {
     expect(text(first.querySelector('.tier'))).toBe('—');
     expect(first.querySelector('.tier')!.getAttribute('aria-label')).toBe('no tier');
     expect(texts(first, '.tag')).toEqual(['fractured', 'target']);
-    // Every fixture rendered once: 2.2 s alone, and beside the cargo runners
-    // of a parallel check it outran vitest's 5 s default. The limit only
-    // bounds a hang.
-  }, 60_000);
+  });
 
   it('planning_shows_the_items_own_mods_ticked', async () => {
     // Right after a grab (`craft-prefilled`): the item's own explicit
@@ -1725,8 +1722,5 @@ describe('the craft window', () => {
     }
     expect(open).not.toHaveBeenCalled();
     expect(window.location.href).toBe(before);
-    // Every fixture rendered, opened and pressed: beside the corner-safety
-    // runners of a parallel verify it took 9.5 s and outran vitest's 5 s
-    // default. The limit only bounds a hang.
-  }, 60_000);
+  });
 });
