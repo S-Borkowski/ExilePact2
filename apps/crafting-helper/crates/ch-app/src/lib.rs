@@ -143,14 +143,15 @@ pub use screen::{
 pub use settings::{CatalogueEntry, CatalogueGroup, MAX_ID_CHARS};
 pub use store::{default_dir, resolve_dir, DiagLog, Store, StoreError, DIR_ENV};
 pub use trade::{
-    percent_encode, trade_link, TradeModView, TradePickChoice, TradeSelection,
+    percent_encode, trade_link, CraftTargets, TradeModView, CRAFT_MODS_FRACTURED_HELP, TradePickChoice, TradeSelection,
     TradeUnsearchableView, TradeView, TradeWeightSource, MAX_TRADE_ITEM_LEVEL,
     MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 pub use updates::{Clock, SteadyClock, UpdateSetup, TICK_EVERY};
 pub use view::{
-    BlockedFrom, ChosenTarget, CraftBlockedEntry, CraftBlockedView, CraftItemView, CraftMode,
-    CraftView, CurrentStepView, FloorOption, GrabSource, GrabView, GuideStatusView, GuidingView,
+    BlockedFrom, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry,
+    CraftBlockedView, CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption,
+    FracturedBaseEntry, FracturedBaseView, GrabSource, GrabView, GuideStatusView, GuidingView,
     HistoryEntry, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
     OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, PricesState,
     PricesView, RecommendationView,

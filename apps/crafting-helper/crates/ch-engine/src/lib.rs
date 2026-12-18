@@ -30,6 +30,15 @@
 //!   whose floor, lowered to the tier an unblocked essence (or alloy, or
 //!   liquid emotion) guarantees, then gives a route using that currency
 //!   ([`Relaxation`]); `None` when they route already or nothing does.
+//! - "As high as possible": a floor-less [`Target::flexible`] target's
+//!   floor in force is the best tier a usable guaranteed currency adds,
+//!   never better than the item reaches ([`flexible_floor`]); the floor
+//!   [`TargetInfo`] reports says so.
+//! - [`Engine::fractured_bases`]: for an item with no fractured modifier,
+//!   each normal-section target's hypothetical base (the item made Rare
+//!   with only that target, at its floor, fractured; [`fractured_base_item`])
+//!   and the route planned on it, with its start weight so [`hardest`] can
+//!   pick the rarest.
 //! - [`Engine::blocker_advice`]: for a state-ordered route whose reveal is
 //!   followed by an exalt on the same side, the desecrated modifiers to take
 //!   if the target is not offered, each with the exalt's chance of a target
@@ -61,8 +70,10 @@
 //!   cost"): pure, given prices by catalogue id ([`cost::PriceBook`]), a
 //!   step's and a route's average cost from their expected uses, the cost
 //!   per finished item with a typed base price, the partial total naming
-//!   what it leaves out, and the routes compared by cost only when every
-//!   currency of every compared route has a price, by uses otherwise.
+//!   what it leaves out, the headline in Exalted, Chaos and Divine Orbs
+//!   with its per-currency breakdown ([`cost::three_units`]), and the
+//!   routes compared by cost only when every currency of every compared
+//!   route has a price, by uses otherwise.
 //!
 //! Every type M5 renders derives `Serialize`; the guide's state ([`Guide`])
 //! derives `Deserialize` too. `ch_data`, `ch_blueprint` and `ch_item` are
@@ -117,6 +128,7 @@ pub mod cost;
 mod engine;
 mod flux;
 mod fracture;
+mod fractured_base;
 mod guide;
 mod odds;
 mod relax;
@@ -131,8 +143,9 @@ pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};
 pub use conflict::SwapRefusal;
-pub use context::{Refusal, Target, TargetInfo};
+pub use context::{flexible_floor, Refusal, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
+pub use fractured_base::{fractured_base_item, hardest, FracturedBase};
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };

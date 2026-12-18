@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 
 use ch_engine::chain::{self, recommend, solve, Chain, ChainState, ChanceLabel, Solved, To};
 use ch_engine::cost::{
-    compare, route_cost, spend, step_cost, BasePrice, Basis, CostError, PriceBook, RouteCost,
-    MAX_BASE_PRICE,
+    compare, route_cost, spend, step_cost, three_units, BasePrice, Basis, CostError, Per,
+    PriceBook, RouteCost, Units, CHAOS_ORB, DIVINE_ORB, MAX_BASE_PRICE,
 };
 use ch_engine::{RouteChance, UnknownStep};
 use common::items_path;
@@ -385,6 +385,115 @@ fn routes_are_compared_by_cost_only_when_every_price_is_known() {
     assert!(by_uses.per_item.is_empty());
 }
 
+/// The headline in three units: per finished item below certain, the
+/// Exalted total over the Chaos and Divine Orb's prices, and a breakdown
+/// whose shares (and the base's) sum to it.
+#[test]
+fn three_units_convert_the_exalted_total() {
+    let chains = chains();
+    let removal = [
+        ("orb-of-annulment", 4.0),
+        ("perfect-exalted-orb", 20.0),
+        ("omen-of-sinistral-exaltation", 30.0),
+        ("omen-of-sinistral-annulment", 15.0),
+        (CHAOS_ORB, 10.0),
+        (DIVINE_ORB, 250.0),
+    ];
+    let u = three_units(&chance_of(&chains, "uncertain-removal"), &book(&removal), None).unwrap();
+    let per_item = (3.25 * 4.0 + 3.0 * 20.0 + 3.0 * 30.0 + 2.25 * 15.0) / 0.75;
+    assert_eq!(u.per, Per::Item);
+    assert!(close(u.exalted, per_item), "{u:?}");
+    assert!(close(u.chaos.unwrap(), per_item / 10.0));
+    assert!(close(u.divine.unwrap(), per_item / 250.0));
+    assert!(!u.at_least && u.base.is_none());
+    let ids: Vec<&str> = u.breakdown.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "omen-of-sinistral-annulment",
+            "omen-of-sinistral-exaltation",
+            "orb-of-annulment",
+            "perfect-exalted-orb"
+        ]
+    );
+    assert!(close(u.breakdown[2].uses, 3.25 / 0.75));
+    assert!(close(u.breakdown.iter().map(|s| s.share).sum::<f64>(), per_item));
+
+    // A certain route: per attempt, the base counted once, the reveal not
+    // listed (its omen is).
+    let reroll = [
+        ("orb-of-annulment", 4.0),
+        ("perfect-chaos-orb", 2.0),
+        ("desecrate", 2.0),
+        ("omen-of-dextral-necromancy", 8.0),
+        ("omen-of-abyssal-echoes", 6.0),
+        ("omen-of-light", 25.0),
+    ];
+    let chance = chance_of(&chains, "reroll-fractured-start");
+    let attempt = route_cost(&chance, &book(&reroll), None).attempt.unwrap();
+    let u = three_units(&chance, &book(&reroll), Some(BasePrice::new(5.0).unwrap())).unwrap();
+    assert_eq!(u.per, Per::Attempt);
+    assert!(close(u.exalted, attempt + 5.0));
+    assert_eq!(u.base, Some(5.0));
+    assert!(u.breakdown.iter().all(|s| s.id != "reveal"));
+    assert!(close(
+        u.breakdown.iter().map(|s| s.share).sum::<f64>() + 5.0,
+        u.exalted
+    ));
+}
+
+/// An orb with no price that hour has no amount; the others still show. A
+/// partial total is "at least", and nothing priced is no headline.
+#[test]
+fn a_unit_without_a_rate_is_left_out() {
+    let chains = chains();
+    let chance = chance_of(&chains, "uncertain-removal");
+    let mut prices = vec![
+        ("orb-of-annulment", 4.0),
+        ("perfect-exalted-orb", 20.0),
+        ("omen-of-sinistral-exaltation", 30.0),
+        ("omen-of-sinistral-annulment", 15.0),
+        (CHAOS_ORB, 10.0),
+    ];
+    let u: Units = three_units(&chance, &book(&prices), None).unwrap();
+    assert_eq!(u.divine, None);
+    assert!(close(u.chaos.unwrap(), u.exalted / 10.0));
+    // The control: priced, it shows.
+    prices.push((DIVINE_ORB, 250.0));
+    assert!(three_units(&chance, &book(&prices), None)
+        .unwrap()
+        .divine
+        .is_some());
+
+    let partial = three_units(
+        &chance_of(&chains, "unknown-reveal"),
+        &book(&[("perfect-chaos-orb", 2.0), ("desecrate", 2.0)]),
+        None,
+    )
+    .unwrap();
+    assert_eq!(partial.per, Per::Attempt);
+    assert!(partial.at_least);
+    assert_eq!((partial.chaos, partial.divine), (None, None));
+    assert_eq!(three_units(&chance, &PriceBook::default(), None), None);
+}
+
+fn units_json(u: Option<Units>) -> Value {
+    let Some(u) = u else {
+        return Value::Null;
+    };
+    json!({
+        "basis": match u.per { Per::Item => "per-item", Per::Attempt => "attempt" },
+        "exalted": u.exalted,
+        "chaos": u.chaos,
+        "divine": u.divine,
+        "at_least": u.at_least,
+        "breakdown": u.breakdown.iter().map(|s| json!({
+            "id": s.id, "uses": s.uses, "price": s.price, "share": s.share,
+        })).collect::<Vec<_>>(),
+        "base": u.base,
+    })
+}
+
 // --- the case file, against the model -------------------------------------
 
 fn missing_json(list: &[ch_engine::cost::Unpriced]) -> Value {
@@ -490,7 +599,11 @@ fn case_record(chains: &BTreeMap<String, Recorded>, case: &Value) -> Value {
         let s = solved(chains, id);
         let chance = route_chance(r, &s);
         let cost = route_cost(&chance, book, base);
-        routes.insert(id.to_string(), route_record(r, &s, &cost, book));
+        let mut record = route_record(r, &s, &cost, book);
+        if case["units"].as_bool() == Some(true) {
+            record["units"] = units_json(three_units(&chance, book, base));
+        }
+        routes.insert(id.to_string(), record);
         chances.push((*id, chance));
     }
     let mut out = json!({ "routes": Value::Object(routes) });
@@ -531,6 +644,8 @@ fn cost_matches_the_model_cases() {
         "no-base-price",
         "compare-by-cost",
         "compare-falls-back-to-uses",
+        "three-units",
+        "unit-without-price",
     ] {
         assert!(kinds.contains(kind), "no {kind} case");
     }

@@ -197,14 +197,17 @@ const BELT_REVEAL_FACTS: [&str; 4] = [
     "reveal-ordinary-exalt-weights",
 ];
 
-/// `odds` is an estimate's line: the percent first, then a basis that says
-/// it is an estimate, names the facts it rests on and the Echoes reroll,
-/// and says the ordinary draws' weights are from before 1.0.
-fn assert_belt_estimate(odds: &str) {
+/// `line` is an estimate's: the odds the percent alone, and the detail a
+/// basis that says it is an estimate, names the facts it rests on and the
+/// Echoes reroll, and says the ordinary draws' weights are from before 1.0.
+fn assert_belt_estimate(line: &ch_app::StepLineView) {
+    let short = line.odds.as_deref().unwrap_or_default();
     assert!(
-        odds.starts_with('~') || odds.starts_with("under 1%"),
-        "{odds}"
+        short.starts_with('~') || short == "under 1%",
+        "{short}"
     );
+    assert!(!short.contains('('), "{short}");
+    let odds = line.odds_detail.as_deref().unwrap_or_default();
     for fact in BELT_REVEAL_FACTS.iter().chain(&["Abyssal Echoes"]) {
         assert!(odds.contains(fact), "{fact}: {odds}");
     }
@@ -248,7 +251,7 @@ fn reveal_step_shows_an_estimate_that_names_its_facts() {
         .find(|s| s.id == "reveal-last")
         .expect("the reveal step")
         .clone();
-    assert_belt_estimate(reveal.odds.as_deref().unwrap_or_default());
+    assert_belt_estimate(&reveal);
 
     // The guide: the desecration done, the belt holds an unrevealed suffix
     // and the reveal is the current step, with the same kind of estimate.
@@ -260,7 +263,7 @@ fn reveal_step_shows_an_estimate_that_names_its_facts() {
     let view = app.grab_text(Some(&unrevealed));
     let current = step(&view);
     assert_eq!(current.step.id, "reveal-last");
-    assert_belt_estimate(current.step.odds.as_deref().unwrap_or_default());
+    assert_belt_estimate(&current.step);
     app.shutdown();
 }
 
@@ -277,8 +280,8 @@ fn reveal_beside_an_overridden_modifier_names_both_sources() {
     let view = app.get_view();
     let reveal = route(&view).steps.last().unwrap();
     assert_eq!(reveal.id, "reveal-last");
-    let odds = reveal.odds.as_deref().unwrap_or_default();
-    assert!(odds.starts_with('~'), "{odds}");
+    assert!(reveal.odds.as_deref().unwrap_or_default().starts_with('~'));
+    let odds = reveal.odds_detail.as_deref().unwrap_or_default();
     assert!(odds.contains("an estimate"), "{odds}");
     assert!(
         odds.contains("pre-1.0 weights from poe2db fetched 20"),
@@ -299,8 +302,9 @@ fn desecration_step_odds_stay_unknown_beside_the_reveal_estimate() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = planned(tmp.path(), &shell, &belt("belt-2p1s"), &cold_missing(), &[]);
-    let check = |odds: &str| {
-        assert!(odds.starts_with("odds unknown: "), "{odds}");
+    let check = |line: &ch_app::StepLineView| {
+        assert_eq!(line.odds.as_deref(), Some("odds unknown"));
+        let odds = line.odds_detail.as_deref().unwrap_or_default();
         assert!(odds.contains("reveal"), "{odds}");
         assert!(!odds.contains("no established weights"), "{odds}");
     };
@@ -310,7 +314,7 @@ fn desecration_step_odds_stay_unknown_beside_the_reveal_estimate() {
         .iter()
         .find(|s| s.id == "desecrate-last")
         .expect("the desecration step");
-    check(desecrate.odds.as_deref().unwrap_or_default());
+    check(desecrate);
     // Its neighbour, the control: the reveal's odds are known.
     let reveal = steps.iter().find(|s| s.id == "reveal-last").unwrap();
     assert!(reveal.odds.as_deref().is_some_and(|o| o.starts_with('~')));
@@ -318,7 +322,7 @@ fn desecration_step_odds_stay_unknown_beside_the_reveal_estimate() {
     let view = app.accept_craft();
     let current = step(&view);
     assert_eq!(current.step.id, "desecrate-last");
-    check(current.step.odds.as_deref().unwrap_or_default());
+    check(&current.step);
     app.shutdown();
 }
 

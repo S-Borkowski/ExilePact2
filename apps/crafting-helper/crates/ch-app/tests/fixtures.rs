@@ -271,6 +271,18 @@ fn main_views() -> Vec<(&'static str, View)> {
     let app = planned("planning");
     out.push(("craft-planning", app.get_view()));
     app.shutdown();
+    // "As high as possible" (since 1.0.2): the ring's three resistances
+    // sent with no floor, each held at the tier its best usable essence
+    // adds, the label naming it.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("flexible"), &shell);
+    app.grab_text(Some(&ring("01-start")));
+    let flexible: Vec<_> = RING_TARGETS
+        .iter()
+        .map(|id| ch_app::ch_engine::Target::new(*id, None))
+        .collect();
+    out.push(("craft-flexible", app.set_targets(&flexible)));
+    app.shutdown();
     // Right after the grab of the ring's start, before any target is
     // changed: its own two modifiers ticked, each at its tier.
     let shell = FakeShell::default();
@@ -552,9 +564,26 @@ fn main_views() -> Vec<(&'static str, View)> {
         watching("watch-unavailable", &screen, None, 1),
     ));
 
-    // The trade panel, opened over the planning ring craft.
+    // The trade panel opened over the planning ring craft fills from it
+    // (since 1.0.2): its class, base type and targets at their floors, the
+    // craft's targets a list of their own.
+    let app = planned("trade-from-craft");
+    out.push((
+        "trade-from-craft",
+        app.set_trade_search(&TradeSelection {
+            open: true,
+            ..TradeSelection::default()
+        }),
+    ));
+    app.shutdown();
+    // The other panel states, over the same craft: opened (and so filled)
+    // first, then each selection as the page sends it.
     let trade = |dir: &str, steps: &[TradeSelection]| {
         let app = planned(dir);
+        app.set_trade_search(&TradeSelection {
+            open: true,
+            ..TradeSelection::default()
+        });
         let mut view = app.get_view();
         for sel in steps {
             view = app.set_trade_search(sel);
@@ -763,7 +792,85 @@ fn main_views() -> Vec<(&'static str, View)> {
         .unwrap();
     out.push(("cost-old-league", app.get_view()));
     app.shutdown();
+    // The cost from a base with a target already fractured (since 1.0.2):
+    // the hardest target first, the others under it, each a cost in the
+    // three units.
+    let app = costed(
+        "cost-fractured-base",
+        priced(),
+        &no_target,
+        &reroll_targets,
+        "chaos-reroll-fracture-first",
+    );
+    out.push(("cost-fractured-base", app.get_view()));
+    app.shutdown();
     out
+}
+
+/// `s` is a percent as the short forms write it: `~<n>%` or `~<n.n>%`.
+fn is_percent(s: &str) -> bool {
+    s.strip_prefix('~')
+        .and_then(|p| p.strip_suffix('%'))
+        .is_some_and(|n| {
+            let (whole, frac) = n.split_once('.').unwrap_or((n, "0"));
+            !whole.is_empty()
+                && whole.chars().all(|c| c.is_ascii_digit())
+                && frac.len() == 1
+                && frac.chars().all(|c| c.is_ascii_digit())
+        })
+}
+
+/// The step odds' short form: `[takes a target N in M; ](~N% | ~N.N% |
+/// under 1% | certain | no chance | odds unknown)[, on average N tries]`.
+fn is_short_odds(s: &str) -> bool {
+    let digits = |t: &str| !t.is_empty() && t.chars().all(|c| c.is_ascii_digit());
+    let number = |t: &str| !t.is_empty() && t.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',');
+    let mut rest = s;
+    if let Some(r) = rest.strip_prefix("takes a target ") {
+        let Some((risk, after)) = r.split_once("; ") else {
+            return false;
+        };
+        let Some((n, m)) = risk.split_once(" in ") else {
+            return false;
+        };
+        if !digits(n) || !digits(m) {
+            return false;
+        }
+        rest = after;
+    }
+    if let Some((odds, tries)) = rest.split_once(", on average ") {
+        let ok = tries.strip_suffix(" tries").is_some_and(number);
+        if !ok {
+            return false;
+        }
+        rest = odds;
+    }
+    is_percent(rest) || ["under 1%", "certain", "no chance", "odds unknown"].contains(&rest)
+}
+
+/// Every `odds` key under `v` is the short odds, every `chance` key the
+/// route's short chance.
+fn short_forms(name: &str, v: &Value) {
+    match v {
+        Value::Object(map) => {
+            for (k, x) in map {
+                match (k.as_str(), x) {
+                    ("odds", Value::String(s)) => {
+                        assert!(is_short_odds(s), "{name}: odds {s:?}")
+                    }
+                    ("chance", Value::String(s)) => assert!(
+                        is_percent(s)
+                            || ["under 1%", "certain", "no chance", "chance unknown"]
+                                .contains(&s.as_str()),
+                        "{name}: chance {s:?}"
+                    ),
+                    _ => short_forms(name, x),
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|x| short_forms(name, x)),
+        _ => {}
+    }
 }
 
 fn json_files(dir: &Path) -> Vec<String> {
@@ -975,10 +1082,15 @@ fn fixtures_are_current() {
     };
     let priced = route_cost("cost-priced").unwrap();
     assert!(
-        priced.complete && priced.text.contains(" Exalted Orbs per attempt ("),
+        priced.complete
+            && priced.basis.as_deref() == Some("per attempt")
+            && priced.text.starts_with("about ")
+            && priced.text.ends_with(" per attempt"),
         "{}",
         priced.text
     );
+    assert_eq!(priced.amounts.len(), 3);
+    assert!(!priced.breakdown.is_empty());
     assert_eq!(
         priced.thin.as_deref(),
         Some("Thinly traded in the hour: Perfect Chaos Orb (4 traded).")
@@ -992,13 +1104,12 @@ fn fixtures_are_current() {
         rec.text
     );
     let based = route_cost("cost-base-price").unwrap();
-    assert!(
-        based
-            .text
-            .contains(" Exalted Orbs per finished item with the base at 5 Exalted Orbs"),
-        "{}",
-        based.text
+    assert_eq!(
+        based.detail[0],
+        "The base at 5 Exalted Orbs is counted once per attempt."
     );
+    assert!(based.text.ends_with(" per finished item"), "{}", based.text);
+    assert_eq!(based.breakdown.last().unwrap().name, "The base");
     assert_eq!(
         view("cost-base-price")
             .craft
@@ -1013,11 +1124,12 @@ fn fixtures_are_current() {
         .text
         .contains("the base at 5 Exalted Orbs counted in both"));
     let partial = route_cost("cost-partial").unwrap();
-    assert!(!partial.complete);
+    assert!(!partial.complete && partial.at_least);
+    assert!(partial.text.starts_with("at least "), "{}", partial.text);
     assert!(
-        partial.text.contains(", not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown)"),
-        "{}",
-        partial.text
+        partial.detail.iter().any(|d| d == "Not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown)."),
+        "{:?}",
+        partial.detail
     );
     assert_eq!(route_cost("cost-no-trades"), None);
     assert_eq!(
@@ -1040,10 +1152,30 @@ fn fixtures_are_current() {
     // The old league's prices still give the costs.
     let kept = route_cost("cost-old-league").unwrap();
     assert!(
-        kept.complete && kept.text.contains(", the base not counted"),
-        "{}",
-        kept.text
+        kept.complete && kept.detail[0] == "The base is not counted.",
+        "{:?}",
+        kept.detail
     );
+    // The fractured-base note: the hardest target first, the others under
+    // it, each priced in the three units; the words of what it leaves out.
+    let note = view("cost-fractured-base")
+        .craft
+        .planning
+        .as_ref()
+        .and_then(|p| p.preview.as_ref())
+        .and_then(|p| p.fractured_base.clone())
+        .expect("the fractured-base note");
+    let head = note.headline.as_ref().unwrap();
+    assert!(head.text.starts_with("From a base with "), "{}", head.text);
+    assert_eq!(note.others.len(), 2);
+    for e in note.headline.iter().chain(&note.others) {
+        assert!(
+            e.result == "no route" || e.result.contains(" Exalted Orbs"),
+            "{}",
+            e.result
+        );
+    }
+    assert_eq!(note.note, ch_app::craft::FRACTURED_BASE_NOTE);
     assert!(view("empty").grab.is_none() && view("empty").status.is_none());
     assert!(view("grabbed-item").grab.as_ref().unwrap().looks_like_item);
     assert!(
@@ -1099,17 +1231,18 @@ fn fixtures_are_current() {
     // Exile 2's stands in for it: the orbs' odds are known and name both
     // sources. The desecration's own odds stay unknown: this is the view
     // the pages read `odds unknown` from (fixtures README).
-    assert!(route.steps[0].odds.as_deref().is_some_and(
-        |o| o.starts_with('~') && o.contains("tier weights from Craft of Exile 2 read")
-    ));
+    assert!(route.steps[0]
+        .odds
+        .as_deref()
+        .is_some_and(|o| o.starts_with('~')));
+    assert!(route.steps[0]
+        .odds_detail
+        .as_deref()
+        .is_some_and(|o| o.contains("tier weights from Craft of Exile 2 read")));
     let unknown: Vec<&str> = route
         .steps
         .iter()
-        .filter(|s| {
-            s.odds
-                .as_deref()
-                .is_some_and(|o| o.starts_with("odds unknown: "))
-        })
+        .filter(|s| s.odds.as_deref() == Some("odds unknown"))
         .map(|s| s.id.as_str())
         .collect();
     assert_eq!(unknown, ["desecrate"]);
@@ -1117,6 +1250,32 @@ fn fixtures_are_current() {
     // No route carries the blueprint's notes; every step line carries its
     // target modifiers.
     assert!(route.steps.iter().all(|s| !s.targets.is_empty()));
+    // "As high as possible": no floor chosen, the essence's tier in force,
+    // and the label names it.
+    let flexible = plan("craft-flexible");
+    assert_eq!(flexible.targets.len(), 3);
+    assert!(flexible.targets.iter().all(|t| t.floor.is_none()));
+    let fire = flexible
+        .targets
+        .iter()
+        .find(|t| t.mod_id == "suffix-to-fire-resistance")
+        .unwrap();
+    assert!(fire.floor_in_force > fire.best_tier);
+    let label = &flexible
+        .choices
+        .suffixes
+        .iter()
+        .find(|c| c.mod_id == "suffix-to-fire-resistance")
+        .unwrap()
+        .floors[0]
+        .label;
+    assert_eq!(
+        label,
+        &format!(
+            "As high as possible (T{}, T{} accepted)",
+            fire.best_tier, fire.floor_in_force
+        )
+    );
     let prefilled = plan("craft-prefilled");
     assert_eq!(prefilled.targets.len(), 2);
     assert!(prefilled.item.modifiers.iter().all(|m| m.meets_target));
@@ -1146,13 +1305,12 @@ fn fixtures_are_current() {
     // Every belt suffix has a real weight: the exalt's odds, the reveal's
     // estimate and its blocker line are known, and all three say the weights
     // are from before 1.0.
-    let exalt = blocker.steps.last().unwrap().odds.as_deref().unwrap();
-    assert!(
-        exalt.starts_with('~') && exalt.contains("pre-1.0 weights from poe2db"),
-        "{exalt}"
-    );
+    let exalt = blocker.steps.last().unwrap();
+    assert!(exalt.odds.as_deref().unwrap().starts_with('~'));
+    let detail = exalt.odds_detail.as_deref().unwrap();
+    assert!(detail.contains("pre-1.0 weights from poe2db"), "{detail}");
     let reveal = &blocker.steps[2];
-    for said in [&reveal.odds, &reveal.blocker] {
+    for said in [&reveal.odds_detail, &reveal.blocker] {
         let said = said.as_deref().unwrap();
         assert!(said.contains("pre-1.0 weights from poe2db"), "{said}");
     }
@@ -1227,13 +1385,12 @@ fn fixtures_are_current() {
         .iter()
         .map(|s| s.odds.as_deref().unwrap_or_default())
         .collect();
-    assert!(odds[0].starts_with("odds unknown: "), "{}", odds[0]);
+    assert_eq!(odds[0], "odds unknown");
+    assert!(odds[1].starts_with('~'), "{}", odds[1]);
+    let detail = last.steps[1].odds_detail.as_deref().unwrap_or_default();
     assert!(
-        odds[1].starts_with('~')
-            && odds[1].contains("an estimate")
-            && odds[1].contains("tier weights from Craft of Exile 2 read"),
-        "{}",
-        odds[1]
+        detail.contains("an estimate") && detail.contains("tier weights from Craft of Exile 2 read"),
+        "{detail}"
     );
     for s in &last.steps {
         assert_eq!(s.fallback, None, "{}", s.id);
@@ -1323,6 +1480,7 @@ fn fixtures_are_current() {
     }
     let trade = |n: &str| &view(n).trade;
     for n in [
+        "trade-from-craft",
         "trade-empty",
         "trade-picking",
         "trade-one-side",
@@ -1332,6 +1490,36 @@ fn fixtures_are_current() {
         "trade-fractured",
     ] {
         assert_eq!(view(n).craft.mode, CraftMode::Planning, "{n}");
+    }
+    // Filled from the craft: the ring's class and base type, its three
+    // targets at their floors, its targets as their own list.
+    let filled = trade("trade-from-craft");
+    assert_eq!(filled.selection.class.as_deref(), Some("Rings"));
+    assert_eq!(filled.selection.base.as_deref(), Some("Amethyst Ring"));
+    let picks: Vec<(&str, Option<u32>)> = filled
+        .selection
+        .picks
+        .iter()
+        .map(|p| (p.mod_id.as_str(), p.floor))
+        .collect();
+    assert_eq!(
+        picks,
+        RING_TARGETS.iter().map(|id| (*id, Some(3))).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        view("trade-from-craft").status.as_ref().unwrap().text,
+        "Filled from the craft: 3 modifiers at their floors."
+    );
+    assert_eq!(filled.craft_mods.len(), 3);
+    assert!(filled
+        .prefixes
+        .iter()
+        .chain(&filled.suffixes)
+        .all(|r| !RING_TARGETS.contains(&r.mod_id.as_str())));
+    for (name, v) in &views {
+        if *name != "trade-from-craft" && v.trade.selection.class.as_deref() != Some("Rings") {
+            assert!(v.trade.craft_mods.is_empty(), "{name}");
+        }
     }
     assert_eq!(trade("trade-empty").selection.class, None);
     assert!(!trade("trade-empty").can_search);
@@ -1408,6 +1596,12 @@ fn fixtures_are_current() {
         view("trade-refused").status.as_ref().unwrap().kind,
         StatusKind::Error
     );
+
+    // Every `odds` and `chance` is the short form (since 1.0.2); the basis
+    // is in the detail beside it.
+    for (name, v) in &views {
+        short_forms(name, &serde_json::to_value(v).unwrap());
+    }
 
     // Every view reads back into its type and writes the same JSON; the
     // main view refuses an added and a dropped field.

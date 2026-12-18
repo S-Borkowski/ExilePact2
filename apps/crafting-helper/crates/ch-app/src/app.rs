@@ -1600,11 +1600,15 @@ impl App {
     /// class, base type, minimum item level, picks with their floors and
     /// *Both slots*). A refusal changes nothing, says why in the status line
     /// and logs `trade: refused: <reason>`; something dropped says how many.
-    /// Never touches the craft, opens nothing and sends nothing.
+    /// Opening the closed panel while the craft plans or guides with a
+    /// target fills it from the craft (`crate::trade::Trade::set_with_craft`)
+    /// unless the craft is the one the last fill read. Never touches the
+    /// craft, opens nothing and sends nothing.
     pub fn set_trade_search(&self, selection: &TradeSelection) -> View {
         let refused = {
             let mut st = self.lock();
-            let line = match st.trade.set(selection) {
+            let craft = st.craft.trade_targets(&st.blocked_currencies);
+            let line = match st.trade.set_with_craft(selection, craft.as_ref()) {
                 Ok(note) => Ok(note.map(StatusLine::info)),
                 Err(r) => Err(r),
             };
@@ -2146,6 +2150,7 @@ fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>
         trade: st.trade.view(
             &st.trade_league,
             league_ended(st).then(|| ENDED_LEAGUE_NOTE.to_string()),
+            st.craft.trade_targets(&st.blocked_currencies).as_ref(),
         ),
         prices: st.prices.view(st.show_cost, &st.trade_league),
     }

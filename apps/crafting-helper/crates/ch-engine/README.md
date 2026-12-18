@@ -25,7 +25,15 @@ the data, the join and the add and removal odds are `ch-data`'s
 - **`Engine::plan(item, targets, blocked) -> Result<Plan, Refusal>`**: every
   applicable `Route` and every `Rejected` blueprint with its `Rejection`.
   A `Target` is a data modifier id and an optional floor (1 is the best
-  tier; no floor means the best tier the item level reaches).
+  tier; no floor means the best tier the item level reaches). Since 1.0.2
+  a target made with `Target::flexible` ("As high as possible", the app's
+  target with no floor chosen) has a floor that accepts what a guaranteed
+  currency gives: `flexible_floor(data, variant, item_level, mod_id, best,
+  blocked)`, the best tier or, when lower, the best tier of the essences,
+  alloys and liquid emotions that add it at the item level and are not
+  blocked. An explicit floor is never lowered, and a desecrated target is
+  never flexible. The plan's `TargetInfo` says `flexible` and the floor in
+  force.
 - **`Engine::relax(item, targets, blocked) -> Result<Option<Relaxation>,
   Refusal>`** (0.2.0): the one-target tier relaxation, `None` when the
   targets already route or no single lowered floor makes a route. See
@@ -46,6 +54,22 @@ the data, the join and the add and removal odds are `ch-data`'s
 - **`Engine::observe(&mut guide, before, after) -> Outcome`**: the verdict on
   one change and the next step. **`Engine::current(guide, item)`**: the
   guide's step on an item.
+- **`Engine::fractured_bases(item, targets, blocked) ->
+  Result<Vec<FracturedBase>, Refusal>`** (1.0.2): for an item with no
+  fractured modifier, each normal-section target fractured alone at its
+  floor in force on the item's class, base, item level and implicits, made
+  Rare (`fractured_base_item`, built as item text and parsed), with the
+  route the engine plans for the same targets and blocked list (the
+  recommended one, or the first) and the target's start weight;
+  `hardest(bases)` is the highest known weight, a default weight never,
+  ties to the first. See `src/fractured_base.rs`.
+- **`cost::route_cost`, `cost::compare` and `cost::three_units`**: the
+  average cost of `docs/models/crafting-cost-spec.md`. `three_units`
+  (1.0.2) is the headline per finished item when the chance is known and
+  below certain, per attempt otherwise, in Exalted Orbs and converted to
+  Chaos and Divine Orbs by the hour's prices of `chaos-orb` and
+  `divine-orb` (a unit with no price is `None`), "at least" for a partial
+  total, with the per-currency breakdown and the base's share.
 - **`catalogue()`**: every crafting item the blocked list may name, the
   static part (`ch-blueprint`) then the data-backed essences, alloys and
   liquid emotions (one id per English name, with the classes it exists
@@ -440,6 +464,9 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test lord_omen
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test seeds_codex
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test reveal_odds
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test flexible_floor
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fractured_base
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test cost
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo clippy --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --all-targets -- -D warnings
 ```
@@ -576,6 +603,23 @@ resistances, the Breach and Contempt modifiers that nothing removes, and a
 Crystallisation omen with an alloy. `tests/shipped.rs` also holds the
 shipped class lists to the 28 classes and checks that the blueprints 1.0
 retired, kept in `tests/items/retired-1-0/`, are refused with their reason.
+`tests/flexible_floor.rs` (1.0.2) holds "As high as possible" on the
+magic belt of `tests/items/relax/`: the floor-less flexible target takes
+Greater Essence of Insulation's tier
+(`as_high_as_possible_takes_the_essence_tier`), the best essence tier wins
+(`the_best_essence_tier_wins`), a blocked essence does not lower it
+(`a_blocked_essence_does_not_lower_the_floor`), and the baselines: a
+modifier no essence adds keeps the best tier
+(`as_high_as_possible_without_an_essence_keeps_the_best_tier_baseline`)
+and an explicit floor is not lowered
+(`an_explicit_floor_is_not_lowered_baseline`).
+`tests/fractured_base.rs` (1.0.2) builds the fractured base of the
+`reroll-bought-fractured-base` dagger's two targets on a cleared base,
+plans a route for each, and skips an item already fractured.
+`tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
+against `cost_model.py`'s expectations, the three units among them
+(`three_units_convert_the_exalted_total`,
+`a_unit_without_a_rate_is_left_out`).
 `tests/common/` holds the helpers every engine test file shares. A `-p` build does not need the npm
 build.
 

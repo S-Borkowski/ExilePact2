@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use ch_blueprint::catalogue::ConflictValue;
+use ch_blueprint::catalogue::{id_from_name, ConflictValue};
 use ch_blueprint::{Condition, Rarity as BpRarity, Side};
 use ch_data::{AffixLimits, ClassData, Join, Kind, Section, VariantUnknown};
 use ch_item::{Form, Item, Rarity};
@@ -14,12 +14,20 @@ use crate::slots::Slots;
 
 /// A modifier the player wants: a data modifier id and the worst tier that
 /// still counts (1 is the best). No floor means the best tier the item's
-/// level reaches.
+/// level reaches, unless `flexible` is set.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Target {
     pub mod_id: String,
     #[serde(default)]
     pub floor: Option<u32>,
+    /// "As high as possible": with no floor, the floor in force is the best
+    /// tier a usable guaranteed currency (essence, alloy, liquid emotion)
+    /// adds, never better than the best tier the item reaches
+    /// ([`flexible_floor`]). Ignored with a floor, and on a desecrated
+    /// modifier. The app sets it on every floor-less target it receives;
+    /// the engine's tests and the slot model leave it off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub flexible: bool,
 }
 
 impl Target {
@@ -27,8 +35,47 @@ impl Target {
         Target {
             mod_id: mod_id.into(),
             floor,
+            flexible: false,
         }
     }
+
+    /// A floor-less target with the flexible floor: "As high as possible".
+    pub fn flexible(mod_id: impl Into<String>) -> Target {
+        Target {
+            mod_id: mod_id.into(),
+            floor: None,
+            flexible: true,
+        }
+    }
+}
+
+/// The flexible floor of a normal-section modifier: `max(best, t)`, `t`
+/// the best tier any usable guaranteed currency of the class adds to it on
+/// this variant, or `best` when none does. Usable means what
+/// [`Engine::relax`](crate::Engine::relax) counts: an essence, Perfect
+/// essence, alloy or liquid emotion whose match on the variant is this
+/// modifier, that is not blocked and whose item level fits.
+pub fn flexible_floor(
+    data: &ClassData,
+    variant: &str,
+    item_level: u32,
+    mod_id: &str,
+    best: u32,
+    blocked: &[String],
+) -> u32 {
+    let guaranteed = data
+        .essences
+        .iter()
+        .chain(data.liquid.iter())
+        .filter(|e| e.ilvl <= item_level)
+        .filter_map(|e| match e.matches.get(variant) {
+            Some(Some(m)) if m.mod_id == mod_id => Some((e, m.tier)),
+            _ => None,
+        })
+        .filter(|(e, _)| !blocked.contains(&id_from_name(&e.name)))
+        .map(|(_, tier)| tier)
+        .min();
+    guaranteed.map_or(best, |tier| tier.max(best))
 }
 
 /// A target checked against the item, with its floor applied.
@@ -39,6 +86,10 @@ pub struct TargetInfo {
     pub floor: u32,
     /// The best tier the item's level reaches on its variant.
     pub best_tier: u32,
+    /// The floor in force is the flexible one ([`Target::flexible`] on a
+    /// floor-less normal-section target): `floor` may then be worse than
+    /// `best_tier`, lowered to what a guaranteed currency adds.
+    pub flexible: bool,
     /// `desecrated`: only desecration can place it.
     pub section: Section,
     pub side: Kind,
@@ -215,7 +266,16 @@ impl<'a> Ctx<'a> {
                     data.class
                 )));
             };
-            let floor = t.floor.unwrap_or(best);
+            // An explicit floor is never lowered; a desecrated target has no
+            // guaranteed currency, so it is never flexible.
+            let flexible = t.flexible && t.floor.is_none() && m.section == Section::Normal;
+            let floor = match t.floor {
+                Some(floor) => floor,
+                None if flexible => {
+                    flexible_floor(data, variant, item_level, &m.id, best, blocked)
+                }
+                None => best,
+            };
             if floor < best {
                 return Err(invalid(format!(
                     "floor T{floor} is better than the best tier item level {item_level} reaches (T{best})"
@@ -234,6 +294,7 @@ impl<'a> Ctx<'a> {
                 mod_id: m.id.clone(),
                 floor,
                 best_tier: best,
+                flexible,
                 section: m.section,
                 side: m.kind,
                 family: m.family.clone(),

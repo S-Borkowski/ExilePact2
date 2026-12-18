@@ -133,10 +133,19 @@ fn grabbed_item_offers_valid_targets_by_side() {
         assert_eq!(c.best_tier, m.best_tier);
         assert_eq!(c.floors.len(), m.tiers.len() + 1, "{}", c.mod_id);
         assert_eq!(c.floors[0].floor, None);
-        assert_eq!(
-            c.floors[0].label,
+        // "As high as possible" names the tier a guaranteed currency lowers
+        // it to, when one does.
+        let accepted = if m.section == ch_app::ch_data::Section::Normal {
+            ch_app::ch_engine::flexible_floor(data, variant, 76, m.id, m.best_tier, &[])
+        } else {
+            m.best_tier
+        };
+        let label = if accepted > m.best_tier {
+            format!("As high as possible (T{}, T{accepted} accepted)", m.best_tier)
+        } else {
             format!("As high as possible (T{})", m.best_tier)
-        );
+        };
+        assert_eq!(c.floors[0].label, label, "{}", c.mod_id);
         assert_eq!(c.floors[1].floor, Some(m.best_tier));
         assert_eq!(c.floors[1].label, format!("At least T{}", m.best_tier));
     }
@@ -289,13 +298,37 @@ fn a_regrab_while_planning_adds_the_new_items_own_mods() {
     app.shutdown();
 }
 
+/// The ring's fire resistance on `02-chaos-fire` (T3) meets the target.
+fn fire_meets(p: &ch_app::PlanningView) -> bool {
+    p.item
+        .modifiers
+        .iter()
+        .find(|m| m.lines[0].contains("Fire Resistance"))
+        .unwrap()
+        .meets_target
+}
+
+/// The fire essences of rings: Lesser (T7), plain (T5), Greater (T3).
+const FIRE_ESSENCES: [&str; 3] = [
+    "lesser-essence-of-insulation",
+    "essence-of-insulation",
+    "greater-essence-of-insulation",
+];
+
+fn ids(list: &[&str]) -> Vec<String> {
+    list.iter().map(|s| s.to_string()).collect()
+}
+
+/// Baseline, kept: with no usable guaranteed currency, no floor is the best
+/// tier the item level reaches, held exactly, as before 1.0.2.
 #[test]
-fn no_floor_means_the_best_tier() {
+fn no_floor_means_the_best_tier_baseline() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = start(tmp.path(), &shell);
-    // Fire resistance at T3 on the ring.
+    // Fire resistance at T3 on the ring; every fire essence blocked.
     app.grab_text(Some(&ring("02-chaos-fire")));
+    app.set_craft_blocked(&ids(&FIRE_ESSENCES));
     let view = app.set_targets(&[Target::new(FIRE, None)]);
     let p = planning(&view);
     let best = p
@@ -311,15 +344,7 @@ fn no_floor_means_the_best_tier() {
     assert_eq!(p.targets[0].floor_in_force, best);
     assert_eq!(p.targets[0].best_tier, best);
     // T3 is below the best tier, so it does not meet the target...
-    let fire_mod = |p: &ch_app::PlanningView| {
-        p.item
-            .modifiers
-            .iter()
-            .find(|m| m.lines[0].contains("Fire Resistance"))
-            .unwrap()
-            .meets_target
-    };
-    assert!(!fire_mod(p));
+    assert!(!fire_meets(p));
     // ...and at least T3 it does.
     let view = app.set_targets(&[Target::new(FIRE, Some(3))]);
     let p = planning(&view);
@@ -327,7 +352,101 @@ fn no_floor_means_the_best_tier() {
         (p.targets[0].floor, p.targets[0].floor_in_force),
         (Some(3), 3)
     );
-    assert!(fire_mod(p));
+    assert!(fire_meets(p));
+    // The engine's own meaning of a floor-less target without the flag is
+    // unchanged: the best tier.
+    let item = ch_app::ch_item::parse(&ring("02-chaos-fire")).unwrap();
+    let plan = Engine::shipped()
+        .unwrap()
+        .plan(&item, &[Target::new(FIRE, None)], &[])
+        .unwrap();
+    assert_eq!(plan.targets[0].floor, best);
+    assert!(!plan.targets[0].flexible);
+    app.shutdown();
+}
+
+/// A target sent with no floor is "As high as possible": the flexible
+/// floor, the tier Greater Essence of Insulation adds (T3), so the ring's
+/// T3 fire resistance meets it and the essence routes open.
+#[test]
+fn set_targets_without_a_floor_is_flexible() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.grab_text(Some(&ring("02-chaos-fire")));
+    let view = app.set_targets(&[Target::new(FIRE, None)]);
+    let p = planning(&view);
+    let best = p.targets[0].best_tier;
+    assert!(best < 3);
+    assert_eq!(p.targets[0].floor, None, "as chosen: no floor");
+    assert_eq!(p.targets[0].floor_in_force, 3);
+    assert!(fire_meets(p));
+    // The plan is the engine's for the flagged target, with the same
+    // floor in force.
+    let item = ch_app::ch_item::parse(&ring("02-chaos-fire")).unwrap();
+    let plan = Engine::shipped()
+        .unwrap()
+        .plan(&item, &[Target::flexible(FIRE)], &[])
+        .unwrap();
+    assert_eq!(plan.targets[0].floor, 3);
+    assert!(plan.targets[0].flexible);
+    // An explicit floor at the best tier is never lowered.
+    let view = app.set_targets(&[Target::new(FIRE, Some(best))]);
+    let p = planning(&view);
+    assert_eq!(p.targets[0].floor_in_force, best);
+    assert!(!fire_meets(p));
+    // Greater Essence of Insulation blocked: the plain one's T5.
+    app.set_targets(&[Target::new(FIRE, None)]);
+    let view = app.set_craft_blocked(&ids(&["greater-essence-of-insulation"]));
+    assert_eq!(planning(&view).targets[0].floor_in_force, 5);
+    app.shutdown();
+}
+
+/// The floor option names the tier "As high as possible" accepts: `(T<best>,
+/// T<floor> accepted)` when an essence lowers it, `(T<best>)` when nothing
+/// does (no essence, or every one blocked).
+#[test]
+fn flexible_label_names_the_accepted_tier() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&ring("01-start")));
+    let label = |view: &View, id: &str| {
+        let p = planning(view);
+        p.choices
+            .prefixes
+            .iter()
+            .chain(&p.choices.suffixes)
+            .find(|c| c.mod_id == id)
+            .unwrap_or_else(|| panic!("no choice {id}"))
+            .floors[0]
+            .label
+            .clone()
+    };
+    let view = app.get_view();
+    let best = planning(&view)
+        .choices
+        .suffixes
+        .iter()
+        .find(|c| c.mod_id == FIRE)
+        .unwrap()
+        .best_tier;
+    assert_eq!(
+        label(&view, FIRE),
+        format!("As high as possible (T{best}, T3 accepted)")
+    );
+    // A modifier no currency adds: the best tier alone.
+    let armour = planning(&view)
+        .choices
+        .prefixes
+        .iter()
+        .find(|c| c.mod_id == "prefix-to-armour")
+        .map(|c| (c.mod_id.clone(), c.best_tier));
+    if let Some((id, b)) = armour {
+        assert_eq!(label(&view, &id), format!("As high as possible (T{b})"));
+    }
+    // Every fire essence blocked: nothing lowers it.
+    let view = app.set_craft_blocked(&ids(&FIRE_ESSENCES));
+    assert_eq!(label(&view, FIRE), format!("As high as possible (T{best})"));
     app.shutdown();
 }
 
@@ -466,14 +585,17 @@ fn targets_plan_a_route_with_odds_in_words() {
     assert_eq!(route.steps[0].instruction, CHAOS_STEP);
     assert_eq!(route.steps[0].uses, ["Chaos Orb"]);
     assert_eq!(route.steps[1].uses, ["Chaos Orb", "Omen of Whittling"]);
-    let first = route.steps[0].odds.as_deref().unwrap();
+    // The odds in short, their basis and sources in the detail.
+    assert!(route.steps[0].odds.as_deref().unwrap().starts_with('~'));
+    let first = route.steps[0].odds_detail.as_deref().unwrap();
     assert!(
         first.contains("pre-1.0 weights from poe2db fetched 20")
             && first.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
         "{first}"
     );
-    let desecrate = route.steps[2].odds.as_deref().unwrap();
-    assert!(desecrate.starts_with("odds unknown: "), "{desecrate}");
+    assert_eq!(route.steps[2].odds.as_deref(), Some("odds unknown"));
+    let desecrate = route.steps[2].odds_detail.as_deref().unwrap();
+    assert!(!desecrate.is_empty(), "the reason stays in the detail");
     assert!(route.steps.iter().all(|s| s.fallback.is_none()));
     assert!(preview.other_routes.iter().all(|r| r.blueprint != WHITTLE));
     // A route the item has not is refused.
@@ -788,9 +910,10 @@ fn known_odds_say_their_weights_are_pre_1_0() {
         .iter()
         .find(|s| s.uses[0] == "Perfect Exalted Orb")
         .unwrap_or_else(|| panic!("no exalt: {steps:?}"));
-    let odds = slam.odds.as_deref().unwrap();
+    assert!(slam.odds.as_deref().unwrap().starts_with('~'));
+    let odds = slam.odds_detail.as_deref().unwrap();
     assert!(
-        odds.starts_with('~') && odds.contains(" weight, pre-1.0 weights from poe2db fetched 20"),
+        odds.contains(" weight, pre-1.0 weights from poe2db fetched 20"),
         "{odds}"
     );
     app.shutdown();
@@ -1990,6 +2113,12 @@ fn accept_starts_the_guide_on_the_previewed_route() {
         .and_then(|p| p.route.as_ref())
         .map(|r| r.steps[0].odds.clone())
         .unwrap();
+    let planning_odds_detail = planning(&app.get_view())
+        .preview
+        .as_ref()
+        .and_then(|p| p.route.as_ref())
+        .map(|r| r.steps[0].odds_detail.clone())
+        .unwrap();
     let view = app.accept_craft();
     assert_eq!(
         status(&view),
@@ -2010,9 +2139,10 @@ fn accept_starts_the_guide_on_the_previewed_route() {
         planning_odds.as_deref(),
         "the guide says the previewed step's odds"
     );
+    assert_eq!(step.step.odds_detail, planning_odds_detail);
     assert!(step
         .step
-        .odds
+        .odds_detail
         .as_deref()
         .unwrap()
         .contains("tier weights from Craft of Exile 2 read"));

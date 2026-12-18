@@ -196,9 +196,11 @@ pub struct OverlayGuide {
     pub instruction: String,
     /// The currency's name, then each omen's, while active.
     pub uses: Vec<String>,
-    /// The odds in words, while active: the guiding view's step's, with its
-    /// average tries after the percent and its risk's short form before it
-    /// (`crate::overlay::overlay_odds`).
+    /// The odds in short, while active: the guiding view's step's percent
+    /// or word, with its average tries after it and its risk's short form
+    /// before it (`~12%, on average 8.3 tries`, `takes a target 1 in 3;
+    /// ~33%`; `crate::craft::overlay_odds`). The detail stays in the
+    /// craft window.
     pub odds: Option<String>,
     /// Why it is stuck or must be planned again: the first reason.
     pub why: Option<String>,
@@ -368,9 +370,13 @@ pub struct ItemModView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FloorOption {
-    /// What `set_targets` sends: `None` for "as high as possible".
+    /// What `set_targets` sends: `None` for "as high as possible", which the
+    /// app plans as a flexible floor (`ch_engine::Target::flexible`).
     pub floor: Option<u32>,
-    /// `As high as possible (T<best>)` or `At least T<n>`.
+    /// `As high as possible (T<best>)`, `As high as possible (T<best>,
+    /// T<floor> accepted)` when a guaranteed currency (an essence, alloy or
+    /// liquid emotion) lowers the flexible floor to T<floor>, or `At least
+    /// T<n>`.
     pub label: String,
 }
 
@@ -414,7 +420,8 @@ pub struct ChosenTarget {
     pub text: String,
     /// As chosen: `None` is "as high as possible".
     pub floor: Option<u32>,
-    /// The floor in force: the chosen one, or the best tier.
+    /// The floor in force: the chosen one; with none, the flexible floor
+    /// (the best tier, or the tier a usable guaranteed currency adds).
     pub floor_in_force: u32,
     pub best_tier: u32,
 }
@@ -473,8 +480,15 @@ pub struct StepLineView {
     pub targets: Vec<String>,
     /// The currency's name, then each omen's; empty for a manual step.
     pub uses: Vec<String>,
-    /// The odds in words; `None` for a manual step.
+    /// The odds in short (`crate::craft::odds_percent`): `~14%`, `~5.0%`,
+    /// `under 1%`, `certain`, `no chance` or `odds unknown`; `None` for a
+    /// manual step.
     pub odds: Option<String>,
+    /// What the short form leaves out, for the page to open on demand
+    /// (`crate::craft::odds_detail`): a known chance's basis (the weights it
+    /// counts, their sources and dates, `an estimate`), or why the odds are
+    /// unknown. `None` when `odds` is.
+    pub odds_detail: Option<String>,
     /// Set when an earlier alternative was passed over (never on a step the
     /// app named by the modifier levels), or when a state-ordered step was
     /// taken in place of the last target's desecration, saying why; both
@@ -567,18 +581,63 @@ pub struct RecommendationView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RouteCostView {
-    /// `about <x> Exalted Orbs per attempt`, then `; about <y> Exalted Orbs
-    /// per finished item with the base at <b> Exalted Orbs` (or `, the base
-    /// not counted`) when the chance is known and below certain; a partial
-    /// total `about <x> Exalted Orbs, not counting <n> <name> (no price) and
-    /// everything from step <k> (odds unknown)`; or why there is no number.
-    /// A chance with a label carries it in brackets, in the chance's words.
+    /// The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs ·
+    /// <z> Divine Orbs per finished item` (per finished item when the
+    /// chance is known and below certain, `per attempt` otherwise), `at
+    /// least …` for a partial total, an orb with no price left out; or why
+    /// there is no number (`No number: not counting …`, `No average cost:
+    /// …`).
     pub text: String,
+    /// `per finished item` or `per attempt`; `None` with no number.
+    pub basis: Option<String>,
+    /// The headline's amounts, side by side: the Exalted, Chaos and Divine
+    /// Orbs, in that order; empty with no number.
+    pub amounts: Vec<CostAmountView>,
+    /// The headline is a lower bound: something is left out.
+    pub at_least: bool,
+    /// The detail, opened on demand, one sentence each: whether the base
+    /// price is counted, what a partial total leaves out (`Not counting <n>
+    /// <name> (no price) and everything from step <k> (odds unknown).`), an
+    /// orb with no amount and why, and the chance's label in brackets, in
+    /// the chance's own words.
+    pub detail: Vec<String>,
+    /// The breakdown, opened on demand: each currency and omen the headline
+    /// counts, by catalogue id, then the base when it is counted.
+    pub breakdown: Vec<CostShareView>,
     /// Nothing left out, no unknown step.
     pub complete: bool,
-    /// `Thinly traded in the hour: <name> (<n> traded), …`: the priced
-    /// items it counts with fewer than 10 traded; `None` with none.
+    /// Part of the detail: `Thinly traded in the hour: <name> (<n>
+    /// traded), …`, the priced items it counts with fewer than 10 traded;
+    /// `None` with none.
     pub thin: Option<String>,
+}
+
+/// One unit of a route's headline cost.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CostAmountView {
+    /// `Exalted Orbs`, `Chaos Orbs` or `Divine Orbs`.
+    pub unit: String,
+    /// The amount in the tries' form (`1,240`, `5.1`, `under 0.1`); `None`
+    /// when the orb has no price that hour.
+    pub amount: Option<String>,
+    /// With no amount: `No <orb> amount: <why>.`
+    pub missing: Option<String>,
+}
+
+/// One line of a route cost's breakdown.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CostShareView {
+    /// The currency's or omen's English name, or `The base`.
+    pub name: String,
+    /// Its average uses on the headline's basis, in the tries' form;
+    /// `None` for the base.
+    pub uses: Option<String>,
+    /// Its price: `<p> Exalted Orbs`.
+    pub price: String,
+    /// Its share of the headline: `<s> Exalted Orbs`.
+    pub share: String,
 }
 
 /// The route the preview shows: what it targets and what to do, never the
@@ -592,10 +651,15 @@ pub struct RouteView {
     /// Where the technique came from (attribution).
     pub source: String,
     pub steps: Vec<StepLineView>,
-    /// The chance that the craft finishes, misses and loops counted, with
-    /// its weakest link in brackets, or `unknown: …` naming the step that
-    /// makes it so and the partial total (`crate::craft::chance_line`).
+    /// The chance that the craft finishes, misses and loops counted, in
+    /// short (`crate::craft::chance_short`): `~75%`, `certain`, `no chance`
+    /// or `chance unknown`, as the route select writes it.
     pub chance: String,
+    /// What the short form leaves out, opened on demand
+    /// (`crate::craft::chance_detail`): that misses and loops are counted
+    /// and the weakest link's label with the weights' sources and dates, or
+    /// the step that makes the chance unknown, why, and the partial uses.
+    pub chance_detail: String,
     /// `On average per attempt: <n> <name>, …` over every currency and omen
     /// one attempt spends; `None` with the chance unknown or nothing spent.
     pub uses: Option<String>,
@@ -655,6 +719,43 @@ pub struct PreviewView {
     pub fractured: Option<NoticeView>,
     /// With both Chaos reroll routes of an unfractured item offered.
     pub recommendation: Option<RecommendationView>,
+    /// With a route and no fractured modifier on the item: what the same
+    /// targets would take from a base with one target already fractured
+    /// (`crate::craft::fractured_base_view`); `None` otherwise.
+    pub fractured_base: Option<FracturedBaseView>,
+}
+
+/// The fractured-base note under the route's cost: each normal-section
+/// target's hypothetical base (the item made Rare with only that target, at
+/// its floor in force, fractured) and the route the engine plans on it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FracturedBaseView {
+    /// The hardest target fractured: the one with the highest start weight
+    /// at its floor (the trade panel's "1 in N"); a default weight is never
+    /// the hardest. `None` when no target has a known weight.
+    pub headline: Option<FracturedBaseEntry>,
+    /// The other targets, in list order, opened on demand.
+    pub others: Vec<FracturedBaseEntry>,
+    /// Always: what the note does not count.
+    pub note: String,
+}
+
+/// One target fractured, in the fractured-base note.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FracturedBaseEntry {
+    pub mod_id: String,
+    /// `From a base with <target text> fractured at T<floor>`.
+    pub text: String,
+    /// What that base takes: with *Show average cost* on and a number, the
+    /// cost per finished item in the three units (`about <x> Exalted Orbs ·
+    /// …`); otherwise the route's chance in short (`~75%`, `certain`,
+    /// `chance unknown`); `no route` when the engine plans none.
+    pub result: String,
+    /// The route planned on it (the recommended one, or the first); `None`
+    /// with no route.
+    pub route: Option<String>,
 }
 
 /// A tier relaxation the preview proposes when no route reaches the targets

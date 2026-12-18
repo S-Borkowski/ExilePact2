@@ -33,10 +33,24 @@
 //! says how many to remove. In that mode a new pick of a modifier the site
 //! lists no fractured stat for is refused; every row says whether it has one
 //! ([`TradeModView::fractured_reason`]), so the page can disable it.
+//!
+//! *Filled from the craft* (1.0.2): opening the closed panel while the craft
+//! is planning or guiding with a target ([`CraftTargets`]) fills the
+//! selection from it when its class, base type, targets or floors differ
+//! from what the last fill used: the item's class, its base type when the
+//! class's list has it, one pick per target the base offers and the site
+//! can search (list order, at most [`MAX_TRADE_PICKS`]) at its floor in
+//! force, no item level, *Search for* and *Match* as they were; the status
+//! line says how many were filled and why any were left out. Otherwise the
+//! stored selection is kept, so an edited one survives a close and reopen.
+//! With no craft, opening works as before. While the panel's class is the
+//! craft item's, the view lists the craft's targets the base offers as
+//! their own list ([`TradeView::craft_mods`]), rarest first, a default
+//! weight last; those rows leave the Prefixes and Suffixes lists.
 
 use ch_engine::ch_data::{
     class_data_by_name, index, start_weight, suggested_item_level, trade_offer, trade_query, Kind,
-    Odds, OfferedMod, TradeOffer, TradePick, TradeQuery, TradeSearch, WeightSource,
+    Odds, OfferedMod, Section, TradeOffer, TradePick, TradeQuery, TradeSearch, WeightSource,
     MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };
 use serde::{Deserialize, Serialize};
@@ -168,6 +182,15 @@ pub struct TradeView {
     pub suffixes: Vec<TradeModView>,
     /// The base's modifiers the site cannot search for, prefixes first.
     pub not_searchable: Vec<TradeUnsearchableView>,
+    /// While the panel's class is the craft item's and the craft has
+    /// targets: the targets the base offers, as rows of their own, rarest
+    /// first (the highest 1-in-N weight), a default weight last, ties in
+    /// target order. These rows are not in `prefixes` or `suffixes`. Empty
+    /// otherwise.
+    pub craft_mods: Vec<TradeModView>,
+    /// The craft list's help line in the fractured search
+    /// ([`CRAFT_MODS_FRACTURED_HELP`]); `None` otherwise, or with no list.
+    pub craft_mods_help: Option<String>,
     /// Another modifier may be picked: fewer than [`MAX_TRADE_PICKS`].
     pub can_pick: bool,
     /// `At most 8 modifiers in one search.` once 8 are picked.
@@ -282,15 +305,129 @@ pub fn trade_link(league: &str, query: &Value) -> Result<String, TradeRefusal> {
     Ok(link)
 }
 
-/// The panel's state: the selection, in memory only.
+/// The craft list's help line in the fractured search: the rarest target
+/// is the one worth buying fractured.
+pub const CRAFT_MODS_FRACTURED_HELP: &str =
+    "Fracture the rarest one: it leads this list, and every other target is easier to add.";
+
+/// What the craft hands the trade panel: its item's class and base type
+/// and its targets, each with its floor in force, in list order
+/// (`crate::craft`'s planning or guiding item).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CraftTargets {
+    /// As the `Item Class:` line writes it.
+    pub class: String,
+    pub base: Option<String>,
+    /// (data modifier id, floor in force), in list order; never empty.
+    pub targets: Vec<(String, u32)>,
+}
+
+/// The panel's state: the selection, in memory only, and the craft the last
+/// fill read.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Trade {
     sel: TradeSelection,
+    filled: Option<CraftTargets>,
 }
 
 impl Trade {
     pub fn selection(&self) -> &TradeSelection {
         &self.sel
+    }
+
+    /// `set_trade_search` with the craft at hand: opening the closed panel
+    /// with a craft whose class, base, targets or floors differ from the
+    /// last fill's fills the selection from it ([`Trade::fill`]); anything
+    /// else is [`Trade::set`].
+    pub fn set_with_craft(
+        &mut self,
+        next: &TradeSelection,
+        craft: Option<&CraftTargets>,
+    ) -> Result<Option<String>, TradeRefusal> {
+        if let Some(c) = craft.filter(|c| next.open && !self.sel.open && !c.targets.is_empty()) {
+            if self.filled.as_ref() != Some(c) {
+                return Ok(Some(self.fill(next, c)));
+            }
+        }
+        self.set(next)
+    }
+
+    /// The selection filled from `craft` (see the module doc): its class,
+    /// its base type when the class lists it, a pick per target the base
+    /// offers and the site can search at its floor in force, at most
+    /// [`MAX_TRADE_PICKS`], no item level; *Search for* and *Match* from
+    /// `next`. Returns the status line's words.
+    fn fill(&mut self, next: &TradeSelection, craft: &CraftTargets) -> String {
+        let mut sel = TradeSelection {
+            open: true,
+            class: Some(craft.class.clone()),
+            base: None,
+            item_level: None,
+            picks: Vec::new(),
+            both_slots: next.both_slots,
+            fractured: next.fractured,
+        };
+        self.filled = Some(craft.clone());
+        let data = class_data_by_name(&craft.class);
+        let base = craft
+            .base
+            .as_ref()
+            .filter(|b| data.is_some_and(|d| d.bases.iter().any(|x| &x.name == *b)));
+        let Some(base) = base else {
+            self.sel = sel;
+            return format!(
+                "Filled from the craft: {}; its base type is not in the {} list, so no modifier was picked.",
+                craft.class, craft.class
+            );
+        };
+        sel.base = Some(base.clone());
+        let offer = trade_offer(&craft.class, base, None).ok();
+        let (mut desecrated, mut unsearchable, mut over) = (0, 0, 0);
+        for (id, floor) in &craft.targets {
+            let m = offer.as_ref().and_then(|o| offered(o, id));
+            match m {
+                None => {
+                    // Desecration alone places it, or the base does not
+                    // offer it: either way the search cannot ask for it.
+                    let is_desecrated = data
+                        .and_then(|d| d.find_mod(id))
+                        .is_some_and(|m| m.section == Section::Desecrated);
+                    if is_desecrated {
+                        desecrated += 1;
+                    } else {
+                        unsearchable += 1;
+                    }
+                }
+                Some(m) if !m.search.searchable => unsearchable += 1,
+                Some(_) if sel.picks.len() >= MAX_TRADE_PICKS => over += 1,
+                Some(m) => sel.picks.push(TradePickChoice {
+                    mod_id: id.clone(),
+                    floor: m.tiers.contains(floor).then_some(*floor),
+                }),
+            }
+        }
+        let n = sel.picks.len();
+        self.sel = sel;
+        let mut line = format!(
+            "Filled from the craft: {n} modifier{} at {} floor{}.",
+            plural(n),
+            if n == 1 { "its" } else { "their" },
+            plural(n)
+        );
+        let mut left = Vec::new();
+        if desecrated > 0 {
+            left.push(format!("{desecrated} desecrated"));
+        }
+        if unsearchable > 0 {
+            left.push(format!("{unsearchable} the trade site cannot search"));
+        }
+        if over > 0 {
+            left.push(format!("{over} past {MAX_TRADE_PICKS} in one search"));
+        }
+        if !left.is_empty() {
+            line.push_str(&format!(" Left out: {}.", left.join(", ")));
+        }
+        line
     }
 
     /// `set_trade_search`: takes `next` (see the module doc). Returns what
@@ -512,8 +649,14 @@ impl Trade {
     }
 
     /// The panel's view with the search opening in `league`, its line saying
-    /// `league_note`.
-    pub fn view(&self, league: &str, league_note: Option<String>) -> TradeView {
+    /// `league_note`; the craft's targets lead as their own list while the
+    /// panel's class is `craft`'s.
+    pub fn view(
+        &self,
+        league: &str,
+        league_note: Option<String>,
+        craft: Option<&CraftTargets>,
+    ) -> TradeView {
         let sel = &self.sel;
         let mut view = TradeView {
             selection: sel.clone(),
@@ -522,6 +665,8 @@ impl Trade {
             prefixes: Vec::new(),
             suffixes: Vec::new(),
             not_searchable: Vec::new(),
+            craft_mods: Vec::new(),
+            craft_mods_help: None,
             can_pick: sel.picks.len() < MAX_TRADE_PICKS,
             pick_limit: (sel.picks.len() >= MAX_TRADE_PICKS)
                 .then(|| format!("At most {MAX_TRADE_PICKS} modifiers in one search.")),
@@ -600,6 +745,33 @@ impl Trade {
                     }
                 }
             }
+        }
+        if let Some(c) = craft.filter(|c| sel.class.as_deref() == Some(c.class.as_str())) {
+            let order = |id: &str| c.targets.iter().position(|(t, _)| t == id);
+            let mut rows: Vec<TradeModView> = Vec::new();
+            for list in [&mut view.prefixes, &mut view.suffixes] {
+                let (craft_rows, rest): (Vec<_>, Vec<_>) =
+                    list.drain(..).partition(|r| order(&r.mod_id).is_some());
+                *list = rest;
+                rows.extend(craft_rows);
+            }
+            // Target order first, so a tie keeps it; then rarest first, a
+            // default weight last.
+            rows.sort_by_key(|r| order(&r.mod_id));
+            rows.sort_by(|a, b| {
+                let key = |r: &TradeModView| {
+                    (
+                        r.weight_source == TradeWeightSource::Default,
+                        -r.weight.parse::<f64>().unwrap_or(0.0),
+                    )
+                };
+                let (ka, kb) = (key(a), key(b));
+                ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
+            });
+            if sel.fractured && !rows.is_empty() {
+                view.craft_mods_help = Some(CRAFT_MODS_FRACTURED_HELP.to_string());
+            }
+            view.craft_mods = rows;
         }
         match self.query() {
             Ok(query) => {

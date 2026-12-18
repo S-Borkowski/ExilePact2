@@ -109,7 +109,8 @@ fn a_missed_exalt_above_the_lowest_level_is_annulled() {
     // Annulment (the suffix side holds fire), with its odds.
     assert_eq!(s.uses, [ANNUL, SINISTRAL]);
     assert!(s.instruction.starts_with(ANNUL), "{}", s.instruction);
-    let odds = s.odds.as_deref().unwrap();
+    assert_eq!(s.odds.as_deref(), Some("~33%"));
+    let odds = s.odds_detail.as_deref().unwrap();
     assert!(odds.contains("1 of 3"), "{odds}");
     assert_eq!(s.fallback, None);
     assert_eq!(step(&view).try_number, 1);
@@ -170,9 +171,9 @@ fn a_removal_step_names_the_modifier_it_removes() {
         remove.instruction
     );
     assert!(
-        remove.odds.as_deref().unwrap().contains("3 of 4"),
+        remove.odds_detail.as_deref().unwrap().contains("3 of 4"),
         "{:?}",
-        remove.odds
+        remove.odds_detail
     );
     assert_eq!(remove.fallback, None);
     assert!(remove.targets.is_empty());
