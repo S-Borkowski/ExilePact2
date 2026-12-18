@@ -262,12 +262,12 @@ fn refresh_reads_leagues_from_the_feed() {
     assert_eq!(view.trade_leagues, site_and(DEFAULT_TRADE_LEAGUE));
     assert_eq!(note(&view), (StatusKind::Info, SITE_NOTE.to_string()));
 
-    // Another clock, another hour: the latest that ended at least ten
-    // minutes before.
-    shell.set_utc(FAKE_HOUR + 2 * 3600 + 9 * 60);
+    // Another clock, another hour: the latest that ended at least an hour
+    // before.
+    shell.set_utc(FAKE_HOUR + 3 * 3600 - 1);
     app.refresh_trade_leagues();
     wait_refreshed(&app, &shell);
-    shell.set_utc(FAKE_HOUR + 2 * 3600 + 10 * 60);
+    shell.set_utc(FAKE_HOUR + 3 * 3600);
     app.refresh_trade_leagues();
     wait_refreshed(&app, &shell);
     assert_eq!(shell.feed_hours(), [FAKE_HOUR, FAKE_HOUR, FAKE_HOUR + 3600]);

@@ -888,9 +888,9 @@ closing the main window quits the app with it. From the top:
   league list from GGG's exchange data"), and the help line "The league
   the trade search opens in, and the one prices are for. The refresh
   button asks GGG's public exchange data (web.poecdn.com) which leagues
-  traded in the last full hour that ended at least 10 minutes ago, and
-  adds them to the list; it reads league names, never prices. Nothing is
-  sent until you click it, and the new list lasts until the app closes."
+  traded in a recent full hour, and adds them to the list; it reads league
+  names, never prices. Nothing is sent until you click it, and the new
+  list lasts until the app closes."
   It asks for the same hour the price request would. Before a
   refresh the dropdown offers the four leagues this version shipped with
   (Conquerors of Wraeclast, HC Conquerors of Wraeclast, Standard,
@@ -910,9 +910,9 @@ closing the main window quits the app with it. From the top:
 - **Cost**: one switch, *Show average cost*, off by default, with the help
   line "Off: the helper sends no price request and shows no cost. On: each
   time the helper opens, it asks GGG's public exchange data
-  (web.poecdn.com) once for the last full hour that ended at least 10
-  minutes ago, and shows the average cost at your trade league's prices in
-  that hour beside each step and the craft." Turned on, the line under it
+  (web.poecdn.com) once for a recent full hour, and shows the average cost
+  at your trade league's prices in that hour beside each step and the
+  craft." Turned on, the line under it
   says "Prices are asked for the next time the helper opens."; a failed
   price request is said beside the costs, not here. Chance has no switch:
   it is always shown.
@@ -1115,12 +1115,13 @@ The rules, the rows' keys and what backs the values: the research note's
   `User-Agent` and the `Accept-Encoding: gzip` WinHTTP adds, and nothing
   of your settings, league, item or searches (the answer holds every
   league, and the app reads yours from it on this machine). The hour is
-  the latest one that ended at least 10 minutes before, by this
-  computer's UTC clock; a clock that reads a time before 2026-12-13
-  18:00 UTC sends nothing, and `ep-net` refuses an hour that has not
-  ended. The answer is read up to 16 MiB (decompressed) within 20 s (the
-  release list's timeouts), no redirect is followed, and the answer is
-  never saved or logged. It is sent in two cases only:
+  the latest one that ended at least an hour before, by this computer's
+  UTC clock (the hour before the last ended one); a clock that reads a
+  time before 2026-12-13 18:00 UTC sends nothing, and `ep-net` refuses an
+  hour that has not been over for an hour. The answer is read up to
+  16 MiB (decompressed) within 20 s (the release list's timeouts), no
+  redirect is followed, and the answer is never saved or logged. It is
+  sent in two cases only:
   - **The prices**, only with *Show average cost* on (Settings; off by
     default and off unless saved as on): once each time the app starts,
     on a thread of its own. Never on a timer, after a failure, on a league

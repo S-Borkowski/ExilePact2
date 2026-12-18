@@ -64,7 +64,7 @@
 </div>
 <p class="help" id="trade-league-help">
   The league the trade search opens in, and the one prices are for. The refresh button asks GGG's public exchange data (web.poecdn.com)
-  which leagues traded in the last full hour that ended at least 10 minutes ago, and adds them to the list; it reads league names, never
+  which leagues traded in a recent full hour, and adds them to the list; it reads league names, never
   prices. Nothing is sent until you click it, and the new list lasts until the app closes.
 </p>
 <p

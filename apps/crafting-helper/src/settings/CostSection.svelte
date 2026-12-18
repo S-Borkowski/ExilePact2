@@ -28,7 +28,7 @@
 </label>
 <p class="help" id="show-cost-help">
   Off: the helper sends no price request and shows no cost. On: each time the helper opens, it asks GGG's public exchange data
-  (web.poecdn.com) once for the last full hour that ended at least 10 minutes ago, and shows the average cost at your trade league's prices
+  (web.poecdn.com) once for a recent full hour, and shows the average cost at your trade league's prices
   in that hour beside each step and the craft.
 </p>
 <p class="status" id="show-cost-note" role="status" aria-live="polite">

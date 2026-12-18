@@ -130,15 +130,15 @@ const SECTION_IDS = ['appearance', 'grab', 'overlay', 'blocked', 'trade', 'cost'
 
 /**
  * The Trade section's help line: the host named is the one contacted, and
- * the hour is the one `ch-app`'s `hour_to_ask` picks (the latest that ended
- * at least 10 minutes ago).
+ * the hour is the one `ch-app`'s `hour_to_ask` picks (the hour before the
+ * last ended one, the latest that ended at least an hour ago).
  */
 const TRADE_HELP =
-  "The league the trade search opens in, and the one prices are for. The refresh button asks GGG's public exchange data (web.poecdn.com) which leagues traded in the last full hour that ended at least 10 minutes ago, and adds them to the list; it reads league names, never prices. Nothing is sent until you click it, and the new list lasts until the app closes.";
+  "The league the trade search opens in, and the one prices are for. The refresh button asks GGG's public exchange data (web.poecdn.com) which leagues traded in a recent full hour, and adds them to the list; it reads league names, never prices. Nothing is sent until you click it, and the new list lasts until the app closes.";
 
 /** The Cost section's help line, on the same two readings. */
 const COST_HELP =
-  "Off: the helper sends no price request and shows no cost. On: each time the helper opens, it asks GGG's public exchange data (web.poecdn.com) once for the last full hour that ended at least 10 minutes ago, and shows the average cost at your trade league's prices in that hour beside each step and the craft.";
+  "Off: the helper sends no price request and shows no cost. On: each time the helper opens, it asks GGG's public exchange data (web.poecdn.com) once for a recent full hour, and shows the average cost at your trade league's prices in that hour beside each step and the craft.";
 /** The Trade section's note line. */
 const leagueNote = (root: HTMLElement): HTMLElement => tradeSection(root).querySelector('[role="status"]') as HTMLElement;
 /** The leagues the app shipped with, offered before any refresh (`SHIPPED_TRADE_LEAGUES`). */

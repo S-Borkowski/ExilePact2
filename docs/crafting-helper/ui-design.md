@@ -1472,10 +1472,9 @@ From the top:
     meanwhile.
   - The help line: "The league the trade search opens in, and the one
     prices are for. The refresh button asks GGG's public exchange data
-    (web.poecdn.com) which leagues traded in the last full hour that ended
-    at least 10 minutes ago, and adds them to the list; it reads league
-    names, never prices. Nothing is sent until you click it, and the new
-    list lasts until the app closes."
+    (web.poecdn.com) which leagues traded in a recent full hour, and adds
+    them to the list; it reads league names, never prices. Nothing is sent
+    until you click it, and the new list lasts until the app closes."
   - The **note line** (polite live region, as Grab's status): empty until
     something happens this run, unless the saved league may have ended: then
     it carries the league note from the start, unmarked (since 1.1.0); after
@@ -1496,10 +1495,11 @@ From the top:
     league names only): the name and the help line above. Two words
     differ from the reviewed direction, on the re-plan's two defaults:
     the host named is the one contacted, `web.poecdn.com`, where the
-    direction said "(pathofexile.com)"; and the hour is described as
-    `ch-app`'s `hour_to_ask` picks it (the latest hour that ended at least
-    10 minutes ago, on the price probe's `replaced`), where the direction
-    said "the last full hour". Rust's note says what was added, not
+    direction said "(pathofexile.com)"; and the hour is "a recent full
+    hour", where the direction said "the last full hour", because
+    `ch-app`'s `hour_to_ask` asks for the hour before the last ended one
+    (the latest hour that ended at least an hour ago), the rule of
+    `price-feed-research.md` § "The hour the app asks for". Rust's note says what was added, not
     replaced (`Refreshed: 9 leagues, 2 of them added from GGG's exchange
     data.`, or `…from GGG's exchange data, none of them new.`), and a
     refused refresh keeps its form with the new source's reason
@@ -1512,10 +1512,9 @@ From the top:
   itself like every other control here, **off by default** and off
   unless saved as on. Its help line, as built: "Off: the helper sends no
   price request and shows no cost. On: each time the helper opens, it
-  asks GGG's public exchange data (web.poecdn.com) once for the last full
-  hour that ended at least 10 minutes ago, and shows the average cost at
-  your trade league's prices in that hour beside each step and the
-  craft." (the host and the hour as in Trade's help line; the league is
+  asks GGG's public exchange data (web.poecdn.com) once for a recent full
+  hour, and shows the average cost at your trade league's prices in that
+  hour beside each step and the craft." (the host and the hour as in Trade's help line; the league is
   where the prices are read, not something the request sends). Turned on
   mid-run, the line under it (polite live region, as Grab's status, and
   part of the switch's description) reads Rust's "Prices are asked for

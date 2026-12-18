@@ -35,13 +35,15 @@ pub const FEED_HOUR: u64 = 3600;
 
 /// How long after an hour ends the app waits before asking for it.
 ///
-/// The rule is the `probe:` word of
-/// `docs/crafting-helper/price-feed-research.md`, `replaced`: an hour asked
-/// for before it ended got the feed's "not ready" answer, and the same id
-/// asked again long after answered with its markets. So the app asks for
-/// the latest hour that ended at least this long ago (10 minutes; our
-/// margin, not a time GGG states).
-pub const ASK_AFTER_END: u64 = 10 * 60;
+/// The rule is `docs/crafting-helper/price-feed-research.md` § "The hour
+/// the app asks for": the app asks for the hour before the last ended one,
+/// the latest hour that ended at least this long ago (one hour), so the
+/// hour asked for is one to two hours past its end. The probe did not
+/// decide between that and the last ended hour, so the app keeps the rule
+/// fixed for that case: the same margin `price_feed.py` keeps
+/// (`SETTLE_SECONDS`) and `ep-net` holds where the request is built
+/// (`EXCHANGE_SETTLE`). Our margin, not a time GGG states.
+pub const ASK_AFTER_END: u64 = FEED_HOUR;
 
 /// The earliest hour the app asks for: 2026-12-13 18:00 UTC, the earliest
 /// hour this project measured the feed to answer (our floor, not GGG's). A
@@ -63,9 +65,11 @@ pub const EXALTED_ORB: &str = "exalted-orb";
 pub const CHAOS_ORB: &str = "chaos-orb";
 pub const DIVINE_ORB: &str = "divine-orb";
 
-/// The hour the app asks for at `now` (UTC, unix seconds): the latest hour
-/// that ended at least [`ASK_AFTER_END`] ago, never the running one, or
-/// `None` before [`FEED_FLOOR`].
+/// The hour the app asks for at `now` (UTC, unix seconds): the hour before
+/// the last ended one, the latest hour that ended at least
+/// [`ASK_AFTER_END`] (an hour) ago, never the running one, or `None` before
+/// [`FEED_FLOOR`] (`docs/crafting-helper/price-feed-research.md` § "The
+/// hour the app asks for").
 pub fn hour_to_ask(now: u64) -> Option<u64> {
     let ended_by = now.checked_sub(ASK_AFTER_END)?;
     let end = ended_by - ended_by % FEED_HOUR;

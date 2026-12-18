@@ -210,10 +210,13 @@ Our rule:
   for the same id an hour after its end and one two hours after, from the
   same machine. That is three requests, more than this work's one, and
   none was made.
-- The hour comes from the PC's UTC clock. The shared network crate refuses
-  an hour that has not ended by its own reading of the clock, so the app
-  never asks for a running hour on purpose. `documented` backs that: the
-  running hour cannot be had.
+- The hour comes from the PC's UTC clock. The shared network crate,
+  `ep-net`, refuses unsent an hour that has not been over for
+  `EXCHANGE_SETTLE` (one hour, the app's and `price_feed.py`'s margin) by
+  its own reading of the clock, so the app never asks for a running hour,
+  or one over for less than an hour, on purpose. `documented` backs that
+  the running hour cannot be had; the hour's margin is our judgement, as
+  above.
 - A clock that gives an hour before 1797184800 (2026-12-13 18:00 UTC) asks
   nothing. That is the earliest hour this project measured to answer (the
   table above): our floor, not GGG's start of history.

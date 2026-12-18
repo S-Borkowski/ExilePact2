@@ -35,6 +35,7 @@ from tools.crafting_helper import price_feed  # noqa: E402
 from tools.quest_tracker.poe2db import ToolError  # noqa: E402
 
 EP_NET = ROOT / "apps" / "shared" / "crates" / "ep-net" / "src" / "lib.rs"
+CH_PRICES = ROOT / "apps" / "crafting-helper" / "crates" / "ch-app" / "src" / "prices.rs"
 
 # The hour the probe is for: 2026-12-17 17:00 UTC.
 HOUR = 1797526800
@@ -63,6 +64,30 @@ def _market(league="Standard", pair=("Metadata/Items/Currency/A", "Metadata/Item
             "volume_traded": {pair[0]: 10, pair[1]: 20}, "lowest_stock": {pair[0]: 1, pair[1]: 2},
             "highest_stock": {pair[0]: 3, pair[1]: 4}, "lowest_ratio": {pair[0]: 1, pair[1]: 2},
             "highest_ratio": {pair[0]: 1, pair[1]: 3}}
+
+
+def _u64_const(source, name):
+    """The value of `pub const <name>: u64` in Rust `source`, declared once.
+
+    Its expression may hold numbers, `*`, `+` and other `u64` constants of
+    the same file, each declared once; anything else fails the test.
+    """
+    found = re.findall(r"pub const " + name + r": u64 = ([^;]+);", source)
+    if len(found) != 1:
+        raise AssertionError(f"{name} is declared {len(found)} times, not once")
+    expr = found[0]
+    for other in set(re.findall(r"\b[A-Z][A-Z0-9_]*\b", expr)):
+        expr = re.sub(r"\b" + other + r"\b", str(_u64_const(source, other)), expr)
+    expr = expr.replace("_", "")
+    if not re.fullmatch(r"[0-9 *+]+", expr):
+        raise AssertionError(f"{name} = {found[0]} is not a sum or product of numbers")
+    total = 0
+    for term in expr.split("+"):
+        product = 1
+        for factor in term.split("*"):
+            product *= int(factor)
+        total += product
+    return total
 
 
 def _feed(markets, change=HOUR + 3600):
@@ -285,6 +310,16 @@ class Request(unittest.TestCase):
         _probe(sender)
         # The User-Agent, that gzip is welcome, and nothing else.
         self.assertEqual(sender.calls[0][1], {"User-Agent": found[0], "Accept-Encoding": "gzip"})
+
+    def test_the_app_and_ep_net_wait_as_long_as_the_tool(self):
+        # The app's margin (`ch-app`'s `ASK_AFTER_END`) and the one `ep-net`
+        # holds where the request is built (`EXCHANGE_SETTLE`) are this
+        # tool's `SETTLE_SECONDS`: an hour.
+        self.assertEqual(price_feed.SETTLE_SECONDS, 3600)
+        for path, name in ((CH_PRICES, "ASK_AFTER_END"), (EP_NET, "EXCHANGE_SETTLE")):
+            with self.subTest(name):
+                self.assertEqual(_u64_const(path.read_text(encoding="utf-8"), name),
+                                 price_feed.SETTLE_SECONDS)
 
     def test_one_request_per_run(self):
         sender = Sender(200, [], _feed([_market()]))

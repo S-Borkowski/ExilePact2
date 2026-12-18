@@ -26,8 +26,9 @@
 //!   `<hour>` on [`EXCHANGE_HOST`], port [`PORT`], over TLS, where `<hour>`
 //!   is the unix time an hour starts at, in decimal: the only part of any
 //!   list request a caller chooses, and refused unsent ([`ExchangeError`])
-//!   unless it is a multiple of [`EXCHANGE_HOUR`] whose hour has ended by
-//!   this machine's UTC clock. Three headers: `Accept: `[`EXCHANGE_ACCEPT`],
+//!   unless it is a multiple of [`EXCHANGE_HOUR`] whose hour has been over
+//!   for [`EXCHANGE_SETTLE`] (an hour) by this machine's UTC clock. Three
+//!   headers: `Accept: `[`EXCHANGE_ACCEPT`],
 //!   `User-Agent: `[`CRAFTING_HELPER_USER_AGENT`] and the `Accept-Encoding`
 //!   WinHTTP adds when it is told to decompress (it names gzip; tested).
 //!   Only the crafting helper sends it; the feed's host sees the machine's
@@ -113,6 +114,13 @@ pub const EXCHANGE_ACCEPT: &str = "application/json";
 pub const MAX_EXCHANGE_BODY: usize = 16 * 1024 * 1024;
 /// An hour in seconds: a feed hour starts at a multiple of it.
 pub const EXCHANGE_HOUR: u64 = 3600;
+/// How long an hour must have been over, by this machine's UTC clock,
+/// before its request is sent: one hour, the margin the crafting helper and
+/// `tools/crafting_helper/price_feed.py` keep
+/// (`docs/crafting-helper/price-feed-research.md` § "The hour the app asks
+/// for"; our margin, not a time GGG states). Held here, where the request
+/// is built, so no caller can send for a younger hour.
+pub const EXCHANGE_SETTLE: u64 = EXCHANGE_HOUR;
 
 /// The quest tracker's `User-Agent`: the app's name, no version, no
 /// machine detail.
@@ -369,7 +377,8 @@ pub enum ExchangeError {
     /// The id is not the start of an hour (a multiple of [`EXCHANGE_HOUR`]);
     /// nothing was sent.
     NotAnHour,
-    /// The hour has not ended by this machine's UTC clock; nothing was sent.
+    /// The hour has not been over for [`EXCHANGE_SETTLE`] (an hour) by this
+    /// machine's UTC clock, running hours included; nothing was sent.
     NotEnded,
     /// The request was sent and produced no answer; the same reasons as the
     /// release list.
@@ -382,9 +391,9 @@ impl fmt::Display for ExchangeError {
             ExchangeError::NotAnHour => {
                 f.write_str("the time asked for is not the start of an hour")
             }
-            ExchangeError::NotEnded => {
-                f.write_str("the hour asked for has not ended by this computer's clock")
-            }
+            ExchangeError::NotEnded => f.write_str(
+                "the hour asked for has not been over for an hour by this computer's clock",
+            ),
             ExchangeError::Fetch(e) => e.fmt(f),
         }
     }
@@ -398,12 +407,13 @@ impl From<FetchError> for ExchangeError {
     }
 }
 
-/// Fetches one ended hour of the Currency Exchange feed: one `GET` of
-/// [`EXCHANGE_PATH_PREFIX`]`<hour>` on [`EXCHANGE_HOST`] with the crafting
-/// helper's `User-Agent`, blocking the calling thread for at most
-/// [`TOTAL_DEADLINE`]. `hour` is the unix time the hour starts at, the only
-/// thing a caller chooses: an id that is not a whole hour, or whose hour has
-/// not ended by this machine's UTC clock, is refused and nothing is sent.
+/// Fetches one hour of the Currency Exchange feed that has been over for
+/// [`EXCHANGE_SETTLE`]: one `GET` of [`EXCHANGE_PATH_PREFIX`]`<hour>` on
+/// [`EXCHANGE_HOST`] with the crafting helper's `User-Agent`, blocking the
+/// calling thread for at most [`TOTAL_DEADLINE`]. `hour` is the unix time
+/// the hour starts at, the only thing a caller chooses: an id that is not a
+/// whole hour, or whose hour has not been over for an hour by this
+/// machine's UTC clock, is refused and nothing is sent.
 ///
 /// Any status is an answer (a 3xx, which is not followed, a 404 or a 429
 /// included); only a failure to get one is an error. The body is asked for
@@ -422,15 +432,19 @@ fn unix_now() -> u64 {
 }
 
 /// The feed's path for `hour`, when `hour` is the start of an hour that has
-/// ended at `now` (both unix seconds). The path holds the prefix and the
-/// hour's decimal digits, nothing else.
+/// been over for [`EXCHANGE_SETTLE`] at `now` (both unix seconds). The path
+/// holds the prefix and the hour's decimal digits, nothing else.
 pub(crate) fn exchange_path(hour: u64, now: u64) -> Result<String, ExchangeError> {
     if hour % EXCHANGE_HOUR != 0 {
         return Err(ExchangeError::NotAnHour);
     }
-    // An hour so late that its end overflows has not ended either.
-    match hour.checked_add(EXCHANGE_HOUR) {
-        Some(end) if end <= now => Ok(format!("{EXCHANGE_PATH_PREFIX}{hour}")),
+    // An hour so late that its end, or its end plus the margin, overflows
+    // has not been over for the margin either.
+    match hour
+        .checked_add(EXCHANGE_HOUR)
+        .and_then(|end| end.checked_add(EXCHANGE_SETTLE))
+    {
+        Some(settled) if settled <= now => Ok(format!("{EXCHANGE_PATH_PREFIX}{hour}")),
         _ => Err(ExchangeError::NotEnded),
     }
 }
@@ -773,6 +787,7 @@ mod tests {
         assert_eq!(EXCHANGE_ACCEPT, "application/json");
         assert_eq!(MAX_EXCHANGE_BODY, 16 * 1024 * 1024);
         assert_eq!(EXCHANGE_HOUR, 3600);
+        assert_eq!(EXCHANGE_SETTLE, 3600);
         let t = Target::exchange();
         assert_eq!(t.host, EXCHANGE_HOST);
         assert_eq!(t.port, 443);
@@ -821,13 +836,41 @@ mod tests {
         // The hour is the path's only variable part: the prefix, then its
         // decimal digits.
         assert_eq!(
-            exchange_path(1_797_523_200, 1_797_530_000).as_deref(),
+            exchange_path(1_797_523_200, 1_797_533_600).as_deref(),
             Ok("/api/currency-exchange/poe2/1797523200")
         );
         assert_eq!(
-            exchange_path(0, 3600).as_deref(),
+            exchange_path(0, 7200).as_deref(),
             Ok("/api/currency-exchange/poe2/0")
         );
+    }
+
+    #[test]
+    fn exchange_hour_long_over_is_allowed_baseline() {
+        // What the old margin (the hour has ended) and the new one (it has
+        // been over for an hour) agree on.
+        const HOUR: u64 = 1_797_523_200;
+        // Over for a day: allowed.
+        assert_eq!(
+            exchange_path(HOUR, HOUR + 3600 + 86_400).as_deref(),
+            Ok("/api/currency-exchange/poe2/1797523200")
+        );
+        // Running: refused.
+        for now in [HOUR, HOUR + 1, HOUR + 3599] {
+            assert_eq!(
+                exchange_path(HOUR, now),
+                Err(ExchangeError::NotEnded),
+                "now {now}"
+            );
+        }
+        // Not the start of an hour: refused.
+        assert_eq!(
+            exchange_path(HOUR + 1, HOUR + 86_400),
+            Err(ExchangeError::NotAnHour)
+        );
+        // An end that overflows: refused.
+        let last = u64::MAX - u64::MAX % 3600;
+        assert_eq!(exchange_path(last, u64::MAX), Err(ExchangeError::NotEnded));
     }
 
     #[test]
@@ -835,11 +878,22 @@ mod tests {
         // 2026-12-17 16:00:00 UTC, a whole hour.
         const HOUR: u64 = 1_797_523_200;
         assert_eq!(HOUR % 3600, 0);
-        // Ended: from the second its hour is over.
-        assert!(exchange_path(HOUR, HOUR + 3600).is_ok());
-        assert!(exchange_path(HOUR, HOUR + 3600 + 86_400).is_ok());
-        // Still running, starting now, or in the future: refused.
-        for now in [HOUR + 3599, HOUR + 1, HOUR, HOUR - 1, HOUR - 86_400, 0] {
+        // Allowed from the second its hour has been over for an hour.
+        assert!(exchange_path(HOUR, HOUR + 2 * 3600).is_ok());
+        assert!(exchange_path(HOUR, HOUR + 2 * 3600 + 86_400).is_ok());
+        // Over for less than an hour, still running, starting now, or in
+        // the future: refused.
+        for now in [
+            HOUR + 2 * 3600 - 1,
+            HOUR + 3600 + 600,
+            HOUR + 3600,
+            HOUR + 3599,
+            HOUR + 1,
+            HOUR,
+            HOUR - 1,
+            HOUR - 86_400,
+            0,
+        ] {
             assert_eq!(
                 exchange_path(HOUR, now),
                 Err(ExchangeError::NotEnded),
@@ -848,7 +902,7 @@ mod tests {
         }
         // Not the start of an hour: refused, ended or not.
         for id in [HOUR + 1, HOUR - 1, HOUR + 1800, HOUR + 3599, 1] {
-            for now in [0, HOUR + 3600, u64::MAX] {
+            for now in [0, HOUR + 2 * 3600, u64::MAX] {
                 assert_eq!(
                     exchange_path(id, now),
                     Err(ExchangeError::NotAnHour),
@@ -856,9 +910,14 @@ mod tests {
                 );
             }
         }
-        // The last whole hour a u64 holds has no end to compare: not ended.
+        // The last whole hour a u64 holds has no end to compare, and an
+        // hour whose end plus the margin overflows neither: not over.
         let last = u64::MAX - u64::MAX % 3600;
         assert_eq!(exchange_path(last, u64::MAX), Err(ExchangeError::NotEnded));
+        assert_eq!(
+            exchange_path(last - 3600, u64::MAX),
+            Err(ExchangeError::NotEnded)
+        );
         // The refusals are their own type around `FetchError`, and say why.
         assert_eq!(
             ExchangeError::from(FetchError::Timeout),
@@ -874,18 +933,20 @@ mod tests {
         );
         assert_eq!(
             ExchangeError::NotEnded.to_string(),
-            "the hour asked for has not ended by this computer's clock"
+            "the hour asked for has not been over for an hour by this computer's clock"
         );
         // The public function reads the clock itself: the hour that is
-        // running now, and one that is not whole, are refused unsent.
-        // One reading of the clock, so an hour turning between two
-        // readings cannot make `running` a time that is not whole.
+        // running now, the last ended one (over for less than an hour), and
+        // one that is not whole, are refused unsent. One reading of the
+        // clock, so an hour turning between two readings cannot make
+        // `running` a time that is not whole.
         let now = unix_now();
         let running = now - now % 3600;
         assert_eq!(
             fetch_exchange_hour(running + 3600),
             Err(ExchangeError::NotEnded)
         );
+        assert_eq!(fetch_exchange_hour(running), Err(ExchangeError::NotEnded));
         assert_eq!(fetch_exchange_hour(HOUR + 1), Err(ExchangeError::NotAnHour));
     }
 
@@ -1525,9 +1586,10 @@ mod tests {
             }
         }
 
-        /// An ended hour and a clock a little past its end, for the tests.
+        /// An hour and a clock an hour and ten minutes past its end, for the
+        /// tests.
         const HOUR: u64 = 1_797_523_200;
-        const NOW: u64 = HOUR + 3600 + 600;
+        const NOW: u64 = HOUR + 3600 + 3600 + 600;
 
         #[test]
         fn loopback_exchange_sends_its_path_and_headers_only() {
@@ -1583,9 +1645,14 @@ mod tests {
         fn loopback_exchange_refused_hour_sends_nothing() {
             let (listener, port) = listen();
             let t = exchange_target(port);
-            // Still running at `NOW`, and not a whole hour.
+            // Over for ten minutes at `NOW`, still running, and not a whole
+            // hour.
             assert_eq!(
                 exchange_hour_at(&t, HOUR + 3600, NOW),
+                Err(ExchangeError::NotEnded)
+            );
+            assert_eq!(
+                exchange_hour_at(&t, HOUR + 2 * 3600, NOW),
                 Err(ExchangeError::NotEnded)
             );
             assert_eq!(

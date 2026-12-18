@@ -4,7 +4,7 @@
 //! a failure, a status other than 200, a malformed body, a slow answer the
 //! test releases) and gives the UTC clock the test sets: *Show average
 //! cost* is off by default and with it off nothing is asked; with it on one
-//! request per open, for the latest hour that ended at least ten minutes
+//! request per open, for the latest hour that ended at least an hour
 //! before, and none on a league change, after a failure, on a timer or when
 //! the switch is turned on mid-run; the request holds no lock and a closed
 //! app drops its answer; the answer is read for the league of the moment,
@@ -321,37 +321,53 @@ fn no_fetch_when_the_switch_is_turned_on_mid_run() {
 }
 
 #[test]
+fn the_first_ten_minutes_of_an_hour_ask_the_hour_before_the_last_baseline() {
+    // From hh:00:00 to hh:09:59 the hour asked for is the one that ended
+    // 60 to 70 minutes before, by the old margin and by the
+    // hour-before-last rule alike.
+    let at = |h: u64, m: u64, s: u64| FAKE_HOUR - 17 * 3600 + h * 3600 + m * 60 + s;
+    for (now, want) in [
+        (at(18, 0, 0), FAKE_HOUR - 3600),
+        (at(18, 5, 0), FAKE_HOUR - 3600),
+        (at(18, 9, 59), FAKE_HOUR - 3600),
+        (at(19, 0, 0), FAKE_HOUR),
+        (at(19, 9, 59), FAKE_HOUR),
+        (at(20, 0, 0), FAKE_HOUR + 3600),
+    ] {
+        assert_eq!(hour_to_ask(now), Some(want), "{now}");
+    }
+}
+
+#[test]
 fn the_hour_asked_is_ended_and_never_the_running_one() {
     // FAKE_HOUR is 17:00 UTC; the hour from 16:00 is FAKE_HOUR - 3600.
     let at = |h: u64, m: u64, s: u64| FAKE_HOUR - 17 * 3600 + h * 3600 + m * 60 + s;
     for (now, want) in [
         // On the hour: 17:00 ended this instant, too recently.
         (at(18, 0, 0), FAKE_HOUR - 3600),
-        // A minute after.
-        (at(18, 1, 0), FAKE_HOUR - 3600),
-        // The margin's two sides.
-        (at(18, 9, 59), FAKE_HOUR - 3600),
-        (at(18, 10, 0), FAKE_HOUR),
-        (at(18, 59, 59), FAKE_HOUR),
+        // The margin's two sides: 17:00 is asked once it has been over
+        // for an hour.
+        (at(18, 59, 59), FAKE_HOUR - 3600),
         (at(19, 0, 0), FAKE_HOUR),
-        (at(19, 10, 0), FAKE_HOUR + 3600),
+        (at(19, 59, 59), FAKE_HOUR),
+        (at(20, 0, 0), FAKE_HOUR + 3600),
     ] {
         assert_eq!(hour_to_ask(now), Some(want), "{now}");
     }
-    // Every second of a day and a bit: a whole hour, ended at least ten
-    // minutes before, and the latest such.
+    // Every seventh second of a day and a bit: a whole hour, ended at least
+    // an hour before, and the latest such.
     let mut now = FAKE_HOUR;
     while now < FAKE_HOUR + 26 * 3600 {
         let hour = hour_to_ask(now).unwrap();
         assert_eq!(hour % 3600, 0, "{now}");
-        assert!(hour + 3600 + 600 <= now, "{now}: {hour} has not ended");
-        assert!(hour + 2 * 3600 + 600 > now, "{now}: {hour} is not the latest");
+        assert!(hour + 2 * 3600 <= now, "{now}: {hour} has not been over for an hour");
+        assert!(hour + 3 * 3600 > now, "{now}: {hour} is not the latest");
         now += 7;
     }
 
     // Through the app: the shell's clock decides, and the hour is the only
     // thing asked.
-    for (now, want) in [(at(18, 9, 59), FAKE_HOUR - 3600), (at(18, 10, 0), FAKE_HOUR)] {
+    for (now, want) in [(at(18, 59, 59), FAKE_HOUR - 3600), (at(19, 0, 0), FAKE_HOUR)] {
         let tmp = tempfile::tempdir().unwrap();
         let shell = FakeShell::default();
         shell.set_utc(now);
@@ -366,12 +382,12 @@ fn the_hour_asked_is_ended_and_never_the_running_one() {
 
 #[test]
 fn a_clock_before_the_feed_began_asks_nothing() {
-    // The floor's own hour is asked once it ended ten minutes before.
-    assert_eq!(hour_to_ask(FEED_FLOOR + 3600 + 600), Some(FEED_FLOOR));
-    for now in [FEED_FLOOR + 3600 + 599, FEED_FLOOR, 600, 0] {
+    // The floor's own hour is asked once it has been over for an hour.
+    assert_eq!(hour_to_ask(FEED_FLOOR + 2 * 3600), Some(FEED_FLOOR));
+    for now in [FEED_FLOOR + 2 * 3600 - 1, FEED_FLOOR, 3600, 0] {
         assert_eq!(hour_to_ask(now), None, "{now}");
     }
-    for now in [FEED_FLOOR + 3600 + 599, 0] {
+    for now in [FEED_FLOOR + 2 * 3600 - 1, 0] {
         let tmp = tempfile::tempdir().unwrap();
         let shell = FakeShell::default();
         shell.set_utc(now);

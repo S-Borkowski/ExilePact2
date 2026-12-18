@@ -82,9 +82,9 @@ pub struct Recorded {
 /// What an unanswered feed ask says.
 pub const NO_FEED_ANSWER: &str = "the fake shell has no exchange data";
 
-/// The fake shell's UTC clock unless a test sets another: 2026-12-17 18:20
+/// The fake shell's UTC clock unless a test sets another: 2026-12-17 19:20
 /// UTC, when the hour asked for is [`FAKE_HOUR`].
-pub const FAKE_NOW: u64 = 1_797_531_600;
+pub const FAKE_NOW: u64 = 1_797_535_200;
 /// 2026-12-17 17:00 UTC: the hour asked for at [`FAKE_NOW`], ended an hour
 /// and twenty minutes before.
 pub const FAKE_HOUR: u64 = 1_797_526_800;
