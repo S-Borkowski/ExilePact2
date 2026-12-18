@@ -63,13 +63,49 @@ describe('the TypeScript IPC types', () => {
       'prices-asking': [null, null, null, false, 'none', false],
       'prices-ready': [null, null, null, false, 'none', false],
       'prices-none': [null, null, null, false, 'none', false],
+      'cost-priced': ['paste', true, 'info', false, 'planning', false],
+      'cost-compared': ['paste', true, 'info', false, 'planning', false],
+      'cost-base-price': ['paste', true, 'info', false, 'planning', false],
+      'cost-partial': ['paste', true, 'info', false, 'planning', false],
+      'cost-no-trades': ['paste', true, 'info', false, 'planning', false],
+      'cost-old-league': ['paste', true, 'info', false, 'planning', false],
     });
-    // The prices are there only in their own three states, each its own.
+    // The prices are there only in their own three states and the cost's, each its own.
+    const pricesState: Record<string, string> = {
+      'prices-asking': 'asking',
+      'prices-ready': 'ready',
+      'prices-none': 'none',
+      'cost-priced': 'ready',
+      'cost-compared': 'ready',
+      'cost-base-price': 'ready',
+      'cost-partial': 'ready',
+      'cost-no-trades': 'no_trades',
+      'cost-old-league': 'ready',
+    };
     expect(Object.fromEntries(FIXTURE_NAMES.map((n) => [n, fixtureView(n).prices?.state ?? null]))).toEqual(
-      Object.fromEntries(
-        FIXTURE_NAMES.map((n) => [n, { 'prices-asking': 'asking', 'prices-ready': 'ready', 'prices-none': 'none' }[n as string] ?? null]),
-      ),
+      Object.fromEntries(FIXTURE_NAMES.map((n) => [n, pricesState[n as string] ?? null])),
     );
+    // The route's cost is there only in the cost's states with prices read.
+    const routeCost = (n: string) => fixtureView(n).craft.planning?.preview?.route?.cost ?? null;
+    expect(FIXTURE_NAMES.filter((n) => routeCost(n) !== null)).toEqual([
+      'cost-priced',
+      'cost-compared',
+      'cost-base-price',
+      'cost-partial',
+      'cost-old-league',
+    ]);
+    expect(routeCost('cost-partial')?.complete).toBe(false);
+    expect(fixtureView('cost-base-price').craft.planning?.base_price).toBe('5');
+    // A field the Rust side adds to the route's cost fails the check, and so
+    // does a step's cost that is not a string.
+    const costDrift = fixtureView('cost-priced');
+    const route = costDrift.craft.planning!.preview!.route!;
+    (route.cost as unknown as Record<string, unknown>).extra = 1;
+    (route.steps[0] as unknown as Record<string, unknown>).cost = 3;
+    expect(viewProblems(costDrift)).toEqual([
+      'view.craft.planning.preview.route.steps[0].cost: expected a string',
+      'view.craft.planning.preview.route.cost.extra: not in the TypeScript types',
+    ]);
     // A field the Rust side adds to the prices fails the check.
     const drifted = { ...fixtureView('prices-ready'), prices: { ...fixtureView('prices-ready').prices!, extra: 1 } };
     expect(viewProblems(drifted)).toEqual(['view.prices.extra: not in the TypeScript types']);

@@ -43,8 +43,8 @@
 //!   (sync) and the async `grab_text`, `open_settings`, `update_settings`,
 //!   `set_hotkey`, `check_for_updates`, `install_update`, `cancel_update`,
 //!   `refresh_trade_leagues`, the craft window's `set_targets`,
-//!   `set_craft_blocked`, `choose_route`, `accept_craft`, `end_craft` and
-//!   `open_craft_of_exile`, and the trade panel's `set_trade_search` and
+//!   `set_craft_blocked`, `set_base_price`, `choose_route`, `accept_craft`,
+//!   `end_craft` and `open_craft_of_exile`, and the trade panel's `set_trade_search` and
 //!   `open_trade_search`, each forwarded to the `App` method of the same
 //!   name.
 //! - **Single instance**: a second launch exits and brings this window up.
@@ -709,6 +709,13 @@ fn set_craft_blocked(app: Shared<'_>, blocked: Vec<String>) -> View {
     app.set_craft_blocked(&blocked)
 }
 
+/// The base price of the craft at hand, in Exalted Orbs, or none to clear
+/// it; kept in memory for the craft, never saved.
+#[tauri::command(async)]
+fn set_base_price(app: Shared<'_>, price: Option<f64>) -> View {
+    app.set_base_price(price)
+}
+
 #[tauri::command(async)]
 fn choose_route(app: Shared<'_>, blueprint: String) -> View {
     app.choose_route(&blueprint)
@@ -898,6 +905,7 @@ pub fn run() {
             open_settings,
             set_targets,
             set_craft_blocked,
+            set_base_price,
             choose_route,
             accept_craft,
             end_craft,

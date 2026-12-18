@@ -137,7 +137,7 @@ use ch_engine::{Engine, Target};
 use ch_watch::ItemKey;
 
 use crate::craft::{
-    outcome_title, CommandResult, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
+    outcome_title, CommandResult, Costing, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
 };
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
@@ -1534,6 +1534,23 @@ impl App {
         })
     }
 
+    /// `set_base_price`: what the planning item's base cost, in Exalted
+    /// Orbs, or `None` to clear it: a finite number from 0 up to
+    /// `ch_engine::cost::MAX_BASE_PRICE`, else refused. Kept for this craft
+    /// in memory until the next grab, never saved; counted in the cost per
+    /// finished item. Refused with *Show average cost* off.
+    pub fn set_base_price(&self, price: Option<f64>) -> View {
+        // With the switch off no cost is shown, so there is nothing to type
+        // a base price for.
+        let on = self.lock().show_cost;
+        self.craft_command("Base price not changed", |craft, _, _| {
+            if !on {
+                return Err("Show average cost is off in Settings".to_string());
+            }
+            craft.set_base_price(price)
+        })
+    }
+
     /// `choose_route`: previews another applicable route.
     pub fn choose_route(&self, blueprint: &str) -> View {
         self.craft_command("Route not changed", |craft, engine, settings| {
@@ -2105,7 +2122,10 @@ impl Drop for App {
 
 /// The view of `st`, with the newer version a check found.
 fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>) -> View {
-    let mut craft = st.craft.view(engine, &st.blocked_currencies);
+    // With *Show average cost* on, the costs read this open's prices (the
+    // old league's after a league change, which the stamp says).
+    let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
+    let mut craft = st.craft.view(engine, &st.blocked_currencies, costing.as_ref());
     if let Some(g) = craft.guiding.as_mut() {
         g.watch = watch_line_view(st);
     }

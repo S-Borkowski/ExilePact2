@@ -299,6 +299,34 @@ pub fn leagues_answer(leagues: &[&str]) -> Answer {
 /// two of the shipped.
 pub const SITE_LEAGUES: [&str; 3] = ["Dawn of the Hunt", "HC Dawn of the Hunt", "Standard"];
 
+/// The price [`priced_hour`] gives each item, in Exalted Orbs.
+pub const HOUR_PRICE: f64 = 3.0;
+
+/// An hour in which `league` traded every catalogue item with a feed id
+/// (`data/price-ids.json`) but the Exalted Orb against the Exalted Orb, 100
+/// of each for 300 Exalted Orbs ([`HOUR_PRICE`] each); the items in
+/// `thin` 4 for 12 (thinly traded, the same price); the items in
+/// `left_out` in no market (no price). Standard traded the Chaos Orb too.
+pub fn priced_hour(league: &str, left_out: &[&str], thin: &[&str]) -> Answer {
+    let mut markets = Vec::new();
+    for row in ch_app::prices::price_ids().unwrap() {
+        let Some(feed) = row.base_item.as_deref() else {
+            continue;
+        };
+        if feed == EXALTED || left_out.contains(&row.id.as_str()) {
+            continue;
+        }
+        let (n, paid) = if thin.contains(&row.id.as_str()) {
+            (4, 12)
+        } else {
+            (100, 300)
+        };
+        markets.push(market(league, feed, EXALTED, n, paid));
+    }
+    markets.push(market("Standard", CHAOS, EXALTED, 10, 50));
+    feed_answer(markets)
+}
+
 /// An hour in which [`SITE_LEAGUES`] each had a market.
 pub fn site_leagues() -> Answer {
     leagues_answer(&SITE_LEAGUES)

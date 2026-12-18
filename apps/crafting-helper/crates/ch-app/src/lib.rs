@@ -154,7 +154,7 @@ pub use view::{
     HistoryEntry, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
     OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, PricesState,
     PricesView, RecommendationView,
-    RejectedLine, RelaxationView, RouteChoice, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
+    RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
     WatchLineView,
 };
 

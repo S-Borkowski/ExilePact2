@@ -299,6 +299,12 @@ export interface StepLineView {
   reach: string | null;
   /** A split removal's outcomes, each with its line and its steps; empty on every other step. */
   outcomes: OutcomeView[];
+  /**
+   * With *Show average cost* on and the hour's prices read, on a step whose
+   * expected uses the route worked out: `about <x> Exalted Orbs on average`,
+   * or `no price for <name>`; absent otherwise. The page does not draw it yet.
+   */
+  cost?: string;
 }
 
 /** One outcome of a split removal (`ui-design.md` § "A split removal"). */
@@ -322,6 +328,27 @@ export interface RecommendationView {
   /** The recommended route's number; null with a number missing (the label is then "No recommendation"). */
   route: number | null;
   text: string;
+  /** Compared by cost per finished item (every currency of both routes priced); absent when by uses. */
+  by_cost?: boolean;
+}
+
+/**
+ * A route's average cost, in Rust's words, only with *Show average cost* on
+ * and the hour's prices read; the stamp of where the prices are from is the
+ * view's `prices`. The page does not draw it yet.
+ */
+export interface RouteCostView {
+  /**
+   * `about <x> Exalted Orbs per attempt; about <y> Exalted Orbs per finished
+   * item with the base at <b> Exalted Orbs` (or `, the base not counted`), a
+   * partial total naming what it leaves out, or why there is no number; the
+   * chance's label in brackets when it has one.
+   */
+  text: string;
+  /** Nothing left out, no unknown step. */
+  complete: boolean;
+  /** `Thinly traded in the hour: <name> (<n> traded), …`; null with none. */
+  thin: string | null;
 }
 
 /** The route the preview shows: what it targets and what to do, never the blueprint's notes. */
@@ -339,6 +366,8 @@ export interface RouteView {
   chance: string;
   /** `On average per attempt: <n> <name>, …`; null with the chance unknown. */
   uses: string | null;
+  /** The route's average cost; absent with *Show average cost* off or no prices read. */
+  cost?: RouteCostView;
 }
 
 export interface RouteChoice {
@@ -399,6 +428,8 @@ export interface PlanningView {
   preview: PreviewView | null;
   /** `accept_craft` would start: there is a previewed route. */
   can_accept: boolean;
+  /** The base price typed for this craft (`set_base_price`), as a number in words; absent when none is typed or *Show average cost* is off. */
+  base_price?: string;
 }
 
 export interface CurrentStepView {
@@ -673,6 +704,7 @@ const stepLine = record<StepLineView>({
   note: nullable(str),
   reach: nullable(str),
   outcomes: list(outcome),
+  cost: optional(str),
 });
 const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
 const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str, chance: str, recommended: bool });
@@ -687,7 +719,15 @@ const planning = record<PlanningView>({
   preview: nullable(
     record<PreviewView>({
       route: nullable(
-        record<RouteView>({ blueprint: str, name: str, source: str, steps: list(stepLine), chance: str, uses: nullable(str) }),
+        record<RouteView>({
+          blueprint: str,
+          name: str,
+          source: str,
+          steps: list(stepLine),
+          chance: str,
+          uses: nullable(str),
+          cost: optional(record<RouteCostView>({ text: str, complete: bool, thin: nullable(str) })),
+        }),
       ),
       route_number: nullable(uint),
       routes: list(routeChoice),
@@ -695,10 +735,11 @@ const planning = record<PlanningView>({
       rejected: list(record<RejectedLine>({ blueprint: str, name: str, reason: str })),
       relaxation: nullable(record<RelaxationView>({ text: str, mod_id: str, from: uint, to: uint, currency: str })),
       fractured: nullable(record<NoticeView>({ text: str, warning: bool })),
-      recommendation: nullable(record<RecommendationView>({ route: nullable(uint), text: str })),
+      recommendation: nullable(record<RecommendationView>({ route: nullable(uint), text: str, by_cost: optional(bool) })),
     }),
   ),
   can_accept: bool,
+  base_price: optional(str),
 });
 const historyEntry = record<HistoryEntry>({
   number: uint,

@@ -57,6 +57,12 @@
 //!   makes it so and the partial total) and each projected step its
 //!   average tries and expected uses. The two chaos reroll routes of an
 //!   unfractured start carry a [`Recommendation`].
+//! - [`cost`] (docs/models/crafting-cost-spec.md, "What a step and a route
+//!   cost"): pure, given prices by catalogue id ([`cost::PriceBook`]), a
+//!   step's and a route's average cost from their expected uses, the cost
+//!   per finished item with a typed base price, the partial total naming
+//!   what it leaves out, and the routes compared by cost only when every
+//!   currency of every compared route has a price, by uses otherwise.
 //!
 //! Every type M5 renders derives `Serialize`; the guide's state ([`Guide`])
 //! derives `Deserialize` too. `ch_data`, `ch_blueprint` and `ch_item` are
@@ -107,6 +113,7 @@ pub mod chain;
 mod chance;
 mod conflict;
 mod context;
+pub mod cost;
 mod engine;
 mod flux;
 mod fracture;

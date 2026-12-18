@@ -509,6 +509,13 @@ pub struct StepLineView {
     /// line and the steps that follow it; empty on every other step, which
     /// is then never the last of a list it splits.
     pub outcomes: Vec<OutcomeView>,
+    /// With *Show average cost* on and the hour's prices read, on a step
+    /// whose expected uses the route worked out: `about <x> Exalted Orbs on
+    /// average`, or, when it spends a currency with no price, `no price for
+    /// <name>` instead of a number (`crate::craft::step_cost_line`). Absent
+    /// (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<String>,
 }
 
 /// One outcome of a split removal (`ui-design.md` § "A split removal").
@@ -546,6 +553,32 @@ pub struct RecommendationView {
     pub route: Option<usize>,
     /// Both routes' numbers and the assumption, or what is missing.
     pub text: String,
+    /// With *Show average cost* on and a price for every currency of both
+    /// routes: compared by cost per finished item, and `text` says so.
+    /// Absent when compared by uses.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_cost: bool,
+}
+
+/// A route's average cost (`ui-design.md` § "Average cost";
+/// `crate::craft::route_cost_view`), only with *Show average cost* on and
+/// the hour's prices read. The stamp of the league and the hour they are
+/// from is the view's [`PricesView`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteCostView {
+    /// `about <x> Exalted Orbs per attempt`, then `; about <y> Exalted Orbs
+    /// per finished item with the base at <b> Exalted Orbs` (or `, the base
+    /// not counted`) when the chance is known and below certain; a partial
+    /// total `about <x> Exalted Orbs, not counting <n> <name> (no price) and
+    /// everything from step <k> (odds unknown)`; or why there is no number.
+    /// A chance with a label carries it in brackets, in the chance's words.
+    pub text: String,
+    /// Nothing left out, no unknown step.
+    pub complete: bool,
+    /// `Thinly traded in the hour: <name> (<n> traded), …`: the priced
+    /// items it counts with fewer than 10 traded; `None` with none.
+    pub thin: Option<String>,
 }
 
 /// The route the preview shows: what it targets and what to do, never the
@@ -566,6 +599,10 @@ pub struct RouteView {
     /// `On average per attempt: <n> <name>, …` over every currency and omen
     /// one attempt spends; `None` with the chance unknown or nothing spent.
     pub uses: Option<String>,
+    /// With *Show average cost* on and the hour's prices read: the route's
+    /// average cost. Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<RouteCostView>,
 }
 
 /// An applicable route, for the route select.
@@ -653,6 +690,11 @@ pub struct PlanningView {
     pub preview: Option<PreviewView>,
     /// `accept_craft` would start: there is a previewed route.
     pub can_accept: bool,
+    /// The base price typed for this craft (`set_base_price`), in Exalted
+    /// Orbs, as a number in words (`5`, `12.5`); absent (not `null`) when
+    /// none is typed. Kept in memory for the craft, never saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_price: Option<String>,
 }
 
 /// Where the guide stands.

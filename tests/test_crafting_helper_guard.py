@@ -1196,6 +1196,9 @@ class NoInputNoWatchingNoNetworkNoGame(unittest.TestCase):
         # a path.
         self.assertIn("grab_text", found)
         self.assertIn("set_trade_search", found)
+        # The base price (crafting-helper-1-0-cost): a number of Exalted Orbs
+        # or none, and nothing else.
+        self.assertEqual(found.get("set_base_price"), [("app", "Shared<'_>"), ("price", "Option<f64>")])
         self.assertEqual([o for c in STATE_ONLY_COMMANDS for o in state_only_offences(found, c)], [])
         self.assertEqual(address_parameter_offences("glue", found), [])
 

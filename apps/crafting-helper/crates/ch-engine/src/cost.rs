@@ -1,0 +1,310 @@
+//! What a step and a route cost (docs/models/crafting-cost-spec.md, "What a
+//! step and a route cost" and "Comparing routes"): expected uses times
+//! price, in Exalted Orbs, from prices the caller gives by catalogue id. The
+//! cost model (`tools/crafting_helper/cost_model.py`) is the twin of this
+//! module, and `tests/items/cost/cost-cases.json` pins both.
+//!
+//! Pure: no price is read here, none is typed but the base price, and an
+//! unknown never becomes a number. A currency with no price is left out of
+//! a total and named with its expected uses, never counted as zero; a route
+//! with an unknown step gives the total up to it and names it. Routes are
+//! compared by cost per finished item only when every currency of every
+//! compared route has a price; otherwise by expected uses, as
+//! [`chain::recommend`] does, and the comparison says which.
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use crate::chain::{self, ChanceLabel, Recommendation, TOLERANCE};
+use crate::route::{RouteChance, UnknownStep};
+
+/// Uses that name no crafting item and spend nothing: the reveal at the
+/// Well of Souls (an omen used with it is counted).
+pub const NOT_ITEMS: &[&str] = &["reveal"];
+
+/// The largest base price taken, in Exalted Orbs (our bound: far above any
+/// base a crafter buys, small enough that a typo is refused).
+pub const MAX_BASE_PRICE: f64 = 10_000_000.0;
+
+/// A price or a base price that is not one: an error, never a number.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CostError {
+    /// A price that is not a positive finite number: no volume is no
+    /// price, never zero.
+    BadPrice { item: String, price: f64 },
+    /// A base price that is not a finite number from 0 to
+    /// [`MAX_BASE_PRICE`].
+    BadBase { price: f64 },
+}
+
+impl fmt::Display for CostError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            CostError::BadPrice { item, price } => {
+                write!(f, "the price of {item} is {price}, not a positive number")
+            }
+            CostError::BadBase { price } => write!(
+                f,
+                "the base price is {price}, not a number of Exalted Orbs from 0 to {MAX_BASE_PRICE}"
+            ),
+        }
+    }
+}
+
+/// Prices in Exalted Orbs by catalogue id, each a positive finite number.
+/// An id that is absent has no price.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PriceBook {
+    prices: BTreeMap<String, f64>,
+}
+
+impl PriceBook {
+    /// Refuses the whole book when one price is not a positive finite
+    /// number.
+    pub fn new(prices: BTreeMap<String, f64>) -> Result<PriceBook, CostError> {
+        if let Some((item, &price)) = prices.iter().find(|(_, p)| !(p.is_finite() && **p > 0.0)) {
+            return Err(CostError::BadPrice {
+                item: item.clone(),
+                price,
+            });
+        }
+        Ok(PriceBook { prices })
+    }
+
+    /// The price of `item`, when it has one.
+    pub fn get(&self, item: &str) -> Option<f64> {
+        self.prices.get(item).copied()
+    }
+}
+
+/// The base price the player typed: a finite number of Exalted Orbs from 0
+/// (a price) to [`MAX_BASE_PRICE`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BasePrice(f64);
+
+impl BasePrice {
+    pub fn new(price: f64) -> Result<BasePrice, CostError> {
+        if price.is_finite() && (0.0..=MAX_BASE_PRICE).contains(&price) {
+            Ok(BasePrice(price))
+        } else {
+            Err(CostError::BadBase { price })
+        }
+    }
+
+    pub fn value(self) -> f64 {
+        self.0
+    }
+}
+
+/// A currency left out of a total for want of a price, with its expected
+/// uses.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Unpriced {
+    pub id: String,
+    pub uses: f64,
+}
+
+/// What some expected uses cost: the sum over the currencies with a price
+/// (`None` when something is spent and none of it has one), and the ones
+/// left out, by id.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spend {
+    pub cost: Option<f64>,
+    pub missing: Vec<Unpriced>,
+}
+
+/// Expected uses times price, summed over the currencies with a price; the
+/// rest named with their uses. A use in [`NOT_ITEMS`] spends nothing.
+pub fn spend(uses: &BTreeMap<String, f64>, prices: &PriceBook) -> Spend {
+    let mut cost = 0.0;
+    let mut priced = 0;
+    let mut missing = Vec::new();
+    for (id, &n) in uses {
+        if NOT_ITEMS.contains(&id.as_str()) {
+            continue;
+        }
+        match prices.get(id) {
+            Some(p) => {
+                cost += n * p;
+                priced += 1;
+            }
+            None => missing.push(Unpriced {
+                id: id.clone(),
+                uses: n,
+            }),
+        }
+    }
+    Spend {
+        cost: (missing.is_empty() || priced > 0).then_some(cost),
+        missing,
+    }
+}
+
+/// What a step costs on an attempt that reaches it: from its expected uses
+/// (`StepView::expected_uses`). A step that spends a currency with no price
+/// has no number; it names those currencies instead.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StepCost {
+    pub cost: Option<f64>,
+    pub missing: Vec<Unpriced>,
+}
+
+pub fn step_cost(expected_uses: &BTreeMap<String, f64>, prices: &PriceBook) -> StepCost {
+    let s = spend(expected_uses, prices);
+    StepCost {
+        cost: if s.missing.is_empty() { s.cost } else { None },
+        missing: s.missing,
+    }
+}
+
+/// What one attempt of a route costs, and a finished item.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RouteCost {
+    /// The spend of one attempt over the currencies with a price; of a
+    /// route with an unknown step, the spend up to the first time the route
+    /// reaches it. `None` when nothing it spends has a price, or with no
+    /// total at all.
+    pub attempt: Option<f64>,
+    /// Nothing left out, no unknown step.
+    pub complete: bool,
+    pub missing: Vec<Unpriced>,
+    /// The unknown step the partial total stops at.
+    pub unknown: Option<UnknownStep>,
+    /// The route chance's label: the cost carries it, nothing weaker or
+    /// stronger.
+    pub label: Option<ChanceLabel>,
+    pub chance: Option<f64>,
+    /// The route always finishes: no per-item line of its own.
+    pub certain: bool,
+    /// The attempt's cost plus the base price, over the chance; `None`
+    /// while the chance is unknown or 0, or the attempt has no number.
+    pub per_item: Option<f64>,
+    /// A base price was counted in `per_item`.
+    pub base_counted: bool,
+}
+
+/// The cost of a route from its chance ([`RouteChance`]): the attempt over
+/// its expected uses (or its partial total), and per finished item the
+/// attempt plus `base` over the chance, a failed attempt counted as
+/// starting again on a like item bought at the same price.
+pub fn route_cost(chance: &RouteChance, prices: &PriceBook, base: Option<BasePrice>) -> RouteCost {
+    let totals = chance.uses.as_ref().or(chance.partial.as_ref());
+    let (attempt, missing) = match totals {
+        Some(t) => {
+            let s = spend(t, prices);
+            (s.cost, s.missing)
+        }
+        None => (None, Vec::new()),
+    };
+    let p = chance.chance;
+    let per_item = match (attempt, p) {
+        (Some(a), Some(p)) if p > TOLERANCE => Some((a + base.map_or(0.0, BasePrice::value)) / p),
+        _ => None,
+    };
+    RouteCost {
+        attempt,
+        complete: chance.unknown.is_none() && missing.is_empty() && attempt.is_some(),
+        missing,
+        unknown: chance.unknown.clone(),
+        label: chance.label,
+        chance: p,
+        certain: p.is_some_and(|p| p >= 1.0 - TOLERANCE),
+        per_item,
+        base_counted: base.is_some() && per_item.is_some(),
+    }
+}
+
+/// What a comparison of routes rests on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Basis {
+    /// Cost per finished item: every currency of every route priced.
+    Cost,
+    /// Expected currency uses per finished craft, as before prices.
+    Uses,
+}
+
+/// Routes compared by cost or by uses ([`compare`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CostComparison {
+    pub basis: Basis,
+    pub recommended: Option<String>,
+    /// By cost: each route's cost per finished item (`None` for one that
+    /// never finishes). Empty by uses.
+    pub per_item: BTreeMap<String, Option<f64>>,
+    /// By cost: a typed base price is counted in both.
+    pub base_counted: bool,
+    /// By uses: [`chain::recommend`]'s result, unchanged.
+    pub by_uses: Option<Recommendation>,
+    /// By uses with prices given: the currencies whose missing price kept
+    /// the comparison on uses.
+    pub unpriced: Vec<String>,
+}
+
+/// Between routes given as `(id, chance)`: by cost per finished item when
+/// `prices` is given and every route's total is complete (which means its
+/// chance is known), the lower recommended; otherwise by expected uses,
+/// exactly as [`chain::recommend`]. `prices` `None` is the switch off. A
+/// route that never finishes is never recommended, and a tie recommends
+/// nothing.
+pub fn compare(
+    routes: &[(&str, &RouteChance)],
+    prices: Option<&PriceBook>,
+    base: Option<BasePrice>,
+) -> CostComparison {
+    if let Some(book) = prices {
+        let costs: Vec<(&str, RouteCost)> = routes
+            .iter()
+            .map(|(id, c)| (*id, route_cost(c, book, base)))
+            .collect();
+        if costs.iter().all(|(_, c)| c.complete) {
+            let per_item: BTreeMap<String, Option<f64>> = costs
+                .iter()
+                .map(|(id, c)| (id.to_string(), c.per_item))
+                .collect();
+            let mut known: Vec<(f64, &str)> = costs
+                .iter()
+                .filter_map(|(id, c)| c.per_item.map(|v| (v, *id)))
+                .collect();
+            known.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let recommended = match known.as_slice() {
+                [(_, only)] => Some(only.to_string()),
+                [(low, id), (next, _), ..] if next - low > TOLERANCE * next.max(1.0) => {
+                    Some(id.to_string())
+                }
+                _ => None,
+            };
+            return CostComparison {
+                basis: Basis::Cost,
+                recommended,
+                per_item,
+                base_counted: base.is_some(),
+                by_uses: None,
+                unpriced: Vec::new(),
+            };
+        }
+        let mut unpriced: Vec<String> = costs
+            .iter()
+            .flat_map(|(_, c)| c.missing.iter().map(|m| m.id.clone()))
+            .collect();
+        unpriced.sort();
+        unpriced.dedup();
+        return by_uses(routes, unpriced);
+    }
+    by_uses(routes, Vec::new())
+}
+
+fn by_uses(routes: &[(&str, &RouteChance)], unpriced: Vec<String>) -> CostComparison {
+    let pair: Vec<chain::Compared> = routes
+        .iter()
+        .map(|(id, c)| (*id, c.chance, c.uses.as_ref()))
+        .collect();
+    let rec = chain::recommend(&pair);
+    CostComparison {
+        basis: Basis::Uses,
+        recommended: rec.recommended.clone(),
+        per_item: BTreeMap::new(),
+        base_counted: false,
+        by_uses: Some(rec),
+        unpriced,
+    }
+}

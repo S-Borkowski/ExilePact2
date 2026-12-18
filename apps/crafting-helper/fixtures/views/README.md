@@ -307,6 +307,36 @@ against the Exalted Orb) for the hour to 18:00 UTC on 2026-12-17:
   `none`, `No prices: the request timed out. They are asked for again the
   next time the helper opens.`, `league` `null` (a failure names none).
 
+The six `cost-*` views are the average cost (`crafting-helper-1-0-cost`):
+a start with *Show average cost* saved on whose open read a hand-written
+hour in which the default league traded every catalogue item with a feed
+id against the Exalted Orb at 3 Exalted Orbs each, 100 of each (none of it
+a market price), then an item planned on a route. Only with the switch on
+does a route carry `cost`, a step `cost`, the recommendation `by_cost` and
+the planning view `base_price`; every other view lacks the fields
+(absent, not `null`).
+
+- `cost-priced`: the ring with a fractured target on the Chaos reroll
+  route, which always finishes: `about <x> Exalted Orbs per attempt`
+  with the chance's label, each step's `about <x> Exalted Orbs on
+  average`, and the Perfect Chaos Orb (4 traded) marked thinly traded.
+- `cost-compared`: the ring with no target on the annul-down route: both
+  reroll routes priced, so the recommendation compares cost per finished
+  item (`by_cost`), the base not counted.
+- `cost-base-price`: the same ring on the fracture-first route with a base
+  price of 5 typed: `about <y> Exalted Orbs per finished item with the
+  base at 5 Exalted Orbs`, counted in the comparison too, and the planning
+  view's `base_price` `5`.
+- `cost-partial`: the blocker's belt and route with Omen of Abyssal Echoes
+  in no market: `about <x> Exalted Orbs, not counting 1.1 Omen of Abyssal
+  Echoes (no price) and everything from step 4 (odds unknown)`.
+- `cost-no-trades`: the default league traded nothing that hour: no cost
+  anywhere, the recommendation by uses as before, and `No prices: there
+  were no trades in Conquerors of Wraeclast in the hour to …`.
+- `cost-old-league`: the Settings league changed to Standard after the
+  prices were read: the costs stay, and the stamp says `(prices from
+  Conquerors of Wraeclast; the next open asks for Standard)`.
+
 Nothing else may be here: `fixtures_are_current` fails on any other JSON
 file. The views are made by `crates/ch-app/tests/fixtures.rs` by driving the
 app with a recording fake shell (and, for the overlay and screen watch

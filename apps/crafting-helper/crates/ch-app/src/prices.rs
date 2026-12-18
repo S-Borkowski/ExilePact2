@@ -492,6 +492,16 @@ pub const CLOCK_REASON: &str =
 const ASKED_AGAIN: &str = "They are asked for again the next time the helper opens.";
 
 impl PriceState {
+    /// The prices read at this open, a league with no trades in the hour
+    /// included; `None` while asking, after a failure or with nothing
+    /// asked.
+    pub(crate) fn read(&self) -> Option<&Prices> {
+        match self {
+            PriceState::Read(p) => Some(p),
+            _ => None,
+        }
+    }
+
     /// The main view's part, with the switch `on` now and the Settings
     /// `league` now: `None` with the switch off or nothing asked this open.
     pub(crate) fn view(&self, on: bool, league: &str) -> Option<PricesView> {

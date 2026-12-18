@@ -48,6 +48,12 @@ export interface CommandArgs {
   set_targets: { targets: TargetPick[] };
   /** The whole effective blocked list for this craft, catalogue ids only; Settings is never changed by it. */
   set_craft_blocked: { blocked: string[] };
+  /**
+   * The base price of the craft at hand, in Exalted Orbs (a number from 0
+   * up), or null to clear it. Kept in memory for the craft, never saved;
+   * counted once per finished item with *Show average cost* on.
+   */
+  set_base_price: { price: number | null };
   /** Previews another applicable route. */
   choose_route: { blueprint: string };
   /** Starts the guide on the previewed route. */

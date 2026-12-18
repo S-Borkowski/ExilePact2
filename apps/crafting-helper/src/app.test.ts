@@ -421,6 +421,12 @@ describe('the craft window', () => {
       'trade-refused': 'Find a base on trade',
       'trade-floor': 'Find a base on trade',
       'trade-fractured': 'Find a base on trade',
+      'cost-priced': 'Doom Loop',
+      'cost-compared': 'Cord Snare',
+      'cost-base-price': 'Cord Snare',
+      'cost-partial': 'Heavy Belt',
+      'cost-no-trades': 'Cord Snare',
+      'cost-old-league': 'Cord Snare',
     });
 
     // Refused: the reason as sent, how to grab another, the grabbed text open.

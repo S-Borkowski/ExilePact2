@@ -662,6 +662,107 @@ fn main_views() -> Vec<(&'static str, View)> {
     });
     out.push(("prices-none", app.get_view()));
     app.shutdown();
+
+    // The average cost (`crafting-helper-1-0-cost`), with the switch on:
+    // each from an app of its own whose open read `answer`, planning
+    // `text` with `targets` on `route`.
+    let costed =
+        |dir: &str, answer: ch_app::Answer, text: &str, targets: &[(&str, u32)], route: &str| {
+            let shell = FakeShell::default();
+            shell.answer_feed(Ok(answer));
+            let app = cost_app(&tmp.path().join(dir), &shell);
+            wait_until("the prices", || {
+                app.get_view()
+                    .prices
+                    .is_some_and(|p| p.state != PricesState::Asking)
+            });
+            app.grab_text(Some(text));
+            let list: Vec<_> = targets
+                .iter()
+                .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
+                .collect();
+            app.set_targets(&list);
+            app.choose_route(route);
+            app
+        };
+    let no_target = slots_item("rare-no-target");
+    let reroll_targets = [
+        ("prefix-increased-flask-mana-recovery-rate", 5),
+        ("prefix-to-armour", 4),
+        ("prefix-to-maximum-life", 4),
+    ];
+    let priced = || priced_hour(DEFAULT_TRADE_LEAGUE, &[], &[]);
+    // A fully priced route that always finishes: its cost per attempt,
+    // each step's, and one thinly traded currency marked.
+    let app = costed(
+        "cost-priced",
+        priced_hour(DEFAULT_TRADE_LEAGUE, &[], &["perfect-chaos-orb"]),
+        &slots_item("reroll-fractured-start"),
+        &[
+            ("prefix-to-maximum-mana", 4),
+            ("suffix-to-fire-resistance", 4),
+        ],
+        "chaos-reroll",
+    );
+    out.push(("cost-priced", app.get_view()));
+    app.shutdown();
+    // Both reroll routes priced: compared by cost, the base not counted.
+    let app = costed(
+        "cost-compared",
+        priced(),
+        &no_target,
+        &reroll_targets,
+        "chaos-reroll",
+    );
+    out.push(("cost-compared", app.get_view()));
+    app.shutdown();
+    // A base price typed: counted once per finished item, in the
+    // comparison too.
+    let app = costed(
+        "cost-base-price",
+        priced(),
+        &no_target,
+        &reroll_targets,
+        "chaos-reroll-fracture-first",
+    );
+    out.push(("cost-base-price", app.set_base_price(Some(5.0))));
+    app.shutdown();
+    // A partial total: an omen with no price and a step with unknown odds.
+    let mut relaxed: Vec<(&str, u32)> = RING_TARGETS.iter().map(|id| (*id, 2)).collect();
+    relaxed[0].1 = 3;
+    let app = costed(
+        "cost-partial",
+        priced_hour(DEFAULT_TRADE_LEAGUE, &["omen-of-abyssal-echoes"], &[]),
+        &relax_belt(),
+        &relaxed,
+        "essence-desecrate-double-slam",
+    );
+    out.push(("cost-partial", app.get_view()));
+    app.shutdown();
+    // The league traded nothing in the hour: no prices, no cost, and the
+    // line says so.
+    let app = costed(
+        "cost-no-trades",
+        feed_answer(vec![market("Standard", CHAOS, EXALTED, 10, 50)]),
+        &no_target,
+        &reroll_targets,
+        "chaos-reroll-fracture-first",
+    );
+    out.push(("cost-no-trades", app.get_view()));
+    app.shutdown();
+    // The Settings league changed after the prices were read: the costs
+    // stay the old league's, and the stamp says so.
+    let app = costed(
+        "cost-old-league",
+        priced(),
+        &no_target,
+        &reroll_targets,
+        "chaos-reroll-fracture-first",
+    );
+    app.update_settings(&json!({ "trade_league": "Standard" }))
+        .unwrap();
+    out.push(("cost-old-league", app.get_view()));
+    app.shutdown();
     out
 }
 
@@ -842,12 +943,107 @@ fn fixtures_are_current() {
         "No prices: the request timed out. They are asked for again the next time the helper opens."
     );
     for (name, v) in &views {
-        if !name.starts_with("prices-") {
+        if !name.starts_with("prices-") && !name.starts_with("cost-") {
             assert!(v.prices.is_none(), "{name}");
             let value = serde_json::to_value(v).unwrap();
             assert!(value.get("prices").is_none(), "{name}");
+            // No field of cost in a view made with the switch off.
+            let text = value.to_string();
+            for field in ["\"cost\"", "\"by_cost\"", "\"base_price\"", "Exalted Orbs"] {
+                assert!(!text.contains(field), "{name}: {field}");
+            }
         }
     }
+    // The average cost, in its six states.
+    let route_cost = |n: &str| {
+        view(n)
+            .craft
+            .planning
+            .as_ref()
+            .and_then(|p| p.preview.as_ref())
+            .and_then(|p| p.route.as_ref())
+            .and_then(|r| r.cost.clone())
+    };
+    let recommendation = |n: &str| {
+        view(n)
+            .craft
+            .planning
+            .as_ref()
+            .and_then(|p| p.preview.as_ref())
+            .and_then(|p| p.recommendation.clone())
+            .unwrap()
+    };
+    let priced = route_cost("cost-priced").unwrap();
+    assert!(
+        priced.complete && priced.text.contains(" Exalted Orbs per attempt ("),
+        "{}",
+        priced.text
+    );
+    assert_eq!(
+        priced.thin.as_deref(),
+        Some("Thinly traded in the hour: Perfect Chaos Orb (4 traded).")
+    );
+    let compared = route_cost("cost-compared").unwrap();
+    assert!(compared.complete);
+    let rec = recommendation("cost-compared");
+    assert!(
+        rec.by_cost && rec.text.contains("the base not counted"),
+        "{}",
+        rec.text
+    );
+    let based = route_cost("cost-base-price").unwrap();
+    assert!(
+        based
+            .text
+            .contains(" Exalted Orbs per finished item with the base at 5 Exalted Orbs"),
+        "{}",
+        based.text
+    );
+    assert_eq!(
+        view("cost-base-price")
+            .craft
+            .planning
+            .as_ref()
+            .unwrap()
+            .base_price
+            .as_deref(),
+        Some("5")
+    );
+    assert!(recommendation("cost-base-price")
+        .text
+        .contains("the base at 5 Exalted Orbs counted in both"));
+    let partial = route_cost("cost-partial").unwrap();
+    assert!(!partial.complete);
+    assert!(
+        partial.text.contains(", not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown)"),
+        "{}",
+        partial.text
+    );
+    assert_eq!(route_cost("cost-no-trades"), None);
+    assert_eq!(
+        view("cost-no-trades").prices.as_ref().unwrap().state,
+        PricesState::NoTrades
+    );
+    assert!(view("cost-no-trades")
+        .prices
+        .as_ref()
+        .unwrap()
+        .line
+        .starts_with("No prices: "));
+    let old = view("cost-old-league").prices.as_ref().unwrap();
+    assert!(
+        old.league_changed
+            && old
+                .line
+                .contains("(prices from Conquerors of Wraeclast; the next open asks for Standard)")
+    );
+    // The old league's prices still give the costs.
+    let kept = route_cost("cost-old-league").unwrap();
+    assert!(
+        kept.complete && kept.text.contains(", the base not counted"),
+        "{}",
+        kept.text
+    );
     assert!(view("empty").grab.is_none() && view("empty").status.is_none());
     assert!(view("grabbed-item").grab.as_ref().unwrap().looks_like_item);
     assert!(
@@ -970,7 +1166,8 @@ fn fixtures_are_current() {
             .map(|r| r.steps.clone())
             .unwrap_or_default();
         for s in steps {
-            let named = *name == "craft-blocker" && s.id == "reveal";
+            // `cost-partial` previews the blocker's route with the costs.
+            let named = matches!(*name, "craft-blocker" | "cost-partial") && s.id == "reveal";
             assert_eq!(s.blocker.is_some(), named, "{name} {}", s.id);
             let swap = *name == "craft-essence-swap" && s.id == "essence";
             assert_eq!(s.survival.is_some(), swap, "{name} {}", s.id);
@@ -1258,7 +1455,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 42);
+    assert_eq!(views.len(), 48);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

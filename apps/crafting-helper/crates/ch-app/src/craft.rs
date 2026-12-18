@@ -79,6 +79,15 @@
 //!   when the step was taken in place of the last target's desecration,
 //!   saying why ([`desecration_fallback_line`]).
 //!
+//! - **The average cost** (`ui-design.md` § "Average cost"), only with *Show
+//!   average cost* on and the hour's prices read ([`Costing`]): each step's
+//!   cost ([`step_cost_line`]), the route's per attempt and per finished
+//!   item or its partial total naming what it leaves out
+//!   ([`route_cost_view`]), and the reroll routes compared by cost when
+//!   every currency of both has a price, all worked by `ch_engine::cost`.
+//!   The base price (`set_base_price`) is the craft's, in memory only: a
+//!   grab outside guiding clears it, and it is never saved.
+//!
 //! The copy marked Rust's in `docs/crafting-helper/ui-design.md` §
 //! "Rust-produced copy" is made here: a step's instruction and target
 //! modifiers ([`step_instruction`], [`step_targets`]), [`odds_words`],
@@ -95,19 +104,21 @@ use ch_engine::ch_blueprint::catalogue::{
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
 use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources};
 use ch_engine::ch_item::{self, Item, Rarity};
+use ch_engine::cost::{self, BasePrice, Basis, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
     catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
     EssenceSwap, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
     Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod,
 };
 
+use crate::prices::Prices;
 use crate::settings::CatalogueEntry;
 use crate::view::{
     BlockedFrom, ChosenTarget, CraftBlockedEntry, CraftBlockedView, CraftItemView, CraftMode,
     CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
     ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
-    PreviewView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteView,
-    StepLineView, TargetChoice, TargetChoices,
+    PreviewView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView,
+    RouteView, StepLineView, TargetChoice, TargetChoices,
 };
 
 /// Craft of Exile's Path of Exile 2 calculator, opened in the default
@@ -159,6 +170,41 @@ pub(crate) struct Craft {
     added: Vec<String>,
     /// The Settings ids this craft allows.
     excepted: Vec<String>,
+    /// The base price typed for this craft (`set_base_price`); cleared by
+    /// a grab outside guiding, never saved.
+    base_price: Option<BasePrice>,
+}
+
+/// What the costs read, with *Show average cost* on: the hour's prices by
+/// catalogue id when they were read with trades in them, and how many of
+/// each thinly traded item traded.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Costing {
+    book: Option<PriceBook>,
+    thin: BTreeMap<String, u64>,
+}
+
+impl Costing {
+    /// From this open's prices; `None`: nothing read, or no trades.
+    pub(crate) fn new(prices: Option<&Prices>) -> Costing {
+        let Some(p) = prices.filter(|p| p.traded()) else {
+            return Costing::default();
+        };
+        let priced = p.items.iter().filter_map(|(id, ip)| {
+            ip.price
+                .filter(|x| x.is_finite() && *x > 0.0)
+                .map(|x| (id.clone(), x))
+        });
+        Costing {
+            book: PriceBook::new(priced.collect()).ok(),
+            thin: p
+                .items
+                .iter()
+                .filter(|(_, ip)| ip.thin && ip.price.is_some())
+                .map(|(id, ip)| (id.clone(), ip.traded.unwrap_or(0)))
+                .collect(),
+        }
+    }
 }
 
 /// What a grab did to the craft, for the status line and `diag.log`.
@@ -449,6 +495,8 @@ impl Craft {
             };
             return observe(engine, g, text, checked);
         }
+        // The base price belongs to the craft at hand: the next grab ends it.
+        self.base_price = None;
         match checked {
             Ok(grabbed) => {
                 if !matches!(self.mode, Mode::Planning(_)) {
@@ -609,6 +657,35 @@ impl Craft {
         })
     }
 
+    /// `set_base_price`: what the planning item's base cost, in Exalted
+    /// Orbs, or `None` to clear it. A number that is not finite, is below 0
+    /// or past `ch_engine::cost::MAX_BASE_PRICE` is refused. Kept for this
+    /// craft in memory, never saved.
+    pub(crate) fn set_base_price(&mut self, price: Option<f64>) -> CommandResult {
+        self.planning_item()?;
+        let checked = price
+            .map(|p| {
+                BasePrice::new(p).map_err(|_| {
+                    format!(
+                        "a base price is a number of Exalted Orbs from 0 to {}",
+                        cost::MAX_BASE_PRICE
+                    )
+                })
+            })
+            .transpose()?;
+        self.base_price = checked;
+        Ok(match checked {
+            Some(b) => Done {
+                diag: "craft: base price set".to_string(),
+                status: format!("Base price: {}.", orbs(b.value())),
+            },
+            None => Done {
+                diag: "craft: base price cleared".to_string(),
+                status: "Base price cleared.".to_string(),
+            },
+        })
+    }
+
     /// `choose_route`: one of the routes the preview offers.
     pub(crate) fn choose_route(
         &mut self,
@@ -694,8 +771,14 @@ impl Craft {
         }
     }
 
-    /// The view of the craft, with the Settings blocked list now.
-    pub(crate) fn view(&self, engine: Option<&Engine>, settings: &[String]) -> CraftView {
+    /// The view of the craft, with the Settings blocked list now, and with
+    /// *Show average cost* on what the costs read.
+    pub(crate) fn view(
+        &self,
+        engine: Option<&Engine>,
+        settings: &[String],
+        costing: Option<&Costing>,
+    ) -> CraftView {
         let mut view = CraftView {
             mode: self.mode(),
             refusal: None,
@@ -705,8 +788,10 @@ impl Craft {
         match &self.mode {
             Mode::None => {}
             Mode::Refused(why) => view.refusal = Some(why.clone()),
-            Mode::Planning(g) => view.planning = Some(self.planning_view(engine, g, settings)),
-            Mode::Guiding(g) => view.guiding = Some(guiding_view(engine, g)),
+            Mode::Planning(g) => {
+                view.planning = Some(self.planning_view(engine, g, settings, costing))
+            }
+            Mode::Guiding(g) => view.guiding = Some(guiding_view(engine, g, costing)),
         }
         view
     }
@@ -716,6 +801,7 @@ impl Craft {
         engine: Option<&Engine>,
         grabbed: &Grabbed,
         settings: &[String],
+        costing: Option<&Costing>,
     ) -> PlanningView {
         let item = &grabbed.item;
         let valid = valid_mods(item);
@@ -803,6 +889,7 @@ impl Craft {
                 &self.targets,
                 &effective,
                 self.chosen_route.as_deref(),
+                costing.map(|c| (c, self.base_price)),
             )),
             _ => None,
         };
@@ -814,6 +901,10 @@ impl Craft {
             blocked,
             preview,
             can_accept,
+            base_price: self
+                .base_price
+                .filter(|_| costing.is_some())
+                .map(|b| b.value().to_string()),
         }
     }
 }
@@ -1004,6 +1095,7 @@ fn preview(
     targets: &[Target],
     blocked: &[String],
     chosen: Option<&str>,
+    costing: Option<(&Costing, Option<BasePrice>)>,
 ) -> PreviewView {
     let plan = match engine.plan(item, targets, blocked) {
         Ok(plan) => plan,
@@ -1097,15 +1189,26 @@ fn preview(
         steps.push(line);
     }
     add_keeper(&mut steps, &route.steps, &keeper_sentence(&plan, route));
+    if let Some((c, _)) = costing {
+        add_costs(&mut steps, &route.steps, c);
+    }
     if let Some(refused) = refusal_fallback(engine, item, targets, route) {
         if let Some(first) = steps.first_mut() {
             first.fallback = joined_fallback(first.fallback.take(), Some(refused));
         }
     }
-    let recommended = route
-        .recommendation
-        .as_ref()
-        .and_then(|r| r.recommended.clone());
+    // With every currency of both reroll routes priced, compared by cost.
+    let by_cost = route.recommendation.as_ref().and_then(|rec| {
+        let (c, base) = costing?;
+        cost_recommendation(engine, &plan, rec, c, base)
+    });
+    let recommended = match &by_cost {
+        Some((best, _)) => best.clone(),
+        None => route
+            .recommendation
+            .as_ref()
+            .and_then(|r| r.recommended.clone()),
+    };
     let routes: Vec<RouteChoice> = plan
         .routes
         .iter()
@@ -1121,10 +1224,16 @@ fn preview(
             recommended: recommended.as_deref() == Some(r.blueprint.as_str()),
         })
         .collect();
-    let recommendation = route
-        .recommendation
-        .as_ref()
-        .map(|r| recommendation_view(engine, &plan, r));
+    let recommendation = match by_cost {
+        Some((_, view)) => Some(view),
+        None => route.recommendation.as_ref().map(|r| {
+            let mut view = recommendation_view(engine, &plan, r);
+            if let Some((c, base)) = costing {
+                view.text.push_str(&uses_kept_words(&plan, r, c, base));
+            }
+            view
+        }),
+    };
     PreviewView {
         route: Some(RouteView {
             blueprint: route.blueprint.clone(),
@@ -1137,6 +1246,7 @@ fn preview(
                 .as_ref()
                 .filter(|u| u.values().any(|&n| n > 0.0))
                 .map(|u| format!("On average per attempt: {}.", uses_list(u, &route.steps))),
+            cost: costing.and_then(|(c, base)| route_cost_view(route, &steps, c, base)),
             steps,
         }),
         // A route's number is its place in the engine's order, so choosing
@@ -1180,7 +1290,7 @@ fn relaxation(
     })
 }
 
-fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
+fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>) -> GuidingView {
     let blueprint = engine
         .and_then(|e| e.blueprint(&g.guide.blueprint))
         .map(|r| r.blueprint());
@@ -1215,16 +1325,22 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
                 without,
             );
             // The current step is the first of the projection made on the
-            // item it is shown on: its average tries are that projection's.
-            line.tries = engine
+            // item it is shown on: its average tries, and its average cost,
+            // are that projection's.
+            let first = engine
                 .filter(|_| blueprint.is_some_and(|b| b.order() == Order::State))
                 .and_then(|engine| {
                     let started = engine
                         .start(&g.guide.blueprint, item, own, &g.guide.blocked)
                         .ok()?;
                     let first = started.route.steps.into_iter().next()?;
-                    (first.id == shown.step.id).then(|| tries_line(&first))?
+                    (first.id == shown.step.id).then_some(first)
                 });
+            line.tries = first.as_ref().and_then(tries_line);
+            line.cost = first
+                .as_ref()
+                .zip(costing)
+                .and_then(|(first, c)| step_cost_line(first, c));
             line.blocker = engine.and_then(|engine| {
                 blocker_at(
                     engine,
@@ -1266,6 +1382,7 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
                     note: None,
                     reach: None,
                     outcomes: Vec::new(),
+                    cost: None,
                 },
             ))
         }
@@ -1551,6 +1668,9 @@ fn step_line(
         // The caller's, as the blocker: a split's outcomes are numbered on
         // from the step's place.
         outcomes: Vec::new(),
+        // The caller's: only the preview's projection and the guide's
+        // current step know their expected uses.
+        cost: None,
     }
 }
 
@@ -3269,6 +3389,7 @@ fn recommendation_view(engine: &Engine, plan: &Plan, rec: &Recommendation) -> Re
         return RecommendationView {
             route: None,
             text: rec.assumption.clone(),
+            by_cost: false,
         };
     };
     match (&rec.recommended, per(a), per(b)) {
@@ -3284,6 +3405,7 @@ fn recommendation_view(engine: &Engine, plan: &Plan, rec: &Recommendation) -> Re
                     count_form(per(other).unwrap_or_default()),
                     named(other)
                 ),
+                by_cost: false,
             }
         }
         (None, Some(x), Some(_)) => RecommendationView {
@@ -3295,6 +3417,7 @@ fn recommendation_view(engine: &Engine, plan: &Plan, rec: &Recommendation) -> Re
                 named(b),
                 count_form(x)
             ),
+            by_cost: false,
         },
         (_, known_a, known_b) => {
             let say = |id: &str, known: Option<f64>| match known {
@@ -3308,9 +3431,272 @@ fn recommendation_view(engine: &Engine, plan: &Plan, rec: &Recommendation) -> Re
             RecommendationView {
                 route: None,
                 text: format!("{} {}", say(a, known_a), say(b, known_b)),
+                by_cost: false,
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// The average cost (`ui-design.md` § "Average cost"; the numbers are
+// `ch_engine::cost`'s).
+
+/// A number of Exalted Orbs with its unit: `5 Exalted Orbs`, `1 Exalted
+/// Orb`, `12.5 Exalted Orbs`, as typed.
+fn orbs(x: f64) -> String {
+    let n = x.to_string();
+    format!("{n} Exalted Orb{}", if n == "1" { "" } else { "s" })
+}
+
+/// An average cost: `about <x> Exalted Orbs`, the number in the tries'
+/// form; `under 0.1 Exalted Orbs` for a cost the form would show as 0.
+fn money(x: f64) -> String {
+    if x > 0.0 && x < 0.05 {
+        return "under 0.1 Exalted Orbs".to_string();
+    }
+    let n = count_form(x);
+    format!("about {n} Exalted Orb{}", if n == "1" { "" } else { "s" })
+}
+
+/// A catalogue item's English name, else its id.
+fn item_name(id: &str) -> String {
+    catalogue_item(id).map_or_else(|| id.to_string(), |c| c.name.clone())
+}
+
+/// Spends some catalogue item (a reveal at the Well of Souls is none).
+fn spends(uses: &BTreeMap<String, f64>) -> bool {
+    uses.iter()
+        .any(|(id, &n)| n > 0.0 && !NOT_ITEMS.contains(&id.as_str()))
+}
+
+/// `<n> <name> (no price)` for each currency left out, its expected uses
+/// in the tries' form.
+fn unpriced_words(missing: &[Unpriced]) -> Vec<String> {
+    missing
+        .iter()
+        .map(|m| format!("{} {} (no price)", count_form(m.uses), item_name(&m.id)))
+        .collect()
+}
+
+/// A step's average cost on an attempt that reaches it: `about <x>
+/// Exalted Orbs on average`, or `no price for <names>` when it spends a
+/// currency with no price. `None` with no prices, or on a step whose
+/// expected uses are unknown or spend nothing.
+pub(crate) fn step_cost_line(step: &StepView, costing: &Costing) -> Option<String> {
+    let book = costing.book.as_ref()?;
+    if !spends(&step.expected_uses) {
+        return None;
+    }
+    let c = cost::step_cost(&step.expected_uses, book);
+    Some(match c.cost {
+        Some(x) => format!("{} on average", money(x)),
+        None => {
+            let names: Vec<String> = c.missing.iter().map(|m| item_name(&m.id)).collect();
+            format!("no price for {}", word_list(&names, "and"))
+        }
+    })
+}
+
+/// Sets each line's cost from its step in the preview's projection
+/// (outcomes included), as [`add_keeper`] walks them.
+fn add_costs(lines: &mut [StepLineView], steps: &[StepView], costing: &Costing) {
+    for (line, step) in lines.iter_mut().zip(steps) {
+        line.cost = step_cost_line(step, costing);
+        for (o, so) in line.outcomes.iter_mut().zip(&step.outcomes) {
+            add_costs(&mut o.steps, &so.steps, costing);
+        }
+    }
+}
+
+/// The route's average cost (see [`RouteCostView`]): `None` with no
+/// prices.
+pub(crate) fn route_cost_view(
+    route: &Route,
+    lines: &[StepLineView],
+    costing: &Costing,
+    base: Option<BasePrice>,
+) -> Option<RouteCostView> {
+    let book = costing.book.as_ref()?;
+    let chance = &route.chance;
+    let Some(totals) = chance.uses.as_ref().or(chance.partial.as_ref()) else {
+        return Some(RouteCostView {
+            text: "No average cost: the route's average uses are unknown, as its chance is."
+                .to_string(),
+            complete: false,
+            thin: None,
+        });
+    };
+    if chance.unknown.is_none() && !spends(totals) {
+        return None;
+    }
+    let c = cost::route_cost(chance, book, base);
+    let mut left_out = unpriced_words(&c.missing);
+    let mut text = if let Some(unknown) = &c.unknown {
+        let place = unknown
+            .step
+            .as_ref()
+            .and_then(|id| every_line(lines).into_iter().find(|l| l.id == *id));
+        left_out.push(match place {
+            Some(l) => format!("everything from step {} (odds unknown)", l.number),
+            None => "everything from a step off this list (odds unknown)".to_string(),
+        });
+        match c.attempt {
+            Some(a) => format!("{}, not counting {}", money(a), word_list(&left_out, "and")),
+            None => format!("No number: not counting {}", word_list(&left_out, "and")),
+        }
+    } else {
+        match c.attempt {
+            None => format!("No number: not counting {}", word_list(&left_out, "and")),
+            Some(a) => {
+                let mut t = format!("{} per attempt", money(a));
+                if !left_out.is_empty() {
+                    t.push_str(&format!(", not counting {}", word_list(&left_out, "and")));
+                }
+                if let (Some(p), false) = (c.per_item, c.certain) {
+                    t.push_str(&format!("; {} per finished item", money(p)));
+                    t.push_str(&match base {
+                        Some(b) => format!(" with the base at {}", orbs(b.value())),
+                        None => ", the base not counted".to_string(),
+                    });
+                }
+                t
+            }
+        }
+    };
+    // A total carries the chance's label, in the chance's own words.
+    let label = chance_label(c.label, &route.steps);
+    if !label.is_empty() {
+        text.push_str(&format!(" ({label})"));
+    }
+    let thin: Vec<String> = totals
+        .iter()
+        .filter(|(id, &n)| n > 0.0 && book.get(id).is_some())
+        .filter_map(|(id, _)| {
+            let traded = costing.thin.get(id)?;
+            Some(format!("{} ({traded} traded)", item_name(id)))
+        })
+        .collect();
+    Some(RouteCostView {
+        text,
+        complete: c.complete,
+        thin: (!thin.is_empty())
+            .then(|| format!("Thinly traded in the hour: {}.", thin.join(", "))),
+    })
+}
+
+/// The base price's part of a comparison by cost.
+fn base_words(base: Option<BasePrice>) -> String {
+    match base {
+        Some(b) => format!("the base at {} counted in both", orbs(b.value())),
+        None => "the base not counted".to_string(),
+    }
+}
+
+/// The two reroll routes compared by cost per finished item, when every
+/// currency of both has a price (`ch_engine::cost::compare`): the route
+/// recommended and the line; `None` when the comparison stays on uses.
+fn cost_recommendation(
+    engine: &Engine,
+    plan: &Plan,
+    rec: &Recommendation,
+    costing: &Costing,
+    base: Option<BasePrice>,
+) -> Option<(Option<String>, RecommendationView)> {
+    let book = costing.book.as_ref()?;
+    let [a, b] = rec.routes.as_slice() else {
+        return None;
+    };
+    let chance_of = |id: &str| {
+        plan.routes
+            .iter()
+            .find(|r| r.blueprint == id)
+            .map(|r| &r.chance)
+    };
+    let routes = [(a.as_str(), chance_of(a)?), (b.as_str(), chance_of(b)?)];
+    let c = cost::compare(&routes, Some(book), base);
+    if c.basis != Basis::Cost {
+        return None;
+    }
+    let number = |id: &str| {
+        plan.routes
+            .iter()
+            .position(|r| r.blueprint == id)
+            .map_or(0, |i| i + 1)
+    };
+    let named = |id: &str| format!("Route {}, {}", number(id), reroll_words(engine, id));
+    let per = |id: &str| c.per_item.get(id).copied().flatten();
+    const AGAIN: &str = "A failed attempt counts as starting again on a like item.";
+    let base = base_words(base);
+    let text = match (&c.recommended, per(a), per(b)) {
+        (Some(best), Some(_), Some(_)) => {
+            let other = if best == a { b } else { a };
+            format!(
+                "{}: {} per finished item, against {} for {}, {base}. {AGAIN}",
+                named(best),
+                money(per(best).unwrap_or_default()),
+                money(per(other).unwrap_or_default()),
+                named(other)
+            )
+        }
+        (Some(best), _, _) => {
+            let other = if best == a { b } else { a };
+            format!(
+                "{}: {} per finished item, {base}; {} never finishes. {AGAIN}",
+                named(best),
+                money(per(best).unwrap_or_default()),
+                named(other)
+            )
+        }
+        (None, Some(x), Some(_)) => format!(
+            "{} and {}: {} per finished item each, {base}. {AGAIN}",
+            named(a),
+            named(b),
+            money(x)
+        ),
+        (None, _, _) => format!("{} and {} never finish.", named(a), named(b)),
+    };
+    let route = c.recommended.as_deref().map(number);
+    Some((
+        c.recommended.clone(),
+        RecommendationView {
+            route,
+            text,
+            by_cost: true,
+        },
+    ))
+}
+
+/// With prices read but one missing for a currency of the two reroll
+/// routes, the comparison stays on uses and says which: ` Compared by
+/// currency uses: no price for <names>.`; empty otherwise.
+fn uses_kept_words(
+    plan: &Plan,
+    rec: &Recommendation,
+    costing: &Costing,
+    base: Option<BasePrice>,
+) -> String {
+    let Some(book) = costing.book.as_ref() else {
+        return String::new();
+    };
+    let chances: Vec<(&str, &ch_engine::RouteChance)> = rec
+        .routes
+        .iter()
+        .filter_map(|id| {
+            plan.routes
+                .iter()
+                .find(|r| r.blueprint == *id)
+                .map(|r| (id.as_str(), &r.chance))
+        })
+        .collect();
+    let c = cost::compare(&chances, Some(book), base);
+    if c.unpriced.is_empty() {
+        return String::new();
+    }
+    let names: Vec<String> = c.unpriced.iter().map(|id| item_name(id)).collect();
+    format!(
+        " Compared by currency uses: no price for {}.",
+        word_list(&names, "and")
+    )
 }
 
 /// Every step of `steps`, outcomes included, depth first.
@@ -3655,7 +4041,7 @@ mod tests {
             ),
             "{effect:?}"
         );
-        let view = craft.view(Some(engine), &[]);
+        let view = craft.view(Some(engine), &[], None);
         let step = view.guiding.unwrap().step.unwrap().step;
         assert_eq!(step.id, "fill-clean");
         step
@@ -3722,7 +4108,7 @@ mod tests {
         craft.set_targets(Some(&engine), targets, &[]).unwrap();
         let list: Vec<String> = blocked.iter().map(|s| s.to_string()).collect();
         craft.set_blocked(list, &[]).unwrap();
-        let view = craft.view(Some(&engine), &[]);
+        let view = craft.view(Some(&engine), &[], None);
         let route = view.planning.unwrap().preview.unwrap().route.unwrap();
         assert_eq!(route.steps[0].id, "slam");
         route.steps[0].fallback.clone()
