@@ -1743,6 +1743,10 @@ on, the Exile theme's well texture counted as its `--color-panel-bg`):
 | `craft/RoutePreview.svelte` | `.chance .line` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/RoutePreview.svelte` | `.average-uses` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/RoutePreview.svelte` | `.cost-line .line` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.cost-line .amount` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.breakdown .share` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.fb-text` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.fb-result` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/Targets.svelte` | `.target-text` | `--color-text-primary` | `--color-panel-raised` |
 | `craft/ItemPanel.svelte` | `.item-title` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/ItemPanel.svelte` | `.line` | `--color-text-primary` | `--color-panel-bg` |

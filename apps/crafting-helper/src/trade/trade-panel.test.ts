@@ -122,10 +122,15 @@ describe('the trade panel', () => {
         expect(mods.querySelector('.prompt'), name).toBeNull();
         expect(text(mods.querySelector('.help')), name).toBe(WEIGHT_HELP);
         for (const [key, label, list] of [
+          ['craft', 'From the craft', t.craft_mods],
           ['prefixes', 'Prefixes', t.prefixes],
           ['suffixes', 'Suffixes', t.suffixes],
         ] as const) {
           const group = mods.querySelector(`fieldset[data-group="${key}"]`)!;
+          if (list.length === 0) {
+            expect(group, `${name} ${key}`).toBeNull();
+            continue;
+          }
           expect(text(group.querySelector('legend')), `${name} ${key}`).toBe(
             `${label} · ${list.filter((m) => m.picked).length} picked`,
           );
@@ -200,8 +205,11 @@ describe('the trade panel', () => {
       else expect(text(why), name).toBe(`${t.why_not.kind === 'error' ? '!' : ''}${t.why_not.text}`);
 
       // The status line is the app's, as in any mode.
-      const status = root.querySelector('[role="status"]')!;
-      expect(text(status), name).toBe(`${view.status!.kind === 'error' ? '!' : ''}${view.status!.text}`);
+      // Since 1.0.2 an edit after the fill clears the fill's line, so a
+      // state may have none.
+      const status = root.querySelector('[role="status"]');
+      if (view.status === null) expect(text(status), name).toBe('');
+      else expect(text(status), name).toBe(`${view.status.kind === 'error' ? '!' : ''}${view.status.text}`);
       expect(bridge.calls, name).toEqual([]);
     }
 
@@ -550,15 +558,16 @@ describe('the trade panel', () => {
     // poe2db has none, and a picked modifier says which.
     expect(text(mods.querySelector('.help'))).toBe(WEIGHT_HELP);
     // Each picked row with a real weight says where and when, as Rust sends it.
-    const picked = [...t.prefixes, ...t.suffixes].filter((m) => m.picked);
+    const picked = [...t.craft_mods, ...t.prefixes, ...t.suffixes].filter((m) => m.picked);
     expect(picked.length).toBe(2);
     for (const m of picked) {
       expect(m.weight_source, m.mod_id).toBe('spawn');
       expect(m.weight_from, m.mod_id).toMatch(/^weight: pre-1\.0, poe2db fetched \d{4}-\d{2}-\d{2}/);
       expect(text(mods.querySelector(`li[data-mod="${m.mod_id}"] .picked .source`)), m.mod_id).toBe(m.weight_from);
     }
-    // Fire resistance's side holds tiers Craft of Exile 2 weighed.
-    const fire = t.suffixes.find((m) => m.mod_id === 'suffix-to-fire-resistance')!;
+    // Fire resistance's side holds tiers Craft of Exile 2 weighed (a craft
+    // target, so in the craft's own list since 1.0.2).
+    const fire = t.craft_mods.find((m) => m.mod_id === 'suffix-to-fire-resistance')!;
     expect(fire.weight_from).toMatch(/; Craft of Exile 2 read \d{4}-\d{2}-\d{2}$/);
     // An unpicked row says nothing under its text; the source is not the
     // default's reason line.
@@ -777,6 +786,82 @@ describe('the trade panel', () => {
     for (const key of [...Object.keys(sel), ...sel.picks.flatMap((p) => Object.keys(p))]) {
       expect(key).not.toMatch(/url|uri|href|link|address|path|file|dir|location/i);
     }
+  });
+
+  it('craft_modifiers_subsection_leads_by_weight', async () => {
+    // Since 1.0.2, opened over a craft: the panel filled from it (Rust's
+    // status line says so), and the craft's targets lead the modifiers as
+    // their own group, in Rust's order: rarest first, a default weight last.
+    const view = fixtureView('trade-from-craft');
+    const t = view.trade;
+    expect(view.status!.text).toMatch(/^Filled from the craft: \d+ modifiers? at their floors?\./);
+    expect(t.craft_mods.length).toBeGreaterThan(0);
+    const { root, bridge } = await render(view);
+    expect(text(root.querySelector('[role="status"]'))).toBe(view.status!.text);
+    const mods = root.querySelector('.modifiers')!;
+    const groups = [...mods.querySelectorAll('fieldset.mod-group')].map((g) => g.getAttribute('data-group'));
+    expect(groups[0]).toBe('craft');
+    const craft = mods.querySelector('fieldset[data-group="craft"]')!;
+    expect(text(craft.querySelector('legend'))).toBe(`From the craft · ${t.craft_mods.filter((m) => m.picked).length} picked`);
+    expect([...craft.querySelectorAll('li')].map((li) => li.getAttribute('data-mod'))).toEqual(t.craft_mods.map((m) => m.mod_id));
+    expect(texts(craft, 'li .weight')).toEqual(t.craft_mods.map((m) => m.weight));
+    // Rust's order: real weights from the highest down, defaults after.
+    const real = t.craft_mods.filter((m) => m.weight_source === 'spawn').map((m) => Number(m.weight));
+    expect(real).toEqual([...real].sort((a, b) => b - a));
+    const firstDefault = t.craft_mods.findIndex((m) => m.weight_source === 'default');
+    if (firstDefault >= 0) expect(t.craft_mods.slice(firstDefault).every((m) => m.weight_source === 'default')).toBe(true);
+    // Those rows are in neither side's group.
+    const sides = texts(mods, 'fieldset[data-group="prefixes"] li, fieldset[data-group="suffixes"] li');
+    for (const m of t.craft_mods) expect(sides.some((s) => s.startsWith(m.text)), m.mod_id).toBe(false);
+    // Each filled pick shows its floor, Rust's label selected.
+    for (const p of t.selection.picks) {
+      const m = t.craft_mods.find((c) => c.mod_id === p.mod_id)!;
+      const floor = craft.querySelector<HTMLSelectElement>(`[aria-label="Floor for ${m.text}"]`)!;
+      expect(floor.selectedOptions[0].textContent, m.mod_id).toBe(m.floors.find((f) => f.floor === p.floor)!.label);
+    }
+    // A craft row unpicks as any row does: the whole selection, one pick less.
+    const first = t.craft_mods[0];
+    click(craft.querySelector<HTMLInputElement>(`li[data-mod="${first.mod_id}"] input[type="checkbox"]`)!);
+    expect(bridge.calls.at(-1)).toEqual({
+      name: 'set_trade_search',
+      args: { search: { ...t.selection, picks: t.selection.picks.filter((p) => p.mod_id !== first.mod_id) } },
+    });
+    // No help line in the magic search; Rust's in the fractured one.
+    expect(craft.querySelector('.craft-help')).toBeNull();
+    const fractured = fixtureView('trade-from-craft');
+    fractured.trade = {
+      ...fractured.trade,
+      selection: { ...fractured.trade.selection, fractured: true },
+      craft_mods_help: 'Fracture the rarest one: it leads this list, and every other target is easier to add.',
+    };
+    const f = (await render(fractured)).root;
+    expect(text(f.querySelector('fieldset[data-group="craft"] .craft-help'))).toBe(
+      'Fracture the rarest one: it leads this list, and every other target is easier to add.',
+    );
+  });
+
+  it('no_craft_subsection_without_a_craft', async () => {
+    // A view with no craft list draws no craft group, and every other trade
+    // state's rows are where 1.0.1 put them.
+    for (const name of TRADE_FIXTURE_NAMES) {
+      const t = tradeOf(name);
+      const { root } = await render(fixtureView(name));
+      const group = root.querySelector('.modifiers fieldset[data-group="craft"]');
+      if (t.craft_mods.length === 0) expect(group, name).toBeNull();
+      else expect(group, name).not.toBeNull();
+    }
+    const other = fixtureView('trade-fractured');
+    expect(other.trade.craft_mods).toEqual([]);
+    expect(other.trade.craft_mods_help).toBeNull();
+    const { root } = await render(other);
+    expect(root.querySelector('.craft-help')).toBeNull();
+    expect([...root.querySelectorAll('.modifiers fieldset.mod-group')].map((g) => g.getAttribute('data-group'))).toEqual(
+      ['prefixes', 'suffixes'].filter((k) => (k === 'prefixes' ? other.trade.prefixes : other.trade.suffixes).length > 0),
+    );
+    // Negative control: the same view given a craft list draws the group first.
+    other.trade = { ...other.trade, craft_mods: [other.trade.prefixes[0]], prefixes: other.trade.prefixes.slice(1) };
+    const r = (await render(other)).root;
+    expect(r.querySelector('.modifiers fieldset.mod-group')!.getAttribute('data-group')).toBe('craft');
   });
 });
 

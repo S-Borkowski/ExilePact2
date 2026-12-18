@@ -11,7 +11,11 @@
   // the page's own and sends nothing. A check, an uncheck or a floor sends
   // `set_trade_search` with the whole selection (through `pick`); each
   // control shows the view's state until the next view says otherwise, so a
-  // refused pick never looks taken.
+  // refused pick never looks taken. Since 1.0.2, while the panel's class is
+  // the craft item's, the craft's targets lead as their own group, "From the
+  // craft", in Rust's order (rarest first, a default weight last), with
+  // Rust's help line in the fractured search; those rows are in neither
+  // Prefixes nor Suffixes, and they pick and set a floor as any row does.
   import type { TradePickChoice, TradeModView, TradeView } from '../ipc';
 
   let { trade, pick }: { trade: TradeView; pick: (picks: TradePickChoice[]) => void } = $props();
@@ -24,15 +28,18 @@
   const groups = $derived(
     (
       [
-        { key: 'prefixes', label: 'Prefixes', mods: trade.prefixes },
-        { key: 'suffixes', label: 'Suffixes', mods: trade.suffixes },
+        { key: 'craft', label: 'From the craft', mods: trade.craft_mods, help: trade.craft_mods_help },
+        { key: 'prefixes', label: 'Prefixes', mods: trade.prefixes, help: null },
+        { key: 'suffixes', label: 'Suffixes', mods: trade.suffixes, help: null },
       ] as const
     ).filter((group) => group.mods.length > 0),
   );
   const anyShown = $derived(
     groups.some((group) => group.mods.some((m) => shows(m.text))) || trade.not_searchable.some((m) => shows(m.text)),
   );
-  const anyDefault = $derived([...trade.prefixes, ...trade.suffixes].some((m) => m.weight_source === 'default'));
+  const anyDefault = $derived(
+    [...trade.craft_mods, ...trade.prefixes, ...trade.suffixes].some((m) => m.weight_source === 'default'),
+  );
   /** The picks as the view holds them, plain objects, in the order picked. */
   const picks = $derived<TradePickChoice[]>(trade.selection.picks.map((p) => ({ mod_id: p.mod_id, floor: p.floor })));
 
@@ -82,6 +89,9 @@
         {@const count = group.mods.filter((m) => m.picked).length}
         <fieldset class="mod-group" data-group={group.key} hidden={!group.mods.some((m) => shows(m.text))}>
           <legend class="section-title caps">{group.label} · {count} picked</legend>
+          {#if group.help !== null}
+            <p class="help craft-help">{group.help}</p>
+          {/if}
           <ul>
             {#each group.mods as mod (mod.mod_id)}
               {@const why = noFractured(mod)}
@@ -213,6 +223,10 @@
 
   legend {
     padding: 0 0 var(--space-unit);
+  }
+
+  .craft-help {
+    padding-bottom: var(--space-unit);
   }
 
   ul {

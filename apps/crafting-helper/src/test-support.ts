@@ -46,6 +46,7 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-screen-unexpected',
   'craft-watch-off',
   'craft-watch-unavailable',
+  'craft-flexible',
 ] as const;
 
 /** The trade panel's states, one file each, the panel open in all of them (`fixtures/views/README.md`). */
@@ -57,6 +58,7 @@ export const TRADE_FIXTURE_NAMES = [
   'trade-refused',
   'trade-floor',
   'trade-fractured',
+  'trade-from-craft',
 ] as const;
 
 /**
@@ -77,6 +79,7 @@ export const COST_FIXTURE_NAMES = [
   'cost-partial',
   'cost-no-trades',
   'cost-old-league',
+  'cost-fractured-base',
 ] as const;
 
 /** Every main-view state, one file each: M3's, the overlay's two, the craft window's, the trade panel's, then the prices' and the cost's. */

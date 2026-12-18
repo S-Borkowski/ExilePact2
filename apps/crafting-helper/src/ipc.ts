@@ -64,9 +64,10 @@ export interface OverlayGuide {
   /** The currency's name, then each omen's, while active. */
   uses: string[];
   /**
-   * The odds in words, while active: since 1.0.1 with the average tries after
-   * the percent (`~12%, on average 8.3 tries (…)`) and, on a step that may
-   * take a target, the risk's short form before it (`takes a target 1 in 3; …`).
+   * The odds in short, while active: the percent or word with the average
+   * tries after it (`~12%, on average 8.3 tries`) and, on a step that may take
+   * a target, the risk's short form before it (`takes a target 1 in 3; ~33%`).
+   * The detail stays in the craft window.
    */
   odds: string | null;
   /** The odds row takes the warning colour: the step may take a target. */
@@ -201,8 +202,9 @@ export interface ItemModView {
 }
 
 export interface FloorOption {
-  /** What `set_targets` sends: null for "as high as possible". */
+  /** What `set_targets` sends: null for "as high as possible", which the app plans as a flexible floor. */
   floor: number | null;
+  /** `As high as possible (T<best>)`, `As high as possible (T<best>, T<floor> accepted)` when a guaranteed currency lowers it, or `At least T<n>`. */
   label: string;
 }
 
@@ -236,6 +238,7 @@ export interface ChosenTarget {
   text: string;
   /** As chosen: null is "as high as possible". */
   floor: number | null;
+  /** The chosen floor; with none, the flexible floor (the best tier, or the tier a usable guaranteed currency adds). */
   floor_in_force: number;
   best_tier: number;
 }
@@ -269,8 +272,14 @@ export interface StepLineView {
   targets: string[];
   /** The currency's name, then each omen's; empty for a manual step. */
   uses: string[];
-  /** The odds in words; null for a manual step. */
+  /** The odds in short: `~14%`, `~5.0%`, `under 1%`, `certain`, `no chance` or `odds unknown`; null for a manual step. */
   odds: string | null;
+  /**
+   * What the short form leaves out, opened on demand: a known chance's basis
+   * (the weights it counts, their sources and dates, `an estimate`), or why
+   * the odds are unknown; null when `odds` is.
+   */
+  odds_detail: string | null;
   /** Set when an earlier alternative was passed over. */
   fallback: string | null;
   /**
@@ -335,20 +344,55 @@ export interface RecommendationView {
 /**
  * A route's average cost, in Rust's words, only with *Show average cost* on
  * and the hour's prices read; the stamp of where the prices are from is the
- * view's `prices`. The page does not draw it yet.
+ * view's `prices`.
  */
 export interface RouteCostView {
   /**
-   * `about <x> Exalted Orbs per attempt; about <y> Exalted Orbs per finished
-   * item with the base at <b> Exalted Orbs` (or `, the base not counted`), a
-   * partial total naming what it leaves out, or why there is no number; the
-   * chance's label in brackets when it has one.
+   * The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs · <z>
+   * Divine Orbs per finished item` (or `per attempt`), `at least …` for a
+   * partial total, an orb with no price left out; or why there is no number.
    */
   text: string;
+  /** `per finished item` or `per attempt`; null with no number. */
+  basis: string | null;
+  /** The headline's amounts, side by side: Exalted, Chaos and Divine Orbs, in that order; empty with no number. */
+  amounts: CostAmountView[];
+  /** The headline is a lower bound: something is left out. */
+  at_least: boolean;
+  /**
+   * The detail, opened on demand, one sentence each: whether the base price is
+   * counted, what a partial total leaves out, an orb with no amount and why,
+   * and the chance's label in brackets.
+   */
+  detail: string[];
+  /** The breakdown, opened on demand: each currency and omen the headline counts, then the base when it is counted. */
+  breakdown: CostShareView[];
   /** Nothing left out, no unknown step. */
   complete: boolean;
-  /** `Thinly traded in the hour: <name> (<n> traded), …`; null with none. */
+  /** Part of the detail: `Thinly traded in the hour: <name> (<n> traded), …`; null with none. */
   thin: string | null;
+}
+
+/** One unit of a route's headline cost. */
+export interface CostAmountView {
+  /** `Exalted Orbs`, `Chaos Orbs` or `Divine Orbs`. */
+  unit: string;
+  /** The amount in the tries' form (`1,240`, `5.1`); null when the orb has no price that hour. */
+  amount: string | null;
+  /** With no amount: `No <orb> amount: <why>.` */
+  missing: string | null;
+}
+
+/** One line of a route cost's breakdown. */
+export interface CostShareView {
+  /** The currency's or omen's English name, or `The base`. */
+  name: string;
+  /** Its average uses on the headline's basis; null for the base. */
+  uses: string | null;
+  /** Its price: `<p> Exalted Orbs`. */
+  price: string;
+  /** Its share of the headline: `<s> Exalted Orbs`. */
+  share: string;
 }
 
 /** The route the preview shows: what it targets and what to do, never the blueprint's notes. */
@@ -359,11 +403,14 @@ export interface RouteView {
   /** Where the technique came from (attribution). */
   source: string;
   steps: StepLineView[];
-  /**
-   * The chance that the craft finishes, misses and loops counted, with its
-   * label, or `unknown: …` naming the step that makes it so.
-   */
+  /** The chance that the craft finishes, misses and loops counted, in short: `~75%`, `certain`, `no chance` or `chance unknown`. */
   chance: string;
+  /**
+   * What the short form leaves out, opened on demand: that misses and loops
+   * are counted and the weakest link's label with the weights' sources, or the
+   * step that makes the chance unknown, why, and the partial uses.
+   */
+  chance_detail: string;
   /** `On average per attempt: <n> <name>, …`; null with the chance unknown. */
   uses: string | null;
   /** The route's average cost; absent with *Show average cost* off or no prices read. */
@@ -403,6 +450,29 @@ export interface PreviewView {
   fractured: NoticeView | null;
   /** With both Chaos reroll routes of an unfractured item offered. */
   recommendation: RecommendationView | null;
+  /** With a route and no fractured modifier on the item: what the same targets take from a base with one target already fractured. */
+  fractured_base: FracturedBaseView | null;
+}
+
+/** The fractured-base note under the route's cost. */
+export interface FracturedBaseView {
+  /** The hardest target fractured (the highest start weight at its floor); null when no target has a known weight. */
+  headline: FracturedBaseEntry | null;
+  /** The other targets, in list order, opened on demand. */
+  others: FracturedBaseEntry[];
+  /** Always: what the note does not count. */
+  note: string;
+}
+
+/** One target fractured, in the fractured-base note. */
+export interface FracturedBaseEntry {
+  mod_id: string;
+  /** `From a base with <target text> fractured at T<floor>`. */
+  text: string;
+  /** The cost per finished item in the three units, or the route's chance in short, or `no route`. */
+  result: string;
+  /** The route planned on it; null with no route. */
+  route: string | null;
 }
 
 /** A tier relaxation: accepting it sends `set_targets` with `mod_id`'s floor changed to `to`. */
@@ -544,6 +614,14 @@ export interface TradeView {
   suffixes: TradeModView[];
   /** The base's modifiers the site cannot search for, prefixes first. */
   not_searchable: TradeUnsearchableView[];
+  /**
+   * While the panel's class is the craft item's and the craft has targets: the
+   * targets the base offers, rarest first, a default weight last, ties in
+   * target order. These rows are not in `prefixes` or `suffixes`. Empty otherwise.
+   */
+  craft_mods: TradeModView[];
+  /** The craft list's help line in the fractured search; null otherwise, or with no list. */
+  craft_mods_help: string | null;
   /** Another modifier may be picked. */
   can_pick: boolean;
   /** `At most 8 modifiers in one search.` once 8 are picked. */
@@ -696,6 +774,7 @@ const stepLine = record<StepLineView>({
   targets: list(str),
   uses: list(str),
   odds: nullable(str),
+  odds_detail: nullable(str),
   fallback: nullable(str),
   blocker: nullable(str),
   survival: nullable(str),
@@ -707,6 +786,7 @@ const stepLine = record<StepLineView>({
   cost: optional(str),
 });
 const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
+const fracturedBaseEntry = record<FracturedBaseEntry>({ mod_id: str, text: str, result: str, route: nullable(str) });
 const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str, chance: str, recommended: bool });
 const planning = record<PlanningView>({
   item,
@@ -725,8 +805,20 @@ const planning = record<PlanningView>({
           source: str,
           steps: list(stepLine),
           chance: str,
+          chance_detail: str,
           uses: nullable(str),
-          cost: optional(record<RouteCostView>({ text: str, complete: bool, thin: nullable(str) })),
+          cost: optional(
+            record<RouteCostView>({
+              text: str,
+              basis: nullable(str),
+              amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+              at_least: bool,
+              detail: list(str),
+              breakdown: list(record<CostShareView>({ name: str, uses: nullable(str), price: str, share: str })),
+              complete: bool,
+              thin: nullable(str),
+            }),
+          ),
         }),
       ),
       route_number: nullable(uint),
@@ -736,6 +828,7 @@ const planning = record<PlanningView>({
       relaxation: nullable(record<RelaxationView>({ text: str, mod_id: str, from: uint, to: uint, currency: str })),
       fractured: nullable(record<NoticeView>({ text: str, warning: bool })),
       recommendation: nullable(record<RecommendationView>({ route: nullable(uint), text: str, by_cost: optional(bool) })),
+      fractured_base: nullable(record<FracturedBaseView>({ headline: nullable(fracturedBaseEntry), others: list(fracturedBaseEntry), note: str })),
     }),
   ),
   can_accept: bool,
@@ -827,6 +920,8 @@ const trade = record<TradeView>({
   prefixes: list(tradeMod),
   suffixes: list(tradeMod),
   not_searchable: list(record<TradeUnsearchableView>({ mod_id: str, side, text: str, reason: str })),
+  craft_mods: list(tradeMod),
+  craft_mods_help: nullable(str),
   can_pick: bool,
   pick_limit: nullable(str),
   count_line: nullable(str),

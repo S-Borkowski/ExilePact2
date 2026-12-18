@@ -109,3 +109,82 @@ chance) is answered by text drawn in the ink of its footnotes.
 
 Of these fourteen, ten were applied (1 to 9, 14), three declined (10, 12,
 13) and one left to the join (11).
+
+## 1.0.2 build
+
+Run: 2026-12-18, by the join of `crafting-helper-1-0-2`, over the screens
+the 1.0.2 pages changed: the route preview's short chance and its detail,
+the cost line in three units and its breakdown, the fractured-base note,
+each step's short odds and their detail (preview and guide card), the
+flexible floor's label, the trade panel's "From the craft" group, and the
+overlay's short odds. With `impeccable` 4.7.1 (`critique`, then `audit`)
+and `taste-skill` 2.1.5's `design-taste-frontend`, app-screen rules
+(`references/app-screens.md` § 2.2, § 2.7, § 7.2 "Header", § 7.4 "Figures
+and alignment", § 7.5 "Ink inside rows", § 13), in both themes.
+
+**DEGRADED: single-context** (one session with no sub-agent tool: the
+critique's design review was written from the pictures first, then the
+detector was run; its closing questions were skipped and no
+`.impeccable/critique/` snapshot was written). `impeccable context` loaded
+the same local `PRODUCT.md` as the first pass (the Quest Tracker's) and no
+`DESIGN.md`; the brief was `ui-design.md` and the workorder's goal.
+
+How the evidence was gathered:
+
+- **Pictures.** `npm run dev`'s fixtures in headless Microsoft Edge through
+  the app's `playwright-core`, the main window at 1000 px, each theme:
+  `cost-fractured-base`, `cost-partial` and `craft-planning` photographed
+  twice (disclosures closed, then every route disclosure opened),
+  `craft-flexible`, `craft-guiding`, `trade-from-craft`, and the overlay's
+  `overlay-active` over the bright scene; 20 images, each looked at, then
+  taken again after the fixes.
+- **Detector:** `impeccable detect --json` over `src/craft`, `src/trade`
+  and `src/overlay` returned `[]` (exit 0).
+- **taste-skill's lint:** `lint.mjs --app` over `RoutePreview.svelte`,
+  `StepFacts.svelte` and `TradeModifiers.svelte`: 0 FAIL, 0 WARN.
+  `inspect.mjs --app` was not run, for the first pass's reason (the pages
+  read their fixtures only through the dev server).
+- **Emphasis.** The new lines the player compares were added to
+  `ui-design.md` § "Emphasis" (the cost amounts, the breakdown's share,
+  the fractured-base note's target and result) and `src/emphasis.test.ts`
+  holds them to the primary token at 4.5:1 or more in both themes.
+
+What the pictures show. Each screen's one question now reads first: the
+route's chance is one figure (`~75%`) beside its label, the cost is one
+line whose three amounts are the heaviest text on it, and a step's odds
+are a figure, not a paragraph. The detail that used to fill those lines
+is one click away under each, in the caption-sized grey of a control, so
+the step list is about a third shorter. The fractured-base note is its
+own block under the cost, ruled off like the steps, so it reads as a
+comparison rather than part of the route.
+
+### Design health (Nielsen, 0–4)
+
+| Heuristic | Score | Why |
+|---|---|---|
+| 1 Visibility of system status | 3 | The trade panel's status line says it was filled from the craft and how many picks; a partial cost says "at least" in its first word. |
+| 2 Match with the real world | 4 | Orb names in full, as the game writes them. |
+| 3 User control | 3 | Every detail is a native disclosure; the fill keeps an edited selection on reopen. |
+| 4 Consistency and standards | 3 | Odds, chance and the fractured-base results share one short form and one disclosure pattern; the basis words ("per attempt" beside "per finished item") are Rust's and differ by route (finding 6). |
+| 5 Error prevention | 3 | Unchanged. |
+| 6 Recognition over recall | 3 | The flexible floor's label names the accepted tier. |
+| 7 Flexibility | n/a | Not looked at. |
+| 8 Aesthetic and minimalist design | 3 | The basis brackets are gone from the figures; the breakdown is a table. |
+| 9 Help with errors | 3 | Unknown odds and chance say why, behind "Why … unknown". |
+| 10 Help and documentation | 3 | Unchanged. |
+
+### Findings and what changed
+
+| # | Skill | Priority | Finding | Fix |
+|---|---|---|---|---|
+| 1 | impeccable (critique, heuristic 8) | P1 | The fractured-base note ran its target into its result ("fractured at T5:about 50 Exalted Orbs"): the space after the colon was dropped, because the page set it as white space at the edge of an element, which Svelte trims. | Applied: the separator is set as an expression (`{': '}`), and the same class was fixed everywhere it occurred: the cost line's `·` separators and the step facts' Targets separators (`StepFacts.svelte`, whose separator was set the same way since 1.0.1). Read back from the rendered page: "fractured at T5: about 50 Exalted Orbs · 17 Chaos Orbs · …". |
+| 2 | design-taste-frontend (§ 7.2) | P2 | In the cost breakdown the Uses, Price and Share headers were left-aligned over right-aligned figures, three edges in one header row. | Applied: numeric headers take `text-align: right` and sit flush with their figures. |
+| 3 | design-taste-frontend (§ 7.5) | P2 | Every breakdown cell was primary, so the row's answer (its share of the total) had no more weight than the price and uses that explain it. | Applied: the share is primary at 500; uses and price take the label's grey; the currency name stays primary at 400. The Emphasis row names `.breakdown .share`. |
+| 4 | design-taste-frontend (§ 7.4, a breakdown in a narrow line) | P2 | The three amounts could wrap with a `·` left dangling at a line's end. | Applied: each separator rides inside the `nowrap` amount it introduces, so a wrapped line starts with `· 25 Chaos Orbs`; the test pins it. |
+| 5 | impeccable (audit, accessibility) | P2 | The detail under the odds, the chance, the cost and the fractured-base note had to be reachable by keyboard and never by colour alone. | Applied by construction: each is a native `<details>`/`<summary>` (focusable, toggled by Enter and Space), its summary says what it opens ("How the odds are counted", "Why the chance is unknown", "Breakdown", "The other targets: 2"), and the page tests open one and check the words are Rust's. |
+| 6 | impeccable (critique, heuristic 4) | P3 | The fractured-base headline can read "per attempt" under a route cost that reads "per finished item", which invites a comparison of unlike amounts. | Declined: both are Rust's words and each is right for its own route (a certain route's attempt is its finished item); changing the basis is the cost spec's call, not the page's. |
+| 7 | impeccable (critique, heuristic 8) | P3 | With the cost off, the fractured-base note sits between the chance and the route's targets and steps, pushing the steps down. | Declined: the context places the note under the route's cost, where the player compares totals; it is one ruled block and its others are closed by default. |
+| 8 | design-taste-frontend (§ 13, small labels) | P3 | The "From a fractured base" label repeats the caption-size label style of Recommended, Chance and Cost. | Kept: it is the same kind of label beside a value, in the label's secondary grey. |
+
+Of these eight, five were applied (1 to 5), two declined (6, 7) and one
+kept as it is (8).

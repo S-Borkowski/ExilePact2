@@ -21,6 +21,7 @@ import {
 import type { View } from './ipc';
 import {
   CATALOGUE,
+  COST_FIXTURE_NAMES,
   CRAFT_FIXTURE_NAMES,
   FIXTURE_NAMES,
   type Rendered,
@@ -420,6 +421,7 @@ describe('the craft window', () => {
       'craft-screen-unexpected': 'Doom Loop',
       'craft-watch-off': 'Doom Loop',
       'craft-watch-unavailable': 'Doom Loop',
+      'craft-flexible': 'Doom Loop',
       'trade-empty': 'Find a base on trade',
       'trade-picking': 'Find a base on trade',
       'trade-one-side': 'Find a base on trade',
@@ -427,12 +429,14 @@ describe('the craft window', () => {
       'trade-refused': 'Find a base on trade',
       'trade-floor': 'Find a base on trade',
       'trade-fractured': 'Find a base on trade',
+      'trade-from-craft': 'Find a base on trade',
       'cost-priced': 'Doom Loop',
       'cost-compared': 'Cord Snare',
       'cost-base-price': 'Cord Snare',
       'cost-partial': 'Heavy Belt',
       'cost-no-trades': 'Cord Snare',
       'cost-old-league': 'Cord Snare',
+      'cost-fractured-base': 'Cord Snare',
     });
 
     // Refused: the reason as sent, how to grab another, the grabbed text open.
@@ -680,22 +684,29 @@ describe('the craft window', () => {
     );
     expect(text(desecrate.querySelector('.uses'))).toMatch(/^Uses .*Collarbone, Omen of Sinistral Necromancy$/);
     expect(text(reveal.querySelector('.uses'))).toBe('Uses Reveal at the Well of Souls, Omen of Abyssal Echoes');
+    // Since 1.0.2 the odds are the short form, the rest in the detail.
     const desecrateOdds = desecrate.querySelector('.odds')!;
-    expect(text(desecrateOdds)).toMatch(/^odds unknown: /);
-    expect(text(desecrateOdds)).not.toContain('no established weights');
+    expect(text(desecrateOdds)).toBe('odds unknown');
+    expect(text(desecrate.querySelector('.odds-detail .detail'))).not.toContain('no established weights');
     expect(desecrateOdds.getAttribute('data-known')).toBe('false');
     const revealOdds = reveal.querySelector('.odds')!;
     expect(text(revealOdds)).toBe(previewed.steps[1].odds);
-    expect(text(revealOdds)).toMatch(/^~\d+% \(an estimate: /);
-    expect(text(revealOdds)).toContain('tier weights from Craft of Exile 2 read ');
+    expect(text(revealOdds)).toMatch(/^~\d+%$/);
+    const revealDetail = text(reveal.querySelector('.odds-detail .detail'));
+    expect(revealDetail).toMatch(/^an estimate: /);
+    expect(revealDetail).toContain('tier weights from Craft of Exile 2 read ');
     expect(revealOdds.getAttribute('data-known')).toBe('true');
     expect(root.querySelector('.route .fallback')).toBeNull();
 
     // `craft-blocker`: every belt suffix has a real weight, so the reveal of
     // one has an estimate that names the not-established facts it rests on.
     const suffix = await render(fixtureView('craft-blocker'));
-    const estimated = suffix.root.querySelectorAll('.route ol.steps > li')[2].querySelector('.odds')!;
-    expect(text(estimated)).toMatch(/^~\d+% \(an estimate: .*; rests on the not-established reveal-exclusive-row, /);
+    const estimatedStep = suffix.root.querySelectorAll('.route ol.steps > li')[2];
+    const estimated = estimatedStep.querySelector('.odds')!;
+    expect(text(estimated)).toMatch(/^~\d+%$/);
+    expect(text(estimatedStep.querySelector('.odds-detail .detail'))).toMatch(
+      /^an estimate: .*; rests on the not-established reveal-exclusive-row, /,
+    );
     expect(estimated.getAttribute('data-known')).toBe('true');
 
     // `craft-close-side`: Omen of Sinistral Necromancy blocked, the close
@@ -725,7 +736,7 @@ describe('the craft window', () => {
       const view = fixtureView(name);
       const p = view.craft.planning!;
       const previewed = p.preview!.route!;
-      expect(Object.keys(previewed).sort(), name).toEqual(['blueprint', 'chance', 'name', 'source', 'steps', 'uses']);
+      expect(Object.keys(previewed).sort(), name).toEqual(['blueprint', 'chance', 'chance_detail', 'name', 'source', 'steps', 'uses']);
       const { root } = await render(view);
       const route = root.querySelector('.route')!;
       expect(route.querySelector('.route-name'), name).toBeNull();
@@ -911,7 +922,8 @@ describe('the craft window', () => {
     // no setting for any of it.
     const view = fixtureView('craft-reroll-fractured');
     const route = view.craft.planning!.preview!.route!;
-    expect(route.chance.startsWith('certain that the craft finishes, misses and loops counted (')).toBe(true);
+    expect(route.chance).toBe('certain');
+    expect(route.chance_detail.startsWith('That the craft finishes, misses and loops counted (')).toBe(true);
     expect(route.uses).toMatch(/^On average per attempt: 2 Orb of Annulment, \d+ Perfect Chaos Orb\.$/);
     const { root } = await render(view);
     const part = root.querySelector('.route')!;
@@ -933,7 +945,8 @@ describe('the craft window', () => {
     const listed = await render(fixtureView('craft-planning'));
     const chance = listed.root.querySelector('.route .chance')!;
     expect(chance.getAttribute('data-known')).toBe('false');
-    expect(text(chance.querySelector('.line'))).toMatch(/^unknown: a listed route follows/);
+    expect(text(chance.querySelector('.line'))).toBe('chance unknown');
+    expect(text(listed.root.querySelector('.route .chance-detail .detail'))).toMatch(/^A listed route follows/);
     expect(listed.root.querySelector('.route .average-uses')).toBeNull();
     expect(listed.root.querySelector('.route .tries')).toBeNull();
   });
@@ -1208,8 +1221,34 @@ describe('the craft window', () => {
     const lowered = fixtureView('craft-planning');
     lowered.craft.planning!.targets[0] = { ...lowered.craft.planning!.targets[0], floor: null, floor_in_force: 2 };
     bridge.pushView(lowered);
+    // Since 1.0.2 Rust's label names the tier an essence accepts.
     expect(labelled<HTMLSelectElement>(chosen, 'Floor for +#% to Fire Resistance')!.selectedOptions[0].textContent).toBe(
-      'As high as possible (T2)',
+      'As high as possible (T2, T3 accepted)',
+    );
+  });
+
+  it('flexible_floor_label_is_rusts', async () => {
+    // `craft-flexible`: every target with no floor, each planned at the tier
+    // the best usable essence gives; the floor select and the Route panel's
+    // target list show Rust's label, which names that tier.
+    const view = fixtureView('craft-flexible');
+    const p = view.craft.planning!;
+    expect(p.targets.length).toBeGreaterThan(0);
+    const { root } = await render(view);
+    const floors = new Map([...p.choices.prefixes, ...p.choices.suffixes].map((c) => [c.mod_id, c.floors]));
+    for (const target of p.targets) {
+      expect(target.floor, target.mod_id).toBeNull();
+      const label = floors.get(target.mod_id)!.find((o) => o.floor === null)!.label;
+      expect(label, target.mod_id).toBe(
+        target.floor_in_force === target.best_tier
+          ? `As high as possible (T${target.best_tier})`
+          : `As high as possible (T${target.best_tier}, T${target.floor_in_force} accepted)`,
+      );
+      expect(labelled<HTMLSelectElement>(root, `Floor for ${target.text}`)!.selectedOptions[0].textContent).toBe(label);
+    }
+    expect(p.targets.some((t) => t.floor_in_force !== t.best_tier)).toBe(true);
+    expect(texts(root, '.route .route-targets .floor')).toEqual(
+      p.targets.map((t) => floors.get(t.mod_id)!.find((o) => o.floor === null)!.label),
     );
   });
 
@@ -1616,26 +1655,31 @@ describe('the craft window', () => {
     // poe2db shows only its placeholder for, and say so. On the belt the
     // reveal's estimate and the exalt's chance are known, and both say their
     // weights are from before 1.0.
+    // Since 1.0.2 the words are the short form's and the reason and the
+    // weights' sources are the detail's.
     const shown: Record<string, string[]> = {};
+    const details: Record<string, string[]> = {};
     for (const name of ['craft-planning', 'craft-blocker']) {
       const view = fixtureView(name);
       const steps = view.craft.planning!.preview!.route!.steps;
       const { root } = await render(view);
       shown[name] = texts(root, 'ol.steps > li .odds');
+      details[name] = texts(root, 'ol.steps > li .odds-detail .detail');
       expect(shown[name], name).toEqual(steps.map((s) => s.odds));
+      expect(details[name], name).toEqual(steps.map((s) => s.odds_detail));
       for (const odds of shown[name]) {
         expect(odds.trim(), name).not.toBe('');
         expect(odds, name).not.toMatch(/^[-—–]$/);
       }
     }
     const ring = shown['craft-planning'];
-    expect(ring.filter((o) => o.startsWith('odds unknown: '))).toHaveLength(1);
-    expect(ring.filter((o) => o.includes('tier weights from Craft of Exile 2 read '))).toHaveLength(3);
+    expect(ring.filter((o) => o === 'odds unknown')).toHaveLength(1);
+    expect(details['craft-planning'].filter((o) => o.includes('tier weights from Craft of Exile 2 read '))).toHaveLength(3);
     const belt = shown['craft-blocker'];
     expect(belt.filter((o) => o.startsWith('~'))).toHaveLength(2);
-    expect(belt.filter((o) => o.startsWith('odds unknown: '))).toHaveLength(1);
-    expect(belt[2]).toContain('pre-1.0 weights from poe2db fetched ');
-    expect(belt[3]).toContain('pre-1.0 weights from poe2db fetched ');
+    expect(belt.filter((o) => o === 'odds unknown')).toHaveLength(1);
+    expect(details['craft-blocker'][2]).toContain('pre-1.0 weights from poe2db fetched ');
+    expect(details['craft-blocker'][3]).toContain('pre-1.0 weights from poe2db fetched ');
 
     // A manual step (no odds, no currency) shows no odds or Uses line rather than an empty one.
     const manual = fixtureView('craft-planning');
@@ -1648,9 +1692,94 @@ describe('the craft window', () => {
 
     // The guide says unknown odds the same way.
     const guiding = fixtureView('craft-guiding');
-    guiding.craft.guiding!.step!.step.odds = "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance";
+    const why = "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance";
+    guiding.craft.guiding!.step!.step.odds = 'odds unknown';
+    guiding.craft.guiding!.step!.step.odds_detail = why;
     const gr = await render(guiding);
-    expect(text(gr.root.querySelector('.card .odds'))).toBe("odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance");
+    expect(text(gr.root.querySelector('.card .odds'))).toBe('odds unknown');
+    expect(gr.root.querySelector('.card .odds')!.getAttribute('data-known')).toBe('false');
+    expect(text(gr.root.querySelector('.card .odds-detail summary'))).toBe('Why the odds are unknown');
+    expect(text(gr.root.querySelector('.card .odds-detail .detail'))).toBe(why);
+  });
+
+  it('step_odds_show_the_short_form_only', async () => {
+    // Every step's odds line, in the preview and the guide's card, is the
+    // short form alone: a percent or a word, a removal's risk before it.
+    const short = /^(takes a target \d+ in \d+; )?(~\d+(\.\d)?%|under 1%|certain|no chance|odds unknown)$/;
+    let seen = 0;
+    for (const name of [...CRAFT_FIXTURE_NAMES, ...COST_FIXTURE_NAMES]) {
+      const view = fixtureView(name);
+      const { root } = await render(view);
+      for (const el of root.querySelectorAll('.odds')) {
+        expect(text(el), name).toMatch(short);
+        expect(text(el), name).not.toContain('(');
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(40);
+    // Negative control: the 1.0.1 form, the basis after the percent, fails.
+    expect('~2.9% ((4000 of 138350 weight, pre-1.0 weights from poe2db fetched 2026-12-17))').not.toMatch(short);
+  });
+
+  it('odds_detail_opens_on_demand', async () => {
+    // The detail is in a closed disclosure under the odds: its control is a
+    // native summary the keyboard reaches, its words Rust's, shown only
+    // when opened. A step with no detail has no disclosure.
+    const view = fixtureView('craft-guiding');
+    const step = view.craft.guiding!.step!.step;
+    expect(step.odds_detail).not.toBeNull();
+    const { root } = await render(view);
+    const card = root.querySelector('.guide .card')!;
+    const details = card.querySelector<HTMLDetailsElement>('details.odds-detail')!;
+    expect(details.open).toBe(false);
+    expect(details.previousElementSibling!.classList.contains('odds')).toBe(true);
+    const summary = details.querySelector('summary')!;
+    expect(text(summary)).toBe('How the odds are counted');
+    expect(summary.tabIndex === 0 || summary.tagName === 'SUMMARY').toBe(true);
+    expect(text(details.querySelector('.detail'))).toBe(step.odds_detail);
+    summary.click();
+    expect(details.open).toBe(true);
+
+    // In the preview, one disclosure per step with a detail, each Rust's.
+    const planning = fixtureView('craft-planning');
+    const steps = planning.craft.planning!.preview!.route!.steps;
+    const p = await render(planning);
+    const items = [...p.root.querySelectorAll('.route ol.steps > li')];
+    expect(items.map((li) => li.querySelector('details.odds-detail') !== null)).toEqual(steps.map((s) => s.odds_detail !== null));
+    expect([...p.root.querySelectorAll<HTMLDetailsElement>('details.odds-detail')].every((d) => !d.open)).toBe(true);
+
+    // Negative control: no detail, no disclosure.
+    const none = fixtureView('craft-guiding');
+    none.craft.guiding!.step!.step.odds_detail = null;
+    const n = await render(none);
+    expect(n.root.querySelector('.guide .card details.odds-detail')).toBeNull();
+  });
+
+  it('route_chance_shows_the_short_form_only', async () => {
+    // The route's chance line is the short form, the same words the route
+    // select carries for it; the rest is the closed disclosure under it.
+    let seen = 0;
+    for (const name of [...CRAFT_FIXTURE_NAMES, ...COST_FIXTURE_NAMES]) {
+      const view = fixtureView(name);
+      const preview = view.craft.planning?.preview;
+      if (!preview?.route) continue;
+      const { root } = await render(view);
+      const line = text(root.querySelector('.route .chance .line'));
+      expect(line, name).toBe(preview.route.chance);
+      expect(line, name).toMatch(/^(~\d+(\.\d)?%|under 1%|certain|no chance|chance unknown)$/);
+      const number = preview.route_number;
+      if (number !== null && preview.routes.length > 0) {
+        expect(preview.routes.find((r) => r.number === number)!.chance, name).toBe(line);
+      }
+      const details = root.querySelector<HTMLDetailsElement>('.route details.chance-detail')!;
+      expect(details.open, name).toBe(false);
+      expect(text(details.querySelector('.detail')), name).toBe(preview.route.chance_detail);
+      expect(text(details.querySelector('summary')), name).toBe(
+        line === 'chance unknown' ? 'Why the chance is unknown' : 'How the chance is counted',
+      );
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(10);
   });
 
   it('craft_of_exile_link_sends_its_command_without_a_url', async () => {
