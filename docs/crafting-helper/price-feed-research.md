@@ -159,18 +159,23 @@ request.
   those seconds.
 
 A second request for this id would not close any of these: it would be a
-second observation at the same edge. The app's rule below is chosen so that
-it does not rest on them.
+second observation at the same edge. The app's rule below is chosen to rest
+on them as little as one request per open allows; the one it still rests on
+is named there, with what it costs a player if it is false.
 
 ## The hour the app asks for
 
 The two choices were the last ended hour (asked for some minutes after it
-ends) and the one before it. `replaced` does not tell them apart: it was
-asked 14 hours after the hour ended, when either choice would have had its
-200. What would decide for the last hour is whether, minutes after an hour
-ends, every edge already serves its 200 and not a "not ready" answer cached
-while it ran, and that is `not established` (the list above). So the app
-takes the one before it.
+ends) and the one before it, and the probe was meant to decide between
+them. It did not: `replaced` was asked 14 hours 11 minutes after the hour
+ended, when either choice would have had its 200, so it cannot tell "the
+last hour, ten minutes after its end" from "the hour before it". What would
+decide for the last hour is whether, minutes after an hour ends, every edge
+already serves its 200 and not a "not ready" answer cached while it ran, and
+that is `not established` (the list above). No measurement decided the
+hour. The app therefore takes the rule this work fixed in advance for an
+answer that does not decide, the hour before the last ended one, and the
+rule is our judgement, not a measured result.
 
 Our rule:
 
@@ -191,6 +196,20 @@ Our rule:
   minutes after its end would answer 200. Nobody asked; a "not ready"
   answer there would reach the player as no costs, and could be cached for
   others with a year's lifetime.
+- `not established`, and relied on: that an edge which already holds an
+  hour's "not ready" answer, cached while the hour ran by anyone who asked
+  early, serves the hour's 200 once the hour has been over for an hour.
+  The only measurement of an hour that had answered "not ready" is the
+  probe, at 14 hours 11 minutes; no edge that held the 404 was asked one to
+  two hours after the end. If it is false, a player who opens the app then
+  gets the 404, sees it as the reason there are no costs, and nothing asks
+  again until the next open. With the PC's clock right, that app did not
+  ask while the hour ran, so it did not put the 404 there. What would
+  close it: for one hour, one request while it runs (whose "not ready"
+  answer the parent cache already held in the capture), then one request
+  for the same id an hour after its end and one two hours after, from the
+  same machine. That is three requests, more than this work's one, and
+  none was made.
 - The hour comes from the PC's UTC clock. The shared network crate refuses
   an hour that has not ended by its own reading of the clock, so the app
   never asks for a running hour on purpose. `documented` backs that: the
