@@ -136,8 +136,8 @@ describe('the main view never scrolls past its content', () => {
     for (const el of Array.from(document.querySelectorAll('style[data-probe]'))) el.remove();
   });
 
-  // Measured at most 4898 ms with the suite run alone (2026-12-18); the final
-  // gate, running other checks beside the suite, timed tests of this kind out
+  // Measured at most 4898 ms with the suite run alone (2026-12-18).
+  // At the final gate, run beside other checks, tests of this kind timed out
   // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
   it('no_positioned_element_escapes_its_scroll_pane', { timeout: 25_000 }, async () => {
     // The views with the longest lists: the ring's and the belt's target

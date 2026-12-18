@@ -79,8 +79,8 @@ function notManagedTwice(answers: Record<string, () => unknown>): string[] {
 }
 
 describe('the main window', () => {
-  // Measured at most 3697 ms with the suite run alone (2026-12-18); the final
-  // gate, running other checks beside the suite, timed this test out at
+  // Measured at most 3697 ms with the suite run alone (2026-12-18).
+  // At the final gate, run beside other checks, this test timed out at
   // vitest's default 5000 ms. Its own limit: five times the measured maximum.
   it('placeholder_shows_raw_text_and_line_count', { timeout: 20_000 }, async () => {
     // No grab: how to grab, with the current hotkey, and no text block.
@@ -365,8 +365,8 @@ const BLUEPRINT_NAMES = [
 const outcomeWords = (line: string): number => line.match(/\b(hit|miss|unexpected)\b/gi)?.length ?? 0;
 
 describe('the craft window', () => {
-  // Measured at most 2457 ms with the suite run alone (2026-12-18); the final
-  // gate, running other checks beside the suite, timed tests of this kind out
+  // Measured at most 2457 ms with the suite run alone (2026-12-18).
+  // At the final gate, run beside other checks, tests of this kind timed out
   // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
   it('renders_every_craft_fixture', { timeout: 15_000 }, async () => {
     // Every fixture renders its mode, with the mode's first heading marked
@@ -1690,8 +1690,8 @@ describe('the craft window', () => {
     expect(asked).toEqual([['open_craft_of_exile', {}]]);
   });
 
-  // Measured at most 4181 ms with the suite run alone (2026-12-18); the final
-  // gate, running other checks beside the suite, timed tests of this kind out
+  // Measured at most 4181 ms with the suite run alone (2026-12-18).
+  // At the final gate, run beside other checks, tests of this kind timed out
   // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
   it('no_page_renders_an_external_link', { timeout: 25_000 }, async () => {
     const outside = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
