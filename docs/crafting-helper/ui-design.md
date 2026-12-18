@@ -189,7 +189,7 @@ waystone roller's token mapping ([`docs/waystone-roller/ui-design.md`](../waysto
 | Dividers, borders | `--color-panel-divider`, `--color-panel-border` |
 | Text | `--color-text-primary`, `-secondary`, `-muted` |
 | An available update (the dot and its words) | `--color-status-available` |
-| Error status, a Miss or Unexpected outcome's word, the "stuck" and "replan" status words | `--color-warning` |
+| An error status's `!` mark (its words are `--color-text-primary` since 1.0.2), a Miss or Unexpected outcome's word, the "stuck" and "replan" status words | `--color-warning` |
 | Focus ring (2 px), the download bar, the primary button's border | `--color-edit-accent` |
 | Headings, group labels, the status word | `--font-family-caps` (small caps) |
 | A section's heading (Targets, Route, History) / a group label inside it (Prefixes, Chosen) | `--color-text-secondary` / `--color-text-muted` |
@@ -284,7 +284,8 @@ keeps it apart from a dark scene. Over a white scene the ground blends to
 `#252729` (computed), which keeps primary text at 12:1, secondary at 7.4:1,
 the warning colour at 6.3:1 and muted text at 4.7:1; over black they are
 higher still. So the panel reads over a bright scene and a dark one alike;
-muted text is kept to labels and the source words. Square
+muted text is kept to the source words, and labels are secondary
+(§ "Accessibility" › "Emphasis"). Square
 corners, `--space-panel-pad` (8 px) above and below and `--space-row-pad`
 (12 px) at the sides, so no line starts at the panel's edge over a busy
 scene (the audit's finding 1), no shadow (the window has none to draw it
@@ -308,8 +309,9 @@ the panel never grows past 168):
    at `--font-weight-title`, `--color-text-primary`: the row the eye lands
    on. The overlay has no separate targets row: the instruction carries
    them.
-3. **Uses**: the label "Uses" (small caps, muted), the currency and omen
-   names, then the odds as Rust sends them (`~12% (8000 of 69500
+3. **Uses**: the label "Uses" (small caps, secondary), the currency and omen
+   names, then the odds as Rust sends them, in `--color-text-primary` at
+   500 weight since 1.0.2 (`~12% (8000 of 69500
    weight, pre-1.0 weights from poe2db fetched 2026-12-17)`, a reveal's
    estimate `~12% (an estimate: …)` since 0.3.0, `odds unknown: <reason>`);
    the odds lead with the percent, so an ellipsis keeps the number. No
@@ -331,7 +333,7 @@ the panel never grows past 168):
    a grab") and the summary as sent, which carries no outcome word, so the
    word is said once. Before the first: "No step taken yet." in muted
    text.
-7. **Screen**: the label "Screen" (small caps, muted) and the watch line
+7. **Screen**: the label "Screen" (small caps, secondary) and the watch line
    as Rust sends it (§ "The screen watch's line"). In
    `--color-text-secondary` while it only reports, in `--color-warning`
    when it asks the player to do something (Rust says which); the words
@@ -761,7 +763,8 @@ not even an empty one). Rust's words, the page placing them:
   you paid for the base. Counted once per finished item." Empty counts as
   no base price, and the per-item line says it leaves the base out.
 - On each step, after its average tries, Rust's `about 12.5 Exalted Orbs on
-  average` in `--color-text-secondary`; a step with an unpriced currency
+  average` in `--color-text-primary` at 500 weight (secondary before
+  1.0.2); a step with an unpriced currency
   names it instead of a number.
 
 As built (`crafting-helper-1-0-cost`, the `pages` item; the review of the
@@ -773,9 +776,10 @@ built pages is § "Cost build" of [the review](design/review-chance-cost.md)):
   switch on and a request made at this open). With the switch off, or
   turned on in this run, there is no element of it.
 - Its first line is labelled "Cost" (small caps, as Chance) and carries
-  the route's `cost.text` in `--color-text-primary` with tabular figures;
-  a partial total (`complete` false) is drawn in
-  `--color-text-secondary`, the words saying what it leaves out. With no
+  the route's `cost.text` in `--color-text-primary` at 500 weight with
+  tabular figures; a partial total (`complete` false) is drawn the same
+  way since 1.0.2 (it was `--color-text-secondary`), the words saying
+  what it leaves out. With no
   route cost, the same labelled line carries the view's prices line
   instead: `No prices: <reason>. They are asked for again the next time
   the helper opens.` after a failed request or an hour with no trades, or
@@ -852,7 +856,7 @@ active and stuck, a sunken card with:
   <where it goes>`, where Rust names the next step by its instruction or
   says this step again, start over, give the item up, or the craft is done
   (a state-ordered route's lines: § "Rust-produced copy").
-- The **watch line**: the label "Screen" (small caps, muted) and the
+- The **watch line**: the label "Screen" (small caps, secondary) and the
   screen watch's line as Rust sends it (§ "The screen watch's line"), in
   `--color-text-secondary` while it only reports and `--color-warning`
   when it asks the player to act. It is the same line the overlay's Screen
@@ -880,7 +884,7 @@ grabbed, with the same "target" tags.
 
 **History** (right, under the item): "History", then an ordered list,
 oldest first, one entry per observed change: "Step <n>", the instruction
-(muted), the outcome as a word ("Hit", "Miss", "Unexpected"; Miss and
+(secondary), the outcome as a word ("Hit", "Miss", "Unexpected"; Miss and
 Unexpected take the warning colour, the word carries it), set as an
 outlined caption-size label like the guide's status word (the "Last:" line
 sets it the same way), the entry's **source** in muted words after it,
@@ -1225,13 +1229,11 @@ default, the search as it was) and "A rare base with a fractured
 modifier", each with a muted line under its label, "Carries your picks;
 you craft it from magic." and "Has your one pick fractured, so a Chaos
 reroll keeps it.". Its value rides in `set_trade_search` as `fractured`
-(`false` by default). The fractured choice carries the outlined
-caption-size tag "not verified on results" (the "default" tag's style)
-after its label, and while it is chosen one muted line under the group
-says what that means and what to check: "Not verified on results yet:
-check that the items the trade site lists show this modifier as
-fractured." The tag goes when the owner's check of the link comes back;
-its words are the design's.
+(`false` by default). In 1.0.1 the fractured choice carried a "not
+verified on results" tag and a line saying what to check; the owner
+checked the search on 2026-12-18 ("it does work, just tested it"), and
+1.0.2 drops both, so the choice is its name and its line like the magic
+one.
 
 In the fractured mode:
 
@@ -1263,7 +1265,7 @@ two; with At least one, one; with picks on one side only, one, because a
 magic item holds a single modifier of that side (§ "The trade panel's
 Rust-produced copy"). No count line before the first pick.
 
-**League**: one line, "League" (small caps, muted) and the view's league,
+**League**: one line, "League" (small caps, secondary) and the view's league,
 then a small secondary **Change** button that sends `open_settings {}`
 (the league is set in Settings, Trade; the panel holds no league field).
 While the saved league is in neither the shipped nor the refreshed list, the
@@ -1317,8 +1319,8 @@ A failure to open shows in the status line with `!`.
   diagnostic log (counts only) and the status line says the search opened
   in the browser.
 - **Fractured, one pick** (since 1.0.1; the view fixture
-  `trade-fractured`): "A rare base with a fractured modifier" chosen, its
-  "not verified on results" tag and line shown, no Match group, rows
+  `trade-fractured`): "A rare base with a fractured modifier" chosen, no
+  Match group, rows
   without a fractured stat disabled with their reason, one pick: the count
   line asks for that modifier fractured, the link is shown and the Search
   button is enabled.
@@ -1357,11 +1359,10 @@ modifiers", "Prefixes", "Suffixes", "<n> picked", "Floor for <modifier
 text>", the tag "default", "Not searchable on trade: <n>", "prefix",
 "suffix", "Match", "Both slots", "At least one", "League", "Trade link",
 and since 1.0.1 "Search for", "A magic base", "A rare base with a
-fractured modifier", the tag "not verified on results", and the lines
-"Carries your picks; you craft it from magic.", "Has your one pick
-fractured, so a Chaos reroll keeps it." and "Not verified on results yet:
-check that the items the trade site lists show this modifier as
-fractured.".
+fractured modifier", and the lines "Carries your picks; you craft it
+from magic." and "Has your one pick fractured, so a Chaos reroll keeps
+it." (1.0.1's tag "not verified on results" and its line are gone since
+1.0.2).
 Placeholders, hints and help: "Choose a class", "Choose a base", "Optional.
 Empty searches any item level; a higher level reaches better tiers." (no
 floor picked), "Optional. Empty searches item level <n> and up, which your
@@ -1591,7 +1592,7 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `trade-default-weight` | A jewel base: every weight tagged "default", the picked rows' `default: <reason>` lines, the legend above the groups |
 | `trade-floor` | Boots, Bangled Sandals, the item level blank, movement speed picked at least T2: the field's placeholder `65`, the help line saying the search uses item level 65 and up, the link's item-level filter 65 |
 | `trade-refused` | After `trade-picking`, a `set_trade_search` naming a base the class does not have: `!` the reason in the status line, the selection and the link kept |
-| `trade-fractured` (since 1.0.1) | "A rare base with a fractured modifier" with one pick: the "not verified on results" tag and line, no Match group, the count line asking for it fractured, the link shown, rows without a fractured stat disabled with their reason |
+| `trade-fractured` (since 1.0.1) | "A rare base with a fractured modifier" with one pick: no Match group, the count line asking for it fractured, the link shown, rows without a fractured stat disabled with their reason |
 | `prices-asking`, `prices-ready`, `prices-none` (`crafting-helper-1-0-cost`) | *Show average cost* saved on and nothing grabbed: the price request in flight, read, and failed. The page draws nothing of them without a route |
 | `cost-priced` | The fractured target's Chaos reroll, priced: the Cost line per attempt, the thin mark, the stamp, the empty Base price field, each step's cost |
 | `cost-compared` | Both reroll routes priced: the recommendation compares cost per finished item, the base not counted |
@@ -1704,6 +1705,69 @@ none.
   the tokens at the panel's 0.92 opacity).
 - No motion beyond transitions of 120 ms (colours, the switch, the
   download bar), and none under `prefers-reduced-motion`.
+
+### Emphasis
+
+The 1.0.2 audit ([review-1-0-2.md](design/review-1-0-2.md) § "Emphasis
+audit") set one rule for text colour. Text the player acts on or compares
+is drawn in `--color-text-primary`, at 500 weight or more where it is a
+value: the step's instruction, the odds and the chance, the average tries
+and uses, the cost amounts, target names, the item's name and modifiers,
+the trade panel's weights, and the words of a status error (whose `!`
+mark keeps the error colour, so the colour still repeats what the mark
+and the words say). A label beside a value (Uses, Chance, Cost, Screen,
+League, Last) is `--color-text-secondary`; section headings and the group
+labels inside them keep the tones § "Theme" gives them.
+`--color-text-muted` is otherwise only for meta lines: sources, dates,
+stamps, help lines and disabled entries. Under Exile the secondary and muted tokens are
+one grey (#A9AFB3), so a value drawn in either would look like a label,
+and that grey falls below 4.5:1 on Exile's pressed and selected fills (`--color-row-active-bg`, 3.9:1) and on its stone
+(`--color-material-stone`, 4.3:1), so no grey text goes there. The tokens
+themselves are the Quest Tracker's and are not changed here; emphasis is
+set in each component's CSS.
+
+The emphasised text, one row per rule (component paths under
+`apps/crafting-helper/src/`; the surface is the ground the text is drawn
+on, the Exile theme's well texture counted as its `--color-panel-bg`):
+
+| Component | Selector | Token | Surface |
+|---|---|---|---|
+| `craft/CurrentStep.svelte` | `.guide-title` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/CurrentStep.svelte` | `.instruction` | `--color-text-primary` | `--color-panel-sunken` |
+| `craft/StepFacts.svelte` | `.step-targets .target` | `--color-text-primary` | `--color-panel-bg`, `--color-panel-sunken` |
+| `craft/StepFacts.svelte` | `.odds` | `--color-text-primary` | `--color-panel-bg`, `--color-panel-sunken` |
+| `craft/StepFacts.svelte` | `.tries` | `--color-text-primary` | `--color-panel-bg`, `--color-panel-sunken` |
+| `craft/StepFacts.svelte` | `.step-cost` | `--color-text-primary` | `--color-panel-bg`, `--color-panel-sunken` |
+| `craft/RoutePreview.svelte` | `.instruction` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.route-targets .target-text` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.chance .line` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.average-uses` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/RoutePreview.svelte` | `.cost-line .line` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/Targets.svelte` | `.target-text` | `--color-text-primary` | `--color-panel-raised` |
+| `craft/ItemPanel.svelte` | `.item-title` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/ItemPanel.svelte` | `.line` | `--color-text-primary` | `--color-panel-bg` |
+| `trade/TradeModifiers.svelte` | `.name` | `--color-text-primary` | `--color-panel-sunken` |
+| `trade/TradeModifiers.svelte` | `.weight` | `--color-text-primary` | `--color-panel-sunken` |
+| `overlay/Overlay.svelte` | `.instruction` | `--color-text-primary` | `--color-panel-bg` |
+| `overlay/Overlay.svelte` | `.names` | `--color-text-primary` | `--color-panel-bg` |
+| `overlay/Overlay.svelte` | `.odds` | `--color-text-primary` | `--color-panel-bg` |
+| `components/StatusLine.svelte` | `.status[data-kind='error']` | `--color-text-primary` | `--color-panel-bg` |
+| `settings/GrabSection.svelte` | `.status[data-kind='error']` | `--color-text-primary` | `--color-panel-bg` |
+| `settings/TradeSection.svelte` | `.status[data-kind='error']` | `--color-text-primary` | `--color-panel-bg` |
+| `trade/TradePanel.svelte` | `.why[data-kind='error']` | `--color-text-primary` | `--color-panel-bg` |
+
+`src/emphasis.test.ts` reads this table. For each row it finds the rule
+in the component's `<style>` block whose selector list holds the row's
+selector, and checks that its last colour is `var(<token>)`, and that no
+Exile rule in `steel.css` (`:root[data-theme='exile'] <selector>`) sets
+another; it computes the token's contrast on each listed surface from
+`theme/tokens.css` and `theme/exile.css` and asks at least 4.5:1 in both
+themes; and a synthetic rule that draws a row in the muted token, or puts
+the muted token on Exile's stone, must be reported (its negative control).
+A warning state on a row (a risk on the overlay's odds, a Miss) keeps
+`--color-warning`, which its words carry; the table checks the row's own
+rule, not those states. `npm run corner-safety` keeps its 12 px and 4.5:1
+floors as the rendered check.
 
 ### Spacing and alignment
 
