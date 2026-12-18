@@ -1,0 +1,300 @@
+//! The chaos reroll and the safe swap on the item as it stands
+//! (docs/models/crafting-slots-spec.md, "Chaos reroll" and "Safe swaps"):
+//! which modifier the reroll's Chaos Orb works on and which targets it can
+//! bring back, which target a swap currency aims at, what a removal leaves
+//! behind for a later step, and the fractured modifier that is not a target.
+//!
+//! `state_order` places the steps; this module answers the questions they
+//! ask of one item.
+
+use ch_blueprint::catalogue::{id_from_name, SwapKind, SWAP};
+use ch_blueprint::{Side, Step};
+use ch_data::{low_high, Kind, Odds, Section};
+use ch_item::Rarity;
+
+use crate::conflict;
+use crate::context::{side_of, side_word, Ctx, Role, State};
+use crate::odds::{add_chance, removal_random, swap_removal_side, with_basis_note};
+use crate::route::{ChosenAction, Leaves};
+use crate::slots::{at_risk, Takes, SIDES};
+
+/// Whether the step is the safe swap: an alternative names the `swap`
+/// placeholder (`ch-blueprint` keeps it the step's one alternative).
+pub(crate) fn is_swap_step(step: &Step) -> bool {
+    step.actions
+        .iter()
+        .any(|a| a.get_ref().currency.get_ref() == SWAP)
+}
+
+/// The positions in `st.mods` of the modifiers that are not fractured.
+pub(crate) fn unfractured(st: &State) -> Vec<usize> {
+    (0..st.mods.len())
+        .filter(|&i| !st.mods[i].fractured)
+        .collect()
+}
+
+/// The one unfractured modifier the reroll's Chaos Orb works on, when the
+/// item holds exactly one.
+pub(crate) fn reroll_one(st: &State) -> Option<usize> {
+    match unfractured(st).as_slice() {
+        [one] => Some(*one),
+        _ => None,
+    }
+}
+
+/// The swap currency that aims at target `t` and is not blocked, the first
+/// in the data's order: a Perfect or corrupted essence, an alloy or a
+/// liquid emotion the data matches to `t`'s modifier at its floor or
+/// better, whose value ranges equal that tier's (our rule: a currency whose
+/// ranges differ adds another modifier, a hybrid one say, so aims at
+/// nothing). Line text is never compared.
+pub(crate) fn swap_currency(ctx: &Ctx, t: usize) -> Option<String> {
+    let target = &ctx.targets[t];
+    if target.section != Section::Normal {
+        return None;
+    }
+    let tiers = ctx.data.mod_tiers(&target.mod_id, ctx.variant)?;
+    let ranges = |values: &[[f64; 2]]| values.iter().map(|v| low_high(*v)).collect::<Vec<_>>();
+    ctx.data
+        .essences
+        .iter()
+        .chain(ctx.data.liquid.iter())
+        .find_map(|e| {
+            let id = id_from_name(&e.name);
+            if SwapKind::of(&id).is_none() || ctx.is_blocked(&id) {
+                return None;
+            }
+            let m = e.matches.get(ctx.variant)?.as_ref()?;
+            if m.mod_id != target.mod_id || m.tier > target.floor {
+                return None;
+            }
+            let tier = tiers.iter().find(|tier| tier.tier == m.tier)?;
+            (ranges(&e.values) == ranges(&tier.values)).then_some(id)
+        })
+}
+
+/// The target the safe swap aims at, with its swap currency: the first
+/// missing target, in target order, that one aims at and the player did
+/// not block.
+pub(crate) fn swap_aim(ctx: &Ctx, st: &State) -> Option<(usize, String)> {
+    st.missing(ctx.targets.len())
+        .into_iter()
+        .find_map(|t| swap_currency(ctx, t).map(|id| (t, id)))
+}
+
+/// The positions in `st.mods`, prefixes first and fillers last, of every
+/// modifier the safe swap's removal may take: under a `forced` conflict the
+/// conflicting one alone (`true` with it), otherwise every modifier that is
+/// not fractured on the side it comes from.
+pub(crate) fn swap_at_risk(
+    ctx: &Ctx,
+    st: &State,
+    action: &ChosenAction,
+    t: usize,
+) -> (Vec<usize>, bool) {
+    if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
+        return (vec![i], true);
+    }
+    let risk = at_risk(st, Takes::Any(swap_removal_side(ctx, st, action, t)));
+    let mut ordered = Vec::with_capacity(risk.len());
+    for filler in [false, true] {
+        for side in SIDES {
+            ordered.extend(
+                risk.iter()
+                    .copied()
+                    .filter(|&i| st.mods[i].side == side && st.mods[i].filler == filler),
+            );
+        }
+    }
+    (ordered, false)
+}
+
+/// The targets among what the safe swap's removal may take, and how many
+/// it may take (`removal-equally-likely`).
+pub(crate) fn swap_loss(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> (u64, u64) {
+    let (risk, _) = swap_at_risk(ctx, st, action, t);
+    let lost = risk
+        .iter()
+        .filter(|&&i| matches!(st.mods[i].role, Role::Wanted(_)))
+        .count();
+    (lost as u64, risk.len() as u64)
+}
+
+/// The safe swap's odds: its currency adds the target, and its removal
+/// takes a non-target (the conflicting one under `forced`; otherwise any
+/// that is not fractured on the side it comes from, each as likely).
+pub(crate) fn swap_odds(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Odds {
+    let add = Odds::certain(
+        true,
+        format!("{} adds {}", action.name, ctx.targets[t].mod_id),
+    );
+    if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
+        let wanted = matches!(st.mods[i].role, Role::Wanted(_));
+        return add.times(&Odds::certain(
+            !wanted,
+            conflict::forced_basis(ctx, st, &action.uses, i),
+        ));
+    }
+    add.times(&removal_random(st, swap_removal_side(ctx, st, action, t)))
+}
+
+/// The sides the reroll's replacement can land on once its removal is made:
+/// those with a free slot under the item's limits, the removed modifier's
+/// own counted as free (`chaos-replacement-side`).
+pub(crate) fn chaos_sides(st: &State, removed: usize) -> Vec<Kind> {
+    SIDES
+        .into_iter()
+        .filter(|&side| {
+            let freed = usize::from(st.mods[removed].side == side);
+            st.limits.on(side) + freed > st.count(side)
+        })
+        .collect()
+}
+
+/// Of `can` (the missing base-pool targets the step may place, in target
+/// order), those the reroll's Chaos Orb can add: sharing no family with a
+/// modifier that stays (`family-excludes`; the removed one's may come back,
+/// `chaos-replacement-family`), on a side with a free slot once the removal
+/// is made.
+pub(crate) fn chaos_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<usize> {
+    let Some(removed) = reroll_one(st) else {
+        return Vec::new();
+    };
+    let sides = chaos_sides(st, removed);
+    let staying: Vec<&String> = st
+        .mods
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| *i != removed)
+        .flat_map(|(_, m)| m.family.iter())
+        .collect();
+    can.iter()
+        .copied()
+        .filter(|&t| {
+            let target = &ctx.targets[t];
+            sides.contains(&target.side) && !target.family.iter().any(|f| staying.contains(&f))
+        })
+        .collect()
+}
+
+/// Whether a currency of minimum modifier level `mml` can add target `t`
+/// at its floor or better on this item: one of those tiers is at or above
+/// that level and at or below the item level (the engine's floor check of
+/// the reroll's grades; the model has none).
+pub(crate) fn grade_reaches(ctx: &Ctx, t: usize, mml: Option<u32>) -> bool {
+    let Some(level) = mml else {
+        return true;
+    };
+    let target = &ctx.targets[t];
+    ctx.data
+        .mod_tiers(&target.mod_id, ctx.variant)
+        .is_some_and(|tiers| {
+            tiers.iter().any(|tier| {
+                tier.tier <= target.floor && tier.ilvl >= level && tier.ilvl <= ctx.item_level
+            })
+        })
+}
+
+/// The reroll's odds: one random add, as the item is once its one
+/// unfractured modifier is removed, onto the sides with a free slot then,
+/// for the targets it can add. The removed modifier's family counts as
+/// rollable (`chaos-replacement-family`); the families that stay do not.
+pub(crate) fn reroll_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> Odds {
+    let Some(removed) = reroll_one(st) else {
+        return Odds::unknown("the item holds more than one unfractured modifier");
+    };
+    let sides = chaos_sides(st, removed);
+    let mut after = st.clone();
+    after.mods.remove(removed);
+    let odds = add_chance(ctx, &after, aims, &sides, action.min_modifier_level);
+    with_basis_note(
+        odds,
+        "the replaced modifier's family counted as rollable (chaos-replacement-family and \
+         chaos-replacement-side: simulator (Craft of Exile 2), not measured in game)",
+    )
+}
+
+/// What the item leaves behind for a later step (docs/models/
+/// crafting-slots-spec.md, "Safe swaps"): the missing targets, in target
+/// order, whose swap currency a modifier on the item conflicts with, and
+/// those whose family a modifier on the item holds (`family-excludes`).
+/// Before a reroll the second is empty: what a removal down leaves is taken
+/// by a later removal down or replaced by the Chaos Orb, which does not
+/// exclude its own family (`chaos-replacement-family`).
+pub(crate) fn leaves_behind(ctx: &Ctx, st: &State, before_reroll: bool) -> Leaves {
+    let held: Vec<&String> = st.mods.iter().flat_map(|m| m.family.iter()).collect();
+    let excluded: Vec<usize> = st
+        .missing(ctx.targets.len())
+        .into_iter()
+        .filter(|&t| ctx.targets[t].family.iter().any(|f| held.contains(&f)))
+        .collect();
+    let id = |t: &usize| ctx.targets[*t].mod_id.clone();
+    Leaves {
+        swap_conflict: excluded
+            .iter()
+            .filter(|&&t| swap_currency(ctx, t).is_some())
+            .map(id)
+            .collect(),
+        family_excludes: if before_reroll {
+            Vec::new()
+        } else {
+            excluded.iter().map(id).collect()
+        },
+    }
+}
+
+/// The fractured modifiers that are not targets, in the item's order,
+/// prefixes first.
+fn fractured_non_targets(st: &State) -> Vec<usize> {
+    SIDES
+        .into_iter()
+        .flat_map(|side| {
+            (0..st.mods.len()).filter(move |&i| {
+                let m = &st.mods[i];
+                m.side == side && m.fractured && !matches!(m.role, Role::Wanted(_))
+            })
+        })
+        .collect()
+}
+
+/// Why a fractured modifier that is not a target leaves the targets no room
+/// (docs/models/crafting-slots-spec.md, "Chaos reroll"): on a side, the
+/// targets and the fractured non-targets together exceed the rare limit, or
+/// a target shares a family with one.
+pub(crate) fn fractured_slot_problem(ctx: &Ctx, st: &State) -> Option<String> {
+    let fixed = fractured_non_targets(st);
+    if let Some(rare) = ch_data::item_affix_limits(ctx.item, &Rarity::Rare) {
+        for side in SIDES {
+            let held = fixed.iter().filter(|&&i| st.mods[i].side == side).count();
+            let targets = ctx.targets.iter().filter(|t| t.side == side).count();
+            if held > 0 && targets + held > rare.on(side) {
+                let word = side_word(side);
+                return Some(format!(
+                    "the fractured {word} leaves {} {word} slots for {targets} targets",
+                    rare.on(side) - held
+                ));
+            }
+        }
+    }
+    let families: Vec<&String> = fixed
+        .iter()
+        .flat_map(|&i| st.mods[i].family.iter())
+        .collect();
+    ctx.targets
+        .iter()
+        .find(|t| t.family.iter().any(|f| families.contains(&f)))
+        .map(|t| {
+            format!(
+                "`{}` shares its family with the fractured modifier",
+                t.mod_id
+            )
+        })
+}
+
+/// The side whose slot a fractured non-target holds for good, the first in
+/// the item's order.
+pub(crate) fn fractured_slot(st: &State) -> Option<Side> {
+    fractured_non_targets(st)
+        .first()
+        .map(|&i| side_of(st.mods[i].side))
+}

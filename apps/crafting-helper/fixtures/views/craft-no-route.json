@@ -1651,6 +1651,16 @@
             "reason": "not a blueprint for Rings"
           },
           {
+            "blueprint": "chaos-reroll-fracture-first",
+            "name": "Fracture a target, annul down, then Chaos Orb",
+            "reason": "no start fits the item (a Fracturing Orb needs at least 4 modifiers it can fracture, and the item has 2)"
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "name": "Annul down, then Chaos Orb the last one",
+            "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `remove-down`: every alternative is blocked; `reroll`: the item holds no single unfractured modifier; `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `side-slam`: no open side has a target it can place; `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
+          },
+          {
             "blueprint": "close-a-side",
             "name": "Close the finished side, then slam the open one",
             "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `close`: no side is closable; `slam-open-side`: its guard does not hold (0 sides are open, not one); `side-slam`: no open side has a target it can place)"

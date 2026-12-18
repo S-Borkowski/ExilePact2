@@ -480,7 +480,7 @@ describe('the craft window', () => {
     expect(text(route.querySelector('.route-source'))).toBe(previewed.source);
     expect(route.querySelector('.route-notes')).toBeNull();
     const routeSelect = labelled<HTMLSelectElement>(route, 'Route')!;
-    expect([...routeSelect.options].map((o) => o.textContent)).toEqual(['Route 1', 'Route 2', 'Route 3', 'Route 4', 'Route 5']);
+    expect([...routeSelect.options].map((o) => o.textContent)).toEqual(['Route 1', 'Route 2', 'Route 3', 'Route 4', 'Route 5', 'Route 6']);
     expect(texts(route, 'ol.steps > li .instruction')).toEqual(previewed.steps.map((s) => s.instruction));
     expect(texts(route, 'ol.steps > li .uses')).toEqual(previewed.steps.map((s) => `Uses ${s.uses.join(', ')}`));
     expect(route.querySelector('.fallback')).toBeNull();
@@ -760,7 +760,7 @@ describe('the craft window', () => {
     expect(p.routes.length).toBeGreaterThan(1);
     const planning = await renderPreview('craft-planning');
     const select = labelled<HTMLSelectElement>(planning.root.querySelector('.route')!, 'Route')!;
-    expect([...select.options].map((o) => o.textContent)).toEqual(['Route 1', 'Route 2', 'Route 3', 'Route 4', 'Route 5']);
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Route 1', 'Route 2', 'Route 3', 'Route 4', 'Route 5', 'Route 6']);
     expect([...select.options].map((o) => o.value)).toEqual(p.routes.map((o) => o.blueprint));
     expect(select.value).toBe(p.route!.blueprint);
     // A route with no other (every fixture's item now has several): the

@@ -1642,6 +1642,11 @@
             "blueprint": "rare-clean-then-slam",
             "name": "Clean a rare, then side slams",
             "number": 6
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 7
           }
         ],
         "rejected": [],
@@ -1710,6 +1715,11 @@
             "blueprint": "rare-clean-then-slam",
             "name": "Clean a rare, then side slams",
             "number": 6
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 7
           }
         ]
       },

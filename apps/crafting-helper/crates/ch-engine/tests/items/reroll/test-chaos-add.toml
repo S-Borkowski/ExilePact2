@@ -1,0 +1,21 @@
+# A test blueprint (engine tests only): a listed Chaos Orb for any missing
+# target on a rare. Its add chance is the listed one, which leaves out the
+# family of every modifier on the item, the one the orb removes included;
+# the chaos reroll's own step counts that one as rollable
+# (tests/reroll.rs).
+id = "test-chaos-add"
+name = "Test: a listed Chaos Orb for a target"
+classes = ["Rings"]
+source = "ch-engine tests"
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "chaos"
+say = "Chaos Orb for a target"
+goal = "add-wanted"
+bind = "any-remaining"
+
+[[step.action]]
+currency = "chaos-orb"

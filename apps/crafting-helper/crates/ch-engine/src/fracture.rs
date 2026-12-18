@@ -89,6 +89,35 @@ pub(crate) fn orb_unfit(ctx: &Ctx, st: &State) -> Option<String> {
     Some(why)
 }
 
+/// The chaos reroll's `fracture_fits` (docs/models/crafting-slots-spec.md,
+/// "Chaos reroll"): the orb fits a rare item ([`orb_unfit`]) and a target is
+/// among the modifiers it may pick. `Err` with why otherwise.
+pub(crate) fn fracture_fits(ctx: &Ctx, st: &State) -> Result<(), String> {
+    if st.rarity != Some(ch_blueprint::Rarity::Rare) {
+        return Err("a Fracturing Orb needs a rare item".to_string());
+    }
+    if let Some(why) = orb_unfit(ctx, st) {
+        return Err(why);
+    }
+    if first_target(ctx, st).is_none() {
+        return Err("no target among the modifiers a Fracturing Orb can fracture".to_string());
+    }
+    Ok(())
+}
+
+/// The position in `st.mods` of the first target, in the item's order,
+/// among the modifiers the orb may pick: what its hit fractures in a
+/// route's projection.
+pub(crate) fn first_target(ctx: &Ctx, st: &State) -> Option<usize> {
+    st.mods.iter().position(|m| {
+        !m.fractured
+            && !m.desecrated
+            && !m.unrevealed
+            && !is_mark(ctx, m)
+            && matches!(m.role, Role::Wanted(_))
+    })
+}
+
 /// The orb's odds: the targets among the modifiers it may pick, each as
 /// likely ("random" in the documented text). Unknown beside the Mark of the
 /// Abyssal Lord, which the orb may or may not pick.

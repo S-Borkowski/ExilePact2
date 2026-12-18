@@ -24,6 +24,7 @@ use crate::engine::{Engine, Resolved};
 use crate::flux;
 use crate::fracture;
 use crate::odds::{step_odds, target_difficulty};
+use crate::reroll;
 use crate::slots::SIDES;
 use crate::state_order;
 use crate::swap::EssenceSwap;
@@ -122,6 +123,103 @@ pub struct StepView {
     /// route.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub swap: Option<EssenceSwap>,
+    /// State order: what the step's hit leads to in the route preview.
+    /// `None` in a listed route, and on a step the guide shows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hit: Option<StepHit>,
+    /// State order: what the step's miss leads to (the spec's "Chaos
+    /// reroll", the table of what a hit and a miss lead to). `None` in a
+    /// listed route.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub miss: Option<StepMiss>,
+    /// State order, a safe swap (the `swap` placeholder): why it is taken
+    /// here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub placed: Option<Placed>,
+    /// State order, a safe swap inside an outcome of a split removal: the
+    /// chance of reaching it, the product of the outcomes' shares on the
+    /// way to it. `None` on a swap no split comes before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reach: Option<f64>,
+    /// State order: a removal whose possible takes leave different things
+    /// behind is never projected as one fixed take; it is the last step of
+    /// its list, and each outcome carries its share and the route from
+    /// there (docs/models/crafting-slots-spec.md, "Safe swaps" and "The
+    /// reroll cases"). Empty on every other step.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub outcomes: Vec<SplitOutcome>,
+}
+
+/// What a projected step's hit leads to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StepHit {
+    /// The next step of the list.
+    Next,
+    /// The craft is finished: the last step of a complete list.
+    Done,
+    /// The removal splits into outcomes (`StepView::outcomes`).
+    Split,
+}
+
+/// What a projected step's miss leads to (docs/models/crafting-slots-spec.md,
+/// "Route chance and expected uses").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StepMiss {
+    /// It cannot miss: a certain removal or swap, a certain fracture, a
+    /// fill, a desecration, a magic-to-rare essence.
+    None,
+    /// The same item again: the reroll's Chaos Orb.
+    Repeat,
+    /// A non-target on the side it landed on: an add.
+    Filler,
+    /// A target taken: an uncertain removal or swap.
+    TargetLost,
+    /// A non-target fractured: an uncertain fracture.
+    FracturedNonTarget,
+    /// A wrong desecrated modifier: a reveal.
+    WrongReveal,
+}
+
+/// Why a safe swap is taken where it is (docs/models/crafting-slots-spec.md,
+/// "Safe swaps").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Placed {
+    /// Every modifier its removal may take is a non-target.
+    Certain,
+    /// No state of the route makes it certain: this one has the lowest
+    /// chance of losing a target.
+    LowestLoss,
+}
+
+/// What an outcome of a split removal leaves behind for a later step: the
+/// missing targets, by data modifier id in target order, whose swap
+/// currency a modifier left on the item conflicts with, and those a later
+/// add must bring whose family a modifier left on the item holds. Both are
+/// empty when nothing is left behind.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct Leaves {
+    pub swap_conflict: Vec<String>,
+    pub family_excludes: Vec<String>,
+}
+
+/// One outcome of a split removal.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SplitOutcome {
+    /// Its chance given that the removal took a non-target; the shares of
+    /// one step sum to 1 (`removal-equally-likely`, not established).
+    pub share: f64,
+    pub leaves: Leaves,
+    /// Every outcome of every split below it finishes.
+    pub complete: bool,
+    /// The route from the item this outcome leaves, as a route's steps;
+    /// the last may split again.
+    pub steps: Vec<StepView>,
+    /// Why the route cannot finish from this outcome, when it cannot.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rejected: Option<Rejection>,
 }
 
 /// A step left out of the route on this item.
@@ -151,6 +249,13 @@ pub struct Route {
     pub skipped: Vec<Skipped>,
     /// Step id to the target an `essence` or `hardest` binding chose.
     pub bindings: BTreeMap<String, String>,
+    /// State order: every outcome of every split removal reaches an item
+    /// with every target. A listed route, which is not projected: `true`.
+    pub complete: bool,
+    /// A chaos reroll route: the side whose slot a fractured modifier that
+    /// is not a target holds for good (docs/models/crafting-slots-spec.md,
+    /// "Chaos reroll"). `None` otherwise.
+    pub fractured_slot: Option<Side>,
 }
 
 /// Why a state-ordered route's hit path cannot finish.
@@ -218,6 +323,10 @@ pub enum Rejection {
         /// reachable).
         top: Vec<u32>,
     },
+    /// A chaos reroll: a fractured modifier that is not a target leaves the
+    /// targets no room (too few slots on its side, or a target of its
+    /// family).
+    FracturedSlotUsed { why: String },
 }
 
 impl fmt::Display for Rejection {
@@ -285,6 +394,12 @@ impl fmt::Display for Rejection {
                     "the magic item's prefix `{modifier}` is T{tier}, below its top tiers at \
                      item level {item_level} ({}): a new base is worth more than an upgrade",
                     tops.join(" and ")
+                )
+            }
+            Rejection::FracturedSlotUsed { why } => {
+                write!(
+                    f,
+                    "the fractured modifier that is not a target leaves no room: {why}"
                 )
             }
         }
@@ -358,11 +473,10 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
         });
     }
     let st = State::new(ctx.item, &ctx.targets);
-    let binds = || essence_binds_any(ctx, &st, true);
     let mut failed = Vec::new();
     let mut start = None;
     for (i, s) in b.starts.iter().enumerate() {
-        let f = condition_failures(s.get_ref(), &st, &ctx.targets, &binds);
+        let f = condition_failures(s.get_ref(), ctx, &st);
         if f.is_empty() {
             start = Some(i);
             break;
@@ -383,6 +497,8 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
         steps,
         skipped,
         bindings,
+        complete: true,
+        fractured_slot: None,
     };
 
     if b.order() == Order::State {
@@ -399,6 +515,20 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
                 }
             }
         }
+        // A chaos reroll keeps a fractured non-target for good: it goes on
+        // only while the targets still fit beside it.
+        let rerolls = b
+            .steps
+            .iter()
+            .any(|s| *s.get_ref().goal.get_ref() == Goal::Reroll);
+        let fractured_slot = if rerolls {
+            if let Some(why) = reroll::fractured_slot_problem(ctx, &st) {
+                return Err(Rejection::FracturedSlotUsed { why });
+            }
+            reroll::fractured_slot(&st)
+        } else {
+            None
+        };
         // Only a desecration places a desecrated-section target.
         let desecrates = b
             .steps
@@ -419,11 +549,11 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
         if let Some(weak) = weak_magic_start(ctx, &st, &projection.steps) {
             return Err(weak);
         }
-        return Ok(route(
-            projection.steps,
-            projection.skipped,
-            projection.bindings,
-        ));
+        return Ok(Route {
+            complete: projection.complete,
+            fractured_slot,
+            ..route(projection.steps, projection.skipped, projection.bindings)
+        });
     }
 
     let mut bindings = BTreeMap::new();
@@ -603,6 +733,11 @@ pub(crate) fn pick_step(
         odds,
         instead_of_desecration: None,
         swap: None,
+        hit: None,
+        miss: None,
+        placed: None,
+        reach: None,
+        outcomes: Vec::new(),
     }))
 }
 
@@ -926,6 +1061,12 @@ fn goal_met(
             (!free).then(|| "no free slot".to_string())
         }
         Goal::Manual => None,
+        // State order only: `ch-blueprint` refuses both in a listed
+        // blueprint.
+        Goal::RemoveDown | Goal::Reroll => Some(format!(
+            "a listed route has no rule for a `{}` step",
+            goal.name()
+        )),
     }
 }
 
@@ -1295,6 +1436,32 @@ fn alternative_on(
             false,
             false,
         ),
+        // A safe swap: the swap currency of the first missing target one
+        // aims at, taken as that currency bound to that target
+        // (docs/models/crafting-slots-spec.md, "Safe swaps").
+        Currency::Swap => {
+            let Some((t, id)) = reroll::swap_aim(ctx, st) else {
+                return Err(AltProblem::Unfit(
+                    "no missing target is added by a swap currency that aims at it and is not \
+                     blocked"
+                        .to_string(),
+                ));
+            };
+            let resolved = Action {
+                currency: Spanned::new(action.currency.span(), id),
+                omens: Vec::new(),
+            };
+            return alternative_on(
+                ctx,
+                st,
+                alternative,
+                &resolved,
+                side,
+                greater,
+                lord,
+                Some(t),
+            );
+        }
     };
 
     let mut omens = Vec::new();

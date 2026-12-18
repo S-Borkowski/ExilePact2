@@ -590,7 +590,7 @@ fn guards_and_side_rules_are_refused_in_a_listed_blueprint() {
     let list = step_errors("id = \"s\"\nsay = \"Exalt\"\ngoal = \"fill\"\nside = \"open\"\n[[step.action]]\ncurrency = \"exalted-orb\"");
     assert_eq!(
         list,
-        ["case.toml:13:8: `side` is `open`, not one of prefix, suffix, target, close, blocked"]
+        ["case.toml:13:8: `side` is `open`, not one of prefix, suffix, target, close, blocked, unwanted"]
     );
 }
 

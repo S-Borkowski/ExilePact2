@@ -24,8 +24,7 @@ use crate::engine::Engine;
 use crate::fracture;
 use crate::odds::has_omen_change;
 use crate::route::{
-    essence_binds_any, pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick,
-    StepView,
+    pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick, StepView,
 };
 use crate::slots::Slots;
 use crate::state_order;
@@ -355,6 +354,14 @@ impl Engine {
                     .iter()
                     .any(|m| m.is_unwanted() && side.is_none_or(|s| m.side == s))
             }
+            // Certain and hit as for `remove-unwanted`: a non-target went,
+            // from either side when the annulment has no side omen.
+            Goal::RemoveDown => kept && removed.iter().any(|m| m.is_unwanted()),
+            // The Chaos Orb replaced the one modifier with a target; any
+            // missing target landing is a hit.
+            Goal::Reroll => {
+                kept && (0..ctx.targets.len()).any(|t| !st_before.present(t) && st_after.present(t))
+            }
             Goal::Fill => kept && !added.is_empty(),
             Goal::Desecrate => kept && added.iter().any(|m| m.unrevealed),
             Goal::RemoveDesecrated => kept && removed.iter().any(|m| m.desecrated),
@@ -388,10 +395,10 @@ impl Engine {
             });
         }
         let transition = if hit {
-            let until_holds = step.until.as_ref().is_none_or(|u| {
-                let binds = || essence_binds_any(&ctx_after, &st_after, true);
-                condition_failures(u.get_ref(), &st_after, &ctx_after.targets, &binds).is_empty()
-            });
+            let until_holds = step
+                .until
+                .as_ref()
+                .is_none_or(|u| condition_failures(u.get_ref(), &ctx_after, &st_after).is_empty());
             step.hit_transition(until_holds)
         } else {
             step.miss_transition()
@@ -559,8 +566,7 @@ fn walk_from(
             }
             StepPick::Take(view) => {
                 if let Some(requires) = &step.requires {
-                    let binds = || essence_binds_any(ctx, st, true);
-                    let failed = condition_failures(requires.get_ref(), st, &ctx.targets, &binds);
+                    let failed = condition_failures(requires.get_ref(), ctx, st);
                     if !failed.is_empty() {
                         return (stuck(guide, id, failed), skipped);
                     }

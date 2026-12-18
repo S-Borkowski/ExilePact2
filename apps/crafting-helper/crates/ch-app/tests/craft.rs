@@ -40,8 +40,9 @@ fn engine_is_reexported_with_the_shipped_blueprints() {
     // The six seeds still shipped (patch 1.0 retired `gloves-crit-melee` and
     // `time-lost-jewel-radius`), the four state-ordered blueprints, the
     // four from the guides (issue #35), the fractured essence swap
-    // (issue #37) and the codex's catalyst-biased exalt (issue #40).
-    assert_eq!(engine.blueprints().len(), 16);
+    // (issue #37), the codex's catalyst-biased exalt (issue #40) and the
+    // two chaos reroll blueprints.
+    assert_eq!(engine.blueprints().len(), 18);
     for retired in ["gloves-crit-melee", "time-lost-jewel-radius"] {
         assert!(engine.blueprint(retired).is_none(), "{retired}");
     }

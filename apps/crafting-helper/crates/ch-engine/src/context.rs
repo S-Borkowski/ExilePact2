@@ -426,13 +426,12 @@ impl State {
 }
 
 /// Every part of `cond` the item fails, in words; empty when it holds.
-/// `essence_binds` is asked only when the condition names it.
-pub(crate) fn condition_failures(
-    cond: &Condition,
-    st: &State,
-    targets: &[TargetInfo],
-    essence_binds: &dyn Fn() -> bool,
-) -> Vec<String> {
+/// Whether an essence binds (`essence_binds`, a Normal item counting as
+/// Magic) and whether a Fracturing Orb fits (`fracture_fits`) are asked
+/// only when the condition names them.
+pub(crate) fn condition_failures(cond: &Condition, ctx: &Ctx, st: &State) -> Vec<String> {
+    let targets = &ctx.targets;
+    let essence_binds = || crate::route::essence_binds_any(ctx, st, true);
     let mut failed = Vec::new();
     let wanted = |side: Option<Kind>| {
         st.mods
@@ -489,6 +488,19 @@ pub(crate) fn condition_failures(
             failed.push("a fractured modifier is present".to_string());
         }
         _ => {}
+    }
+    let fractured = st.mods.iter().any(|m| m.fractured);
+    match flag(&cond.fractured) {
+        Some(true) if !fractured => failed.push("no fractured modifier".to_string()),
+        Some(false) if fractured => failed.push("a fractured modifier is present".to_string()),
+        _ => {}
+    }
+    if let Some(want) = flag(&cond.fracture_fits) {
+        match (crate::fracture::fracture_fits(ctx, st), want) {
+            (Err(why), true) => failed.push(why),
+            (Ok(()), false) => failed.push("a Fracturing Orb fits the item".to_string()),
+            _ => {}
+        }
     }
     if let Some(most) = num(&cond.unwanted_at_most) {
         let have = st.mods.iter().filter(|m| m.is_unwanted()).count() as u32;

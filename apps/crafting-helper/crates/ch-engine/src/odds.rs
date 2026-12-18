@@ -300,6 +300,8 @@ pub(crate) fn step_odds(
         )),
         Goal::Fracture => fracture_odds(ctx, st),
         Goal::Manual => return None,
+        Goal::RemoveDown => removal_chance(st, action),
+        Goal::Reroll => crate::reroll::reroll_odds(ctx, st, aims, action),
     })
 }
 
@@ -375,6 +377,12 @@ pub(crate) fn swap_removal_side(
 /// The chance the modifier the action removes is not a wanted one.
 pub(crate) fn removal_chance(st: &State, action: &ChosenAction) -> Odds {
     removal_odds(st, action.side.map(kind_of), removal_rule(action))
+}
+
+/// The chance a random removal from `side` (either side, with none) takes a
+/// modifier that is not wanted.
+pub(crate) fn removal_random(st: &State, side: Option<Kind>) -> Odds {
+    removal_odds(st, side, Removal::Random)
 }
 
 /// `ch-data`'s removal odds on the joined item; on an item the projection

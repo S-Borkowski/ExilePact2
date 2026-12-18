@@ -102,6 +102,10 @@ impl Effect {
             Goal::Convert => self == Convert,
             Goal::Fracture => self == Fracture,
             Goal::Manual => !matches!(self, Omen | Mark),
+            // An Orb of Annulment brings the item down; a Chaos Orb rerolls
+            // the one modifier left (`validate` holds each to its orb).
+            Goal::RemoveDown => self == Remove,
+            Goal::Reroll => self == Swap,
         }
     }
 }
@@ -551,6 +555,13 @@ pub const DESECRATE: &str = "desecrate";
 /// The placeholder currency for the reveal at the Well of Souls. It names
 /// no crafting item, so nothing blocks it.
 pub const REVEAL: &str = "reveal";
+/// The placeholder currency for a safe swap (state order, an `add-wanted`
+/// step): the swap currency (a Perfect or corrupted essence, an alloy or a
+/// liquid emotion) of the first missing target, in target order, that one
+/// aims at and the player did not block, placed where its removal is safe
+/// (docs/models/crafting-slots-spec.md, "Safe swaps"). It names no crafting
+/// item of its own.
+pub const SWAP: &str = "swap";
 /// The placeholder omen for the Sinistral or Dextral omen of the action's
 /// currency for the bound target's side.
 pub const SIDE_OMEN: &str = "side-omen";
@@ -968,6 +979,8 @@ pub enum Currency {
     Desecrate,
     /// `reveal`.
     Reveal,
+    /// `swap`.
+    Swap,
 }
 
 impl Currency {
@@ -976,6 +989,7 @@ impl Currency {
         match id {
             DESECRATE => Some(Self::Desecrate),
             REVEAL => Some(Self::Reveal),
+            SWAP => Some(Self::Swap),
             _ => match entry(id) {
                 Some(e) if e.kind == Kind::Omen => None,
                 Some(e) => Some(Self::Static(e)),
@@ -991,6 +1005,7 @@ impl Currency {
             Self::DataBacked(d) => d.effect,
             Self::Desecrate => Effect::Desecrate,
             Self::Reveal => Effect::Reveal,
+            Self::Swap => Effect::Swap,
         }
     }
 

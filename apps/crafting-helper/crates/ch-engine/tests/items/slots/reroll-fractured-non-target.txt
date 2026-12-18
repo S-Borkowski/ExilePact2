@@ -1,0 +1,18 @@
+Item Class: Rings
+Rarity: Rare
+Doom Loop
+Amethyst Ring
+--------
+Requires: Level 20
+--------
+Item Level: 76
+--------
+{ Implicit Modifier — Chaos, Resistance }
++7(7-13)% to Chaos Resistance
+--------
+{ Fractured Prefix Modifier "Steady" (Tier: 3) }
++202(168-236) to Accuracy Rating (fractured)
+{ Prefix Modifier "Phased" (Tier: 4) }
++124(108-141) to Evasion Rating
+{ Suffix Modifier "of the Yeti" (Tier: 5) }
++23(21-25)% to Cold Resistance

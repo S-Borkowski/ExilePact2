@@ -34,7 +34,9 @@ use crate::catalogue::{
     self, Currency, Effect, Kind, ANNULMENT, CHAOS_ORBS, CLASSES, ESSENCE_OF_THE_ABYSS, EXALTED_ORBS,
     GREATER_EXALTATION, GREATER_OMEN, LORD_OMEN, LORD_OMENS, NOT_ESTABLISHED, PERMANENT_CRAFTED, SIDE_OMEN,
 };
-use crate::model::{Action, Binding, Blueprint, Goal, Order, Rarity, Side, Span, Spanned, Step, Transition, When};
+use crate::model::{
+    Action, Binding, Blueprint, Goal, Order, Rarity, Side, SideRule, Span, Spanned, Step, Transition, When,
+};
 
 /// One validation error.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -219,6 +221,8 @@ const START: &[Field] = &[
     opt("desecrated_unwanted", Ty::Bool),
     opt("modifiers_at_least", Ty::Uint),
     opt("modifiers_at_most", Ty::Uint),
+    opt("fractured", Ty::Bool),
+    opt("fracture_fits", Ty::Bool),
 ];
 
 /// The keys of a step's `requires`, `until` and `guard`: a start's and more.
@@ -236,6 +240,8 @@ const STEP_CONDITION: &[Field] = &[
     opt("desecrated_unwanted", Ty::Bool),
     opt("modifiers_at_least", Ty::Uint),
     opt("modifiers_at_most", Ty::Uint),
+    opt("fractured", Ty::Bool),
+    opt("fracture_fits", Ty::Bool),
     opt("free_prefixes_at_least", Ty::Uint),
     opt("free_suffixes_at_least", Ty::Uint),
     opt("no_desecrated", Ty::Bool),
@@ -453,10 +459,32 @@ fn meaning(errors: &mut Errors<'_>, b: &Blueprint) {
     for step in &b.steps {
         check_step(errors, step, &first, order);
     }
+    if order == Order::Listed {
+        check_listed_conditions(errors, b);
+    }
     check_crafted(errors, b, order);
     check_permanent_crafted(errors, b);
     check_fracture_count(errors, b);
     check_jewel_grades(errors, b);
+}
+
+/// The condition keys only a state-ordered blueprint reads
+/// ([`crate::model::Condition::STATE_ONLY_KEYS`]), refused in a listed
+/// one's starts and steps: its guide never asks them.
+fn check_listed_conditions(errors: &mut Errors<'_>, b: &Blueprint) {
+    let state_only = |cond: &crate::model::Condition| {
+        [("fractured", &cond.fractured), ("fracture_fits", &cond.fracture_fits)]
+            .into_iter()
+            .filter_map(|(key, value)| value.as_ref().map(|v| (key, v.span())))
+            .collect::<Vec<_>>()
+    };
+    let steps = b.steps.iter().map(|s| s.get_ref()).flat_map(|s| [&s.requires, &s.until, &s.guard]);
+    let conditions = b.starts.iter().map(Some).chain(steps.map(Option::as_ref)).flatten();
+    for cond in conditions {
+        for (key, span) in state_only(cond.get_ref()) {
+            errors.push(span, format!("`{key}` needs `order = \"state\"`"));
+        }
+    }
 }
 
 /// The classes a game version took away, each with what to name instead;
@@ -468,13 +496,17 @@ const RETIRED_CLASSES: &[(&str, &str)] = &[(
 )];
 
 /// The first action of a step that places a crafted modifier: an essence
-/// of any grade (the special ones too), an alloy or a liquid emotion. Since
-/// 0.5 an item holds one crafted modifier (the spec's
-/// `one-crafted-one-desecrated` and `alloy-counts-as-crafted`).
+/// of any grade (the special ones too), an alloy or a liquid emotion, or
+/// the `swap` placeholder that stands for one. Since 0.5 an item holds one
+/// crafted modifier (the spec's `one-crafted-one-desecrated` and
+/// `alloy-counts-as-crafted`).
 fn crafted_action(step: &Step) -> Option<&Spanned<Action>> {
-    step.actions
-        .iter()
-        .find(|a| matches!(Currency::of(a.get_ref().currency.get_ref()), Some(Currency::DataBacked(_))))
+    step.actions.iter().find(|a| {
+        matches!(
+            Currency::of(a.get_ref().currency.get_ref()),
+            Some(Currency::DataBacked(_) | Currency::Swap)
+        )
+    })
 }
 
 /// Whether an action of the step can take a modifier off: an Orb of
@@ -744,8 +776,20 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
             if let Some(guard) = &s.guard {
                 errors.push(guard.span(), format!("step `{id}`: `guard` needs `order = \"state\"`"));
             }
+            if matches!(goal, Goal::RemoveDown | Goal::Reroll) {
+                errors.push(s.goal.span(), format!("step `{id}`: a `{goal}` step needs `order = \"state\"`"));
+            }
         }
     }
+    if let Some(rule) = &s.side_rule {
+        if *rule.get_ref() == SideRule::Unwanted && goal != Goal::RemoveDown {
+            errors.push(
+                rule.span(),
+                format!("step `{id}`: `side = \"unwanted\"` is for a `remove-down` step, not a `{goal}` one"),
+            );
+        }
+    }
+    check_reroll_actions(errors, s, order);
     for t in [&s.on_hit, &s.on_miss].into_iter().flatten() {
         if let Transition::Goto(target) = t.get_ref() {
             if !ids.contains_key(target.as_str()) {
@@ -776,6 +820,65 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
     }
     check_side_desecration(errors, s);
     check_say(errors, s);
+}
+
+/// The chaos reroll's own actions (docs/models/crafting-slots-spec.md,
+/// "Chaos reroll" and "Safe swaps"): a `reroll` step takes a Chaos Orb of
+/// any grade with no omen (Omen of Whittling makes it a removal), a
+/// `remove-down` step an Orb of Annulment, and the `swap` placeholder
+/// stands alone on an `add-wanted` step of a state-ordered blueprint, with
+/// no omen and no `bind`: the currency it resolves to is the target's.
+fn check_reroll_actions(errors: &mut Errors<'_>, step: &Step, order: Order) {
+    let id = step.id.get_ref();
+    let goal = *step.goal.get_ref();
+    for action in &step.actions {
+        let action = action.get_ref();
+        let currency = &action.currency;
+        let written = currency.get_ref().as_str();
+        let first_omen = action.omens.first().map(Spanned::span);
+        match goal {
+            Goal::Reroll if !CHAOS_ORBS.contains(&written) => errors.push(
+                currency.span(),
+                format!("step `{id}`: a `reroll` step takes a Chaos Orb ({}), not `{written}`", CHAOS_ORBS.join(", ")),
+            ),
+            Goal::Reroll if first_omen.is_some() => errors.push(
+                first_omen.clone().unwrap_or_default(),
+                format!("step `{id}`: a `reroll` step's Chaos Orb takes no omen; with Omen of Whittling it is a removal"),
+            ),
+            Goal::RemoveDown if written != ANNULMENT => errors.push(
+                currency.span(),
+                format!("step `{id}`: a `remove-down` step takes `{ANNULMENT}`, not `{written}`"),
+            ),
+            _ => {}
+        }
+        if written != catalogue::SWAP {
+            continue;
+        }
+        if order != Order::State {
+            errors.push(currency.span(), format!("step `{id}`: `{written}` needs `order = \"state\"`"));
+        }
+        if goal != Goal::AddWanted {
+            errors.push(
+                currency.span(),
+                format!("step `{id}`: `{written}` is for an `add-wanted` step, not a `{goal}` one"),
+            );
+        }
+        if step.actions.len() > 1 {
+            errors.push(
+                currency.span(),
+                format!("step `{id}`: `{written}` is the step's one alternative; the target picks the currency"),
+            );
+        }
+        if let Some(span) = first_omen {
+            errors.push(span, format!("step `{id}`: `{written}` takes no omen"));
+        }
+        if let Some(bind) = &step.bind {
+            errors.push(
+                bind.span(),
+                format!("step `{id}`: a `{written}` step takes no `bind`; it aims at the first missing target a swap currency aims at"),
+            );
+        }
+    }
 }
 
 /// A desecration tied to a side (its `side`) or to a target (its `bind`)

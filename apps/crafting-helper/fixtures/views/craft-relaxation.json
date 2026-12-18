@@ -1211,6 +1211,16 @@
             "reason": "not a blueprint for Belts"
           },
           {
+            "blueprint": "chaos-reroll-fracture-first",
+            "name": "Fracture a target, annul down, then Chaos Orb",
+            "reason": "no start fits the item (the item is magic, not rare; a Fracturing Orb needs a rare item)"
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "name": "Annul down, then Chaos Orb the last one",
+            "reason": "no start fits the item (the item is magic, not rare)"
+          },
+          {
             "blueprint": "close-a-side",
             "name": "Close the finished side, then slam the open one",
             "reason": "no start fits the item (the item is magic, not rare; no side is closable | the item is magic, not rare)"

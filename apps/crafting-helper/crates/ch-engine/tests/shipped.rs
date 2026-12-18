@@ -23,11 +23,13 @@ use common::{item_text, items_path};
 
 /// The shipped blueprint ids, sorted (the embedded list is in file-name
 /// order).
-const SEEDS: [&str; 16] = [
+const SEEDS: [&str; 18] = [
     "amulets-resist-spirit",
     "body-armours-single-prefix",
     "boots-runic-ward",
     "caster-cast-speed",
+    "chaos-reroll-fracture-first",
+    "chaos-reroll",
     "close-a-side",
     "essence-desecrate-double-slam",
     "fracture-first",
@@ -111,7 +113,12 @@ fn shipped_blueprints_name_only_1_0_classes() {
         assert!(of_three == 0 || of_three == 3, "{id}: {classes:?}");
         shields += of_three / 3;
     }
-    assert_eq!(shields, 7, "the blueprints that named the old shield class");
+    // The seven that named the old shield class, and the two chaos reroll
+    // blueprints, which name every class of the data.
+    assert_eq!(
+        shields, 9,
+        "the blueprints that name the three shield classes"
+    );
 }
 
 /// Each blueprint 1.0 retired, or replaced, with the words of its refusal.

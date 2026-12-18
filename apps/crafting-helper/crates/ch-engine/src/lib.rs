@@ -102,6 +102,7 @@ mod fracture;
 mod guide;
 mod odds;
 mod relax;
+mod reroll;
 mod route;
 mod slots;
 mod state_order;
@@ -118,7 +119,8 @@ pub use guide::{
 pub use odds::{reveal_chance, reveal_chance_with, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT};
 pub use relax::Relaxation;
 pub use route::{
-    ChosenAction, Plan, Rejected, Rejection, Route, Skipped, Stall, StepView, WaitingLordOmen,
+    ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, Skipped, SplitOutcome, Stall,
+    StepHit, StepMiss, StepView, WaitingLordOmen,
 };
 pub use state_order::STEP_CAP;
 pub use swap::{EssenceSwap, Survival, SwapMod};
