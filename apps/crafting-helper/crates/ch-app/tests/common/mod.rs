@@ -689,6 +689,16 @@ pub fn slots_item(name: &str) -> String {
     read_item(&path)
 }
 
+/// One of `ch-engine`'s swap conflict items
+/// (`crates/ch-engine/tests/items/conflicts/`, constructed): `ring-regen-t4`
+/// holds a Mana Regeneration Rate, Essence of Hysteria's family.
+pub fn conflicts_item(name: &str) -> String {
+    let path = app_root()
+        .join("crates/ch-engine/tests/items/conflicts")
+        .join(format!("{name}.txt"));
+    read_item(&path)
+}
+
 /// Issue #28's ring's targets (`cases.json`'s `rare-one-target`): maximum
 /// Mana T5 (on it), maximum Life T4, Evasion Rating T3 and Chaos Resistance
 /// T3 (the hardest).

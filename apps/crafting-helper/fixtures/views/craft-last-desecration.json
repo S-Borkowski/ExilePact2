@@ -1210,32 +1210,43 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "fractured-essence-swap",
+            "chance": "certain",
             "name": "Fractured essence swap",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "chaos-reroll",
+            "chance": "certain",
             "name": "Annul down, then Chaos Orb the last one",
-            "number": 5
+            "number": 5,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "close-a-side",
+          "chance": "certain that the craft finishes, misses and loops counted (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
           "name": "Close the finished side, then slam the open one",
           "source": "maxroll, How to Craft in Path of Exile 2, method 3 and the domistae PoE2 Crafting Codex, fetched 2026-10-29",
           "steps": [
@@ -1244,12 +1255,17 @@
               "fallback": null,
               "id": "desecrate-last",
               "instruction": "Use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to Armour",
+              "note": null,
               "number": 1,
               "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+# to Armour"
               ],
+              "tries": null,
               "uses": [
                 "Preserved Collarbone",
                 "Omen of Sinistral Necromancy"
@@ -1260,45 +1276,61 @@
               "fallback": null,
               "id": "reveal-last",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +# to Armour (prefix)",
+              "note": null,
               "number": 2,
               "odds": "~21% (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time (2000 of 34600 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 39 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+# to Armour"
               ],
+              "tries": "On average 4.7 tries.",
               "uses": [
                 "Reveal at the Well of Souls",
                 "Omen of Abyssal Echoes"
               ]
             }
-          ]
+          ],
+          "uses": "On average per attempt: 4.7 Preserved Collarbone, 4.7 Omen of Sinistral Necromancy, 4.7 Omen of Abyssal Echoes, 3.7 Omen of Light, 3.7 Orb of Annulment."
         },
         "route_number": 2,
         "routes": [
           {
             "blueprint": "fractured-essence-swap",
+            "chance": "certain",
             "name": "Fractured essence swap",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "chaos-reroll",
+            "chance": "certain",
             "name": "Annul down, then Chaos Orb the last one",
-            "number": 5
+            "number": 5,
+            "recommended": false
           }
         ]
       },

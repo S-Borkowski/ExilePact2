@@ -30,7 +30,7 @@ use crate::reroll::{self, is_swap_step};
 use crate::route::{
     essence_adds, essence_fits_rarity, greater_fits, hardest, try_alternative, AltProblem,
     ChosenAction, Leaves, LordOmen, Placed, Rejection, Skipped, SplitOutcome, Stall, StepHit,
-    StepMiss, StepView,
+    StepMiss, StepRisk, StepView,
 };
 use crate::slots::{at_risk, removable, whittle_certain, Slots, Takes, SIDES};
 use crate::swap;
@@ -1063,6 +1063,7 @@ pub(crate) fn view_with(
     let instead_of_desecration = desecration_passed_over(ctx, st, steps, bindings, pick.index);
     let certain = step_certain(ctx, st, step, &pick);
     let miss = miss_kind(step, &pick.action, certain);
+    let risk = step_risk(ctx, st, step, &pick, miss);
     let placed = safe_swap.map(|_| {
         if certain {
             Placed::Certain
@@ -1091,9 +1092,68 @@ pub(crate) fn view_with(
         placed,
         reach: None,
         outcomes: Vec::new(),
+        risk,
         tries: None,
         expected_uses: BTreeMap::new(),
     }
+}
+
+/// What a removal or a swap may take, by position in `st.mods`, and the
+/// target a swap adds after it (docs/models/crafting-slots-spec.md, "Route
+/// chance and expected uses", what a miss leads to): a safe swap's
+/// removal, an essence swap's (its forced take alone under a `forced`
+/// conflict), or a removal goal's. `Err` for any other step. The route
+/// chance's miss and the step's [`StepView::risk`] both read this.
+pub(crate) fn removal_risk(
+    ctx: &Ctx,
+    st: &State,
+    step: &Step,
+    pick: &Pick,
+) -> Result<(Vec<usize>, Option<usize>), String> {
+    let action = &pick.action;
+    let goal = *step.goal.get_ref();
+    if is_swap_step(step) {
+        let t = pick.target.ok_or("a safe swap aims at no target")?;
+        return Ok((reroll::swap_at_risk(ctx, st, action, t).0, Some(t)));
+    }
+    if is_essence_swap(action) {
+        let t = pick.target.ok_or("an essence swap aims at no target")?;
+        let risk = match conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
+            Some(i) => vec![i],
+            None => at_risk(st, Takes::Any(swap_removal_side(ctx, st, action, t))),
+        };
+        return Ok((risk, Some(t)));
+    }
+    if matches!(
+        goal,
+        Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown
+    ) {
+        return Ok((at_risk(st, takes(action)), None));
+    }
+    Err(format!(
+        "what a miss of `{}` leads to is not followed by the route chance",
+        step.id.get_ref()
+    ))
+}
+
+/// The step's [`StepRisk`]: with `miss` a lost target, the targets among
+/// what its removal may take, out of how many it may take.
+fn step_risk(ctx: &Ctx, st: &State, step: &Step, pick: &Pick, miss: StepMiss) -> Option<StepRisk> {
+    if miss != StepMiss::TargetLost {
+        return None;
+    }
+    let (risk, _) = removal_risk(ctx, st, step, pick).ok()?;
+    let targets: Vec<String> = risk
+        .iter()
+        .filter_map(|&i| match st.mods[i].role {
+            Role::Wanted(t) => Some(ctx.targets[t].mod_id.clone()),
+            _ => None,
+        })
+        .collect();
+    (!targets.is_empty()).then_some(StepRisk {
+        targets,
+        of: risk.len(),
+    })
 }
 
 /// Whether the step cannot miss: a removal that may take only non-targets

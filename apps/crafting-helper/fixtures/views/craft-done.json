@@ -107,6 +107,7 @@
         "summary": "gained +#% to Lightning Resistance (T3)"
       },
       "odds": null,
+      "odds_warning": false,
       "on_hit": null,
       "on_miss": null,
       "route_name": "Rings: resistances by whittling",

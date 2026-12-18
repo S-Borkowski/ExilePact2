@@ -1216,27 +1216,36 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "chaos-reroll",
+            "chance": "certain",
             "name": "Annul down, then Chaos Orb the last one",
-            "number": 4
+            "number": 4,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "close-a-side",
+          "chance": "certain that the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)",
           "name": "Close the finished side, then slam the open one",
           "source": "maxroll, How to Craft in Path of Exile 2, method 3 and the domistae PoE2 Crafting Codex, fetched 2026-10-29",
           "steps": [
@@ -1245,10 +1254,15 @@
               "fallback": "Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation instead of a desecration: Omen of Sinistral Necromancy blocked",
               "id": "close",
               "instruction": "Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation, for any modifier",
+              "note": null,
               "number": 1,
               "odds": "certain (any modifier fills a free slot)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [],
+              "tries": null,
               "uses": [
                 "Exalted Orb",
                 "Omen of Greater Exaltation",
@@ -1260,39 +1274,53 @@
               "fallback": "Perfect Exalted Orb instead of a desecration: Omen of Sinistral Necromancy blocked",
               "id": "slam-open-side",
               "instruction": "Perfect Exalted Orb for +# to Armour",
+              "note": null,
               "number": 2,
               "odds": "~16% (2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, if the earlier steps hit)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+# to Armour"
               ],
+              "tries": "On average 1.4 tries.",
               "uses": [
                 "Perfect Exalted Orb"
               ]
             }
-          ]
+          ],
+          "uses": "On average per attempt: 1 Exalted Orb, 19 Omen of Greater Exaltation, 1 Omen of Dextral Exaltation, 22 Perfect Exalted Orb, 39 Omen of Sinistral Annulment, 39 Orb of Annulment."
         },
         "route_number": 1,
         "routes": [
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "chaos-reroll",
+            "chance": "certain",
             "name": "Annul down, then Chaos Orb the last one",
-            "number": 4
+            "number": 4,
+            "recommended": false
           }
         ]
       },

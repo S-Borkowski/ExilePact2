@@ -12,9 +12,12 @@
 
 use ch_blueprint::catalogue::{conflict_value, Conflict, ConflictValue};
 use ch_data::Kind;
+use ch_item::Item;
+use serde::Serialize;
 
 use crate::catalogue::data_entries;
-use crate::context::{side_word, Ctx, ModInfo, State};
+use crate::context::{side_word, Ctx, ModInfo, State, Target};
+use crate::engine::Engine;
 
 /// The label of the one-crafted refusal, in the words a route shows.
 const CRAFTED_SECOND: &str =
@@ -179,4 +182,60 @@ pub(crate) fn forced_basis(ctx: &Ctx, st: &State, currency: &str, i: usize) -> S
         "its removal takes `{}`, which shares its modifier's family (conflict value forced; {label})",
         named(&st.mods[i])
     )
+}
+
+/// Why a swap currency is refused on the item as it stands because of a
+/// modifier sharing a family with the one it adds
+/// ([`Engine::swap_refusal`]): the words a route shows are the app's, from
+/// these.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SwapRefusal {
+    /// The swap currency's catalogue id.
+    pub currency: String,
+    /// The modifier on the item that shares the family, as a route names
+    /// it (its lines as the item shows them).
+    pub modifier: String,
+    /// That modifier is fractured: nothing removes it, so the currency is
+    /// never usable on this item.
+    pub fractured: bool,
+    /// The fact the refusal rests on (`swap-family-refused`).
+    pub fact: String,
+    /// Its label (`simulator (Craft of Exile 2), not measured in game`).
+    pub label: String,
+}
+
+impl Engine {
+    /// Whether swap currency `currency` is refused on `item` with
+    /// `targets` because the item holds a modifier of the family it adds
+    /// (docs/models/crafting-slots-spec.md, "Swap currency and modifier
+    /// conflicts"): with the conflict value `refused`, or with that modifier
+    /// fractured whatever the value. `None` when it is not, when `currency`
+    /// is not a swap currency, and for an item [`Engine::plan`] refuses. The
+    /// same reading as the alternative check that keeps the swap off a
+    /// route.
+    pub fn swap_refusal(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        currency: &str,
+    ) -> Option<SwapRefusal> {
+        let ctx = Ctx::new(item, targets, &[], self.conflicts()).ok()?;
+        let st = State::new(item, &ctx.targets);
+        let value = value(&ctx, currency)?;
+        let found = conflicts(&ctx, &st, currency, None);
+        let refusal = |i: usize, fractured: bool| SwapRefusal {
+            currency: currency.to_string(),
+            modifier: st.mods[i].texts.join(" / "),
+            fractured,
+            fact: value.fact.to_string(),
+            label: value.label.to_string(),
+        };
+        if let Some(&i) = found.iter().find(|&&i| st.mods[i].fractured) {
+            return Some(refusal(i, true));
+        }
+        match (value.value, found.first()) {
+            (Conflict::Refused, Some(&i)) => Some(refusal(i, false)),
+            _ => None,
+        }
+    }
 }

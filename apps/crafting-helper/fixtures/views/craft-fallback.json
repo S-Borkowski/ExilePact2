@@ -1623,32 +1623,43 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "chaos-reroll",
+            "chance": "certain",
             "name": "Annul down, then Chaos Orb the last one",
-            "number": 5
+            "number": 5,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "rings-resist-whittle",
+          "chance": "unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
           "name": "Rings: resistances by whittling",
           "source": "Discord post 10, owner's paste, 2026-10-28",
           "steps": [
@@ -1657,14 +1668,19 @@
               "fallback": null,
               "id": "chaos",
               "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 1,
               "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Chaos Orb"
               ]
@@ -1674,14 +1690,19 @@
               "fallback": "Perfect Exalted Orb instead of Chaos Orb: Omen of Whittling blocked",
               "id": "whittle",
               "instruction": "Perfect Exalted Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 2,
               "odds": "~14% (6000 of 42200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 59 tier weights from Craft of Exile 2 read 2026-12-17)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Perfect Exalted Orb"
               ]
@@ -1691,14 +1712,19 @@
               "fallback": null,
               "id": "desecrate",
               "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Fire Resistance, +#% to Cold Resistance or +#% to Lightning Resistance",
+              "note": null,
               "number": 3,
               "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Preserved Collarbone",
                 "Omen of Dextral Necromancy"
@@ -1709,46 +1735,62 @@
               "fallback": null,
               "id": "reveal",
               "instruction": "Reveal at the Well of Souls for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
               "number": 4,
               "odds": "~14% (an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.51% of the time (6000 of 79850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 90 tier weights from Craft of Exile 2 read 2026-12-17); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance",
                 "+#% to Cold Resistance",
                 "+#% to Lightning Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Reveal at the Well of Souls"
               ]
             }
-          ]
+          ],
+          "uses": null
         },
         "route_number": 1,
         "routes": [
           {
             "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
             "name": "Rings: resistances by whittling",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "close-a-side",
+            "chance": "certain",
             "name": "Close the finished side, then slam the open one",
-            "number": 2
+            "number": 2,
+            "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3
+            "number": 3,
+            "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
-            "number": 4
+            "number": 4,
+            "recommended": false
           },
           {
             "blueprint": "chaos-reroll",
+            "chance": "certain",
             "name": "Annul down, then Chaos Orb the last one",
-            "number": 5
+            "number": 5,
+            "recommended": false
           }
         ]
       },

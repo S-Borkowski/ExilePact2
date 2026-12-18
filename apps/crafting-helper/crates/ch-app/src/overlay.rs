@@ -87,7 +87,10 @@ pub fn overlay_guide(g: &GuidingView) -> OverlayGuide {
             .filter(|_| active)
             .map(|s| s.step.uses.clone())
             .unwrap_or_default(),
-        odds: step.filter(|_| active).and_then(|s| s.step.odds.clone()),
+        odds: step
+            .filter(|_| active)
+            .and_then(|s| crate::craft::overlay_odds(&s.step)),
+        odds_warning: step.is_some_and(|s| active && s.step.risk.is_some()),
         why,
         on_hit: step.map(|s| s.on_hit.clone()),
         on_miss: step.map(|s| s.on_miss.clone()),

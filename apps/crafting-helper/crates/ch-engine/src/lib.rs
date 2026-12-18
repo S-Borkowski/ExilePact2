@@ -123,6 +123,7 @@ pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};
+pub use conflict::SwapRefusal;
 pub use context::{Refusal, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
 pub use guide::{
@@ -132,7 +133,7 @@ pub use odds::{reveal_chance, reveal_chance_with, CATALYST_NOTE, EXCLUSIVE_EQUAL
 pub use relax::Relaxation;
 pub use route::{
     ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,
-    SplitOutcome, Stall, StepHit, StepMiss, StepView, UnknownStep, WaitingLordOmen,
+    SplitOutcome, Stall, StepHit, StepMiss, StepRisk, StepView, UnknownStep, WaitingLordOmen,
 };
 pub use state_order::STEP_CAP;
 pub use swap::{EssenceSwap, Survival, SwapMod};

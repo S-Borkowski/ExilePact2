@@ -164,3 +164,115 @@ wording in Settings, and the copy tables.
   its step; risk and failure are words; the fractured mode's disabled rows
   say why to a screen reader; no new live region beyond the Cost switch's
   status line.
+
+### Addition, 2026-12-18: a split removal
+
+The one line the run above did not see: a split removal's outcomes. A
+removal whose possible takes leave different things behind (the
+annulment before a swap that may leave the swap's conflict on the item)
+was found after this review (the workorder's Round 0), so the `app` item
+wrote its direction into [`../ui-design.md`](../ui-design.md) (§ "Craft
+window" › Mode planning, "A split removal", and two rows of the
+Rust-produced copy table, "Split removal outcome" and "Reached") and
+reviewed it before building it, with the same two skills, in both themes.
+
+**DEGRADED: single-context**, as above (one implementer session, no
+sub-agent tool, no way to ask the owner, so the critique's closing
+questions were skipped and no `.impeccable/critique/` snapshot was
+written). `impeccable` 4.7.1 `critique`: `impeccable context` again loaded
+the Quest Tracker's local `PRODUCT.md`, so the brief was `ui-design.md`
+and the workorder's context; `impeccable detect --json
+docs/crafting-helper/ui-design.md` returned `[]` (exit 0), which says
+nothing of a direction with no markup. `taste-skill` 2.1.5
+`design-taste-frontend`, app-screen rules (`references/app-screens.md`
+§ 2.2, § 7.3–7.5 and § 13): `lint.mjs --app docs/crafting-helper/ui-design.md`
+answered "No source files … under: docs/crafting-helper/ui-design.md"
+(exit 2 this time); `inspect.mjs` needs a page. No page exists, so no
+screenshot was taken; the pictures are `## After the first build`'s, over
+the fixture `craft-reroll-split`.
+
+Both themes: no token, colour or element kind is new. The outcome line
+takes the primary ink at the step's size, the block's left rule the
+step list's divider colour and width, the reach line the secondary
+colour, a failed outcome the warning colour, all measured before (the
+contrasts above).
+
+| # | Heuristic | Score | Key issue |
+|---|---|---|---|
+| 1 | Visibility of system status | 3 | Each outcome says how often it happens before any of its steps |
+| 2 | Match with the real world | 3 | "goes" and "stays" are the Survival line's verbs, the player's own |
+| 3 | User control and freedom | 3 | Nothing to choose here: the item decides the outcome, and the guide follows it |
+| 4 | Consistency and standards | 3 | Outcome steps drawn exactly as route steps; first drafted with numbers that repeat in one list |
+| 5 | Error prevention | 3 | Nothing after a split reads as certain; a failed outcome first drafted in the rejection lines' quiet style |
+| 6 | Recognition rather than recall | 3 | The deciding modifier is named in the line, not left to the item panel |
+| 7 | Flexibility and efficiency | 3 | No new control |
+| 8 | Aesthetic and minimalist design | 2 | Two outcomes of one or two steps add up to six lines to the route part |
+| 9 | Error recovery | 3 | A failed outcome says why in Rust's words |
+| 10 | Help and documentation | 3 | The share's two forms (fraction and percent) explain each other |
+| **Total** | | **29/40** | Good; the repeated numbers and the failed outcome's quiet style were the gaps |
+
+| # | Skill | Severity | Finding | Applied or declined |
+|---|---|---|---|---|
+| 17 | impeccable (critique) | P1 | Both outcomes' steps numbered on from the split put two "Step 2"s in one numbered list; a screen reader reads them as one list with a repeated number (heuristic 4). | Applied: each outcome is its own numbered list starting at that number, labelled by its outcome line. |
+| 18 | impeccable (critique) | P2 | An outcome the route cannot finish from, in the rejection lines' secondary style, reads like any branch, though the attempt ends there (heuristic 5). | Applied: the reason in the warning colour, the words carrying it. |
+| 19 | impeccable (critique) | P3 | The reach line repeats the outcome line's share when the swap is the outcome's first step. | Declined: the workorder names the swap's chance of being reached as its own line, and under a nested split it is a product no single heading shows; one secondary line is the cost. |
+| 20 | design-taste-frontend (§ 7.4) | P2 | A share in two forms needs one format beside the odds: fixed forms, tabular figures. | Applied: `<a> in <b>, <p>` with `<p>` the odds' own percent forms, tabular figures, the fraction only when exact. |
+| 21 | design-taste-frontend (§ 13) | P3 | A vertical bar beside a block is the "left bar on a tinted row" tell when it takes the accent. | Applied as the rule allows: the divider's colour and width, no tint, no accent; a grouping rule like the list's own dividers. |
+| 22 | design-taste-frontend (§ 2.2) | P3 | The route part's height at 600 × 480 grows by the outcome blocks; the screen's question (what gets the item its modifiers) must stay first. | Left to the build: the steps already scroll in their column, and the chance and recommendation lines sit above them; measured in `## After the first build`. |
+
+Of these six, four were applied (17, 18, 20, 21), one declined (19) and
+one left to the build (22). `ui-design.md` carries the applied ones in
+§ "A split removal" and the copy table's two rows.
+
+## After the first build
+
+Run 2026-12-18 by the `app` item over the built pages, with the same two
+skills, in both themes, every new line included the split removal.
+**DEGRADED: single-context**, as the Direction run (one implementer
+session, no sub-agent tool, no owner to ask, so the critique's closing
+questions were skipped and no `.impeccable/critique/` snapshot was
+written).
+
+How the pages were seen: `npm run dev` served the view fixtures
+(`?state=<fixture>&theme=exile|claude`, `src/bridge.ts`), and headless
+Microsoft Edge took 1000 × 1800 screenshots of `craft-reroll-split` and
+`craft-reroll-choice` in each theme, all four looked at.
+`taste-skill`'s `inspect.mjs --app` could not run here ("Chrome exited
+early, code 0": no Chrome on this machine), so no measured contrast or
+overflow report comes with them; the colours are the tokens the Direction
+measured. `craft-reroll-fractured`, `craft-swap-refused`, the fractured
+notice (in `craft-essence-swap`) and the overlay's odds row were checked
+through the page tests (`src/app.test.ts`, `src/overlay/overlay.test.ts`),
+not pictures. `impeccable detect --json` over `src/craft/RoutePreview.svelte`,
+`src/craft/StepFacts.svelte` and `src/overlay/Overlay.svelte` returned `[]`
+(exit 0); `design-taste-frontend`'s `lint.mjs --app` over the same files
+returned `0 FAIL, 0 WARN`.
+
+What the pictures show: the Route part reads in the Direction's order
+(Recommended, the select with each route's short chance, the source,
+Chance, the average uses, Targets, the steps); the risk line is the only
+coloured line of the belt's route, in each theme's warning colour (Exile's
+parchment gold, Claude's red), its words carrying it; the split removal's
+two outcomes sit under the annulment, indented by the marker's width with
+the divider-coloured rule beside every step they hold, each list starting
+at 2.
+
+| # | Skill | Severity | Finding | Applied or declined |
+|---|---|---|---|---|
+| 23 | impeccable (critique, heuristic 2) | P2 | The Chance line's label for an estimate met only after a miss read `an estimate: a step the route reaches on a miss counts one`: it says what counts, not what is estimated. | Applied: `an estimate: a step reached after a miss has estimated odds`. |
+| 24 | design-taste-frontend (§ 7.3) | P2 | Under Exile, each outcome's first step drew the step list's top divider right under the outcome line, cutting the line from the steps it heads (the Claude picture shows it fainter). | Applied: no divider above an outcome's first step; the rule beside the block groups them. |
+| 25 | impeccable (critique, heuristic 8) | P3 | The swap inside the split's first outcome shows the engine's basis with a data id (`Essence of Hysteria adds suffix-increased-mana-regeneration-rate`). | Declined here: it is the essence step's existing basis, on every essence step since 0.2.0, not a line of this workorder; changing it changes every essence fixture. Left for the engine's own wording. |
+| 26 | impeccable (critique, heuristic 6) | P3 | The select shows ` · recommended` only in its open list; closed, it shows the previewed route alone. | Declined: the Recommended line above the select names the route by number, so the closed select hides nothing the page does not say. |
+| 27 | impeccable (critique) | P3 | The split's Reached line repeats the outcome's share for a first step (finding 19, seen again in the pictures). | Declined, as in the Direction: one secondary line, and the reach is the product under a nested split. |
+| 28 | design-taste-frontend (§ 13) | — | The outcome block's left rule and the step dividers are 1 px rules in the divider token, on an app screen: allowed (row rules), no accent, no tint. | Applied as built: nothing to change. |
+| 29 | design-taste-frontend (§ 2.2) | P3 | Finding 22's height: the split's two outcomes add six lines to the route part at 1000 px; the chance and the recommendation stay above the steps, so the screen's question is still read first. | Left as built: the steps scroll in their column. |
+
+Of these seven, two were applied (23, 24), three declined (25, 26, 27),
+one needed nothing (28) and one was left as built (29).
+
+`ui-design.md` now says what was built where the build differs from the
+direction: a split's outcomes sit inside its step's body, under its facts;
+an outcome's first step draws no divider; the guide's risk line has no
+route sentence (the guide follows one route); `Average uses` counts
+catalogue items only (a reveal at the Well of Souls is no currency); the
+Chance line's estimate words.

@@ -152,6 +152,12 @@ pub struct StepView {
     /// reroll cases"). Empty on every other step.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub outcomes: Vec<SplitOutcome>,
+    /// State order, a removal or a swap whose miss takes a target (`miss`
+    /// is `target-lost`): what its removal may take, each as likely
+    /// (`removal-equally-likely`), the route chance's own reading. `None`
+    /// on every other step, and in a listed route.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub risk: Option<StepRisk>,
     /// State order, in a route's preview: the step's average tries, its
     /// expected uses on an attempt that reaches it, misses and loops
     /// counted (docs/models/crafting-slots-spec.md, "Route chance and
@@ -167,6 +173,16 @@ pub struct StepView {
     /// route's [`RouteChance::uses`] counts each outcome by its share.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub expected_uses: BTreeMap<String, f64>,
+}
+
+/// What a removal or a swap that may take a target may take
+/// ([`StepView::risk`]): the targets among what it may take, by data
+/// modifier id in the item's order, out of how many modifiers it may take
+/// in all. Losing a target is `targets.len()` in `of`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StepRisk {
+    pub targets: Vec<String>,
+    pub of: usize,
 }
 
 /// What a projected step's hit leads to.
@@ -872,6 +888,7 @@ pub(crate) fn pick_step(
         placed: None,
         reach: None,
         outcomes: Vec::new(),
+        risk: None,
         tries: None,
         expected_uses: BTreeMap::new(),
     }))

@@ -292,6 +292,82 @@ fn main_views() -> Vec<(&'static str, View)> {
     ));
     app.shutdown();
 
+    // The Chaos reroll routes (since 1.1.0), on `ch-engine`'s slot cases
+    // (`crates/ch-engine/tests/items/slots/`, constructed): each previews
+    // the route that carries the new lines.
+    let reroll = |dir: &str, text: &str, targets: &[(&str, u32)], route: &str| {
+        let shell = FakeShell::default();
+        let app = start(&tmp.path().join(dir), &shell);
+        app.grab_text(Some(text));
+        let list: Vec<_> = targets
+            .iter()
+            .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
+            .collect();
+        app.set_targets(&list);
+        let view = app.choose_route(route);
+        app.shutdown();
+        view
+    };
+    // A fractured target: the annulments name it as staying, the Chaos Orb
+    // its average tries, the route its chance and average uses.
+    out.push((
+        "craft-reroll-fractured",
+        reroll(
+            "reroll-fractured",
+            &slots_item("reroll-fractured-start"),
+            &[
+                ("prefix-to-maximum-mana", 4),
+                ("suffix-to-fire-resistance", 4),
+            ],
+            "chaos-reroll",
+        ),
+    ));
+    // No fractured modifier: both reroll routes, the recommendation, and on
+    // the annul-down route the removal that may take a target.
+    out.push((
+        "craft-reroll-choice",
+        reroll(
+            "reroll-choice",
+            &slots_item("rare-no-target"),
+            &[
+                ("prefix-increased-flask-mana-recovery-rate", 5),
+                ("prefix-to-armour", 4),
+                ("prefix-to-maximum-life", 4),
+            ],
+            "chaos-reroll",
+        ),
+    ));
+    // A split removal: the annulment may take the lower Mana Regeneration
+    // Rate (Essence of Hysteria next) or leave it (the Chaos Orb next).
+    out.push((
+        "craft-reroll-split",
+        reroll(
+            "reroll-split",
+            &slots_item("reroll-safe-swap"),
+            &[
+                ("prefix-to-maximum-mana", 4),
+                ("suffix-increased-mana-regeneration-rate", 2),
+            ],
+            "chaos-reroll",
+        ),
+    ));
+    // Essence of Hysteria refused while a Mana Regeneration Rate of its
+    // family is on the ring: the route's first step says it was taken
+    // instead, and why.
+    out.push((
+        "craft-swap-refused",
+        reroll(
+            "swap-refused",
+            &conflicts_item("ring-regen-t4"),
+            &[
+                ("prefix-to-maximum-mana", 5),
+                ("suffix-to-cold-resistance", 5),
+                ("suffix-increased-mana-regeneration-rate", 2),
+            ],
+            "fractured-essence-swap",
+        ),
+    ));
+
     let shell = FakeShell::default();
     let app = start(&tmp.path().join("refused"), &shell);
     let corrupted = format!("{}\n--------\nCorrupted", ring("01-start").trim_end());
@@ -1062,7 +1138,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 17);
-    assert_eq!(views.len(), 35);
+    assert_eq!(views.len(), 39);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

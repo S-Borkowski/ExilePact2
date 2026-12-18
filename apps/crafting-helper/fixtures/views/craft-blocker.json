@@ -1188,17 +1188,22 @@
         "rarity": "Magic"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [
           {
             "blueprint": "magic-augment-essence",
+            "chance": "certain",
             "name": "Magic with two good modifiers, then an essence",
-            "number": 2
+            "number": 2,
+            "recommended": false
           }
         ],
+        "recommendation": null,
         "rejected": [],
         "relaxation": null,
         "route": {
           "blueprint": "essence-desecrate-double-slam",
+          "chance": "unknown: step 4, Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance: a missed reveal leaves a desecrated modifier the route cannot know before the reveal, and this step's odds depend on its family. Up to step 4, on average: 1 Greater Essence of Insulation, 1.1 Preserved Collarbone, 1.1 Omen of Dextral Necromancy, 1.1 Omen of Abyssal Echoes, 0.3 Perfect Exalted Orb, 0.3 Omen of Dextral Exaltation, 0.5 Orb of Annulment.",
           "name": "Essence, desecrate the hardest, then side slams",
           "source": "timesaver.gg, PoE2 0.5 crafting guide, the domistae PoE2 Crafting Codex and maxroll, How to Craft in Path of Exile 2, methods 2 and 4, fetched 2026-10-29",
           "steps": [
@@ -1207,12 +1212,17 @@
               "fallback": null,
               "id": "essence",
               "instruction": "Greater Essence of Insulation for +#% to Fire Resistance (suffix)",
+              "note": null,
               "number": 1,
               "odds": "certain (Greater Essence of Insulation adds suffix-to-fire-resistance at T3)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Fire Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Greater Essence of Insulation"
               ]
@@ -1222,12 +1232,17 @@
               "fallback": null,
               "id": "desecrate",
               "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Cold Resistance",
+              "note": null,
               "number": 2,
               "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Cold Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Preserved Collarbone",
                 "Omen of Dextral Necromancy"
@@ -1238,12 +1253,17 @@
               "fallback": null,
               "id": "reveal",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold Resistance (suffix)",
+              "note": null,
               "number": 3,
               "odds": "~12% (an estimate: the first option one of 12 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Cold Resistance"
               ],
+              "tries": null,
               "uses": [
                 "Reveal at the Well of Souls",
                 "Omen of Abyssal Echoes"
@@ -1254,30 +1274,40 @@
               "fallback": null,
               "id": "side-slam",
               "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance",
+              "note": null,
               "number": 4,
               "odds": "~9.9% (2000 of 20150 weight, pre-1.0 weights from poe2db fetched 2026-12-17, if the earlier steps hit)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
               "survival": null,
               "targets": [
                 "+#% to Lightning Resistance"
               ],
+              "tries": "On average 1.8 tries.",
               "uses": [
                 "Perfect Exalted Orb",
                 "Omen of Dextral Exaltation"
               ]
             }
-          ]
+          ],
+          "uses": null
         },
         "route_number": 1,
         "routes": [
           {
             "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 1
+            "number": 1,
+            "recommended": false
           },
           {
             "blueprint": "magic-augment-essence",
+            "chance": "certain",
             "name": "Magic with two good modifiers, then an essence",
-            "number": 2
+            "number": 2,
+            "recommended": false
           }
         ]
       },

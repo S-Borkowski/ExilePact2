@@ -193,7 +193,9 @@ pub struct OverlayGuide {
     pub instruction: String,
     /// The currency's name, then each omen's, while active.
     pub uses: Vec<String>,
-    /// The odds in words, while active (as the guiding view's step).
+    /// The odds in words, while active: the guiding view's step's, with its
+    /// average tries after the percent and its risk's short form before it
+    /// (`crate::overlay::overlay_odds`).
     pub odds: Option<String>,
     /// Why it is stuck or must be planned again: the first reason.
     pub why: Option<String>,
@@ -201,6 +203,9 @@ pub struct OverlayGuide {
     pub on_hit: Option<String>,
     /// `On a miss: …`, while active or stuck.
     pub on_miss: Option<String>,
+    /// The odds row asks for the warning colour: the step may take a target
+    /// (its odds lead with `takes a target <h> in <n>; `).
+    pub odds_warning: bool,
     /// The last observed change; `None` before the first.
     pub last: Option<HistoryEntry>,
     /// The screen watch's line, the guiding view's own; `None` with replan
@@ -439,6 +444,61 @@ pub struct StepLineView {
     /// and what to do if it stays and if it goes
     /// (`crate::craft::survival_line`); `None` on every other step.
     pub survival: Option<String>,
+    /// On a step the route repeats until it lands: `On average <n> tries.`
+    /// (`crate::craft::tries_line`); `None` on a step taken once, a certain
+    /// step, one with unknown odds and in a listed route.
+    pub tries: Option<String>,
+    /// On a removal or a swap that may take a target: `Takes a target <h>
+    /// in <n>: <targets>.` and the route that keeps them, or why this point
+    /// was chosen (`crate::craft::risk_line`); `None` on every other step.
+    pub risk: Option<String>,
+    /// A fact the step rests on that is a simulator reading, as a sentence
+    /// with its label (`crate::craft::note_line`); `None` otherwise.
+    pub note: Option<String>,
+    /// On a swap inside an outcome of a split removal: `Reached on <p> of
+    /// attempts.`; `None` on every other step.
+    pub reach: Option<String>,
+    /// A split removal's outcomes, in the engine's order, each with its
+    /// line and the steps that follow it; empty on every other step, which
+    /// is then never the last of a list it splits.
+    pub outcomes: Vec<OutcomeView>,
+}
+
+/// One outcome of a split removal (`ui-design.md` § "A split removal").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OutcomeView {
+    /// `If <modifier> goes (<share>):`, `If <modifier> stays (<share>):`, or
+    /// `Outcome <k> of <n> (<share>):` (`crate::craft::outcome_line`).
+    pub text: String,
+    /// The steps from the item this outcome leaves, numbered on from the
+    /// split; the last may split again.
+    pub steps: Vec<StepLineView>,
+    /// Why the route cannot finish from this outcome; `steps` is then
+    /// empty.
+    pub rejected: Option<String>,
+}
+
+/// A notice in the route part: its words and whether they warn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NoticeView {
+    pub text: String,
+    /// The warning colour (the text then starts with `!`).
+    pub warning: bool,
+}
+
+/// The recommendation between the two Chaos reroll routes of an item with
+/// no fractured modifier (`crate::craft::recommendation`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecommendationView {
+    /// The recommended route's number in the preview's `routes`; `None`
+    /// with a number missing or a tie (the page's label is then "No
+    /// recommendation").
+    pub route: Option<usize>,
+    /// Both routes' numbers and the assumption, or what is missing.
+    pub text: String,
 }
 
 /// The route the preview shows: what it targets and what to do, never the
@@ -452,6 +512,13 @@ pub struct RouteView {
     /// Where the technique came from (attribution).
     pub source: String,
     pub steps: Vec<StepLineView>,
+    /// The chance that the craft finishes, misses and loops counted, with
+    /// its weakest link in brackets, or `unknown: …` naming the step that
+    /// makes it so and the partial total (`crate::craft::chance_line`).
+    pub chance: String,
+    /// `On average per attempt: <n> <name>, …` over every currency and omen
+    /// one attempt spends; `None` with the chance unknown or nothing spent.
+    pub uses: Option<String>,
 }
 
 /// An applicable route, for the route select.
@@ -463,6 +530,10 @@ pub struct RouteChoice {
     pub number: usize,
     pub blueprint: String,
     pub name: String,
+    /// The route's chance in short: `~34%`, `certain` or `chance unknown`.
+    pub chance: String,
+    /// The reroll recommendation names this route.
+    pub recommended: bool,
 }
 
 /// A blueprint that does not apply, and why.
@@ -494,6 +565,12 @@ pub struct PreviewView {
     /// With no route, the one target floor that, lowered to the tier a
     /// currency guarantees, lets a route exist; `None` otherwise.
     pub relaxation: Option<RelaxationView>,
+    /// With a fractured modifier on the item that is not a target: which
+    /// side's slot it holds for good and whether the targets still fit
+    /// (`crate::craft::fractured_notice`), with a route or without.
+    pub fractured: Option<NoticeView>,
+    /// With both Chaos reroll routes of an unfractured item offered.
+    pub recommendation: Option<RecommendationView>,
 }
 
 /// A tier relaxation the preview proposes when no route reaches the targets

@@ -7,7 +7,9 @@
   // branch lines; the last outcome with its source; the screen watch's line.
   // The blueprint's name stays in the view for Rust's own lines and is
   // never drawn: the route is the app's recipe, not the player's. The
-  // outcome's word is the page's; Rust's summary carries none.
+  // outcome's word is the page's; Rust's summary carries none. Since 1.1.0
+  // the odds carry the step's average tries and, on a step that may take a
+  // target, the risk's short form, in the warning colour (Rust's flag).
   // Every string is Rust's but the labels; a row Rust sends nothing for is
   // left out, which is how stuck, replan and done drop theirs. The panel is
   // anchored to the window's edge the view's position names. The window is
@@ -124,7 +126,7 @@
           {:else if g.uses.length > 0 || g.odds !== null}
             <p class="row uses">
               <span class="label caps">Uses</span>
-              <span class="names">{g.uses.join(', ')}</span>{#if g.odds !== null}<span class="sep" aria-hidden="true">·</span><span class="odds">{g.odds}</span>{/if}
+              <span class="names">{g.uses.join(', ')}</span>{#if g.odds !== null}<span class="sep" aria-hidden="true">·</span><span class="odds" data-warning={g.odds_warning ? 'true' : 'false'}>{g.odds}</span>{/if}
             </p>
           {/if}
           {#if g.on_hit !== null}<p class="row branch" data-branch="hit">{g.on_hit}</p>{/if}
@@ -257,6 +259,11 @@
   .reason,
   .summary {
     color: var(--color-text-secondary);
+  }
+
+  /* The odds lead with `takes a target …`: the words say it, the colour repeats it. */
+  .odds[data-warning='true'] {
+    color: var(--color-warning);
   }
 
   .result {

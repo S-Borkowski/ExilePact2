@@ -63,8 +63,14 @@ export interface OverlayGuide {
   instruction: string;
   /** The currency's name, then each omen's, while active. */
   uses: string[];
-  /** The odds in words, while active. */
+  /**
+   * The odds in words, while active: since 1.1.0 with the average tries after
+   * the percent (`~12%, on average 8.3 tries (…)`) and, on a step that may
+   * take a target, the risk's short form before it (`takes a target 1 in 3; …`).
+   */
   odds: string | null;
+  /** The odds row takes the warning colour: the step may take a target. */
+  odds_warning: boolean;
   /** Why it is stuck or must be planned again: the first reason. */
   why: string | null;
   /** `On a hit: …`, while active or stuck. */
@@ -251,6 +257,43 @@ export interface StepLineView {
    * goes, in Rust's words; null on every other step.
    */
   survival: string | null;
+  /** On a step the route repeats until it lands: `On average <n> tries.`; null otherwise. */
+  tries: string | null;
+  /**
+   * On a removal or swap that may take a target: `Takes a target <h> in <n>:
+   * <targets>.` and the route that keeps them, or why this point was chosen;
+   * null otherwise.
+   */
+  risk: string | null;
+  /** A fact the step rests on that is a simulator reading, as a sentence with its label; null otherwise. */
+  note: string | null;
+  /** On a swap inside an outcome of a split removal: `Reached on <p> of attempts.`; null otherwise. */
+  reach: string | null;
+  /** A split removal's outcomes, each with its line and its steps; empty on every other step. */
+  outcomes: OutcomeView[];
+}
+
+/** One outcome of a split removal (`ui-design.md` § "A split removal"). */
+export interface OutcomeView {
+  /** `If <modifier> goes (1 in 2, ~50%):`, `… stays (…):` or `Outcome <k> of <n> (…):`. */
+  text: string;
+  /** The steps from the item this outcome leaves, numbered on from the split. */
+  steps: StepLineView[];
+  /** Why the route cannot finish from this outcome; `steps` is then empty. */
+  rejected: string | null;
+}
+
+/** A notice in the route part: Rust's words and whether they warn (the text then starts with `!`). */
+export interface NoticeView {
+  text: string;
+  warning: boolean;
+}
+
+/** The recommendation between the two Chaos reroll routes of an item with no fractured modifier. */
+export interface RecommendationView {
+  /** The recommended route's number; null with a number missing (the label is then "No recommendation"). */
+  route: number | null;
+  text: string;
 }
 
 /** The route the preview shows: what it targets and what to do, never the blueprint's notes. */
@@ -261,6 +304,13 @@ export interface RouteView {
   /** Where the technique came from (attribution). */
   source: string;
   steps: StepLineView[];
+  /**
+   * The chance that the craft finishes, misses and loops counted, with its
+   * label, or `unknown: …` naming the step that makes it so.
+   */
+  chance: string;
+  /** `On average per attempt: <n> <name>, …`; null with the chance unknown. */
+  uses: string | null;
 }
 
 export interface RouteChoice {
@@ -268,6 +318,10 @@ export interface RouteChoice {
   number: number;
   blueprint: string;
   name: string;
+  /** The route's chance in short: `~34%`, `certain` or `chance unknown`. */
+  chance: string;
+  /** The reroll recommendation names this route. */
+  recommended: boolean;
 }
 
 export interface RejectedLine {
@@ -288,6 +342,10 @@ export interface PreviewView {
   rejected: RejectedLine[];
   /** With no route, the one target floor that, lowered, lets a route exist; null otherwise. */
   relaxation: RelaxationView | null;
+  /** A fractured modifier on the item that is not a target: the slot it holds and whether the targets fit. */
+  fractured: NoticeView | null;
+  /** With both Chaos reroll routes of an unfractured item offered. */
+  recommendation: RecommendationView | null;
 }
 
 /** A tier relaxation: accepting it sends `set_targets` with `mod_id`'s floor changed to `to`. */
@@ -570,6 +628,8 @@ const chosen = record<ChosenTarget>({
   floor_in_force: uint,
   best_tier: uint,
 });
+/** A split removal's outcome holds step lines: checked through this, defined below. */
+const outcome: Check = (v, p, out) => outcomeFields(v, p, out);
 const stepLine = record<StepLineView>({
   id: str,
   number: uint,
@@ -580,8 +640,14 @@ const stepLine = record<StepLineView>({
   fallback: nullable(str),
   blocker: nullable(str),
   survival: nullable(str),
+  tries: nullable(str),
+  risk: nullable(str),
+  note: nullable(str),
+  reach: nullable(str),
+  outcomes: list(outcome),
 });
-const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str });
+const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
+const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str, chance: str, recommended: bool });
 const planning = record<PlanningView>({
   item,
   choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice) }),
@@ -592,12 +658,16 @@ const planning = record<PlanningView>({
   }),
   preview: nullable(
     record<PreviewView>({
-      route: nullable(record<RouteView>({ blueprint: str, name: str, source: str, steps: list(stepLine) })),
+      route: nullable(
+        record<RouteView>({ blueprint: str, name: str, source: str, steps: list(stepLine), chance: str, uses: nullable(str) }),
+      ),
       route_number: nullable(uint),
       routes: list(routeChoice),
       other_routes: list(routeChoice),
       rejected: list(record<RejectedLine>({ blueprint: str, name: str, reason: str })),
       relaxation: nullable(record<RelaxationView>({ text: str, mod_id: str, from: uint, to: uint, currency: str })),
+      fractured: nullable(record<NoticeView>({ text: str, warning: bool })),
+      recommendation: nullable(record<RecommendationView>({ route: nullable(uint), text: str })),
     }),
   ),
   can_accept: bool,
@@ -633,6 +703,7 @@ const overlay = record<OverlayView>({
       instruction: str,
       uses: list(str),
       odds: nullable(str),
+      odds_warning: bool,
       why: nullable(str),
       on_hit: nullable(str),
       on_miss: nullable(str),

@@ -163,6 +163,56 @@ as the targets (0.2.0):
   the desecrated target. Every other step line of every view carries
   `survival: null`.
 
+Since 1.1.0 every preview carries the route's chance (`route.chance`), its
+average uses (`route.uses`, null with the chance unknown), each select
+option's short chance and whether it is recommended, the fractured notice
+(set only in `craft-essence-swap`: `+23(21-25)% to Fire Resistance is
+fractured and not a target: it holds a suffix slot for good. Your targets
+still fit: 3 of the 3 suffixes.`) and the recommendation (null in the
+views above), and each step line its
+average tries, risk, note, reach and a split removal's outcomes (null or
+empty above). A listed route's chance is `unknown: a listed route follows
+its blueprint's transitions, …` and its options say `chance unknown`. Four
+views show the Chaos reroll routes and a refused swap, on `ch-engine`'s
+constructed items (`crates/ch-engine/tests/items/slots/` and
+`conflicts/`):
+
+- `craft-reroll-fractured`: the ring `reroll-fractured-start` (a fractured
+  maximum Mana target) with maximum Mana T4 and Fire Resistance T4 on the
+  Chaos reroll (`chaos-reroll`): two annulments, each naming the fractured
+  Mana as staying, then the Perfect Chaos Orb with its average tries
+  (`On average 23 tries.`); the route's chance (`certain that the craft
+  finishes, misses and loops counted (weights from Craft of Exile 2 read
+  …; pre-1.0 weights from poe2db fetched …)`) and its average uses.
+- `craft-reroll-choice`: the belt `rare-no-target` (no fractured modifier)
+  with Flask Mana Recovery T5, Armour T4 and maximum Life T4, on the
+  annul-down route: both reroll routes in the select with their short
+  chances, the fracture-first one `recommended`, the recommendation with
+  both routes' numbers, and the third annulment's risk (`Takes a target 1
+  in 2: #% increased Flask Mana Recovery rate. Route 5 keeps them.`). The
+  Fracturing Orb's note is on the other route, which `tests/route_chance.rs`
+  previews.
+- `craft-reroll-split`: the ring `reroll-safe-swap` (a fractured Mana
+  target, a lower Mana Regeneration Rate and a Lightning Resistance) with
+  maximum Mana T4 and Mana Regeneration Rate T2 on the Chaos reroll: the
+  annulment as step 1 and its two outcomes, `If 24(20-29)% increased Mana
+  Regeneration Rate goes (1 in 2, ~50%):` with Essence of Hysteria as step
+  2 and its reach (`Reached on ~50% of attempts.`), and `… stays (1 in 2,
+  ~50%):` with the Perfect Chaos Orb as step 2 and its average tries.
+- `craft-swap-refused`: the ring `ring-regen-t4` (a Mana Regeneration Rate
+  T4, Essence of Hysteria's family) with maximum Mana T5, Cold Resistance
+  T5 and Mana Regeneration Rate T2 on `fractured-essence-swap`: the
+  essence step left out, the route's first step (the desecration, `odds
+  unknown`) carrying the Fallback line `… instead of Essence of Hysteria:
+  Essence of Hysteria is refused while 35(30-39)% increased Mana
+  Regeneration Rate is on the item: they share a family. Remove that
+  modifier first to use it. The refusal is a simulator reading (Craft of
+  Exile 2), not measured in game.`; the route's chance unknown, as the
+  engine says why.
+
+`craft-planning` stays the view the pages' tests read a step's `odds
+unknown` from (above).
+
 Every guiding view carries the overlay's content (`overlay.guide`: the
 current step, both branch lines, the last outcome and the screen watch's
 line), and no other view does; each history entry carries its source

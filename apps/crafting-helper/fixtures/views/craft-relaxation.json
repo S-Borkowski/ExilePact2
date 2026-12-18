@@ -1188,7 +1188,9 @@
         "rarity": "Magic"
       },
       "preview": {
+        "fractured": null,
         "other_routes": [],
+        "recommendation": null,
         "rejected": [
           {
             "blueprint": "amulets-resist-spirit",

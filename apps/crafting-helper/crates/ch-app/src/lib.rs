@@ -136,9 +136,9 @@ pub use updates::{Clock, SteadyClock, UpdateSetup, TICK_EVERY};
 pub use view::{
     BlockedFrom, ChosenTarget, CraftBlockedEntry, CraftBlockedView, CraftItemView, CraftMode,
     CraftView, CurrentStepView, FloorOption, GrabSource, GrabView, GuideStatusView, GuidingView,
-    HistoryEntry, ItemModView, ModSide, OutcomeSource, OutcomeWord, OverlayGuide, OverlayPosition,
-    OverlayView, PlanningView, PreviewView, RejectedLine, RelaxationView, RouteChoice, RouteView,
-    SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
+    HistoryEntry, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
+    OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, RecommendationView,
+    RejectedLine, RelaxationView, RouteChoice, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
     WatchLineView,
 };
 

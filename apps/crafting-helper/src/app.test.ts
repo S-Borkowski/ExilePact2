@@ -393,6 +393,10 @@ describe('the craft window', () => {
       'craft-relaxation': 'Heavy Belt',
       'craft-blocker': 'Heavy Belt',
       'craft-essence-swap': 'Doom Loop',
+      'craft-reroll-fractured': 'Doom Loop',
+      'craft-reroll-choice': 'Cord Snare',
+      'craft-reroll-split': 'Doom Loop',
+      'craft-swap-refused': 'Doom Loop',
       'craft-close-side': 'Cord Snare',
       'craft-last-desecration': 'Cord Snare',
       'craft-side-full': 'Cord Snare',
@@ -480,7 +484,8 @@ describe('the craft window', () => {
     expect(text(route.querySelector('.route-source'))).toBe(previewed.source);
     expect(route.querySelector('.route-notes')).toBeNull();
     const routeSelect = labelled<HTMLSelectElement>(route, 'Route')!;
-    expect([...routeSelect.options].map((o) => o.textContent)).toEqual(['Route 1', 'Route 2', 'Route 3', 'Route 4', 'Route 5', 'Route 6']);
+    expect([...routeSelect.options].map((o) => o.textContent)).toEqual(p.preview!.routes.map((r) => `Route ${r.number} · ${r.chance}`));
+    expect(p.preview!.routes.map((r) => r.number)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(texts(route, 'ol.steps > li .instruction')).toEqual(previewed.steps.map((s) => s.instruction));
     expect(texts(route, 'ol.steps > li .uses')).toEqual(previewed.steps.map((s) => `Uses ${s.uses.join(', ')}`));
     expect(route.querySelector('.fallback')).toBeNull();
@@ -705,7 +710,7 @@ describe('the craft window', () => {
       const view = fixtureView(name);
       const p = view.craft.planning!;
       const previewed = p.preview!.route!;
-      expect(Object.keys(previewed).sort(), name).toEqual(['blueprint', 'name', 'source', 'steps']);
+      expect(Object.keys(previewed).sort(), name).toEqual(['blueprint', 'chance', 'name', 'source', 'steps', 'uses']);
       const { root } = await render(view);
       const route = root.querySelector('.route')!;
       expect(route.querySelector('.route-name'), name).toBeNull();
@@ -760,7 +765,7 @@ describe('the craft window', () => {
     expect(p.routes.length).toBeGreaterThan(1);
     const planning = await renderPreview('craft-planning');
     const select = labelled<HTMLSelectElement>(planning.root.querySelector('.route')!, 'Route')!;
-    expect([...select.options].map((o) => o.textContent)).toEqual(['Route 1', 'Route 2', 'Route 3', 'Route 4', 'Route 5', 'Route 6']);
+    expect([...select.options].map((o) => o.textContent)).toEqual(p.routes.map((r) => `Route ${r.number} · ${r.chance}`));
     expect([...select.options].map((o) => o.value)).toEqual(p.routes.map((o) => o.blueprint));
     expect(select.value).toBe(p.route!.blueprint);
     // A route with no other (every fixture's item now has several): the
@@ -865,10 +870,14 @@ describe('the craft window', () => {
     const { root, bridge } = await render(before);
     const select = () => labelled<HTMLSelectElement>(root.querySelector('.route')!, 'Route')!;
     const options = () => [...select().options].map((o) => [o.value, o.textContent]);
-    const expected = q.routes.map((r) => [r.blueprint, `Route ${r.number}`]);
-    expect(expected.map(([, label]) => label)).toEqual(q.routes.map((_, i) => `Route ${i + 1}`));
+    // Each option carries Rust's short chance after the number (a listed
+    // route's is `chance unknown`), and ` · recommended` on the one the
+    // reroll recommendation names (none here).
+    const expected = q.routes.map((r) => [r.blueprint, `Route ${r.number} · ${r.chance}`]);
+    expect(q.routes.every((r) => !r.recommended)).toBe(true);
+    expect(expected.map(([, label]) => label.split(' · ')[0])).toEqual(q.routes.map((_, i) => `Route ${i + 1}`));
     expect(options()).toEqual(expected);
-    expect(select().selectedOptions[0].textContent).toBe('Route 1');
+    expect(select().selectedOptions[0].textContent).toBe(`Route 1 · ${q.routes[0].chance}`);
 
     // Choosing route 2 sends its blueprint; Rust's next view previews it.
     choose(select(), second.blueprint);
@@ -877,7 +886,173 @@ describe('the craft window', () => {
     await settle();
     expect(options()).toEqual(expected);
     expect(select().value).toBe(second.blueprint);
-    expect(select().selectedOptions[0].textContent).toBe('Route 2');
+    expect(select().selectedOptions[0].textContent).toBe(`Route 2 · ${second.chance}`);
+  });
+
+  it('route_part_shows_the_chance_average_uses_and_tries', async () => {
+    // The fractured target's reroll: under the source, the route's chance
+    // labelled "Chance" and its average uses, as Rust wrote them; the Chaos
+    // Orb step's average tries under its odds, and no other step's. There is
+    // no setting for any of it.
+    const view = fixtureView('craft-reroll-fractured');
+    const route = view.craft.planning!.preview!.route!;
+    expect(route.chance.startsWith('certain that the craft finishes, misses and loops counted (')).toBe(true);
+    expect(route.uses).toMatch(/^On average per attempt: 2 Orb of Annulment, \d+ Perfect Chaos Orb\.$/);
+    const { root } = await render(view);
+    const part = root.querySelector('.route')!;
+    expect(text(part.querySelector('.chance .label'))).toBe('Chance');
+    expect(text(part.querySelector('.chance .line'))).toBe(route.chance);
+    expect(part.querySelector('.chance')!.getAttribute('data-known')).toBe('true');
+    expect(text(part.querySelector('.average-uses'))).toBe(route.uses);
+    const steps = [...part.querySelectorAll('ol.steps > li')];
+    expect(steps).toHaveLength(3);
+    expect(steps.map((li) => li.querySelector('.tries')).map((el) => (el ? text(el) : null))).toEqual([null, null, route.steps[2].tries]);
+    expect(route.steps[2].tries).toMatch(/^On average \d+ tries\.$/);
+    const facts = [...steps[2].querySelectorAll('.odds, .tries')].map((el) => el.className.split(' ')[0]);
+    expect(facts).toEqual(['odds', 'tries']);
+    // The annulments say the fractured target stays.
+    for (const li of steps.slice(0, 2)) expect(text(li.querySelector('.instruction'))).toContain('to maximum Mana is fractured and stays');
+
+    // Negative control: a listed route's chance is unknown, in words and
+    // muted, with no average uses and no tries.
+    const listed = await render(fixtureView('craft-planning'));
+    const chance = listed.root.querySelector('.route .chance')!;
+    expect(chance.getAttribute('data-known')).toBe('false');
+    expect(text(chance.querySelector('.line'))).toMatch(/^unknown: a listed route follows/);
+    expect(listed.root.querySelector('.route .average-uses')).toBeNull();
+    expect(listed.root.querySelector('.route .tries')).toBeNull();
+  });
+
+  it('reroll_routes_show_the_recommendation_and_the_risk', async () => {
+    // No fractured modifier: the recommendation above the source, labelled
+    // "Recommended", Rust's sentence with both routes' numbers; the select
+    // marks the recommended route; the annulment that may take a target
+    // carries the Risk line in the warning colour; no other step does.
+    const view = fixtureView('craft-reroll-choice');
+    const preview = view.craft.planning!.preview!;
+    const rec = preview.recommendation!;
+    expect(rec.route).not.toBeNull();
+    expect(rec.text).toMatch(/^Route \d+, fracture a target first: on average \d+ currency uses per finished item, against \d+ for Route \d+, annul down to one modifier\. /);
+    const { root } = await render(view);
+    const part = root.querySelector('.route')!;
+    expect(text(part.querySelector('.recommendation .label'))).toBe('Recommended');
+    expect(text(part.querySelector('.recommendation .line'))).toBe(rec.text);
+    const children = [...part.children].map((el) => el.className.split(' ')[0]);
+    expect(children.indexOf('recommendation')).toBeLessThan(children.indexOf('route-source'));
+    expect(children.indexOf('route-source')).toBeLessThan(children.indexOf('chance'));
+    const select = labelled<HTMLSelectElement>(part, 'Route')!;
+    const marked = [...select.options].filter((o) => o.textContent!.endsWith(' · recommended'));
+    expect(marked.map((o) => o.textContent)).toEqual([`Route ${rec.route} · ${preview.routes[rec.route! - 1].chance} · recommended`]);
+    const risky = preview.route!.steps.filter((s) => s.risk !== null);
+    expect(risky).toHaveLength(1);
+    expect(risky[0].risk).toMatch(/^Takes a target 1 in 2: .+\. Route \d+ keeps them\.$/);
+    const risks = [...part.querySelectorAll('.risk')];
+    expect(risks).toHaveLength(1);
+    expect(text(risks[0].querySelector('.label'))).toBe('Risk');
+    expect(text(risks[0].querySelector('.line'))).toBe(risky[0].risk);
+
+    // With a number missing, the label is "No recommendation" and no option
+    // is marked.
+    const missing = fixtureView('craft-reroll-choice');
+    const m = missing.craft.planning!.preview!;
+    m.recommendation = { route: null, text: "Route 5's chance is unknown (why). Route 6: on average 36 currency uses per finished item." };
+    m.routes = m.routes.map((r) => ({ ...r, recommended: false }));
+    const none = await render(missing);
+    expect(text(none.root.querySelector('.route .recommendation .label'))).toBe('No recommendation');
+    expect([...labelled<HTMLSelectElement>(none.root.querySelector('.route')!, 'Route')!.options].some((o) => o.textContent!.includes('recommended'))).toBe(false);
+
+    // A step's note, labelled "Note", as Rust wrote it.
+    const noted = fixtureView('craft-reroll-choice');
+    const note = 'That every class can be fractured is a simulator reading (Craft of Exile 2), not measured in game.';
+    noted.craft.planning!.preview!.route!.steps[0].note = note;
+    const n = await render(noted);
+    expect(text(n.root.querySelector('.route .note .label'))).toBe('Note');
+    expect(text(n.root.querySelector('.route .note .line'))).toBe(note);
+
+    // Negative control: the fractured target's route has neither.
+    const plain = await render(fixtureView('craft-reroll-fractured'));
+    expect(plain.root.querySelector('.recommendation, .risk, .note')).toBeNull();
+  });
+
+  it('split_removal_shows_each_outcome_under_its_step', async () => {
+    // The annulment that may take or leave the lower Mana Regeneration Rate
+    // ends the list; under it, each outcome's line with its share, then its
+    // own list numbered on from the split and labelled by that line; the
+    // swap in one says how often it is reached, the Chaos Orb in the other
+    // its average tries.
+    const view = fixtureView('craft-reroll-split');
+    const steps = view.craft.planning!.preview!.route!.steps;
+    expect(steps).toHaveLength(1);
+    const outcomes = steps[0].outcomes;
+    expect(outcomes.map((o) => o.text)).toEqual([
+      'If 24(20-29)% increased Mana Regeneration Rate goes (1 in 2, ~50%):',
+      'If 24(20-29)% increased Mana Regeneration Rate stays (1 in 2, ~50%):',
+    ]);
+    const { root } = await render(view);
+    const top = root.querySelector('.route > ol.steps')!;
+    expect(top.querySelectorAll(':scope > li')).toHaveLength(1);
+    const blocks = [...top.querySelectorAll('.outcome')];
+    expect(blocks).toHaveLength(2);
+    blocks.forEach((block, i) => {
+      expect(text(block.querySelector('.outcome-line'))).toBe(outcomes[i].text);
+      const list = block.querySelector('ol.steps')!;
+      expect(list.getAttribute('start')).toBe('2');
+      expect(list.getAttribute('aria-label')).toBe(outcomes[i].text);
+      expect(text(list.querySelector('.number'))).toBe('2');
+    });
+    expect(text(blocks[0].querySelector('.instruction'))).toMatch(/^Essence of Hysteria /);
+    expect(text(blocks[0].querySelector('.reach'))).toBe('Reached on ~50% of attempts.');
+    expect(blocks[0].querySelector('.tries')).toBeNull();
+    expect(text(blocks[1].querySelector('.tries'))).toBe(outcomes[1].steps[0].tries);
+    expect(blocks[1].querySelector('.reach')).toBeNull();
+
+    // An outcome the route cannot finish from says why, in place of steps.
+    const failed = fixtureView('craft-reroll-split');
+    const o = failed.craft.planning!.preview!.route!.steps[0].outcomes[1];
+    o.steps = [];
+    o.rejected = 'no step can be taken from this item';
+    const f = await render(failed);
+    const last = [...f.root.querySelectorAll('.route .outcome')][1];
+    expect(text(last.querySelector('.outcome-rejected'))).toBe('no step can be taken from this item');
+    expect(last.querySelector('ol.steps')).toBeNull();
+
+    // Negative control: a route with no split draws no outcome.
+    const plain = await render(fixtureView('craft-reroll-fractured'));
+    expect(plain.root.querySelector('.outcome')).toBeNull();
+  });
+
+  it('refused_swap_and_fractured_notice_are_said_in_words', async () => {
+    // Essence of Hysteria refused: the step taken instead carries the
+    // Fallback line with Rust's reason, what would make it usable and the
+    // simulator label.
+    const refused = fixtureView('craft-swap-refused');
+    const first = refused.craft.planning!.preview!.route!.steps[0];
+    expect(first.fallback).toContain('instead of Essence of Hysteria: Essence of Hysteria is refused while ');
+    expect(first.fallback).toContain('Remove that modifier first to use it. The refusal is a simulator reading (Craft of Exile 2), not measured in game.');
+    const r = await render(refused);
+    expect(text(r.root.querySelector('.route ol.steps > li .fallback .line'))).toBe(first.fallback);
+
+    // The fractured Fire Resistance that is not a target: the notice at the
+    // top of the route part, secondary while the targets fit, warning when
+    // Rust says they do not.
+    const swap = fixtureView('craft-essence-swap');
+    const notice = swap.craft.planning!.preview!.fractured!;
+    expect(notice.warning).toBe(false);
+    expect(notice.text).toMatch(/is fractured and not a target: it holds a suffix slot for good\. Your targets still fit: 3 of the 3 suffixes\.$/);
+    const s = await render(swap);
+    const shown = s.root.querySelector('.route .fractured')!;
+    expect(text(shown)).toBe(notice.text);
+    expect(shown.getAttribute('data-warning')).toBe('false');
+    const part = [...s.root.querySelector('.route')!.children].map((el) => el.className.split(' ')[0]);
+    expect(part.indexOf('fractured')).toBeLessThan(part.indexOf('route-source'));
+    const warned = fixtureView('craft-essence-swap');
+    warned.craft.planning!.preview!.fractured = { text: `! ${notice.text}`, warning: true };
+    const w = await render(warned);
+    expect(w.root.querySelector('.route .fractured')!.getAttribute('data-warning')).toBe('true');
+
+    // Negative control: no fractured non-target, no notice.
+    const plain = await render(fixtureView('craft-planning'));
+    expect(plain.root.querySelector('.route .fractured')).toBeNull();
   });
 
   it('step_lines_name_their_target_mods', async () => {

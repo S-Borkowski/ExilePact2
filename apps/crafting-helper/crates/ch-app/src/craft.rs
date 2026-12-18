@@ -86,25 +86,28 @@
 //! ([`branch_lines`], [`state_branch_lines`]) and the history summary
 //! ([`summary`]).
 
+use std::collections::BTreeMap;
+
 use ch_engine::ch_blueprint::catalogue::{
     bones_for, Currency, Effect, ItemGroup, OmenChange, OmenFits, EXALTED_ORBS, GREATER_OMEN,
-    LORD_OMEN, SIDE_OMEN,
+    LORD_OMEN, SIDE_OMEN, SIMULATOR_LABEL,
 };
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
 use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources};
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::{
-    catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChosenAction, Engine, EssenceSwap,
-    Guide, Next, Outcome, OutcomeKind, Refusal, Route, Started, Status, StepView, SwapMod, Target,
-    WantedMod,
+    catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
+    EssenceSwap, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
+    Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod,
 };
 
 use crate::settings::CatalogueEntry;
 use crate::view::{
     BlockedFrom, ChosenTarget, CraftBlockedEntry, CraftBlockedView, CraftItemView, CraftMode,
     CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
-    ItemModView, ModSide, OutcomeSource, OutcomeWord, PlanningView, PreviewView, RejectedLine,
-    RelaxationView, RouteChoice, RouteView, StepLineView, TargetChoice, TargetChoices,
+    ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
+    PreviewView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteView,
+    StepLineView, TargetChoice, TargetChoices,
 };
 
 /// Craft of Exile's Path of Exile 2 calculator, opened in the default
@@ -1016,9 +1019,12 @@ fn preview(
                     reason: why.to_string(),
                 }],
                 relaxation: None,
+                fractured: None,
+                recommendation: None,
             }
         }
     };
+    let fractured = fractured_notice(item, targets);
     let Some(route) = previewed(&plan.routes, chosen) else {
         return PreviewView {
             route: None,
@@ -1031,10 +1037,12 @@ fn preview(
                 .map(|r| RejectedLine {
                     blueprint: r.blueprint.clone(),
                     name: blueprint_name(engine, &r.blueprint),
-                    reason: r.reason.to_string(),
+                    reason: refused_reason(engine, item, targets, &r.reason.to_string()),
                 })
                 .collect(),
             relaxation: relaxation(engine, item, targets, blocked),
+            fractured,
+            recommendation: None,
         };
     };
     let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
@@ -1085,8 +1093,19 @@ fn preview(
             .as_ref()
             .filter(|a| a.position == i && a.step == s.id)
             .map(blocker_line);
+        line.outcomes = outcome_views(blueprint, s, i + 1, item, blocked, targets);
         steps.push(line);
     }
+    add_keeper(&mut steps, &route.steps, &keeper_sentence(&plan, route));
+    if let Some(refused) = refusal_fallback(engine, item, targets, route) {
+        if let Some(first) = steps.first_mut() {
+            first.fallback = joined_fallback(first.fallback.take(), Some(refused));
+        }
+    }
+    let recommended = route
+        .recommendation
+        .as_ref()
+        .and_then(|r| r.recommended.clone());
     let routes: Vec<RouteChoice> = plan
         .routes
         .iter()
@@ -1095,13 +1114,29 @@ fn preview(
             number: i + 1,
             blueprint: r.blueprint.clone(),
             name: r.name.clone(),
+            chance: r
+                .chance
+                .chance
+                .map_or_else(|| "chance unknown".to_string(), chance_percent),
+            recommended: recommended.as_deref() == Some(r.blueprint.as_str()),
         })
         .collect();
+    let recommendation = route
+        .recommendation
+        .as_ref()
+        .map(|r| recommendation_view(engine, &plan, r));
     PreviewView {
         route: Some(RouteView {
             blueprint: route.blueprint.clone(),
             name: route.name.clone(),
             source: source_line(&route.source),
+            chance: chance_line(blueprint, route, &steps),
+            uses: route
+                .chance
+                .uses
+                .as_ref()
+                .filter(|u| u.values().any(|&n| n > 0.0))
+                .map(|u| format!("On average per attempt: {}.", uses_list(u, &route.steps))),
             steps,
         }),
         // A route's number is its place in the engine's order, so choosing
@@ -1118,6 +1153,8 @@ fn preview(
         routes,
         rejected: Vec::new(),
         relaxation: None,
+        fractured,
+        recommendation,
     }
 }
 
@@ -1178,7 +1215,16 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
                 without,
             );
             // The current step is the first of the projection made on the
-            // item it is shown on.
+            // item it is shown on: its average tries are that projection's.
+            line.tries = engine
+                .filter(|_| blueprint.is_some_and(|b| b.order() == Order::State))
+                .and_then(|engine| {
+                    let started = engine
+                        .start(&g.guide.blueprint, item, own, &g.guide.blocked)
+                        .ok()?;
+                    let first = started.route.steps.into_iter().next()?;
+                    (first.id == shown.step.id).then(|| tries_line(&first))?
+                });
             line.blocker = engine.and_then(|engine| {
                 blocker_at(
                     engine,
@@ -1215,6 +1261,11 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding) -> GuidingView {
                     fallback: None,
                     blocker: None,
                     survival: None,
+                    tries: None,
+                    risk: None,
+                    note: None,
+                    reach: None,
+                    outcomes: Vec::new(),
                 },
             ))
         }
@@ -1491,6 +1542,15 @@ fn step_line(
         // The caller's: it knows where the step stands in the projection.
         blocker: None,
         survival: survival_line(step, item, targets),
+        tries: tries_line(step),
+        risk: risk_line(step, item),
+        note: blueprint.and_then(|b| note_line(b, step)),
+        reach: step
+            .reach
+            .map(|r| format!("Reached on {} of attempts.", chance_percent(r))),
+        // The caller's, as the blocker: a split's outcomes are numbered on
+        // from the step's place.
+        outcomes: Vec::new(),
     }
 }
 
@@ -1728,6 +1788,25 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
         if let Some(action) = &step.action {
             return removal_instruction(action, item, wanted);
         }
+    }
+    if step.goal == Goal::RemoveDown {
+        // A reroll's annulment never takes a fractured modifier: it says
+        // so in the essence swap's words.
+        let fractured: Vec<String> = ch_data::join(item)
+            .mods
+            .iter()
+            .filter(|jm| jm.fractured)
+            .map(|jm| item_mod_text(item, jm.index))
+            .collect();
+        return match fractured.as_slice() {
+            [] => step.say.clone(),
+            [one] => format!("{}; {one} is fractured and stays", step.say),
+            many => format!(
+                "{}; {} are fractured and stay",
+                step.say,
+                word_list(many, "and")
+            ),
+        };
     }
     if step.goal == Goal::Fill {
         if let Some(action) = &step.action {
@@ -2182,20 +2261,22 @@ pub fn odds_words(odds: &Odds) -> String {
 pub fn odds_percent(odds: &Odds) -> String {
     match odds {
         Odds::Unknown { .. } => "odds unknown".to_string(),
-        Odds::Known { percent, .. } => {
-            let p = *percent;
-            if p >= 100.0 {
-                "certain".to_string()
-            } else if p <= 0.0 {
-                "no chance".to_string()
-            } else if p < 1.0 {
-                "under 1%".to_string()
-            } else if p < 10.0 {
-                format!("~{p:.1}%")
-            } else {
-                format!("~{p:.0}%")
-            }
-        }
+        Odds::Known { percent, .. } => percent_words(*percent),
+    }
+}
+
+/// A percent from 0 to 100 in [`odds_percent`]'s forms.
+fn percent_words(p: f64) -> String {
+    if p >= 100.0 {
+        "certain".to_string()
+    } else if p <= 0.0 {
+        "no chance".to_string()
+    } else if p < 1.0 {
+        "under 1%".to_string()
+    } else if p < 10.0 {
+        format!("~{p:.1}%")
+    } else {
+        format!("~{p:.0}%")
     }
 }
 
@@ -2799,6 +2880,688 @@ pub fn outcome_title(word: OutcomeWord) -> &'static str {
         OutcomeWord::Miss => "Miss",
         OutcomeWord::Unexpected => "Unexpected",
     }
+}
+
+// ---------------------------------------------------------------------------
+// Chance, tries and the reroll routes (`ui-design.md` § "Chance, tries and
+// the reroll routes", § "A split removal").
+
+/// A chance from 0 to 1 in the odds' percent forms: `certain` at 1 (within
+/// rounding), `no chance` at 0, else as [`odds_percent`] writes a percent.
+fn chance_percent(chance: f64) -> String {
+    if chance >= 1.0 - 1e-9 {
+        "certain".to_string()
+    } else {
+        percent_words(chance * 100.0)
+    }
+}
+
+/// A count of tries or uses: one decimal under 10 (`8.3`, a whole one
+/// without its `.0`), a whole number from 10 up with a thousands separator
+/// past 999 (`145`, `1,250`).
+fn count_form(x: f64) -> String {
+    if x < 10.0 {
+        let s = format!("{x:.1}");
+        return s.strip_suffix(".0").map_or_else(|| s.clone(), str::to_string);
+    }
+    let whole = format!("{x:.0}");
+    let mut out = String::new();
+    for (i, c) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// A step's average tries: `On average <n> tries.` on a step the route
+/// repeats until it lands (the engine's tries above 1). `None` on a step
+/// taken once, a certain step, one with unknown odds, and where the engine
+/// worked no tries (a listed route).
+pub fn tries_line(step: &StepView) -> Option<String> {
+    let tries = step.tries?;
+    let uncertain = matches!(step.odds, Some(Odds::Known { percent, .. }) if percent < 100.0);
+    (uncertain && tries > 1.0 + 1e-9).then(|| format!("On average {} tries.", count_form(tries)))
+}
+
+/// A removal's or a swap's risk: `Takes a target <h> in <n>: <targets>.`,
+/// and for a swap placed at the least risky point of its route why it is
+/// there. The route that keeps the targets is the preview's
+/// ([`keeper_sentence`]). `None` on a step that takes no target.
+pub fn risk_line(step: &StepView, item: &Item) -> Option<String> {
+    let risk = step.risk.as_ref()?;
+    let names: Vec<String> = risk.targets.iter().map(|t| mod_text_of(item, t)).collect();
+    let mut line = format!(
+        "Takes a target {} in {}: {}.",
+        risk.targets.len(),
+        risk.of,
+        word_list(&names, "or")
+    );
+    if step.placed == Some(Placed::LowestLoss) {
+        line.push_str(
+            " No point of the route leaves only non-targets for it to take; this one risks least.",
+        );
+    }
+    Some(line)
+}
+
+/// A simulator label as the end of a sentence: `simulator reading (Craft of
+/// Exile 2), not measured in game`.
+fn reading(label: &str) -> String {
+    label.replacen("simulator", "simulator reading", 1)
+}
+
+/// A step's note: the Fracturing Orb step of a blueprint that relies on
+/// `fracture-any-class` (every class taken as fracturable, a simulator
+/// reading). `None` otherwise.
+pub fn note_line(blueprint: &Blueprint, step: &StepView) -> Option<String> {
+    let fractures = step
+        .action
+        .as_ref()
+        .is_some_and(|a| a.effect == Effect::Fracture);
+    let relies = blueprint
+        .relies_on
+        .as_ref()
+        .is_some_and(|r| r.get_ref().iter().any(|f| f.get_ref() == "fracture-any-class"));
+    (fractures && relies).then(|| {
+        format!(
+            "That every class can be fractured is a {}.",
+            reading(SIMULATOR_LABEL)
+        )
+    })
+}
+
+/// A split removal's outcomes, each with its line and its steps numbered on
+/// from `number`, the split's place; a step that splits again carries its
+/// own. Empty on a step that does not split.
+fn outcome_views(
+    blueprint: Option<&Blueprint>,
+    split: &StepView,
+    number: usize,
+    item: &Item,
+    blocked: &[String],
+    targets: &[Target],
+) -> Vec<OutcomeView> {
+    let lines = outcome_lines(item, targets, split);
+    split
+        .outcomes
+        .iter()
+        .zip(lines)
+        .map(|(o, text)| OutcomeView {
+            text,
+            steps: o
+                .steps
+                .iter()
+                .enumerate()
+                .map(|(j, s)| {
+                    let shown = Shown {
+                        step: s.clone(),
+                        by_level: false,
+                    };
+                    let place = number + 1 + j;
+                    let mut line =
+                        step_line(blueprint, &shown, place, item, blocked, targets, |_| None);
+                    line.outcomes = outcome_views(blueprint, s, place, item, blocked, targets);
+                    line
+                })
+                .collect(),
+            rejected: o.rejected.as_ref().map(ToString::to_string),
+        })
+        .collect()
+}
+
+/// Each outcome's line: `If <modifier> goes (<share>):` for the outcome
+/// that took the modifier deciding the split, `If <modifier> stays
+/// (<share>):` for one that left it (several joined by `and`, which then
+/// `go` or `stay`), or `Outcome <k> of <n> (<share>):` when no modifier on
+/// the item decides it. The deciding modifiers are those on the item, not
+/// meeting a target, that share a family with a target an outcome leaves
+/// behind (`Leaves`).
+fn outcome_lines(item: &Item, targets: &[Target], split: &StepView) -> Vec<String> {
+    let join = ch_data::join(item);
+    let data = ch_data::variant_of(item).ok().map(|(data, _)| data);
+    let family_of = |id: &str| -> Vec<String> {
+        data.and_then(|d| d.find_mod(id))
+            .map(|m| m.family.clone())
+            .unwrap_or_default()
+    };
+    let floors = target_floors(item, targets);
+    // The item's modifiers that do not meet a target, with their families.
+    let others: Vec<(String, Vec<String>)> = join
+        .mods
+        .iter()
+        .filter_map(|jm| {
+            let m = jm.matched()?;
+            let meets = floors
+                .iter()
+                .any(|(id, floor)| *id == m.mod_id && m.tier <= *floor);
+            (!meets).then(|| (item_mod_text(item, jm.index), m.family.clone()))
+        })
+        .collect();
+    let deciding_for = |ids: &[&String]| -> Vec<String> {
+        let families: Vec<String> = ids.iter().flat_map(|id| family_of(id)).collect();
+        others
+            .iter()
+            .filter(|(_, f)| f.iter().any(|x| families.contains(x)))
+            .map(|(text, _)| text.clone())
+            .collect()
+    };
+    fn left(o: &ch_engine::SplitOutcome) -> Vec<&String> {
+        o.leaves
+            .swap_conflict
+            .iter()
+            .chain(&o.leaves.family_excludes)
+            .collect()
+    }
+    let every: Vec<&String> = split.outcomes.iter().flat_map(left).collect();
+    let deciding = deciding_for(&every);
+    let n = split.outcomes.len();
+    split
+        .outcomes
+        .iter()
+        .enumerate()
+        .map(|(k, o)| {
+            let share = share_words(o.share);
+            let stays = deciding_for(&left(o));
+            let verb = |one: &str, many: &str, list: &[String]| {
+                if list.len() == 1 { one } else { many }.to_string()
+            };
+            if !stays.is_empty() {
+                let v = verb("stays", "stay", &stays);
+                format!("If {} {v} ({share}):", word_list(&stays, "and"))
+            } else if !deciding.is_empty() {
+                let v = verb("goes", "go", &deciding);
+                format!("If {} {v} ({share}):", word_list(&deciding, "and"))
+            } else {
+                format!("Outcome {} of {n} ({share}):", k + 1)
+            }
+        })
+        .collect()
+}
+
+/// A modifier on the item by its lines, joined by ` / `, without its
+/// `(fractured)` marker.
+fn item_mod_text(item: &Item, index: usize) -> String {
+    let lines: Vec<String> = item.modifiers[index]
+        .lines
+        .iter()
+        .map(|l| unmarked(&l.text))
+        .collect();
+    lines.join(" / ")
+}
+
+/// A modifier line without its `(fractured)` marker.
+fn unmarked(text: &str) -> String {
+    text.trim_end()
+        .strip_suffix("(fractured)")
+        .map_or(text, str::trim_end)
+        .to_string()
+}
+
+/// An outcome's share: `<a> in <b>, <p>` when a fraction with a
+/// denominator up to 12 is exact, else the percent alone.
+fn share_words(share: f64) -> String {
+    let percent = chance_percent(share);
+    (1..=12u32)
+        .find_map(|b| {
+            let a = (share * f64::from(b)).round();
+            ((a / f64::from(b) - share).abs() < 1e-9 && a >= 1.0)
+                .then(|| format!("{a:.0} in {b}, {percent}"))
+        })
+        .unwrap_or(percent)
+}
+
+/// Whether a step of `steps`, or of an outcome below one, may take a
+/// target.
+fn any_risk(steps: &[StepView]) -> bool {
+    steps
+        .iter()
+        .any(|s| s.risk.is_some() || s.outcomes.iter().any(|o| any_risk(&o.steps)))
+}
+
+/// The risk line's second sentence in a preview: `Route <k> keeps them.`
+/// naming the first other state-ordered route of the plan that finishes
+/// and has no step that may take a target, else `No route keeps them.`
+fn keeper_sentence(plan: &Plan, route: &Route) -> String {
+    plan.routes
+        .iter()
+        .enumerate()
+        .find(|(_, r)| {
+            r.blueprint != route.blueprint
+                && r.order == Order::State
+                && r.complete
+                && !any_risk(&r.steps)
+        })
+        .map_or_else(
+            || "No route keeps them.".to_string(),
+            |(i, _)| format!("Route {} keeps them.", i + 1),
+        )
+}
+
+/// Ends each risk line of `lines` (the preview of `steps`, outcomes
+/// included) with `keeper`, except a swap's placed at the least risky
+/// point, whose line already says why it is there.
+fn add_keeper(lines: &mut [StepLineView], steps: &[StepView], keeper: &str) {
+    for (line, step) in lines.iter_mut().zip(steps) {
+        if step.placed != Some(Placed::LowestLoss) {
+            if let Some(risk) = line.risk.as_mut() {
+                risk.push(' ');
+                risk.push_str(keeper);
+            }
+        }
+        for (o, so) in line.outcomes.iter_mut().zip(&step.outcomes) {
+            add_keeper(&mut o.steps, &so.steps, keeper);
+        }
+    }
+}
+
+/// The catalogue ids a reason names between backticks.
+fn named_currencies(reason: &str) -> Vec<&str> {
+    reason
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .filter(|id| catalogue_item(id).is_some())
+        .collect()
+}
+
+/// A swap currency's refusal in words (`ui-design.md` § "Rust-produced
+/// copy", "Refused swap").
+pub fn refusal_words(refusal: &SwapRefusal) -> String {
+    let currency = currency_name(&refusal.currency);
+    let modifier: Vec<String> = refusal.modifier.split(" / ").map(unmarked).collect();
+    let modifier = modifier.join(" / ");
+    let label = reading(&refusal.label);
+    if refusal.fractured {
+        format!(
+            "{currency} cannot be used on this item: {modifier} is fractured and shares a \
+             family with its modifier. The refusal is a {label}."
+        )
+    } else {
+        format!(
+            "{currency} is refused while {modifier} is on the item: they share a family. \
+             Remove that modifier first to use it. The refusal is a {label}."
+        )
+    }
+}
+
+/// The refusal a reason rests on (`swap-family-refused`), read again from
+/// the engine for a currency the reason names. `None` otherwise.
+fn refusal_in(engine: &Engine, item: &Item, targets: &[Target], reason: &str) -> Option<SwapRefusal> {
+    if !reason.contains("swap-family-refused") {
+        return None;
+    }
+    named_currencies(reason)
+        .into_iter()
+        .find_map(|id| engine.swap_refusal(item, targets, id))
+}
+
+/// A rejection's reason, a swap currency's refusal said in words.
+fn refused_reason(engine: &Engine, item: &Item, targets: &[Target], reason: &str) -> String {
+    refusal_in(engine, item, targets, reason).map_or_else(|| reason.to_string(), |r| refusal_words(&r))
+}
+
+/// The Fallback line of a route whose swap currency is refused and left
+/// out: `<used> instead of <currency>: <refusal>`, on its first step.
+fn refusal_fallback(
+    engine: &Engine,
+    item: &Item,
+    targets: &[Target],
+    route: &Route,
+) -> Option<String> {
+    let refusal = route
+        .skipped
+        .iter()
+        .find_map(|s| refusal_in(engine, item, targets, &s.why))?;
+    let used = route
+        .steps
+        .first()?
+        .action
+        .as_ref()
+        .map_or_else(|| "this step".to_string(), uses_words);
+    Some(format!(
+        "{used} instead of {}: {}",
+        currency_name(&refusal.currency),
+        refusal_words(&refusal)
+    ))
+}
+
+/// What a reroll route does, for the recommendation: `fracture a target
+/// first` for the one with a fracture step, else `annul down to one
+/// modifier`.
+fn reroll_words(engine: &Engine, blueprint: &str) -> &'static str {
+    let fractures = engine.blueprint(blueprint).is_some_and(|r| {
+        r.blueprint()
+            .steps
+            .iter()
+            .any(|s| *s.get_ref().goal.get_ref() == Goal::Fracture)
+    });
+    if fractures {
+        "fracture a target first"
+    } else {
+        "annul down to one modifier"
+    }
+}
+
+/// The recommendation between the two Chaos reroll routes, by their numbers
+/// in the plan.
+fn recommendation_view(engine: &Engine, plan: &Plan, rec: &Recommendation) -> RecommendationView {
+    let number = |id: &str| {
+        plan.routes
+            .iter()
+            .position(|r| r.blueprint == id)
+            .map_or(0, |i| i + 1)
+    };
+    let named = |id: &str| format!("Route {}, {}", number(id), reroll_words(engine, id));
+    let per = |id: &str| rec.per_craft.get(id).copied().flatten();
+    let why = |id: &str| {
+        plan.routes
+            .iter()
+            .find(|r| r.blueprint == id)
+            .and_then(|r| r.chance.unknown.as_ref())
+            .map_or_else(
+                || "it never finishes".to_string(),
+                |u| u.reason.trim_end_matches('.').to_string(),
+            )
+    };
+    let [a, b] = rec.routes.as_slice() else {
+        return RecommendationView {
+            route: None,
+            text: rec.assumption.clone(),
+        };
+    };
+    match (&rec.recommended, per(a), per(b)) {
+        (Some(best), Some(_), Some(_)) => {
+            let other = if best == a { b } else { a };
+            RecommendationView {
+                route: Some(number(best)),
+                text: format!(
+                    "{}: on average {} currency uses per finished item, against {} for {}. A \
+                     failed attempt counts as starting again on a like item.",
+                    named(best),
+                    count_form(per(best).unwrap_or_default()),
+                    count_form(per(other).unwrap_or_default()),
+                    named(other)
+                ),
+            }
+        }
+        (None, Some(x), Some(_)) => RecommendationView {
+            route: None,
+            text: format!(
+                "{} and {}: on average {} currency uses per finished item each. A failed \
+                 attempt counts as starting again on a like item.",
+                named(a),
+                named(b),
+                count_form(x)
+            ),
+        },
+        (_, known_a, known_b) => {
+            let say = |id: &str, known: Option<f64>| match known {
+                Some(x) => format!(
+                    "Route {}: on average {} currency uses per finished item.",
+                    number(id),
+                    count_form(x)
+                ),
+                None => format!("Route {}'s chance is unknown ({}).", number(id), why(id)),
+            };
+            RecommendationView {
+                route: None,
+                text: format!("{} {}", say(a, known_a), say(b, known_b)),
+            }
+        }
+    }
+}
+
+/// Every step of `steps`, outcomes included, depth first.
+fn every_step(steps: &[StepView]) -> Vec<&StepView> {
+    let mut all = Vec::new();
+    for s in steps {
+        all.push(s);
+        for o in &s.outcomes {
+            all.extend(every_step(&o.steps));
+        }
+    }
+    all
+}
+
+/// Every line of `lines`, outcomes included, depth first.
+fn every_line(lines: &[StepLineView]) -> Vec<&StepLineView> {
+    let mut all = Vec::new();
+    for l in lines {
+        all.push(l);
+        for o in &l.outcomes {
+            all.extend(every_line(&o.steps));
+        }
+    }
+    all
+}
+
+/// Uses as `<n> <name>, …`, in the route's order of first use (the
+/// currency, then its omens), any other after them by id.
+fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
+    let mut order: Vec<&str> = Vec::new();
+    for s in every_step(steps) {
+        if let Some(a) = &s.action {
+            for id in std::iter::once(&a.uses).chain(&a.omens) {
+                if !order.contains(&id.as_str()) {
+                    order.push(id);
+                }
+            }
+        }
+    }
+    for id in uses.keys() {
+        if !order.contains(&id.as_str()) {
+            order.push(id);
+        }
+    }
+    let words: Vec<String> = order
+        .iter()
+        .filter_map(|id| {
+            let n = *uses.get(*id)?;
+            // A catalogue item: a reveal at the Well of Souls is no currency.
+            let name = catalogue_item(id)?.name.clone();
+            (n > 0.0).then(|| format!("{} {name}", count_form(n)))
+        })
+        .collect();
+    words.join(", ")
+}
+
+/// The route's chance: `~<p> that the craft finishes, misses and loops
+/// counted (<label>)`, or `unknown: …` naming the step that makes it so and
+/// the partial total.
+pub fn chance_line(blueprint: Option<&Blueprint>, route: &Route, lines: &[StepLineView]) -> String {
+    let chance = &route.chance;
+    if let Some(c) = chance.chance {
+        let label = chance_label(chance.label, &route.steps);
+        let label = if label.is_empty() {
+            String::new()
+        } else {
+            format!(" ({label})")
+        };
+        return format!(
+            "{} that the craft finishes, misses and loops counted{label}",
+            chance_percent(c)
+        );
+    }
+    let Some(unknown) = &chance.unknown else {
+        return "unknown".to_string();
+    };
+    let reason = unknown.reason.trim_end_matches('.');
+    let place = unknown
+        .step
+        .as_ref()
+        .and_then(|id| every_line(lines).into_iter().find(|l| l.id == *id));
+    let mut line = match (&unknown.step, place) {
+        (Some(_), Some(l)) => {
+            let odds_unknown = l.odds.as_deref().is_some_and(|o| o.starts_with("odds unknown"));
+            if odds_unknown {
+                format!(
+                    "unknown: step {}, {}, has odds unknown: {reason}.",
+                    l.number, l.instruction
+                )
+            } else {
+                format!("unknown: step {}, {}: {reason}.", l.number, l.instruction)
+            }
+        }
+        (Some(id), None) => {
+            let say = blueprint
+                .and_then(|b| blueprint_step(b, id))
+                .map_or_else(|| id.clone(), |s| s.say.get_ref().clone());
+            format!("unknown: a step off this list ({say}): {reason}.")
+        }
+        (None, _) => format!("unknown: {reason}."),
+    };
+    if let Some(partial) = chance.partial.as_ref().filter(|p| p.values().any(|&n| n > 0.0)) {
+        let upto = place.map_or_else(|| "there".to_string(), |l| format!("step {}", l.number));
+        line.push_str(&format!(
+            " Up to {upto}, on average: {}.",
+            uses_list(partial, &route.steps)
+        ));
+    }
+    line
+}
+
+/// The route chance's label in words: an estimate's what, then where the
+/// weights it counts come from (Craft of Exile 2's, then poe2db's), each
+/// said once. Empty when no chance counts a weight or an estimate.
+fn chance_label(label: Option<ChanceLabel>, steps: &[StepView]) -> String {
+    let Some(label) = label.filter(|l| *l != ChanceLabel::Unknown) else {
+        return String::new();
+    };
+    let all = every_step(steps);
+    let mut parts: Vec<String> = Vec::new();
+    if label == ChanceLabel::Estimate {
+        let basis = all.iter().find_map(|s| match &s.odds {
+            Some(Odds::Known { basis, .. }) if basis.starts_with("an estimate") => {
+                Some(basis.split(" (").next().unwrap_or(basis).to_string())
+            }
+            _ => None,
+        });
+        let flagged = all
+            .iter()
+            .any(|s| s.odds.as_ref().and_then(Odds::weights).is_some_and(|w| w.estimate));
+        parts.push(basis.unwrap_or_else(|| {
+            if flagged {
+                "an estimate: a weight it counts is flagged as one".to_string()
+            } else {
+                "an estimate: a step reached after a miss has estimated odds".to_string()
+            }
+        }));
+    }
+    let weights: Vec<&WeightSources> = all
+        .iter()
+        .filter_map(|s| s.odds.as_ref().and_then(Odds::weights))
+        .collect();
+    for w in &weights {
+        for s in &w.overrides {
+            let source = format!("weights from {} read {}", s.name, s.read);
+            if !parts.contains(&source) {
+                parts.push(source);
+            }
+        }
+    }
+    for w in &weights {
+        if let Some(fetched) = &w.poe2db {
+            let source = format!("pre-1.0 weights from poe2db fetched {fetched}");
+            if !parts.contains(&source) {
+                parts.push(source);
+            }
+        }
+    }
+    parts.join("; ")
+}
+
+/// The notice for a fractured modifier on the item that is not a target:
+/// the side whose slot it holds for good, and whether the targets still
+/// fit beside it. `None` with no such modifier.
+fn fractured_notice(item: &Item, targets: &[Target]) -> Option<NoticeView> {
+    let join = ch_data::join(item);
+    let floors = target_floors(item, targets);
+    let jm = join.mods.iter().find(|jm| {
+        jm.fractured
+            && jm.matched().is_some_and(|m| {
+                !floors
+                    .iter()
+                    .any(|(id, floor)| *id == m.mod_id && m.tier <= *floor)
+            })
+    })?;
+    let m = jm.matched()?;
+    let modifier = item_mod_text(item, jm.index);
+    let side = match jm.kind {
+        Kind::Prefix => "prefix",
+        Kind::Suffix => "suffix",
+    };
+    let opening = format!("{modifier} is fractured and not a target: it holds a {side} slot for good");
+    // A target of its family (its own modifier at a better tier included,
+    // since it meets none) can no longer be added.
+    let data = ch_data::variant_of(item).ok().map(|(data, _)| data);
+    let shared = targets.iter().find(|t| {
+        data.and_then(|d| d.find_mod(&t.mod_id))
+            .is_some_and(|d| d.family.iter().any(|f| m.family.contains(f)))
+    });
+    if let Some(t) = shared {
+        return Some(NoticeView {
+            text: format!(
+                "! {opening}, and it shares a family with {}, which can no longer be added.",
+                mod_text_of(item, &t.mod_id)
+            ),
+            warning: true,
+        });
+    }
+    let counts = side_counts(item, &valid_mods(item), targets)?;
+    let c = counts.on(jm.kind);
+    let sides = match jm.kind {
+        Kind::Prefix => "prefixes",
+        Kind::Suffix => "suffixes",
+    };
+    Some(if c.total() > c.limit {
+        NoticeView {
+            text: format!(
+                "! {opening}, and your targets need {} of the {} {sides}, so they no longer fit.",
+                c.total(),
+                c.limit
+            ),
+            warning: true,
+        }
+    } else {
+        NoticeView {
+            text: format!(
+                "{opening}. Your targets still fit: {} of the {} {sides}.",
+                c.total(),
+                c.limit
+            ),
+            warning: false,
+        }
+    })
+}
+
+/// The overlay's odds row for a guiding step: the step's odds with its
+/// average tries after the percent (`~12%, on average 8.3 tries (<basis>)`)
+/// and its risk's short form before it (`takes a target 1 in 3; ~33% (…)`).
+pub fn overlay_odds(step: &StepLineView) -> Option<String> {
+    let odds = step.odds.clone()?;
+    let mut odds = match step
+        .tries
+        .as_deref()
+        .and_then(|t| t.strip_prefix("On average "))
+        .and_then(|t| t.strip_suffix(" tries."))
+    {
+        Some(n) => match odds.split_once(" (") {
+            Some((percent, basis)) => format!("{percent}, on average {n} tries ({basis}"),
+            None => format!("{odds}, on average {n} tries"),
+        },
+        None => odds,
+    };
+    if let Some(short) = step
+        .risk
+        .as_deref()
+        .and_then(|r| r.split_once(':'))
+        .map(|(short, _)| short.replacen("Takes", "takes", 1))
+    {
+        odds = format!("{short}; {odds}");
+    }
+    Some(odds)
 }
 
 #[cfg(test)]

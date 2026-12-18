@@ -33,16 +33,11 @@ use ch_blueprint::{Goal, Rarity as BpRarity, Spanned, Step};
 use ch_data::{Kind, Odds};
 
 use crate::chain::{self, Chain, ChainState, ChanceLabel, To, STATE_CAP, TOLERANCE};
-use crate::conflict;
 use crate::context::{Ctx, ModInfo, Role, State};
 use crate::fracture;
-use crate::odds::{
-    add_draw, add_sides, full_side_desecration_odds, has_omen_change, is_essence_swap, step_odds,
-    swap_removal_side,
-};
+use crate::odds::{add_draw, add_sides, full_side_desecration_odds, has_omen_change, step_odds};
 use crate::reroll::{self, is_swap_step};
 use crate::route::{RouteChance, StepMiss, StepView, UnknownStep};
-use crate::slots::{at_risk, Takes};
 use crate::state_order::{self, Bindings, Pick};
 
 /// What the chain calls the desecrated modifier a missed reveal leaves.
@@ -522,29 +517,7 @@ impl Builder<'_, '_> {
         q: f64,
     ) -> Result<Vec<(To, f64)>, String> {
         let ctx = self.ctx;
-        let action = &pick.action;
-        let goal = *step.goal.get_ref();
-        let (risk, adds) = if is_swap_step(step) {
-            let t = pick.target.ok_or("a safe swap aims at no target")?;
-            (reroll::swap_at_risk(ctx, st, action, t).0, Some(t))
-        } else if is_essence_swap(action) {
-            let t = pick.target.ok_or("an essence swap aims at no target")?;
-            let risk = match conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
-                Some(i) => vec![i],
-                None => at_risk(st, Takes::Any(swap_removal_side(ctx, st, action, t))),
-            };
-            (risk, Some(t))
-        } else if matches!(
-            goal,
-            Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown
-        ) {
-            (at_risk(st, state_order::takes(action)), None)
-        } else {
-            return Err(format!(
-                "what a miss of `{}` leads to is not followed by the route chance",
-                step.id.get_ref()
-            ));
-        };
+        let (risk, adds) = state_order::removal_risk(ctx, st, step, pick)?;
         let lost: Vec<usize> = risk
             .into_iter()
             .filter(|&i| matches!(st.mods[i].role, Role::Wanted(_)))

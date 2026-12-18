@@ -12,8 +12,15 @@
   // player's. What the craft targets and what to do, never the reasoning
   // behind the technique. The route the engine previews, the floor labels,
   // the relaxation's words, and why a route does not apply, are Rust's.
+  // Since 1.1.0 (`ui-design.md` § "Chance, tries and the reroll routes"),
+  // above the route: the fractured notice (warning colour when the targets
+  // no longer fit) and the reroll recommendation; each option of the select
+  // carries the route's short chance and the recommended one says so; under
+  // the source, the route's chance and its average uses. A split removal's
+  // outcomes sit under its step (§ "A split removal"), each its own list
+  // numbered on from the split, labelled by its line. Chance has no setting.
   import type { Send } from '../bridge';
-  import type { ChosenTarget, PlanningView, RelaxationView } from '../ipc';
+  import type { ChosenTarget, PlanningView, RelaxationView, StepLineView } from '../ipc';
   import StepFacts from './StepFacts.svelte';
 
   let { planning, send }: { planning: PlanningView; send: Send } = $props();
@@ -47,22 +54,62 @@
   }
 </script>
 
+{#snippet stepList(steps: StepLineView[], label: string | null)}
+  <ol class="steps" start={steps[0]?.number ?? 1} aria-label={label}>
+    {#each steps as step (step.number)}
+      <li>
+        <span class="number" aria-hidden="true" data-art-placeholder="ch-step-marker">{step.number}</span>
+        <div class="step-body">
+          <p class="instruction">{step.instruction}</p>
+          <StepFacts {step} />
+          {#each step.outcomes as outcome, i (i)}
+            <div class="outcome">
+              <p class="outcome-line">{outcome.text}</p>
+              {#if outcome.rejected !== null}
+                <p class="outcome-rejected">{outcome.rejected}</p>
+              {:else}
+                {@render stepList(outcome.steps, outcome.text)}
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </li>
+    {/each}
+  </ol>
+{/snippet}
+
 <section class="route" aria-labelledby="{uid}-title">
   <h2 class="section-title caps" id="{uid}-title">Route</h2>
+  {#if preview !== null && preview.fractured !== null}
+    <p class="fractured" data-warning={preview.fractured.warning ? 'true' : 'false'}>{preview.fractured.text}</p>
+  {/if}
   {#if preview === null}
     <p class="no-target">Pick a target to see a route.</p>
   {:else if preview.route}
     {@const route = preview.route}
+    {#if preview.recommendation !== null}
+      <p class="recommendation">
+        <span class="label caps">{preview.recommendation.route !== null ? 'Recommended' : 'No recommendation'}</span>
+        <span class="line">{preview.recommendation.text}</span>
+      </p>
+    {/if}
     {#if preview.routes.length > 1}
       <div class="head">
         <select class="field" aria-label="Route" value={route.blueprint} onchange={(event) => chooseRoute(event, route.blueprint)}>
           {#each preview.routes as choice (choice.blueprint)}
-            <option value={choice.blueprint}>Route {choice.number}</option>
+            <option value={choice.blueprint}>Route {choice.number} · {choice.chance}{choice.recommended ? ' · recommended' : ''}</option>
           {/each}
         </select>
       </div>
     {/if}
     <p class="route-source">{route.source}</p>
+    <p class="chance" data-known={route.chance.startsWith('unknown') ? 'false' : 'true'}>
+      <span class="label caps">Chance</span>
+      <span class="line">{route.chance}</span>
+    </p>
+    {#if route.uses !== null}
+      <p class="average-uses">{route.uses}</p>
+    {/if}
     {#if planning.targets.length > 0}
       <h3 class="section-title caps" id="{uid}-targets">Targets</h3>
       <ul class="route-targets" aria-labelledby="{uid}-targets">
@@ -72,17 +119,7 @@
         {/each}
       </ul>
     {/if}
-    <ol class="steps">
-      {#each route.steps as step (step.id)}
-        <li>
-          <span class="number" aria-hidden="true" data-art-placeholder="ch-step-marker">{step.number}</span>
-          <div class="step-body">
-            <p class="instruction">{step.instruction}</p>
-            <StepFacts {step} />
-          </div>
-        </li>
-      {/each}
-    </ol>
+    {@render stepList(route.steps, null)}
   {:else}
     <p class="no-route">No route reaches these targets.</p>
     {#if relaxation !== null && relaxationKey(relaxation) !== kept}
@@ -188,6 +225,67 @@
 
   .instruction {
     color: var(--color-text-primary);
+  }
+
+  .fractured {
+    color: var(--color-text-secondary);
+  }
+
+  /* Said in words (the line starts with `!`); the colour repeats it. */
+  .fractured[data-warning='true'] {
+    color: var(--color-warning);
+  }
+
+  .label {
+    color: var(--color-text-muted);
+    font-size: var(--size-caption);
+    letter-spacing: 0.03em;
+  }
+
+  .recommendation .line,
+  .chance .line {
+    color: var(--color-text-primary);
+  }
+
+  .recommendation,
+  .chance,
+  .average-uses {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* An unknown chance is said in words; the muted colour only repeats it. */
+  .chance[data-known='false'] .line {
+    color: var(--color-text-muted);
+  }
+
+  .average-uses {
+    color: var(--color-text-secondary);
+  }
+
+  /* A split removal's outcome: under its step, indented by the step
+     marker's width, a rule beside every step it holds. */
+  .outcome {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-unit);
+    margin-top: calc(var(--space-unit) * 2);
+    padding-left: calc(var(--space-unit) * 3);
+    border-left: var(--border-width) solid var(--color-panel-divider);
+  }
+
+  .outcome-line {
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The outcome's line heads its steps: no divider between them. */
+  .outcome > .steps > li:first-child {
+    border-top: 0;
+  }
+
+  /* The attempt ends here: said in words, the colour repeats it. */
+  .outcome-rejected {
+    color: var(--color-warning);
   }
 
   .no-route {
