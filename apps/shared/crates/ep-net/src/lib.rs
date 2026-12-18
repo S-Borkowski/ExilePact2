@@ -1,15 +1,17 @@
 //! The apps' only network code: the repository's GitHub release list and
-//! a release's fixed assets, and the trade site's league list for the
-//! crafting helper, fetched over HTTPS through Windows' own WinHTTP.
+//! a release's fixed assets, and for the crafting helper the trade site's
+//! league list and one hour of GGG's Currency Exchange feed, fetched over
+//! HTTPS through Windows' own WinHTTP.
 //!
 //! No other crate of any app talks to the network. The public API reaches
-//! three places only, [`fetch_release_list`], [`download_asset`] and
-//! [`fetch_trade_leagues`]; the hosts, ports, paths and headers are this
-//! crate's constants, and no caller can pass a host, a path or a URL. A
-//! caller names its [`Product`], and for a download a [`ReleaseTag`] (the
-//! product's tag prefix and three numbers) and an [`Asset`] (the product's
-//! exe or its `.minisig`); the league list takes nothing. The update code in
-//! `ep-update`, and for the league list the crafting helper's `ch-app`,
+//! four places only, [`fetch_release_list`], [`download_asset`],
+//! [`fetch_trade_leagues`] and [`fetch_exchange_hour`]; the hosts, ports,
+//! paths and headers are this crate's constants, and no caller can pass a
+//! host, a path or a URL. A caller names its [`Product`], and for a download
+//! a [`ReleaseTag`] (the product's tag prefix and three numbers) and an
+//! [`Asset`] (the product's exe or its `.minisig`); the league list takes
+//! nothing, and the feed takes the hour, a number. The update code in
+//! `ep-update`, and for the league list and the feed the crafting helper,
 //! decides when a request happens and what the answer means; this crate only
 //! carries the request.
 //!
@@ -27,6 +29,16 @@
 //!   [`CRAFTING_HELPER_USER_AGENT`]. Only the crafting helper sends it, and
 //!   only when the player asks for the list; the trade site sees the
 //!   machine's IP address and those two headers.
+//! - One hour of the Currency Exchange feed: `GET` [`EXCHANGE_PATH_PREFIX`]
+//!   `<hour>` on [`EXCHANGE_HOST`], port [`PORT`], over TLS, where `<hour>`
+//!   is the unix time an hour starts at, in decimal: the only part of any
+//!   list request a caller chooses, and refused unsent ([`ExchangeError`])
+//!   unless it is a multiple of [`EXCHANGE_HOUR`] whose hour has ended by
+//!   this machine's UTC clock. Three headers: `Accept: `[`EXCHANGE_ACCEPT`],
+//!   `User-Agent: `[`CRAFTING_HELPER_USER_AGENT`] and the `Accept-Encoding`
+//!   WinHTTP adds when it is told to decompress (it names gzip; tested).
+//!   Only the crafting helper sends it; the feed's host sees the machine's
+//!   IP address, the hour and those headers.
 //! - A release asset: `GET https://`[`DOWNLOAD_HOST`][`DOWNLOAD_PATH_PREFIX`]
 //!   `<tag>/<asset>`, port 443, with two headers: `Accept: `
 //!   [`DOWNLOAD_ACCEPT`] and the product's `User-Agent`. GitHub answers that
@@ -40,9 +52,9 @@
 //!   with cookies turned off, and closes it, so a cookie a server set is gone
 //!   with it (tested: a fetch after an answer that set one sends no
 //!   `Cookie`). No credential is sent (WinHTTP's autologon policy is set
-//!   high), and WinHTTP itself follows no redirect: the release list and the
-//!   league list return a 3xx as the answer, and the download checks its one
-//!   redirect here.
+//!   high), and WinHTTP itself follows no redirect: the release list, the
+//!   league list and the feed return a 3xx as the answer, and the download
+//!   checks its one redirect here.
 //! - The proxy is the system's. TLS and the certificate checks are Windows'
 //!   own.
 //!
@@ -51,9 +63,13 @@
 //! server does (the remaining time bounds every wait and is checked between
 //! reads). The body is read up to [`MAX_BODY`] bytes and refused past it.
 //! The league list has the same bounds, and its body is read up to
-//! [`MAX_TRADE_LEAGUES_BODY`] bytes and refused past it. Each request's path,
-//! headers and body cap are its target's own ([`Target`]), so neither sends
-//! anything of the other's.
+//! [`MAX_TRADE_LEAGUES_BODY`] bytes and refused past it. The feed has the
+//! same bounds too; its body alone is asked for compressed, WinHTTP
+//! decompresses it, and it is read up to [`MAX_EXCHANGE_BODY`] decompressed
+//! bytes and refused past it (tested: a gzip answer far under a cap whose
+//! text is over it is refused). Each request's path, headers and body cap
+//! are its target's own ([`Target`]), so none sends anything of another's,
+//! and neither the release list nor the league list asks for compression.
 //!
 //! Bounds of a download: resolve, connect and send 5 s each, then at most
 //! [`DOWNLOAD_INACTIVITY`] without a byte arriving, and both legs together
@@ -101,6 +117,20 @@ pub const TRADE_LEAGUES_PATH: &str = "/api/trade2/data/leagues";
 pub const TRADE_LEAGUES_ACCEPT: &str = "application/json";
 /// The largest league-list body read; one byte more is refused.
 pub const MAX_TRADE_LEAGUES_BODY: usize = 64 * 1024;
+
+/// The host of GGG's public Currency Exchange feed.
+pub const EXCHANGE_HOST: &str = "web.poecdn.com";
+/// The feed's path up to the hour: the unix time the hour starts at is
+/// appended in decimal, and nothing else ever is.
+pub const EXCHANGE_PATH_PREFIX: &str = "/api/currency-exchange/poe2/";
+/// The feed request's `Accept`.
+pub const EXCHANGE_ACCEPT: &str = "application/json";
+/// The largest feed body read, counted after decompression: 16 MiB, about
+/// five times the larger of the two hours measured (3.2 MB; our margin, not
+/// a limit GGG states).
+pub const MAX_EXCHANGE_BODY: usize = 16 * 1024 * 1024;
+/// An hour in seconds: a feed hour starts at a multiple of it.
+pub const EXCHANGE_HOUR: u64 = 3600;
 
 /// The quest tracker's `User-Agent`: the app's name, no version, no
 /// machine detail.
@@ -360,6 +390,89 @@ pub fn fetch_trade_leagues() -> Result<Response, FetchError> {
     get(&Target::trade_leagues())
 }
 
+/// Why the feed was not asked for an hour, or gave no answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExchangeError {
+    /// The id is not the start of an hour (a multiple of [`EXCHANGE_HOUR`]);
+    /// nothing was sent.
+    NotAnHour,
+    /// The hour has not ended by this machine's UTC clock; nothing was sent.
+    NotEnded,
+    /// The request was sent and produced no answer; the same reasons as the
+    /// release list.
+    Fetch(FetchError),
+}
+
+impl fmt::Display for ExchangeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ExchangeError::NotAnHour => {
+                f.write_str("the time asked for is not the start of an hour")
+            }
+            ExchangeError::NotEnded => {
+                f.write_str("the hour asked for has not ended by this computer's clock")
+            }
+            ExchangeError::Fetch(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for ExchangeError {}
+
+impl From<FetchError> for ExchangeError {
+    fn from(e: FetchError) -> Self {
+        ExchangeError::Fetch(e)
+    }
+}
+
+/// Fetches one ended hour of the Currency Exchange feed: one `GET` of
+/// [`EXCHANGE_PATH_PREFIX`]`<hour>` on [`EXCHANGE_HOST`] with the crafting
+/// helper's `User-Agent`, blocking the calling thread for at most
+/// [`TOTAL_DEADLINE`]. `hour` is the unix time the hour starts at, the only
+/// thing a caller chooses: an id that is not a whole hour, or whose hour has
+/// not ended by this machine's UTC clock, is refused and nothing is sent.
+///
+/// Any status is an answer (a 3xx, which is not followed, a 404 or a 429
+/// included); only a failure to get one is an error. The body is asked for
+/// as gzip and returned decompressed, at most [`MAX_EXCHANGE_BODY`] bytes.
+/// One call is one request: nothing here retries.
+pub fn fetch_exchange_hour(hour: u64) -> Result<Response, ExchangeError> {
+    exchange_hour_at(&Target::exchange(), hour, unix_now())
+}
+
+/// This machine's UTC clock in unix seconds; a clock set before 1970 reads
+/// as 0, by which no hour has ended.
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// The feed's path for `hour`, when `hour` is the start of an hour that has
+/// ended at `now` (both unix seconds). The path holds the prefix and the
+/// hour's decimal digits, nothing else.
+pub(crate) fn exchange_path(hour: u64, now: u64) -> Result<String, ExchangeError> {
+    if hour % EXCHANGE_HOUR != 0 {
+        return Err(ExchangeError::NotAnHour);
+    }
+    // An hour so late that its end overflows has not ended either.
+    match hour.checked_add(EXCHANGE_HOUR) {
+        Some(end) if end <= now => Ok(format!("{EXCHANGE_PATH_PREFIX}{hour}")),
+        _ => Err(ExchangeError::NotEnded),
+    }
+}
+
+/// [`fetch_exchange_hour`] with its place and its clock given: the tests
+/// call this with a loopback target and a fixed `now`.
+pub(crate) fn exchange_hour_at(
+    target: &Target,
+    hour: u64,
+    now: u64,
+) -> Result<Response, ExchangeError> {
+    let path = exchange_path(hour, now)?;
+    Ok(get_at(target, &path)?)
+}
+
 /// Downloads one asset of `release` into `sink`, blocking the calling
 /// thread (run it on a thread of its own) for at most [`DOWNLOAD_DEADLINE`]
 /// plus WinHTTP's coarse last wait. Reads at most `limit` bytes, or the
@@ -415,8 +528,8 @@ pub(crate) struct Redirects {
 /// [`Request::DOWNLOAD`]'s header with the caller's path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Request {
-    /// The path asked for; for a download, the prefix the caller's path
-    /// starts with.
+    /// The path asked for; for a download and for the feed, the prefix the
+    /// path sent starts with.
     pub(crate) path: &'static str,
     pub(crate) accept: &'static str,
     /// `X-GitHub-Api-Version`, sent only when set.
@@ -424,6 +537,9 @@ pub(crate) struct Request {
     /// The largest body `get` reads; a download's cap is the asset's and
     /// the caller's instead.
     pub(crate) max_body: usize,
+    /// Whether WinHTTP asks for a gzip body and decompresses it; `max_body`
+    /// then counts the decompressed bytes. Only the feed's request sets it.
+    pub(crate) gzip: bool,
 }
 
 impl Request {
@@ -433,6 +549,7 @@ impl Request {
         accept: ACCEPT,
         api_version: Some(API_VERSION),
         max_body: MAX_BODY,
+        gzip: false,
     };
     /// The trade site's league list: its path and `Accept`, nothing of
     /// GitHub's.
@@ -441,6 +558,16 @@ impl Request {
         accept: TRADE_LEAGUES_ACCEPT,
         api_version: None,
         max_body: MAX_TRADE_LEAGUES_BODY,
+        gzip: false,
+    };
+    /// One hour of the Currency Exchange feed: the prefix its path starts
+    /// with, its `Accept`, a gzip body asked for and decompressed.
+    pub(crate) const EXCHANGE: Request = Request {
+        path: EXCHANGE_PATH_PREFIX,
+        accept: EXCHANGE_ACCEPT,
+        api_version: None,
+        max_body: MAX_EXCHANGE_BODY,
+        gzip: true,
     };
     /// A release asset's download.
     pub(crate) const DOWNLOAD: Request = Request {
@@ -448,6 +575,7 @@ impl Request {
         accept: DOWNLOAD_ACCEPT,
         api_version: None,
         max_body: 0,
+        gzip: false,
     };
 
     /// The headers this request adds to the `User-Agent` and `Host`, as
@@ -462,10 +590,10 @@ impl Request {
 }
 
 /// Where a request goes and what it sends. Only [`Target::release_list`],
-/// [`Target::download`] and [`Target::trade_leagues`] are reachable from
-/// outside the crate; the tests build their own, plain HTTP to a loopback
-/// port they opened, with no proxy, shorter bounds and a redirect allowlist
-/// of their own, and one of the requests above.
+/// [`Target::download`], [`Target::trade_leagues`] and [`Target::exchange`]
+/// are reachable from outside the crate; the tests build their own, plain
+/// HTTP to a loopback port they opened, with no proxy, shorter bounds and a
+/// redirect allowlist of their own, and one of the requests above.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Target {
     pub(crate) host: &'static str,
@@ -478,7 +606,7 @@ pub(crate) struct Target {
     pub(crate) request: Request,
 }
 
-/// The bounds of the release list and the league list.
+/// The bounds of the release list, the league list and the feed.
 const LIST_TIMEOUTS: Timeouts = Timeouts {
     resolve: Duration::from_secs(5),
     connect: Duration::from_secs(5),
@@ -520,6 +648,20 @@ impl Target {
             // Nor does the league list.
             redirects: NO_REDIRECT,
             request: Request::TRADE_LEAGUES,
+        }
+    }
+
+    pub(crate) fn exchange() -> Self {
+        Target {
+            host: EXCHANGE_HOST,
+            port: PORT,
+            secure: SCHEME == "https",
+            system_proxy: true,
+            user_agent: CRAFTING_HELPER_USER_AGENT,
+            timeouts: LIST_TIMEOUTS,
+            // Nor does the feed.
+            redirects: NO_REDIRECT,
+            request: Request::EXCHANGE,
         }
     }
 
@@ -596,13 +738,19 @@ pub(crate) fn redirect_leg(policy: &Redirects, location: &str) -> Option<(&'stat
     Some((allowed, path.to_owned()))
 }
 
-#[cfg(windows)]
+/// One `GET` of the target's own path.
 pub(crate) fn get(target: &Target) -> Result<Response, FetchError> {
-    win::get(target)
+    get_at(target, target.request.path)
+}
+
+/// One `GET` of `path` on the target, with the target's headers and cap.
+#[cfg(windows)]
+pub(crate) fn get_at(target: &Target, path: &str) -> Result<Response, FetchError> {
+    win::get(target, path)
 }
 
 #[cfg(not(windows))]
-pub(crate) fn get(_target: &Target) -> Result<Response, FetchError> {
+pub(crate) fn get_at(_target: &Target, _path: &str) -> Result<Response, FetchError> {
     Err(FetchError::Unsupported)
 }
 
@@ -698,6 +846,7 @@ mod tests {
                 accept: TRADE_LEAGUES_ACCEPT,
                 api_version: None,
                 max_body: MAX_TRADE_LEAGUES_BODY,
+                gzip: false,
             }
         );
         assert_eq!(t.request.headers(), "Accept: application/json\r\n");
@@ -718,6 +867,116 @@ mod tests {
             Request::DOWNLOAD.headers(),
             format!("Accept: {DOWNLOAD_ACCEPT}\r\n")
         );
+    }
+
+    #[test]
+    fn exchange_endpoint_is_fixed() {
+        assert_eq!(EXCHANGE_HOST, "web.poecdn.com");
+        assert_eq!(EXCHANGE_PATH_PREFIX, "/api/currency-exchange/poe2/");
+        assert_eq!(EXCHANGE_ACCEPT, "application/json");
+        assert_eq!(MAX_EXCHANGE_BODY, 16 * 1024 * 1024);
+        assert_eq!(EXCHANGE_HOUR, 3600);
+        let t = Target::exchange();
+        assert_eq!(t.host, EXCHANGE_HOST);
+        assert_eq!(t.port, 443);
+        assert!(t.secure, "the feed is fetched over TLS only");
+        assert!(t.system_proxy);
+        assert_eq!(t.user_agent, CRAFTING_HELPER_USER_AGENT);
+        // The release list's bounds, and no redirect followed.
+        assert_eq!(
+            t.timeouts,
+            Target::release_list(Product::CraftingHelper).timeouts
+        );
+        assert_eq!(t.timeouts.total, Duration::from_secs(20));
+        assert!(t.redirects.hosts.is_empty(), "the feed follows no redirect");
+        assert_eq!(
+            t.request,
+            Request {
+                path: EXCHANGE_PATH_PREFIX,
+                accept: EXCHANGE_ACCEPT,
+                api_version: None,
+                max_body: MAX_EXCHANGE_BODY,
+                gzip: true,
+            }
+        );
+        assert_eq!(t.request.headers(), "Accept: application/json\r\n");
+        // Only the feed's request asks for compression.
+        for other in [
+            Request::RELEASE_LIST,
+            Request::TRADE_LEAGUES,
+            Request::DOWNLOAD,
+        ] {
+            assert!(!other.gzip, "{other:?}");
+        }
+        // The hour is the path's only variable part: the prefix, then its
+        // decimal digits.
+        assert_eq!(
+            exchange_path(1_797_523_200, 1_797_530_000).as_deref(),
+            Ok("/api/currency-exchange/poe2/1797523200")
+        );
+        assert_eq!(
+            exchange_path(0, 3600).as_deref(),
+            Ok("/api/currency-exchange/poe2/0")
+        );
+    }
+
+    #[test]
+    fn exchange_hour_must_be_a_whole_ended_hour() {
+        // 2026-12-17 16:00:00 UTC, a whole hour.
+        const HOUR: u64 = 1_797_523_200;
+        assert_eq!(HOUR % 3600, 0);
+        // Ended: from the second its hour is over.
+        assert!(exchange_path(HOUR, HOUR + 3600).is_ok());
+        assert!(exchange_path(HOUR, HOUR + 3600 + 86_400).is_ok());
+        // Still running, starting now, or in the future: refused.
+        for now in [HOUR + 3599, HOUR + 1, HOUR, HOUR - 1, HOUR - 86_400, 0] {
+            assert_eq!(
+                exchange_path(HOUR, now),
+                Err(ExchangeError::NotEnded),
+                "now {now}"
+            );
+        }
+        // Not the start of an hour: refused, ended or not.
+        for id in [HOUR + 1, HOUR - 1, HOUR + 1800, HOUR + 3599, 1] {
+            for now in [0, HOUR + 3600, u64::MAX] {
+                assert_eq!(
+                    exchange_path(id, now),
+                    Err(ExchangeError::NotAnHour),
+                    "id {id} now {now}"
+                );
+            }
+        }
+        // The last whole hour a u64 holds has no end to compare: not ended.
+        let last = u64::MAX - u64::MAX % 3600;
+        assert_eq!(exchange_path(last, u64::MAX), Err(ExchangeError::NotEnded));
+        // The refusals are their own type around `FetchError`, and say why.
+        assert_eq!(
+            ExchangeError::from(FetchError::Timeout),
+            ExchangeError::Fetch(FetchError::Timeout)
+        );
+        assert_eq!(
+            ExchangeError::Fetch(FetchError::TooLarge).to_string(),
+            FetchError::TooLarge.to_string()
+        );
+        assert_eq!(
+            ExchangeError::NotAnHour.to_string(),
+            "the time asked for is not the start of an hour"
+        );
+        assert_eq!(
+            ExchangeError::NotEnded.to_string(),
+            "the hour asked for has not ended by this computer's clock"
+        );
+        // The public function reads the clock itself: the hour that is
+        // running now, and one that is not whole, are refused unsent.
+        // One reading of the clock, so an hour turning between two
+        // readings cannot make `running` a time that is not whole.
+        let now = unix_now();
+        let running = now - now % 3600;
+        assert_eq!(
+            fetch_exchange_hour(running + 3600),
+            Err(ExchangeError::NotEnded)
+        );
+        assert_eq!(fetch_exchange_hour(HOUR + 1), Err(ExchangeError::NotAnHour));
     }
 
     #[test]
@@ -1415,6 +1674,283 @@ mod tests {
             // The test target allows this very redirect for a download; the
             // league list returns it as the answer.
             let answer = get(&leagues_target(port)).expect("the 3xx is the answer");
+            let listener = server.join().unwrap();
+
+            assert_eq!(answer.status, 302);
+            assert!(answer.body.is_empty());
+            assert_no_more_connections(&listener);
+        }
+
+        /// The hand-written feed answer of `apps/shared/fixtures/exchange/`
+        /// and its gzip (the folder's README says how each was made).
+        const EXCHANGE_JSON: &[u8] = include_bytes!("../../../fixtures/exchange/hour.json");
+        const EXCHANGE_GZIP: &[u8] = include_bytes!("../../../fixtures/exchange/hour.json.gz");
+
+        /// A 200 answer whose body is the gzip fixture, sent as gzip, and
+        /// the connection closed. The client may close before the end.
+        fn answer_gzip(stream: &mut TcpStream) {
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nVary: Accept-Encoding\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                EXCHANGE_GZIP.len()
+            );
+            let _ = stream.write_all(EXCHANGE_GZIP);
+        }
+
+        #[test]
+        fn loopback_other_requests_ask_for_no_compression_baseline() {
+            // The fixture is what the tests below take it for: a gzip
+            // stream far smaller than the text it holds.
+            assert_eq!(&EXCHANGE_GZIP[..2], [0x1f, 0x8b]);
+            assert!(EXCHANGE_GZIP.len() * 50 < EXCHANGE_JSON.len());
+            for (name, target) in [
+                ("release list", target as fn(u16) -> Target),
+                ("league list", leagues_target),
+            ] {
+                let (listener, port) = listen();
+                let server = thread::spawn(move || {
+                    let mut stream = accept(&listener);
+                    let head = read_head(&mut stream);
+                    answer_gzip(&mut stream);
+                    head
+                });
+
+                let answer = get(&target(port)).expect("an answer");
+                let head = server.join().unwrap();
+
+                // No compression is asked for, and a server that sends gzip
+                // regardless is handed back byte for byte, not decompressed.
+                assert!(
+                    header(&head, "Accept-Encoding").is_empty(),
+                    "{name} asked for compression: {head}"
+                );
+                assert_eq!(answer.status, 200, "{name}");
+                assert_eq!(answer.body, EXCHANGE_GZIP, "{name}");
+            }
+        }
+
+        /// The feed's request to the loopback server, as the crafting helper
+        /// sends it.
+        fn exchange_target(port: u16) -> Target {
+            Target {
+                user_agent: CRAFTING_HELPER_USER_AGENT,
+                request: Request::EXCHANGE,
+                ..target(port)
+            }
+        }
+
+        /// An ended hour and a clock a little past its end, for the tests.
+        const HOUR: u64 = 1_797_523_200;
+        const NOW: u64 = HOUR + 3600 + 600;
+
+        #[test]
+        fn loopback_exchange_sends_its_path_and_headers_only() {
+            let (listener, port) = listen();
+            let server = thread::spawn(move || {
+                let mut stream = accept(&listener);
+                let head = read_head(&mut stream);
+                answer_gzip(&mut stream);
+                drop(stream);
+                (head, listener)
+            });
+
+            let answer = exchange_hour_at(&exchange_target(port), HOUR, NOW).expect("an answer");
+            let (head, listener) = server.join().unwrap();
+
+            assert_eq!(answer.status, 200);
+            assert_eq!(
+                request_line(&head),
+                "GET /api/currency-exchange/poe2/1797523200 HTTP/1.1"
+            );
+            assert_eq!(header(&head, "Accept"), vec![EXCHANGE_ACCEPT]);
+            assert_eq!(
+                header(&head, "User-Agent"),
+                vec![CRAFTING_HELPER_USER_AGENT]
+            );
+            // WinHTTP's own header, sent because decompression is on.
+            let encodings = header(&head, "Accept-Encoding");
+            assert_eq!(encodings.len(), 1, "{head}");
+            assert!(
+                encodings[0]
+                    .split(',')
+                    .any(|e| e.trim().eq_ignore_ascii_case("gzip")),
+                "{head}"
+            );
+            assert!(header(&head, "X-GitHub-Api-Version").is_empty(), "{head}");
+            assert_sends_nothing_private(&head);
+            // Besides the three, only what HTTP itself needs (WinHTTP's own
+            // `Host` and `Connection`).
+            let mut names: Vec<String> = head
+                .split("\r\n")
+                .skip(1)
+                .filter_map(|line| line.split_once(':'))
+                .map(|(n, _)| n.trim().to_ascii_lowercase())
+                .filter(|n| n != "host" && n != "connection")
+                .collect();
+            names.sort();
+            assert_eq!(names, ["accept", "accept-encoding", "user-agent"], "{head}");
+            // One request, not two.
+            assert_no_more_connections(&listener);
+        }
+
+        #[test]
+        fn loopback_exchange_refused_hour_sends_nothing() {
+            let (listener, port) = listen();
+            let t = exchange_target(port);
+            // Still running at `NOW`, and not a whole hour.
+            assert_eq!(
+                exchange_hour_at(&t, HOUR + 3600, NOW),
+                Err(ExchangeError::NotEnded)
+            );
+            assert_eq!(
+                exchange_hour_at(&t, HOUR + 60, NOW),
+                Err(ExchangeError::NotAnHour)
+            );
+            assert_no_more_connections(&listener);
+        }
+
+        #[test]
+        fn loopback_exchange_gzip_answer_is_decompressed() {
+            // Whole, and in three pieces with a pause between, so the
+            // compressed stream arrives over more than one read.
+            for pieces in [1, 3] {
+                let (listener, port) = listen();
+                let server = thread::spawn(move || {
+                    let mut stream = accept(&listener);
+                    read_head(&mut stream);
+                    write!(
+                        stream,
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        EXCHANGE_GZIP.len()
+                    )
+                    .unwrap();
+                    for piece in EXCHANGE_GZIP.chunks(EXCHANGE_GZIP.len().div_ceil(pieces)) {
+                        stream.write_all(piece).unwrap();
+                        stream.flush().unwrap();
+                        if pieces > 1 {
+                            thread::sleep(Duration::from_millis(100));
+                        }
+                    }
+                });
+
+                let answer =
+                    exchange_hour_at(&exchange_target(port), HOUR, NOW).expect("an answer");
+                server.join().unwrap();
+
+                assert_eq!(answer.status, 200, "{pieces} pieces");
+                // The fixture's text, longer than one read buffer, not the
+                // gzip the server sent.
+                assert_eq!(answer.body.len(), EXCHANGE_JSON.len(), "{pieces} pieces");
+                assert!(
+                    answer.body == EXCHANGE_JSON,
+                    "{pieces} pieces: not the text"
+                );
+                assert!(EXCHANGE_JSON.len() > 64 * 1024);
+            }
+
+            // An answer that is not compressed comes back as it was sent:
+            // the feed's "not ready" 404 and its short body.
+            let (listener, port) = listen();
+            let body: &[u8] = br#"{"next_change_id":1797523200,"markets":[]}"#;
+            let server = thread::spawn(move || {
+                let mut stream = accept(&listener);
+                read_head(&mut stream);
+                write!(
+                    stream,
+                    "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                )
+                .unwrap();
+                stream.write_all(body).unwrap();
+            });
+            let answer = exchange_hour_at(&exchange_target(port), HOUR, NOW).expect("an answer");
+            server.join().unwrap();
+            assert_eq!(answer.status, 404);
+            assert_eq!(answer.body, body);
+        }
+
+        #[test]
+        fn loopback_exchange_over_its_cap_is_refused_after_decompression() {
+            // A small cap between the two sizes: the gzip the server sends
+            // is far under it, the text it holds far over.
+            const CAP: usize = 16 * 1024;
+            assert!(EXCHANGE_GZIP.len() * 4 < CAP);
+            assert!(EXCHANGE_JSON.len() > CAP * 4);
+            let capped = |port: u16, max_body: usize| {
+                let mut t = exchange_target(port);
+                t.request.max_body = max_body;
+                t
+            };
+
+            let (listener, port) = listen();
+            let server = thread::spawn(move || {
+                let mut stream = accept(&listener);
+                read_head(&mut stream);
+                answer_gzip(&mut stream);
+            });
+            let result = exchange_hour_at(&capped(port, CAP), HOUR, NOW);
+            server.join().unwrap();
+            assert_eq!(result, Err(ExchangeError::Fetch(FetchError::TooLarge)));
+
+            // One byte under the text's length: still refused.
+            let (listener, port) = listen();
+            let server = thread::spawn(move || {
+                let mut stream = accept(&listener);
+                read_head(&mut stream);
+                answer_gzip(&mut stream);
+            });
+            let result = exchange_hour_at(&capped(port, EXCHANGE_JSON.len() - 1), HOUR, NOW);
+            server.join().unwrap();
+            assert_eq!(result, Err(ExchangeError::Fetch(FetchError::TooLarge)));
+
+            // Control: a cap of exactly the text's length reads it whole.
+            let (listener, port) = listen();
+            let server = thread::spawn(move || {
+                let mut stream = accept(&listener);
+                read_head(&mut stream);
+                answer_gzip(&mut stream);
+            });
+            let answer =
+                exchange_hour_at(&capped(port, EXCHANGE_JSON.len()), HOUR, NOW).expect("an answer");
+            server.join().unwrap();
+            assert_eq!(answer.status, 200);
+            assert!(answer.body == EXCHANGE_JSON);
+
+            // Control: the same small cap on a request that does not
+            // decompress reads the gzip as sent, so the refusal above
+            // counted decompressed bytes.
+            let (listener, port) = listen();
+            let server = thread::spawn(move || {
+                let mut stream = accept(&listener);
+                read_head(&mut stream);
+                answer_gzip(&mut stream);
+            });
+            let mut plain = capped(port, CAP);
+            plain.request.gzip = false;
+            let answer = exchange_hour_at(&plain, HOUR, NOW).expect("an answer");
+            server.join().unwrap();
+            assert_eq!(answer.body, EXCHANGE_GZIP);
+        }
+
+        #[test]
+        fn loopback_exchange_redirect_is_not_followed() {
+            let (listener, port) = listen();
+            let server = thread::spawn(move || {
+                let mut stream = accept(&listener);
+                read_head(&mut stream);
+                write!(
+                    stream,
+                    "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{port}/followed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+                .unwrap();
+                drop(stream);
+                listener
+            });
+
+            // The test target allows this very redirect for a download; the
+            // feed's request returns it as the answer.
+            let answer =
+                exchange_hour_at(&exchange_target(port), HOUR, NOW).expect("the 3xx is the answer");
             let listener = server.join().unwrap();
 
             assert_eq!(answer.status, 302);

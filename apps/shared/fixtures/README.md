@@ -1,7 +1,7 @@
 # Shared update fixtures
 
-Test inputs of `crates/ep-update`. Nothing here is read by a build that
-reaches a player.
+Test inputs of `crates/ep-update` and `crates/ep-net`. Nothing here is read
+by a build that reaches a player.
 
 ## `signing/`
 
@@ -37,5 +37,26 @@ each file here is that text decoded (`base64 -d`), which is the form a
 release's `<exe>.minisig` asset carries. The tests read the payload as the
 release's exe asset named `payload.bin`, of a version `1.3.0`.
 
+## `exchange/`
+
+The loopback tests of `ep-net`'s `fetch_exchange_hour` read these: a server
+on `127.0.0.1` answers with the gzip as `Content-Encoding: gzip`, and the
+tests check that WinHTTP hands back the text, that the body cap counts the
+decompressed bytes, and that the other requests, which ask for no
+compression, get the gzip back as sent.
+
+| File | What it is |
+|---|---|
+| `hour.json` | A Currency Exchange feed answer written by hand for these tests, 100,000 bytes, LF line ends: `next_change_id` and three markets of one league (`Standard`), with the fields GGG's reference documents for a market, between three currency item ids. The numbers are made up; no market here was traded. Lines of spaces between the markets pad it so that it compresses to under 1% of its size and is longer than one 64 KiB read. |
+| `hour.json.gz` | `hour.json` gzipped: 896 bytes. |
+
+How the gzip was made, 2026-12-18 (level 9 and a zero timestamp, so the
+same text always gives the same bytes):
+
+```sh
+py -3 -c "import gzip;t=open('apps/shared/fixtures/exchange/hour.json','rb').read();open('apps/shared/fixtures/exchange/hour.json.gz','wb').write(gzip.compress(t,compresslevel=9,mtime=0))"
+```
+
 `.gitattributes` turns off line-ending conversion for every file here: a
-converted byte breaks a signature.
+converted byte breaks a signature, and a converted line end would change
+the text the gzip holds.
