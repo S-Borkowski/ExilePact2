@@ -1187,7 +1187,16 @@ mod tests {
         use std::thread;
         use std::time::Instant;
 
+        /// Held for reading around every bind here, and for writing by the
+        /// closed-port test for as long as its port must stay closed: the
+        /// tests run in parallel, and the system hands a just-released port
+        /// to the next `bind(":0")`, so another test's server could otherwise
+        /// take that port and answer (seen once: the closed-port test got
+        /// the redirect test's 302, and the redirect test timed out).
+        static BINDS: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
         fn listen() -> (TcpListener, u16) {
+            let _bind = BINDS.read().unwrap_or_else(|e| e.into_inner());
             let listener = TcpListener::bind("127.0.0.1:0").expect("bind 127.0.0.1");
             let port = listener.local_addr().unwrap().port();
             (listener, port)
@@ -1814,6 +1823,7 @@ mod tests {
         #[test]
         fn loopback_closed_port_is_unreachable() {
             let (listener, port) = listen();
+            let _closed = BINDS.write().unwrap_or_else(|e| e.into_inner());
             drop(listener);
 
             assert_eq!(get(&target(port)), Err(FetchError::Unreachable));
