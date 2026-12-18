@@ -11,6 +11,9 @@
 //!   and item level can roll, and which essences add a modifier at a floor.
 //! - [`join`]: each explicit modifier of a parsed item matched to its data
 //!   modifier and tier.
+//! - [`ClassData::add_essence_only`], [`essence_only_id`]: the modifiers only
+//!   an essence adds (a Perfect essence's own among them), loaded as the
+//!   [`Section::Essence`] section so a craft can aim at one (1.0.2).
 //! - [`add_odds`], [`removal_odds`], [`AFFIX_LIMITS`]: slots, pools and the
 //!   chance of one random add or removal. A pool holding a tier with no real
 //!   weight is unknown; a known chance says which weights it counted, in
@@ -35,6 +38,7 @@
 //! ```
 
 mod embedded;
+mod essence_only;
 mod join;
 mod lookup;
 mod model;
@@ -46,6 +50,7 @@ pub use embedded::{
     class_data, class_data_by_name, embedded_class, index, trade_stats, weight_overrides,
     EMBEDDED_CLASSES, TRADE_STATS_JSON,
 };
+pub use essence_only::essence_only_id;
 pub use join::{join, join_one, Join, JoinResult, JoinedMod, Matched, TierRule, Unmatched};
 pub use lookup::{variant_of, EssenceFor, ValidMod, ValidMods, VariantUnknown};
 pub use model::{

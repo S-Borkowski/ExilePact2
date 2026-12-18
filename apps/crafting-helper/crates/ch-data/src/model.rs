@@ -107,6 +107,12 @@ pub enum Section {
     Normal,
     /// The desecrated pool: rolled by desecration only.
     Desecrated,
+    /// Added only by an essence: a Perfect essence's own modifier and the
+    /// other modifiers no class pool holds (1.0.2). Not in any class file:
+    /// derived when the class is loaded ([`crate::embedded_class`], the
+    /// rule in `essence_only.rs`), with one tier per variant and no weight,
+    /// so no pool, weight or trade path ever counts it.
+    Essence,
 }
 
 /// Prefix or suffix: an explicit modifier's side.

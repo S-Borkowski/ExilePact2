@@ -73,6 +73,7 @@ ROUTE_FACTS = {
     "swap-family-refused": ("simulator", ["refused", "Infinite", "checks 4 and 5", SIMULATOR_WORDS]),
     "crafted-second-refused": ("simulator", ["200 of 200", "check 6", SIMULATOR_WORDS]),
     "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
+    "essence-takes-desecrated": ("not established", ["desecrated", "owner"]),
     "fracture-equally-likely": ("simulator", ["50, 51, 44 and 55", SIMULATOR_WORDS]),
     "fracture-any-class": ("simulator", ["jewel", SIMULATOR_WORDS]),
     "rare-jewel-two-two": ("not established", ["check 7"]),
@@ -1223,7 +1224,8 @@ class Spec(unittest.TestCase):
         # the retired blueprints are gone from the relied-on table and from
         # the reason a wrong reveal waits (part 1's review notes 5 and 6)
         table = sm.relied_on_table(text)
-        for retired in ("gloves-crit-melee", "time-lost-jewel-radius"):
+        # (`gloves-crit-melee` ships again since 1.0.2: an essence-only target)
+        for retired in ("time-lost-jewel-radius",):
             with self.subTest(retired=retired):
                 self.assertFalse([f for f, bps in table.items() if retired in bps])
                 self.assertFalse((BLUEPRINT_DIR / f"{retired}.toml").exists())
@@ -2066,6 +2068,39 @@ class SideRecovery(unittest.TestCase):
         followed["states"].append({"id": "readd", "step": "desecrate", "uses": {"desecrate": 1},
                                    "outcomes": [{"to": "done", "chance": 1.0}]})
         self.assertAlmostEqual(sm.solve_chain(followed)["chance"], 1.0, places=9)
+
+    def test_essence_swap_desecrated_take_chain_matches_the_recorded_value(self):
+        # both takes of the essence swap (`essence-takes-desecrated`): the
+        # ordinary take goes on to Light and the bone; the desecrated one
+        # fills the side again, and its side annulment's take of the
+        # essence's modifier ends the attempt (no step adds it back)
+        c = chains()["essence-swap-desecrated-take"]
+        got = sm.solve_chain(c)
+        self.assertTrue(sm._close(c["expect"], got), (c["expect"], got))
+        self.assertEqual(sm.simulation_problems(c), [])
+        self.assertIn("desecrated", c["about"])
+        self.assertAlmostEqual(got["chance"], 0.75, places=9)
+        self.assertAlmostEqual(got["uses"]["perfect-essence-of-ice"], 1.0, places=9)
+        self.assertAlmostEqual(got["uses"]["omen-of-sinistral-annulment"], 0.75, places=9)
+        self.assertAlmostEqual(got["uses"]["orb-of-annulment"], 2.0, places=9)
+        self.assertAlmostEqual(got["uses"]["omen-of-light"], 1.25, places=9)
+        for bone in ("desecrate", "omen-of-sinistral-necromancy", "reveal", "omen-of-abyssal-echoes"):
+            self.assertAlmostEqual(got["uses"][bone], 1.5, places=9, msg=bone)
+        # any reveal chance gives the same route chance: only the lost
+        # branch fails
+        for r in (0.25, 0.9):
+            other = copy.deepcopy(c)
+            reveal = next(s for s in other["states"] if s["id"] == "reveal")
+            reveal["outcomes"] = [{"to": "done", "chance": r}, {"to": "light", "chance": 1 - r}]
+            self.assertAlmostEqual(sm.solve_chain(other)["chance"], 0.75, places=9, msg=r)
+        # control: with one take only (the ordinary one), the route always
+        # finishes and the Sinistral annulment is never used
+        one = copy.deepcopy(c)
+        one["states"][0]["outcomes"] = [{"to": "light", "chance": 1.0}]
+        solved = sm.solve_chain(one)
+        self.assertAlmostEqual(solved["chance"], 1.0, places=9)
+        self.assertNotIn("omen-of-sinistral-annulment", solved["uses"])
+
 
 if __name__ == "__main__":
     unittest.main()

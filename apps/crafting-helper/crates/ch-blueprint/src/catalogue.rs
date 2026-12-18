@@ -852,6 +852,7 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "fracture-count-excludes-unfracturable",
     "full-desecration-same-side",
     "essence-full-side-removal",
+    "essence-takes-desecrated",
     "lord-with-side-omen",
     "lord-omen-classes",
     "catalysing-with-side-omen",

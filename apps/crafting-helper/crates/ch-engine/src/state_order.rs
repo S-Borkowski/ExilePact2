@@ -138,8 +138,10 @@ pub(crate) fn ensure_bindings(
             .filter(|s| binding_of(s) == Some(Binding::Essence))
             .flat_map(|s| s.actions.iter().map(|a| a.get_ref()))
             .collect();
+        // A normal target an essence also adds, or an essence-only one
+        // (1.0.2), which nothing but its essence places.
         let found = missing.iter().copied().find(|&t| {
-            ctx.targets[t].section == Section::Normal
+            matches!(ctx.targets[t].section, Section::Normal | Section::Essence)
                 && actions.iter().any(|a| essence_action_adds(ctx, st, a, t))
         });
         if let Some(t) = found {
@@ -156,12 +158,19 @@ pub(crate) fn ensure_bindings(
         && !missing.is_empty()
     {
         let claimed = bound(ctx, steps, bindings, Binding::Essence);
-        let free: Vec<usize> = missing
+        // An essence-only target (1.0.2) is its essence's alone: no other
+        // binding claims it.
+        let own: Vec<usize> = missing
+            .iter()
+            .copied()
+            .filter(|&t| ctx.targets[t].section != Section::Essence)
+            .collect();
+        let free: Vec<usize> = own
             .iter()
             .copied()
             .filter(|&t| Some(t) != claimed)
             .collect();
-        let pool = if free.is_empty() { &missing } else { &free };
+        let pool = if free.is_empty() { &own } else { &free };
         let chosen = pool
             .iter()
             .copied()
@@ -182,7 +191,12 @@ pub(crate) fn ensure_bindings(
                 bindings.remove(s.id.get_ref());
             }
         }
+        // An essence-only target (1.0.2) is its essence's alone: the last
+        // target's desecration, reveal and Light never claim it.
         if let [last] = missing.as_slice() {
+            if ctx.targets[*last].section == Section::Essence {
+                return;
+            }
             bind_all(
                 steps,
                 bindings,
@@ -1287,6 +1301,38 @@ fn first_removable(st: &State, side: Option<Kind>) -> Option<usize> {
 fn swap_takes(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Option<usize> {
     conflict::forced_removal(ctx, st, &action.uses, Some(t))
         .or_else(|| first_removable(st, swap_removal_side(ctx, st, action, t)))
+}
+
+/// What an essence swap adding target `t` may take besides the
+/// projection's one take: the position in `st.mods` of the revealed
+/// desecrated non-target on its removal's side, and k, the non-targets its
+/// removal may take there (docs/models/crafting-slots-spec.md, "The
+/// side-only recovery loop", both takes of an essence swap;
+/// `essence-takes-desecrated`, not established: the owner's account).
+/// `Some` only when no `forced` conflict decides the removal and that side
+/// holds such a modifier beside at least one other non-target. The route
+/// chance follows that take 1 time in k (`removal-equally-likely`); the
+/// projection, the preview and the step view keep their one take. An item
+/// holds one desecrated modifier, so an unrevealed one never meets it.
+pub(crate) fn essence_desecrated_take(
+    ctx: &Ctx,
+    st: &State,
+    action: &ChosenAction,
+    t: usize,
+) -> Option<(usize, usize)> {
+    if !is_essence_swap(action) || conflict::forced_removal(ctx, st, &action.uses, Some(t)).is_some()
+    {
+        return None;
+    }
+    let others: Vec<usize> = at_risk(st, Takes::Any(swap_removal_side(ctx, st, action, t)))
+        .into_iter()
+        .filter(|&i| !matches!(st.mods[i].role, Role::Wanted(_)))
+        .collect();
+    let desecrated = others
+        .iter()
+        .copied()
+        .find(|&i| st.mods[i].desecrated && !st.mods[i].unrevealed)?;
+    (others.len() >= 2).then_some((desecrated, others.len()))
 }
 
 /// The position in `st.mods` of the modifier the safe swap's removal takes

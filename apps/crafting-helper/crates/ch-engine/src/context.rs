@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::slots::Slots;
 
+/// The fact an essence-only target's limit of one rests on.
+const ONE_CRAFTED: &str = "one-crafted-one-desecrated, documented";
+
 /// A modifier the player wants: a data modifier id and the worst tier that
 /// still counts (1 is the best). No floor means the best tier the item's
 /// level reaches, unless `flexible` is set.
@@ -267,9 +270,11 @@ impl<'a> Ctx<'a> {
                 )));
             };
             // An explicit floor is never lowered; a desecrated target has no
-            // guaranteed currency, so it is never flexible.
+            // guaranteed currency, so it is never flexible. An essence-only
+            // target (1.0.2) has one tier, which is its floor.
             let flexible = t.flexible && t.floor.is_none() && m.section == Section::Normal;
             let floor = match t.floor {
+                _ if m.section == Section::Essence => best,
                 Some(floor) => floor,
                 None if flexible => {
                     flexible_floor(data, variant, item_level, &m.id, best, blocked)
@@ -280,6 +285,18 @@ impl<'a> Ctx<'a> {
                 return Err(invalid(format!(
                     "floor T{floor} is better than the best tier item level {item_level} reaches (T{best})"
                 )));
+            }
+            // An item holds one crafted modifier (`one-crafted-one-desecrated`,
+            // documented), and an essence's is crafted: one essence-only
+            // target at most.
+            if m.section == Section::Essence {
+                if let Some(other) = infos.iter().find(|o| o.section == Section::Essence) {
+                    return Err(invalid(format!(
+                        "only an essence adds it, as it does the target `{}`, and an item holds \
+                         one crafted modifier ({ONE_CRAFTED})",
+                        other.mod_id
+                    )));
+                }
             }
             if let Some(other) = infos
                 .iter()

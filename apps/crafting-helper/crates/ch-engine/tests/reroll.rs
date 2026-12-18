@@ -318,8 +318,11 @@ fn route_of<'a>(plan: &'a Plan, blueprint: &str) -> &'a Route {
 
 /// Baseline, kept: a bought fractured base (a rare dagger with a fractured
 /// target and one other modifier) gets no route from any shipped blueprint
-/// but the chaos reroll's. The v2 blueprints name no dagger, and the listed
-/// ones want more of the item.
+/// but the chaos reroll's and, since 1.0.2, `fractured-essence-swap`. The
+/// essence swap lists Daggers since 1.0.2 (they have essence-only
+/// modifiers), and its last-target desecration (`desecrate-last`, with its
+/// reveal) reaches the missing target without any essence. The other v2
+/// blueprints name no dagger, and the listed ones want more of the item.
 #[test]
 fn a_bought_fractured_base_has_no_other_route_baseline() {
     let plan = shipped()
@@ -335,7 +338,7 @@ fn a_bought_fractured_base_has_no_other_route_baseline() {
         .map(|r| r.blueprint.as_str())
         .filter(|b| !b.starts_with("chaos-reroll"))
         .collect();
-    assert_eq!(others, Vec::<&str>::new(), "{:?}", plan.rejected);
+    assert_eq!(others, vec!["fractured-essence-swap"], "{:?}", plan.rejected);
 }
 
 /// Baseline, kept: a listed Chaos Orb's add chance leaves out the family of

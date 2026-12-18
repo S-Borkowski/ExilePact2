@@ -98,7 +98,8 @@ pub fn weight_overrides() -> &'static WeightOverrides {
 }
 
 /// The class file at `position` in [`EMBEDDED_CLASSES`], parsed on first
-/// use, with its weight overrides applied.
+/// use, with its weight overrides applied and its essence-only modifiers
+/// derived ([`ClassData::add_essence_only`]).
 ///
 /// Panics on a file that does not parse or an override that does not fit
 /// it: both are fixed at build time and the tests read every one.
@@ -109,6 +110,7 @@ pub fn embedded_class(position: usize) -> &'static ClassData {
             .unwrap_or_else(|e| panic!("embedded data/{file} does not parse: {e}"));
         data.apply_overrides(&weight_overrides().rows)
             .unwrap_or_else(|e| panic!("embedded data/{file}: {e}"));
+        data.add_essence_only();
         data
     })
 }

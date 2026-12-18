@@ -812,7 +812,12 @@ pub(crate) fn pick_step(
     let id = step.id.get_ref().clone();
     let goal = *step.goal.get_ref();
     let binding = step.bind.as_ref().map(|b| *b.get_ref());
-    let eligible = eligible_missing(ctx, st, goal);
+    let mut eligible = eligible_missing(ctx, st, goal);
+    if binding == Some(Binding::Essence) {
+        // An essence-only target (1.0.2) is its essence's to place: the
+        // step that binds an essence may aim at it.
+        eligible = essence_eligible(ctx, st);
+    }
     let bound = bind(ctx, st, step, steps, binding, &eligible, bindings);
     if let (Err(why), Some(_)) = (&bound, &step.when) {
         return StepPick::Skip(format!("its binding did not resolve: {why}"));
@@ -907,13 +912,27 @@ pub(crate) fn fracturable_targets(st: &State) -> Vec<usize> {
         .collect()
 }
 
-/// The missing targets a step with this goal may place: every one for a
-/// desecrate or reveal step, the `normal`-section ones otherwise.
+/// The missing targets a step with this goal may place: every one but an
+/// essence-only target (1.0.2, its essence's alone) for a desecrate or
+/// reveal step, the `normal`-section ones otherwise.
 fn eligible_missing(ctx: &Ctx, st: &State, goal: Goal) -> Vec<usize> {
     let desecration = matches!(goal, Goal::Desecrate | Goal::Reveal);
     st.missing(ctx.targets.len())
         .into_iter()
-        .filter(|&t| desecration || ctx.targets[t].section == Section::Normal)
+        .filter(|&t| match ctx.targets[t].section {
+            Section::Normal => true,
+            Section::Desecrated => desecration,
+            Section::Essence => false,
+        })
+        .collect()
+}
+
+/// The missing targets an essence may place: the `normal`-section ones and
+/// the essence-only ones (1.0.2), which only an essence adds.
+fn essence_eligible(ctx: &Ctx, st: &State) -> Vec<usize> {
+    st.missing(ctx.targets.len())
+        .into_iter()
+        .filter(|&t| matches!(ctx.targets[t].section, Section::Normal | Section::Essence))
         .collect()
 }
 
@@ -1046,7 +1065,9 @@ pub(crate) fn essence_adds(
     t: usize,
 ) -> Option<u32> {
     let target = &ctx.targets[t];
-    if target.section != Section::Normal {
+    // A desecrated target is no essence's; an essence-only one (1.0.2) is
+    // only its essence's.
+    if !matches!(target.section, Section::Normal | Section::Essence) {
         return None;
     }
     if effect == Effect::Upgrade
@@ -1108,7 +1129,7 @@ pub(crate) fn essence_binds_any(ctx: &Ctx, st: &State, lenient: bool) -> bool {
     if fracture::permanent_crafted(ctx, st).is_some() {
         return false;
     }
-    let missing: Vec<usize> = eligible_missing(ctx, st, Goal::AddWanted);
+    let missing: Vec<usize> = essence_eligible(ctx, st);
     let all = ctx.data.essences.iter().chain(ctx.data.liquid.iter());
     for essence in all {
         let id = catalogue::id_from_name(&essence.name);

@@ -59,6 +59,8 @@ pub struct ValidMods<'a> {
     pub normal: Vec<ValidMod<'a>>,
     /// The `desecrated` section: by desecration only.
     pub desecrated: Vec<ValidMod<'a>>,
+    /// The `essence` section: added only by an essence (1.0.2).
+    pub essence: Vec<ValidMod<'a>>,
 }
 
 /// An essence or liquid emotion that adds a given modifier, with the tier it
@@ -101,6 +103,7 @@ impl ClassData {
         let mut out = ValidMods {
             normal: Vec::new(),
             desecrated: Vec::new(),
+            essence: Vec::new(),
         };
         for m in &self.mods {
             let tiers: Vec<&Tier> = m
@@ -123,6 +126,7 @@ impl ClassData {
             match m.section {
                 Section::Normal => out.normal.push(valid),
                 Section::Desecrated => out.desecrated.push(valid),
+                Section::Essence => out.essence.push(valid),
             }
         }
         out

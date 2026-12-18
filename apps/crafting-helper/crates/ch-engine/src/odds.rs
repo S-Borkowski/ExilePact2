@@ -347,11 +347,23 @@ pub(crate) fn has_omen_change(action: &ChosenAction, change: OmenChange) -> bool
         .any(|o| o.change == change)
 }
 
+/// The facts an essence-only target's add rests on, with their labels.
+pub(crate) const ESSENCE_ONLY: &str = "a Perfect or special essence works on a rare by replacing a \
+     modifier: essence-magic-to-rare, documented; its modifier is crafted, and an item holds one: \
+     one-crafted-one-desecrated, documented";
+
 /// The basis note of an essence swap whose removal may take a target, from
 /// either side: the route chance follows the miss (docs/models/crafting-slots-spec.md,
 /// "The side-only recovery loop").
 pub(crate) const SWAP_MISS: &str = "a target it takes is followed by the route chance (each \
      modifier equally likely: removal-equally-likely, not established)";
+
+/// The basis note of an essence swap whose removal may also take a revealed
+/// desecrated non-target (`crate::state_order::essence_desecrated_take`):
+/// the route chance follows that take too.
+pub(crate) const SWAP_TAKES_DESECRATED: &str = "the revealed desecrated modifier it may take is \
+     followed by the route chance as one of the takes, each equally likely (essence-takes-desecrated, \
+     not established: the owner's account)";
 
 /// [`SWAP_MISS`] for a removal from the essence's full side.
 pub(crate) const SWAP_MISS_FULL_SIDE: &str = "a target it takes is followed by the route chance \
@@ -509,10 +521,22 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                 (m.mod_id == target.mod_id && m.tier <= target.floor).then_some(m.tier)
             });
             if let Some(tier) = tier {
-                let add = Odds::certain(
-                    true,
-                    format!("{} adds {} at T{tier}", action.name, target.mod_id),
-                );
+                // An essence-only target (1.0.2): its essence is the only
+                // thing that adds it, crafted, one per item.
+                let add = if target.section == ch_data::Section::Essence {
+                    Odds::certain(
+                        true,
+                        format!(
+                            "{} adds {} at T{tier}, the only way it is added ({ESSENCE_ONLY})",
+                            action.name, target.mod_id
+                        ),
+                    )
+                } else {
+                    Odds::certain(
+                        true,
+                        format!("{} adds {} at T{tier}", action.name, target.mod_id),
+                    )
+                };
                 if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
                     let wanted = matches!(st.mods[i].role, Role::Wanted(_));
                     let basis = conflict::forced_basis(ctx, st, &action.uses, i);
@@ -534,6 +558,12 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                         ),
                         _ => removal,
                     };
+                    let removal =
+                        if crate::state_order::essence_desecrated_take(ctx, st, action, t).is_some() {
+                            with_basis_note(removal, SWAP_TAKES_DESECRATED)
+                        } else {
+                            removal
+                        };
                     add.times(&removal)
                 } else if action.removes {
                     add.times(&removal_chance(st, action))

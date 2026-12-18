@@ -473,7 +473,33 @@ impl Builder<'_, '_> {
         }
 
         let hit = state_order::apply_hit(ctx, st, self.steps, pick, bindings);
-        let mut out = vec![(self.lead_to(hit, bindings.clone()), p)];
+        // An essence swap's removal may take the revealed desecrated
+        // non-target on its side as well as the projection's one take
+        // (`essence-takes-desecrated`, not established): the hit splits, 1
+        // time in k to that take, the essence's target placed, crafted.
+        let desecrated_take = pick
+            .target
+            .filter(|_| !is_swap_step(step))
+            .and_then(|t| {
+                state_order::essence_desecrated_take(ctx, st, action, t).map(|(i, k)| (t, i, k))
+            });
+        let mut out = match desecrated_take {
+            Some((t, i, k)) => {
+                let share = 1.0 / k as f64;
+                let mut taken = st.clone();
+                taken.projected = true;
+                taken.mods.remove(i);
+                state_order::place(ctx, &mut taken, t);
+                if let Some(m) = taken.mods.last_mut() {
+                    m.crafted = true;
+                }
+                vec![
+                    (self.lead_to(hit, bindings.clone()), p * (1.0 - share)),
+                    (self.lead_to(taken, bindings.clone()), p * share),
+                ]
+            }
+            None => vec![(self.lead_to(hit, bindings.clone()), p)],
+        };
         let q = 1.0 - p;
         if q <= TOLERANCE {
             return Ok(out);
