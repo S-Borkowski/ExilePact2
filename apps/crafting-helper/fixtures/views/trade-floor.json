@@ -2073,11 +2073,13 @@
             "label": "At least T7"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-energy-shield",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Energy Shield",
         "weight": "6.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2113,11 +2115,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-movement-speed",
         "picked": true,
         "side": "prefix",
         "text": "#% increased Movement Speed",
         "weight": "22.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2157,11 +2161,13 @@
             "label": "At least T7"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-energy-shield",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Energy Shield",
         "weight": "6.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2209,11 +2215,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-life",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Life",
         "weight": "4.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2261,11 +2269,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-mana",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Mana",
         "weight": "4.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       }
     ],
@@ -2273,6 +2283,7 @@
       "base": "Bangled Sandals",
       "both_slots": true,
       "class": "Boots",
+      "fractured": false,
       "item_level": null,
       "open": true,
       "picks": [
@@ -2324,11 +2335,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-life-regeneration-per-second",
         "picked": false,
         "side": "suffix",
         "text": "# Life Regeneration per second",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2344,11 +2357,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-energy-shield-recharge-rate",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Energy Shield Recharge Rate",
         "weight": "65.5",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2372,11 +2387,13 @@
             "label": "At least T3"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-rarity-of-items-found",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Rarity of Items found",
         "weight": "21.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2408,11 +2425,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-reduced-chill-duration-on-you",
         "picked": false,
         "side": "suffix",
         "text": "#% reduced Chill Duration on you",
         "weight": "26.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2444,11 +2463,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-reduced-freeze-duration-on-you",
         "picked": false,
         "side": "suffix",
         "text": "#% reduced Freeze Duration on you",
         "weight": "26.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2480,11 +2501,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-reduced-shock-duration-on-you",
         "picked": false,
         "side": "suffix",
         "text": "#% reduced Shock duration on you",
         "weight": "26.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2528,11 +2551,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-intelligence",
         "picked": false,
         "side": "suffix",
         "text": "+# to Intelligence",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2588,11 +2613,13 @@
             "label": "At least T11"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-stun-threshold",
         "picked": false,
         "side": "suffix",
         "text": "+# to Stun Threshold",
         "weight": "7.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2628,11 +2655,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-chaos-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Chaos Resistance",
         "weight": "43.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2676,11 +2705,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-cold-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Cold Resistance",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2724,11 +2755,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-fire-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Fire Resistance",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2772,11 +2805,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-lightning-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Lightning Resistance",
         "weight": "8.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       }
     ],

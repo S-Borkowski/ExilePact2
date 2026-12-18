@@ -504,6 +504,18 @@ fn main_views() -> Vec<(&'static str, View)> {
     let (app, view) = trade("trade-floor", &floor);
     out.push(("trade-floor", view));
     app.shutdown();
+    // The fractured search (since 1.1.0): a jewel base, its first prefix
+    // picked fractured; the one suffix the site lists no fractured stat for
+    // stays in the list with its reason, for the page to disable.
+    let (app, view) = trade("trade-fractured", &jewel);
+    let mut sel = jewel[2].clone();
+    sel.fractured = true;
+    sel.picks = vec![TradePickChoice {
+        mod_id: first(&view.trade.prefixes),
+        floor: None,
+    }];
+    out.push(("trade-fractured", app.set_trade_search(&sel)));
+    app.shutdown();
     out
 }
 
@@ -924,6 +936,7 @@ fn fixtures_are_current() {
         "trade-default-weight",
         "trade-refused",
         "trade-floor",
+        "trade-fractured",
     ] {
         assert_eq!(view(n).craft.mode, CraftMode::Planning, "{n}");
     }
@@ -969,6 +982,30 @@ fn fixtures_are_current() {
     for (name, v) in &views {
         if *name != "trade-floor" {
             assert_eq!(v.trade.suggested_item_level, None, "{name}");
+        }
+    }
+    // Only the fractured view searches for a rare base with its one pick
+    // fractured; a row with no fractured stat says why.
+    let fractured = trade("trade-fractured");
+    assert!(fractured.selection.fractured && fractured.can_search && fractured.link.is_some());
+    assert_eq!(fractured.selection.picks.len(), 1);
+    assert!(
+        fractured
+            .count_line
+            .as_deref()
+            .is_some_and(|l| l.starts_with("The search asks for a rare item with ")
+                && l.ends_with(" fractured.")),
+        "{:?}",
+        fractured.count_line
+    );
+    assert!(fractured
+        .suffixes
+        .iter()
+        .any(|r| r.fractured_reason.as_deref()
+            == Some("no fractured stat for this modifier on the trade site")));
+    for (name, v) in &views {
+        if *name != "trade-fractured" {
+            assert!(!v.trade.selection.fractured, "{name}");
         }
     }
     let refused_trade = trade("trade-refused");
@@ -1025,7 +1062,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 17);
-    assert_eq!(views.len(), 34);
+    assert_eq!(views.len(), 35);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

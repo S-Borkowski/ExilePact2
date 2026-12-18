@@ -185,6 +185,7 @@
       "base": null,
       "both_slots": true,
       "class": null,
+      "fractured": false,
       "item_level": null,
       "open": false,
       "picks": []

@@ -277,6 +277,27 @@ class ShippedTradeStats(unittest.TestCase):
         empty = {"classes": {name: {} for name in self.mapping["classes"]}}
         self.assertLess(trade_stats.coverage(empty)["searchable"], floor)
 
+    def test_fractured_ids_cover_the_searchable_modifiers(self):
+        """The 2026-12-17 list has a fractured entry for 922 of the 923 mapped modifiers.
+
+        The one without is `Recover #% of maximum Mana on Kill` (Jewels),
+        which the site lists under no fractured id. A refresh that loses more
+        than a handful is a change to review.
+        """
+        mapped = [e for entries in self.mapping["classes"].values() for e in entries.values() if "ids" in e]
+        without = sorted({e["text"] for e in mapped if "fractured" not in e})
+        self.assertGreaterEqual(len(mapped), 900)
+        self.assertLessEqual(len(without), 5, without)
+        self.assertIn("Recover #% of maximum Mana on Kill", without)
+        for entry in mapped:
+            for explicit, fractured in zip(entry["ids"], entry.get("fractured", [])):
+                self.assertEqual(explicit.split(".", 1)[1], fractured.split(".", 1)[1])
+        life = self.mapping["classes"]["Rings"]["prefix-to-maximum-life"]
+        self.assertEqual(life["fractured"], ["fractured.stat_3299347043"])
+        # Not searchable entries carry no fractured key.
+        self.assertFalse(any("fractured" in e for entries in self.mapping["classes"].values()
+                             for e in entries.values() if "ids" not in e))
+
     def test_anchor_modifiers(self):
         classes = self.mapping["classes"]
         gloves, rings = classes["Gloves"], classes["Rings"]

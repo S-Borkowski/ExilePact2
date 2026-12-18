@@ -1872,11 +1872,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-faster-start-of-energy-shield-recharge",
         "picked": true,
         "side": "prefix",
         "text": "#% faster start of Energy Shield Recharge",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -1892,11 +1894,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-area-of-effect",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Area of Effect",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -1912,11 +1916,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-area-of-effect-of-curses",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Area of Effect of Curses",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -1932,11 +1938,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-chaos-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Chaos Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -1952,11 +1960,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-cold-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Cold Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -1972,11 +1982,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-curse-magnitudes",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Curse Magnitudes",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -1992,11 +2004,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-damage-if-you-have-consumed-a-corpse-recently",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Damage if you have Consumed a Corpse Recently",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2012,11 +2026,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-damage-while-shapeshifted",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Damage while Shapeshifted",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2032,11 +2048,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-damage-with-daggers",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Damage with Daggers",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2052,11 +2070,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-damage-with-plant-skills",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Damage with Plant Skills",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2072,11 +2092,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-elemental-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Elemental Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2092,11 +2114,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-energy-shield-from-equipped-focus",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Energy Shield from Equipped Focus",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2112,11 +2136,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-ignite-magnitude",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Ignite Magnitude",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2132,11 +2158,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-magnitude-of-ailments-you-inflict",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Magnitude of Ailments you inflict",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2152,11 +2180,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-magnitude-of-damaging-ailments-you-inflict-with-critical-hits",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Magnitude of Damaging Ailments you inflict with Critical Hits",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2172,11 +2202,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-magnitude-of-shock-you-inflict",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Magnitude of Shock you inflict",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2192,11 +2224,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-maximum-energy-shield",
         "picked": false,
         "side": "prefix",
         "text": "#% increased maximum Energy Shield",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2212,11 +2246,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-presence-area-of-effect",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Presence Area of Effect",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2232,11 +2268,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-spell-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Spell Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2252,11 +2290,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-trap-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Trap Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2272,11 +2312,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-withered-magnitude",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Withered Magnitude",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2292,11 +2334,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-damage-penetrates-cold-resistance",
         "picked": false,
         "side": "prefix",
         "text": "Damage Penetrates #% Cold Resistance",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2312,11 +2356,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-fragment-skills-deal-increased-damage",
         "picked": false,
         "side": "prefix",
         "text": "Fragment Skills deal #% increased Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2332,11 +2378,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-minions-deal-increased-damage",
         "picked": false,
         "side": "prefix",
         "text": "Minions deal #% increased Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2352,11 +2400,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-offerings-have-increased-maximum-life",
         "picked": false,
         "side": "prefix",
         "text": "Offerings have #% increased Maximum Life",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2372,11 +2422,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-triggered-spells-deal-increased-spell-damage",
         "picked": false,
         "side": "prefix",
         "text": "Triggered Spells deal #% increased Spell Damage",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       }
     ],
@@ -2384,6 +2436,7 @@
       "base": "Sapphire",
       "both_slots": true,
       "class": "Jewels",
+      "fractured": false,
       "item_level": null,
       "open": true,
       "picks": [
@@ -2411,11 +2464,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-faster-curse-activation",
         "picked": true,
         "side": "suffix",
         "text": "#% faster Curse Activation",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2431,11 +2486,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-cast-speed",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Cast Speed",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2451,11 +2508,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-chance-to-inflict-ailments",
         "picked": false,
         "side": "suffix",
         "text": "#% increased chance to inflict Ailments",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2471,11 +2530,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-chance-to-shock",
         "picked": false,
         "side": "suffix",
         "text": "#% increased chance to Shock",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2491,11 +2552,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-chill-duration-on-enemies",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Chill Duration on Enemies",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2511,11 +2574,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-cooldown-recovery-rate-for-throwing-traps",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Cooldown Recovery Rate for throwing Traps",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2531,11 +2596,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-critical-damage-bonus",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Critical Damage Bonus",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2551,11 +2618,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-curse-duration",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Curse Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2571,11 +2640,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-duration-of-damaging-ailments-on-enemies",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Duration of Damaging Ailments on Enemies",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2591,11 +2662,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-flammability-magnitude",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Flammability Magnitude",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2611,11 +2684,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-freeze-buildup",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Freeze Buildup",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2631,11 +2706,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-freeze-buildup-with-quarterstaves",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Freeze Buildup with Quarterstaves",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2651,11 +2728,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-freeze-threshold",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Freeze Threshold",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2671,11 +2750,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-mana-regeneration-rate",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Mana Regeneration Rate",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2691,11 +2772,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-shade-duration",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Shade duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2711,11 +2794,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-shock-duration",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Shock Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2731,11 +2816,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-skill-effect-duration",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Skill Effect Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2751,11 +2838,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-of-damage-is-taken-from-mana-before-life",
         "picked": false,
         "side": "suffix",
         "text": "#% of Damage is taken from Mana before Life",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2771,11 +2860,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-of-damage-taken-recouped-as-life",
         "picked": false,
         "side": "suffix",
         "text": "#% of Damage taken Recouped as Life",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2791,11 +2882,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-maximum-cold-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Maximum Cold Resistance",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2811,11 +2904,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-add-of-maximum-energy-shield-to-your-ailment-threshold",
         "picked": false,
         "side": "suffix",
         "text": "Add #% of maximum Energy Shield to your Ailment Threshold",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2831,11 +2926,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-add-of-maximum-energy-shield-to-your-stun-threshold",
         "picked": false,
         "side": "suffix",
         "text": "Add #% of maximum Energy Shield to your Stun Threshold",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2851,11 +2948,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-damaging-ailments-deal-damage-faster",
         "picked": false,
         "side": "suffix",
         "text": "Damaging Ailments deal damage #% faster",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2871,11 +2970,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-debuffs-on-you-expire-faster",
         "picked": false,
         "side": "suffix",
         "text": "Debuffs on you expire #% faster",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2891,11 +2992,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-hazards-have-surpassing-chance-to-rearm",
         "picked": false,
         "side": "suffix",
         "text": "Hazards have #% Surpassing Chance to Rearm",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2911,11 +3014,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-meta-skills-gain-increased-energy",
         "picked": false,
         "side": "suffix",
         "text": "Meta Skills gain #% increased Energy",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2931,11 +3036,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-minions-have-increased-attack-and-cast-speed",
         "picked": false,
         "side": "suffix",
         "text": "Minions have #% increased Attack and Cast Speed",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2951,11 +3058,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-minions-have-increased-critical-damage-bonus",
         "picked": false,
         "side": "suffix",
         "text": "Minions have #% increased Critical Damage Bonus",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2971,11 +3080,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-offering-skills-have-increased-duration",
         "picked": false,
         "side": "suffix",
         "text": "Offering Skills have #% increased Duration",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -2991,11 +3102,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-recover-of-maximum-life-on-kill",
         "picked": false,
         "side": "suffix",
         "text": "Recover #% of maximum Life on Kill",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -3011,11 +3124,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": "no fractured stat for this modifier on the trade site",
         "mod_id": "suffix-recover-of-maximum-mana-on-kill",
         "picked": false,
         "side": "suffix",
         "text": "Recover #% of maximum Mana on Kill",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       },
       {
@@ -3031,11 +3146,13 @@
             "label": "At least T1"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-shades-have-increased-maximum-life",
         "picked": false,
         "side": "suffix",
         "text": "Shades have #% increased maximum Life",
         "weight": "1.0",
+        "weight_from": null,
         "weight_source": "default"
       }
     ],

@@ -2,8 +2,12 @@
   // The trade panel's Modifiers (`ui-design.md` § "Find a base on trade",
   // "The controls"): the base's searchable prefixes and suffixes, each row a
   // checkbox with Rust's weight at its right end, a picked row's floor and,
-  // for a default weight, Rust's reason; then the modifiers the trade site
-  // cannot search, in one closed disclosure with no checkbox. The filter is
+  // for a default weight, Rust's reason, for a real one where it comes from;
+  // then the modifiers the trade site cannot search, in one closed
+  // disclosure with no checkbox. In the fractured search (since 1.1.0) a row
+  // the site lists no fractured stat for is disabled, not hidden, with
+  // Rust's reason as its tooltip and description; a pick kept from the magic
+  // search can still be unchecked. The filter is
   // the page's own and sends nothing. A check, an uncheck or a floor sends
   // `set_trade_search` with the whole selection (through `pick`); each
   // control shows the view's state until the next view says otherwise, so a
@@ -33,6 +37,8 @@
   const picks = $derived<TradePickChoice[]>(trade.selection.picks.map((p) => ({ mod_id: p.mod_id, floor: p.floor })));
 
   const optionValue = (floor: number | null): string => (floor === null ? '' : String(floor));
+  /** Why this row cannot be picked in the fractured search, or null. */
+  const noFractured = (mod: TradeModView): string | null => (trade.selection.fractured ? mod.fractured_reason : null);
 
   function toggle(event: Event, mod: TradeModView): void {
     const box = event.currentTarget as HTMLInputElement;
@@ -60,7 +66,8 @@
   {:else}
     <p class="help">
       Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better.
-      The search ranks results by these weights.
+      The search ranks results by these weights. Most weights are poe2db's, from before 1.0; where poe2db has none, Craft of Exile 2's; a
+      picked modifier says which.
     </p>
     <input class="field filter" type="search" aria-label="Filter modifiers" placeholder="Filter modifiers" bind:value={filter} />
     {#if anyDefault}
@@ -77,12 +84,20 @@
           <legend class="section-title caps">{group.label} · {count} picked</legend>
           <ul>
             {#each group.mods as mod (mod.mod_id)}
-              <li hidden={!shows(mod.text)} data-mod={mod.mod_id} data-source={mod.weight_source}>
+              {@const why = noFractured(mod)}
+              <li
+                hidden={!shows(mod.text)}
+                data-mod={mod.mod_id}
+                data-source={mod.weight_source}
+                data-no-fractured={why === null ? undefined : ''}
+                title={why ?? undefined}
+              >
                 <label>
                   <input
                     type="checkbox"
                     checked={mod.picked}
-                    disabled={!mod.picked && !trade.can_pick}
+                    disabled={!mod.picked && (!trade.can_pick || why !== null)}
+                    aria-describedby={why === null ? undefined : `${uid}-${mod.mod_id}-why`}
                     onchange={(event) => toggle(event, mod)}
                   />
                   <!-- No white space between the parts: a screen reader hears
@@ -93,6 +108,9 @@
                       >{/if}</span
                   >
                 </label>
+                {#if why !== null}
+                  <span class="visually-hidden" id="{uid}-{mod.mod_id}-why">{why}</span>
+                {/if}
                 {#if mod.picked}
                   <div class="picked">
                     <select
@@ -107,6 +125,8 @@
                     </select>
                     {#if mod.weight_source === 'default' && mod.default_reason}
                       <p class="reason">default: {mod.default_reason}</p>
+                    {:else if mod.weight_from}
+                      <p class="source">{mod.weight_from}</p>
                     {/if}
                   </div>
                 {/if}
@@ -150,6 +170,7 @@
   .help,
   .no-match,
   .reason,
+  .source,
   .limit {
     margin: 0;
     color: var(--color-text-muted);
@@ -243,6 +264,15 @@
   }
 
   label:has(input:disabled) {
+    cursor: not-allowed;
+  }
+
+  /* The fractured search: a row without a fractured stat, muted. */
+  li[data-no-fractured] .name {
+    color: var(--color-text-muted);
+  }
+
+  li[data-no-fractured] {
     cursor: not-allowed;
   }
 

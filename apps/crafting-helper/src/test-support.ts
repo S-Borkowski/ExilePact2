@@ -52,6 +52,7 @@ export const TRADE_FIXTURE_NAMES = [
   'trade-default-weight',
   'trade-refused',
   'trade-floor',
+  'trade-fractured',
 ] as const;
 
 /** Every main-view state, one file each: M3's, the overlay's two, the craft window's, then the trade panel's. */

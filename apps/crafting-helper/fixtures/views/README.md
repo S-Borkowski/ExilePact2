@@ -225,6 +225,18 @@ as the page sends it (the whole selection), with the default league
   is 65 (the tier's item level), the selection's `item_level` stays
   `null`, and the link's item-level filter is 65. Every other view's
   `suggested_item_level` is `null` (no floor picked, or the panel closed).
+- `trade-fractured` (since 1.1.0): the jewel base of
+  `trade-default-weight` with *Search for* on "A rare base with a fractured
+  modifier" (`selection.fractured` true; every other view has it false) and
+  its first prefix picked: the count line asks for a rare item with that
+  modifier fractured, the link is built and the search enabled. The one
+  suffix the trade site lists no fractured stat for (`Recover #% of maximum
+  Mana on Kill`) carries `fractured_reason`, `no fractured stat for this
+  modifier on the trade site`, for the page to disable; every other row's is
+  `null`. Each real weight's row in the other trade views carries
+  `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-17`, with `; Craft
+  of Exile 2 read 2026-12-17` for a pool holding its weights); a default's
+  is `null`.
 - `trade-refused`: after `trade-picking`, a `set_trade_search` naming a
   base type Rings does not have (Iron Mitts): the error status line, the
   selection and the link as they were.

@@ -413,6 +413,7 @@ describe('the craft window', () => {
       'trade-default-weight': 'Find a base on trade',
       'trade-refused': 'Find a base on trade',
       'trade-floor': 'Find a base on trade',
+      'trade-fractured': 'Find a base on trade',
     });
 
     // Refused: the reason as sent, how to grab another, the grabbed text open.

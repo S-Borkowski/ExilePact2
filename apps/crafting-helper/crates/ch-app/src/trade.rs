@@ -25,10 +25,19 @@
 //! cannot search, a floor not reachable) is refused with nothing changed.
 //! Each refusal carries the words for the status line and a reason for the
 //! log that names no league, base or modifier ([`TradeRefusal::log`]).
+//!
+//! *Search for* (since 1.1.0): a magic base (the default) or a rare base
+//! with one modifier fractured ([`TradeSelection::fractured`]), searched by
+//! the pick's fractured stat id (`ch-data`'s fractured search). Switching
+//! keeps every pick: with more than one, the fractured search has no link and
+//! says how many to remove. In that mode a new pick of a modifier the site
+//! lists no fractured stat for is refused; every row says whether it has one
+//! ([`TradeModView::fractured_reason`]), so the page can disable it.
 
 use ch_engine::ch_data::{
     class_data_by_name, index, start_weight, suggested_item_level, trade_offer, trade_query, Kind,
-    OfferedMod, TradeOffer, TradePick, TradeQuery, TradeSearch, WeightSource, MAX_TRADE_PICKS,
+    Odds, OfferedMod, TradeOffer, TradePick, TradeQuery, TradeSearch, WeightSource,
+    MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -69,6 +78,10 @@ pub struct TradeSelection {
     /// *Both slots* (the default): ask for a prefix and a suffix when the
     /// picks have both; off is *At least one*.
     pub both_slots: bool,
+    /// *Search for*: a rare base with the one pick fractured; off (the
+    /// default) is a magic base carrying the picks.
+    #[serde(default)]
+    pub fractured: bool,
 }
 
 impl Default for TradeSelection {
@@ -80,6 +93,7 @@ impl Default for TradeSelection {
             item_level: None,
             picks: Vec::new(),
             both_slots: true,
+            fractured: false,
         }
     }
 }
@@ -117,6 +131,15 @@ pub struct TradeModView {
     /// For a default weight: why the data has none here, and what the
     /// default is.
     pub default_reason: Option<String>,
+    /// For a real weight: where its pool's weights come from and when,
+    /// from the weights the odds counted (`weight: pre-1.0, poe2db fetched
+    /// 2026-12-17`, `weight: Craft of Exile 2 read 2026-12-17, poe2db shows
+    /// only its placeholder`); `None` for a default.
+    pub weight_from: Option<String>,
+    /// Why the fractured search cannot take this modifier
+    /// ([`NO_FRACTURED_STAT`]); `None` when the site lists a fractured stat
+    /// for it. Set in either mode.
+    pub fractured_reason: Option<String>,
 }
 
 /// A modifier the base offers that the trade site cannot search for.
@@ -412,6 +435,18 @@ impl Trade {
                         "a modifier the trade site cannot search",
                     ));
                 }
+                // A pick already held stays when the mode switches; only a
+                // new one is refused.
+                let held = self.sel.picks.iter().any(|p| p.mod_id == pick.mod_id);
+                if next.fractured && m.search.fractured.is_empty() && !held {
+                    return Err(refuse(
+                        format!(
+                            "{} cannot be searched fractured: {NO_FRACTURED_STAT}",
+                            m.lines.join(" / ")
+                        ),
+                        "a modifier with no fractured stat",
+                    ));
+                }
                 if let Some(floor) = pick.floor {
                     if !m.tiers.contains(&floor) {
                         return Err(refuse(
@@ -460,6 +495,7 @@ impl Trade {
             item_level: sel.item_level.or_else(|| self.suggested_item_level()),
             picks: sel.picks.iter().map(trade_pick).collect(),
             both_slots: sel.both_slots,
+            fractured: sel.fractured,
         })
         .map_err(|e| refuse(e, "the search could not be built"))
     }
@@ -548,6 +584,15 @@ impl Trade {
                             WeightSource::Default => TradeWeightSource::Default,
                         },
                         default_reason: weight.reason.clone(),
+                        weight_from: match weight.source {
+                            WeightSource::Spawn => weight_from(&weight.odds),
+                            WeightSource::Default => None,
+                        },
+                        fractured_reason: m
+                            .search
+                            .fractured
+                            .is_empty()
+                            .then(|| NO_FRACTURED_STAT.to_string()),
                     };
                     match m.kind {
                         Kind::Prefix => view.prefixes.push(row),
@@ -558,7 +603,11 @@ impl Trade {
         }
         match self.query() {
             Ok(query) => {
-                view.count_line = Some(count_line(&query, sel.both_slots).to_string());
+                view.count_line = Some(if sel.fractured {
+                    query.count_line.clone()
+                } else {
+                    count_line(&query, sel.both_slots).to_string()
+                });
                 match trade_link(league, &query.query) {
                     Ok(link) => {
                         view.link = Some(link);
@@ -622,6 +671,31 @@ fn floor_options(tiers: &[u32]) -> Vec<FloorOption> {
         label: format!("At least T{t}"),
     }));
     options
+}
+
+/// Where a real weight's pool weights come from, read from the weights the
+/// odds counted (`ch-data`'s `WeightSources`), never from its basis text:
+/// poe2db's pre-1.0 weights with their fetch date, then each other source
+/// with the date it was read, and whether poe2db shows only its placeholder
+/// for the pool or a counted weight is an estimate. `None` for odds that
+/// count no weight.
+fn weight_from(odds: &Odds) -> Option<String> {
+    let weights = odds.weights().filter(|w| !w.is_empty())?;
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(fetched) = &weights.poe2db {
+        parts.push(format!("pre-1.0, poe2db fetched {fetched}"));
+    }
+    for source in &weights.overrides {
+        parts.push(format!("{} read {}", source.name, source.read));
+    }
+    let mut line = format!("weight: {}", parts.join("; "));
+    if weights.poe2db_has_none() {
+        line.push_str(", poe2db shows only its placeholder");
+    }
+    if weights.estimate {
+        line.push_str(", some of them an estimate");
+    }
+    Some(line)
 }
 
 /// The mapping's reason in the panel's words.

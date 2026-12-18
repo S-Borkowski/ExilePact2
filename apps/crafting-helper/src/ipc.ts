@@ -381,6 +381,8 @@ export interface TradeSelection {
   picks: TradePickChoice[];
   /** *Both slots* (the default); false is *At least one*. */
   both_slots: boolean;
+  /** *Search for* (since 1.1.0): a rare base with the one pick fractured; false (the default) is a magic base. */
+  fractured: boolean;
 }
 
 /** One searchable modifier the base offers. */
@@ -399,6 +401,10 @@ export interface TradeModView {
   weight_source: TradeWeightSource;
   /** For a default weight: why the data has none here. */
   default_reason: string | null;
+  /** For a real weight: where and when its weights come from (`weight: pre-1.0, poe2db fetched 2026-12-17`); null for a default. */
+  weight_from: string | null;
+  /** Why the fractured search cannot take this modifier; null when the trade site lists a fractured stat for it. */
+  fractured_reason: string | null;
 }
 
 /** A modifier the base offers that the trade site cannot search for. */
@@ -663,6 +669,8 @@ const tradeMod = record<TradeModView>({
   weight: str,
   weight_source: oneOf(TRADE_WEIGHT_SOURCES),
   default_reason: nullable(str),
+  weight_from: nullable(str),
+  fractured_reason: nullable(str),
 });
 const trade = record<TradeView>({
   selection: record<TradeSelection>({
@@ -672,6 +680,7 @@ const trade = record<TradeView>({
     item_level: nullable(uint),
     picks: list(record<TradePickChoice>({ mod_id: str, floor: nullable(uint) })),
     both_slots: bool,
+    fractured: bool,
   }),
   classes: list(str),
   bases: list(str),

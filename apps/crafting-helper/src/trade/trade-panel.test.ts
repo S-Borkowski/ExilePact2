@@ -1,8 +1,10 @@
 // The *Find a base on trade* panel (`ui-design.md` § "Find a base on
 // trade"): every `trade-*` view fixture renders in the craft area's place,
 // each control sends `set_trade_search` with the whole selection, a default
-// weight is labelled with Rust's reason, the link is read-only text and the
-// Search button sends its command with no address. The Settings window's
+// weight is labelled with Rust's reason, the help line and a picked row say
+// where the weights come from, the fractured search (since 1.1.0) takes one
+// pick and disables a row with no fractured stat, the link is read-only text
+// and the Search button sends its command with no address. The Settings window's
 // Trade section is tested beside the rest of that window
 // (`../settings/settings-window.test.ts`).
 
@@ -56,6 +58,11 @@ const radio = (root: Element, name: string): HTMLInputElement =>
   [...root.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
     (r) => text(r.closest('label')?.querySelector('.choice-name')) === name,
   )!;
+/** The help line over the rows: what a weight means, and where the weights come from. */
+const WEIGHT_HELP =
+  "Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better. The search ranks results by these weights. Most weights are poe2db's, from before 1.0; where poe2db has none, Craft of Exile 2's; a picked modifier says which.";
+/** The fractured choice's name, as a screen reader hears it with its tag. */
+const FRACTURED_CHOICE = 'A rare base with a fractured modifier, not verified on results';
 /** Lets a focus move that waits for a tick happen. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -110,9 +117,7 @@ describe('the trade panel', () => {
         expect(text(mods.querySelector('.prompt')), name).toBe('Choose a base type to see its modifiers.');
       } else {
         expect(mods.querySelector('.prompt'), name).toBeNull();
-        expect(text(mods.querySelector('.help')), name).toBe(
-          'Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better. The search ranks results by these weights.',
-        );
+        expect(text(mods.querySelector('.help')), name).toBe(WEIGHT_HELP);
         for (const [key, label, list] of [
           ['prefixes', 'Prefixes', t.prefixes],
           ['suffixes', 'Suffixes', t.suffixes],
@@ -149,10 +154,25 @@ describe('the trade panel', () => {
         }
       }
 
-      // Match: Both slots or At least one, as the view says, and Rust's count line.
-      expect(radio(panel, 'Both slots').checked, name).toBe(sel.both_slots);
-      expect(radio(panel, 'At least one').checked, name).toBe(!sel.both_slots);
-      expect(texts(panel, '.match .hint'), name).toEqual(['A prefix and a suffix from your picks.', 'Any one of your picks.']);
+      // Search for: a magic base or a rare base with a fractured modifier, as
+      // the view says.
+      expect(text(panel.querySelector('.search-for legend')), name).toBe('Search for');
+      expect(radio(panel, 'A magic base').checked, name).toBe(!sel.fractured);
+      expect(radio(panel, FRACTURED_CHOICE).checked, name).toBe(sel.fractured);
+      expect(texts(panel, '.search-for .hint'), name).toEqual([
+        'Carries your picks; you craft it from magic.',
+        'Has your one pick fractured, so a Chaos reroll keeps it.',
+      ]);
+      // Match, in the magic search only: Both slots or At least one, as the
+      // view says, and Rust's count line.
+      if (sel.fractured) {
+        expect(panel.querySelector('.match'), name).toBeNull();
+      } else {
+        expect(radio(panel, 'Both slots').checked, name).toBe(sel.both_slots);
+        expect(radio(panel, 'At least one').checked, name).toBe(!sel.both_slots);
+        expect(texts(panel, '.match .hint'), name).toEqual(['A prefix and a suffix from your picks.', 'Any one of your picks.']);
+      }
+      expect(panel.querySelectorAll('.count-line').length, name).toBeLessThanOrEqual(1);
       const count = panel.querySelector('.count-line');
       if (t.count_line === null) expect(count, name).toBeNull();
       else expect(text(count), name).toBe(t.count_line);
@@ -518,6 +538,135 @@ describe('the trade panel', () => {
     expect(spawn.querySelectorAll('.mod-group .tag')).toHaveLength(0);
   });
 
+  it('trade weight help line says where the weights come from, and a picked row which', async () => {
+    const view = fixtureView('trade-picking');
+    const t = view.trade;
+    const { root } = await render(view);
+    const mods = root.querySelector('.modifiers')!;
+    // The help line: poe2db's from before 1.0, Craft of Exile 2's where
+    // poe2db has none, and a picked modifier says which.
+    expect(text(mods.querySelector('.help'))).toBe(WEIGHT_HELP);
+    // Each picked row with a real weight says where and when, as Rust sends it.
+    const picked = [...t.prefixes, ...t.suffixes].filter((m) => m.picked);
+    expect(picked.length).toBe(2);
+    for (const m of picked) {
+      expect(m.weight_source, m.mod_id).toBe('spawn');
+      expect(m.weight_from, m.mod_id).toMatch(/^weight: pre-1\.0, poe2db fetched \d{4}-\d{2}-\d{2}/);
+      expect(text(mods.querySelector(`li[data-mod="${m.mod_id}"] .picked .source`)), m.mod_id).toBe(m.weight_from);
+    }
+    // Fire resistance's side holds tiers Craft of Exile 2 weighed.
+    const fire = t.suffixes.find((m) => m.mod_id === 'suffix-to-fire-resistance')!;
+    expect(fire.weight_from).toMatch(/; Craft of Exile 2 read \d{4}-\d{2}-\d{2}$/);
+    // An unpicked row says nothing under its text; the source is not the
+    // default's reason line.
+    expect(mods.querySelectorAll('.source')).toHaveLength(2);
+    expect(mods.querySelectorAll('.picked .reason')).toHaveLength(0);
+    // A default weight says why instead, never a source.
+    const jewel = fixtureView('trade-default-weight');
+    expect([...jewel.trade.prefixes, ...jewel.trade.suffixes].every((m) => m.weight_from === null)).toBe(true);
+    const j = (await render(jewel)).root.querySelector('.modifiers')!;
+    expect(j.querySelectorAll('.source')).toHaveLength(0);
+    expect(text(j.querySelector('.help'))).toBe(WEIGHT_HELP);
+  });
+
+  it('trade_fractured_search_takes_one_pick_and_disables_a_row_without_a_fractured_stat', async () => {
+    const view = fixtureView('trade-fractured');
+    const t = view.trade;
+    expect(t.selection.fractured).toBe(true);
+    expect(t.selection.picks).toHaveLength(1);
+    const { root, bridge } = await render(view);
+    const panel = root.querySelector('.trade')!;
+
+    // The choice, its tag in words inside the label, and what to check.
+    const choice = radio(panel, FRACTURED_CHOICE);
+    expect(choice.checked).toBe(true);
+    const tag = choice.closest('label')!.querySelector('.tag')!;
+    expect(text(tag)).toBe('not verified on results');
+    const described = (choice.closest('fieldset')!.getAttribute('aria-describedby') ?? '').split(' ');
+    expect(described.map((id) => text(document.getElementById(id)))).toEqual([
+      'Not verified on results yet: check that the items the trade site lists show this modifier as fractured.',
+      t.count_line,
+    ]);
+    // No Match group; Rust's count line under Search for.
+    expect(panel.querySelector('.match')).toBeNull();
+    expect(text(panel.querySelector('.search-for .count-line'))).toBe(t.count_line);
+    expect(t.count_line).toMatch(/^The search asks for a rare item with .+ fractured\.$/);
+    // The link and the button as in the magic search.
+    expect(panel.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe(t.link);
+    expect(button(panel, 'Search on the trade site')!.disabled).toBe(false);
+
+    // A row with no fractured stat: disabled, not hidden, its reason as
+    // tooltip and description; every other row as it was.
+    const rows = [...t.prefixes, ...t.suffixes];
+    const without = rows.filter((m) => m.fractured_reason !== null);
+    expect(without.map((m) => m.mod_id)).toEqual(['suffix-recover-of-maximum-mana-on-kill']);
+    for (const m of rows) {
+      const li = panel.querySelector<HTMLLIElement>(`li[data-mod="${m.mod_id}"]`)!;
+      const box = li.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      expect(li.hidden, m.mod_id).toBe(false);
+      if (m.fractured_reason === null) {
+        expect(box.disabled, m.mod_id).toBe(false);
+        expect(li.hasAttribute('data-no-fractured'), m.mod_id).toBe(false);
+        expect(box.getAttribute('aria-describedby'), m.mod_id).toBeNull();
+      } else {
+        expect(box.disabled, m.mod_id).toBe(true);
+        expect(li.title, m.mod_id).toBe('no fractured stat for this modifier on the trade site');
+        expect(text(document.getElementById(box.getAttribute('aria-describedby')!)), m.mod_id).toBe(m.fractured_reason);
+      }
+    }
+
+    // Negative control: in the magic search the same row is a plain row.
+    const magic = fixtureView('trade-fractured');
+    magic.trade.selection.fractured = false;
+    const m = (await render(magic)).root;
+    const mana = m.querySelector<HTMLLIElement>('li[data-mod="suffix-recover-of-maximum-mana-on-kill"]')!;
+    expect(mana.hasAttribute('data-no-fractured')).toBe(false);
+    expect(mana.title).toBe('');
+    expect(mana.querySelector<HTMLInputElement>('input')!.disabled).toBe(false);
+    expect(m.querySelector('.match')).not.toBeNull();
+
+    // A pick kept from the magic search stays uncheckable, so it can be removed.
+    const kept = fixtureView('trade-fractured');
+    kept.trade.suffixes = kept.trade.suffixes.map((r) => (r.fractured_reason === null ? r : { ...r, picked: true }));
+    const k = (await render(kept)).root;
+    expect(k.querySelector<HTMLInputElement>('li[data-mod="suffix-recover-of-maximum-mana-on-kill"] input')!.disabled).toBe(false);
+
+    // Switching back to a magic base sends the whole selection, picks kept;
+    // the radios show the view's choice until the next view.
+    click(radio(panel, 'A magic base'));
+    expect(bridge.calls.at(-1)).toEqual({ name: 'set_trade_search', args: { search: { ...t.selection, fractured: false } } });
+    expect(radio(panel, FRACTURED_CHOICE).checked).toBe(true);
+  });
+
+  it('trade_fractured_search_with_several_picks_keeps_them_and_says_how_many_to_remove', async () => {
+    // From the magic search with two picks, the switch sends them all.
+    const picking = fixtureView('trade-picking');
+    const sel = picking.trade.selection;
+    expect(sel.fractured).toBe(false);
+    const { root, bridge } = await render(picking);
+    click(radio(root, FRACTURED_CHOICE));
+    expect(bridge.calls.at(-1)).toEqual({ name: 'set_trade_search', args: { search: { ...sel, fractured: true } } });
+    expect(radio(root, 'A magic base').checked).toBe(true);
+
+    // Rust's answer: the picks kept, no link, why beside the disabled button.
+    const several = fixtureView('trade-picking');
+    several.trade = {
+      ...several.trade,
+      selection: { ...sel, fractured: true },
+      count_line: null,
+      link: null,
+      can_search: false,
+      why_not: { kind: 'error', text: 'A fractured search takes one modifier: remove 1.' },
+    };
+    const r = (await render(several)).root;
+    expect(r.querySelector('.match')).toBeNull();
+    expect(r.querySelector('textarea')).toBeNull();
+    expect(button(r, 'Search on the trade site')!.disabled).toBe(true);
+    expect(text(r.querySelector('.search-bar .why'))).toBe('!A fractured search takes one modifier: remove 1.');
+    expect(r.querySelectorAll('.mod-group input[type="checkbox"]:checked')).toHaveLength(2);
+    expect(r.querySelector('.count-line')).toBeNull();
+  });
+
   it('trade_link_is_shown_read_only', async () => {
     const view = fixtureView('trade-picking');
     const link = view.trade.link!;
@@ -602,7 +751,7 @@ describe('the trade panel', () => {
       ['open_trade_search', {}],
       ['set_trade_search', { search: sel }],
     ]);
-    expect(Object.keys(sel).sort()).toEqual(['base', 'both_slots', 'class', 'item_level', 'open', 'picks']);
+    expect(Object.keys(sel).sort()).toEqual(['base', 'both_slots', 'class', 'fractured', 'item_level', 'open', 'picks']);
     for (const key of [...Object.keys(sel), ...sel.picks.flatMap((p) => Object.keys(p))]) {
       expect(key).not.toMatch(/url|uri|href|link|address|path|file|dir|location/i);
     }

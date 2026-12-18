@@ -61,5 +61,5 @@ pub use overrides::{OverrideSource, WeightOverride, WeightOverrides};
 pub use trade::{
     searchability, start_weight, suggested_item_level, trade_offer, trade_query, OfferedMod,
     Searchability, StartWeight, TradeEntry, TradeOffer, TradePick, TradeQuery, TradeSearch,
-    TradeStat, TradeStats, WeightSource, DEFAULT_WEIGHT, MAX_TRADE_PICKS,
+    TradeStat, TradeStats, WeightSource, DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };

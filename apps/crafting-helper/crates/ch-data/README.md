@@ -175,7 +175,12 @@ and offline: it builds the trade site's search JSON as a
 (embedded as `TRADE_STATS_JSON`, parsed by `trade_stats()`), which
 `tools/crafting_helper/trade_stats.py` writes from the site's public stat
 list: per class, per modifier id, the site's text and every id carrying it,
-or `searchable: false` with the reason (`hybrid`, `no trade stat`).
+or `searchable: false` with the reason (`hybrid`, `no trade stat`). Since
+1.1.0 a mapped modifier also carries `fractured`, its ids in the site's
+`fractured` group, one per explicit id, as the tool read them from the list
+(never made by renaming a prefix); the key is absent when the list has no
+fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
+923: Jewels' `Recover #% of maximum Mana on Kill`).
 
 - **Start weight** (`start_weight(data, variant, item_level, mod, floor)`):
   how rare a modifier is to roll on a base, as a 1-in-N add. The add pool
@@ -223,6 +228,22 @@ or `searchable: false` with the reason (`hybrid`, `no trade stat`).
   ordinary pool, an unreachable floor, or a modifier the site has no stat
   for. Each entry of the report carries the weight, its source, the
   reference value, the top value and the stat ids.
+- **The fractured search** (`TradeSearch::fractured`, since 1.1.0): a
+  **rare** item of the base, online, not corrupted, with the misc filter
+  `fractured_item` true and one stat group over the one pick's fractured
+  ids (`and` for one id; a `count` of 1 for a text the site lists under
+  several), `value.min` only for a chosen floor, no weight group, sorted by
+  price (`{"price":"asc"}`). `count_line` reads `The search asks for a rare
+  item with <modifier> fractured.` More than one pick is refused with `a
+  fractured search takes one modifier: remove <n>` (the caller keeps the
+  picks), and a pick without fractured ids with `NO_FRACTURED_STAT`;
+  `Searchability::fractured` holds the ids, empty when there are none. The
+  names (the `fractured.` group, `fractured_item`, `rare`) are a static
+  reading of the site's lists of 2026-12-17; whether a fractured modifier
+  also matches its `explicit.` id is not established, and that the site's
+  results honour the search is not verified (the owner's in-game check 1).
+  The magic search's query is unchanged, byte for byte
+  (`magic_search_is_unchanged_baseline`).
 - **The suggested item level** (`suggested_item_level(class, base,
   picks)`, since 0.1.4): the item level the picked floors need, the
   highest `ilvl` of any pick's floor tier on the base's variant (a better
@@ -274,7 +295,12 @@ refusals, and the suggested item level: none without a floor
 highest floor tier's level otherwise
 (`trade_suggested_item_level_is_the_highest_floor_tier_level`, the
 anchors above). A refresh of `trade-stats.json` that moves an id changes
-the Gloves anchors there.
+the Gloves anchors there. The magic search's query for four of those cases
+is pinned byte for byte (`magic_search_is_unchanged_baseline`), and the
+fractured search has its own: the fractured id, never the explicit one
+(`fractured_search_uses_the_fractured_stat_id`), and a rare, fractured
+item, one pick, refusing a modifier with no fractured id
+(`fractured_search_is_rare_and_fractured_only`).
 
 `tests/isolation.rs` (0.1.4) holds the add certainty: a pool of the
 target alone is certain on jewel tiers with placeholder weights

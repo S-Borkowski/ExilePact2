@@ -63,6 +63,26 @@ def stat_list():
     ]}
 
 
+def stat_list_with_fractured():
+    """The same list with a `fractured` group, as the site's list carries one since 1.0.
+
+    Life, Armour (Local), Accuracy and the first of Spirit's two ids have a
+    fractured entry. Two decoys: the fractured entry under Cast Speed's number
+    has another text, and Cast Speed's text sits under another number.
+    """
+    stats = stat_list()
+    stats["result"].append({"id": "fractured", "label": "Fractured", "entries": [
+        _entry("fractured.stat_101", "# to maximum Life", "fractured"),
+        _entry("fractured.stat_103", "#% increased Armour (Local)", "fractured"),
+        _entry("fractured.stat_104", "# to Accuracy Rating", "fractured"),
+        _entry("fractured.stat_106", "# to Spirit", "fractured"),
+        _entry("fractured.stat_109", "#% increased Cast Speed while Fractured", "fractured"),
+        _entry("fractured.stat_999", "#% increased Cast Speed", "fractured"),
+        _entry("fractured.forgemarked|2", "Greater Forgemark (Weapons)", "fractured"),
+    ]})
+    return stats
+
+
 def _mod(mod_id, lines, section="normal", kind=None):
     kind = kind or mod_id.split("-")[0]
     return {"id": mod_id, "section": section, "kind": kind, "family": ["F"], "lines": lines, "tiers": {}}
@@ -227,6 +247,86 @@ class Matching(unittest.TestCase):
         with self.assertRaisesRegex(trade_stats.ToolError, "explicit"):
             trade_stats.build_mapping(stats, class_files(), TODAY.isoformat())
         self.assertEqual(len(trade_stats.explicit_texts(stat_list())), 9)
+
+
+class Fractured(unittest.TestCase):
+    """The fractured stat ids a mapped modifier records, for the panel's fractured search."""
+
+    def fractured(self):
+        return trade_stats.build_mapping(stat_list_with_fractured(), class_files(), TODAY.isoformat())
+
+    def test_fractured_ids_are_read_from_the_list(self):
+        classes = self.fractured()["classes"]
+        self.assertEqual(classes["Rings"]["prefix-to-maximum-life"],
+                         {"text": "# to maximum Life", "ids": ["explicit.stat_101"],
+                          "fractured": ["fractured.stat_101"]})
+        # The local id's own fractured entry, and the global one on a class that takes it.
+        self.assertEqual(classes["Gloves"]["prefix-increased-armour"]["fractured"], ["fractured.stat_103"])
+        self.assertEqual(classes["Gloves"]["prefix-to-accuracy-rating"]["fractured"], ["fractured.stat_104"])
+        # Negative controls: Armour's plain id (102) and the local Accuracy (105)
+        # have no fractured entry, so the classes that take them get no key.
+        self.assertNotIn("fractured", classes["Rings"]["prefix-increased-armour"])
+        self.assertNotIn("fractured", classes["Bows"]["prefix-to-accuracy-rating"])
+
+    def test_no_fractured_key_unless_every_id_has_one(self):
+        classes = self.fractured()["classes"]
+        # Spirit's text is listed under two ids, and only the first has a fractured entry.
+        self.assertEqual(classes["Rings"]["suffix-to-spirit"],
+                         {"text": "# to Spirit", "ids": ["explicit.stat_106", "explicit.stat_107"]})
+        # Nothing is made by renaming a prefix: the entry under Cast Speed's
+        # number has another text, and the one with its text another number.
+        self.assertNotIn("fractured", classes["Rings"]["suffix-increased-cast-speed"])
+        self.assertNotIn("fractured.stat_109", json.dumps(self.fractured()))
+        # Not searchable entries stay as they were.
+        self.assertEqual(classes["Gloves"]["prefix-hybrid-armour-life"], {"searchable": False, "reason": "hybrid"})
+
+    def test_a_list_without_a_fractured_group_maps_as_before_baseline(self):
+        plain = mapping()
+        self.assertNotIn("fractured", json.dumps(plain))
+        self.assertEqual(trade_stats.check_mapping(plain, class_files()), [])
+        # The fractured group changes nothing else.
+        with_fractured = self.fractured()
+        for entries in with_fractured["classes"].values():
+            for entry in entries.values():
+                entry.pop("fractured", None)
+        self.assertEqual(with_fractured, plain)
+        self.assertEqual(trade_stats.fractured_ids(stat_list()), {})
+
+    def test_check_holds_the_fractured_key_to_its_rule(self):
+        files = class_files()
+        good = self.fractured()
+        self.assertEqual(trade_stats.check_mapping(good, files), [])
+
+        def broken(edit):
+            bad = copy.deepcopy(good)
+            edit(bad["classes"]["Rings"]["prefix-to-maximum-life"])
+            return trade_stats.check_mapping(bad, files)
+
+        cases = {
+            "fractured.stat_": lambda e: e.__setitem__("fractured", ["explicit.stat_101"]),
+            "parallel": lambda e: e.__setitem__("fractured", ["fractured.stat_101", "fractured.stat_102"]),
+            "same stat": lambda e: e.__setitem__("fractured", ["fractured.stat_102"]),
+            "empty": lambda e: e.__setitem__("fractured", []),
+        }
+        for word, edit in cases.items():
+            with self.subTest(defect=word):
+                problems = broken(edit)
+                self.assertTrue(any(word in p for p in problems), problems)
+
+    def test_map_writes_and_counts_the_fractured_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = write_data_dir(Path(tmp))
+            cache = Path(tmp) / "trade-cache"
+            with contextlib.redirect_stdout(io.StringIO()):
+                trade_stats.fetch(cache, fetcher=FakeSite(body=json.dumps(stat_list_with_fractured()).encode()),
+                                  today=TODAY)
+            out = io.StringIO()
+            written = trade_stats.write_map(cache, data, out=out)
+            self.assertEqual(written["classes"], self.fractured()["classes"])
+            self.assertEqual(trade_stats.check_dir(data), [])
+            # Of 20 searchable: Life on all four classes, Armour (Local) on Gloves
+            # and Bows, Accuracy (global) on Gloves, Rings and Wands.
+            self.assertIn("fractured: 9 of 20 searchable modifiers have a fractured stat id", out.getvalue())
 
 
 class Fetch(TempDirs):

@@ -7,11 +7,11 @@
 
 mod common;
 
-use ch_app::ch_data::{trade_query, TradePick, TradeSearch, MAX_TRADE_PICKS};
+use ch_app::ch_data::{trade_query, TradePick, TradeSearch, MAX_TRADE_PICKS, NO_FRACTURED_STAT};
 use ch_app::{
-    percent_encode, trade_link, App, CraftMode, GuideStatusView, StatusKind, TradePickChoice,
-    TradeSelection, TradeWeightSource, View, DEFAULT_TRADE_LEAGUE, MAX_TRADE_LINK_CHARS,
-    TRADE_SEARCH_URL,
+    percent_encode, trade_link, App, CraftMode, GuideStatusView, StatusKind, TradeModView,
+    TradePickChoice, TradeSelection, TradeWeightSource, View, DEFAULT_TRADE_LEAGUE,
+    MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 use common::*;
 use serde_json::{json, Value};
@@ -178,6 +178,7 @@ fn open_trade_search_opens_only_the_trade_address_built_from_the_state() {
             },
         ],
         both_slots: true,
+        fractured: false,
     })
     .unwrap();
     assert_eq!(query, want.query);
@@ -757,6 +758,7 @@ fn sandals_query(item_level: Option<u32>, floor: Option<u32>) -> Value {
             floor,
         }],
         both_slots: true,
+        fractured: false,
     })
     .unwrap()
     .query
@@ -866,5 +868,210 @@ fn trade_search_keeps_a_typed_item_level() {
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.suggested_item_level, None);
     assert!(view.trade.link.is_none());
+    app.shutdown();
+}
+
+// The fractured search (since 1.1.0) -----------------------------------------
+
+const JEWELS: &str = "Jewels";
+const SAPPHIRE: &str = "Sapphire";
+/// The one mapped modifier the site lists under no fractured id.
+const MANA_ON_KILL: &str = "suffix-recover-of-maximum-mana-on-kill";
+
+fn row<'a>(view: &'a View, id: &str) -> &'a TradeModView {
+    view.trade
+        .prefixes
+        .iter()
+        .chain(&view.trade.suffixes)
+        .find(|r| r.mod_id == id)
+        .unwrap_or_else(|| panic!("no row {id}"))
+}
+
+#[test]
+fn trade_fractured_search_takes_one_pick_and_keeps_the_rest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+
+    // Baseline: the magic search is the default.
+    assert!(!TradeSelection::default().fractured);
+    let view = choose(&app, RINGS, SAPPHIRE_RING, Some(75), &ring_picks());
+    assert!(!view.trade.selection.fractured);
+    let magic_link = view.trade.link.clone().expect("the magic link");
+
+    // Switching with two picks keeps both, and says how many to remove.
+    let mut sel = view.trade.selection.clone();
+    sel.fractured = true;
+    let view = app.set_trade_search(&sel);
+    assert_ne!(
+        view.status.as_ref().map(|s| s.kind),
+        Some(StatusKind::Error)
+    );
+    assert!(view.trade.selection.fractured);
+    assert_eq!(view.trade.selection.picks, ring_picks());
+    assert!(view.trade.link.is_none() && !view.trade.can_search);
+    let why = view.trade.why_not.as_ref().unwrap();
+    assert_eq!(
+        (why.kind, why.text.as_str()),
+        (
+            StatusKind::Error,
+            "A fractured search takes one modifier: remove 1."
+        )
+    );
+    let opened = app.open_trade_search();
+    assert_eq!(status(&opened).0, StatusKind::Error);
+    assert!(shell.rec().opened.is_empty());
+
+    // One pick: a rare item with it fractured, the link ch-data's.
+    sel.picks = vec![pick(LIFE, None)];
+    let view = app.set_trade_search(&sel);
+    assert_eq!(
+        view.trade.count_line.as_deref(),
+        Some("The search asks for a rare item with +# to maximum Life fractured.")
+    );
+    assert!(view.trade.can_search && view.trade.why_not.is_none());
+    let (league, query) = split_link(view.trade.link.as_deref().unwrap());
+    assert_eq!(league, "Conquerors%20of%20Wraeclast");
+    let want = trade_query(&TradeSearch {
+        class: RINGS.to_string(),
+        base: SAPPHIRE_RING.to_string(),
+        item_level: Some(75),
+        picks: vec![TradePick {
+            id: LIFE.to_string(),
+            floor: None,
+        }],
+        both_slots: true,
+        fractured: true,
+    })
+    .unwrap();
+    assert_eq!(query, want.query);
+    assert_eq!(
+        query["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"],
+        "rare"
+    );
+    assert_eq!(
+        query["query"]["stats"][0]["filters"][0]["id"],
+        "fractured.stat_3299347043"
+    );
+    let view = app.open_trade_search();
+    assert_eq!(shell.rec().opened.len(), 1);
+    assert_eq!(
+        status(&view),
+        (
+            StatusKind::Info,
+            "Opened the trade search in your browser.".to_string()
+        )
+    );
+
+    // Back to the magic search with both picks: the link as it was.
+    sel.fractured = false;
+    sel.picks = ring_picks();
+    let view = app.set_trade_search(&sel);
+    assert_eq!(view.trade.link.as_deref(), Some(magic_link.as_str()));
+    assert_eq!(
+        view.trade.count_line.as_deref(),
+        Some("The search asks for two: one prefix and one suffix.")
+    );
+    app.shutdown();
+}
+
+#[test]
+fn trade_fractured_mode_marks_a_modifier_without_a_fractured_stat() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+
+    let view = choose(&app, JEWELS, SAPPHIRE, None, &[]);
+    // Every row says whether it can be searched fractured, in either mode.
+    assert_eq!(
+        row(&view, MANA_ON_KILL).fractured_reason.as_deref(),
+        Some(NO_FRACTURED_STAT)
+    );
+    assert_eq!(
+        NO_FRACTURED_STAT,
+        "no fractured stat for this modifier on the trade site"
+    );
+    let others: Vec<&TradeModView> = view
+        .trade
+        .prefixes
+        .iter()
+        .chain(&view.trade.suffixes)
+        .filter(|r| r.mod_id != MANA_ON_KILL)
+        .collect();
+    assert!(!others.is_empty());
+    assert!(others.iter().all(|r| r.fractured_reason.is_none()));
+
+    // In the fractured mode a new pick of it is refused, nothing changed.
+    let mut sel = view.trade.selection.clone();
+    sel.fractured = true;
+    let view = app.set_trade_search(&sel);
+    assert!(view.trade.selection.fractured);
+    sel.picks = vec![pick(MANA_ON_KILL, None)];
+    let view = app.set_trade_search(&sel);
+    assert!(view.trade.selection.picks.is_empty());
+    let (kind, text) = status(&view);
+    assert_eq!(kind, StatusKind::Error);
+    assert!(text.ends_with(&format!("{NO_FRACTURED_STAT}.")), "{text}");
+
+    // Control: the magic search takes it.
+    sel.fractured = false;
+    let view = app.set_trade_search(&sel);
+    assert_eq!(view.trade.selection.picks, vec![pick(MANA_ON_KILL, None)]);
+    assert!(view.trade.can_search);
+
+    // Switching to the fractured mode with it picked keeps it, and says why
+    // there is no link.
+    sel.fractured = true;
+    let view = app.set_trade_search(&sel);
+    assert_eq!(view.trade.selection.picks, vec![pick(MANA_ON_KILL, None)]);
+    assert!(view.trade.link.is_none() && !view.trade.can_search);
+    let why = view.trade.why_not.as_ref().unwrap();
+    assert_eq!(why.kind, StatusKind::Error);
+    assert_eq!(
+        why.text,
+        format!("Recover #% of maximum Mana on Kill: {NO_FRACTURED_STAT}.")
+    );
+    app.shutdown();
+    let log = trade_lines(tmp.path());
+    assert!(
+        log.contains(&"trade: refused: a modifier with no fractured stat".to_string()),
+        "{log:?}"
+    );
+}
+
+#[test]
+fn trade_rows_say_where_their_weight_comes_from() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+
+    let view = choose(&app, RINGS, SAPPHIRE_RING, Some(75), &ring_picks());
+    // Life's pool is poe2db's alone; fire resistance's holds tiers poe2db
+    // shows only its placeholder for, weighed by Craft of Exile 2.
+    let life = row(&view, LIFE).weight_from.clone().unwrap();
+    let date = life
+        .strip_prefix("weight: pre-1.0, poe2db fetched ")
+        .unwrap_or_else(|| panic!("{life}"));
+    assert_eq!(date.len(), 10, "an ISO date: {life}");
+    let fire = row(&view, FIRE).weight_from.clone().unwrap();
+    assert!(
+        fire.starts_with(&format!("{life}; Craft of Exile 2 read ")),
+        "{fire}"
+    );
+    // Every real weight says where it comes from; a default says why instead.
+    for r in view.trade.prefixes.iter().chain(&view.trade.suffixes) {
+        assert_eq!(
+            r.weight_from.is_some(),
+            r.weight_source == TradeWeightSource::Spawn,
+            "{r:?}"
+        );
+    }
+    let view = choose(&app, JEWELS, SAPPHIRE, None, &[]);
+    assert!(view
+        .trade
+        .prefixes
+        .iter()
+        .chain(&view.trade.suffixes)
+        .all(|r| r.weight_from.is_none() && r.default_reason.is_some()));
     app.shutdown();
 }

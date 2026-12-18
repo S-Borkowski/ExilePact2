@@ -7,7 +7,7 @@ mod common;
 use ch_data::{
     class_data_by_name, start_weight, suggested_item_level, trade_offer, trade_query, trade_stats,
     ClassData, Kind, Odds, StartWeight, TradePick, TradeQuery, TradeSearch, WeightSource,
-    DEFAULT_WEIGHT, MAX_TRADE_PICKS,
+    DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };
 use common::{bare_class, hits, raw_fetched, raw_level, raw_pair, raw_rows, total, weight_basis};
 use serde_json::{json, Value};
@@ -41,6 +41,19 @@ fn search(class: &str, base: &str, item_level: Option<u32>, picks: Vec<TradePick
         item_level,
         picks,
         both_slots: true,
+        fractured: false,
+    }
+}
+
+fn fractured(
+    class: &str,
+    base: &str,
+    item_level: Option<u32>,
+    picks: Vec<TradePick>,
+) -> TradeSearch {
+    TradeSearch {
+        fractured: true,
+        ..search(class, base, item_level, picks)
     }
 }
 
@@ -716,4 +729,235 @@ fn trade_suggested_item_level_is_the_highest_floor_tier_level() {
         q.query["query"]["filters"]["type_filters"]["filters"]["ilvl"]["min"],
         json!(top)
     );
+}
+
+// The magic search, byte for byte --------------------------------------------
+
+/// Pinned before the fractured search existed: the magic search's query for
+/// the cases the tests above hold, as the link carries it. The fractured
+/// mode must leave every one as it was.
+#[test]
+fn magic_search_is_unchanged_baseline() {
+    let mut loose = search(
+        "Rings",
+        "Amethyst Ring",
+        Some(82),
+        vec![pick(RING_LIFE, None), pick(RING_COLD_RES, Some(1))],
+    );
+    loose.both_slots = false;
+    let cases: [(TradeSearch, &str); 4] = [
+        (
+            search(
+                "Rings",
+                "Amethyst Ring",
+                Some(82),
+                vec![pick(RING_LIFE, None), pick(RING_COLD_RES, Some(1))],
+            ),
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":2}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+        (
+            loose,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+        (
+            search(
+                "Rings",
+                "Amethyst Ring",
+                None,
+                vec![pick("suffix-to-all-attributes", None)],
+            ),
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1379411836"},{"id":"explicit.stat_2897413282"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1379411836","value":{"weight":4.428}},{"id":"explicit.stat_2897413282","value":{"weight":4.428}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+        (
+            search(
+                "Gloves",
+                "Ancient Mitts",
+                Some(82),
+                vec![
+                    pick("prefix-increased-armour", None),
+                    pick(RING_ACCURACY, None),
+                ],
+            ),
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1062208444"},{"id":"explicit.stat_803737631"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1062208444","value":{"weight":0.091}},{"id":"explicit.stat_803737631","value":{"weight":0.01868}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Ancient Mitts"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+    ];
+    for (s, want) in &cases {
+        assert_eq!(query(s).query.to_string(), *want, "{s:?}");
+    }
+}
+
+// The fractured search -------------------------------------------------------
+
+/// A rare base with the one pick fractured: the pick's fractured stat id
+/// from the mapping, never its explicit one, with the floor's value.
+#[test]
+fn fractured_search_uses_the_fractured_stat_id() {
+    let stats = trade_stats();
+    let fractured_ids = stats.fractured_ids("Rings", RING_LIFE).unwrap();
+    assert_eq!(
+        fractured_ids,
+        &vec!["fractured.stat_3299347043".to_string()]
+    );
+    let q = query(&fractured(
+        "Rings",
+        "Sapphire Ring",
+        None,
+        vec![pick(RING_LIFE, Some(1))],
+    ));
+    let stats_groups = q.query["query"]["stats"].as_array().unwrap();
+    assert_eq!(stats_groups.len(), 1, "one group, no weight group");
+    assert_eq!(group(&q, 0)["type"], "and");
+    assert_eq!(filter_ids(group(&q, 0)), vec!["fractured.stat_3299347043"]);
+    assert_eq!(
+        group(&q, 0)["filters"][0]["value"]["min"],
+        json!(rolls("Rings", "all", RING_LIFE, 1).0 as i64),
+        "the floor tier's minimum"
+    );
+    assert_eq!(q.entries.len(), 1);
+    assert_eq!(q.entries[0].stat_ids, *fractured_ids);
+    assert_eq!(q.count, 1);
+    assert_eq!(
+        q.count_line,
+        "The search asks for a rare item with +# to maximum Life fractured."
+    );
+    // No explicit id anywhere in the query.
+    assert!(!q.query.to_string().contains("explicit."), "{}", q.query);
+
+    // Any tier: no value floor.
+    let q = query(&fractured(
+        "Rings",
+        "Sapphire Ring",
+        None,
+        vec![pick(RING_LIFE, None)],
+    ));
+    assert_eq!(group(&q, 0)["filters"][0].get("value"), None);
+
+    // A text listed under two ids: either fractured id will do, so a count of one.
+    let id = "suffix-to-all-attributes";
+    let q = query(&fractured(
+        "Rings",
+        "Amethyst Ring",
+        None,
+        vec![pick(id, None)],
+    ));
+    assert_eq!(group(&q, 0)["type"], "count");
+    assert_eq!(group(&q, 0)["value"], json!({"min": 1}));
+    assert_eq!(
+        filter_ids(group(&q, 0)),
+        vec!["fractured.stat_1379411836", "fractured.stat_2897413282"]
+    );
+
+    // A local stat keeps its own fractured id.
+    let q = query(&fractured(
+        "Gloves",
+        "Ancient Mitts",
+        Some(82),
+        vec![pick("prefix-increased-armour", None)],
+    ));
+    assert_eq!(filter_ids(group(&q, 0)), vec!["fractured.stat_1062208444"]);
+}
+
+/// The fractured search asks for a rare, fractured, uncorrupted item of the
+/// base, takes one pick and refuses a modifier with no fractured stat.
+#[test]
+fn fractured_search_is_rare_and_fractured_only() {
+    let q = query(&fractured(
+        "Rings",
+        "Sapphire Ring",
+        Some(82),
+        vec![pick(RING_LIFE, None)],
+    ));
+    let v = &q.query;
+    assert_eq!(v["query"]["status"]["option"], "online");
+    assert_eq!(v["query"]["type"], "Sapphire Ring");
+    let filters = &v["query"]["filters"];
+    assert_eq!(
+        filters["type_filters"]["filters"]["rarity"]["option"],
+        "rare"
+    );
+    assert_eq!(filters["type_filters"]["filters"]["ilvl"]["min"], 82);
+    assert_eq!(
+        filters["misc_filters"]["filters"],
+        json!({"fractured_item": {"option": "true"}, "corrupted": {"option": "false"}})
+    );
+    assert_eq!(v["sort"], json!({"price": "asc"}));
+
+    // Negative control: the same pick in the magic search is magic and has
+    // no fractured filter.
+    let magic = query(&search(
+        "Rings",
+        "Sapphire Ring",
+        Some(82),
+        vec![pick(RING_LIFE, None)],
+    ));
+    let magic_filters = &magic.query["query"]["filters"];
+    assert_eq!(
+        magic_filters["type_filters"]["filters"]["rarity"]["option"],
+        "magic"
+    );
+    assert!(magic_filters["misc_filters"]["filters"]
+        .get("fractured_item")
+        .is_none());
+    assert!(!magic.query.to_string().contains("fractured."));
+
+    // One pick only; every pick is kept by the caller, so the refusal says
+    // how many to remove.
+    let two = fractured(
+        "Rings",
+        "Sapphire Ring",
+        Some(82),
+        vec![
+            pick(RING_LIFE, None),
+            pick(RING_COLD_RES, None),
+            pick(RING_ACCURACY, None),
+        ],
+    );
+    assert_eq!(
+        trade_query(&two).unwrap_err(),
+        "a fractured search takes one modifier: remove 2"
+    );
+    // The same picks search as magic.
+    assert!(trade_query(&TradeSearch {
+        fractured: false,
+        ..two
+    })
+    .is_ok());
+
+    // A modifier the site lists under no fractured id is refused, with the
+    // reason; the magic search still takes it.
+    let mana = "suffix-recover-of-maximum-mana-on-kill";
+    let stats = trade_stats();
+    assert!(stats.ids("Jewels", mana).is_some());
+    assert_eq!(stats.fractured_ids("Jewels", mana), None);
+    let why = trade_query(&fractured(
+        "Jewels",
+        "Sapphire",
+        None,
+        vec![pick(mana, None)],
+    ))
+    .unwrap_err();
+    assert!(why.ends_with(NO_FRACTURED_STAT), "{why}");
+    assert!(trade_query(&search("Jewels", "Sapphire", None, vec![pick(mana, None)])).is_ok());
+    let offer = trade_offer("Jewels", "Sapphire", None).unwrap();
+    let row = offer.suffixes.iter().find(|m| m.id == mana).unwrap();
+    assert!(row.search.searchable);
+    assert!(row.search.fractured.is_empty());
+    let life = trade_offer("Rings", "Sapphire Ring", None).unwrap();
+    let life = life.prefixes.iter().find(|m| m.id == RING_LIFE).unwrap();
+    assert_eq!(life.search.fractured, vec!["fractured.stat_3299347043"]);
+
+    // A hybrid is refused as in the magic search.
+    let hybrid = trade_offer("Gloves", "Ancient Mitts", None)
+        .unwrap()
+        .prefixes
+        .into_iter()
+        .find(|m| m.lines.len() > 1)
+        .expect("a hybrid glove prefix");
+    assert!(trade_query(&fractured(
+        "Gloves",
+        "Ancient Mitts",
+        None,
+        vec![pick(hybrid.id, None)]
+    ))
+    .is_err());
 }

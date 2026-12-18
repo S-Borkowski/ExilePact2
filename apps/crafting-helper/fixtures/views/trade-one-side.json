@@ -1905,11 +1905,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-chaos-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Chaos Damage",
         "weight": "23.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -1945,11 +1947,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-cold-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Cold Damage",
         "weight": "23.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -1985,11 +1989,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-fire-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Fire Damage",
         "weight": "23.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2025,11 +2031,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-lightning-damage",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Lightning Damage",
         "weight": "23.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2053,11 +2061,13 @@
             "label": "At least T3"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-increased-rarity-of-items-found",
         "picked": false,
         "side": "prefix",
         "text": "#% increased Rarity of Items found",
         "weight": "23.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2101,11 +2111,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-accuracy-rating",
         "picked": false,
         "side": "prefix",
         "text": "+# to Accuracy Rating",
         "weight": "11.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2153,11 +2165,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-evasion-rating",
         "picked": false,
         "side": "prefix",
         "text": "+# to Evasion Rating",
         "weight": "7.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2201,11 +2215,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-life",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Life",
         "weight": "8.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2265,11 +2281,13 @@
             "label": "At least T12"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-to-maximum-mana",
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Mana",
         "weight": "5.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2317,11 +2335,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-adds-to-cold-damage-to-attacks",
         "picked": false,
         "side": "prefix",
         "text": "Adds # to # Cold damage to Attacks",
         "weight": "17.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2369,11 +2389,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-adds-to-fire-damage-to-attacks",
         "picked": false,
         "side": "prefix",
         "text": "Adds # to # Fire damage to Attacks",
         "weight": "17.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2421,11 +2443,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-adds-to-lightning-damage-to-attacks",
         "picked": false,
         "side": "prefix",
         "text": "Adds # to # Lightning damage to Attacks",
         "weight": "17.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2473,11 +2497,13 @@
             "label": "At least T9"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "prefix-adds-to-physical-damage-to-attacks",
         "picked": false,
         "side": "prefix",
         "text": "Adds # to # Physical Damage to Attacks",
         "weight": "8.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
         "weight_source": "spawn"
       }
     ],
@@ -2485,6 +2511,7 @@
       "base": "Sapphire Ring",
       "both_slots": true,
       "class": "Rings",
+      "fractured": false,
       "item_level": 75,
       "open": true,
       "picks": [
@@ -2536,11 +2563,13 @@
             "label": "At least T7"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-life-regeneration-per-second",
         "picked": false,
         "side": "suffix",
         "text": "# Life Regeneration per second",
         "weight": "12.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2572,11 +2601,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-cast-speed",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Cast Speed",
         "weight": "17.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2608,11 +2639,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-mana-regeneration-rate",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Mana Regeneration Rate",
         "weight": "17.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2636,11 +2669,13 @@
             "label": "At least T3"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-increased-rarity-of-items-found",
         "picked": false,
         "side": "suffix",
         "text": "#% increased Rarity of Items found",
         "weight": "29.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2668,11 +2703,13 @@
             "label": "At least T4"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-all-attributes",
         "picked": false,
         "side": "suffix",
         "text": "+# to all Attributes",
         "weight": "54.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2716,11 +2753,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-dexterity",
         "picked": false,
         "side": "suffix",
         "text": "+# to Dexterity",
         "weight": "11.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2764,11 +2803,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-intelligence",
         "picked": false,
         "side": "suffix",
         "text": "+# to Intelligence",
         "weight": "11.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2812,11 +2853,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-strength",
         "picked": false,
         "side": "suffix",
         "text": "+# to Strength",
         "weight": "11.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2848,11 +2891,13 @@
             "label": "At least T5"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-all-elemental-resistances",
         "picked": false,
         "side": "suffix",
         "text": "+#% to all Elemental Resistances",
         "weight": "22.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2884,11 +2929,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-chaos-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Chaos Resistance",
         "weight": "70.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2928,11 +2975,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-cold-resistance",
         "picked": true,
         "side": "suffix",
         "text": "+#% to Cold Resistance",
         "weight": "12.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -2972,11 +3021,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-fire-resistance",
         "picked": true,
         "side": "suffix",
         "text": "+#% to Fire Resistance",
         "weight": "12.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -3016,11 +3067,13 @@
             "label": "At least T8"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-to-lightning-resistance",
         "picked": false,
         "side": "suffix",
         "text": "+#% to Lightning Resistance",
         "weight": "12.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -3056,11 +3109,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-gain-life-per-enemy-killed",
         "picked": false,
         "side": "suffix",
         "text": "Gain # Life per enemy killed",
         "weight": "19.5",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -3096,11 +3151,13 @@
             "label": "At least T6"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-gain-mana-per-enemy-killed",
         "picked": false,
         "side": "suffix",
         "text": "Gain # Mana per enemy killed",
         "weight": "19.5",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -3120,11 +3177,13 @@
             "label": "At least T2"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-leech-of-physical-attack-damage-as-life",
         "picked": false,
         "side": "suffix",
         "text": "Leech #% of Physical Attack Damage as Life",
         "weight": "43.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       },
       {
@@ -3144,11 +3203,13 @@
             "label": "At least T2"
           }
         ],
+        "fractured_reason": null,
         "mod_id": "suffix-leech-of-physical-attack-damage-as-mana",
         "picked": false,
         "side": "suffix",
         "text": "Leech #% of Physical Attack Damage as Mana",
         "weight": "43.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
         "weight_source": "spawn"
       }
     ],

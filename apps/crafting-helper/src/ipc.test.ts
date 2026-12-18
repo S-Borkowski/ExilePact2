@@ -55,6 +55,7 @@ describe('the TypeScript IPC types', () => {
       'trade-default-weight': ['paste', true, 'info', false, 'planning', true],
       'trade-refused': ['paste', true, 'error', false, 'planning', true],
       'trade-floor': ['paste', true, 'info', false, 'planning', true],
+      'trade-fractured': ['paste', true, 'info', false, 'planning', true],
     });
     // The overlay's content is there exactly while guiding, and it shows
     // only with content; the M5 views had no game in front, so it stays hidden.
