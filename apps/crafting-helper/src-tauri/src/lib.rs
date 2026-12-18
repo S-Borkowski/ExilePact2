@@ -32,10 +32,13 @@
 //!   (the release list and the two fixed assets of a crafting helper
 //!   release; no caller names a host or a URL). `ch-app` calls it only on a
 //!   check's or an install's own thread.
-//! - **League list**: the shell's league fetch is `ep-net`'s fixed request
-//!   for the trade site's league list (its host and path are `ep-net`'s
-//!   constants), which `ch-app` makes only on the `refresh_trade_leagues`
-//!   command's own thread.
+//! - **Exchange data**: the shell's feed fetch is `ep-net`'s fixed request
+//!   for one ended hour of GGG's Currency Exchange feed (its host and path
+//!   prefix are `ep-net`'s constants; the hour, a number, is the only thing
+//!   passed), which `ch-app` makes on its own threads only: once at start
+//!   with *Show average cost* on, for the prices, and on the
+//!   `refresh_trade_leagues` command, for league names. The shell's UTC
+//!   clock is the trait's default, the system's.
 //! - **Commands**: `get_view`, `get_app_settings` and `get_catalogue`
 //!   (sync) and the async `grab_text`, `open_settings`, `update_settings`,
 //!   `set_hotkey`, `check_for_updates`, `install_update`, `cancel_update`,
@@ -80,8 +83,9 @@
 //! copies the game's client area and reads its item tooltips with Windows'
 //! OCR, in memory: no copy, crop or OCR line is written or logged. Its
 //! other effects outside its windows are the beep, the update check's
-//! requests to GitHub, the trade site's league list when the user presses
-//! the refresh icon, opening Craft of Exile's one address or the trade
+//! requests to GitHub, one hour of GGG's exchange data at each start with
+//! *Show average cost* on and when the user presses the league refresh
+//! icon, opening Craft of Exile's one address or the trade
 //! search link in the default browser when the user presses its button and,
 //! when the user presses the install button, replacing its own exe.
 
@@ -250,11 +254,12 @@ impl ch_app::Shell for TauriShell {
             .map_err(|e| e.to_string())
     }
 
-    /// The trade site's league list, through `ep-net`'s one fixed request
-    /// for it (no address is passed or logged here); called on the
-    /// refresh's own thread.
-    fn fetch_trade_leagues(&self) -> Result<Answer, String> {
-        ep_net::fetch_trade_leagues()
+    /// One ended hour of GGG's exchange data, through `ep-net`'s one fixed
+    /// request for it (no address is passed or logged here; `ep-net` refuses
+    /// an hour that has not ended); called on the price request's and the
+    /// league refresh's own threads.
+    fn fetch_exchange_hour(&self, hour: u64) -> Result<Answer, String> {
+        ep_net::fetch_exchange_hour(hour)
             .map(|r| Answer {
                 status: r.status,
                 body: r.body,
@@ -779,8 +784,9 @@ fn cancel_update(app: Shared<'_>) -> SettingsView {
     app.cancel_update()
 }
 
-/// The refresh icon: returns at once, refreshing; `ch-app` asks the trade
-/// site for its league list on a thread of its own. Takes no address.
+/// The refresh icon: returns at once, refreshing; `ch-app` asks GGG's
+/// exchange data for one ended hour on a thread of its own and reads its
+/// league names. Takes no address.
 #[tauri::command(async)]
 fn refresh_trade_leagues(app: Shared<'_>) -> SettingsView {
     app.refresh_trade_leagues()

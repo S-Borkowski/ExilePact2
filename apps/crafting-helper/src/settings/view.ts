@@ -2,8 +2,8 @@
 // (`crates/ch-app/src/view.rs`): `ep-update`'s `AppSettingsView`
 // (`apps/shared/crates/ep-update/src/view.rs`) flattened in, then the
 // theme, the hotkey, what the last hotkey change said, the blocked currencies, the
-// overlay's position, the screen watch, and the trade search's league with
-// the leagues offered for it.
+// overlay's position, the screen watch, the trade search's league with
+// the leagues offered for it, and *Show average cost*.
 // Field names are snake_case exactly as serde writes them in
 // `ch:app-settings` and the answer to `get_app_settings`. The window renders
 // these values; whether a check runs, what it found, which version is newer,
@@ -95,9 +95,9 @@ export interface SettingsView extends AppSettingsView {
   /** The league the trade search opens in. */
   trade_league: string;
   /**
-   * The leagues the League select offers, in order: the shipped list until a
-   * refresh this run, then the trade site's; the saved league always among
-   * them (last when the list lacks it).
+   * The leagues the League select offers, in order: the shipped list, then
+   * the names this run's refreshes read from GGG's exchange data that it
+   * lacks, then the saved league when none of them is it.
    */
   trade_leagues: string[];
   /** A refresh of the list is running: the refresh button is busy. */
@@ -108,6 +108,10 @@ export interface SettingsView extends AppSettingsView {
    * holds it; null with nothing to say.
    */
   trade_league_note: StatusLine | null;
+  /** *Show average cost*: one price request each time the helper opens, and the costs (off by default). */
+  show_cost: boolean;
+  /** Turned on in this run: "Prices are asked for the next time the helper opens."; null otherwise. */
+  show_cost_note: string | null;
 }
 
 // One field spec per type, from `../ipc.ts`'s checks: `Spec<T>` makes the
@@ -138,6 +142,8 @@ const settings = record<SettingsView>({
   trade_leagues: list(str),
   trade_leagues_refreshing: bool,
   trade_league_note: nullable(statusLine),
+  show_cost: bool,
+  show_cost_note: nullable(str),
 });
 
 /** Every way `value` differs from a `SettingsView`; empty when it is one. */

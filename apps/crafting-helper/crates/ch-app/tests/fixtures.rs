@@ -17,7 +17,8 @@ use std::sync::atomic::Ordering;
 
 use ch_app::{
     CatalogueGroup, CraftMode, GameWindow, GuideStatusView, InstallState, OcrReadiness,
-    OutcomeSource, OutcomeWord, OverlayPosition, SettingsView, StatusKind, TradePickChoice,
+    OutcomeSource, OutcomeWord, OverlayPosition, PricesState, SettingsView, StatusKind,
+    TradePickChoice, SHOW_COST_NOTE,
     TradeSelection, TradeWeightSource, Version, View, DEFAULT_TRADE_LEAGUE, SHIPPED_TRADE_LEAGUES,
 };
 use common::*;
@@ -127,21 +128,22 @@ fn app_settings_views() -> Vec<(&'static str, SettingsView)> {
     ));
     h.app.shutdown();
     let shell = FakeShell::default();
-    shell.answer_leagues(Ok(site_leagues()));
-    shell.hold_leagues(true);
+    shell.answer_feed(Ok(site_leagues()));
+    shell.hold_feed(true);
     let h = harness(Setup {
         shell: Some(shell.clone()),
         ..Setup::default()
     });
     h.app.start();
     out.push(("trade-league-refreshing", h.app.refresh_trade_leagues()));
-    shell.hold_leagues(false);
-    wait_refreshed(&h.app, &shell);
+    shell.hold_feed(false);
+    // The refresh's note: the names added to the shipped list.
+    out.push(("trade-league-refreshed", wait_refreshed(&h.app, &shell)));
     h.app.shutdown();
     let shell = FakeShell::default();
     let mut answer = site_leagues();
     answer.status = 503;
-    shell.answer_leagues(Ok(answer));
+    shell.answer_feed(Ok(answer));
     let h = harness(Setup {
         shell: Some(shell.clone()),
         ..Setup::default()
@@ -153,7 +155,45 @@ fn app_settings_views() -> Vec<(&'static str, SettingsView)> {
         wait_refreshed(&h.app, &shell),
     ));
     h.app.shutdown();
+
+    // The Cost section: *Show average cost* saved on (the open asked for
+    // prices), and turned on in this run (asked for at the next open).
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(cost_answer()));
+    let h = harness(Setup {
+        saved: Some(json!({ "schema": 1, "show_cost": true })),
+        shell: Some(shell.clone()),
+        ..Setup::default()
+    });
+    h.app.start();
+    out.push(("cost-on", h.app.get_app_settings()));
+    h.app.shutdown();
+    let h = harness(Setup::default());
+    h.app.start();
+    out.push((
+        "cost-turned-on",
+        h.app.update_settings(&json!({ "show_cost": true })).unwrap(),
+    ));
+    h.app.shutdown();
     out
+}
+
+/// An hour of the exchange data in which the default league traded the
+/// Chaos Orb (12 Exalted Orbs each) and the Divine Orb (240 each) against
+/// the Exalted Orb, and another league traded too.
+fn cost_answer() -> ch_app::Answer {
+    feed_answer(vec![
+        market(DEFAULT_TRADE_LEAGUE, CHAOS, EXALTED, 100, 1200),
+        market(DEFAULT_TRADE_LEAGUE, DIVINE, EXALTED, 5, 1200),
+        market("Standard", CHAOS, EXALTED, 10, 100),
+    ])
+}
+
+/// A started app with *Show average cost* saved on, whose open's price
+/// request `shell` answers.
+fn cost_app(dir: &Path, shell: &FakeShell) -> std::sync::Arc<ch_app::App> {
+    save_settings(dir, &json!({ "schema": 1, "show_cost": true }));
+    start(dir, shell)
 }
 
 /// The trade panel's selection, open, as the page sends it.
@@ -592,6 +632,36 @@ fn main_views() -> Vec<(&'static str, View)> {
     }];
     out.push(("trade-fractured", app.set_trade_search(&sel)));
     app.shutdown();
+
+    // The prices with *Show average cost* on: being asked for (the request
+    // held in flight), read, and none (the request failed).
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(cost_answer()));
+    shell.hold_feed(true);
+    let app = cost_app(&tmp.path().join("prices-asking"), &shell);
+    out.push(("prices-asking", app.get_view()));
+    shell.hold_feed(false);
+    app.shutdown();
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(cost_answer()));
+    let app = cost_app(&tmp.path().join("prices-ready"), &shell);
+    wait_until("the prices", || {
+        app.get_view()
+            .prices
+            .is_some_and(|p| p.state == PricesState::Ready)
+    });
+    out.push(("prices-ready", app.get_view()));
+    app.shutdown();
+    let shell = FakeShell::default();
+    shell.answer_feed(Err("the request timed out".to_string()));
+    let app = cost_app(&tmp.path().join("prices-none"), &shell);
+    wait_until("no prices", || {
+        app.get_view()
+            .prices
+            .is_some_and(|p| p.state == PricesState::None)
+    });
+    out.push(("prices-none", app.get_view()));
+    app.shutdown();
     out
 }
 
@@ -665,7 +735,10 @@ fn fixtures_are_current() {
                 | "overlay-settings"
                 | "trade-league"
                 | "trade-league-refreshing"
+                | "trade-league-refreshed"
                 | "trade-league-refresh-refused"
+                | "cost-on"
+                | "cost-turned-on"
         ) {
             assert_eq!(part, json!(state), "{name}");
         }
@@ -713,9 +786,18 @@ fn fixtures_are_current() {
         refused.trade_league_note.as_ref().unwrap().kind,
         StatusKind::Error
     );
+    let refreshed = by("trade-league-refreshed");
+    assert!(!refreshed.trade_leagues_refreshing);
+    assert_eq!(refreshed.trade_leagues.len(), SHIPPED_TRADE_LEAGUES.len() + 2);
+    assert_eq!(
+        refreshed.trade_league_note.as_ref().unwrap().text,
+        "Refreshed: 3 leagues, 2 of them added from GGG's exchange data."
+    );
     for (name, v) in &settings {
         if *name != "trade-league" {
             assert_eq!(v.trade_league, DEFAULT_TRADE_LEAGUE, "{name}");
+        }
+        if *name != "trade-league-refreshed" {
             assert_eq!(v.trade_leagues, SHIPPED_TRADE_LEAGUES, "{name}");
         }
         if !name.starts_with("trade-league-") {
@@ -726,8 +808,46 @@ fn fixtures_are_current() {
         }
     }
 
+    // The Cost section: off everywhere but its own two states; the note
+    // only where the switch was turned on in this run.
+    assert!(by("cost-on").show_cost && by("cost-on").show_cost_note.is_none());
+    assert!(by("cost-turned-on").show_cost);
+    assert_eq!(
+        by("cost-turned-on").show_cost_note.as_deref(),
+        Some(SHOW_COST_NOTE)
+    );
+    for (name, v) in &settings {
+        if !name.starts_with("cost-") {
+            assert!(!v.show_cost && v.show_cost_note.is_none(), "{name}");
+        }
+    }
+
     // Each main view shows what it is named for.
     let view = |n: &str| &views.iter().find(|(name, _)| *name == n).unwrap().1;
+    // The prices: in their three states alone; every other view, made
+    // with the switch off, carries no field of them.
+    for (name, state) in [
+        ("prices-asking", PricesState::Asking),
+        ("prices-ready", PricesState::Ready),
+        ("prices-none", PricesState::None),
+    ] {
+        assert_eq!(view(name).prices.as_ref().unwrap().state, state, "{name}");
+    }
+    assert_eq!(
+        view("prices-ready").prices.as_ref().unwrap().line,
+        "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17."
+    );
+    assert_eq!(
+        view("prices-none").prices.as_ref().unwrap().line,
+        "No prices: the request timed out. They are asked for again the next time the helper opens."
+    );
+    for (name, v) in &views {
+        if !name.starts_with("prices-") {
+            assert!(v.prices.is_none(), "{name}");
+            let value = serde_json::to_value(v).unwrap();
+            assert!(value.get("prices").is_none(), "{name}");
+        }
+    }
     assert!(view("empty").grab.is_none() && view("empty").status.is_none());
     assert!(view("grabbed-item").grab.as_ref().unwrap().looks_like_item);
     assert!(
@@ -1137,8 +1257,8 @@ fn fixtures_are_current() {
         .iter()
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
-    assert_eq!(settings.len(), 17);
-    assert_eq!(views.len(), 39);
+    assert_eq!(settings.len(), 20);
+    assert_eq!(views.len(), 42);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

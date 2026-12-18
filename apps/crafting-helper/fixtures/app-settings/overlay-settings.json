@@ -10,6 +10,8 @@
   },
   "overlay_position": "bottom-right",
   "screen_watch": false,
+  "show_cost": false,
+  "show_cost_note": null,
   "theme": "exile",
   "trade_league": "Conquerors of Wraeclast",
   "trade_league_note": null,

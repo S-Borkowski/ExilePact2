@@ -110,6 +110,34 @@ export interface View {
   craft: CraftView;
   /** The *Find a base on trade* panel: always present; its selection says whether it is open. */
   trade: TradeView;
+  /**
+   * Where the prices are from, or why there are none: present only with
+   * *Show average cost* on and a price request made at this open; absent
+   * (not null) otherwise. The page does not draw it yet.
+   */
+  prices?: PricesView;
+}
+
+export const PRICES_STATES = ['asking', 'ready', 'no_trades', 'none'] as const;
+export type PricesState = (typeof PRICES_STATES)[number];
+
+/**
+ * This open's prices, as Rust words them: `line` is the stamp (`Prices:
+ * <league>, the hour to <hh>:00 UTC, <date>.`, with the old league named
+ * after a league change), the hour being asked for, or `No prices: <reason>.
+ * They are asked for again the next time the helper opens.`
+ */
+export interface PricesView {
+  state: PricesState;
+  line: string;
+  /** The league the prices are for; null when no answer was read. */
+  league: string | null;
+  /** The hour asked for (the unix time it starts at); null when nothing was sent. */
+  hour: number | null;
+  /** The Settings league changed since: these are the old league's prices. */
+  league_changed: boolean;
+  /** How many catalogue items have a price. */
+  priced: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -769,6 +797,15 @@ const trade = record<TradeView>({
   why_not: nullable(statusLine),
 });
 
+const prices = record<PricesView>({
+  state: oneOf(PRICES_STATES),
+  line: str,
+  league: nullable(str),
+  hour: nullable(uint),
+  league_changed: bool,
+  priced: uint,
+});
+
 const view = record<View>({
   theme,
   hotkey: str,
@@ -778,6 +815,7 @@ const view = record<View>({
   update_available: nullable(str),
   craft,
   trade,
+  prices: optional(prices),
 });
 
 /** Every way `value` differs from a `View`; empty when it is one. */

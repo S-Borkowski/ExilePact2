@@ -577,8 +577,9 @@ of them fractured, so a craft can start from a bought base.
 - **The trade league**: the search opens in the league chosen in
   Settings, *Trade* (`Conquerors of Wraeclast` by default since 1.1.0). The
   **League** dropdown offers the four leagues this version shipped with, and the
-  **refresh icon** beside it asks the trade site for its current leagues
-  (one request, only on that click; Privacy). The refreshed list lasts
+  **refresh icon** beside it asks GGG's public exchange data which leagues
+  traded in a recent full hour and adds those the list lacks (one request,
+  only on that click; Privacy). The refreshed list lasts
   until the app closes and is never saved; the league you chose is saved
   and always offered, even when a list lacks it. A saved league in neither
   the shipped list nor this run's refreshed one is kept, never replaced, and
@@ -703,7 +704,9 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
   `top-center`, `top-right`, `bottom-left`, `bottom-center` or
   `bottom-right`; any other value, or none, loads the default,
   `top-center`), `screen_watch` (*Read the item from the screen*; any
-  value but `false`, or none, loads it on) and `trade_league` (the league
+  value but `false`, or none, loads it on), `show_cost` (*Show average
+  cost*: the price request at each start; any value but `true`, or none,
+  loads it off) and `trade_league` (the league
   the trade search opens in, as the trade site writes it: 1 to 64
   characters once trimmed, with no control character; anything else, or
   none, loads the default, `Conquerors of Wraeclast`) and `theme` (the Settings
@@ -793,11 +796,22 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
       <reason>` for a selection the app did not take or a search it could
       not open (no class, base type or pick, a link over 2,000
       characters);
-    - `trade: leagues refreshed, <n> leagues, <s> skipped` (`1 league`)
-      when a refresh's answer was taken, and `trade: league refresh
-      refused: <reason>` when it was not (the request failed, the site
-      answered another status than 200, the answer was over 64 KiB, not a
-      league list, over 50 entries, or left no league).
+    - `trade: leagues refreshed, <n> leagues, <a> added, <s> skipped`
+      (`1 league`) when a refresh's answer was taken, and `trade: league
+      refresh refused: <reason>` when it was not (the request failed, the
+      exchange data answered another status than 200, the answer was over
+      16 MiB, not GGG's exchange data, named over 50 leagues, or named no
+      public league, or this computer's clock reads a time before the
+      first hour the helper asks for).
+  - The price request's `prices:` lines, counts and reasons only, never a
+    league: `prices: asking for one hour` when a start with *Show average
+    cost* on sends it, then `prices: read, <k> items priced, <t> of <m>
+    markets traded`, `prices: none: <reason>` (the request failed, the
+    answer's status was not 200, the answer was not GGG's exchange data,
+    or `the league had no trades in that hour`), or instead of all of
+    these `prices: not asked: <reason>` when the clock reads a time before
+    the first hour the helper asks for; `cost: on` or `cost: off` when the
+    setting changes.
   - `blocked currencies: N ids` when the list changes; `settings refused:
     <reason>` when the Settings window sends a change the app does not
     take; `error: settings window: <reason>` when that window could not be
@@ -873,17 +887,23 @@ closing the main window quits the app with it. From the top:
   league list from the trade site"), and the help line "The league the
   trade search opens in. The refresh button asks the trade site
   (pathofexile.com) for its current leagues; nothing is sent until you
-  click it, and the new list lasts until the app closes." Before a
+  click it, and the new list lasts until the app closes." (That wording
+  predates the move: the refresh now asks GGG's public exchange data,
+  `web.poecdn.com`, for the same recent full hour the price request would,
+  and reads league names only, never prices.) Before a
   refresh the dropdown offers the four leagues this version shipped with
   (Conquerors of Wraeclast, HC Conquerors of Wraeclast, Standard,
-  Hardcore); after one, the trade site's Path of Exile 2
-  leagues in its order, leaving out another realm's, a private league
-  and a name the app would not take. The saved league is always offered,
-  last when the list lacks it. While a refresh runs the icon is disabled
-  and the note reads "Refreshing the league list…"; then `Refreshed: <n>
-  leagues from the trade site.` (with `; <s> skipped`), or `! Not
-  refreshed: <reason>. The list and your league are unchanged.` A second
-  click while one runs sends nothing. While the saved league is in neither
+  Hardcore); after one, those four, then each league the hour's markets
+  name that the list lacks, in the answer's order, leaving out a private
+  league (`<name> (PL<digits>)`), `Early Access` and `HC Early Access`,
+  and a name the app would not take. A refresh adds and never removes: a
+  league with no market in that hour stays. The saved league is always
+  offered, last when the list lacks it. While a refresh runs the icon is
+  disabled and the note reads "Refreshing the league list…"; then
+  `Refreshed: <n> leagues, <a> of them added from GGG's exchange data.`
+  (`…from GGG's exchange data, none of them new.` when it added none), or
+  `! Not refreshed: <reason>. The list and your league are unchanged.` A
+  second click while one runs sends nothing. While the saved league is in neither
   list, the note says, after any of these, `The saved league is not in the
   current list and may have ended.` (since 1.1.0).
 - **Updates**, the waystone roller's section: *Automatically check for
@@ -1015,8 +1035,9 @@ The rules, the rows' keys and what backs the values: the research note's
   craft's counts, ids, refusal reasons and outcome words.
 - **Its other effects outside its windows** are the overlay over the game
   while a craft is guided, the refusal tone, the
-  update check's requests to GitHub, the trade site's league list when you
-  click the refresh icon, opening Craft of Exile or the trade search in
+  update check's requests to GitHub, one hour of GGG's public exchange data
+  at each start with *Show average cost* on (off by default) and when you
+  click the league refresh icon, opening Craft of Exile or the trade search in
   the default browser when you press its button and, when you press the
   install button, replacing its own exe.
 - **Two web addresses, each opened only by its button.** *Explore more
@@ -1046,10 +1067,11 @@ The rules, the rows' keys and what backs the values: the research note's
   site for a search id: the link is built on this machine) and writes
   nothing to the clipboard: the link is shown for you to select and copy.
   The guard pins each of these (`tests.test_crafting_helper_guard`).
-- **Network: only the update check, the install and the league list, only
-  when you ask.** With *Automatically check for updates* off (the
-  default), no *Check now* pressed and the league refresh icon not
-  clicked, the app sends and receives nothing (the Craft of Exile page
+- **Network: only the update check, the install, the league list and the
+  prices, only when you ask.** With *Automatically check for updates* off
+  (the default), *Show average cost* off (the default), no *Check now*
+  pressed and the league refresh icon not clicked, the app sends and
+  receives nothing (the Craft of Exile page
   and the trade search are your browser's connections, not the app's). A
   check is one `GET
   https://api.github.com/repos/S-Borkowski/ExilePact2/releases?per_page=30`,
@@ -1072,23 +1094,41 @@ The rules, the rows' keys and what backs the values: the research note's
   or keeps the address. Each download stops at the size the release lists
   (at most 64 MiB for the exe, 4 KiB for the signature), after 30 s without
   a byte, or after 15 minutes in all.
-- **The league list** (since 0.1.3), only when you click the refresh icon
-  beside *League* in Settings, *Trade* (the `refresh_trade_leagues`
-  command, which takes no argument): one `GET
-  https://www.pathofexile.com/api/trade2/data/leagues`, port 443 only,
-  from Rust through the same shared `ep-net` and WinHTTP, with two
-  headers, `Accept: application/json` and the same `User-Agent`, and
-  nothing of your settings, item or searches. Never at start, on a timer,
-  on opening Settings or the trade panel, after an update check or on a
-  settings change; a click while one runs sends nothing. The answer is
-  read up to 64 KiB within 20 s (the release list's timeouts), only its
-  Path of Exile 2, non-private league names are kept, in memory for this
-  run, and the answer is never saved or logged: the next start offers the
-  shipped list again and sends nothing.
+- **One hour of GGG's public exchange data**: one `GET
+  https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, where
+  `<hour>` is the unix time the hour starts at and the only thing the
+  request carries that changes, port 443 only, from Rust through the same
+  shared `ep-net` and WinHTTP, with `Accept: application/json`, the same
+  `User-Agent` and the `Accept-Encoding: gzip` WinHTTP adds, and nothing
+  of your settings, league, item or searches (the answer holds every
+  league, and the app reads yours from it on this machine). The hour is
+  the latest one that ended at least 10 minutes before, by this
+  computer's UTC clock; a clock that reads a time before 2026-12-13
+  18:00 UTC sends nothing, and `ep-net` refuses an hour that has not
+  ended. The answer is read up to 16 MiB (decompressed) within 20 s (the
+  release list's timeouts), no redirect is followed, and the answer is
+  never saved or logged. It is sent in two cases only:
+  - **The prices**, only with *Show average cost* on (Settings; off by
+    default and off unless saved as on): once each time the app starts,
+    on a thread of its own. Never on a timer, after a failure, on a league
+    change or when you turn the setting on (the next start asks). The
+    prices are read for the league chosen in Settings and kept in memory
+    for this run; a failed or refused answer, a 429 included, is shown as
+    the reason there are no prices and is never retried.
+  - **The league list** (since 0.1.3; from GGG's exchange data since this
+    version), only when you click the refresh icon beside *League* in
+    Settings, *Trade* (the `refresh_trade_leagues` command, which takes no
+    argument): the league names the hour's markets carry, never prices,
+    in memory for this run. Never at start, on a timer, on opening
+    Settings or the trade panel, after an update check or on a settings
+    change; a click while one runs sends nothing. The next start offers
+    the shipped list again. With *Show average cost* off, this click is
+    the only thing that contacts the exchange data.
 - For every request: no cookie and no credential is sent, the proxy is the
   system's, and TLS and its certificate checks are Windows'. GitHub, or
-  for the league list the trade site, sees your IP address and those
-  headers; nothing else leaves. The app's code
+  for the prices and the league list GGG's `web.poecdn.com`, sees your IP
+  address and those headers (and, for the latter, the hour); nothing else
+  leaves. The app's code
   outside the shared `ep-net` crate has no network code
   (`tests.test_crafting_helper_guard`). (WebView2, Microsoft's runtime that
   draws the windows, may connect on its own, as for the quest tracker.) The
@@ -1116,7 +1156,7 @@ The rules, the rows' keys and what backs the values: the research note's
 
 | Path | What it holds |
 |---|---|
-| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) and the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the refresh answer read and filtered; the request itself is the shell's `fetch_trade_leagues`). Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
+| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on). Both requests are the shell's `fetch_exchange_hour`. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
 | `apps/crafting-helper/crates/ch-watch/` | The screen watch's pure part, with no thread, clock or Windows call: the locator that finds item tooltips in a copy of the game's client (`locator.rs`), the reader that OCRs each tooltip's crop through the calls it is given and reports one under the overlay as covered (`reader.rs`), the matcher that tells no tooltip, covered, another item, unreadable (with the reason), unchanged or changed from the read lines and the item the step was shown on (`matcher.rs`, `text.rs`), and `item_key`, what "the same item" means for the guide. Takes the quest tracker's `qt-screen`, and `qt-capture` for its screenshot tests alone. |
 | `apps/quest-tracker/crates/qt-screen/`, `qt-capture/` | The quest tracker's screen crates, taken **by path and unchanged**: `qt-screen` (the image, the boxes, the OCR line, the fuzzy match) by `ch-watch` and the glue, `qt-capture` (the game's client area, the GDI copy, the overlay's own rect and Windows' OCR) by the glue and by `ch-watch`'s tests. Each takes its package keys from its own workspace; a change there is a change to this app ([Maintenance triggers](#maintenance-triggers)). |
 | `apps/crafting-helper/crates/ch-item/` | The item text parser, a std-only crate; the craft window parses each grab with it: [`crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md). |
@@ -1125,7 +1165,7 @@ The rules, the rows' keys and what backs the values: the research note's
 | `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
 | `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured, simulator or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules, the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
 | `apps/crafting-helper/blueprints/` | The shipped blueprints, one TOML file each: how to write one is [`blueprints.md`](blueprints.md). |
-| `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the league list's fetch (`ep_net::fetch_trade_leagues`) over the shared `ep-net`, and the restart into an installed update. |
+| `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the exchange data's fetch for the prices and the league list (`ep_net::fetch_exchange_hour`) over the shared `ep-net`, and the restart into an installed update. |
 | `apps/crafting-helper/src/` | The main page (`App.svelte`; the shared parts under `components/`: the grab prompt, the grabbed text, the status line and `CurrencyPicker.svelte`; the craft area under `craft/`, one component per part, from `CraftArea.svelte`; the trade panel under `trade/`, `TradePanel.svelte` and `TradeModifiers.svelte`; the commands `bridge.ts`, the paste route `paste.ts`, the view's types `ipc.ts`), the Settings window's page under `src/settings/` (`settings.html`, one component per section, listed in `sections.ts`, the league's `TradeSection.svelte` among them) and the overlay's under `src/overlay/` (`overlay.html`, `Overlay.svelte`: the step panel). |
 | `apps/crafting-helper/theme/` | The quest tracker's theme files, copied byte for byte (`theme.test.ts`, `steel-kit.test.ts`): `tokens.css` and `fonts/` (the Claude theme) and `exile.css` (the Exile palette); the kit's two rasters in `materials/raster/`; and `materials/requested/`, where requested art is dropped in by name beside its `manifest.json` (it holds the owner's eight delivered files, stored byte for byte) ([`design/ASSET-REQUESTS.md`](design/ASSET-REQUESTS.md)). The Exile theme's own rules are `src/steel.css`, its frame `src/components/MaterialFrame.svelte`. |
 | `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible) and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
@@ -1134,7 +1174,7 @@ The rules, the rows' keys and what backs the values: the research note's
 | `apps/crafting-helper/data/weight-overrides.json` | Spawn weights from a source other than poe2db, one row per tier with the source, its URL, the date read, poe2db's placeholder beside the value used and, where flagged, `estimate`; written by `weight_overrides.py import` from research files, never by hand, checked by its `check`, embedded by `ch-data` ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md), "Overrides"). Since 1.1.0 it holds 1,485 rows from Craft of Exile 2 ([research note](crafting-helper-research.md#data-files)). |
 | `apps/crafting-helper/data/trade-stats.json` | The trade site's stat ids for every class's ordinary-pool modifiers, or why one is not searchable (`hybrid`, `no trade stat`), and since 1.1.0 each mapped one's fractured stat ids where the site lists them, with the source URL and fetch date; written by `trade_stats.py map`, embedded by `ch-data` ([research note](crafting-helper-research.md#trade-stat-ids)). |
 | `apps/crafting-helper/fixtures/` | `views/`, one main window view per state (the craft window's included, [`views/README.md`](../../apps/crafting-helper/fixtures/views/README.md)), `app-settings/`, one Settings window view per update, install and settings state, and `catalogue.json`, the `get_catalogue` answer, shared by the page's tests and `ch-app`'s. |
-| `apps/shared/` | The update code the three apps share, its own Cargo workspace: `ep-net` (the only network code, the league list's fixed request included) and `ep-update`: [`docs/app-updates.md`](../app-updates.md). |
+| `apps/shared/` | The update code the three apps share, its own Cargo workspace: `ep-net` (the only network code, the exchange data's fixed request included) and `ep-update`: [`docs/app-updates.md`](../app-updates.md). |
 | `tools/crafting_helper/` | The poe2db data extractor (`poe2db.py`: `fetch`, `extract`, `check`, and `diff`, which prints what changed between two data folders), the trade stat mapper (`trade_stats.py`: `fetch` the trade site's public stat list into a cache outside the checkout, `map` it to `trade-stats.json` and print every modifier whose stat ids changed, `check` the shipped file; developer-only), the release cutter (`release.py`) and the slot model (`slot_model.py`, stdlib only, built from the spec alone: `py -3 -m tools.crafting_helper.slot_model check` plans every case of `cases.json` and names each difference). |
 | `.github/workflows/crafting-helper-release.yml` | The release build: from a pushed tag to a draft release. |
 
@@ -1401,15 +1441,33 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   suggestion itself. `tests/trade_leagues.rs`
   holds the league list: nothing asked for at start or by default
   (`trade_leagues_are_not_requested_at_startup_or_by_default_baseline`),
-  a refresh fills the list for this run, a failed, malformed or oversized
-  answer keeps the list and the league, other realms, private leagues and
-  bad names skipped, a second refresh while one runs sends no request,
-  the saved league always offered, a saved league that ended kept
-  (`saved_ended_league_is_kept_baseline`) and flagged
-  (`saved_ended_league_is_flagged`, beside `a_listed_league_is_not_flagged`),
-  and log lines with counts only; the fake shell answers, so no test reaches
-  the trade site, and `ep-net`'s own tests send the league request to their
-  127.0.0.1 server. `tests.test_crafting_helper_trade_stats` runs the
+  a refresh asks the exchange data for the price request's hour
+  (`refresh_reads_leagues_from_the_feed`) and adds the names the list
+  lacks for this run (`refreshed_leagues_are_added_to_the_shipped_list`),
+  never touching the prices (`refresh_updates_leagues_and_never_prices`,
+  `refresh_with_cost_off_is_the_only_feed_request`), a failed, malformed
+  or oversized answer keeps the list and the league, private leagues, the
+  two `Early Access` names and bad names skipped
+  (`private_and_early_access_leagues_are_left_out`), a second refresh
+  while one runs sends no request, the saved league always offered, a
+  saved league that ended kept (`saved_ended_league_is_kept_baseline`)
+  and flagged (`saved_ended_league_is_flagged`, beside
+  `a_listed_league_is_not_flagged`), and log lines with counts only.
+  `tests/prices.rs` holds the cost switch and the price request: off by
+  default and nothing sent (`no_request_at_open_baseline`,
+  `cost_is_off_by_default`, `cost_off_sends_no_price_request`), one
+  request per open and none on a league change, after a failure or when
+  the switch is turned on mid-run, the hour's edges and the clock's floor,
+  no lock held across the request and a closed app's answer dropped, a
+  failed or malformed answer giving no prices and saying why, prices
+  keeping their league, a league with no trades in the hour, the open's
+  request never touching the league list, the price rule to parity with
+  `ch-engine/tests/items/cost/price-cases.json`
+  (`price_matches_the_model_cases`) and a price id row for every
+  catalogue item (`every_catalogue_item_has_a_price_id_row`). The fake
+  shell answers and gives the UTC clock, so no test reaches the network,
+  and `ep-net`'s own tests send the exchange request to their 127.0.0.1
+  server. `tests.test_crafting_helper_trade_stats` runs the
   mapper's rules (match, hybrid, no trade stat, duplicate ids, local) on a
   synthetic stat list and class files, each with a negative control, with no
   network. The page's `src/trade/trade-panel.test.ts` and the Settings
@@ -1604,10 +1662,10 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   called once in the glue and registered without its link handler, and no
   command taking an address or a path (`open_craft_of_exile`,
   `open_trade_search` and `refresh_trade_leagues` take only the app
-  state); the one request beside GitHub's, the trade site's league list:
-  `ep-net`'s `TRADE_LEAGUES_HOST` and `TRADE_LEAGUES_PATH` pinned and
-  defined once outside tests, and `ep_net::fetch_trade_leagues` named by
-  the glue alone, once, and by no source of the quest tracker, the
+  state); the one request beside GitHub's, one hour of GGG's exchange
+  data (`web.poecdn.com`): `ep-net`'s `EXCHANGE_HOST` and
+  `EXCHANGE_PATH_PREFIX` pinned and defined once outside tests, and
+  `ep_net::fetch_exchange_hour` named by the glue alone, once, and by no source of the quest tracker, the
   waystone roller or `ep-update`; no address, `window.open`, change of
   `location`, new-window link or opener command in the pages, and the
   bridge declaring each of the three commands once, taking
@@ -2355,7 +2413,8 @@ release already exists, only its assets are replaced.
   the wrong items, or none.
 - **The trade site's interface can change.** The search link's `?q=`
   form, the query's `count` and `weight` groups, the stat ids and the
-  league list's shape are the site's, read from its public lists and not
+  league list's shape (since this version, GGG's documented exchange
+  data's) are the site's, read from its public lists and not
   confirmed by GGG; a change can make the link open an empty or refused
   search, or a refresh refused, until the app is updated (Maintenance
   triggers). The app never sends a search itself, so a broken link shows
@@ -2364,8 +2423,8 @@ release already exists, only its assets are replaced.
   clipboard; select the link in the panel and press `Ctrl+C`.
 - **0.1.3's trade panel and league list are proven by tests.** The panel,
   the link it builds and the league refresh run in `ch-app`'s tests with a
-  fake shell, and the league request in `ep-net`'s against a 127.0.0.1
-  server; whether the trade site answers the built link as intended is
+  fake shell, and the request (the exchange data's since this version) in
+  `ep-net`'s against a 127.0.0.1 server; whether the trade site answers the built link as intended is
   checked in a live session, not by the tests.
 
 ## Maintenance triggers
@@ -2465,9 +2524,9 @@ release already exists, only its assets are replaced.
   to the search address or the query's form: `TRADE_SEARCH_URL` in
   `ch-app`'s `trade.rs` and the guard's `TRADE_SEARCH_URL` together, or
   `ch-data`'s `trade_query`, with this guide's Privacy section. A change
-  to the league list's address or shape: `ep-net`'s `TRADE_LEAGUES_HOST`
-  and `TRADE_LEAGUES_PATH` with the guard's pins, or `ch-app`'s
-  `league.rs`.
+  to the exchange data's address or shape: `ep-net`'s `EXCHANGE_HOST`
+  and `EXCHANGE_PATH_PREFIX` with the guard's pins, or `ch-app`'s
+  `league.rs` (the league names) and `prices.rs` (the prices).
 - **A new league** after `Conquerors of Wraeclast`: `DEFAULT_TRADE_LEAGUE`
   (the first softcore league of the site's list that is not permanent) and
   `SHIPPED_TRADE_LEAGUES` in `ch-app`'s `league.rs` (the refresh icon covers

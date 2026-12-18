@@ -291,6 +291,22 @@ as the page sends it (the whole selection), with the default league
   base type Rings does not have (Iron Mitts): the error status line, the
   selection and the link as they were.
 
+The prices (`crafting-helper-1-0-cost`): every view above is made with
+*Show average cost* off and carries no `prices` field at all (absent, not
+`null`). The three `prices-*` views are a start with it saved on and
+nothing grabbed, the fake shell answering the open's one request with a
+hand-written hour (the default league traded the Chaos and Divine Orb
+against the Exalted Orb) for the hour to 18:00 UTC on 2026-12-17:
+
+- `prices-asking`: the request held in flight: `state` `asking`, the line
+  naming the hour asked for, `league` the Settings league, `priced` 0.
+- `prices-ready`: the answer read: `state` `ready`, the stamp `Prices:
+  Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.`, and the
+  number of catalogue items priced.
+- `prices-none`: the request failed (`the request timed out`): `state`
+  `none`, `No prices: the request timed out. They are asked for again the
+  next time the helper opens.`, `league` `null` (a failure names none).
+
 Nothing else may be here: `fixtures_are_current` fails on any other JSON
 file. The views are made by `crates/ch-app/tests/fixtures.rs` by driving the
 app with a recording fake shell (and, for the overlay and screen watch

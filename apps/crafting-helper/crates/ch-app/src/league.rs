@@ -7,24 +7,30 @@
 //! ([`load_league`]). Any valid name is taken, not only one the list offers,
 //! so a league saved from an older list is never refused.
 //!
-//! The list: [`SHIPPED_TRADE_LEAGUES`] until the player refreshes it, then,
-//! for this run only (never saved), the poe2 leagues of the trade site's
-//! answer ([`read_answer`]); the saved league is always offered, appended
-//! last when the list lacks it ([`offered`]). A saved league in neither the
-//! shipped list nor this run's refreshed one is kept and flagged
-//! ([`saved_league_ended`], [`ENDED_LEAGUE_NOTE`]): the file cannot tell a
-//! league the player chose from an older version's default, so it is never
-//! changed for them. The answer is refused whole,
-//! keeping the list offered before, for a status other than 200, a body
-//! over [`MAX_TRADE_LEAGUES_BODY`], JSON that is not `{"result": [{"id",
-//! "realm", ...}, ...]}`, more than [`MAX_TRADE_LEAGUES`] entries, or no
-//! entry left once the others are skipped: another realm than `poe2`, a
-//! league marked private, and an id that is not a league name as it stands
-//! (untrimmed, empty, too long or with a control character). Duplicates
-//! collapse; the site's order is kept. Nothing here names a league in a
-//! reason, so the log can carry it.
+//! The list: [`SHIPPED_TRADE_LEAGUES`], then, for this run only (never
+//! saved), every league a refresh read from GGG's public exchange data that
+//! the list lacks ([`read_feed_leagues`]), then the saved league when the
+//! list lacks it ([`offered`]). A refresh adds names and never removes one:
+//! the exchange data names a league only when it had a market in the hour
+//! asked for (in the hour captured on 2026-12-17, Hardcore had none), so a
+//! league missing from one hour is not treated as ended. A saved league in
+//! neither the shipped list nor this run's refreshed names is kept and
+//! flagged ([`saved_league_ended`], [`ENDED_LEAGUE_NOTE`]): the file cannot
+//! tell a league the player chose from an older version's default, so it
+//! is never changed for them. The answer is refused whole, keeping the list
+//! offered before, for a status other than 200, a body over
+//! [`crate::prices::MAX_PRICE_BODY`], JSON that is not the exchange data's
+//! (`{"markets": [{"league", ...}, ...]}`), more than [`MAX_TRADE_LEAGUES`]
+//! leagues kept, or none kept once the others are skipped: a private league
+//! (a name that ends in `(PL` and digits `)`), the two `Early Access` names
+//! ([`LEFT_OUT_LEAGUES`]; what they are is not established), and a name that
+//! is not a league name as it stands (untrimmed, empty, too long or with a
+//! control character). Duplicates collapse; the answer's order is kept.
+//! Nothing here names a league in a reason, so the log can carry it.
 
 use serde_json::Value;
+
+use crate::prices::{answer_leagues, status_reason, MAX_PRICE_BODY, NOT_THE_FEED};
 
 /// The `trade_league` key of a patch and of the file.
 pub const TRADE_LEAGUE_KEY: &str = "trade_league";
@@ -39,15 +45,17 @@ pub const SHIPPED_TRADE_LEAGUES: [&str; 4] = [
     "Standard",
     "Hardcore",
 ];
+/// Names the exchange data held on 2026-12-17 that the trade site's own
+/// list of that day did not: left out of a refresh, since what they are is
+/// not established.
+pub const LEFT_OUT_LEAGUES: [&str; 2] = ["Early Access", "HC Early Access"];
 /// What the Settings window's Trade note and the trade panel's league line
 /// say of a saved league [`saved_league_ended`] flags. Names no league.
 pub const ENDED_LEAGUE_NOTE: &str =
     "The saved league is not in the current list and may have ended.";
 /// The longest league name, in characters.
 pub const MAX_TRADE_LEAGUE_CHARS: usize = 64;
-/// The largest league list read (as `ep-net` caps it; checked again here).
-pub const MAX_TRADE_LEAGUES_BODY: usize = 64 * 1024;
-/// The most entries a league list may hold.
+/// The most leagues a refresh may keep from one answer.
 pub const MAX_TRADE_LEAGUES: usize = 50;
 
 /// Why `name`, as it stands, is not a league name.
@@ -87,16 +95,19 @@ pub fn load_league(saved: Option<&Value>) -> String {
         .unwrap_or_else(|| DEFAULT_TRADE_LEAGUE.to_string())
 }
 
-/// What the Settings window offers: `refreshed` (or the shipped list), and
-/// the saved league last when it lacks it.
+/// What the Settings window offers: the shipped list, then `refreshed`
+/// (this run's names the shipped list lacks), then the saved league when
+/// neither holds it.
 pub fn offered(refreshed: Option<&[String]>, saved: &str) -> Vec<String> {
-    let mut list: Vec<String> = match refreshed {
-        Some(list) => list.to_vec(),
-        None => SHIPPED_TRADE_LEAGUES
-            .iter()
-            .map(|s| s.to_string())
-            .collect(),
-    };
+    let mut list: Vec<String> = SHIPPED_TRADE_LEAGUES
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    for name in refreshed.unwrap_or_default() {
+        if !list.contains(name) {
+            list.push(name.clone());
+        }
+    }
     if !list.iter().any(|l| l == saved) {
         list.push(saved.to_string());
     }
@@ -104,66 +115,62 @@ pub fn offered(refreshed: Option<&[String]>, saved: &str) -> Vec<String> {
 }
 
 /// Whether `saved` is in neither the shipped list nor this run's refreshed
-/// one, so it may have ended. It may also be a private league or one newer
-/// than the list, which is why it is only flagged, never replaced.
+/// names, so it may have ended. It may also be a private league or one
+/// newer than the list, which is why it is only flagged, never replaced.
 pub fn saved_league_ended(refreshed: Option<&[String]>, saved: &str) -> bool {
     !SHIPPED_TRADE_LEAGUES.contains(&saved)
         && !refreshed.is_some_and(|list| list.iter().any(|l| l == saved))
 }
 
-/// A refresh's list: the leagues kept, in the site's order, and how many
-/// entries were skipped.
+/// A refresh's names: the leagues kept, in the answer's order, and how many
+/// names were skipped.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refreshed {
     pub leagues: Vec<String>,
     pub skipped: usize,
 }
 
-/// Reads the trade site's answer (see the module doc), or says why it is
-/// refused, naming no league.
-pub fn read_answer(status: u16, body: &[u8]) -> Result<Refreshed, String> {
+/// A private league's name: it ends in ` (PL` and digits `)`.
+pub fn is_private_league(name: &str) -> bool {
+    name.strip_suffix(')')
+        .and_then(|n| n.rsplit_once("(PL"))
+        .is_some_and(|(_, digits)| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Reads the league names of one answer of the exchange data (see the
+/// module doc), or says why it is refused, naming no league.
+pub fn read_feed_leagues(status: u16, body: &[u8]) -> Result<Refreshed, String> {
     if status != 200 {
-        return Err(format!("the trade site answered {status}"));
+        return Err(status_reason(status));
     }
-    if body.len() > MAX_TRADE_LEAGUES_BODY {
+    if body.len() > MAX_PRICE_BODY {
         return Err(format!(
-            "the answer is larger than {} KiB",
-            MAX_TRADE_LEAGUES_BODY / 1024
+            "the answer is larger than {} MiB",
+            MAX_PRICE_BODY / (1024 * 1024)
         ));
     }
-    let not_a_list = || "the answer is not a league list".to_string();
-    let value: Value = serde_json::from_slice(body).map_err(|_| not_a_list())?;
-    let entries = value
-        .get("result")
-        .and_then(Value::as_array)
-        .ok_or_else(not_a_list)?;
-    if entries.len() > MAX_TRADE_LEAGUES {
-        return Err(format!(
-            "the answer lists more than {MAX_TRADE_LEAGUES} leagues"
-        ));
-    }
+    let value: Value = serde_json::from_slice(body).map_err(|_| NOT_THE_FEED.to_string())?;
+    let names = answer_leagues(&value)?;
     let mut leagues: Vec<String> = Vec::new();
-    for entry in entries {
-        let id = entry.get("id").and_then(Value::as_str);
-        let realm = entry.get("realm").and_then(Value::as_str);
-        let (Some(id), Some(realm)) = (id, realm) else {
-            return Err(not_a_list());
-        };
-        let private = entry.get("private").and_then(Value::as_bool) == Some(true);
-        let kept = realm == "poe2"
-            && !private
-            && id.trim() == id
-            && name_problem(id).is_none()
-            && !leagues.iter().any(|l| l == id);
+    for name in &names {
+        let kept = !is_private_league(name)
+            && !LEFT_OUT_LEAGUES.contains(name)
+            && name.trim() == *name
+            && name_problem(name).is_none();
         if kept {
-            leagues.push(id.to_string());
+            leagues.push(name.to_string());
         }
     }
+    if leagues.len() > MAX_TRADE_LEAGUES {
+        return Err(format!(
+            "the answer names more than {MAX_TRADE_LEAGUES} leagues"
+        ));
+    }
     if leagues.is_empty() {
-        return Err("the answer holds no Path of Exile 2 league".to_string());
+        return Err("the answer names no public league".to_string());
     }
     Ok(Refreshed {
-        skipped: entries.len() - leagues.len(),
+        skipped: names.len() - leagues.len(),
         leagues,
     })
 }
@@ -203,9 +210,14 @@ mod tests {
         let old = offered(None, "Old League");
         assert_eq!(old.len(), SHIPPED_TRADE_LEAGUES.len() + 1);
         assert_eq!(old.last().unwrap(), "Old League");
-        let refreshed = vec!["A".to_string(), "B".to_string()];
-        assert_eq!(offered(Some(&refreshed), "B"), ["A", "B"]);
-        assert_eq!(offered(Some(&refreshed), "C"), ["A", "B", "C"]);
+        // Refreshed names are added after the shipped ones, never replace
+        // them.
+        let refreshed = vec!["A".to_string(), "Standard".to_string(), "B".to_string()];
+        let mut want: Vec<String> = SHIPPED_TRADE_LEAGUES.iter().map(|s| s.to_string()).collect();
+        want.extend(["A".to_string(), "B".to_string()]);
+        assert_eq!(offered(Some(&refreshed), "B"), want);
+        want.push("C".to_string());
+        assert_eq!(offered(Some(&refreshed), "C"), want);
     }
 
     #[test]
@@ -219,6 +231,23 @@ mod tests {
         assert!(!saved_league_ended(Some(&refreshed), DEFAULT_TRADE_LEAGUE));
         for shipped in SHIPPED_TRADE_LEAGUES {
             assert!(!saved_league_ended(None, shipped), "{shipped}");
+        }
+    }
+
+    #[test]
+    fn a_private_league_is_named_by_its_suffix() {
+        for private in ["Conquerors of Wraeclast (PL12345)", "x (PL1)", "(PL7)"] {
+            assert!(is_private_league(private), "{private}");
+        }
+        for public in [
+            "Conquerors of Wraeclast",
+            "x (PL)",
+            "x (PL12a)",
+            "x (pl12)",
+            "x (PL12) ",
+            "PL12",
+        ] {
+            assert!(!is_private_league(public), "{public}");
         }
     }
 }

@@ -9,7 +9,10 @@
 //! The main view carries the craft window's part, [`CraftView`], always
 //! present, in one of four modes ([`CraftMode`]); `crate::craft` builds it.
 //! It also carries the trade panel's part, [`TradeView`], always present,
-//! closed unless its selection says open; `crate::trade` builds it.
+//! closed unless its selection says open; `crate::trade` builds it. With
+//! *Show average cost* on, and prices asked for at this open, it carries
+//! where the prices are from or why there are none ([`PricesView`],
+//! `crate::prices`); otherwise the field is absent, not empty.
 //!
 //! Every type of the main view denies unknown fields, so a field either
 //! side adds, drops or renames fails the fixture test. [`SettingsView`]
@@ -244,6 +247,50 @@ pub struct View {
     /// The *Find a base on trade* panel ([`crate::trade`]): always present;
     /// its selection says whether it is open.
     pub trade: TradeView,
+    /// Where the prices are from, or why there are none: only with *Show
+    /// average cost* on and a price request made at this open; absent (not
+    /// `null`) otherwise, so a view with nothing of cost to show carries no
+    /// field of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prices: Option<PricesView>,
+}
+
+/// Where this open's prices stand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PricesState {
+    /// The request is out.
+    Asking,
+    /// The hour's prices are read.
+    Ready,
+    /// The league had no trades in the hour: nothing has a price.
+    NoTrades,
+    /// No prices: the request failed or was refused, or was not sent.
+    None,
+}
+
+/// The prices' line beside the costs, in the design's words (Rust's): the
+/// stamp `Prices: <league>, the hour to <hh>:00 UTC, <date>.`, with
+/// `(prices from <old league>; the next open asks for <new league>)` after a
+/// league change; `No prices: <reason>. They are asked for again the next
+/// time the helper opens.`; or, while asking, which hour is asked for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PricesView {
+    pub state: PricesState,
+    /// The line the page shows.
+    pub line: String,
+    /// The league the prices are for; `None` when no answer was read (a
+    /// failure's line names no league).
+    pub league: Option<String>,
+    /// The hour asked for (the unix time it starts at); `None` when no
+    /// request was sent.
+    pub hour: Option<u64>,
+    /// The Settings league is not the one the prices are for: they are the
+    /// old league's until the next open.
+    pub league_changed: bool,
+    /// How many catalogue items have a price.
+    pub priced: u32,
 }
 
 // ---------------------------------------------------------------------------
@@ -715,4 +762,9 @@ pub struct SettingsView {
     /// league may have ended while neither the shipped nor the refreshed
     /// list holds it; `None` with nothing to say.
     pub trade_league_note: Option<StatusLine>,
+    /// *Show average cost*: the price request at each open and the costs.
+    pub show_cost: bool,
+    /// Turned on in this run, with no prices asked for at this open: "Prices
+    /// are asked for the next time the helper opens."; `None` otherwise.
+    pub show_cost_note: Option<String>,
 }

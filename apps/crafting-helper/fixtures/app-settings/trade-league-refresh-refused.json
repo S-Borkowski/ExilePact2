@@ -10,11 +10,13 @@
   },
   "overlay_position": "top-center",
   "screen_watch": true,
+  "show_cost": false,
+  "show_cost_note": null,
   "theme": "exile",
   "trade_league": "Conquerors of Wraeclast",
   "trade_league_note": {
     "kind": "error",
-    "text": "Not refreshed: the trade site answered 503. The list and your league are unchanged."
+    "text": "Not refreshed: GGG's exchange data answered 503. The list and your league are unchanged."
   },
   "trade_leagues": [
     "Conquerors of Wraeclast",

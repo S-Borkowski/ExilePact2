@@ -1,19 +1,18 @@
 //! The apps' only network code: the repository's GitHub release list and
-//! a release's fixed assets, and for the crafting helper the trade site's
-//! league list and one hour of GGG's Currency Exchange feed, fetched over
-//! HTTPS through Windows' own WinHTTP.
+//! a release's fixed assets, and for the crafting helper one hour of GGG's
+//! Currency Exchange feed, fetched over HTTPS through Windows' own WinHTTP.
 //!
 //! No other crate of any app talks to the network. The public API reaches
-//! four places only, [`fetch_release_list`], [`download_asset`],
-//! [`fetch_trade_leagues`] and [`fetch_exchange_hour`]; the hosts, ports,
-//! paths and headers are this crate's constants, and no caller can pass a
-//! host, a path or a URL. A caller names its [`Product`], and for a download
-//! a [`ReleaseTag`] (the product's tag prefix and three numbers) and an
-//! [`Asset`] (the product's exe or its `.minisig`); the league list takes
-//! nothing, and the feed takes the hour, a number. The update code in
-//! `ep-update`, and for the league list and the feed the crafting helper,
-//! decides when a request happens and what the answer means; this crate only
-//! carries the request.
+//! three places only, [`fetch_release_list`], [`download_asset`] and
+//! [`fetch_exchange_hour`]; the hosts, ports, paths and headers are this
+//! crate's constants, and no caller can pass a host, a path or a URL. A
+//! caller names its [`Product`], and for a download a [`ReleaseTag`] (the
+//! product's tag prefix and three numbers) and an [`Asset`] (the product's
+//! exe or its `.minisig`); the feed takes the hour, a number. The update
+//! code in `ep-update`, and for the feed the crafting helper (its prices,
+//! and its league list, which it reads from the same answer), decides when
+//! a request happens and what the answer means; this crate only carries the
+//! request.
 //!
 //! What a request sends, and nothing else:
 //!
@@ -23,12 +22,6 @@
 //!   product's ([`QUEST_TRACKER_USER_AGENT`], [`WAYSTONE_ROLLER_USER_AGENT`]
 //!   or [`CRAFTING_HELPER_USER_AGENT`]; GitHub refuses a request without one;
 //!   it names no version and no machine detail).
-//! - The trade site's league list: `GET` [`TRADE_LEAGUES_PATH`] on
-//!   [`TRADE_LEAGUES_HOST`], port [`PORT`], over TLS, with two headers:
-//!   `Accept: `[`TRADE_LEAGUES_ACCEPT`] and `User-Agent: `
-//!   [`CRAFTING_HELPER_USER_AGENT`]. Only the crafting helper sends it, and
-//!   only when the player asks for the list; the trade site sees the
-//!   machine's IP address and those two headers.
 //! - One hour of the Currency Exchange feed: `GET` [`EXCHANGE_PATH_PREFIX`]
 //!   `<hour>` on [`EXCHANGE_HOST`], port [`PORT`], over TLS, where `<hour>`
 //!   is the unix time an hour starts at, in decimal: the only part of any
@@ -52,9 +45,9 @@
 //!   with cookies turned off, and closes it, so a cookie a server set is gone
 //!   with it (tested: a fetch after an answer that set one sends no
 //!   `Cookie`). No credential is sent (WinHTTP's autologon policy is set
-//!   high), and WinHTTP itself follows no redirect: the release list, the
-//!   league list and the feed return a 3xx as the answer, and the download
-//!   checks its one redirect here.
+//!   high), and WinHTTP itself follows no redirect: the release list and
+//!   the feed return a 3xx as the answer, and the download checks its one
+//!   redirect here.
 //! - The proxy is the system's. TLS and the certificate checks are Windows'
 //!   own.
 //!
@@ -62,14 +55,12 @@
 //! 10 s, and the whole request ends within [`TOTAL_DEADLINE`] whatever the
 //! server does (the remaining time bounds every wait and is checked between
 //! reads). The body is read up to [`MAX_BODY`] bytes and refused past it.
-//! The league list has the same bounds, and its body is read up to
-//! [`MAX_TRADE_LEAGUES_BODY`] bytes and refused past it. The feed has the
-//! same bounds too; its body alone is asked for compressed, WinHTTP
+//! The feed has the same bounds; its body alone is asked for compressed, WinHTTP
 //! decompresses it, and it is read up to [`MAX_EXCHANGE_BODY`] decompressed
 //! bytes and refused past it (tested: a gzip answer far under a cap whose
 //! text is over it is refused). Each request's path, headers and body cap
 //! are its target's own ([`Target`]), so none sends anything of another's,
-//! and neither the release list nor the league list asks for compression.
+//! and the release list does not ask for compression.
 //!
 //! Bounds of a download: resolve, connect and send 5 s each, then at most
 //! [`DOWNLOAD_INACTIVITY`] without a byte arriving, and both legs together
@@ -108,15 +99,6 @@ pub const MAX_BODY: usize = 2 * 1024 * 1024;
 /// The bound on a whole release-list request, from the first call to the
 /// last read.
 pub const TOTAL_DEADLINE: Duration = Duration::from_secs(20);
-
-/// The only host the trade site's league list is fetched from.
-pub const TRADE_LEAGUES_HOST: &str = "www.pathofexile.com";
-/// The trade site's public list of Path of Exile 2's leagues.
-pub const TRADE_LEAGUES_PATH: &str = "/api/trade2/data/leagues";
-/// The league list's `Accept` header.
-pub const TRADE_LEAGUES_ACCEPT: &str = "application/json";
-/// The largest league-list body read; one byte more is refused.
-pub const MAX_TRADE_LEAGUES_BODY: usize = 64 * 1024;
 
 /// The host of GGG's public Currency Exchange feed.
 pub const EXCHANGE_HOST: &str = "web.poecdn.com";
@@ -381,15 +363,6 @@ pub fn fetch_release_list(product: Product) -> Result<Response, FetchError> {
     get(&Target::release_list(product))
 }
 
-/// Fetches the trade site's league list: one `GET` of [`TRADE_LEAGUES_PATH`]
-/// on [`TRADE_LEAGUES_HOST`] with the crafting helper's `User-Agent`,
-/// blocking the calling thread for at most [`TOTAL_DEADLINE`]. Any status is
-/// an answer (a 3xx included, which is not followed); only a failure to get
-/// one is an error. Takes nothing: no caller names a place.
-pub fn fetch_trade_leagues() -> Result<Response, FetchError> {
-    get(&Target::trade_leagues())
-}
-
 /// Why the feed was not asked for an hour, or gave no answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExchangeError {
@@ -551,15 +524,6 @@ impl Request {
         max_body: MAX_BODY,
         gzip: false,
     };
-    /// The trade site's league list: its path and `Accept`, nothing of
-    /// GitHub's.
-    pub(crate) const TRADE_LEAGUES: Request = Request {
-        path: TRADE_LEAGUES_PATH,
-        accept: TRADE_LEAGUES_ACCEPT,
-        api_version: None,
-        max_body: MAX_TRADE_LEAGUES_BODY,
-        gzip: false,
-    };
     /// One hour of the Currency Exchange feed: the prefix its path starts
     /// with, its `Accept`, a gzip body asked for and decompressed.
     pub(crate) const EXCHANGE: Request = Request {
@@ -590,8 +554,7 @@ impl Request {
 }
 
 /// Where a request goes and what it sends. Only [`Target::release_list`],
-/// [`Target::download`], [`Target::trade_leagues`] and [`Target::exchange`]
-/// are reachable from outside the crate; the tests build their own, plain
+/// [`Target::download`] and [`Target::exchange`] are reachable from outside the crate; the tests build their own, plain
 /// HTTP to a loopback port they opened, with no proxy, shorter bounds and a
 /// redirect allowlist of their own, and one of the requests above.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -606,7 +569,7 @@ pub(crate) struct Target {
     pub(crate) request: Request,
 }
 
-/// The bounds of the release list, the league list and the feed.
+/// The bounds of the release list and the feed.
 const LIST_TIMEOUTS: Timeouts = Timeouts {
     resolve: Duration::from_secs(5),
     connect: Duration::from_secs(5),
@@ -634,20 +597,6 @@ impl Target {
             // The release list follows no redirect at all.
             redirects: NO_REDIRECT,
             request: Request::RELEASE_LIST,
-        }
-    }
-
-    pub(crate) fn trade_leagues() -> Self {
-        Target {
-            host: TRADE_LEAGUES_HOST,
-            port: PORT,
-            secure: SCHEME == "https",
-            system_proxy: true,
-            user_agent: CRAFTING_HELPER_USER_AGENT,
-            timeouts: LIST_TIMEOUTS,
-            // Nor does the league list.
-            redirects: NO_REDIRECT,
-            request: Request::TRADE_LEAGUES,
         }
     }
 
@@ -818,58 +767,6 @@ mod tests {
     }
 
     #[test]
-    fn trade_leagues_endpoint_is_fixed() {
-        assert_eq!(TRADE_LEAGUES_HOST, "www.pathofexile.com");
-        assert_eq!(TRADE_LEAGUES_PATH, "/api/trade2/data/leagues");
-        assert_eq!(TRADE_LEAGUES_ACCEPT, "application/json");
-        assert_eq!(MAX_TRADE_LEAGUES_BODY, 64 * 1024);
-        let t = Target::trade_leagues();
-        assert_eq!(t.host, TRADE_LEAGUES_HOST);
-        assert_eq!(t.port, 443);
-        assert!(t.secure, "the league list is fetched over TLS only");
-        assert!(t.system_proxy);
-        assert_eq!(t.user_agent, CRAFTING_HELPER_USER_AGENT);
-        // The release list's bounds, and no redirect followed.
-        assert_eq!(
-            t.timeouts,
-            Target::release_list(Product::CraftingHelper).timeouts
-        );
-        assert_eq!(t.timeouts.total, Duration::from_secs(20));
-        assert!(
-            t.redirects.hosts.is_empty(),
-            "the league list follows no redirect"
-        );
-        assert_eq!(
-            t.request,
-            Request {
-                path: TRADE_LEAGUES_PATH,
-                accept: TRADE_LEAGUES_ACCEPT,
-                api_version: None,
-                max_body: MAX_TRADE_LEAGUES_BODY,
-                gzip: false,
-            }
-        );
-        assert_eq!(t.request.headers(), "Accept: application/json\r\n");
-        // Each request is its own: the release list's is unchanged, and
-        // neither carries the other's path or headers.
-        assert_eq!(
-            Request::RELEASE_LIST.headers(),
-            format!("Accept: {ACCEPT}\r\nX-GitHub-Api-Version: {API_VERSION}\r\n")
-        );
-        for product in [
-            Product::QuestTracker,
-            Product::WaystoneRoller,
-            Product::CraftingHelper,
-        ] {
-            assert_eq!(Target::release_list(product).request, Request::RELEASE_LIST);
-        }
-        assert_eq!(
-            Request::DOWNLOAD.headers(),
-            format!("Accept: {DOWNLOAD_ACCEPT}\r\n")
-        );
-    }
-
-    #[test]
     fn exchange_endpoint_is_fixed() {
         assert_eq!(EXCHANGE_HOST, "web.poecdn.com");
         assert_eq!(EXCHANGE_PATH_PREFIX, "/api/currency-exchange/poe2/");
@@ -900,12 +797,25 @@ mod tests {
             }
         );
         assert_eq!(t.request.headers(), "Accept: application/json\r\n");
-        // Only the feed's request asks for compression.
-        for other in [
-            Request::RELEASE_LIST,
-            Request::TRADE_LEAGUES,
-            Request::DOWNLOAD,
+        // Each request is its own: the release list's is unchanged, and
+        // neither carries the other's path or headers.
+        assert_eq!(
+            Request::RELEASE_LIST.headers(),
+            format!("Accept: {ACCEPT}\r\nX-GitHub-Api-Version: {API_VERSION}\r\n")
+        );
+        for product in [
+            Product::QuestTracker,
+            Product::WaystoneRoller,
+            Product::CraftingHelper,
         ] {
+            assert_eq!(Target::release_list(product).request, Request::RELEASE_LIST);
+        }
+        assert_eq!(
+            Request::DOWNLOAD.headers(),
+            format!("Accept: {DOWNLOAD_ACCEPT}\r\n")
+        );
+        // Only the feed's request asks for compression.
+        for other in [Request::RELEASE_LIST, Request::DOWNLOAD] {
             assert!(!other.gzip, "{other:?}");
         }
         // The hour is the path's only variable part: the prefix, then its
@@ -1248,16 +1158,6 @@ mod tests {
             }
         }
 
-        /// The league list's request to the loopback server, as the
-        /// crafting helper sends it.
-        fn leagues_target(port: u16) -> Target {
-            Target {
-                user_agent: CRAFTING_HELPER_USER_AGENT,
-                request: Request::TRADE_LEAGUES,
-                ..target(port)
-            }
-        }
-
         /// The server's next connection, or a panic after 10 s, so a client
         /// that never connects fails the test instead of hanging it.
         fn accept(listener: &TcpListener) -> TcpStream {
@@ -1570,117 +1470,6 @@ mod tests {
             assert_no_more_connections(&listener);
         }
 
-        #[test]
-        fn loopback_trade_leagues_sends_its_path_and_two_headers_only() {
-            let (listener, port) = listen();
-            let body: &[u8] = br#"{"result":[{"id":"Standard","realm":"poe2","text":"Standard"}]}"#;
-            let server = thread::spawn(move || {
-                let mut stream = accept(&listener);
-                let head = read_head(&mut stream);
-                write!(
-                    stream,
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                    body.len()
-                )
-                .unwrap();
-                stream.write_all(body).unwrap();
-                head
-            });
-
-            let answer = get(&leagues_target(port)).expect("an answer");
-            let head = server.join().unwrap();
-
-            assert_eq!(answer.status, 200);
-            assert_eq!(answer.body, body);
-            assert_eq!(
-                request_line(&head),
-                format!("GET {TRADE_LEAGUES_PATH} HTTP/1.1")
-            );
-            assert_eq!(header(&head, "Accept"), vec![TRADE_LEAGUES_ACCEPT]);
-            assert_eq!(
-                header(&head, "User-Agent"),
-                vec![CRAFTING_HELPER_USER_AGENT]
-            );
-            assert!(header(&head, "X-GitHub-Api-Version").is_empty(), "{head}");
-            assert_sends_nothing_private(&head);
-            // Besides the two, only what HTTP itself needs (WinHTTP's own
-            // `Host` and `Connection`).
-            let mut names: Vec<String> = head
-                .split("\r\n")
-                .skip(1)
-                .filter_map(|line| line.split_once(':'))
-                .map(|(n, _)| n.trim().to_ascii_lowercase())
-                .filter(|n| n != "host" && n != "connection")
-                .collect();
-            names.sort();
-            assert_eq!(names, ["accept", "user-agent"], "{head}");
-        }
-
-        #[test]
-        fn loopback_trade_leagues_answer_over_its_cap_is_refused() {
-            // One byte past the league list's own cap, far under the
-            // release list's: refused.
-            let (listener, port) = listen();
-            let server = thread::spawn(move || {
-                let mut stream = accept(&listener);
-                read_head(&mut stream);
-                let len = MAX_TRADE_LEAGUES_BODY + 1;
-                let _ = write!(
-                    stream,
-                    "HTTP/1.1 200 OK\r\nContent-Length: {len}\r\nConnection: close\r\n\r\n"
-                );
-                let _ = stream.write_all(&vec![b'a'; len]);
-            });
-            let result = get(&leagues_target(port));
-            server.join().unwrap();
-            assert_eq!(result, Err(FetchError::TooLarge));
-            assert!(MAX_TRADE_LEAGUES_BODY + 1 < MAX_BODY);
-
-            // Control: an answer at the cap is read whole.
-            let (listener, port) = listen();
-            let server = thread::spawn(move || {
-                let mut stream = accept(&listener);
-                read_head(&mut stream);
-                write!(
-                    stream,
-                    "HTTP/1.1 200 OK\r\nContent-Length: {MAX_TRADE_LEAGUES_BODY}\r\nConnection: close\r\n\r\n"
-                )
-                .unwrap();
-                stream
-                    .write_all(&vec![b'a'; MAX_TRADE_LEAGUES_BODY])
-                    .unwrap();
-            });
-            let answer = get(&leagues_target(port)).expect("an answer");
-            server.join().unwrap();
-            assert_eq!(answer.status, 200);
-            assert_eq!(answer.body.len(), MAX_TRADE_LEAGUES_BODY);
-        }
-
-        #[test]
-        fn loopback_trade_leagues_redirect_is_not_followed() {
-            let (listener, port) = listen();
-            let server = thread::spawn(move || {
-                let mut stream = accept(&listener);
-                read_head(&mut stream);
-                write!(
-                    stream,
-                    "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{port}/followed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                )
-                .unwrap();
-                drop(stream);
-                listener
-            });
-
-            // The test target allows this very redirect for a download; the
-            // league list returns it as the answer.
-            let answer = get(&leagues_target(port)).expect("the 3xx is the answer");
-            let listener = server.join().unwrap();
-
-            assert_eq!(answer.status, 302);
-            assert!(answer.body.is_empty());
-            assert_no_more_connections(&listener);
-        }
-
         /// The hand-written feed answer of `apps/shared/fixtures/exchange/`
         /// and its gzip (the folder's README says how each was made).
         const EXCHANGE_JSON: &[u8] = include_bytes!("../../../fixtures/exchange/hour.json");
@@ -1703,10 +1492,7 @@ mod tests {
             // stream far smaller than the text it holds.
             assert_eq!(&EXCHANGE_GZIP[..2], [0x1f, 0x8b]);
             assert!(EXCHANGE_GZIP.len() * 50 < EXCHANGE_JSON.len());
-            for (name, target) in [
-                ("release list", target as fn(u16) -> Target),
-                ("league list", leagues_target),
-            ] {
+            for (name, target) in [("release list", target as fn(u16) -> Target)] {
                 let (listener, port) = listen();
                 let server = thread::spawn(move || {
                     let mut stream = accept(&listener);

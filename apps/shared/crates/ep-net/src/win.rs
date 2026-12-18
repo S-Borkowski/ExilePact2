@@ -49,8 +49,8 @@ use crate::{
 /// The read buffer: 64 KiB per `WinHttpReadData`.
 const CHUNK: usize = 64 * 1024;
 
-/// A list request (the release list, the trade site's league list, or one
-/// hour of the Currency Exchange feed) on a thread of its own, waited for
+/// A list request (the release list, or one hour of the Currency Exchange
+/// feed) on a thread of its own, waited for
 /// until the total deadline: `path` with the target's headers, its body read
 /// up to the target's cap. `path` is the target's own, or for the feed its
 /// prefix with the hour, which this crate built.

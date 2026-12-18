@@ -60,7 +60,19 @@ describe('the TypeScript IPC types', () => {
       'trade-refused': ['paste', true, 'error', false, 'planning', true],
       'trade-floor': ['paste', true, 'info', false, 'planning', true],
       'trade-fractured': ['paste', true, 'info', false, 'planning', true],
+      'prices-asking': [null, null, null, false, 'none', false],
+      'prices-ready': [null, null, null, false, 'none', false],
+      'prices-none': [null, null, null, false, 'none', false],
     });
+    // The prices are there only in their own three states, each its own.
+    expect(Object.fromEntries(FIXTURE_NAMES.map((n) => [n, fixtureView(n).prices?.state ?? null]))).toEqual(
+      Object.fromEntries(
+        FIXTURE_NAMES.map((n) => [n, { 'prices-asking': 'asking', 'prices-ready': 'ready', 'prices-none': 'none' }[n as string] ?? null]),
+      ),
+    );
+    // A field the Rust side adds to the prices fails the check.
+    const drifted = { ...fixtureView('prices-ready'), prices: { ...fixtureView('prices-ready').prices!, extra: 1 } };
+    expect(viewProblems(drifted)).toEqual(['view.prices.extra: not in the TypeScript types']);
     // The overlay's content is there exactly while guiding, and it shows
     // only with content; the M5 views had no game in front, so it stays hidden.
     for (const name of FIXTURE_NAMES) {
