@@ -8,5 +8,5 @@ constructed, like those, with affix names, tiers and value ranges from
 | File | What it is |
 |---|---|
 | `test-chaos-add.toml` | A test blueprint: a listed Chaos Orb for any missing target on a rare ring. Its add chance leaves out every family on the item, the replaced modifier's included (the baseline the reroll's own odds are measured against). |
-| `staff-alloy.txt` | Rare Ashen Staff, item level 82: a fractured more Spell Damage prefix; Intelligence T4. The data matches Celestial Alloy to maximum Mana T2 on Staves, with other value ranges: the alloy aims at nothing. |
+| `staff-alloy.txt` | Rare Ashen Staff, item level 82: a fractured more Spell Damage prefix; Intelligence T4. Celestial Alloy's hybrid modifier has value ranges no maximum Mana tier on Staves has, so the data matches it to nothing and the alloy aims at nothing. |
 | `wand-alloy.txt` | The same on a Volatile Wand. |

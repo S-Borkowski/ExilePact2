@@ -3125,10 +3125,7 @@
         "all"
       ],
       "matches": {
-        "all": {
-          "mod": "prefix-to-maximum-mana",
-          "tier": 2
-        }
+        "all": null
       }
     },
     {

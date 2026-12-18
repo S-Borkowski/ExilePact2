@@ -322,8 +322,13 @@ of them fractured, so a craft can start from a bought base.
       floor, the route places it where everything it can remove is
       unwanted, in place of the Chaos Orb loop there, or, with no such
       point, where the chance of losing a target is lowest, with the Risk
-      line. A currency is aimed only when its values equal the target
-      tier's, so the Celestial Alloy is never aimed (Known limitations).
+      line. A currency is aimed only where the modifier data pairs it with
+      the target's tier, and the data pairs the two only when their value
+      ranges are equal. The Celestial Alloy adds a hybrid modifier, maximum
+      Mana with one level of all Spell Skills, that no Staff or Wand tier
+      has, so it is paired with nothing and never aimed at a maximum Mana
+      target; a step of your own blueprint that binds it to one is refused
+      when the blueprint loads, with the reason.
     - **A removal whose outcome decides what comes next is shown split.**
       When an annulment may take, or leave, the modifier that blocks a later
       swap, the route ends at that step and shows each outcome with its
@@ -1839,16 +1844,6 @@ release already exists, only its assets are replaced.
   in-game result changes one value ([`patch-1-0.md`](patch-1-0.md) § "Not
   established"). Perfect Essence of the Infinite, which the simulator did
   not refuse, is aimed by no route.
-- **The Celestial Alloy is paired with the wrong tier on Staves and
-  Wands.** The modifier data matches it to tier 2 of the maximum Mana
-  prefix, but the alloy adds a hybrid modifier, maximum Mana with one
-  level of all Spell Skills, whose values are not that tier's (the same
-  pairing is in the 1.0.0 data). The safe swap compares value ranges, so
-  the helper's own routes never aim it. A blueprint of your own that names
-  `celestial-alloy` for a maximum Mana target on a Staff or a Wand is
-  still told the alloy adds that modifier, and in the game it adds the
-  hybrid one instead ([`blueprints.md`](blueprints.md) § "What a
-  blueprint cannot say").
 - **The route's chance is a model of the route, not a simulation.** It
   follows the state-ordered route's next-step choice through every hit,
   miss and loop, with each step's rough chance, so it inherits every

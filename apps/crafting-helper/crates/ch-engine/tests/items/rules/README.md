@@ -37,4 +37,6 @@ jewels and wands of the other folders) use:
   the suffixes.
 - `test-breach.toml` (Rings): Essence of the Breach, then an exalt.
 - `test-alloy-omen.toml` (Wands): the Celestial Alloy with Omen of Sinistral
-  Crystallisation.
+  Crystallisation. The blueprint check accepts the omen beside the alloy;
+  the engine refuses the file at load, because the data matches the alloy
+  to no modifier, so its `bind = "essence"` step never binds.

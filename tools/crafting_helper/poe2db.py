@@ -41,7 +41,9 @@ level down (equal levels: higher values first; two rows alike in every field
 are one tier). Essence and liquid rows alike after this reduction are one
 entry listing the variants it appeared on, and each is matched, per variant,
 to the modifier tier it adds: same kind and family, a tier of the same item
-level, the values deciding between several, and null when none fits. Every class file is checked with `check_data` before
+level and the same value ranges, exactly one such tier, and null otherwise (a
+lone tier with other values is not what the entry adds; line text is not
+compared). Every class file is checked with `check_data` before
 anything is written, and nothing at all is written unless every class passes;
 a page whose structure the tool does not know (no ModsView, an unexpected
 item class or variant list, an unknown non-empty row group, a missing key, an
@@ -722,13 +724,20 @@ def _slug(lines: list[str]) -> str:
 
 
 def _matches(entry: dict, mods: list[dict]) -> dict:
-    """Per variant, the modifier tier the essence or liquid row adds, or None."""
+    """Per variant, the modifier tier the essence or liquid row adds, or None.
+
+    A tier qualifies when it has the entry's kind, family and item level and
+    exactly its value ranges; the entry is paired only when exactly one tier
+    qualifies. A lone candidate with other values is not what the entry adds
+    (the Celestial Alloy beside maximum Mana on Staves and Wands), so it is
+    not paired. Line text is not compared: many essences read a generic line
+    beside a tier that names one attribute.
+    """
     found = {}
     for variant in entry["variants"]:
         pairs = [(mod, tier) for mod in mods if mod["kind"] == entry["kind"] and mod["family"] == entry["family"]
-                 for tier in mod["tiers"].get(variant, []) if tier["ilvl"] == entry["ilvl"]]
-        if len(pairs) > 1:
-            pairs = [(mod, tier) for mod, tier in pairs if tier["values"] == entry["values"]]
+                 for tier in mod["tiers"].get(variant, [])
+                 if tier["ilvl"] == entry["ilvl"] and tier["values"] == entry["values"]]
         found[variant] = {"mod": pairs[0][0]["id"], "tier": pairs[0][1]["tier"]} if len(pairs) == 1 else None
     return found
 
@@ -1086,6 +1095,10 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
                 elif match["tier"] not in [r.get("tier") for r in tiers_of[match["mod"]].get(variant, [])
                                            if isinstance(r, dict)]:
                     problems.append("%s: match for %s names tier %r, which %s does not have there"
+                                    % (where, variant, match["tier"], match["mod"]))
+                elif [r.get("values") for r in tiers_of[match["mod"]][variant]
+                      if isinstance(r, dict) and r.get("tier") == match["tier"]] != [entry["values"]]:
+                    problems.append("%s: match for %s names tier %r of %s, whose values are not the entry's"
                                     % (where, variant, match["tier"], match["mod"]))
         if entries and all(isinstance(e, dict) and list(e) == keys_wanted for e in entries) \
                 and not _sorted_by(entries, entry_sort_key):

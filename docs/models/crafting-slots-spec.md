@@ -1229,22 +1229,33 @@ not replace it.
 In the shipped data a swap currency can be aimed at a target in few
 places. Essence of Hysteria can, in 12 classes (Amulets, Belts, Body
 Armours, Boots, Bucklers, Crest Shields, Foci, Helmets, Quivers, Rings,
-Targes, Tower Shields). So can the liquid emotions on Jewels. The
-Celestial Alloy cannot: the data matches it to tier 2 of the maximum Mana
-prefix on Staves and on Wands, but it adds a hybrid modifier, maximum Mana
-at 142 to 188 with one level of all Spell Skills, where that tier is 249
-to 298 on Staves and 125 to 149 on Wands and has one line. 143 Perfect
-essence entries and 125 alloy entries match no pool modifier. Of the 1,304
-matched (entry, variant) pairs, the Celestial Alloy's two are the only ones
-whose value ranges differ from their tier's. Line text differs on 332: those
-two, and 330 of essences that remove nothing and carry a generic line (one
-that names three attributes, matched to a tier that names one). Among the
-swap currencies, the ones that remove a modifier, the two readings agree:
-only the Celestial Alloy's lines differ (counted on `data/classes/*.json`,
-2026-12-18; static reading of our data). The rule is
-written for every kind of the conflict table all the same, so the
-engine's state order gains the alloy and the liquid emotion swap beside
-the essence swap.
+Targes, Tower Shields). So can the liquid emotions on Jewels. No alloy
+can: the data tool pairs an essence, alloy or liquid emotion with a tier
+only when the tier's value ranges equal the entry's and exactly one tier
+of its kind, family and item level does, and no alloy entry meets that.
+The Celestial Alloy, for one, adds a hybrid modifier, maximum Mana
+at 142 to 188 with one level of all Spell Skills, where the maximum Mana
+tier of its item level is 249 to 298 on Staves and 125 to 149 on Wands
+and has one line, so it is paired with nothing (until 1.0.1 the tool
+paired a lone candidate without comparing values, and matched it to that
+tier). 143 essence entries of the Perfect group that are not alloys, and
+all 127 alloy entries, match no pool modifier. Of the 1,302 matched
+(entry, variant) pairs, none has value ranges that differ from its
+tier's. Line text differs on 330, all of essences that remove nothing and
+carry a generic line (one that names three attributes, matched to a tier
+that names one); among the swap currencies, the ones that remove a
+modifier, no line differs. Counted on `data/classes/*.json`, 2026-12-18
+(static reading of our data), with:
+
+```sh
+py -3 -c "import json,glob;D=[json.load(open(p,encoding='utf-8')) for p in glob.glob('apps/crafting-helper/data/classes/*.json')];P=[(e,v,x,{q['id']:q for q in d['mods']}[x['mod']]) for d in D for e in d['essences']+d['liquid'] for v,x in e['matches'].items() if x];E=[e for d in D for e in d['essences'] if not any(e['matches'].values())];print(len(P),'pairs;',sum([t['values'] for t in q['tiers'][v] if t['tier']==x['tier']]!=[e['values']] for e,v,x,q in P),'unequal;',sum(e['lines']!=q['lines'] for e,v,x,q in P),'other lines;',sum(e['group']=='perfect_essence' and not e['alloy'] for e in E),'Perfect-group and',sum(e['alloy'] for e in E),'alloy entries unmatched')"
+```
+
+The engine keeps its own guard all the same: a currency aims only where
+its value ranges equal the matched tier's, so a later data refresh that
+brings an unequal pair cannot aim it. The rule is written for every kind
+of the conflict table, so the engine's state order gains the alloy and
+the liquid emotion swap beside the essence swap.
 
 ## Route chance and expected uses
 

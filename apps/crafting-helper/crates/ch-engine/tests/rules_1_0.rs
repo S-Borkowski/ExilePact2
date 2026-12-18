@@ -8,9 +8,9 @@
 mod common;
 
 use ch_engine::ch_blueprint;
-use ch_engine::{Odds, OutcomeKind, StepView, Target};
+use ch_engine::{Engine, Odds, OutcomeKind, StepView, Target};
 use ch_item::Item;
-use common::{engine, item, item_text, observe, parse, start, targets};
+use common::{engine, item, item_text, items_path, observe, parse, start, targets};
 
 const MANA: &str = "prefix-to-maximum-mana";
 const FIRE: &str = "suffix-to-fire-resistance";
@@ -258,22 +258,20 @@ fn contempt_modifier_cannot_be_removed() {
 // --- Crystallisation with an alloy -------------------------------------------
 
 #[test]
-fn crystallisation_omen_fits_an_alloy() {
-    // More Spell Damage, wanted, and a filler prefix on the wand; the alloy
-    // adds maximum Mana T2. With the omen it takes a prefix.
-    let wand = item("jewels-weapons/caster-cast-speed/1-filler.txt");
-    let list = targets(&[("prefix-more-spell-damage", Some(4)), (MANA, Some(2))]);
-    let alloy = engine(&[ALLOY]);
-    let (_, step) = start(&alloy, "test-alloy-omen", &wand, &list, &[]);
-    let action = step.action.as_ref().unwrap();
-    assert_eq!(action.uses, "celestial-alloy");
-    assert_eq!(action.omens, ["omen-of-sinistral-crystallisation"]);
-    let (hits, total, _, _) = known(&step.odds);
-    assert_eq!((hits, total), (1, 2), "the filler, not the wanted prefix");
+fn crystallisation_omen_fits_an_alloy_in_the_blueprint_check() {
+    // An alloy removes a modifier before adding its own, so a
+    // Crystallisation omen may hold that removal to one side. The 1-in-2
+    // odds of a crystallised swap are held on Essence of Hysteria, which the
+    // data matches (`an_essence_swap_shows_its_removal_odds`, tests/rules.rs).
+    let text = item_text(ALLOY);
+    assert!(text.contains("currency = \"celestial-alloy\""), "{text}");
+    if let Err(errors) = ch_blueprint::check("test-alloy-omen.toml", &text) {
+        panic!("the omen beside the alloy is refused: {errors:?}");
+    }
 
     // Control: a Lesser essence makes a Magic item Rare and removes nothing,
     // so the omen does not fit it.
-    let text = item_text(ALLOY).replace(
+    let text = text.replace(
         "currency = \"celestial-alloy\"",
         "currency = \"lesser-essence-of-the-mind\"",
     );
@@ -283,5 +281,24 @@ fn crystallisation_omen_fits_an_alloy() {
             .iter()
             .any(|e| e.to_string().contains("omen-of-sinistral-crystallisation")),
         "{errors:?}"
+    );
+}
+
+#[test]
+fn alloy_that_matches_no_modifier_is_refused_at_load() {
+    // The Celestial Alloy adds maximum Mana with a level of all Spell
+    // Skills, which no Wands tier has: the data matches it to nothing, so a
+    // step that binds it to a target never binds, and the engine says so.
+    let errors = match Engine::load(&[items_path(ALLOY)]) {
+        Ok(_) => panic!("the blueprint that aims the alloy at maximum Mana loads"),
+        Err(errors) => errors,
+    };
+    let lines: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
+    assert!(
+        lines.iter().any(|l| l.contains("step `alloy`")
+            && l.contains("Celestial Alloy")
+            && l.contains("never binds")
+            && l.contains("Wands")),
+        "{lines:?}"
     );
 }

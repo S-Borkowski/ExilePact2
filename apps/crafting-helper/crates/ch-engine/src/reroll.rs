@@ -47,7 +47,10 @@ pub(crate) fn reroll_one(st: &State) -> Option<usize> {
 /// liquid emotion the data matches to `t`'s modifier at its floor or
 /// better, whose value ranges equal that tier's (our rule: a currency whose
 /// ranges differ adds another modifier, a hybrid one say, so aims at
-/// nothing). Line text is never compared.
+/// nothing). Line text is never compared. The data tool pairs a currency
+/// with a tier only when their ranges are equal, so no shipped pair fails
+/// this guard; it stays for the next data refresh
+/// (`swap_currency_with_other_values_than_its_tier_aims_at_nothing`).
 pub(crate) fn swap_currency(ctx: &Ctx, t: usize) -> Option<String> {
     let target = &ctx.targets[t];
     if target.section != Section::Normal {
@@ -297,4 +300,51 @@ pub(crate) fn fractured_slot(st: &State) -> Option<Side> {
     fractured_non_targets(st)
         .first()
         .map(|&i| side_of(st.mods[i].side))
+}
+
+#[cfg(test)]
+mod tests {
+    use ch_blueprint::catalogue::SWAP_CONFLICTS;
+    use ch_data::ClassData;
+
+    use super::*;
+    use crate::context::Target;
+
+    /// A rare ring with a free suffix; Essence of Hysteria is matched to
+    /// Mana Regeneration Rate T2 on rings, the one swap currency that is.
+    const RING: &str = include_str!("../tests/items/slots/rare-one-target.txt");
+    const REGEN: &str = "suffix-increased-mana-regeneration-rate";
+    const HYSTERIA: &str = "Essence of Hysteria";
+
+    /// The swap currency that aims at Mana Regeneration Rate T2 on the ring,
+    /// with the ring's class data passed through `change` first.
+    fn aims_with(change: impl Fn(&mut ClassData)) -> Option<String> {
+        let item = ch_item::parse(&RING.replace("\r\n", "\n")).expect("item text");
+        let targets = [Target::new(REGEN, Some(2))];
+        let mut ctx =
+            Ctx::new(&item, &targets, &[], SWAP_CONFLICTS).expect("a ring the engine reads");
+        let mut data = ctx.data.clone();
+        change(&mut data);
+        ctx.data = Box::leak(Box::new(data));
+        swap_currency(&ctx, 0)
+    }
+
+    #[test]
+    fn swap_currency_with_other_values_than_its_tier_aims_at_nothing() {
+        // Control: the unchanged copy, whose Hysteria values are its tier's.
+        assert_eq!(aims_with(|_| {}).as_deref(), Some("essence-of-hysteria"));
+        // The same match, with values its tier does not have: it adds
+        // something else, so nothing aims at the target.
+        let aims = aims_with(|data| {
+            let hysteria = data
+                .essences
+                .iter_mut()
+                .find(|e| e.name == HYSTERIA)
+                .unwrap();
+            let matched = hysteria.matches.get("all").cloned().flatten().unwrap();
+            assert_eq!((matched.mod_id.as_str(), matched.tier), (REGEN, 2));
+            hysteria.values = vec![[51.0, 59.0]];
+        });
+        assert_eq!(aims, None);
+    }
 }

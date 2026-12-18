@@ -349,9 +349,14 @@ order (a lone number is `[n, n]`). Ids are kebab case, unique per file and
 derived from the content. A modifier is one group per (section, kind,
 family list, lines); two templates in one family are two modifiers sharing
 `family`, which M4 needs for the one-modifier-per-family rule. An essence or
-liquid emotion is matched, per variant, to the modifier with the same kind
-and family that has a tier of the same item level, the values deciding
-between several candidates; it is null when none fits.
+liquid emotion is matched, per variant, to the modifier tier with the same
+kind, family and item level whose value ranges equal its own, when exactly
+one tier is such; it is null otherwise. Line text is not compared: on 330
+matched (entry, variant) pairs an essence carries a generic line beside a
+tier that names one attribute (counted in
+`docs/models/crafting-slots-spec.md` § "Safe swaps"). Until 1.0.1 a lone candidate was matched without comparing
+values, which paired the Celestial Alloy's hybrid modifier with tier 2 of
+the maximum Mana prefix on Staves and Wands.
 
 Facts the tests pin from this run: 28 classes with variant counts 6, 6,
 6, 7 and 8 for the multi-page ones; no `Shields` class; Gloves pages all

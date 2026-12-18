@@ -340,7 +340,10 @@ class Extract(Poe2dbTestCase):
         self.jewels = self.load("classes/jewels.json")
 
     def load(self, name):
-        return json.loads((self.dir / name).read_text(encoding="utf-8"))
+        return self.load_from(self.dir, name)
+
+    def load_from(self, folder, name):
+        return json.loads((folder / name).read_text(encoding="utf-8"))
 
     def mod(self, data, first_line):
         found = [m for m in data["mods"] if m["lines"][0] == first_line]
@@ -503,6 +506,37 @@ class Extract(Poe2dbTestCase):
         self.assertEqual(dusk["matches"], {"all": {"mod": "suffix-to-dusk-resistance", "tier": 1}})
         perfect = self.entry(self.rings, "Perfect Essence of Glow")
         self.assertEqual((perfect["perfect"], perfect["matches"]), (True, {"all": None}))
+
+    def vigour_with_values(self, name, essence=True, tier=False):
+        """The str page's Lesser Essence of Vigour after its essence row, its ilvl-20 tier, or both, read 30-40."""
+        def thirty(text):
+            return text.replace("+(10", "+(30").replace("14)", "40)")
+
+        def change(view):
+            if essence:
+                row = [r for r in view["essence"] if r["Code"] == "MaximumVigour2"][0]
+                row["str"] = thirty(row["str"])
+            if tier:
+                row = [r for r in view["normal"] if r["Name"] == "Hardy"][0]
+                row["str"] = thirty(row["str"])
+        code, _, err, out_dir = self.extract_pages({"Gloves_str": edit_view(fixture_text("Gloves_str"), change)},
+                                                   name=name)
+        self.assertEqual(code, 0, err)
+        # The int page keeps its own row, so the str row is an entry of its own.
+        vigour = [e for e in self.load_from(out_dir, "classes/gloves.json")["essences"]
+                  if e["name"] == "Lesser Essence of Vigour" and e["variants"] == ["str"]]
+        self.assertEqual([e["values"] for e in vigour], [[[30, 40]]])
+        return vigour[0]
+
+    def test_single_candidate_with_other_values_is_not_matched(self):
+        # One tier of the same kind, family and item level, with other values:
+        # it is not what the essence adds, so the essence matches nothing.
+        self.assertEqual(self.vigour_with_values("other-values")["matches"], {"str": None})
+
+    def test_single_candidate_with_equal_values_is_matched_baseline(self):
+        # Control: the same page with the tier changed alike still pairs them.
+        vigour = self.vigour_with_values("equal-values", tier=True)
+        self.assertEqual(vigour["matches"], {"str": {"mod": "prefix-to-maximum-vigour", "tier": 2}})
 
     def test_liquid_emotions_are_kept_and_matched(self):
         self.assertEqual([e["name"] for e in self.jewels["liquid"]],
@@ -705,6 +739,16 @@ class CheckData(Poe2dbTestCase):
         def no_tier(d):
             d["essences"][0]["matches"]["str"]["tier"] = 9
         self.assertTrue(self.broken(no_tier))
+
+    def test_check_refuses_a_match_with_unequal_values(self):
+        def other_values(d):
+            vigour = [e for e in d["essences"] if e["name"] == "Lesser Essence of Vigour"][0]
+            self.assertEqual(vigour["matches"]["str"], {"mod": "prefix-to-maximum-vigour", "tier": 2})
+            vigour["values"] = [[30, 40]]
+        problems = self.broken(other_values)
+        self.assertTrue(any("whose values are not the entry's" in p for p in problems), problems)
+        # Control: the shipped files, the Celestial Alloy's included, pass.
+        self.assertEqual(poe2db.check(poe2db.DEFAULT_DATA, out=io.StringIO()), [])
 
     def test_other_breaks_are_refused(self):
         self.assertTrue(self.broken(lambda d: d["pages"][0].__setitem__("fetched", "yesterday")))

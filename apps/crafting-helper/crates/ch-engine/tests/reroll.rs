@@ -588,19 +588,17 @@ fn safe_swap_is_independent_of_modifier_order() {
     );
 }
 
-/// A currency aims at a target only when its value ranges equal those of
-/// the tier the data matches it to. The data matches Celestial Alloy to
-/// maximum Mana T2 on Staves and Wands, but it adds a hybrid modifier with
-/// other values: it aims at nothing, so the route rerolls. The control is
-/// Essence of Hysteria on a ring of the same shape, whose values are its
-/// tier's: there the swap is the route.
+/// Celestial Alloy adds a hybrid modifier, maximum Mana with a level of all
+/// Spell Skills, whose values no maximum Mana tier has: on Staves and Wands
+/// the data matches it to no tier, so it aims at nothing and the route
+/// rerolls. The control is Essence of Hysteria on a ring of the same shape,
+/// matched to its tier: there the swap is the route.
 #[test]
-fn swap_currency_unequal_to_its_matched_tier_aims_at_nothing() {
+fn celestial_alloy_matches_no_tier_and_aims_at_nothing() {
     for (class, rel) in [
         ("Staves", "reroll/staff-alloy.txt"),
         ("Wands", "reroll/wand-alloy.txt"),
     ] {
-        // The data's match the rule sets aside.
         let data = ch_engine::ch_data::class_data_by_name(class).unwrap();
         let alloy = data
             .essences
@@ -608,11 +606,10 @@ fn swap_currency_unequal_to_its_matched_tier_aims_at_nothing() {
             .chain(data.liquid.iter())
             .find(|e| e.name == "Celestial Alloy")
             .unwrap_or_else(|| panic!("{class}: no Celestial Alloy"));
-        let matched = alloy.matches.get("all").cloned().flatten().unwrap();
         assert_eq!(
-            (matched.mod_id.as_str(), matched.tier),
-            (MANA, 2),
-            "{class}"
+            alloy.matches.get("all").cloned(),
+            Some(None),
+            "{class}: the alloy is matched"
         );
 
         let plan = shipped()
