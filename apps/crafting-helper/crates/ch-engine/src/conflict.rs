@@ -76,6 +76,29 @@ fn named(m: &ModInfo) -> String {
     }
 }
 
+/// Whether `m` is a crafted modifier (`one-crafted-one-desecrated`): marked
+/// crafted by the item text, or with lines that an essence, alloy or liquid
+/// emotion of the class adds and no natural or desecrated modifier of the
+/// class has. How the game writes a crafted modifier is not established, so
+/// either is read, as `fracture::permanent_crafted` does. A crafted modifier
+/// whose lines a natural modifier also has (Essence of Hysteria's on a ring)
+/// can be told apart by the mark alone.
+fn is_crafted(ctx: &Ctx, m: &ModInfo) -> bool {
+    if m.crafted {
+        return true;
+    }
+    if m.templates.is_empty() || m.unrevealed {
+        return false;
+    }
+    let data = ctx.data;
+    !data.mods.iter().any(|d| d.lines == m.templates)
+        && data
+            .essences
+            .iter()
+            .chain(data.liquid.iter())
+            .any(|e| e.lines == m.templates)
+}
+
 /// The conflict value `ctx` reads for `currency`; `None` for a currency
 /// that is not a swap.
 fn value(ctx: &Ctx, currency: &str) -> Option<&'static ConflictValue> {
@@ -97,7 +120,7 @@ pub(crate) fn swap_unfit(
     let label = format!("{}: {}", value.fact, value.label);
     // One crafted modifier per item: a second crafted currency is refused,
     // not a replacement of the first.
-    if let Some(m) = st.mods.iter().find(|m| m.crafted) {
+    if let Some(m) = st.mods.iter().find(|m| is_crafted(ctx, m)) {
         return Some(format!(
             "`{currency}` adds a crafted modifier, and the item already holds one, `{}`: a second \
              crafted currency is refused ({CRAFTED_SECOND})",
@@ -237,5 +260,60 @@ impl Engine {
             (Conflict::Refused, Some(&i)) => Some(refusal(i, false)),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ch_blueprint::catalogue::SWAP_CONFLICTS;
+
+    use super::*;
+
+    /// A swap currency that adds a suffix on a ring.
+    const HYSTERIA: &str = "essence-of-hysteria";
+    /// A rare ring with a free suffix and no crafted modifier.
+    const RING: &str = include_str!("../tests/items/slots/rare-one-target.txt");
+    /// The same ring with a natural Mana Regeneration Rate suffix, whose
+    /// lines are also Essence of Hysteria's on rings.
+    const RING_REGEN: &str = include_str!("../tests/items/conflicts/ring-regen-t4.txt");
+    const ACCURACY: &str =
+        "{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating";
+
+    /// Why Essence of Hysteria is unfit for the ring in `text`, and the
+    /// crafted mark the item text gave each modifier.
+    fn unfit(text: &str) -> (Option<String>, Vec<bool>) {
+        let item = ch_item::parse(&text.replace("\r\n", "\n")).expect("item text");
+        let targets = [Target::new("prefix-to-maximum-mana", Some(5))];
+        let ctx = Ctx::new(&item, &targets, &[], SWAP_CONFLICTS).expect("a ring the engine reads");
+        let st = State::new(&item, &ctx.targets);
+        let marks = st.mods.iter().map(|m| m.crafted).collect();
+        (swap_unfit(&ctx, &st, HYSTERIA, None, None), marks)
+    }
+
+    #[test]
+    fn crafted_modifier_without_its_mark_is_read_from_its_lines() {
+        // Perfect Essence of the Mind's modifier where the accuracy was,
+        // under a header that does not say crafted: its lines are no
+        // natural modifier's on rings, so it is the item's crafted one.
+        let text = RING.replace("\r\n", "\n");
+        assert!(text.contains(ACCURACY), "the fixture changed");
+        let text = text.replace(ACCURACY, "{ Prefix Modifier }\n12% increased maximum Mana");
+        let (why, marks) = unfit(&text);
+        assert!(marks.iter().all(|&m| !m), "the item text marks it crafted: {marks:?}");
+        let why = why.expect("a second crafted currency is refused");
+        assert!(why.contains("a second crafted currency is refused"), "{why}");
+        assert!(why.contains("12% increased maximum Mana"), "{why}");
+        assert!(why.contains(CRAFTED_SECOND), "{why}");
+    }
+
+    #[test]
+    fn natural_modifier_with_a_crafted_currencys_lines_is_not_crafted() {
+        // Controls: the ring with nothing crafted takes the swap; with a
+        // natural regeneration suffix, the lines Essence of Hysteria adds on
+        // rings, the refusal is the family's, not the crafted modifier's.
+        assert_eq!(unfit(RING).0, None);
+        let why = unfit(RING_REGEN).0.expect("the family conflict refuses it");
+        assert!(!why.contains("crafted"), "{why}");
+        assert!(why.contains("shares its modifier's family"), "{why}");
     }
 }
