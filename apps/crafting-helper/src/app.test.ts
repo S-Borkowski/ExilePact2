@@ -79,7 +79,10 @@ function notManagedTwice(answers: Record<string, () => unknown>): string[] {
 }
 
 describe('the main window', () => {
-  it('placeholder_shows_raw_text_and_line_count', async () => {
+  // Measured at most 3697 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed this test out at
+  // vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('placeholder_shows_raw_text_and_line_count', { timeout: 20_000 }, async () => {
     // No grab: how to grab, with the current hotkey, and no text block.
     const empty = fixtureView('empty');
     const { root, bridge } = await render(empty);
@@ -362,7 +365,10 @@ const BLUEPRINT_NAMES = [
 const outcomeWords = (line: string): number => line.match(/\b(hit|miss|unexpected)\b/gi)?.length ?? 0;
 
 describe('the craft window', () => {
-  it('renders_every_craft_fixture', async () => {
+  // Measured at most 2457 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed tests of this kind out
+  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('renders_every_craft_fixture', { timeout: 15_000 }, async () => {
     // Every fixture renders its mode, with the mode's first heading marked
     // (the trade panel's own while it is open in the craft area's place),
     // the header's three buttons, and sends nothing on its own.
@@ -1684,7 +1690,10 @@ describe('the craft window', () => {
     expect(asked).toEqual([['open_craft_of_exile', {}]]);
   });
 
-  it('no_page_renders_an_external_link', async () => {
+  // Measured at most 4181 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed tests of this kind out
+  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('no_page_renders_an_external_link', { timeout: 25_000 }, async () => {
     const outside = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
     const check = (root: Element, name: string) => {
       for (const el of root.querySelectorAll('[href], [src], [action], [formaction]')) {

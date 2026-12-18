@@ -58,9 +58,11 @@ contracts remain authoritative; the proposal is not a shipped restyle.
   (the trade link is Rust's fixed prefix with the league and the query
   appended); a page sends a command that carries no address, and shows the
   trade link as text, never as a link it follows. Besides the update check
-  (Settings, Updates), the app sends one request of its own: the trade
-  site's league list, and only when the player clicks the refresh icon
-  beside League in Settings.
+  (Settings, Updates), the app sends one request of its own, to GGG's
+  public Currency Exchange data (`web.poecdn.com`), for one ended hour:
+  when the player clicks the refresh icon beside League in Settings
+  (league names only), and, with *Show average cost* on (off by default),
+  once each time the helper opens (prices).
 - **The overlay never gets in the way.** It does not take focus, lets
   every click through, and shows only while a craft is guided and the
   game's window is in front.

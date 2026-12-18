@@ -50,7 +50,10 @@ const COST_PARTS = '.cost, .cost-line, .cost-thin, .prices-line, .base-price, .s
 const COST_WORDS = /Base price|No prices:|Prices:|Exalted Orbs (?:per|on average)|Thinly traded/;
 
 describe('the average cost', () => {
-  it('cost_switch_off_draws_no_cost_baseline', async () => {
+  // Measured at most 3302 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed tests of this kind out
+  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('cost_switch_off_draws_no_cost_baseline', { timeout: 20_000 }, async () => {
     // With the switch off a view carries no `prices`, and the main window
     // draws what it drew before the cost: no element of it, no word of it.
     const off = FIXTURE_NAMES.filter((n) => fixtureView(n).prices === undefined);

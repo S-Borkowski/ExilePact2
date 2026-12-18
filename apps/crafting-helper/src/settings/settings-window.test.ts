@@ -159,7 +159,10 @@ afterEach(() => {
 });
 
 describe('the Settings window', () => {
-  it('renders_every_app_settings_fixture', async () => {
+  // Measured at most 3377 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed this test out at
+  // vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('renders_every_app_settings_fixture', { timeout: 20_000 }, async () => {
     // One fixture per check state and per install state, and nothing else;
     // the preview offers exactly these.
     expect(Object.keys(FIXTURES).sort()).toEqual([...PREVIEW_STATES].sort());
@@ -314,7 +317,10 @@ describe('the Settings window', () => {
     }
   });
 
-  it('install_button_sends_install_update', async () => {
+  // Measured at most 1173 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed tests of this kind out
+  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('install_button_sends_install_update', { timeout: 10_000 }, async () => {
     // `ready`: one primary button, labelled by the app.
     const ready = fixture('available');
     expect(ready.install.state).toBe('ready');
@@ -400,7 +406,10 @@ describe('the Settings window', () => {
     expect(button(root, 'Install 1.3.0 and restart')).toBeDefined();
   });
 
-  it('failure_shows_the_reason_and_try_again_without_a_page', async () => {
+  // Measured at most 1314 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed tests of this kind out
+  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('failure_shows_the_reason_and_try_again_without_a_page', { timeout: 10_000 }, async () => {
     // A failed install: its one-line reason, marked in words, and Try again.
     const failed = fixture('install-failed');
     const bridge = fakeBridge(failed);
@@ -468,7 +477,10 @@ describe('the Settings window', () => {
     expect(text(root.querySelector('footer'))).toBe('Created by ST4H');
   });
 
-  it('makes_no_network_request', async () => {
+  // Measured at most 2757 ms with the suite run alone (2026-12-18); the final
+  // gate, running other checks beside the suite, timed tests of this kind out
+  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
+  it('makes_no_network_request', { timeout: 15_000 }, async () => {
     const requests: string[] = [];
     vi.stubGlobal('fetch', (...args: unknown[]) => {
       requests.push(`fetch ${String(args[0])}`);

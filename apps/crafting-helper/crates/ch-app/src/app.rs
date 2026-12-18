@@ -267,8 +267,9 @@ pub trait Shell: Send + Sync {
     }
     /// Fetches one ended hour of GGG's Currency Exchange feed, `hour` the
     /// unix time it starts at (`ep-net`'s one fixed request for it, which
-    /// refuses an hour that has not ended), and returns the answer's status
-    /// and body, or the error's text, which names no address. Blocks;
+    /// refuses an hour that has not been over for `EXCHANGE_SETTLE` (an
+    /// hour)), and returns the answer's status and body, or the error's
+    /// text, which names no address. Blocks;
     /// called from the price request's and the league refresh's own threads
     /// alone, with no lock of the app held.
     fn fetch_exchange_hour(&self, _hour: u64) -> Result<Answer, String> {

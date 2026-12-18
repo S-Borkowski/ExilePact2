@@ -256,8 +256,8 @@ impl ch_app::Shell for TauriShell {
 
     /// One ended hour of GGG's exchange data, through `ep-net`'s one fixed
     /// request for it (no address is passed or logged here; `ep-net` refuses
-    /// an hour that has not ended); called on the price request's and the
-    /// league refresh's own threads.
+    /// an hour that has not been over for `EXCHANGE_SETTLE` (an hour));
+    /// called on the price request's and the league refresh's own threads.
     fn fetch_exchange_hour(&self, hour: u64) -> Result<Answer, String> {
         ep_net::fetch_exchange_hour(hour)
             .map(|r| Answer {

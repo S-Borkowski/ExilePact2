@@ -2028,7 +2028,9 @@ release already exists, only its assets are replaced.
   comparing the two routes, not a fact about the game. A listed route's
   chance is unknown, and so is any route that can reach a step whose odds
   are unknown (a jewel's pools, a desecration, or a slam beside the
-  modifier a missed reveal leaves). Cost is not shown.
+  modifier a missed reveal leaves). The chance counts no cost; the average
+  cost is its own line (only with *Show average cost* on, off by default),
+  and its limits are below.
 - **The fractured search is not verified on results** (since 1.0.1). The
   search uses the trade site's fractured stat ids and its `fractured_item`
   filter, read in the site's own lists on 2026-12-17; the site's bot check
@@ -2149,8 +2151,7 @@ release already exists, only its assets are replaced.
     unknown. An add is still known on such a side when the modifiers without
     a weight cannot roll (one of their family is on the item), and still
     certain when only the target can. A step's odds are one try's rough
-    chance; the route's chance (above) chains them, never a simulation, and
-    shows no cost.
+    chance; the route's chance (above) chains them, never a simulation.
   - **Known odds use weights from before 1.0 and from Craft of Exile 2,
     neither measured in the game.** Of the 5,947 equipment tiers that kept
     their text, name and level, 5,943 show on poe2db the number they had on
@@ -2541,15 +2542,19 @@ release already exists, only its assets are replaced.
   hour fast asks for an hour that is still running: the feed answers "not
   ready", the app shows no prices, and that answer can stay cached at
   GGG's CDN for others asking for the same hour (its headers give it a
-  year; one observation saw it gone a day later, and that it always goes
-  is `not established`). A clock up to an hour fast asks for an hour over
+  year; one request at one CDN edge found it replaced 14 hours after the
+  hour ended, and when, or whether always, it goes is `not established`,
+  [`price-feed-research.md`](price-feed-research.md) § "The probe of
+  2026-12-18"). A clock up to an hour fast asks for an hour over
   by less than an hour, which no measurement here covers. The app cannot
   see a wrong clock without a second request, which it never sends.
 - **The three quote currencies disagree.** An item trades against the
   Exalted, Chaos and Divine Orb in separate markets, and in the one hour
   measured (2026-12-17, Conquerors of Wraeclast) the price implied through
-  the Divine Orb was a median 2.07 times the price through the Exalted Orb,
-  over 330 items (`measured`, one hour, one league). The app pools the
+  the Divine Orb was a median of about 2.1 times the price through the
+  Exalted Orb, over 329 items (`measured`, one hour, one league,
+  [`crafting-cost-spec.md`](../models/crafting-cost-spec.md) § "Why
+  pool"). The app pools the
   three by volume rather than pick one (our rule), so a price sits between
   them, weighted by where the trading was.
 - **A thinly traded item's price is weak.** An item with fewer than 10
