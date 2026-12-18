@@ -169,6 +169,42 @@ All **our rule**, built on the slot spec's expected uses.
   stronger.
 - A total that leaves nothing out and has no unknown step is **complete**.
 
+### The cost in three units
+
+All **our rule** (1.0.2). The route's cost is shown as one headline amount
+in three units, with what it counts listed on demand.
+
+- **The basis.** The headline is **per finished item** when the route's
+  chance is known, above 0 and below certain: the cost per finished item
+  above. Otherwise it is **per attempt**: the attempt's cost (of a route
+  with an unknown step, the partial total). A route that never finishes, a
+  certain route and a route whose chance is unknown are per attempt.
+- **The base price** is counted in the headline whenever one is typed: on
+  the per-item basis as above (once per attempt, over the chance), on the
+  per-attempt basis once, since every attempt starts on a bought base.
+- **No headline** when the attempt has no number (nothing it spends has a
+  price, or the route has no total at all).
+- **The three units.** The headline in Exalted Orbs is always shown. In
+  Chaos Orbs it is the Exalted amount over the Chaos Orb's price, in Divine
+  Orbs over the Divine Orb's price, each that orb's rate under § "From the
+  answer to a price", item 3 (catalogue ids `chaos-orb` and `divine-orb`).
+  An orb with no price that hour has no amount: it is left out, with the
+  reason its price has none, and the other units still show.
+- **At least.** A headline whose total is not complete (a currency left out
+  for want of a price, or an unknown step) is a lower bound and says "at
+  least"; the detail names what it leaves out, as § "What a partial total
+  leaves out and names" does.
+- **The breakdown**, on demand, lists each currency and omen the headline
+  counts, in catalogue-id order: its average uses on the headline's basis
+  (its expected uses over one attempt, divided by the chance on the
+  per-item basis), its price, and its share in Exalted Orbs (uses times
+  price). A currency with no expected use, and the reveal at the Well of
+  Souls, are not listed. When the base price is counted, its share is
+  listed too (the base over the chance on the per-item basis, the base
+  itself per attempt). The shares sum to the headline in Exalted Orbs. The
+  thinly-traded mark and the weights' sources are part of the detail, not
+  the headline.
+
 ## Comparing routes
 
 **our rule** (part 1's default 8, extended). Between the two routes of an
@@ -214,9 +250,14 @@ or the engine: a difference is a spec or model defect. Numbers agree within
   unknown step, the label, the chance, whether the route is certain, the
   cost per finished item and whether the base was counted, and per state
   whose odds are known its step's cost and missing currencies; for a case
-  that compares, the comparison. The kinds: `all-priced`,
+  that compares, the comparison. A case with `units` true also gives per
+  route its headline in three units (§ "The cost in three units"): the
+  basis, the amounts in Exalted, Chaos and Divine Orbs (null for an orb
+  with no price), whether it is "at least", the breakdown and the base's
+  share. The kinds: `all-priced`,
   `missing-price`, `unknown-step`, `certain-route`, `with-base-price`,
-  `no-base-price`, `compare-by-cost`, `compare-falls-back-to-uses`.
+  `no-base-price`, `compare-by-cost`, `compare-falls-back-to-uses`,
+  `three-units`, `unit-without-price`.
 
 No answer in either file is a real hour, and no price in them is a market
 price.

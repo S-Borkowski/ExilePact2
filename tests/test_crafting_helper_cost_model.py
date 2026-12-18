@@ -41,7 +41,8 @@ COST_DIR = ROOT / "apps" / "crafting-helper" / "crates" / "ch-engine" / "tests" 
 PRICE_KINDS = {"pooled", "one-quote", "quote-without-rate", "zero-volume", "other-league",
                "private-league", "thin", "no-market-in-league"}
 COST_KINDS = {"all-priced", "missing-price", "unknown-step", "certain-route", "with-base-price",
-              "no-base-price", "compare-by-cost", "compare-falls-back-to-uses"}
+              "no-base-price", "compare-by-cost", "compare-falls-back-to-uses", "three-units",
+              "unit-without-price"}
 
 EX, CH, DI = "ex", "chaos", "div"
 QUOTES = {"exalted": EX, "chaos": CH, "divine": DI}
@@ -312,6 +313,78 @@ class Cost(unittest.TestCase):
         tie = cm.compare([("a", solved("annul-down-then-reroll")), ("b", solved("annul-down-then-reroll"))], prices)
         self.assertEqual(tie["basis"], "cost")
         self.assertIsNone(tie["recommended"])
+
+
+class Units(unittest.TestCase):
+    """The spec's "The cost in three units", worked by hand here."""
+
+    REMOVAL = {"orb-of-annulment": 4.0, "perfect-exalted-orb": 20.0, "omen-of-sinistral-exaltation": 30.0,
+               "omen-of-sinistral-annulment": 15.0}
+
+    def test_three_units_convert_the_exalted_total(self):
+        prices = dict(self.REMOVAL, **{cm.CHAOS_ORB: 10.0, cm.DIVINE_ORB: 250.0})
+        got = cm.three_units(solved("uncertain-removal"), prices)
+        per_item = (3.25 * 4 + 3 * 20 + 3 * 30 + 2.25 * 15) / 0.75
+        self.assertEqual(got["basis"], "per-item")
+        self.assertAlmostEqual(got["exalted"], per_item, places=9)
+        self.assertAlmostEqual(got["chaos"], per_item / 10, places=9)
+        self.assertAlmostEqual(got["divine"], per_item / 250, places=9)
+        self.assertFalse(got["at_least"])
+        self.assertIsNone(got["base"])
+        # the breakdown: uses per finished item, price, share; it sums to the headline
+        rows = {r["id"]: r for r in got["breakdown"]}
+        self.assertEqual(sorted(rows), sorted(self.REMOVAL))
+        self.assertAlmostEqual(rows["orb-of-annulment"]["uses"], 3.25 / 0.75, places=9)
+        self.assertAlmostEqual(rows["perfect-exalted-orb"]["share"], 3 / 0.75 * 20, places=9)
+        self.assertAlmostEqual(sum(r["share"] for r in got["breakdown"]), per_item, places=9)
+
+    def test_base_is_a_share_on_either_basis(self):
+        prices = {"fracturing-orb": 60.0, "orb-of-annulment": 4.0, "perfect-chaos-orb": 2.0}
+        got = cm.three_units(solved("fracture-then-reroll"), prices, 10)
+        self.assertEqual(got["basis"], "per-item")
+        self.assertAlmostEqual(got["base"], 10 / 0.25, places=9)
+        self.assertAlmostEqual(got["exalted"], (71 + 10) / 0.25, places=9)
+        self.assertAlmostEqual(sum(r["share"] for r in got["breakdown"]) + got["base"], got["exalted"], places=9)
+        # a certain route is per attempt, the base counted once; the reveal is not listed
+        prices = {"orb-of-annulment": 4.0, "perfect-chaos-orb": 2.0, "desecrate": 2.0,
+                  "omen-of-dextral-necromancy": 8.0, "omen-of-abyssal-echoes": 6.0, "omen-of-light": 25.0}
+        certain = cm.three_units(solved("reroll-fractured-start"), prices, 5)
+        attempt = cm.route_cost(solved("reroll-fractured-start"), prices)["attempt"]
+        self.assertEqual(certain["basis"], "attempt")
+        self.assertAlmostEqual(certain["exalted"], attempt + 5, places=9)
+        self.assertEqual(certain["base"], 5.0)
+        self.assertNotIn("reveal", [r["id"] for r in certain["breakdown"]])
+
+    def test_a_unit_without_a_rate_is_left_out(self):
+        got = cm.three_units(solved("uncertain-removal"), dict(self.REMOVAL, **{cm.CHAOS_ORB: 10.0}))
+        self.assertIsNone(got["divine"])
+        self.assertAlmostEqual(got["chaos"], got["exalted"] / 10, places=9)
+        # control: with the Divine Orb priced, it shows
+        both = cm.three_units(solved("uncertain-removal"), dict(self.REMOVAL, **{cm.CHAOS_ORB: 10.0,
+                                                                                 cm.DIVINE_ORB: 250.0}))
+        self.assertIsNotNone(both["divine"])
+
+    def test_a_partial_total_is_at_least_and_none_is_no_headline(self):
+        prices = {"perfect-chaos-orb": 2.0, "desecrate": 2.0, "omen-of-sinistral-necromancy": 8.0}
+        got = cm.three_units(solved("unknown-reveal"), prices)
+        self.assertEqual(got["basis"], "attempt")
+        self.assertTrue(got["at_least"])
+        self.assertAlmostEqual(got["exalted"], 10 * 2 + 2 + 8, places=9)
+        unpriced = cm.three_units(solved("uncertain-removal"), {"orb-of-annulment": 4.0})
+        self.assertTrue(unpriced["at_least"])
+        self.assertEqual([r["id"] for r in unpriced["breakdown"]], ["orb-of-annulment"])
+        self.assertIsNone(cm.three_units(solved("uncertain-removal"), {}))
+
+    def test_a_changed_unit_expectation_is_reported(self):
+        cost = cm.load(cm.COST_CASES)
+        bad = copy.deepcopy(cost)
+        case = next(c for c in bad["cases"] if c["kind"] == "three-units")
+        route = case["routes"][0]
+        case["expect"]["routes"][route]["units"]["chaos"] += 0.01
+        with tempfile.TemporaryDirectory() as tmp:
+            c = Path(tmp) / "cost.json"
+            c.write_text(json.dumps(bad), encoding="utf-8")
+            self.assertEqual(len(cm.check(cost_path=c)), 1)
 
 
 class Simulation(unittest.TestCase):
