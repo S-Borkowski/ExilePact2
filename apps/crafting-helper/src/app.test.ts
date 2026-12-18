@@ -1702,6 +1702,11 @@ describe('the craft window', () => {
     expect(text(gr.root.querySelector('.card .odds-detail .detail'))).toBe(why);
   });
 
+  // These two render the whole window over every craft and cost fixture,
+  // about 30 renders: they pass alone, but beside the cargo suites (the
+  // join's criteria run) they ran past vitest's 5 s default.
+  const EVERY_FIXTURE_MS = 30_000;
+
   it('step_odds_show_the_short_form_only', async () => {
     // Every step's odds line, in the preview and the guide's card, is the
     // short form alone: a percent or a word, a removal's risk before it.
@@ -1719,7 +1724,7 @@ describe('the craft window', () => {
     expect(seen).toBeGreaterThan(40);
     // Negative control: the 1.0.1 form, the basis after the percent, fails.
     expect('~2.9% ((4000 of 138350 weight, pre-1.0 weights from poe2db fetched 2026-12-17))').not.toMatch(short);
-  });
+  }, EVERY_FIXTURE_MS);
 
   it('odds_detail_opens_on_demand', async () => {
     // The detail is in a closed disclosure under the odds: its control is a
@@ -1780,7 +1785,7 @@ describe('the craft window', () => {
       seen++;
     }
     expect(seen).toBeGreaterThan(10);
-  });
+  }, EVERY_FIXTURE_MS);
 
   it('craft_of_exile_link_sends_its_command_without_a_url', async () => {
     for (const name of ['empty', 'craft-planning', 'craft-guiding']) {
