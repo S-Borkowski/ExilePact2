@@ -95,7 +95,18 @@ fn fractured_bases_plan_a_route_for_each_target() {
             let plan = engine.plan(base, &dagger_targets(), &[]).unwrap();
             panic!("{}: no route; rejected {:?}", b.mod_id, plan.rejected)
         });
-        assert!(route.chance.chance.is_some(), "{}: {:?}", b.mod_id, route.chance);
+        // Re-pinned in 1.0.2 (docs/adr/0005, "Reach of the class lifts"):
+        // a fractured base has no reroll recommendation, so its route is its
+        // plan's first. The bone routes name Daggers since 1.0.2 and
+        // `fractured-essence-swap`, whose essence step does not run here,
+        // ranks after them, so the first is `close-a-side` (it was the swap,
+        // chance 1.0 on either base). Its chance is unknown: a missed reveal
+        // leaves a desecrated modifier whose family the slam after it
+        // depends on.
+        assert_eq!(route.blueprint, "close-a-side", "{}", b.mod_id);
+        assert!(route.chance.chance.is_none(), "{}: {:?}", b.mod_id, route.chance);
+        let unknown = route.chance.unknown.as_ref().expect("the unknown step");
+        assert_eq!(unknown.step.as_deref(), Some("slam-open-side"), "{}", b.mod_id);
         assert!(b.weight.is_some(), "{}", b.mod_id);
     }
     // The hardest is the rarest at its floor: the highest 1-in-N.

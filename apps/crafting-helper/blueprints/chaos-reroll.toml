@@ -47,6 +47,7 @@ relies_on = [
     "swap-family-refused",
     "crafted-second-refused",
     "rare-jewel-two-two",
+    "jawbone-new-weapons",
 ]
 
 [[start]]

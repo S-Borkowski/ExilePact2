@@ -135,7 +135,8 @@ impl ItemGroup {
     /// That the bones cover the swords, the daggers, the Traps and the three
     /// shield classes is not established, since the bones' text says only
     /// Weapon or Armour: each follows the group poe2db puts the class's
-    /// essences under.
+    /// essences under. A route that desecrates on the swords, the daggers
+    /// or the Traps names `jawbone-new-weapons` in `relies_on`.
     pub fn classes(self) -> &'static [&'static str] {
         match self {
             Self::WeaponsAndQuivers => &[
@@ -865,6 +866,7 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "fracture-equally-likely",
     "fracture-any-class",
     "rare-jewel-two-two",
+    "jawbone-new-weapons",
     "reveal-exclusive-row",
     "reveal-ordinary-exalt-weights",
     "exclusive-weights-unknown",

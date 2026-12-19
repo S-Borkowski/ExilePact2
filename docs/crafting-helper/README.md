@@ -2103,15 +2103,23 @@ release already exists, only its assets are replaced.
   and its singular on the tooltip (`Tower Shield`). If the game writes
   another name, a grab of that class is refused as unknown until one string
   in `ch-item` is changed.
-- **Only the Chaos reroll routes cover One Hand Swords, Two Hand Swords,
-  Daggers and Traps** (since 1.0.1). The older weapon routes leave them
-  out: every one desecrates, and which bones and lord omens work on the new
-  weapons is not established, so a reroll route that reaches a last-target
-  desecration on one of them rests on that too. That a grab of these
-  classes is read at all rests on the class names above, which no copy
-  from the game has confirmed; the tests build their items from poe2db's
-  names. The three shield classes are in every route the old Shields class
-  was in.
+- **A jawbone on One Hand Swords, Two Hand Swords, Daggers and Traps is
+  not established** (`jawbone-new-weapons`). Since 1.0.2 the six bone
+  routes cover these four classes and Jewels, as the Chaos reroll routes
+  have since 1.0.1; before, they left them out. Every desecration there
+  resolves to a jawbone, on the owner's word of 2026-12-19: poe2db's text
+  says only that a jawbone desecrates a rare weapon or quiver, and no
+  desecration on these classes has been seen. Each route that desecrates
+  on them names the fact, and `patch-1-0.md` § "Not established" says how
+  to settle it. Their desecrations name no lord omen, since the lord omens
+  stay on the classes poe2db names (`lord-omen-classes`). That a grab of
+  these classes is read at all rests on the class names above, which no
+  copy from the game has confirmed; the tests build their items from
+  poe2db's names. The three shield classes are in every route the old
+  Shields class was in. The catalyst route covers Amulets, Rings and,
+  since 1.0.2, Jewels with the Refined catalysts, but not Belts: the
+  documented reading is that a plain catalyst adds quality to a ring or
+  amulet only, so a Belt would rest on a link it contradicts.
 - **The Chaos reroll routes rest on simulator readings and statements,
   not on crafts in the game** (since 1.0.1). That the Chaos Orb's new
   modifier may be of the removed one's family and never of a family that
@@ -3011,6 +3019,27 @@ essence's own modifier as a target.
   `crystallisation-special-essences` (that the Crystallisation omens
   act on these essences), which is not established, and the route view
   does not show it yet.
+- **The bone routes reach One Hand Swords, Two Hand Swords, Daggers,
+  Traps and Jewels.** The six routes that desecrate with a bone (`Close
+  the finished side`, `Clean a rare`, `Essence, desecrate the hardest`,
+  `Magic with two good modifiers`, `Fracture a target first` and `Rescue a
+  full rare`) now name all 28 classes, so these five are no longer left to
+  the Chaos reroll alone.
+  A jawbone desecrates the four weapon classes on the owner's word, not
+  established (`jawbone-new-weapons`), and a jewel desecrates with the
+  Cranium at two prefixes and two suffixes (`rare-jewel-two-two`). On a
+  jewel, Fracture a target first slams with a plain Exalted Orb, since a
+  jewel takes no Perfect one, and the catalyst route covers jewels with
+  the Refined catalysts. Belts stay out of the catalyst route.
+- **The route order puts an essence route first only where its essence
+  adds a target.** With the bone routes naming every class, the route
+  order is: routes that reroll the item away last; before them, a route
+  whose only way to add a target is an essence when no essence adds one
+  on this item; otherwise the routes naming fewer classes first. So
+  Fractured essence swap comes before the routes that name every class
+  where its essence adds a target on the item (on the owner's Talisman it
+  is Route 1), and where none does it comes after every route that adds
+  targets its own way. The two Chaos reroll routes are still the last.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
   modifier only Essence of Hysteria adds there can be a target.

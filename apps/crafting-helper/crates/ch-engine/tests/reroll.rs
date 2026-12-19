@@ -316,13 +316,16 @@ fn route_of<'a>(plan: &'a Plan, blueprint: &str) -> &'a Route {
         .unwrap_or_else(|| panic!("no {blueprint} route: {:?}", plan.rejected))
 }
 
-/// Baseline, kept: a bought fractured base (a rare dagger with a fractured
-/// target and one other modifier) gets no route from any shipped blueprint
-/// but the chaos reroll's and, since 1.0.2, `fractured-essence-swap`. The
-/// essence swap lists Daggers since 1.0.2 (they have essence-only
-/// modifiers), and its last-target desecration (`desecrate-last`, with its
-/// reveal) reaches the missing target without any essence. The other v2
-/// blueprints name no dagger, and the listed ones want more of the item.
+/// Baseline, re-pinned in 1.0.2 (docs/adr/0005): a bought fractured base
+/// (a rare dagger with a fractured target and one other modifier) gets,
+/// besides the chaos reroll's, the routes that name Daggers and start from
+/// any rare. The essence swap lists Daggers since 1.0.2 (they have
+/// essence-only modifiers), and its last-target desecration
+/// (`desecrate-last`, with its reveal) reaches the missing target without
+/// any essence. Since 1.0.2 the state-ordered bone routes name Daggers too
+/// (`jawbone-new-weapons`) and come first, the swap after them: no essence
+/// step of its runs here. The listed ones want more of the item, and the
+/// magic route a normal or magic one.
 #[test]
 fn a_bought_fractured_base_has_no_other_route_baseline() {
     let plan = shipped()
@@ -338,7 +341,17 @@ fn a_bought_fractured_base_has_no_other_route_baseline() {
         .map(|r| r.blueprint.as_str())
         .filter(|b| !b.starts_with("chaos-reroll"))
         .collect();
-    assert_eq!(others, vec!["fractured-essence-swap"], "{:?}", plan.rejected);
+    assert_eq!(
+        others,
+        vec![
+            "close-a-side",
+            "essence-desecrate-double-slam",
+            "rare-clean-then-slam",
+            "fractured-essence-swap"
+        ],
+        "{:?}",
+        plan.rejected
+    );
 }
 
 /// Baseline, kept: a listed Chaos Orb's add chance leaves out the family of
@@ -424,10 +437,12 @@ fn the_reroll_parity_comparison_reports_a_changed_expectation() {
     }
 }
 
-/// Routes sort by the number of classes a blueprint names, then by load
-/// order: both chaos reroll blueprints name all 28, so on a ring every
-/// existing route that previews comes first (between the two, load order:
-/// by file name, `chaos-reroll-fracture-first` first).
+/// Routes sort first by whether the blueprint has a `reroll` step, so both
+/// chaos reroll routes come after every other route that previews on the
+/// ring, though since 1.0.2 the bone routes name all 28 classes as they do
+/// (then an essence-only route with no essence step on the item, then the
+/// number of classes, then load order: between the two, by file name,
+/// `chaos-reroll-fracture-first` first).
 #[test]
 fn reroll_routes_rank_after_the_existing_ones() {
     let plan = shipped()

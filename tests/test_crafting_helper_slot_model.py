@@ -127,6 +127,12 @@ SIDE_EXALT_FULL_CASES = [
     "rare-prefixes-full-dextral-blocked",
     "rare-suffixes-full",
 ]
+# The classes 1.0.2 adds to the bone routes: a sword (jawbone-new-weapons)
+# and a rare jewel at two and two (rare-jewel-two-two).
+NEW_CLASS_CASES = [
+    "sword-rare-clean-last-desecration",
+    "jewel-rare-clean-last-desecration",
+]
 
 GREATER ="omen-of-greater-exaltation"
 SIN_EX, DEX_EX = "omen-of-sinistral-exaltation", "omen-of-dextral-exaltation"
@@ -294,6 +300,12 @@ MUST_HOLD = {
     ("rare-whittle-blocked", "close-a-side"): ([
         ("remove-unwanted", "prefix", "orb-of-annulment", [SIN_ANN], False),
     ], False),
+    # 1.0.2: the owner's craft on a sword and on a rare jewel (two and two):
+    # the class changes nothing but which classes the route names
+    **{(case_id, bp_id): (DESECRATE_PREFIX, True)
+       for case_id in NEW_CLASS_CASES
+       for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    **{(case_id, "magic-augment-essence"): "no-start-fits" for case_id in NEW_CLASS_CASES},
 }
 
 
@@ -398,19 +410,32 @@ class Baseline(unittest.TestCase):
 
     def test_baseline_no_reroll_route_for_a_two_modifier_fractured_rare(self):
         # A bought fractured base: a rare dagger with a fractured target and
-        # one other modifier. The four v2 blueprints alone give it no route
-        # (none names the class); the chaos reroll blueprints are left out
-        # of this baseline on purpose.
+        # one other modifier; the chaos reroll blueprints are left out of
+        # this baseline on purpose. Until 1.0.2 the four v2 blueprints gave
+        # it no route (none named the class). Re-pinned in 1.0.2: they name
+        # Daggers (jawbone-new-weapons), so the rare ones desecrate the
+        # missing suffix and reveal it, as on any class they name, and only
+        # the magic route's start refuses it.
         c = BOUGHT_BASE()
+        desecrate_suffix = {"complete": True, "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": [DEX_NEC]},
+            {"goal": "reveal", "side": None, "currency": "reveal", "omens": [ECHOES]},
+        ]}
         for bp_id in V2:
             with self.subTest(blueprint=bp_id):
                 got = sm.plan(sm.BLUEPRINTS[bp_id], c).record()
-                self.assertIn("rejected", got)
+                if bp_id == "magic-augment-essence":
+                    self.assertEqual(got, {"rejected": {"kind": "no-start-fits"}})
+                else:
+                    self.assertEqual(got, desecrate_suffix)
         listed = sm.read_listed(sm.listed_blueprint_path())
         self.assertEqual(sm.listed_first_step(listed, c), {"rejected": {"kind": "class-not-covered"}})
-        # control: the same item on a ring, a class they name, gets a route
-        ring = with_changes(c, cls="Rings")
-        self.assertTrue(any("rejected" not in sm.plan(sm.BLUEPRINTS[b], ring).record() for b in V2))
+        # control: under the 23 classes they named before 1.0.2, none plans
+        for bp_id in V2:
+            with self.subTest(narrow=bp_id):
+                narrow = copy.deepcopy(sm.BLUEPRINTS[bp_id])
+                narrow.classes = sm.EQUIPMENT_CLASSES
+                self.assertEqual(sm.plan(narrow, c).record(), {"rejected": {"kind": "class-not-covered"}})
 
 
 class Cases(unittest.TestCase):
@@ -430,7 +455,7 @@ class Cases(unittest.TestCase):
         cases = {c.id: c for c in load_cases()}
         self.assertEqual(sorted(cases), sorted(OWNERS_CRAFTS + WHITTLE_CONTROLS + LAST_TARGET_CASES
                                                + CERTAIN_FIRST_CASES + LIGHT_WAITS_CASES
-                                               + SIDE_EXALT_FULL_CASES))
+                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES))
         raw = json.loads(CASES.read_text(encoding="utf-8"))
         self.assertIn("crafting-slots-spec.md", raw.get("spec", ""))
 
@@ -1212,6 +1237,39 @@ class Spec(unittest.TestCase):
         self.assertNotIn("Shields", sm.EQUIPMENT_CLASSES)
         for name in ("Tower Shields", "Crest Shields", "Targes", "Bucklers"):
             self.assertIn(name, sm.EQUIPMENT_CLASSES)
+
+    def test_v2_blueprints_cover_all_28_classes(self):
+        # 1.0.2: the bone routes name every class the data covers, the
+        # swords, Daggers, Traps (jawbone-new-weapons) and Jewels
+        # (rare-jewel-two-two) included; the model's lists follow the files
+        index = json.loads((ROOT / "apps" / "crafting-helper" / "data" / "index.json").read_text(encoding="utf-8"))
+        every = {c["class"] for c in index["classes"]}
+        self.assertEqual(len(every), 28)
+        self.assertEqual(set(sm.ALL_CLASSES), every)
+        new = {"One Hand Swords", "Two Hand Swords", "Daggers", "Traps", "Jewels"}
+        self.assertEqual(every - set(sm.EQUIPMENT_CLASSES), new)
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                bp = sm.BLUEPRINTS[bp_id]
+                self.assertEqual(set(bp.classes), every)
+                self.assertLessEqual({"jawbone-new-weapons", "rare-jewel-two-two"}, set(bp.relies_on))
+        for name in V2 + ["fracture-first", "full-rare-desecration-rescue"]:
+            with self.subTest(shipped=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                self.assertEqual(set(shipped["classes"]), every)
+                self.assertLessEqual({"jawbone-new-weapons", "rare-jewel-two-two"}, set(shipped["relies_on"]))
+        # the two cases on the new classes: no v2 blueprint refuses the class
+        for case_id in ("sword-rare-clean-last-desecration", "jewel-rare-clean-last-desecration"):
+            c = case(case_id)
+            for bp_id in V2:
+                with self.subTest(case=case_id, blueprint=bp_id):
+                    self.assertNotEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).kind, "class-not-covered")
+        # control: a blueprint that names only the 23 classes still refuses them
+        narrow = copy.deepcopy(sm.BLUEPRINTS["rare-clean-then-slam"])
+        narrow.classes = sm.EQUIPMENT_CLASSES
+        for case_id in ("sword-rare-clean-last-desecration", "jewel-rare-clean-last-desecration"):
+            with self.subTest(control=case_id):
+                self.assertEqual(sm.plan(narrow, case(case_id)).kind, "class-not-covered")
 
     def test_route_facts_carry_their_labels(self):
         text = SPEC.read_text(encoding="utf-8")

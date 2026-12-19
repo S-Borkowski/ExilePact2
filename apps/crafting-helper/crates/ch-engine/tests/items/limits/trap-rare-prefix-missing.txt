@@ -1,0 +1,15 @@
+Item Class: Traps
+Rarity: Rare
+Doom Snare
+Lethal Trap
+--------
+Requires: Level 74
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Cruel" (Tier: 3) — Damage, Physical, Attack }
+140(135-154)% increased Physical Damage
+{ Prefix Modifier "Razor-sharp" (Tier: 3) — Damage, Physical, Attack }
+Adds 25(21-32) to 45(36-54) Physical Damage
+{ Suffix Modifier "of Calamity" (Tier: 3) — Attack, Critical }
+40(37-46)% increased Critical Hit Chance

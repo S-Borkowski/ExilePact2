@@ -1,0 +1,17 @@
+Item Class: Two Hand Swords
+Rarity: Rare
+Doom Song
+Lithe Blade
+--------
+Requires: Level 72
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Cruel" (Tier: 3) — Damage, Physical, Attack }
+140(135-154)% increased Physical Damage
+{ Prefix Modifier "Hunter's" (Tier: 3) — Attack }
++300(237-346) to Accuracy Rating
+{ Suffix Modifier "of Fame" (Tier: 3) — Attack, Speed }
+21(20-22)% increased Attack Speed
+{ Suffix Modifier "of the Goliath" (Tier: 3) — Attribute }
++26(25-27) to Strength

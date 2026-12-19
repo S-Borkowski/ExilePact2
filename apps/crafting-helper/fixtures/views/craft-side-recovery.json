@@ -1755,21 +1755,21 @@
             "blueprint": "essence-desecrate-double-slam",
             "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3,
+            "number": 4,
             "recommended": false
           },
           {
             "blueprint": "full-rare-desecration-rescue",
             "chance": "chance unknown",
             "name": "Rescue a full rare with one target missing by desecration",
-            "number": 4,
+            "number": 5,
             "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
             "chance": "chance unknown",
             "name": "Clean a rare, then side slams",
-            "number": 5,
+            "number": 6,
             "recommended": false
           },
           {
@@ -1814,7 +1814,7 @@
           ],
           "uses": "On average per attempt: 1.1 Essence of Hysteria, 3.9 Omen of Abyssal Echoes, 3.9 Omen of Dextral Necromancy, 3.4 Omen of Light, 3.9 Omen of the Blackblooded, 4 Orb of Annulment, 3.9 Preserved Collarbone."
         },
-        "route_number": 6,
+        "route_number": 3,
         "routes": [
           {
             "blueprint": "rings-flat-attack",
@@ -1831,30 +1831,30 @@
             "recommended": false
           },
           {
+            "blueprint": "fractured-essence-swap",
+            "chance": "certain",
+            "name": "Fractured essence swap",
+            "number": 3,
+            "recommended": false
+          },
+          {
             "blueprint": "essence-desecrate-double-slam",
             "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 3,
+            "number": 4,
             "recommended": false
           },
           {
             "blueprint": "full-rare-desecration-rescue",
             "chance": "chance unknown",
             "name": "Rescue a full rare with one target missing by desecration",
-            "number": 4,
+            "number": 5,
             "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
             "chance": "chance unknown",
             "name": "Clean a rare, then side slams",
-            "number": 5,
-            "recommended": false
-          },
-          {
-            "blueprint": "fractured-essence-swap",
-            "chance": "certain",
-            "name": "Fractured essence swap",
             "number": 6,
             "recommended": false
           },

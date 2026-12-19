@@ -1,0 +1,15 @@
+Item Class: Jewels
+Rarity: Rare
+Limit Glyph
+Sapphire
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Shimmering" (Tier: 1) — Energy Shield }
+16(12-18)% increased maximum Energy Shield
+{ Suffix Modifier "of Continuation" (Tier: 1) — Caster, Curse }
+21(16-24)% increased Curse Duration
+{ Suffix Modifier "of Energy" (Tier: 1) — Mana }
+10(8-12)% increased Mana Regeneration Rate
+--------
+Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

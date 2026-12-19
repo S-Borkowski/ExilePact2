@@ -4,7 +4,8 @@
 //! an abstract item, its ordered targets and what each shipped v2 blueprint
 //! must preview on it (docs/models/crafting-slots-spec.md, "Representative
 //! crafts"). This file keeps the other half: per case, a constructed item
-//! text in `tests/items/slots/` (see its README) and the real target ids and
+//! text in `tests/items/slots/` (see its README; the two cases on 1.0.2's
+//! new classes keep theirs in `tests/items/limits/`) and the real target ids and
 //! floors behind each alias. A difference is settled by the spec: the
 //! engine wrong, fix the engine; the case wrong, the case file's owner
 //! fixes it.
@@ -271,6 +272,31 @@ fn fixture(case: &str) -> Option<Fixture> {
                 ("s1", FIRE, Some(4)),
                 ("s2", COLD, Some(5)),
                 ("s3", SKILL_SPEED, Some(1)),
+            ],
+        },
+        // 1.0.2's new classes (`tests/limits_classes.rs`; the items in
+        // `tests/items/limits/`). A Sabre: increased Physical Damage T3 and
+        // Adds Physical Damage T4 (prefixes), Attack Speed T3 (suffix);
+        // Accuracy Rating T3 missing.
+        "sword-rare-clean-last-desecration" => Fixture {
+            item: "limits/sword-rare-clean-last-desecration.txt",
+            targets: &[
+                ("p1", "prefix-increased-physical-damage", Some(3)),
+                ("p2", "prefix-adds-to-physical-damage", Some(4)),
+                ("p3", "prefix-to-accuracy-rating", Some(3)),
+                ("s1", "suffix-increased-attack-speed", Some(3)),
+            ],
+        },
+        // A rare Sapphire at two and two: maximum Energy Shield (prefix),
+        // Curse Duration and Mana Regeneration Rate (suffixes, full); Spell
+        // Damage missing. Every jewel modifier has one tier.
+        "jewel-rare-clean-last-desecration" => Fixture {
+            item: "limits/jewel-rare-clean-last-desecration.txt",
+            targets: &[
+                ("p1", "prefix-increased-maximum-energy-shield", Some(1)),
+                ("p2", "prefix-increased-spell-damage", Some(1)),
+                ("s1", "suffix-increased-curse-duration", Some(1)),
+                ("s2", "suffix-increased-mana-regeneration-rate", Some(1)),
             ],
         },
         _ => return None,

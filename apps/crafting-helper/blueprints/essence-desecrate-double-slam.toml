@@ -8,9 +8,10 @@ name = "Essence, desecrate the hardest, then side slams"
 classes = [
     "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
     "Crest Shields", "Targes", "Quivers", "Bucklers", "Foci", "Wands",
-    "One Hand Maces", "Sceptres", "Spears",
-    "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
-    "Talismans", "Belts", "Amulets", "Rings",
+    "One Hand Maces", "One Hand Swords", "Daggers", "Sceptres", "Spears",
+    "Bows", "Staves", "Two Hand Maces", "Two Hand Swords", "Quarterstaves",
+    "Crossbows", "Talismans", "Traps", "Belts", "Amulets", "Rings",
+    "Jewels",
 ]
 source = "timesaver.gg, PoE2 0.5 crafting guide (https://timesaver.gg/blog/poe2-0-5-crafting-guide), the domistae PoE2 Crafting Codex (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html) and maxroll, How to Craft in Path of Exile 2, methods 2 and 4 (https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2), fetched 2026-10-29"
 notes = """
@@ -31,7 +32,10 @@ and neither the bone nor the omen is blocked. A side with too few free \
 slots is cleaned first (a certain whittle, else an annulment). On body \
 armours, gloves, boots and helmets there are no desecrated prefixes, and \
 what Sinistral Necromancy does there is not established. The preview \
-assumes every step hits."""
+assumes every step hits. Since 1.0.2 it names every class: that the \
+jawbone desecrates the swords, Daggers and Traps, and that a rare jewel \
+holds two prefixes and two suffixes, are not established \
+(jawbone-new-weapons, rare-jewel-two-two)."""
 order = "state"
 relies_on = [
     "greater-with-side-omen",
@@ -42,6 +46,8 @@ relies_on = [
     "lord-with-side-omen",
     "lord-omen-classes",
     "open-side-landing",
+    "jawbone-new-weapons",
+    "rare-jewel-two-two",
 ]
 
 [[start]]

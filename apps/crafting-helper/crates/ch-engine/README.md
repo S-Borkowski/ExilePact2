@@ -160,10 +160,16 @@ unknown with the reason.
   modifier, its tier, the item level and the top two tiers. No item level,
   an unknown tier or one reachable tier (the top two are that one) never
   rejects. Engine-only: the slot model has no tiers.
-- **Order**: fewer classes first, then load order. No cost, no expected
-  number of tries. Since 0.2.0 the two-class `jewellery-catalyst-exalt`
-  (Amulets, Rings) is therefore offered before the many-class routes on a clean
-  rare ring or amulet, which renumbers their routes.
+- **Order**: a blueprint with a `reroll` step last; before those, a
+  blueprint whose every target-adding step binds the essence when no
+  essence step runs on this item; then fewer classes first, then load order
+  (since 1.0.2, when the six bone routes came to name all 28 classes as
+  the reroll routes do). So `fractured-essence-swap` comes before the
+  all-class routes only where its essence adds a target. No cost, no
+  expected number of tries. Since 0.2.0 `jewellery-catalyst-exalt`
+  (Amulets, Rings, and Jewels since 1.0.2) is offered before the
+  many-class routes on a clean rare ring or amulet, which renumbers their
+  routes.
 
 That is listed order, what a blueprint without `order` keeps. A
 state-ordered blueprint (`order = "state"`) is planned and guided by the
@@ -647,6 +653,15 @@ the annulment that frees a full side before the desecration
 lost target no step adds again as a failed state, the swap before the
 repeatable desecration, the loop counted in the expected uses, and the
 owner's Talisman rolling its desecration last, each beside its baselines.
+`tests/limits_classes.rs` (1.0.2) covers the bone routes on One Hand
+Swords, Two Hand Swords, Daggers, Traps and Jewels over the constructed
+items in `tests/items/limits/` (its README lists them): a jawbone on a
+sword, no lord omen on a dagger, the Cranium on a jewel, `fracture-first`
+on a two hand sword and, with a plain Exalted Orb, on a jewel, the
+catalyst route on a jewel but not on a belt, and the route order (the
+essence swap first on the owner's Talisman, after the bone routes on a
+belt where no essence adds a target, the ring's and the amulet's
+unchanged), each beside its baselines.
 `tests/essence_target.rs` (1.0.2) covers essence-only targets over the
 items in `tests/items/essence-target/` (its README lists them): added by
 their essence alone, one tier, refused two at a time, no fractured-base

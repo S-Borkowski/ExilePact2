@@ -521,7 +521,11 @@ pub struct Plan {
     pub variant: String,
     pub item_level: u32,
     pub targets: Vec<TargetInfo>,
-    /// Class-specific blueprints first, then by load order.
+    /// In this order: a route with a `reroll` step (one that rerolls the
+    /// item away) last; before it, an essence-only route (every `add-wanted`
+    /// step bound to an essence) none of whose planned steps binds an
+    /// essence on this item; otherwise class-specific blueprints first
+    /// (fewest classes), then by load order.
     pub routes: Vec<Route>,
     pub rejected: Vec<Rejected>,
 }
@@ -537,19 +541,19 @@ impl Engine {
         blocked: &[String],
     ) -> Result<Plan, Refusal> {
         let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
-        let mut routes: Vec<(usize, usize, Route)> = Vec::new();
+        let mut routes: Vec<(RouteRank, Route)> = Vec::new();
         let mut rejected = Vec::new();
         for (order, resolved) in self.blueprints().iter().enumerate() {
             match route_for(&ctx, resolved) {
-                Ok(route) => routes.push((route.classes.len(), order, route)),
+                Ok(route) => routes.push((route_rank(resolved, &route, order), route)),
                 Err(reason) => rejected.push(Rejected {
                     blueprint: resolved.id().to_string(),
                     reason,
                 }),
             }
         }
-        routes.sort_by_key(|(classes, order, _)| (*classes, *order));
-        let mut routes: Vec<Route> = routes.into_iter().map(|(_, _, r)| r).collect();
+        routes.sort_by_key(|(rank, _)| *rank);
+        let mut routes: Vec<Route> = routes.into_iter().map(|(_, r)| r).collect();
         self.recommend(&mut routes);
         Ok(Plan {
             class: ctx.data.class.clone(),
@@ -602,6 +606,47 @@ impl Engine {
         routes[*a].recommendation = Some(recommendation.clone());
         routes[*b].recommendation = Some(recommendation);
     }
+}
+
+/// A route's place in [`Plan::routes`], compared in field order.
+type RouteRank = (bool, bool, usize, usize);
+
+/// Where a planned route sorts (docs/models/crafting-slots-spec.md, "Chaos
+/// reroll"): (has a `reroll` step, essence-only with no essence step on
+/// this item, number of classes named, load order).
+///
+/// A route that rerolls the item away comes last. A route whose only way
+/// to add a target is an essence (it has `add-wanted` steps, each bound to
+/// an essence) ranks after every route that adds targets its own way when
+/// none of its planned steps binds an essence on this item. Both are read
+/// from the blueprint's step goals and bindings and the planned steps'
+/// `binding`, never from an id. Then fewer classes first, then load order.
+fn route_rank(resolved: &Resolved, route: &Route, order: usize) -> RouteRank {
+    let steps: Vec<&Step> = resolved
+        .blueprint()
+        .steps
+        .iter()
+        .map(|s| s.get_ref())
+        .collect();
+    let rerolls = steps.iter().any(|s| *s.goal.get_ref() == Goal::Reroll);
+    let adds: Vec<&&Step> = steps
+        .iter()
+        .filter(|s| *s.goal.get_ref() == Goal::AddWanted)
+        .collect();
+    let essence_only = !adds.is_empty()
+        && adds
+            .iter()
+            .all(|s| s.bind.as_ref().map(|b| *b.get_ref()) == Some(Binding::Essence));
+    let no_essence_here = !route
+        .steps
+        .iter()
+        .any(|s| s.binding == Some(Binding::Essence));
+    (
+        rerolls,
+        essence_only && no_essence_here,
+        route.classes.len(),
+        order,
+    )
 }
 
 /// Plans one blueprint on the item.

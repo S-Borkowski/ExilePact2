@@ -174,9 +174,9 @@ LORD_CLASSES = (
 )
 
 # Every equipment class `fill-desecrate-exalt` names, its Shields as the three
-# classes 1.0 split them into; jewels have no spawn weights and no v2
-# blueprint names them. 1.0's new weapon classes are not here: which omens
-# and bones cover them is not established (`docs/crafting-helper/patch-1-0.md`).
+# classes 1.0 split them into: the classes the v2 blueprints named before
+# 1.0.2. 1.0's new weapon classes are not here: that a jawbone covers them is
+# not established (`jawbone-new-weapons`; `docs/crafting-helper/patch-1-0.md`).
 EQUIPMENT_CLASSES = (
     "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
     "Crest Shields", "Targes", "Quivers",
@@ -185,7 +185,8 @@ EQUIPMENT_CLASSES = (
     "Talismans", "Belts", "Amulets", "Rings",
 )
 # Every class the helper covers, 1.0's new weapon classes and jewels
-# included: the chaos reroll blueprints name all 28 (spec § "Chaos reroll").
+# included: the chaos reroll blueprints name all 28 (spec § "Chaos reroll"),
+# and since 1.0.2 so do the v2 blueprints.
 ALL_CLASSES = EQUIPMENT_CLASSES + (
     "One Hand Swords", "Daggers", "Two Hand Swords", "Traps", JEWELS,
 )
@@ -586,11 +587,15 @@ ALL_GREATER = ("greater-with-side-omen", "greater-needs-two-free",
                "whittling-mod-level")
 # Every v2 blueprint's desecration carries `lord-omen` (spec § "`lord-omen`").
 LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
+# Since 1.0.2 every v2 blueprint names all 28 classes: its desecration
+# resolves to a jawbone on the swords, Daggers and Traps, and a rare jewel
+# counts two slots a side.
+CLASS_FACTS = ("jawbone-new-weapons", "rare-jewel-two-two")
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
         id="close-a-side",
-        classes=EQUIPMENT_CLASSES,
+        classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",), "closable_side": True},
                 {"rarity": ("rare",), "one_side_open": True}],
         steps=[
@@ -605,11 +610,11 @@ BLUEPRINTS = {
                  actions=_grades(PERFECT_FIRST, ("greater-omen",))),
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + ("open-side-landing", "omens-active-before-use"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use"),
     ),
     "essence-desecrate-double-slam": Blueprint(
         id="essence-desecrate-double-slam",
-        classes=EQUIPMENT_CLASSES,
+        classes=ALL_CLASSES,
         starts=[{"rarity": ("magic",), "essence_binds": True}, {"rarity": ("rare",)}],
         steps=[
             ESSENCE_STEP,
@@ -625,12 +630,12 @@ BLUEPRINTS = {
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + ("open-side-landing", "omens-active-before-use",
-                                              "necromancy-without-pool"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use",
+                                                            "necromancy-without-pool"),
     ),
     "magic-augment-essence": Blueprint(
         id="magic-augment-essence",
-        classes=EQUIPMENT_CLASSES,
+        classes=ALL_CLASSES,
         starts=[{"rarity": ("normal",)}, {"rarity": ("magic",)}],
         steps=[
             Step("transmute", "add-wanted", guard=(("rarity", ("normal",)),),
@@ -648,14 +653,14 @@ BLUEPRINTS = {
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + ("open-side-landing", "omens-active-before-use"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use"),
     ),
     "rare-clean-then-slam": Blueprint(
         id="rare-clean-then-slam",
-        classes=EQUIPMENT_CLASSES,
+        classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
         steps=[REVEAL_LAST, LIGHT_LAST, REMOVE, DESECRATE_LAST, SIDE_SLAM],
-        relies_on=ALL_GREATER + LORD_FACTS + ("open-side-landing", "omens-active-before-use"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use"),
     ),
 }
 
@@ -675,7 +680,7 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "open-side-landing", "omens-active-before-use", "removal-equally-likely",
     "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
     "chaos-replacement-side", "swap-family-refused", "crafted-second-refused",
-    "rare-jewel-two-two",
+    "rare-jewel-two-two", "jawbone-new-weapons",
 )
 FRACTURE_FACTS = (
     "abyss-mark-unfracturable", "unrevealed-unfracturable",

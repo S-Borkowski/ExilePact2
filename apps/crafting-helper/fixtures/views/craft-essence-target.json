@@ -1542,7 +1542,7 @@
             "blueprint": "full-rare-desecration-rescue",
             "chance": "chance unknown",
             "name": "Rescue a full rare with one target missing by desecration",
-            "number": 1,
+            "number": 2,
             "recommended": false
           }
         ],
@@ -1645,19 +1645,19 @@
           ],
           "uses": "On average per attempt: 1.2 Perfect Essence of Ice, 4.3 Orb of Annulment, 3.8 Omen of Light, 4.3 Preserved Jawbone, 4.3 Omen of Sinistral Necromancy, 4.3 Omen of the Blackblooded, 4.3 Omen of Abyssal Echoes, 0.5 Omen of Sinistral Annulment, 0.2 Omen of Sinistral Crystallisation."
         },
-        "route_number": 2,
+        "route_number": 1,
         "routes": [
-          {
-            "blueprint": "full-rare-desecration-rescue",
-            "chance": "chance unknown",
-            "name": "Rescue a full rare with one target missing by desecration",
-            "number": 1,
-            "recommended": false
-          },
           {
             "blueprint": "fractured-essence-swap",
             "chance": "certain",
             "name": "Fractured essence swap",
+            "number": 1,
+            "recommended": false
+          },
+          {
+            "blueprint": "full-rare-desecration-rescue",
+            "chance": "chance unknown",
+            "name": "Rescue a full rare with one target missing by desecration",
             "number": 2,
             "recommended": false
           }

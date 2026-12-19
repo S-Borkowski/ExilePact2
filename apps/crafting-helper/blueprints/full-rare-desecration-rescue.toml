@@ -7,9 +7,10 @@ name = "Rescue a full rare with one target missing by desecration"
 classes = [
     "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
     "Crest Shields", "Targes", "Quivers", "Bucklers", "Foci", "Wands",
-    "One Hand Maces", "Sceptres", "Spears",
-    "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
-    "Talismans", "Belts", "Amulets", "Rings",
+    "One Hand Maces", "One Hand Swords", "Daggers", "Sceptres", "Spears",
+    "Bows", "Staves", "Two Hand Maces", "Two Hand Swords", "Quarterstaves",
+    "Crossbows", "Talismans", "Traps", "Belts", "Amulets", "Rings",
+    "Jewels",
 ]
 source = "maxroll, How to Craft in Path of Exile 2, the rescue of boots with no movement speed (https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2), reviewed 2026-10-30 (issue #35)"
 notes = """
@@ -26,7 +27,10 @@ Echoes, may offer the target; a wrong reveal is taken off with Omen of \
 Light and an Orb of Annulment and the bone used again. A class with no \
 desecrated modifier on that side relies on what Necromancy does there \
 (necromancy-without-pool). Losing a target to the desecration gives the \
-item up."""
+item up. Since 1.0.2 it names every class: that the jawbone desecrates the \
+swords, Daggers and Traps, and that a rare jewel holds two prefixes and \
+two suffixes, are not established (jawbone-new-weapons, \
+rare-jewel-two-two)."""
 relies_on = [
     "omens-active-before-use",
     "necromancy-without-pool",
@@ -34,6 +38,8 @@ relies_on = [
     "full-desecration-same-side",
     "lord-with-side-omen",
     "lord-omen-classes",
+    "jawbone-new-weapons",
+    "rare-jewel-two-two",
 ]
 
 [[start]]
