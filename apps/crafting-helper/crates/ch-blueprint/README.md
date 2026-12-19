@@ -210,7 +210,11 @@ blueprint, `state-every-key.toml` every key state order adds), and
 whose text promised an Exaltation omen its action did not carry;
 `crafted-twice.toml`, `crafted-repeat.toml`, `jewel-grades.toml` and
 `fracture-currency.toml` the 0.1.4 rules, in
-`two_crafted_steps_without_a_removal_between_are_refused`,
+`two_crafted_steps_without_a_removal_between_are_refused` (beside it, with
+inline blueprints, 1.0.2's state-order exception for two steps bound to
+`essence`: `a_crafted_step_with_another_binding_is_refused_in_state_order_baseline`,
+`an_essence_bound_readd_step_is_refused_in_listed_order_baseline` and
+`an_essence_bound_readd_step_loads_in_state_order`),
 `a_crafted_step_that_repeats_on_a_miss_is_refused`,
 `greater_and_perfect_currencies_are_refused_on_a_jewel_blueprint` and
 `a_fracture_step_needs_a_fracturing_orb`; `desecrate-side-omen.toml`

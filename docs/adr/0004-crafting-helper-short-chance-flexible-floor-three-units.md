@@ -143,7 +143,11 @@ and `gloves-crit-melee`, retired with 1.0 because critical damage no longer
 rolls on gloves, ships again aimed at the modifier only Essence of Hysteria
 adds there. Routes are ordered by their blueprint's class count, so the
 widened blueprint now ranks later in some route lists; the affected view
-fixtures are named in the change.
+fixtures are named in the change. On the 15 classes added in 1.0.2,
+`fractured-essence-swap` can also appear as a route that spends no essence:
+when its essence binding does not resolve and its last-target desecration
+(with its reveal) reaches the missing target, as on `reroll.rs`'s bought
+fractured dagger (`a_bought_fractured_base_has_no_other_route_baseline`).
 
 **Both takes of an essence swap (2026-12-18).** The owner's account, not
 established (`essence-takes-desecrated`): an essence swap's removal may take
@@ -173,7 +177,12 @@ written into the engine and after: the four-crate `cargo test` (`ch-data`,
   the desecrated take a chance of 1 in 2), green before and after the rule,
   and `an_essence_swap_may_take_the_revealed_desecrated_modifier`, red
   before and green after. No other test's result or pinned numbers changed
-  (599 passed and 1 failed before; 603 passed after).
+  (599 passed and 1 failed before; 603 passed after). The controls for the
+  three new tests, the baselines green and the target red before the rule,
+  were shown in a separate run whose output is recorded nowhere: not in the
+  workorder's log, its round record or here. They stand as reported; the
+  re-added modifier's reach below carries its controls in its own counted
+  runs.
 - **Fixtures.** Only `craft-essence-target` changed its chance or uses: the
   route chance went from `certain` to `~75%`, the uses line as above, and
   the swap step's basis now names the fact. The other 52 views kept their
@@ -184,3 +193,86 @@ written into the engine and after: the four-crate `cargo test` (`ch-data`,
 - **The prototype.** The run matched the replan's prototype: the
   Talisman's chance and every expected use equal Perfect Essence of Ice's
   one use plus half of each baseline's, as the prototype worked out.
+
+### Reach of the re-added essence modifier
+
+Measured on 2026-12-19 with the same instruments, run before the validator
+rule and the blueprint step were written and after: the four-crate
+`cargo test --no-fail-fast` (`ch-data`, `ch-engine`, `ch-blueprint`,
+`ch-app`), the view fixtures regenerated with `CH_FIXTURES=1` and compared
+route by route (chance, uses, step ids), `slot_model check` and
+`cost_model check`.
+
+- **The change.** `fractured-essence-swap` gains the step
+  `essence-crystallised`: when the side annulment takes the essence's
+  modifier, the same essence with the target side's Crystallisation omen
+  adds it back, its removal confined to that side and never the fractured
+  modifier. It rests on `crystallisation-special-essences` (not
+  established, for Essence of Hysteria and the other special essences)
+  and, for a Perfect essence, on the documented `side-crystallisation`;
+  `gloves-crit-melee` names the same fact for its Hysteria step. No engine
+  source changed.
+- **Why it is listed before `remove`.** A state-ordered route takes the
+  first candidate in file order, and when that is not a certain removal,
+  the first later certain removal or certain essence swap. On the lost
+  item (`talisman-ice-lost.txt`) the plain `essence` is not certain, and
+  `remove` is a certain annulment of Gleaming; listed after `remove`, the
+  re-add step is never looked at, and after that annulment no step is a
+  candidate (`the_readd_after_remove_is_never_reached_baseline`). Listed
+  before it, the re-add is the certain essence swap picked first.
+- **The validator rule.** `ch-blueprint`'s `check_crafted` refused two
+  crafted steps with no annulment or Chaos Orb between them in file order.
+  It now lets a state-ordered crafted step bound to `essence` follow a
+  crafted step bound to `essence`: both aim at the one essence binding's
+  target, and a step whose target is on the item is no candidate, so the
+  second runs only while the first one's modifier is gone. Listed order,
+  any other binding, a missing one and a permanent crafted modifier are
+  refused as before. It only removes an error, so every blueprint that
+  loaded before loads the same.
+- **Tests, red before.** The before-run (604 passed, 7 failed) failed the
+  six controls the plan named: the five `essence_target` targets
+  (`the_talisman_after_the_essence_modifier_is_lost_readds_it`,
+  `a_lost_suffix_essence_modifier_is_readded_with_dextral_crystallisation`,
+  `the_talisman_after_the_desecrated_take_baseline` as re-pinned,
+  `an_essence_swap_may_take_the_revealed_desecrated_modifier` and
+  `the_owners_talisman_runs_the_perfect_essence_swap`) and
+  `an_essence_bound_readd_step_loads_in_state_order`. The seventh,
+  `ch-app`'s `prices_keep_their_league_after_a_league_change`, failed its
+  check of the window's last view (the league-change line not yet there)
+  and passed when its file was run alone and in the after-runs; it reads
+  no blueprint. The baselines
+  `a_lost_essence_modifier_without_a_readd_step_ends_baseline` (corrected
+  to pin the rejection: no candidate, "`remove`: no side is blocked"),
+  `the_readd_after_remove_is_never_reached_baseline`,
+  `a_crafted_step_with_another_binding_is_refused_in_state_order_baseline`,
+  `an_essence_bound_readd_step_is_refused_in_listed_order_baseline` and
+  `two_crafted_steps_without_a_removal_between_are_refused` were green in
+  both runs.
+- **Tests that moved.** After the change the six controls passed and one
+  other test moved, re-pinned because its route now holds
+  `essence-crystallised`: `essence_swap.rs`
+  `a_ring_swap_annulment_miss_replans`. Before, the ring whose annulment
+  took Mana Regeneration Rate began with `remove`, then an `essence` at
+  2 in 3; after, its first step is `essence-crystallised`, Essence of
+  Hysteria with Omen of Dextral Crystallisation aimed at Mana Regeneration
+  Rate, and the essence binding is unchanged. With the views regenerated,
+  611 passed and none failed.
+- **Fixtures.** Two of the 53 views changed. `craft-essence-target`, the
+  owner's Talisman: the route chance went from `~75%` to `certain`, its
+  steps stayed `essence`, `light-last`, `desecrate-last`, `reveal-last`,
+  and its uses gained Omen of Sinistral Crystallisation (0.2 shown, 0.25
+  worked) with Perfect Essence of Ice at 1.2 shown (1.25 worked) and the
+  Sinistral Annulment omen at 0.5 (was 0.8). `craft-no-route` changed only
+  the text of `fractured-essence-swap`'s rejection, whose list of each
+  step's reason now names `essence-crystallised` too. No other view's
+  chance, uses or steps changed.
+- **Models.** `slot_model check` and `cost_model check` printed `ok`
+  before and after (the chain `essence-swap-desecrated-take` was already
+  worked with the re-add: chance 1, Ice 1.25, Crystallisation 0.25).
+- **The Talisman against the hand working.** The engine's numbers equal
+  the hand-worked ones: on the owner's Talisman a certain route with Ice
+  1.25, Sinistral Crystallisation 0.25 and Sinistral Annulment 0.5; on the
+  lost item a certain `essence-crystallised` and Ice once; after the
+  desecrated take a certain route with Sinistral Annulment once and Ice
+  and Crystallisation 0.5 each. The certain annulment after the loss that
+  round 1's review called dead no longer happens.

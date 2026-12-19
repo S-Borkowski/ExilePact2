@@ -21,7 +21,11 @@ one. Each places at most one crafted modifier (an essence, alloy or
 liquid emotion) on the item, as the game allows, and the check refuses one
 that places two with no removal between them, or a second one after a
 modifier nothing removes (Essence of the Breach's and the Contempt
-liquids', since 1.0).
+liquids', since 1.0). One exception (1.0.2): in state order, a step bound
+to `essence` after another step bound to `essence` aims at the same target
+and runs only while the first one's modifier is gone, so it is no second
+crafted modifier; `fractured-essence-swap`'s `essence-crystallised` is one
+(`docs/crafting-helper/blueprints.md` § "One crafted modifier").
 
 Seven of them are state-ordered (`order = "state"`): `close-a-side`,
 `essence-desecrate-double-slam`, `magic-augment-essence` and

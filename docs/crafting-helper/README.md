@@ -2374,8 +2374,12 @@ release already exists, only its assets are replaced.
     (Freezing fractured, Mercenary's revealed), the take leaves the
     prefixes full, so the route annuls one with Omen of Sinistral
     Annulment before it desecrates, and when that annulment takes the
-    essence's modifier no step adds it back and the attempt ends: the
-    route's chance is 3 in 4, not certain.
+    essence's modifier the step `essence-crystallised` adds it back with
+    the same essence and Omen of Sinistral Crystallisation: the route is
+    certain, with Perfect Essence of Ice used 1.25 times on average. That
+    the Crystallisation omens act on a Perfect essence this way is
+    documented (`side-crystallisation`); on the special essences it is not
+    established (`crystallisation-special-essences`).
   - **A target only an essence adds** (since 1.0.2). The modifiers a
     Perfect or special essence adds that no class pool holds (80 over 20
     classes, six on Talismans) can be chosen, one per craft, under *Added
@@ -2416,13 +2420,17 @@ release already exists, only its assets are replaced.
     no lord omen (`lord-omen-classes`), and that a lord's omen and a
     Necromancy omen both apply to one desecration is a community guide's
     statement, not measured (`lord-with-side-omen`).
-  - **A Perfect essence with a Crystallisation omen is not routed.** The
-    Crafting Codex's third trick is left out: since 1.0.2 a Perfect
-    essence's own modifier can be a target, but no route uses a
-    Crystallisation omen, and whether Crystallisation works on
-    Essence of Hysteria is not established
+  - **A Crystallisation omen goes with an essence on two routes only.**
+    The Crafting Codex's third trick is otherwise left out
     ([`crafting-helper-research.md`](crafting-helper-research.md)
-    § "Crafting Codex review (issue #40)").
+    § "Crafting Codex review (issue #40)"). Since 1.0.2
+    `fractured-essence-swap` uses the target side's Crystallisation omen
+    with its essence only to add a lost essence modifier back (its
+    `essence-crystallised` step), and `gloves-crit-melee` uses Omen of
+    Dextral Crystallisation with Essence of Hysteria. That the omens act
+    on Essence of Hysteria and the other special essences as they do on a
+    Perfect essence is not established
+    (`crystallisation-special-essences`).
   - **One crafted modifier per item is checked on the blueprints, not
     on the item**, but for one left by Essence of the Breach or a Liquid
     Contempt (since 1.0.1 the app knows those by their line, and offers no
@@ -2525,8 +2533,11 @@ release already exists, only its assets are replaced.
     `removal-equally-likely` and `full-desecration-same-side`. The
     state-ordered `fractured-essence-swap` (0.2.0) relies on
     `essence-full-side-removal`, `essence-takes-desecrated` (1.0.2),
-    `removal-equally-likely` and
-    `omens-active-before-use`. The two Chaos reroll routes (1.0.1) end as
+    `crystallisation-special-essences` (1.0.2, for its
+    `essence-crystallised` step), `removal-equally-likely` and
+    `omens-active-before-use`; the listed `gloves-crit-melee` names
+    `crystallisation-special-essences` too (1.0.2), for Essence of
+    Hysteria with Omen of Dextral Crystallisation. The two Chaos reroll routes (1.0.1) end as
     `rare-clean-then-slam` does and name its facts and the lord omens'
     (`lord-with-side-omen`, `lord-omen-classes`), and their own:
     `removal-equally-likely`, `essence-full-side-removal`,
@@ -2984,10 +2995,13 @@ essence's own modifier as a target.
 - **An essence swap's odds follow a removal that takes a revealed
   desecrated modifier** as well as an ordinary one (the owner's account,
   not established). On the owner's Talisman, with Freezing fractured,
-  the route chance is 3 in 4, not certain: when the essence takes the
-  desecrated modifier, the prefixes are full again and the route annuls
-  one with Omen of Sinistral Annulment before it desecrates, and an
-  attempt ends when that annulment takes the essence's modifier.
+  the route is certain: when the essence takes the desecrated modifier,
+  the prefixes are full again and the route annuls one with Omen of
+  Sinistral Annulment before it desecrates, and when that annulment
+  takes the essence's modifier, the route adds it back with the same
+  essence and Omen of Sinistral Crystallisation, which removes only a
+  prefix and never the fractured one. Perfect Essence of Ice is used
+  1.25 times on average.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
   modifier only Essence of Hysteria adds there can be a target.
