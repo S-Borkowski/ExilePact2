@@ -3001,7 +3001,13 @@ essence's own modifier as a target.
   takes the essence's modifier, the route adds it back with the same
   essence and Omen of Sinistral Crystallisation, which removes only a
   prefix and never the fractured one. Perfect Essence of Ice is used
-  1.25 times on average.
+  1.25 times on average. The same step also opens a route whose essence
+  modifier was never placed, when the target side has a free slot and
+  the plain essence swap is not certain. On Essence of Hysteria and
+  Essence of Horror routes that step's certainty rests on
+  `crystallisation-special-essences` (that the Crystallisation omens
+  act on these essences), which is not established, and the route view
+  does not show it yet.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
   modifier only Essence of Hysteria adds there can be a target.

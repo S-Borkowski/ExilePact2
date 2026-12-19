@@ -1453,8 +1453,12 @@ survival handling. On `fractured-essence-swap` the take of the desecrated
 modifier leaves its side full again, so the route annuls that side before
 it desecrates. When that annulment takes the essence's modifier, its side
 has a free slot, and the blueprint's `essence-crystallised` step adds the
-modifier back: the same essence goes again with the target side's
-Crystallisation omen, so its removal is taken from that side only
+modifier back. That step is not tied to the loss: it is picked whenever
+the essence target is missing, the target side has a free slot and the
+plain essence swap is not certain, whether or not an earlier essence
+placed the modifier, so a rare that never held it opens with the step
+too. The essence goes with the target side's Crystallisation omen, so
+its removal is taken from that side only
 (`side-crystallisation`, documented, for a Perfect essence;
 `crystallisation-special-essences`, not established, for Essence of
 Hysteria and the other special essences). There it can take only the

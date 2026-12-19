@@ -204,10 +204,15 @@ route by route (chance, uses, step ids), `slot_model check` and
 `cost_model check`.
 
 - **The change.** `fractured-essence-swap` gains the step
-  `essence-crystallised`: when the side annulment takes the essence's
-  modifier, the same essence with the target side's Crystallisation omen
-  adds it back, its removal confined to that side and never the fractured
-  modifier. It rests on `crystallisation-special-essences` (not
+  `essence-crystallised`: the essence with the target side's
+  Crystallisation omen, its removal confined to that side and never the
+  fractured modifier. It is picked whenever the essence's target is
+  missing, the target side has a free slot and the plain essence swap is
+  not certain, whether or not an earlier essence placed that modifier:
+  after the side annulment takes the essence's modifier it adds it back,
+  and on a rare that never held it (`gloves-hysteria-lost.txt`, the ring
+  of `a_ring_swap_annulment_miss_replans`) the route opens with it. It
+  rests on `crystallisation-special-essences` (not
   established, for Essence of Hysteria and the other special essences)
   and, for a Perfect essence, on the documented `side-crystallisation`;
   `gloves-crit-melee` names the same fact for its Hysteria step. No engine
