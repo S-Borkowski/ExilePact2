@@ -158,7 +158,7 @@ currency = "perfect-essence-of-the-mind"
 # nothing on its side to take.
 [[step]]
 id = "essence-crystallised"
-say = "The same essence again with Omen of Sinistral or Dextral Crystallisation on the target's side: it adds the lost modifier back"
+say = "The essence with Omen of Sinistral or Dextral Crystallisation on the target's side: its removal stays on that side"
 goal = "add-wanted"
 bind = "essence"
 when = "bound"
