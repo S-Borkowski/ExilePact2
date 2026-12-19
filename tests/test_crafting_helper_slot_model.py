@@ -138,6 +138,13 @@ NEW_CLASS_CASES = [
 SWAP_CASES = [
     "swap-rare-clean-safe",
 ]
+# 1.0.2's flux in state order (§ "A flux in state order"): a ring with one
+# lightning resistance that is no target, and one whose suffixes are full
+# beside a certain removal.
+FLUX_CASES = [
+    "flux-state-certain",
+    "flux-state-before-removal",
+]
 
 GREATER ="omen-of-greater-exaltation"
 SIN_EX, DEX_EX = "omen-of-sinistral-exaltation", "omen-of-dextral-exaltation"
@@ -316,6 +323,12 @@ MUST_HOLD = {
     **{("swap-rare-clean-safe", bp_id): ([("add-wanted", "suffix", "essence-of-hysteria", [], True)], True)
        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
     ("swap-rare-clean-safe", "magic-augment-essence"): "no-start-fits",
+    # 1.0.2: a certain Blazing Flux, taken first (before a certain removal
+    # too), and the route is done
+    **{(case_id, bp_id): ([("convert", None, "blazing-flux", [], True)], True)
+       for case_id in FLUX_CASES
+       for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    **{(case_id, "magic-augment-essence"): "no-start-fits" for case_id in FLUX_CASES},
 }
 
 
@@ -366,7 +379,25 @@ def last_target_to_desecrate(state, acc):
         return None
     if {"desecrate", sm.SIDE_OMENS["desecrate"][t.side]} & state.blocked:
         return None
+    # since 1.0.2 a flux listed before it places a plain resistance target
+    # when one fits (§ "A flux in state order"): none of the target's type
+    # on the item, and a match it converts that is no target and not
+    # fractured
+    if t.resistance is not None and FLUX_FOR[t.resistance] not in state.blocked:
+        mods = [m for m in item.mods() if not m.unrevealed]
+        if not any(m.resistance == t.resistance for m in mods) and any(
+                m.resistance in FLUX_SOURCES[t.resistance] and not m.is_target and not m.fractured
+                for m in mods):
+            return None
     return t
+
+
+# Each plain resistance's flux and what that flux converts, from the spec's
+# flux row (§ "What each crafting item does to the slots").
+FLUX_FOR = {"fire": "blazing-flux", "cold": "chilling-flux", "lightning": "crackling-flux",
+            "chaos": "void-flux"}
+FLUX_SOURCES = {"fire": ("cold", "lightning"), "cold": ("fire", "lightning"),
+                "lightning": ("fire", "cold"), "chaos": ("fire", "cold", "lightning")}
 
 
 def BOUGHT_BASE():
@@ -465,7 +496,8 @@ class Cases(unittest.TestCase):
         cases = {c.id: c for c in load_cases()}
         self.assertEqual(sorted(cases), sorted(OWNERS_CRAFTS + WHITTLE_CONTROLS + LAST_TARGET_CASES
                                                + CERTAIN_FIRST_CASES + LIGHT_WAITS_CASES
-                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES + SWAP_CASES))
+                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES + SWAP_CASES
+                                               + FLUX_CASES))
         raw = json.loads(CASES.read_text(encoding="utf-8"))
         self.assertIn("crafting-slots-spec.md", raw.get("spec", ""))
 
@@ -1882,6 +1914,169 @@ class Conflicts(unittest.TestCase):
         rerolls.steps = list(rerolls.steps) + [sm.REROLL]
         swap = json.loads(json.dumps(sm.plan(rerolls, c).record()))["steps"][-1]
         self.assertEqual((swap["currency"], swap["certain"], swap["placed"]), (HYSTERIA, False, "lowest-loss"))
+
+
+# --- a flux in state order (spec § "A flux in state order") ------------------
+
+BLAZING, CHILLING, CRACKLING, VOID = "blazing-flux", "chilling-flux", "crackling-flux", "void-flux"
+
+
+def flux_ring(suffixes, targets):
+    """A rare ring, its one prefix a target, with these suffixes as
+    (alias, role, resistance, fractured), and these targets as (alias,
+    resistance) after the prefix one."""
+    def mod(alias, role, res=None, fractured=False, level=40):
+        return {"alias": alias, "role": role, "fractured": fractured, "desecrated": False,
+                "unrevealed": False, "level": level, "resistance": res}
+    return sm.case_from_dict({
+        "id": "flux-ring", "class": "Rings", "rarity": "rare",
+        "prefixes": [mod("p1", "target", level=60)],
+        "suffixes": [mod(a, r, res, f, 30 + i) for i, (a, r, res, f) in enumerate(suffixes)],
+        "targets": [{"alias": "p1", "side": "prefix", "pool": "base", "essence": None}]
+                   + [{"alias": a, "side": "suffix", "pool": "base", "essence": None, "resistance": res}
+                      for a, res in targets],
+        "blocked": [], "hardest": None, "expect": {}})
+
+
+class StateFlux(unittest.TestCase):
+    def test_state_flux_converts_the_one_matching_resistance(self):
+        # flux-state-certain: one lightning resistance, no target; the fire
+        # target missing. Blazing Flux fits, certain, aims at the fire
+        # target, and its hit turns the lightning one into it in place
+        c = case("flux-state-certain")
+        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam"):
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.action.currency, choice.side), ("flux", BLAZING, None))
+        self.assertTrue(sm.flux_certain(st, BLAZING))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([(m.alias, m.role, m.resistance) for m in after.item.suffix], [("s1", "target", "fire")])
+        self.assertEqual(len(after.item.mods()), len(st.item.mods()), "a convert changes no slot count")
+        self.assertFalse(sm.missing(after))
+        # each flux in turn: the target's type decides the flux taken, its
+        # sources what it may turn (Chilling and Crackling included)
+        for target, have, want in (("cold", "fire", CHILLING), ("lightning", "cold", CRACKLING),
+                                   ("chaos", "fire", VOID), ("fire", "cold", BLAZING)):
+            ring = flux_ring([("junk-s1", "junk", have, False)], [("s1", target)])
+            record = sm.plan(bp, ring).record()
+            with self.subTest(target=target):
+                self.assertEqual(record["steps"], [{"goal": "convert", "side": None, "currency": want,
+                                                    "omens": [], "certain": True}])
+        # two matches, one a target: one in two, not certain, and the miss
+        # would turn the target (`target-lost`)
+        two = flux_ring([("s2", "target", "cold", False), ("junk-s1", "junk", "lightning", False)],
+                        [("s1", "fire"), ("s2", "cold")])
+        first = sm.plan(sm.REROLL_BLUEPRINTS["chaos-reroll"], two).reroll_record()["steps"][0]
+        self.assertEqual((first["currency"], first["certain"], first["miss"]), (BLAZING, False, "target-lost"))
+        # a fractured match beside the one it alters: it fits, odds unknown,
+        # so not certain; the hit leaves the fractured one alone
+        fractured = flux_ring([("junk-s1", "junk", "cold", True), ("junk-s2", "junk", "lightning", False)],
+                              [("s1", "fire")])
+        st = sm.State.from_case(fractured)
+        sm.ensure_bindings(st, bp)
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual(choice.action.currency, BLAZING)
+        self.assertFalse(sm.flux_certain(st, BLAZING))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([(m.alias, m.fractured) for m in after.item.suffix], [("junk-s1", True), ("s1", False)])
+        # control: the blueprint without the step desecrates the last target
+        bare = copy.deepcopy(bp)
+        bare.steps = [s for s in bare.steps if s.goal != "convert"]
+        self.assertEqual([s["goal"] for s in sm.plan(bare, c).record()["steps"]], ["desecrate", "reveal"])
+
+    def test_state_flux_refused_beside_its_own_type(self):
+        # a fire resistance below the floor is on the ring (a non-target), so
+        # Blazing Flux cannot make the fire target: no alternative fits,
+        # and the route desecrates for it instead
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        ring = flux_ring([("junk-s1", "junk", "fire", False), ("junk-s2", "junk", "cold", False)],
+                         [("s1", "fire")])
+        st = sm.State.from_case(ring)
+        sm.ensure_bindings(st, bp)
+        got = sm.evaluate(st, sm.FLUX_STEP, sm.accounting(st))
+        self.assertIsInstance(got, str)
+        self.assertIn("cannot make a second", got)
+        record = sm.plan(bp, ring).record()
+        self.assertNotIn("convert", [s["goal"] for s in record["steps"]])
+        # a flux that could only turn a target does not fit either
+        only_target = flux_ring([("s2", "target", "cold", False)], [("s1", "fire"), ("s2", "cold")])
+        self.assertNotIn("convert", [s["goal"] for s in sm.plan(bp, only_target).record()["steps"]])
+        # nor one whose only match is fractured
+        fractured = flux_ring([("junk-s1", "junk", "cold", True)], [("s1", "fire")])
+        self.assertNotIn("convert", [s["goal"] for s in sm.plan(bp, fractured).record()["steps"]])
+        # nor a target that is no plain resistance: the goal is not open
+        plain = flux_ring([("junk-s1", "junk", "cold", False)], [("s1", None)])
+        st = sm.State.from_case(plain)
+        self.assertFalse(sm.goal_open(st, sm.FLUX_STEP, sm.accounting(st)))
+        # control: without the fire one the flux is taken
+        control = flux_ring([("junk-s2", "junk", "cold", False)], [("s1", "fire")])
+        self.assertEqual(sm.plan(bp, control).record()["steps"][0]["currency"], BLAZING)
+
+    def test_certain_flux_goes_before_a_certain_removal(self):
+        # flux-state-before-removal: the suffixes are full of non-targets,
+        # so `remove` is a certain removal; the certain flux is the first
+        # candidate and is not passed over for it
+        c = case("flux-state-before-removal")
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        st, listed = candidates(c, "rare-clean-then-slam")
+        cands = dict(listed)
+        self.assertEqual([i for i, _ in listed][:2], ["flux", "remove"])
+        self.assertTrue(sm.certain_removal(st, cands["remove"]))
+        self.assertTrue(sm.certain_convert(st, cands["flux"]))
+        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam"):
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        # the hit turns the first match in the item's order, the cold one
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([m.alias for m in after.item.suffix], ["s1", "junk-s2", "junk-s3"])
+        # control: an uncertain flux (one match a target) keeps its file
+        # place, and the certain removal moves ahead of it
+        uncertain = copy.deepcopy(c)
+        uncertain.targets = c.targets + (sm.Target("s2", "suffix", "base", None, resistance="cold"),)
+        uncertain.item.suffix[0].role = "target"
+        uncertain.item.suffix[0].alias = "s2"
+        first = sm.plan(bp, uncertain).record()["steps"][0]
+        self.assertEqual(first["goal"], "remove-unwanted")
+        # control: the rule moved it; without it the removal went first
+        old = copy.deepcopy(bp)
+        saved = sm.certain_convert
+        try:
+            sm.certain_convert = lambda state, choice: False
+            self.assertEqual(sm.plan(old, c).record()["steps"][0]["goal"], "remove-unwanted")
+        finally:
+            sm.certain_convert = saved
+
+    def test_v2_and_reroll_blueprints_carry_the_flux_step(self):
+        # one `convert` step, the four fluxes in order, listed before
+        # `remove` (`remove-down`), in the model and the shipped files
+        fluxes = [BLAZING, CHILLING, CRACKLING, VOID]
+        self.assertEqual(list(sm.FLUXES), fluxes)
+        for bp_id, bp in list(sm.BLUEPRINTS.items()) + list(sm.REROLL_BLUEPRINTS.items()):
+            with self.subTest(model=bp_id):
+                ids = [s.id for s in bp.steps]
+                self.assertEqual([s.id for s in bp.steps if s.goal == "convert"], ["flux"])
+                removal = "remove-down" if "remove-down" in ids else "remove"
+                self.assertLess(ids.index("flux"), ids.index(removal))
+                self.assertEqual([a.currency for a in sm.FLUX_STEP.actions], fluxes)
+        for name in V2 + ["body-armours-single-prefix", REROLL, FRACTURE_FIRST]:
+            with self.subTest(shipped=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                converts = [s for s in shipped["step"] if s["goal"] == "convert"]
+                self.assertEqual(len(converts), 1)
+                self.assertEqual([a["currency"] for a in converts[0]["action"]], fluxes)
+                self.assertEqual(converts[0].get("bind"), "any-remaining")
+                ids = [s["id"] for s in shipped["step"]]
+                removal = "remove-down" if "remove-down" in ids else "remove"
+                self.assertLess(ids.index(converts[0]["id"]), ids.index(removal))
+        for name in ("weapons-physical-generic", "fractured-essence-swap"):
+            with self.subTest(none=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                self.assertFalse([s for s in shipped["step"] if s["goal"] == "convert"])
 
 
 # --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The

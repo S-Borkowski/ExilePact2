@@ -382,7 +382,7 @@
         {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"],
       "hardest": "s1",
       "listed": {"rejected": {"kind": "no-start-fits"}},
       "expect": {
@@ -992,6 +992,86 @@
           "complete": true,
           "steps": [
             {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "flux-state-certain",
+      "about": "1.0.2 (A flux in state order): a rare ring whose one prefix is a target and whose one suffix is a lightning resistance that is not a target; the fire resistance target is missing. Blazing Flux, the convert step's first alternative, fits: no fire resistance is on the item, the missing target is fire, and the lightning one is a non-target it converts. With one match it is certain, and it is listed before the last-target desecration, so each rare route takes it and is done. The magic-start route does not start.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "junk-s1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 37, "resistance": "lightning"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "resistance": "fire"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "convert", "side": null, "currency": "blazing-flux", "omens": [], "certain": true}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "convert", "side": null, "currency": "blazing-flux", "omens": [], "certain": true}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "convert", "side": null, "currency": "blazing-flux", "omens": [], "certain": true}
+          ]
+        }
+      }
+    },
+    {
+      "id": "flux-state-before-removal",
+      "about": "1.0.2 (A flux in state order, and Certain removals first): a rare ring whose one prefix is a target and whose suffixes are full of three non-targets, a cold and a lightning resistance and Dexterity, the lowest level; the fire resistance target is missing, so the suffix side is blocked and the remove step is a certain removal (a certain whittle). Blazing Flux is the first candidate and certain (two matches, neither a target), so it is taken first and is not passed over for the later certain removal: it turns the cold resistance, the first match in the item's order, into the fire target, and the route is done. The magic-start route does not start.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "junk-s1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 38, "resistance": "cold"},
+        {"alias": "junk-s2", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 37, "resistance": "lightning"},
+        {"alias": "junk-s3", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 11}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "resistance": "fire"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "convert", "side": null, "currency": "blazing-flux", "omens": [], "certain": true}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "convert", "side": null, "currency": "blazing-flux", "omens": [], "certain": true}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "convert", "side": null, "currency": "blazing-flux", "omens": [], "certain": true}
           ]
         }
       }

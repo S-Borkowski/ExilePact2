@@ -70,7 +70,7 @@
           "family": "fam-s1"
         }
       ],
-      "blocked": [],
+      "blocked": ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"],
       "expect": {
         "chaos-reroll": {
           "complete": true,
@@ -199,7 +199,7 @@
           "family": "fam-s1"
         }
       ],
-      "blocked": [],
+      "blocked": ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"],
       "expect": {
         "chaos-reroll": {
           "complete": true,
@@ -562,7 +562,7 @@
           "family": "fam-s1"
         }
       ],
-      "blocked": [],
+      "blocked": ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"],
       "expect": {
         "chaos-reroll": {
           "complete": true,

@@ -240,3 +240,150 @@ v2 blueprints at both runs (the spec and the model come first).
   new case `swap-rare-clean-safe`); `cost_model check` printed `ok`
   before and after. No recorded case moved: no earlier case's targets
   carry a swap currency.
+
+### Reach of the state-ordered fluxes
+
+Measured on 2026-12-19, item `flux`, with the same instruments as the
+class lifts: the four-crate `cargo test --no-fail-fast`, one
+`CH_FIXTURES=1` run of `ch-app`'s `--test fixtures` with a copy of the
+views, `slot_model check` and `cost_model check`, before the seven
+blueprints and `state_order.rs` changed and after; then every JSON value
+of every view diffed against the copy by a script outside the checkout.
+The spec's "A flux in state order" and the model came first.
+
+- **The lift**: one `flux` convert step (Blazing, Chilling, Crackling and
+  Void Flux, `bind = "any-remaining"`) in `close-a-side`,
+  `rare-clean-then-slam`, `essence-desecrate-double-slam`,
+  `magic-augment-essence`, `body-armours-single-prefix`, `chaos-reroll`
+  and `chaos-reroll-fracture-first`, listed before `remove` (or
+  `remove-down`): the state-ordered routes whose classes hold a plain
+  resistance modifier in the data. A flux fits where no modifier of its
+  own type is on the item, a missing target is of its type, and a
+  resistance it converts is on the item that is no target and not
+  fractured. Its odds are `flux-one-random`'s with the tier left out (how
+  a flux maps tiers is not established), and a certain one is not passed
+  over for a certain removal, the one change to "Certain removals first".
+  `weapons-physical-generic` gets none (no weapon class holds a
+  resistance), nor does `fractured-essence-swap` (the owner's question is
+  open). The listed `amulets-resist-spirit` is unchanged.
+- **Tests red before**, exactly the item's targets (631 passed, 9
+  failed): eight in `limits_flux.rs`
+  (`a_state_flux_converts_the_one_matching_resistance`,
+  `a_state_flux_on_two_matching_resistances_is_one_in_two`,
+  `a_state_flux_is_not_used_beside_its_own_type`,
+  `a_state_flux_beside_a_fractured_resistance_has_unknown_odds`,
+  `a_certain_state_flux_goes_before_a_certain_removal`,
+  `a_state_flux_that_may_turn_a_target_names_the_risk`,
+  `chilling_and_crackling_fluxes_are_planned_in_state_order`,
+  `the_rare_clean_route_fluxes_a_resistance`) and `slots.rs`
+  `every_case_projects_as_the_model_records` on the two new cases
+  `flux-state-certain` and `flux-state-before-removal` only. The baselines
+  `the_listed_flux_route_is_unchanged_baseline` and
+  `a_state_route_without_a_resistance_target_is_unchanged_baseline` were
+  green. The model's `test_v2_and_reroll_blueprints_carry_the_flux_step`
+  was red on the shipped files before the step was added.
+- **First after run** (round 3, the step in the seven blueprints, nothing
+  blocked or re-pinned): 625 passed, 15 failed. One was a target,
+  `the_rare_clean_route_fluxes_a_resistance`, whose route list named
+  `chaos-reroll-fracture-first`: its Fracturing Orb needs four modifiers
+  it can fracture and the test's rings hold two, so the list was
+  corrected. The other 14 moved, and each is the flux's reach and right in
+  craft terms (consultation 2): a ring with a resistance that is no target
+  and a missing resistance target of another type now fluxes the one into
+  the other before it annuls.
+  - `ch-engine` `route_chance.rs`
+    `product_of_step_chances_on_a_loop_baseline` and
+    `unknown_step_makes_the_route_chance_unknown_and_names_it`: before,
+    `chaos-reroll` on `slots/reroll-fractured-start.txt` (fractured Mana,
+    Accuracy, Cold and Lightning Resistance; Mana, Life and Fire targets)
+    annulled down and looped Chaos Orbs; after, it starts with a certain
+    Blazing Flux (Cold into Fire) and has no `reroll` step.
+  - `ch-engine` `reroll.rs` `reroll_route_parity_with_the_model`: 22
+    differences in `reroll-fractured-start`, `reroll-unfractured-start`
+    (both chaos routes) and `reroll-fractured-non-target`; before, the
+    first strip step was `remove-down` with an Orb of Annulment; after,
+    `convert` with Blazing Flux.
+  - `ch-engine` `slots.rs` `every_case_projects_as_the_model_records`:
+    `rare-one-target` on `essence-desecrate-double-slam` and
+    `rare-clean-then-slam`; before, a plain annulment, the desecration of
+    Chaos Resistance, its reveal and the slam; after, Void Flux (Cold into
+    Chaos), a Sinistral annulment and the Greater, Sinistral slam.
+  - `ch-engine` `seeds_v2.rs` `rare_clean_then_slam_hit_and_miss`: the
+    first step, before `remove` (Orb of Annulment on the prefixes), after
+    `flux` (Void Flux).
+  - `ch-app` `remarks.rs` `a_removal_step_names_the_modifier_it_removes`
+    (the first step, before `remove`, after `flux`) and
+    `the_desecrate_step_names_the_hardest_target` (before, a desecration of
+    Chaos Resistance; after, none: Void Flux makes it).
+  - `ch-app` `route_chance.rs` `chance_is_shown_without_any_setting` and
+    `overlay_odds_are_short`: before, the chaos reroll on
+    `reroll-fractured-start` showed two annulments and the Chaos Orb loop;
+    after, one step, the flux.
+  - `ch-app` `state_order.rs` `a_rare_with_one_target_gets_a_route`,
+    `a_removal_step_names_its_side_annulment`,
+    `a_state_ordered_step_shows_no_fallback_for_the_engines_own_pick` and
+    `full_prefixes_step_names_no_exaltation_omen`: issue #28's ring
+    (`rare-one-target`) on `rare-clean-then-slam`; before, a plain
+    annulment first; after, Void Flux first.
+  - `ch-app` `fixtures.rs` `fixtures_are_current`: the `cost-priced` route
+    (the chaos reroll on `reroll-fractured-start`) no longer used the
+    Perfect Chaos Orb, so its thin mark was gone; the run stopped there
+    before it wrote a view.
+- **The strip after a flux.** On the two reroll routes, the strip to the
+  reroll start after a flux may now take the target it made
+  (`reroll-fractured-start`: 1 in 2), the kind of step
+  `reroll-unfractured-start`'s case already had before 1.0.2.
+- **Kept by blocking the fluxes, not re-pinned.** A test or view whose
+  subject is not the flux keeps every assertion and plans with the four
+  flux ids blocked, as a player with no flux does: `ch-engine`
+  `route_chance.rs` `fractured_start()` (so
+  `product_of_step_chances_on_a_loop_baseline` is unmoved); `seeds_v2.rs`
+  `rare_clean_then_slam_hit_and_miss`, in its `block` list and in the
+  fresh plan it compares with; `ch-app` `remarks.rs` (two tests),
+  `route_chance.rs` (two tests) and `state_order.rs`
+  `a_removal_step_names_its_side_annulment`,
+  `a_state_ordered_step_shows_no_fallback_for_the_engines_own_pick` and
+  `full_prefixes_step_names_no_exaltation_omen`, through
+  `set_craft_blocked`; and the `craft-reroll-fractured` and `cost-priced`
+  views in `fixtures.rs`, whose Chaos Orb loop and Perfect Chaos Orb thin
+  mark `app.test.ts` and `cost.test.ts` pin. Unblocked, those two views
+  show round 3's `overlay_odds_are_short` route: one step, the flux. No
+  `limits_flux` test and no test that did not fail blocks a flux.
+- **One re-pin**: `ch-app` `state_order.rs`
+  `a_rare_with_one_target_gets_a_route`. Before: four steps, Orb of
+  Annulment; Perfect Exalted Orb with Omen of Greater Exaltation and Omen
+  of Sinistral Exaltation; a Collarbone with Omen of Dextral Necromancy;
+  the reveal with Omen of Abyssal Echoes; the guide started on `remove`.
+  After: three steps, Void Flux; Orb of Annulment with Omen of Sinistral
+  Annulment; Perfect Exalted Orb with Omen of Greater Exaltation and Omen
+  of Sinistral Exaltation; the guide starts on `flux`.
+- **A refusal on a projected state.** The first regenerated views named a
+  modifier the projection placed by an empty name (`` `` is on the item,
+  and a flux cannot make a second fire resistance modifier``): such a
+  modifier has no lines. `flux.rs` now names it by its data id, and
+  `a_state_flux_refusal_names_a_projected_modifier` (red without that
+  change, green with it) pins it.
+- **After**: 641 passed, none failed: every target green, every baseline
+  green.
+- **Views.** Four of the 53 changed. `craft-no-route` (`chaos-reroll`,
+  `close-a-side`, `essence-desecrate-double-slam`, `rare-clean-then-slam`)
+  and `craft-relaxation` (`magic-augment-essence`): each rejected route's
+  reason, which lists every step's reason, now holds the flux step's
+  (`` `flux`: no alternative fits (`suffix-to-fire-resistance` is on the
+  item, ...) ``). `craft-reroll-fractured` and `cost-priced`: only the
+  craft's blocked list, now the four fluxes; their steps, chance, uses and
+  costs did not move. No other route's steps, chance, uses, order or
+  recommendation moved, and `fixtures/catalogue.json` did not change.
+  `npm --prefix apps/crafting-helper test` passed on the regenerated
+  views (141 tests).
+- **Models.** `slot_model check` printed `ok` before and after (with the
+  new cases `flux-state-certain` and `flux-state-before-removal`);
+  `cost_model check` printed `ok` before and after. No recorded case's
+  expected value moved: `rare-one-target`, `reroll-fractured-start`,
+  `reroll-unfractured-start` and `reroll-fractured-non-target` gained the
+  four flux ids in `blocked`, which the model's abstract cases (no
+  resistance tagged) do not need and the engine's item texts do.
+- **Notes.** `fracture-first` and `jewellery-catalyst-exalt` now word the
+  jewel's orb as the helper's choice: the helper offers a jewel no Perfect
+  (Greater) orb, since a minimum modifier level only adds cost there. No
+  view shows those notes.

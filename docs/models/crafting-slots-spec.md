@@ -233,7 +233,7 @@ of the rarity the item has after the currency.
 | Perfect and special essences (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach): the essence swap (engine-only in state order) | A rare item, a modifier the removal may take, and room on the added modifier's side once the removal is made. | Like a Chaos Orb whose added modifier is chosen: one modifier goes, then the essence's modifier is added on its side. Essence of the Breach's modifier arrives fractured as well as crafted, so nothing removes it and no later crafted currency fits the item. The removal is taken from the Crystallisation omen's side; with no omen, from the side the essence's modifier belongs to when that side is full; otherwise from either side. It may take any modifier that is not fractured, the Abyss mark and desecrated ones included (they are exclusions of a Fracturing Orb only). Certain when every modifier it may take is a non-target. With a modifier of its modifier's family on the item, the conflict value decides (§ "Swap currency and modifier conflicts"): refused as shipped; forced, the removal is that modifier. With a crafted modifier on the item it is refused. | `essence-magic-to-rare`, `one-crafted-one-desecrated`, `side-crystallisation`, `crystallisation-special-essences`, `essence-full-side-removal`, `essence-takes-desecrated`, `fractured-not-removed`, `removal-equally-likely`, `breach-contempt-fractured-crafted`, `swap-family-refused`, `crafted-second-refused`, `family-excludes` |
 | An alloy (listed blueprints, and state order's safe swap) | A rare item with no crafted modifier and a modifier the removal may take. | Like the essence swap: one modifier goes, from the Crystallisation omen's side when one is active, else from its modifier's side when that side is full, then the alloy's crafted modifier is added on its side. A conflict is decided as for the essence swap. | `alloy-counts-as-crafted`, `side-crystallisation`, `fractured-not-removed`, `essence-full-side-removal`, `swap-family-refused`, `crafted-second-refused` |
 | A liquid emotion (listed blueprints, and state order's safe swap) | A rare jewel with no crafted modifier and a modifier the removal may take. | Like the alloy. Potent Liquid Contempt and Ancient Potent Liquid Contempt (a Time-Lost jewel for the Ancient one): the liquid's modifier is fractured, crafted, and allows one modifier more on the side it is not on. Nothing takes it off again, so the extra slot stays, the liquid's own slot stays used, and no later liquid emotion or other crafted currency fits the jewel. | `breach-contempt-fractured-crafted`, `one-crafted-one-desecrated`, `fractured-not-removed`, `swap-family-refused`, `crafted-second-refused` |
-| `blazing-flux`, `chilling-flux`, `crackling-flux`, `void-flux` (listed blueprints only) | An item with a resistance modifier the flux converts and none of the flux's own type (fire for Blazing, cold for Chilling, lightning for Crackling, chaos for Void). With one of its own type on the item the flux is never planned and has no odds: it cannot make a second, and the simulator refused it in every try (Void was not tried). | No slot changes: one matching resistance modifier, picked at random, becomes the flux's type. When the item meets the condition and no matching modifier is fractured, one matching modifier is certain to be converted; with two, each is one chance in two, the equal chance being the simulator's. A fractured resistance is not altered; whether a flux can be spent on it is not established. | `flux-one-random`, `fractured-not-removed` |
+| `blazing-flux`, `chilling-flux`, `crackling-flux`, `void-flux` | An item with a resistance modifier the flux converts and none of the flux's own type (fire for Blazing, cold for Chilling, lightning for Crackling, chaos for Void). With one of its own type on the item the flux is never planned and has no odds: it cannot make a second, and the simulator refused it in every try (Void was not tried). | No slot changes: one matching resistance modifier, picked at random, becomes the flux's type. When the item meets the condition and no matching modifier is fractured, one matching modifier is certain to be converted; with two, each is one chance in two, the equal chance being the simulator's. A fractured resistance is not altered; whether a flux can be spent on it is not established. | `flux-one-random`, `fractured-not-removed` |
 
 **The essence swap and an unrevealed modifier** (since 0.2.0, the shipped
 `fractured-essence-swap`). The removal in the row above may take an
@@ -267,14 +267,17 @@ swap (§ "Safe swaps").
 
 No v2 route uses a Homogenising omen (`homogenising-standard-only`),
 Greater Annulment (`legacy-omens`), the Erasure omens, the Crystallisation
-omens, a flux or a Fracturing Orb. A Perfect or corrupted essence, an alloy
+omens or a Fracturing Orb. A Perfect or corrupted essence, an alloy
 or a liquid emotion reaches a v2 route only as its safe swap, which every
 state-ordered blueprint but `fractured-essence-swap` carries since 1.0.2
-(§ "Safe swaps"). The rows above for the rest are for the listed
+(§ "Safe swaps"). The four fluxes reach a v2 route through its one
+`convert` step, which every state-ordered blueprint whose classes hold a
+plain resistance modifier carries since 1.0.2 (§ "A flux in state
+order"). The rows above for the rest are for the listed
 blueprints that use them, for the engine's state-ordered essence swap
 (§ "Certain removals first"), and for the two chaos reroll blueprints,
 which use the Fracturing Orb and the Chaos Orb reroll (§ "Chaos reroll").
-The model has those two and the safe swap, and none of the rest. An alloy's modifier counts as the item's one
+The model has those two, the safe swap and the fluxes, and none of the rest. An alloy's modifier counts as the item's one
 crafted modifier (`alloy-counts-as-crafted`), and a hybrid modifier takes
 one slot (`hybrid-one-slot`), so the accounting above already counts it as
 one modifier.
@@ -299,6 +302,8 @@ hold:
    - `reveal`: an unrevealed modifier is on the item;
    - `remove-unwanted`: a side is blocked;
    - `remove-desecrated`: a desecrated modifier is on the item;
+   - `convert` (since 1.0.2): a missing target it can place is a plain
+     resistance one of its fluxes makes (§ "A flux in state order");
 4. its side rule finds a side (below; a step without `side` needs none);
 5. it can be taken: an alternative fits (below), and for an add, a fill or
    an essence a free slot exists where the action lands; for a desecration
@@ -527,8 +532,87 @@ the next step.
   omen or crafted-modifier rule, so no case covers it. Since 0.2.0 one
   shipped state-ordered blueprint takes a swap, `fractured-essence-swap`;
   `ch-engine`'s `tests/essence_swap.rs` pins it.
+- A certain convert (since 1.0.2, § "A flux in state order"): when the
+  first candidate is a `convert` step whose odds are certain, it is the
+  next step, and no later certain removal moves ahead of it. A removal
+  taken first could take the very modifier the flux would turn into the
+  target. An uncertain convert keeps its file-order place like any other
+  candidate that is not a certain removal.
 - Nothing else moves: the other candidates keep file order, and the rule
   is applied afresh before every pick.
+
+### A flux in state order
+
+Added 2026-12-19 (1.0.2). Our rule, on `flux-one-random` (documented) and
+`fractured-not-removed` (documented); the model and the engine both
+implement it.
+
+- **The step.** A `convert` step with `bind = "any-remaining"` (the
+  validator asks a convert step for a binding); its alternatives are the
+  four fluxes in the order Blazing, Chilling, Crackling, Void. Since 1.0.2
+  each state-ordered blueprint whose classes hold a plain resistance
+  modifier in the data carries one, listed before its `remove` (or
+  `remove-down`) step: `close-a-side`, `rare-clean-then-slam`,
+  `essence-desecrate-double-slam`, `magic-augment-essence`,
+  `body-armours-single-prefix`, `chaos-reroll` and
+  `chaos-reroll-fracture-first`. In the data (read 2026-12-19) the eight
+  armour classes, Foci, Belts, Amulets, Rings and Jewels hold one; Quivers
+  and the weapon classes, Talismans included, hold none, so
+  `weapons-physical-generic` has no convert step. `fractured-essence-swap`
+  has none either (the owner's question is open).
+- **A plain resistance** is a modifier whose one family is fire, cold,
+  lightning or chaos resistance. A modifier of several (a resistance with
+  chaos, all elemental resistances) is not one; whether a flux counts it
+  is not established.
+- **Its goal is open** while a missing target the step can place (§
+  "Candidates and the next step": base pool, not the one the `essence`
+  binding claims) is a plain resistance one of its fluxes makes.
+- **An alternative fits** when all of these hold:
+  1. the item holds no modifier of the flux's own type (fire for Blazing,
+     cold for Chilling, lightning for Crackling, chaos for Void): it
+     cannot make a second (`flux-one-random`);
+  2. a missing target the step can place is of the flux's own type;
+  3. the item holds a plain resistance modifier the flux converts (cold or
+     lightning for Blazing, fire or lightning for Chilling, fire or cold
+     for Crackling, fire, cold or lightning for Void) that is not a
+     target, not fractured and not unrevealed. A flux that could only turn
+     a target does not fit, and a fractured resistance is not altered
+     (`fractured-not-removed`).
+
+  The first alternative that fits is taken, and it aims at the first
+  missing target of its type, in target order.
+- **Its odds** are those of the flux's row in § "What each crafting item
+  does to the slots", over the plain resistance modifiers it converts on
+  the item (its matches): certain with one match, or when no match is a
+  target; with k of n matches no target, k in n, the equal chance being
+  the simulator's. Unknown, with the reason, when a match is fractured
+  (whether a flux can be spent on it is not established), when a modifier
+  of several resistances touches the flux, or when a resistance modifier
+  did not join the data. Whether the new modifier reaches the target's
+  floor is not counted: how a flux maps tiers is not established, so the
+  odds leave the tier out. A convert is **certain** when its odds are.
+- **Risk.** When a match is a target, the step names those targets, out
+  of its matches that are not fractured, in the form a removal that may
+  take a target uses (`Takes a target 1 in 2: ...`).
+- **The hit** (§ "Projection"): the first match, in the item's order,
+  that is not a target, not fractured and not unrevealed becomes the
+  aimed target at its floor, in its own slot. Nothing else changes: a
+  convert changes no slot count and adds no crafted modifier.
+- **The next step.** A certain convert taken as the first candidate is
+  not passed over for a later certain removal (§ "Certain removals
+  first"); listed before `remove`, it turns the modifier that removal
+  might have taken.
+- **Its miss** (§ "Route chance and expected uses"): a certain convert
+  cannot miss. An uncertain one turns a target instead, with the share
+  its odds leave. What that leaves is not followed: the turned modifier
+  is of the aimed type at a tier not established, which is no state the
+  chain has. A route that can reach an uncertain convert has an unknown
+  route chance, naming that step.
+- **The model.** A case's modifier and target may name `resistance`
+  (`fire`, `cold`, `lightning` or `chaos`): a plain resistance of that
+  type. One that names none is no plain resistance. The model has no
+  modifier of several resistances and no modifier that did not join, and
+  gives a convert's certainty only, as for a removal.
 
 ### The last-target desecration
 
@@ -561,6 +645,11 @@ Where each blueprint has them:
   it. Its own `hardest` desecration is unchanged and still comes first; once
   it has desecrated, the item has a desecrated modifier and the rule cannot
   apply (`one-crafted-one-desecrated`).
+
+Since 1.0.2 each of the four also lists `flux` right before `remove` and
+`swap` right after it (§ "A flux in state order", § "Safe swaps"). A flux
+that fits is listed before `desecrate-last`, so a last target that is a
+plain resistance a flux makes is fluxed, not desecrated.
 
 `desecrate-last` has one alternative. A bone without the side omen could
 land on the other side, so with the Necromancy omen (or the bone) on the
@@ -720,6 +809,9 @@ takes if each one hits, starting from the item as it stands:
      Where the modifiers a removal may take leave different things
      behind for a later step, the removal splits into its outcomes
      instead (§ "Safe swaps", added 2026-12-18).
+   - a convert turns its first match that is not a target, not fractured
+     and not unrevealed into its aimed target at its floor, in place (§ "A
+     flux in state order", added 2026-12-19).
 4. Repeat from 1.
 
 The projection assumes every step hits and nothing else changes: no
@@ -1345,6 +1437,9 @@ unknown (the step's odds are unknown).
 - A desecration is certain. A missed reveal leaves a wrong desecrated
   modifier, which Omen of Light removes before the bone is used again.
 - A missed fracture leaves a fractured non-target.
+- A certain convert cannot miss; an uncertain one's miss is not followed,
+  so the route's chance is unknown (added 2026-12-19, § "A flux in state
+  order").
 - A manual step is certain and spends no counted currency.
 
 **Solved exactly**, never simulated in the app. The chain is solved as an
@@ -1821,7 +1916,8 @@ Invariants over every case and every route:
   the route is rejected `route-cannot-finish`.
 - Jewels beyond the chaos reroll (no spawn weights; no v2 blueprint names
   them), Homogenising and Catalysing omens, Greater Annulment, the Erasure
-  and Crystallisation omens, Regal, Alchemy, Vaal and Divine, and fluxes;
+  and Crystallisation omens, Regal, Alchemy, Vaal and Divine, and a flux
+  beyond the state-ordered `convert` step (§ "A flux in state order");
   Perfect and corrupted essences, alloys, Fracturing Orbs and liquid
   emotions beyond the chaos reroll's fracture and safe swap (the rows of
   § "What each crafting item does to the slots" for these are for the

@@ -158,6 +158,28 @@ guard = { desecrated_unwanted = true }
 currency = "orb-of-annulment"
 omens = ["omen-of-light"]
 
+# A missing plain resistance target made out of a resistance that is no
+# target: the flux of the target's type, where it fits; a certain one is
+# not passed over for a certain removal (docs/models/crafting-slots-spec.md,
+# "A flux in state order"). How a flux maps tiers is not established.
+[[step]]
+id = "flux"
+say = "Flux a resistance that is no target into the missing one (Blazing, Chilling, Crackling or Void Flux)"
+goal = "convert"
+bind = "any-remaining"
+
+[[step.action]]
+currency = "blazing-flux"
+
+[[step.action]]
+currency = "chilling-flux"
+
+[[step.action]]
+currency = "crackling-flux"
+
+[[step.action]]
+currency = "void-flux"
+
 [[step]]
 id = "remove"
 say = "Annul the blocker (Sinistral or Dextral Annulment when the other side holds a target)"

@@ -35,9 +35,24 @@ Rate T2), on every state-ordered route that carries the `swap` step since
 | `ring-add-route-swap.txt` | Rare Amethyst Ring, item level 76: maximum Mana T5 ("Gentian"); Fire Resistance T5 ("of the Kiln") and Lightning Resistance T5 ("of the Thunderhead"). With Mana Regeneration missing, no state of the rare route has the swap's removal certain. |
 | `ring-magic-hysteria.txt` | Magic Amethyst Ring, item level 76: maximum Mana T2 ("Blue") and Fire Resistance T2 ("of Magma"), each a top-two tier there. Essence of the Body adds Life as it turns rare; Mana Regeneration stays missing. |
 
+## The fluxes in state order (item flux)
+
+What `tests/limits_flux.rs` plans over: Blazing, Chilling, Crackling and
+Void Flux in the one `convert` step every state-ordered route whose
+classes hold resistances carries since 1.0.2. The items are constructed
+the same way; the tests swap the lightning suffix of
+`ring-flux-certain.txt` for other resistance suffixes (a fire one below the
+floor, a fractured cold one) in the text.
+
+| File | What it is |
+|---|---|
+| `ring-flux-certain.txt` | Rare Amethyst Ring, item level 76: maximum Mana T4 ("Chalybeous"); Lightning Resistance T5 ("of the Thunderhead"), no target. With Fire Resistance missing, Blazing Flux has one match and is certain. Also the slot model's case `flux-state-certain`. |
+| `ring-flux-before-removal.txt` | The same ring with its suffixes full: Cold Resistance T5 ("of the Yeti"), Lightning Resistance T5 ("of the Thunderhead") and Dexterity T7 ("of the Lynx"), the lowest level. With Fire Resistance missing, the suffix side is blocked and `remove` is a certain removal; the certain flux goes first. Also the slot model's case `flux-state-before-removal`. |
+
 ## Test blueprints
 
 | File | What it tests |
 |---|---|
 | `test-rare-clean-swap.toml` | The shipped `rare-clean-then-slam` with the `swap` step after `remove`, as item swap adds it: the add-route target plans over it, red on the engine before the certain-only rule. |
 | `test-magic-augment-swap.toml` | The shipped `magic-augment-essence` with the same step: the magic-start target plans over it. |
+| `test-rare-clean-flux.toml` | The shipped `rare-clean-then-slam` with the `flux` convert step before `remove`, as item flux adds it: the flux targets plan over it, red on the engine before the state-ordered convert rule. |

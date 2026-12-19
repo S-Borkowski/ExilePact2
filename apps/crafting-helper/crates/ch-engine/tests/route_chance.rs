@@ -39,14 +39,22 @@ fn route_of<'a>(plan: &'a Plan, blueprint: &str) -> &'a Route {
         .unwrap_or_else(|| panic!("no {blueprint} route: {:?}", plan.rejected))
 }
 
+/// The four resistance fluxes. Since 1.0.2 the chaos reroll fluxes the
+/// ring's Cold Resistance into the missing Fire one before it annuls
+/// (`tests/limits_flux.rs`); these tests are about the annul-down and the
+/// Chaos Orb loop, so they plan as a player with no flux does.
+const FLUXES: [&str; 4] = ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"];
+
 /// The ring of `reroll-fractured-start` (a fractured Mana target, Life and
-/// Fire Resistance missing) under the shipped chaos reroll.
+/// Fire Resistance missing) under the shipped chaos reroll, the fluxes
+/// blocked.
 fn fractured_start() -> Plan {
+    let blocked: Vec<String> = FLUXES.iter().map(|f| f.to_string()).collect();
     shipped()
         .plan(
             &item("slots/reroll-fractured-start.txt"),
             &targets(&[(MANA, Some(4)), (LIFE, Some(4)), (FIRE, Some(4))]),
-            &[],
+            &blocked,
         )
         .unwrap()
 }

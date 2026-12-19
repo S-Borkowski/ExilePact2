@@ -222,41 +222,37 @@ fn a_rare_with_one_target_gets_a_route() {
     );
     let view = app.choose_route("rare-clean-then-slam");
     assert!(view.craft.planning.as_ref().unwrap().can_accept);
-    // Clean the prefix side with a plain annulment (the suffix side holds
-    // no target to protect), then a Greater side slam for the two prefixes;
-    // the suffix, then the last target missing on a rare with no
-    // desecrated modifier, is desecrated on its side (Dextral Necromancy)
-    // and revealed (Abyssal Echoes), issue #32's rule.
+    // Since 1.0.2 (`ch-engine/tests/limits_flux.rs`): Void Flux turns the
+    // Cold Resistance, which is no target, into the missing Chaos
+    // Resistance, for certain. The suffix side then holds a target, so the
+    // prefix side is cleaned with Omen of Sinistral Annulment, and a
+    // Greater, Sinistral Perfect exalt adds the two prefixes. Nothing is
+    // left to desecrate. Before 1.0.2 the route cleaned with a plain
+    // annulment, slammed, and desecrated the Chaos Resistance (issue #32's
+    // rule): `a_removal_step_names_its_side_annulment` and
+    // `full_prefixes_step_names_no_exaltation_omen` keep that route, the
+    // fluxes blocked.
     let steps = &route(&view).steps;
     let uses: Vec<Vec<String>> = steps.iter().map(|s| s.uses.clone()).collect();
-    assert_eq!(uses.len(), 4, "{uses:?}");
     assert_eq!(
-        uses[..2],
+        uses,
         [
-            vec![ANNUL.to_string()],
+            vec!["Void Flux".to_string()],
+            vec![ANNUL.to_string(), SINISTRAL_ANNUL.to_string()],
             vec![
-                "Perfect Exalted Orb".to_string(),
+                PERFECT.to_string(),
                 GREATER.to_string(),
                 SINISTRAL_EXALT.to_string()
             ],
-        ]
+        ],
+        "{uses:?}"
     );
-    assert!(uses[2][0].ends_with("Collarbone"), "{:?}", uses[2]);
-    assert_eq!(uses[2][1..], ["Omen of Dextral Necromancy"]);
-    assert_eq!(uses[3][1..], ["Omen of Abyssal Echoes"]);
-    assert!(
-        steps[2]
-            .instruction
-            .starts_with("Use Omen of Dextral Necromancy, then apply the ")
-            && steps[2]
-                .instruction
-                .contains("; the desecrated modifier will be a suffix"),
-        "{}",
-        steps[2].instruction
-    );
+    let ids: Vec<&str> = steps.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["flux", "remove", "side-slam"]);
+    assert_eq!(steps[0].odds.as_deref(), Some("certain"));
     let view = app.accept_craft();
     assert_eq!(guiding(&view).status, GuideStatusView::Active);
-    assert_eq!(step(&view).step.id, "remove");
+    assert_eq!(step(&view).step.id, "flux");
     app.shutdown();
 
     // Negative control: the listed baseline rejects this ring.
@@ -412,13 +408,15 @@ fn a_state_ordered_step_shows_no_fallback_for_the_engines_own_pick() {
     assert_eq!(s.fallback, None);
 
     // Issue #28's ring: the plain annulment, its third way (the other side
-    // holds no target for a side omen to protect): no fallback line.
+    // holds no target for a side omen to protect): no fallback line. The
+    // fluxes are blocked, or the route fluxes the Cold Resistance first.
     let app = planned(
         &tmp.path().join("ring"),
         &shell,
         &slots_item("rare-one-target"),
         &one_target_targets(),
     );
+    app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("rare-clean-then-slam");
     let remove = &route(&view).steps[0];
     assert_eq!(remove.uses, [ANNUL]);
@@ -482,7 +480,8 @@ fn a_removal_step_names_its_side_annulment() {
     app.shutdown();
 
     // Control: on issue #28's ring the suffix side holds no target, so no
-    // side omen; the plain annulment names every unwanted modifier.
+    // side omen; the plain annulment names every unwanted modifier. The
+    // fluxes are blocked, or the route fluxes the Cold Resistance first.
     let tmp = tempfile::tempdir().unwrap();
     let app = planned(
         tmp.path(),
@@ -490,6 +489,7 @@ fn a_removal_step_names_its_side_annulment() {
         &slots_item("rare-one-target"),
         &one_target_targets(),
     );
+    app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("rare-clean-then-slam");
     let remove = &route(&view).steps[0];
     assert!(
@@ -610,13 +610,15 @@ fn full_prefixes_step_names_no_exaltation_omen() {
     app.shutdown();
 
     // Baseline: issue #28's ring has room on its suffix side, so its prefix
-    // slam still names Omen of Sinistral Exaltation.
+    // slam still names Omen of Sinistral Exaltation. The fluxes are
+    // blocked, or the route fluxes the Cold Resistance first.
     let app = planned(
         &tmp.path().join("room"),
         &shell,
         &slots_item("rare-one-target"),
         &one_target_targets(),
     );
+    app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("rare-clean-then-slam");
     assert_eq!(
         route(&view).steps[1].uses,

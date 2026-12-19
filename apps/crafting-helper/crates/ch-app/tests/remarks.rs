@@ -151,9 +151,12 @@ fn a_removal_step_names_the_modifier_it_removes() {
     // Planning issue #28's ring on `rare-clean-then-slam`: the route's list
     // starts with the removal, a plain annulment (the suffix side holds no
     // target), naming the three unwanted modifiers and not mana, a target.
+    // The fluxes are blocked: with one, the route fluxes the Cold
+    // Resistance into Chaos Resistance first.
     let app = start(tmp.path(), &shell);
     app.grab_text(Some(&slots_item("rare-one-target")));
     app.set_targets(&one_target_targets());
+    app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("rare-clean-then-slam");
     let remove = &route(&view).steps[0];
     assert_eq!(remove.id, "remove");
@@ -266,6 +269,9 @@ fn the_desecrate_step_names_the_hardest_target() {
     let app = start(tmp.path(), &shell);
     app.grab_text(Some(&slots_item("rare-one-target")));
     app.set_targets(&one_target_targets());
+    // With a flux the route makes Chaos Resistance out of the Cold one and
+    // desecrates nothing: the fluxes are blocked for this craft.
+    app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("essence-desecrate-double-slam");
     // The engine's `hardest` binding is chaos resistance (spawn weight
     // 250): the desecrate line names it, on its side, with its omen.

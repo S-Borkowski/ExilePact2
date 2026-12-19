@@ -23,6 +23,7 @@ use crate::conflict;
 use crate::context::{
     condition_failures, item_rarity, kind_of, side_of, Ctx, ModInfo, Role, State,
 };
+use crate::flux;
 use crate::odds::{
     add_sides, has_omen_change, is_essence_swap, step_odds, swap_removal_side, with_basis_note,
 };
@@ -275,6 +276,17 @@ fn goal_open(
             "no target it can place is missing",
         ),
         Goal::Fill => (true, ""),
+        // A flux (the spec's "A flux in state order"): a missing target it
+        // can place is a plain resistance one of its fluxes makes.
+        Goal::Convert => {
+            let can = placeable(ctx, st, step, steps, bindings);
+            (
+                step.actions
+                    .iter()
+                    .any(|a| flux::aim(ctx, a.get_ref().currency.get_ref(), &can).is_some()),
+                "no missing target it can place is a resistance one of its fluxes makes",
+            )
+        }
         Goal::Desecrate if st.has_desecrated() => {
             (false, "a desecrated modifier is already on the item")
         }
@@ -619,6 +631,20 @@ fn fit(
             Ok(()) => Ok(chosen),
             Err(why) => unfit(&why),
         },
+        // A flux (the spec's "A flux in state order"): none of its own type
+        // on the item (`try_alternative` refused that), a missing target of
+        // its type, and a match it may turn that is no target.
+        Effect::Convert if goal == Goal::Convert => {
+            if flux::aim(ctx, &chosen.uses, can).is_none() {
+                return unfit("no missing target it can place is the resistance it makes");
+            }
+            if flux::turned(st, &chosen.uses).is_none() {
+                return unfit(
+                    "no resistance it converts is on the item but a target or a fractured one",
+                );
+            }
+            Ok(chosen)
+        }
         // A Perfect or special essence on a Rare item: it removes a
         // modifier, like a Chaos Orb, then adds its own (the spec's
         // "Certain removals first", engine-only).
@@ -802,6 +828,17 @@ pub(crate) fn evaluate(
                     action,
                 });
             }
+            // A flux aims at the first missing target of its type.
+            Ok(action) if *step.goal.get_ref() == Goal::Convert => {
+                let aims = flux::aim(ctx, &action.uses, &can).into_iter().collect();
+                return Ok(Pick {
+                    index,
+                    side,
+                    target,
+                    aims,
+                    action,
+                });
+            }
             Ok(action) => {
                 let aims = target.map_or(can, |t| vec![t]);
                 return Ok(Pick {
@@ -881,7 +918,8 @@ fn light_waits(
 }
 
 /// The next step, or every step's reason (`` `id`: why ``): the first
-/// candidate in file order, unless it is not a certain removal and a later
+/// candidate in file order, unless it is not a certain removal (nor a
+/// certain convert, the spec's "A flux in state order") and a later
 /// candidate is a `remove-unwanted` step (or an essence swap) that is; then
 /// the first such later one (the spec's "Certain removals first"). An Omen
 /// of Light step that waits for a same-side add is passed over. The safe
@@ -922,7 +960,9 @@ fn next_step_with(
         });
         match candidate {
             Ok(pick) if first.is_none() => {
-                if certain_removal(ctx, st, goal, &pick) {
+                // A certain convert taken first is not passed over either
+                // (the spec's "A flux in state order").
+                if certain_removal(ctx, st, goal, &pick) || certain_convert(ctx, st, goal, &pick) {
                     picked = Some(pick);
                     break;
                 }
@@ -1171,12 +1211,19 @@ pub(crate) fn removal_risk(
 }
 
 /// The step's [`StepRisk`]: with `miss` a lost target, the targets among
-/// what its removal may take, out of how many it may take.
+/// what its removal may take, out of how many it may take; for a flux, the
+/// targets among the matches it may turn, out of how many it may turn.
 fn step_risk(ctx: &Ctx, st: &State, step: &Step, pick: &Pick, miss: StepMiss) -> Option<StepRisk> {
     if miss != StepMiss::TargetLost {
         return None;
     }
-    let (risk, _) = removal_risk(ctx, st, step, pick).ok()?;
+    let (risk, of) = if *step.goal.get_ref() == Goal::Convert {
+        flux::turn_risk(st, &pick.action.uses)?
+    } else {
+        let (risk, _) = removal_risk(ctx, st, step, pick).ok()?;
+        let of = risk.len();
+        (risk, of)
+    };
     let targets: Vec<String> = risk
         .iter()
         .filter_map(|&i| match st.mods[i].role {
@@ -1184,10 +1231,7 @@ fn step_risk(ctx: &Ctx, st: &State, step: &Step, pick: &Pick, miss: StepMiss) ->
             _ => None,
         })
         .collect();
-    (!targets.is_empty()).then_some(StepRisk {
-        targets,
-        of: risk.len(),
-    })
+    (!targets.is_empty()).then_some(StepRisk { targets, of })
 }
 
 /// Whether the step cannot miss: a removal that may take only non-targets
@@ -1206,8 +1250,17 @@ fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
         }
         Goal::AddWanted if is_essence_swap(&pick.action) => certain_removal(ctx, st, goal, pick),
         Goal::Fracture => crate::fracture::fracture_odds(ctx, st).percent() == Some(100.0),
+        Goal::Convert => certain_convert(ctx, st, goal, pick),
         _ => false,
     }
+}
+
+/// Whether the candidate is a convert whose flux odds are certain (the
+/// spec's "A flux in state order"): its one match, or matches none of
+/// which is a target.
+fn certain_convert(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
+    goal == Goal::Convert
+        && flux::flux_odds(ctx, st, &pick.aims, &pick.action).percent() == Some(100.0)
 }
 
 /// What a miss of the step leads to (docs/models/crafting-slots-spec.md,
@@ -1228,6 +1281,10 @@ pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> St
         };
     }
     match (goal, action.effect) {
+        // A flux that may turn a target (the spec's "A flux in state
+        // order"); the route chance does not follow it.
+        (Goal::Convert, _) if certain => StepMiss::None,
+        (Goal::Convert, _) => StepMiss::TargetLost,
         (Goal::Fracture, _) if certain => StepMiss::None,
         (Goal::Fracture, _) => StepMiss::FracturedNonTarget,
         (Goal::Reroll, _) => StepMiss::Repeat,
@@ -1559,6 +1616,25 @@ pub(crate) fn apply_hit(
         Effect::Fracture => {
             if let Some(i) = crate::fracture::first_target(ctx, st) {
                 new.mods[i].fractured = true;
+            }
+        }
+        // A flux: the first match it may turn, in the item's order, becomes
+        // its target at the floor, in place (no slot changes; the spec's
+        // "A flux in state order").
+        Effect::Convert => {
+            if let (Some(&t), Some(i)) = (pick.aims.first(), flux::turned(st, &action.uses)) {
+                let target = &ctx.targets[t];
+                let m = &mut new.mods[i];
+                m.role = Role::Wanted(t);
+                m.mod_id = Some(target.mod_id.clone());
+                m.tier = Some(target.floor);
+                m.family = target.family.clone();
+                m.level = None;
+                m.crafted = false;
+                // No longer the item's modifier: its text is not this one's.
+                m.index = PROJECTED;
+                m.texts = Vec::new();
+                m.templates = Vec::new();
             }
         }
         Effect::Upgrade if action.data_backed => {

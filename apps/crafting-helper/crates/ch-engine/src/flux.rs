@@ -74,9 +74,18 @@ pub(crate) fn own_type_on(st: &State, currency: &str) -> Option<String> {
         .find(|m| plain(&m.family) == Some(spec.makes))?;
     Some(format!(
         "`{}` is on the item, and a flux cannot make a second {} resistance modifier",
-        own.shown(),
+        named(own),
         word(spec.makes)
     ))
+}
+
+/// The modifier as a reason names it: its lines, or, for one a state
+/// route's projection placed (no lines), its data id.
+fn named(m: &ModInfo) -> String {
+    match &m.mod_id {
+        Some(id) if m.texts.is_empty() => id.clone(),
+        _ => m.shown(),
+    }
 }
 
 /// A modifier that leaves the flux's pick unknown, with why.
@@ -111,6 +120,56 @@ fn unclear(spec: &FluxSpec, st: &State) -> Option<String> {
         }
     }
     None
+}
+
+/// The plain resistance modifiers on the item the flux converts, by
+/// position in `st.mods`, fractured and target ones included: its matches
+/// (docs/models/crafting-slots-spec.md, "A flux in state order").
+fn matches(st: &State, spec: &FluxSpec) -> Vec<usize> {
+    st.mods
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| plain(&m.family).is_some_and(|r| spec.from.contains(&r)))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// The first of `can` (missing targets, in target order) that is a plain
+/// resistance of the flux's own type; `None` for another currency.
+pub(crate) fn aim(ctx: &Ctx, currency: &str, can: &[usize]) -> Option<usize> {
+    let spec = flux_spec(currency)?;
+    can.iter()
+        .copied()
+        .find(|&t| plain(&ctx.targets[t].family) == Some(spec.makes))
+}
+
+/// The match a hit turns into the flux's target: the first, in the item's
+/// order, that is not a target, not fractured and not unrevealed; `None`
+/// when there is none (the flux could only turn a target, or a fractured
+/// resistance it does not alter).
+pub(crate) fn turned(st: &State, currency: &str) -> Option<usize> {
+    let spec = flux_spec(currency)?;
+    matches(st, spec).into_iter().find(|&i| {
+        let m = &st.mods[i];
+        !m.fractured && !m.unrevealed && !matches!(m.role, Role::Wanted(_))
+    })
+}
+
+/// What a flux that may turn a target may turn: the positions of the
+/// targets among its matches that are not fractured, out of how many such
+/// matches. `None` when no target is among them.
+pub(crate) fn turn_risk(st: &State, currency: &str) -> Option<(Vec<usize>, usize)> {
+    let spec = flux_spec(currency)?;
+    let alterable: Vec<usize> = matches(st, spec)
+        .into_iter()
+        .filter(|&i| !st.mods[i].fractured)
+        .collect();
+    let targets: Vec<usize> = alterable
+        .iter()
+        .copied()
+        .filter(|&i| matches!(st.mods[i].role, Role::Wanted(_)))
+        .collect();
+    (!targets.is_empty()).then_some((targets, alterable.len()))
 }
 
 /// A flux step's odds: the chance it makes a missing target out of a

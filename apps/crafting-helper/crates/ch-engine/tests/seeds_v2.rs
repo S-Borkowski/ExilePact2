@@ -119,7 +119,19 @@ fn done(out: &Outcome, guide: &ch_engine::Guide) {
 /// A fresh plan of `blueprint` on the item starts with `step`, as the guide
 /// does: the step is picked from the item, not from how it got there.
 fn replans_to(engine: &Engine, blueprint: &str, it: &Item, list: &[Target], step: &StepView) {
-    let plan = engine.plan(it, list, &[]).unwrap();
+    replans_to_blocked(engine, blueprint, it, list, &[], step);
+}
+
+/// `replans_to`, the fresh plan made with the guide's `blocked` list.
+fn replans_to_blocked(
+    engine: &Engine,
+    blueprint: &str,
+    it: &Item,
+    list: &[Target],
+    blocked: &[String],
+    step: &StepView,
+) {
+    let plan = engine.plan(it, list, blocked).unwrap();
     let route = plan
         .routes
         .iter()
@@ -339,8 +351,20 @@ fn rare_clean_then_slam_hit_and_miss() {
     // Once the prefixes are in, Chaos Resistance is the one target missing
     // and the route would desecrate for it (tests/last_desecration.rs);
     // with Omen of Dextral Necromancy blocked it is slammed, and the slam
-    // says why.
-    let block = vec!["omen-of-dextral-necromancy".to_string()];
+    // says why. The four fluxes are blocked too: since 1.0.2 the route
+    // would first flux the Cold Resistance into Chaos Resistance
+    // (`tests/limits_flux.rs`), and this test is about the clean and the
+    // slams.
+    let block: Vec<String> = [
+        "omen-of-dextral-necromancy",
+        "blazing-flux",
+        "chilling-flux",
+        "crackling-flux",
+        "void-flux",
+    ]
+    .iter()
+    .map(|b| b.to_string())
+    .collect();
 
     // Hit path: the Accuracy prefix is annulled (a plain annulment, as the
     // suffix side holds no target), a Greater, Sinistral Perfect exalt adds
@@ -385,7 +409,8 @@ fn rare_clean_then_slam_hit_and_miss() {
 
     // Miss path: the annulment takes the Mana target instead. The prefix
     // side, now one junk for three missing targets, is still blocked: the
-    // next step is the same removal, and a fresh plan agrees.
+    // next step is the same removal, and a fresh plan, with the same list
+    // blocked, agrees.
     let (mut guide, _) = start(&engine, "rare-clean-then-slam", &ring, &list, &block);
     let lost = state("clean-target-annulled");
     let out = observe(&engine, &mut guide, &ring, &lost);
@@ -393,5 +418,5 @@ fn rare_clean_then_slam_hit_and_miss() {
     assert_eq!(out.lost[0].mod_id, MANA);
     let next = then(&out, Miss).clone();
     is(&next, "remove", Some(Side::Prefix), "orb-of-annulment", &[]);
-    replans_to(&engine, "rare-clean-then-slam", &lost, &list, &next);
+    replans_to_blocked(&engine, "rare-clean-then-slam", &lost, &list, &block, &next);
 }

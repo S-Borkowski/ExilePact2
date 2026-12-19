@@ -2305,7 +2305,13 @@ release already exists, only its assets are replaced.
     converts a resistance you can spare. How it maps the old tier to the new
     one is not established, and neither is whether it counts a modifier of
     several resistances or can be spent on a fractured one: with either on
-    the item the odds are unknown.
+    the item the odds are unknown. Since 1.0.2 the state-ordered routes
+    flux too, and count a flux that lands below the target's floor as a
+    hit: the route assumes the new modifier reaches the floor. A flux that
+    may turn a target leaves the route's chance unknown, since what that
+    miss leaves (a turned modifier at a tier not established) is not
+    followed. A fractured resistance is never what the route's flux turns;
+    beside one the step's odds are unknown.
   - **A reveal's chance is an estimate** (since 0.3.0). It rests on three
     facts that are not established, each named in the odds: that one
     option is always an exclusive modifier while the class has one on
@@ -3065,6 +3071,19 @@ essence's own modifier as a target.
   target off the item, rather than risk one. The Chaos
   reroll routes keep taking it where it is least likely to cost a target.
   Fractured essence swap has its own essence swap and gets none.
+- **Blazing, Chilling, Crackling and Void Flux on every route that can use
+  them.** Only the Amulets resistances route planned a flux, and Chilling
+  and Crackling Flux none at all. Now `Close the finished side`, `Clean a
+  rare`, `Essence, desecrate the hardest`, `Magic with two good
+  modifiers`, the single-prefix body armour and the two Chaos reroll
+  routes turn a resistance you do not want into a missing fire, cold,
+  lightning or chaos resistance target, before any removal. A flux is used
+  only where it can turn a resistance that is not a target, and never
+  with a resistance of its own type on the item, since it cannot make a
+  second. With one it can turn, or none of them a target, it is certain
+  and goes before a certain removal; where it may turn a target, the step
+  names it like a removal does and the route's chance is unknown. The
+  weapon routes get none: no weapon holds a resistance modifier.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
   modifier only Essence of Hysteria adds there can be a target.

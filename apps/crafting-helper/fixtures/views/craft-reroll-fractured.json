@@ -5,7 +5,28 @@
     "planning": {
       "blocked": {
         "allowed": [],
-        "blocked": []
+        "blocked": [
+          {
+            "from": "craft",
+            "id": "blazing-flux",
+            "name": "Blazing Flux"
+          },
+          {
+            "from": "craft",
+            "id": "chilling-flux",
+            "name": "Chilling Flux"
+          },
+          {
+            "from": "craft",
+            "id": "crackling-flux",
+            "name": "Crackling Flux"
+          },
+          {
+            "from": "craft",
+            "id": "void-flux",
+            "name": "Void Flux"
+          }
+        ]
       },
       "can_accept": true,
       "choices": {

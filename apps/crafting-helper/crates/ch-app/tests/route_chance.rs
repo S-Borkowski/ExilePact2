@@ -119,6 +119,32 @@ fn plan(text: &str, list: &[Target]) -> ch_app::ch_engine::Plan {
     engine.plan(&item, list, &[]).unwrap()
 }
 
+/// `previewed`, the four fluxes blocked for the craft: since 1.0.2 the
+/// Chaos reroll fluxes `reroll-fractured-start`'s Cold Resistance into the
+/// missing Fire one before it annuls (`ch-engine/tests/limits_flux.rs`).
+/// The tests that use it are about the annul-down and the Chaos Orb loop.
+fn previewed_without_fluxes(
+    dir: &std::path::Path,
+    text: &str,
+    list: &[Target],
+    route: &str,
+) -> (std::sync::Arc<ch_app::App>, View) {
+    let shell = FakeShell::default();
+    let app = start(dir, &shell);
+    app.grab_text(Some(text));
+    app.set_targets(list);
+    app.set_craft_blocked(&lines(&FLUXES));
+    let view = app.choose_route(route);
+    (app, view)
+}
+
+/// `plan`, the four fluxes blocked, as `previewed_without_fluxes`.
+fn plan_without_fluxes(text: &str, list: &[Target]) -> ch_app::ch_engine::Plan {
+    let engine = Engine::shipped().unwrap();
+    let item = ch_app::ch_item::parse(text).unwrap();
+    engine.plan(&item, list, &lines(&FLUXES)).unwrap()
+}
+
 /// A count in the copy's form, for a number of 10 or more: whole.
 fn whole(x: f64) -> String {
     assert!((10.0..1000.0).contains(&x), "{x}");
@@ -154,11 +180,11 @@ fn chance_is_shown_without_any_setting() {
         ("prefix-to-maximum-mana", 4),
         ("suffix-to-fire-resistance", 4),
     ]);
-    let (app, view) = previewed(tmp.path(), &text, &list, REROLL);
+    let (app, view) = previewed_without_fluxes(tmp.path(), &text, &list, REROLL);
     let settings = serde_json::to_string(&app.get_app_settings()).unwrap();
     assert!(!settings.to_lowercase().contains("chance"), "{settings}");
 
-    let plan = plan(&text, &list);
+    let plan = plan_without_fluxes(&text, &list);
     let planned = plan.routes.iter().find(|r| r.blueprint == REROLL).unwrap();
     assert!(planned.chance.chance.unwrap() > 1.0 - 1e-9);
     let shown = route(&view);
@@ -654,7 +680,7 @@ fn overlay_odds_are_short() {
         ("prefix-to-maximum-mana", 4),
         ("suffix-to-fire-resistance", 4),
     ]);
-    let (app, view) = previewed(tmp.path(), &text, &list, REROLL);
+    let (app, view) = previewed_without_fluxes(tmp.path(), &text, &list, REROLL);
     // The Chaos Orb repeats: its tries follow the percent, no basis.
     let reroll = route(&view).steps[2].clone();
     let tries = reroll

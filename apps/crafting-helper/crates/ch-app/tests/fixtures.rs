@@ -389,8 +389,9 @@ fn main_views() -> Vec<(&'static str, View)> {
 
     // The Chaos reroll routes (since 1.0.1), on `ch-engine`'s slot cases
     // (`crates/ch-engine/tests/items/slots/`, constructed): each previews
-    // the route that carries the new lines.
-    let reroll = |dir: &str, text: &str, targets: &[(&str, u32)], route: &str| {
+    // the route that carries the new lines. A non-empty `blocked` is
+    // blocked for the craft before the route is chosen.
+    let reroll = |dir: &str, text: &str, targets: &[(&str, u32)], route: &str, blocked: &[&str]| {
         let shell = FakeShell::default();
         let app = start(&tmp.path().join(dir), &shell);
         app.grab_text(Some(text));
@@ -399,12 +400,18 @@ fn main_views() -> Vec<(&'static str, View)> {
             .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
             .collect();
         app.set_targets(&list);
+        if !blocked.is_empty() {
+            app.set_craft_blocked(&lines(blocked));
+        }
         let view = app.choose_route(route);
         app.shutdown();
         view
     };
     // A fractured target: the annulments name it as staying, the Chaos Orb
-    // its average tries, the route its chance and average uses.
+    // its average tries, the route its chance and average uses. The fluxes
+    // are blocked: with one, the route fluxes the Cold Resistance into the
+    // missing Fire one first (since 1.0.2), and this view is the Chaos Orb
+    // loop's.
     out.push((
         "craft-reroll-fractured",
         reroll(
@@ -415,6 +422,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("suffix-to-fire-resistance", 4),
             ],
             "chaos-reroll",
+            &FLUXES,
         ),
     ));
     // No fractured modifier: both reroll routes, the recommendation, and on
@@ -430,6 +438,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("prefix-to-maximum-life", 4),
             ],
             "chaos-reroll",
+            &[],
         ),
     ));
     // A split removal: the annulment may take the lower Mana Regeneration
@@ -444,6 +453,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("suffix-increased-mana-regeneration-rate", 2),
             ],
             "chaos-reroll",
+            &[],
         ),
     ));
     // Essence of Hysteria refused while a Mana Regeneration Rate of its
@@ -460,6 +470,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("suffix-increased-mana-regeneration-rate", 2),
             ],
             "fractured-essence-swap",
+            &[],
         ),
     ));
 
@@ -737,25 +748,37 @@ fn main_views() -> Vec<(&'static str, View)> {
 
     // The average cost (`crafting-helper-1-0-cost`), with the switch on:
     // each from an app of its own whose open read `answer`, planning
-    // `text` with `targets` on `route`.
+    // `text` with `targets` on `route`; `costed_blocked` blocks a non-empty
+    // `blocked` for the craft before the route is chosen.
+    let costed_blocked = |dir: &str,
+                          answer: ch_app::Answer,
+                          text: &str,
+                          targets: &[(&str, u32)],
+                          route: &str,
+                          blocked: &[&str]| {
+        let shell = FakeShell::default();
+        shell.answer_feed(Ok(answer));
+        let app = cost_app(&tmp.path().join(dir), &shell);
+        wait_until("the prices", || {
+            app.get_view()
+                .prices
+                .is_some_and(|p| p.state != PricesState::Asking)
+        });
+        app.grab_text(Some(text));
+        let list: Vec<_> = targets
+            .iter()
+            .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
+            .collect();
+        app.set_targets(&list);
+        if !blocked.is_empty() {
+            app.set_craft_blocked(&lines(blocked));
+        }
+        app.choose_route(route);
+        app
+    };
     let costed =
         |dir: &str, answer: ch_app::Answer, text: &str, targets: &[(&str, u32)], route: &str| {
-            let shell = FakeShell::default();
-            shell.answer_feed(Ok(answer));
-            let app = cost_app(&tmp.path().join(dir), &shell);
-            wait_until("the prices", || {
-                app.get_view()
-                    .prices
-                    .is_some_and(|p| p.state != PricesState::Asking)
-            });
-            app.grab_text(Some(text));
-            let list: Vec<_> = targets
-                .iter()
-                .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
-                .collect();
-            app.set_targets(&list);
-            app.choose_route(route);
-            app
+            costed_blocked(dir, answer, text, targets, route, &[])
         };
     let no_target = slots_item("rare-no-target");
     let reroll_targets = [
@@ -765,8 +788,10 @@ fn main_views() -> Vec<(&'static str, View)> {
     ];
     let priced = || priced_hour(DEFAULT_TRADE_LEAGUE, &[], &[]);
     // A fully priced route that always finishes: its cost per attempt,
-    // each step's, and one thinly traded currency marked.
-    let app = costed(
+    // each step's, and one thinly traded currency marked. The fluxes are
+    // blocked, as in `craft-reroll-fractured`: this view prices the Chaos
+    // Orb loop.
+    let app = costed_blocked(
         "cost-priced",
         priced_hour(DEFAULT_TRADE_LEAGUE, &[], &["perfect-chaos-orb"]),
         &slots_item("reroll-fractured-start"),
@@ -775,6 +800,7 @@ fn main_views() -> Vec<(&'static str, View)> {
             ("suffix-to-fire-resistance", 4),
         ],
         "chaos-reroll",
+        &FLUXES,
     );
     out.push(("cost-priced", app.get_view()));
     app.shutdown();

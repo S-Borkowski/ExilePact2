@@ -5,7 +5,8 @@
 //! must preview on it (docs/models/crafting-slots-spec.md, "Representative
 //! crafts"). This file keeps the other half: per case, a constructed item
 //! text in `tests/items/slots/` (see its README; the two cases on 1.0.2's
-//! new classes and its safe-swap case keep theirs in `tests/items/limits/`)
+//! new classes, its safe-swap case and its two flux cases keep theirs in
+//! `tests/items/limits/`)
 //! and the real target ids and
 //! floors behind each alias. A difference is settled by the spec: the
 //! engine wrong, fix the engine; the case wrong, the case file's owner
@@ -310,6 +311,20 @@ fn fixture(case: &str) -> Option<Fixture> {
                 ("p1", MANA, Some(4)),
                 ("s1", "suffix-increased-mana-regeneration-rate", Some(2)),
             ],
+        },
+        // 1.0.2's flux in state order (`tests/limits_flux.rs`): a rare
+        // ring, Mana T4 (prefix); Lightning Resistance T5, no target;
+        // Fire Resistance T4 missing.
+        "flux-state-certain" => Fixture {
+            item: "limits/ring-flux-certain.txt",
+            targets: &[("p1", MANA, Some(4)), ("s1", FIRE, Some(4))],
+        },
+        // The same ring with its suffixes full: Cold and Lightning
+        // Resistance T5 and Dexterity T7, the lowest level; Fire
+        // Resistance T4 missing.
+        "flux-state-before-removal" => Fixture {
+            item: "limits/ring-flux-before-removal.txt",
+            targets: &[("p1", MANA, Some(4)), ("s1", FIRE, Some(4))],
         },
         _ => return None,
     })

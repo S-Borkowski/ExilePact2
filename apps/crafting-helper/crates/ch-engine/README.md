@@ -338,7 +338,14 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
   modifier of several resistances or a fractured one matches. With its own
-  resistance on the item the step is skipped.
+  resistance on the item the step is skipped. Since 1.0.2 a state-ordered
+  route plans one too (`src/state_order.rs`, the spec's "A flux in state
+  order"): a `convert` step listed before `remove` fits where a missing
+  target is a plain resistance of the flux's type, none of that type is on
+  the item and a match that is no target and not fractured is; its hit
+  turns that match into the target in place, a certain one is not passed
+  over for a certain removal, and one that may turn a target carries the
+  removal's risk form while the route chance does not follow its miss.
 - **The Breach and Contempt modifiers** arrive fractured and crafted: the
   guide accepts one from its own currency, no removal counts it, its step is
   done when it is on the item, and no other crafted currency is offered
@@ -671,6 +678,16 @@ removal is certain, an adding route (`rare-clean-then-slam`, and
 swap that may remove a target, the chaos reroll keeps its lowest-loss
 swap, and no swap is taken beside a crafted modifier, each beside its
 baselines.
+`tests/limits_flux.rs` (1.0.2) covers the fluxes in state order over
+constructed rings in `tests/items/limits/` and a test copy of
+`rare-clean-then-slam` with the `flux` step: a certain Blazing Flux on one
+match, one in two beside a cold resistance target (with its risk, and an
+unknown route chance), refused beside a fire resistance of its own type,
+unknown odds beside a fractured resistance, a certain flux before a
+certain removal, Chilling, Crackling and Void Flux on the shipped rare
+routes, a refusal that names a modifier the projection placed by its id,
+beside the listed `amulets-resist-spirit` and a route with no resistance
+target, both unchanged.
 `tests/essence_target.rs` (1.0.2) covers essence-only targets over the
 items in `tests/items/essence-target/` (its README lists them): added by
 their essence alone, one tier, refused two at a time, no fractured-base

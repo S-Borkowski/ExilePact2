@@ -46,7 +46,11 @@ What is here:
   `reroll-cases.json`; and the route chain ("Route chance and expected
   uses"): `solve_chain` solves an absorbing chain exactly, `simulate_chain`
   runs it with a fixed seed to check that, and `recommend` compares two
-  routes, held to the engine through `route-chance.json`.
+  routes, held to the engine through `route-chance.json`;
+- new in 1.0.2, a flux in state order (`FLUXES`, `FLUX_STEP`, the spec's
+  "A flux in state order"): a case's modifiers and targets may name a
+  plain `resistance`, and every v2 and chaos reroll blueprint carries one
+  `convert` step before its `remove` (`remove-down`) step.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -142,6 +146,16 @@ REVEAL = "reveal"
 # The safe swap's placeholder: it resolves to the swap currency of the
 # target the swap aims at (spec § "Safe swaps").
 SWAP = "swap"
+# The four fluxes (spec § "A flux in state order", `flux-one-random`): the
+# plain resistance each makes and the ones it converts, in the order a
+# `convert` step lists them.
+FLUXES = {
+    "blazing-flux": ("fire", ("cold", "lightning")),
+    "chilling-flux": ("cold", ("fire", "lightning")),
+    "crackling-flux": ("lightning", ("fire", "cold")),
+    "void-flux": ("chaos", ("fire", "cold", "lightning")),
+}
+RESISTANCES = ("fire", "cold", "lightning", "chaos")
 # The grades with a minimum modifier level (`currency-min-level`); on a
 # jewel one is passed over, and the plain orb named (spec § "Chaos reroll").
 MIN_LEVEL_GRADES = frozenset(
@@ -214,6 +228,8 @@ def kind(currency):
         return "fracture"
     if currency == SWAP:
         return "swap"
+    if currency in FLUXES:
+        return "flux"
     if currency == DESECRATE:
         return "desecrate"
     if currency == REVEAL:
@@ -245,6 +261,9 @@ class Mod:
     # An abstract family tag (`family-excludes`); None shares no family.
     family: str | None = None
     crafted: bool = False
+    # A plain resistance's type (one of RESISTANCES); None for any other
+    # modifier (spec § "A flux in state order").
+    resistance: str | None = None
 
     @property
     def is_target(self):
@@ -281,6 +300,8 @@ class Target:
     family: str | None = None
     swap: str | None = None
     swap_kind: str | None = None
+    # A plain resistance target's type (one of RESISTANCES), else None.
+    resistance: str | None = None
 
 
 @dataclass
@@ -307,6 +328,8 @@ def _mod_from_dict(d):
     role = d["role"]
     if role not in ("target", "junk"):
         raise ValueError(f"modifier {d['alias']!r}: role {role!r} is not target or junk")
+    if d.get("resistance") not in (None,) + RESISTANCES:
+        raise ValueError(f"modifier {d['alias']!r}: resistance {d['resistance']!r}")
     return Mod(
         alias=d["alias"], role=role,
         fractured=bool(d.get("fractured", False)),
@@ -316,6 +339,7 @@ def _mod_from_dict(d):
         waits_for=d.get("waits_for"),
         family=d.get("family"),
         crafted=bool(d.get("crafted", False)),
+        resistance=d.get("resistance"),
     )
 
 
@@ -324,12 +348,14 @@ def case_from_dict(d):
         raise ValueError(f"case {d['id']!r}: rarity {d['rarity']!r}")
     targets = tuple(
         Target(t["alias"], t["side"], t.get("pool", "base"), t.get("essence"), t.get("lord"),
-               t.get("family"), t.get("swap"), t.get("swap_kind"))
+               t.get("family"), t.get("swap"), t.get("swap_kind"), t.get("resistance"))
         for t in d["targets"]
     )
     for t in targets:
         if t.side not in SIDES or t.pool not in ("base", "desecrated"):
             raise ValueError(f"case {d['id']!r}: target {t}")
+        if t.resistance not in (None,) + RESISTANCES:
+            raise ValueError(f"case {d['id']!r}: target {t.alias!r} has resistance {t.resistance!r}")
         if t.lord is not None and (t.pool != "desecrated" or t.lord not in LORD_OMENS):
             raise ValueError(f"case {d['id']!r}: target {t.alias!r} has lord {t.lord!r}")
         if (t.swap is None) != (t.swap_kind is None) or (
@@ -598,6 +624,11 @@ CLASS_FACTS = ("jawbone-new-weapons", "rare-jewel-two-two")
 SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
 SWAP_FACTS = ("removal-equally-likely", "essence-full-side-removal", "family-excludes",
               "swap-family-refused", "crafted-second-refused")
+# A flux in state order (spec § "A flux in state order"): one `convert` step,
+# the four fluxes, listed before the `remove` (`remove-down`) step. It rests
+# on documented facts only (`flux-one-random`, `fractured-not-removed`), so
+# it adds nothing to `relies_on`.
+FLUX_STEP = Step("flux", "convert", bind="any-remaining", actions=_grades(tuple(FLUXES)))
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
@@ -608,6 +639,7 @@ BLUEPRINTS = {
         steps=[
             REVEAL_LAST,
             LIGHT_LAST,
+            FLUX_STEP,
             REMOVE,
             SWAP_STEP,
             DESECRATE_LAST,
@@ -632,6 +664,7 @@ BLUEPRINTS = {
             Step("light", "remove-desecrated", bind="hardest", when="bound",
                  guard=(("desecrated_unwanted", True),),
                  actions=(Action(ANNUL, (LIGHT,)),)),
+            FLUX_STEP,
             REMOVE,
             SWAP_STEP,
             Step("desecrate", "desecrate", side="target", bind="hardest", when="bound",
@@ -659,6 +692,7 @@ BLUEPRINTS = {
             ESSENCE_STEP,
             REVEAL_LAST,
             LIGHT_LAST,
+            FLUX_STEP,
             Step("remove", "remove-unwanted", side="blocked", guard=(("rarity", ("rare",)),),
                  actions=REMOVE.actions),
             SWAP_STEP,
@@ -672,7 +706,7 @@ BLUEPRINTS = {
         id="rare-clean-then-slam",
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
-        steps=[REVEAL_LAST, LIGHT_LAST, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM],
+        steps=[REVEAL_LAST, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM],
         relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
                                                                        "omens-active-before-use"),
     ),
@@ -688,7 +722,8 @@ REMOVE_DOWN = Step("remove-down", "remove-down", side="unwanted", actions=(
     Action(ANNUL),
 ))
 REROLL = Step("reroll", "reroll", actions=_grades(tuple(reversed(CHAOS_GRADES))))
-REROLL_STEPS = [REVEAL_LAST, LIGHT_LAST, REMOVE_DOWN, SWAP_STEP, REROLL, REMOVE, DESECRATE_LAST, SIDE_SLAM]
+REROLL_STEPS = [REVEAL_LAST, LIGHT_LAST, FLUX_STEP, REMOVE_DOWN, SWAP_STEP, REROLL, REMOVE, DESECRATE_LAST,
+                SIDE_SLAM]
 REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "open-side-landing", "omens-active-before-use", "removal-equally-likely",
     "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
@@ -860,6 +895,40 @@ def is_swap_step(step):
     return any(a.currency == SWAP for a in step.actions)
 
 
+# --- a flux in state order (spec § "A flux in state order") ------------------
+
+
+def flux_matches(state, currency):
+    """(side, modifier) for each plain resistance on the item the flux
+    converts, in the item's order (fractured and target ones included)."""
+    _, sources = FLUXES[currency]
+    return [(s, m) for s, m in state.item.placed() if m.resistance in sources and not m.unrevealed]
+
+
+def flux_convertible(state, currency):
+    """The matches the flux may turn into its target: not a target, not
+    fractured (`fractured-not-removed`), not unrevealed."""
+    return [(s, m) for s, m in flux_matches(state, currency) if not m.is_target and not m.fractured]
+
+
+def flux_target(state, step, currency):
+    """The first missing target, in target order, the step can place that
+    is a plain resistance of the flux's own type, else None."""
+    makes, _ = FLUXES[currency]
+    return next((t for t in placeable(state, step) if t.resistance == makes), None)
+
+
+def flux_certain(state, currency):
+    """Whether the flux's odds are certain: it has a match, no match is
+    fractured (that makes them unknown) and none is a target."""
+    matches = flux_matches(state, currency)
+    return bool(matches) and all(not m.fractured and not m.is_target for _, m in matches)
+
+
+def certain_convert(state, choice):
+    return choice.step.goal == "convert" and flux_certain(state, choice.action.currency)
+
+
 # --- conditions and bindings -----------------------------------------------
 
 
@@ -973,6 +1042,9 @@ def goal_open(state, step, acc):
         return any(acc[s].blocked for s in SIDES)
     if g == "remove-desecrated":
         return any(m.desecrated for m in state.item.mods())
+    if g == "convert":
+        makes = {FLUXES[a.currency][0] for a in step.actions}
+        return any(t.resistance in makes for t in placeable(state, step))
     raise ValueError(f"the model does not know the goal {g!r}")
 
 
@@ -1157,6 +1229,15 @@ def fit(state, step, side, index, acc):
     if k == "fracture":
         why = fracture_problem(state)
         return (None, why) if why else (omens, "")
+    if k == "flux":
+        makes, _ = FLUXES[action.currency]
+        if any(m.resistance == makes and not m.unrevealed for m in item.mods()):
+            return None, f"a {makes} resistance modifier is on the item, and a flux cannot make a second"
+        if flux_target(state, step, action.currency) is None:
+            return None, f"no missing target it can place is {makes} resistance"
+        if not flux_convertible(state, action.currency):
+            return None, "no resistance it converts is a non-target it can alter"
+        return omens, ""
     if k == "swap":
         t = swap_target(state)
         if t is None:
@@ -1298,7 +1379,9 @@ def next_step(state, bp, acc, swaps=True):
             reasons[step.id] = got
             continue
         if first is None:
-            if certain_removal(state, got):
+            # a certain convert taken first is not passed over either (§ "A
+            # flux in state order")
+            if certain_removal(state, got) or certain_convert(state, got):
                 picked = got
                 break
             first = got
@@ -1407,7 +1490,8 @@ def removal_takes(state, choice):
 
 
 def _place(state, target, crafted=False):
-    state.item.side(target.side).append(Mod(target.alias, "target", family=target.family, crafted=crafted))
+    state.item.side(target.side).append(Mod(target.alias, "target", family=target.family, crafted=crafted,
+                                            resistance=target.resistance))
 
 
 def swap_takes(fit_):
@@ -1438,6 +1522,16 @@ def apply_hit(state, choice):
         s, taken = swap_takes(got)
         item.side(s).pop(state.item.side(s).index(taken))
         _place(new, target_by_alias(new, got.target.alias), crafted=True)
+        return new
+    if k == "flux":
+        # the first match it may alter becomes its target at the floor, in
+        # its own slot (§ "A flux in state order")
+        t = flux_target(state, step, choice.action.currency)
+        s, m = flux_convertible(state, choice.action.currency)[0]
+        at = next(i for i, x in enumerate(state.item.side(s)) if x is m)
+        turned = item.side(s)[at]
+        turned.alias, turned.role, turned.level = t.alias, "target", None
+        turned.family, turned.resistance, turned.crafted = t.family, t.resistance, False
         return new
     if k == "chaos" and step.goal == "reroll":
         s, removed = reroll_one(state)
@@ -1473,6 +1567,7 @@ def apply_hit(state, choice):
                 m.alias = m.waits_for or new.bindings.get(step.bind)
                 m.role, m.unrevealed, m.level, m.waits_for = "target", False, None, None
                 m.family = next((t.family for t in new.targets if t.alias == m.alias), None)
+                m.resistance = next((t.resistance for t in new.targets if t.alias == m.alias), None)
                 break
     else:
         s, taken = removal_takes(state, choice)
@@ -1666,6 +1761,8 @@ def miss_kind(ps):
         return "none" if rec["certain"] else "target-lost"
     if k == "fracture":
         return "none" if rec["certain"] else "fractured-non-target"
+    if k == "flux":
+        return "none" if rec["certain"] else "target-lost"
     if rec["goal"] == "reroll":
         return "repeat"
     if rec["goal"] == "fill":
@@ -1692,6 +1789,8 @@ def _record(state, choice, acc):
             rec["certain"] = all(not m.is_target for _, m in risk)
     elif choice.kind == "fracture":
         rec["certain"] = all(m.is_target for _, m in fracturable(state))
+    elif choice.kind == "flux":
+        rec["certain"] = flux_certain(state, choice.action.currency)
     elif choice.kind == "swap":
         lost, _ = swap_loss(swap_fit(state, swap_target(state))[0])
         rec["certain"] = lost == 0
