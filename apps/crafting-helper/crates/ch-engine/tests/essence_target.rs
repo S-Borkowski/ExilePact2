@@ -14,7 +14,7 @@
 mod common;
 
 use ch_engine::ch_data::{self, AddOptions, Kind, Odds};
-use ch_engine::{Engine, Plan, Refusal, Route, Target};
+use ch_engine::{Engine, Plan, Refusal, Rejection, Route, Stall, Target};
 use common::{crate_dir, item, targets};
 
 const SWAP: &str = "fractured-essence-swap";
@@ -174,20 +174,127 @@ const BASELINE_ORDINARY_USES: &[(&str, f64)] = &[
 
 /// The owner's Talisman after the essence's take of Mercenary's: Freezing
 /// fractured, Ice's modifier crafted, Gleaming; the prefix side full again.
-/// The route annuls a prefix with Omen of Sinistral Annulment; when that
-/// takes Ice's modifier no step adds it back, and the attempt ends.
+/// The route annuls a prefix with Omen of Sinistral Annulment. When that
+/// takes Gleaming the bone loop follows; when it takes Ice's modifier, the
+/// `essence-crystallised` step adds it back with Omen of Sinistral
+/// Crystallisation and the bone loop follows (re-pinned by Amendment 4; it
+/// was chance 1/2 while that branch ended the attempt). The bone loop on a
+/// free prefix is 64/15 per entry (the reveal's chance is 15/64).
 const DESECRATED_TAKE: &str = "essence-target/talisman-desecrated-take.txt";
-const BASELINE_DESECRATED_CHANCE: f64 = 0.5;
+const BASELINE_DESECRATED_CHANCE: f64 = 1.0;
 const BASELINE_DESECRATED_USES: &[(&str, f64)] = &[
-    ("omen-of-abyssal-echoes", 32.0 / 15.0),
-    ("omen-of-light", 49.0 / 30.0),
-    ("omen-of-sinistral-annulment", 1.5),
-    ("omen-of-sinistral-necromancy", 32.0 / 15.0),
-    ("omen-of-the-blackblooded", 32.0 / 15.0),
-    ("orb-of-annulment", 47.0 / 15.0),
-    ("preserved-jawbone", 32.0 / 15.0),
-    ("reveal", 32.0 / 15.0),
+    ("omen-of-abyssal-echoes", 64.0 / 15.0),
+    ("omen-of-light", 49.0 / 15.0),
+    ("omen-of-sinistral-annulment", 1.0),
+    ("omen-of-sinistral-crystallisation", 0.5),
+    ("omen-of-sinistral-necromancy", 64.0 / 15.0),
+    ("omen-of-the-blackblooded", 64.0 / 15.0),
+    ("orb-of-annulment", 64.0 / 15.0),
+    ("perfect-essence-of-ice", 0.5),
+    ("preserved-jawbone", 64.0 / 15.0),
+    ("reveal", 64.0 / 15.0),
 ];
+
+/// The Talisman after the side annulment took Ice's modifier: Freezing
+/// fractured, Gleaming, a free prefix slot, the three suffix targets.
+const ICE_LOST: &str = "essence-target/talisman-ice-lost.txt";
+
+/// The shipped `fractured-essence-swap` cut into its `[[step]]` blocks (the
+/// header first), with its `essence-crystallised` step left out.
+fn swap_blocks_without_readd() -> Vec<String> {
+    let path = crate_dir()
+        .join("..")
+        .join("..")
+        .join("blueprints")
+        .join(format!("{SWAP}.toml"));
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut blocks: Vec<String> = vec![String::new()];
+    for line in text.lines() {
+        if line.trim() == "[[step]]" {
+            blocks.push(String::new());
+        }
+        let last = blocks.last_mut().unwrap();
+        last.push_str(line);
+        last.push('\n');
+    }
+    let kept: Vec<String> = blocks
+        .into_iter()
+        .filter(|b| !b.contains("id = \"essence-crystallised\""))
+        .collect();
+    assert!(kept.iter().all(|b| !b.contains("id = \"essence-crystallised\"")));
+    kept
+}
+
+/// An engine with `fractured-essence-swap` as `blocks` write it.
+fn swap_engine(blocks: &[String]) -> Engine {
+    let text: String = blocks.concat();
+    let checked = ch_engine::ch_blueprint::check(&format!("blueprints/{SWAP}.toml"), &text)
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    let resolved = ch_engine::resolve(checked).unwrap_or_else(|e| panic!("{e:?}"));
+    Engine::from_resolved(vec![resolved]).unwrap_or_else(|e| panic!("{e:?}"))
+}
+
+/// `fractured-essence-swap` as shipped, with its `essence-crystallised`
+/// step left out: the blueprint before Amendment 4.
+fn swap_without_readd() -> Engine {
+    swap_engine(&swap_blocks_without_readd())
+}
+
+/// `fractured-essence-swap` with the re-add step listed right after `remove`
+/// instead of before it, built from the `essence` step's currencies, each
+/// with `side-omen`: where Amendment 4's step first sat in round 2.
+fn swap_readd_after_remove() -> Engine {
+    let mut blocks = swap_blocks_without_readd();
+    let essence = blocks
+        .iter()
+        .find(|b| b.lines().any(|l| l.trim() == "id = \"essence\""))
+        .expect("an `essence` step");
+    let currencies: Vec<&str> = essence
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("currency = "))
+        .collect();
+    assert!(currencies.contains(&"\"perfect-essence-of-ice\""), "{currencies:?}");
+    let mut readd = String::from(
+        "[[step]]\nid = \"essence-crystallised\"\nsay = \"The same essence again with Omen of Sinistral or Dextral Crystallisation on the target's side\"\ngoal = \"add-wanted\"\nbind = \"essence\"\nwhen = \"bound\"\nside = \"target\"\n",
+    );
+    for currency in &currencies {
+        readd.push_str(&format!("\n[[step.action]]\ncurrency = {currency}\nomens = [\"side-omen\"]\n"));
+    }
+    readd.push('\n');
+    let remove = blocks
+        .iter()
+        .position(|b| b.lines().any(|l| l.trim() == "id = \"remove\""))
+        .expect("a `remove` step");
+    blocks.insert(remove + 1, readd);
+    swap_engine(&blocks)
+}
+
+/// The rejection of `fractured-essence-swap` on the lost item: after the
+/// certain `remove` takes Gleaming, the prefix side holds only the fractured
+/// Freezing and the suffixes only targets, so no step is a candidate. The
+/// reasons are that state's: `remove` finds no blocked side, and the essence
+/// finds no modifier its removal could take on its side.
+fn assert_stranded(plan: &Plan) {
+    assert!(plan.routes.iter().all(|r| r.blueprint != SWAP), "{:?}", plan.routes);
+    let rejected = plan
+        .rejected
+        .iter()
+        .find(|r| r.blueprint == SWAP)
+        .unwrap_or_else(|| panic!("{SWAP} is not rejected: {:?}", plan.rejected));
+    let Rejection::RouteCannotFinish { why, reasons, .. } = &rejected.reason else {
+        panic!("expected route-cannot-finish, got {:?}", rejected.reason)
+    };
+    assert_eq!(*why, Stall::NoCandidate, "{reasons:?}");
+    assert!(
+        reasons.iter().any(|r| r.contains("`remove`") && r.contains("no side is blocked")),
+        "{reasons:?}"
+    );
+    assert!(
+        reasons.iter().any(|r| r.contains("`essence`")
+            && r.contains("`perfect-essence-of-ice`: no modifier its removal could take on its side")),
+        "{reasons:?}"
+    );
+}
 
 /// The route `fractured-essence-swap` gives `file` with the owner's targets.
 fn owner_route(file: &str) -> Route {
@@ -227,7 +334,99 @@ fn the_talisman_after_the_desecrated_take_baseline() {
     assert_uses(&route, BASELINE_DESECRATED_USES);
 }
 
+/// The lost item on the blueprint without its re-add step: the prefix side
+/// has a free slot, so the plain essence may remove from either side and
+/// puts the three suffix targets at risk, and is not certain. "Certain
+/// removals first" takes the certain prefix `remove` (its Sinistral
+/// annulment can take only Gleaming), after which no step is a candidate:
+/// the blueprint gives the item no route at all (`assert_stranded`).
+#[test]
+fn a_lost_essence_modifier_without_a_readd_step_ends_baseline() {
+    let plan = planned(&swap_without_readd(), ICE_LOST, &owner_targets());
+    assert_stranded(&plan);
+}
+
+/// Why the re-add step is listed before `remove`: listed after it, the
+/// certain annulment of the throwaway is picked first ("certain removals
+/// first" stops at the first later certain removal) and strands the
+/// essence, so the lost item is rejected exactly as without the step.
+#[test]
+fn the_readd_after_remove_is_never_reached_baseline() {
+    let plan = planned(&swap_readd_after_remove(), ICE_LOST, &owner_targets());
+    assert_stranded(&plan);
+}
+
+/// On the owner's Talisman the prefix side is full, so the plain essence
+/// removes from it (`essence-full-side-removal`) and needs no omen: the
+/// re-add step never takes the plain swap's place.
+#[test]
+fn the_full_side_swap_names_no_crystallisation_omen_baseline() {
+    let route = owner_route(TALISMAN);
+    let essence = &route.steps[0];
+    assert_eq!(essence.id, "essence");
+    let action = essence.action.as_ref().expect("a chosen action");
+    assert_eq!(action.uses, "perfect-essence-of-ice");
+    assert!(action.omens.is_empty(), "{action:?}");
+}
+
 // --- Targets ---------------------------------------------------------------------
+
+/// The lost item: the side annulment took Ice's modifier, so the prefix side
+/// has a free slot. `essence-crystallised` adds it back: Perfect Essence of
+/// Ice with Omen of Sinistral Crystallisation removes only a prefix
+/// (`side-crystallisation`), Gleaming, never the fractured Freezing, so the
+/// add is certain; then the bone loop on the freed prefix, 64/15 per entry,
+/// Light once fewer.
+const LOST_CHANCE: f64 = 1.0;
+const LOST_USES: &[(&str, f64)] = &[
+    ("omen-of-abyssal-echoes", 64.0 / 15.0),
+    ("omen-of-light", 49.0 / 15.0),
+    ("omen-of-sinistral-crystallisation", 1.0),
+    ("omen-of-sinistral-necromancy", 64.0 / 15.0),
+    ("omen-of-the-blackblooded", 64.0 / 15.0),
+    ("orb-of-annulment", 49.0 / 15.0),
+    ("perfect-essence-of-ice", 1.0),
+    ("preserved-jawbone", 64.0 / 15.0),
+    ("reveal", 64.0 / 15.0),
+];
+
+#[test]
+fn the_talisman_after_the_essence_modifier_is_lost_readds_it() {
+    let route = owner_route(ICE_LOST);
+    let ids: Vec<&str> = route.steps.iter().map(|s| s.id.as_str()).collect();
+    let step = &route.steps[0];
+    assert_eq!(step.id, "essence-crystallised", "{ids:?}");
+    let action = step.action.as_ref().expect("a chosen action");
+    assert_eq!(action.uses, "perfect-essence-of-ice");
+    assert_eq!(action.omens, ["omen-of-sinistral-crystallisation"], "{action:?}");
+    assert_eq!(step.odds.as_ref().and_then(Odds::percent), Some(100.0), "{:?}", step.odds);
+    let chance = route.chance.chance.unwrap_or_else(|| panic!("{:?}", route.chance));
+    assert!(close(chance, LOST_CHANCE), "{chance}");
+    assert_uses(&route, LOST_USES);
+}
+
+/// The suffix-side control (`tests/items/essence-target/gloves-hysteria-lost.txt`):
+/// Essence of Hysteria's modifier on Gloves is a suffix, the suffix side has
+/// a free slot, and a prefix target is on the item, so the plain swap may
+/// take it. The re-add step uses the essence with Omen of Dextral
+/// Crystallisation, whose removal takes only the Cold Resistance throwaway.
+#[test]
+fn a_lost_suffix_essence_modifier_is_readded_with_dextral_crystallisation() {
+    let list = targets(&[
+        ("prefix-to-maximum-energy-shield", Some(1)),
+        ("suffix-to-lightning-resistance", Some(3)),
+        (HYSTERIA_GLOVES, None),
+    ]);
+    let plan = planned(&shipped_one(SWAP), "essence-target/gloves-hysteria-lost.txt", &list);
+    let route = route_of(&plan, SWAP);
+    let ids: Vec<&str> = route.steps.iter().map(|s| s.id.as_str()).collect();
+    let step = &route.steps[0];
+    assert_eq!(step.id, "essence-crystallised", "{ids:?}");
+    let action = step.action.as_ref().expect("a chosen action");
+    assert_eq!(action.uses, "essence-of-hysteria");
+    assert_eq!(action.omens, ["omen-of-dextral-crystallisation"], "{action:?}");
+    assert_eq!(step.odds.as_ref().and_then(Odds::percent), Some(100.0), "{:?}", step.odds);
+}
 
 /// The owner's Talisman's targets with Perfect Essence of Ice's modifier in
 /// place of the desecrated one: the fractured Cold Damage, Ice's modifier
@@ -385,10 +584,12 @@ fn an_essence_only_target_has_no_fractured_base_entry() {
 /// (`essence-takes-desecrated`, not established): after Gleaming the route
 /// lights Mercenary's off and rolls the bone, certain to end; after
 /// Mercenary's the prefix side is full again, so Omen of Sinistral Annulment
-/// frees a slot, and when it takes Ice's modifier no step adds it back on
-/// this blueprint and the attempt ends. So the chance is 3 in 4 and Ice is
-/// used once (docs/models/crafting-slots-spec.md, "The side-only recovery
-/// loop"; the chain `essence-swap-desecrated-take`).
+/// frees a slot, and when it takes Ice's modifier the `essence-crystallised`
+/// step adds it back with Omen of Sinistral Crystallisation (Amendment 4).
+/// So the route is certain, Ice is used 1.25 times on average, the
+/// Crystallisation omen 0.25 and the Annulment omen 0.5
+/// (docs/models/crafting-slots-spec.md, "The side-only recovery loop"; the
+/// chain `essence-swap-desecrated-take`).
 #[test]
 fn the_owners_talisman_runs_the_perfect_essence_swap() {
     let list = targets(&[
@@ -414,14 +615,16 @@ fn the_owners_talisman_runs_the_perfect_essence_swap() {
         essence.odds
     );
     let chance = route.chance.chance.unwrap_or_else(|| panic!("{:?}", route.chance));
-    assert!(close(chance, 0.75), "{chance} {:?}", route.chance);
+    assert!(close(chance, 1.0), "{chance} {:?}", route.chance);
     let desecrate = ids
         .iter()
         .position(|id| id.starts_with("desecrate"))
         .unwrap_or_else(|| panic!("no desecration: {ids:?}"));
     assert!(desecrate > 0, "{ids:?}");
-    assert!(close(uses(route, "perfect-essence-of-ice"), 1.0), "{:?}", route.chance.uses);
-    assert!(uses(route, "omen-of-sinistral-annulment") > 0.0, "{:?}", route.chance.uses);
+    let ice = uses(route, "perfect-essence-of-ice");
+    assert!(ice > 1.0 && close(ice, 1.25), "{:?}", route.chance.uses);
+    assert!(close(uses(route, "omen-of-sinistral-crystallisation"), 0.25), "{:?}", route.chance.uses);
+    assert!(close(uses(route, "omen-of-sinistral-annulment"), 0.5), "{:?}", route.chance.uses);
     for s in &route.steps {
         if let Some(swap) = &s.swap {
             assert!(

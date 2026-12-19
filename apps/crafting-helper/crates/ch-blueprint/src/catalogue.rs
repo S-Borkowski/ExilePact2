@@ -853,6 +853,7 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "full-desecration-same-side",
     "essence-full-side-removal",
     "essence-takes-desecrated",
+    "crystallisation-special-essences",
     "lord-with-side-omen",
     "lord-omen-classes",
     "catalysing-with-side-omen",
