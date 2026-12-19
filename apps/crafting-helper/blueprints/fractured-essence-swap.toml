@@ -29,8 +29,11 @@ established): with n non-fractured modifiers there, it survives (n-1) in \
 n. If it stays, reveal it with Omen of Abyssal Echoes and take a wrong \
 reveal off with Omen of Light. If it goes, the side is full again: an \
 Orb of Annulment confined to that side with Omen of Sinistral or Dextral \
-Annulment frees a slot first (it may take the essence's modifier, and the \
-route then plans again from the item), then the last target is \
+Annulment frees a slot first; when it takes the essence's modifier, the \
+same essence with Omen of Sinistral or Dextral Crystallisation, on the \
+target's side, adds it back, removing only from that side and never the \
+fractured modifier (that the omens act on Hysteria and the other special \
+essences is not established: crystallisation-special-essences). Then the last target is \
 desecrated on its side with Omen of Sinistral or Dextral Necromancy and \
 revealed. The essences whose modifier can be a target are Essence of \
 Hysteria's, and since 1.0.2 the modifiers only an essence adds: a Perfect \
@@ -43,6 +46,7 @@ order = "state"
 relies_on = [
     "essence-full-side-removal",
     "essence-takes-desecrated",
+    "crystallisation-special-essences",
     "removal-equally-likely",
     "omens-active-before-use",
     "lord-with-side-omen",
@@ -144,6 +148,93 @@ currency = "perfect-essence-of-insulation"
 
 [[step.action]]
 currency = "perfect-essence-of-the-mind"
+
+# The essence's modifier was lost to a side annulment, so its side has a
+# free slot: the same essence again, with the Crystallisation omen of the
+# target's side, removes only from that side, never the fractured modifier,
+# and adds the modifier back. Listed before the removal below: the first
+# certain removal in file order is taken, and listed after it the certain
+# annulment of the throwaway would be picked first and leave the essence
+# nothing on its side to take.
+[[step]]
+id = "essence-crystallised"
+say = "The same essence again with Omen of Sinistral or Dextral Crystallisation on the target's side: it adds the lost modifier back"
+goal = "add-wanted"
+bind = "essence"
+when = "bound"
+side = "target"
+
+[[step.action]]
+currency = "essence-of-hysteria"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "essence-of-horror"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-grounding"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-opulence"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-thawing"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-ruin"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-seeking"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-the-body"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-alacrity"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-abrasion"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-battle"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-electricity"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-flames"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-haste"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-ice"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-command"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-insulation"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-the-mind"
+omens = ["side-omen"]
 
 # After the swap took the unrevealed modifier the side is full again: free
 # a slot on it before the desecration. Listed before the desecration, so

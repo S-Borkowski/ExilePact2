@@ -189,14 +189,19 @@ fn a_ring_swap_goes_annuls_then_desecrates() {
 fn a_ring_swap_annulment_miss_replans() {
     // The annulment took Mana Regeneration Rate instead of Dexterity: state
     // order keeps no miss branch, the route is planned afresh from the item
-    // and the essence is bound to the missing modifier again.
+    // and the essence is bound to the missing modifier again. The suffix
+    // side has a free slot now, so the plain swap could take a suffix
+    // target; the re-add step (`essence-crystallised`, 1.0.2) is certain:
+    // Essence of Hysteria with Omen of Dextral Crystallisation removes only
+    // a suffix, never the fractured one. It was `remove`, then a 2 in 3
+    // `essence`, before the re-add step was listed ahead of `remove`.
     let plan = planned(&swap_engine(), RING_ANNULLED_REGEN, &ring_targets());
     let route = route(&plan);
-    let essence = route
-        .steps
-        .iter()
-        .find(|s| s.id == "essence")
-        .unwrap_or_else(|| panic!("no essence step: {:?}", ids(route)));
+    let essence = &route.steps[0];
+    assert_eq!(essence.id, "essence-crystallised", "{:?}", ids(route));
+    let action = essence.action.as_ref().expect("a chosen action");
+    assert_eq!(action.uses, "essence-of-hysteria");
+    assert_eq!(omens(essence), ["omen-of-dextral-crystallisation"]);
     assert_eq!(essence.target.as_deref(), Some(MANA_REGEN));
     assert_eq!(
         route.bindings.get("essence").map(String::as_str),

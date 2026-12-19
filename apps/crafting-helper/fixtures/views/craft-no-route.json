@@ -1754,7 +1754,7 @@
           {
             "blueprint": "fractured-essence-swap",
             "name": "Fractured essence swap",
-            "reason": "no step can be taken while a target is missing (`reveal-last`: its binding is not made; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `essence`: its binding is not made; `remove`: every alternative is blocked; `desecrate-last`: its binding is not made)"
+            "reason": "no step can be taken while a target is missing (`reveal-last`: its binding is not made; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `essence`: its binding is not made; `essence-crystallised`: its binding is not made; `remove`: every alternative is blocked; `desecrate-last`: its binding is not made)"
           },
           {
             "blueprint": "full-rare-desecration-rescue",
