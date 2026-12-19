@@ -297,10 +297,11 @@ it, in either order:
   whose actions include an Orb of Annulment or a Chaos Orb of any grade,
   is an error at the second step's currency. This is a plausibility rule,
   not a proof: the removal between them may take another modifier and
-  leave the first crafted one where it is. One exception (1.0.2): in state
-  order, a crafted step bound to `essence` that follows a crafted step
-  bound to `essence` is no second crafted modifier, so `fractured-essence-swap`'s
-  `essence-crystallised` loads after its `essence` step. Both share the
+  leave the first crafted one where it is. One exception (1.0.2): in
+  state order, a crafted step bound to `essence` that follows a crafted
+  step bound to `essence` is no second crafted modifier, so
+  `fractured-essence-swap`'s `essence-crystallised` loads after its
+  `essence` step. Both share the
   one essence binding and aim at the same target, and a state-ordered step
   whose target is on the item is not a candidate, so the second runs only
   while the first one's modifier is gone. Listed order, any other binding,
