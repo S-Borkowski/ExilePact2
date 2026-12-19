@@ -38,11 +38,12 @@ Orbs restricted to each remaining target's side finish it (plain ones on a \
 jewel, which takes no Perfect orb); a missed slam moves on. The guides \
 finish with a filler slam and a Perfect essence \
 with Crystallisation instead: no Perfect essence can aim at a target \
-here, so that step is left out. Since 1.0.2 it names every class: the \
-orb is offered on each (fracture-any-class) and picks each modifier it can \
-fracture equally (fracture-equally-likely), the jawbone desecrates the \
-swords, Daggers and Traps (jawbone-new-weapons), and a rare jewel holds \
-two prefixes and two suffixes (rare-jewel-two-two)."""
+here, so that step is left out. Since 1.0.2 it names every class: that \
+the orb is offered on each (fracture-any-class) and picks each modifier it \
+can fracture equally (fracture-equally-likely) are the simulator's \
+readings, not measured in game; that the jawbone desecrates the swords, \
+Daggers and Traps, and that a rare jewel holds two prefixes and two \
+suffixes, are not established (jawbone-new-weapons, rare-jewel-two-two)."""
 relies_on = [
     "omens-active-before-use",
     "abyss-mark-unfracturable",

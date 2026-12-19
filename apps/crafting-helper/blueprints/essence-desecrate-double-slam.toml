@@ -48,6 +48,11 @@ relies_on = [
     "open-side-landing",
     "jawbone-new-weapons",
     "rare-jewel-two-two",
+    "removal-equally-likely",
+    "essence-full-side-removal",
+    "family-excludes",
+    "swap-family-refused",
+    "crafted-second-refused",
 ]
 
 [[start]]
@@ -170,6 +175,17 @@ omens = ["side-omen"]
 
 [[step.action]]
 currency = "orb-of-annulment"
+
+# A target's swap currency (a Perfect or corrupted essence, an alloy or a
+# liquid emotion), taken only where its removal can take no target, not
+# by file order (docs/models/crafting-slots-spec.md, "Safe swaps").
+[[step]]
+id = "swap"
+say = "Use the target's swap currency where its removal takes no target"
+goal = "add-wanted"
+
+[[step.action]]
+currency = "swap"
 
 # The bone waits for a free slot on its side, so the game never takes a
 # random modifier off a full item for it.

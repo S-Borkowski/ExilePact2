@@ -21,9 +21,9 @@ on that side takes it. That Catalysing and a side Exaltation omen both \
 apply to one exalt is not established (catalysing-with-side-omen). Since \
 1.0.2 it covers Jewels too: the Refined catalysts add quality to a jewel, \
 and the omen spends the item's catalyst quality whatever its class. A \
-jewel takes no Greater orb, so there the slam is the plain Exalted Orb, \
-and it holds two prefixes and two suffixes (rare-jewel-two-two). Belts \
-are left out."""
+jewel takes no Greater orb, so there the slam is the plain Exalted Orb; \
+that a rare jewel holds two prefixes and two suffixes is not established \
+(rare-jewel-two-two). Belts are left out."""
 relies_on = [
     "catalysing-with-side-omen",
     "omens-active-before-use",

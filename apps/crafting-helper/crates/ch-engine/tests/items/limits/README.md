@@ -21,3 +21,23 @@ also read `../last-desecration/`, `../gear/`, `../slots/` and
 | `trap-rare-prefix-missing.txt` | Rare Lethal Trap (Traps), item level 82: Cruel and Razor-sharp T3; of Calamity. A prefix target is missing, and the bone routes plan on it. |
 | `two-hand-sword-four-modifiers.txt` | Rare Lithe Blade (Two Hand Swords), item level 82: Cruel and Accuracy Rating T3 ("Hunter's"); of Fame and Strength T3 ("of the Goliath"). Four modifiers, so `fracture-first` starts on it. |
 | `jewel-four-modifiers.txt` | Rare Sapphire (Jewels), item level 82: Shimmering and increased Spell Damage T1 ("Mystic"); of Continuation and of Energy. Full at two and two; `fracture-first` starts on it and slams with a plain Exalted Orb. |
+
+## The safe swap (item swap)
+
+What `tests/limits_swap.rs` plans over: Essence of Hysteria, the one swap
+currency the ring data matches to a modifier (increased Mana Regeneration
+Rate T2), on every state-ordered route that carries the `swap` step since
+1.0.2. The items are constructed the same way.
+
+| File | What it is |
+|---|---|
+| `ring-swap-safe.txt` | Rare Amethyst Ring, item level 76: maximum Mana T4 ("Chalybeous"); Fire Resistance T4 ("of the Furnace"), Cold Resistance T5 ("of the Yeti") and Lightning Resistance T5 ("of the Thunderhead"), the suffixes full of non-targets. With Mana Regeneration missing, the swap's removal is certain at the item as it stands. Also the slot model's case `swap-rare-clean-safe`. |
+| `ring-add-route-swap.txt` | Rare Amethyst Ring, item level 76: maximum Mana T5 ("Gentian"); Fire Resistance T5 ("of the Kiln") and Lightning Resistance T5 ("of the Thunderhead"). With Mana Regeneration missing, no state of the rare route has the swap's removal certain. |
+| `ring-magic-hysteria.txt` | Magic Amethyst Ring, item level 76: maximum Mana T2 ("Blue") and Fire Resistance T2 ("of Magma"), each a top-two tier there. Essence of the Body adds Life as it turns rare; Mana Regeneration stays missing. |
+
+## Test blueprints
+
+| File | What it tests |
+|---|---|
+| `test-rare-clean-swap.toml` | The shipped `rare-clean-then-slam` with the `swap` step after `remove`, as item swap adds it: the add-route target plans over it, red on the engine before the certain-only rule. |
+| `test-magic-augment-swap.toml` | The shipped `magic-augment-essence` with the same step: the magic-start target plans over it. |

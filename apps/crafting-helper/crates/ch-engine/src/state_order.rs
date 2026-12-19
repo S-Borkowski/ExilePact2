@@ -967,8 +967,19 @@ fn safe_swap(
         Some(later) => Err(format!(
             "it waits for a later state of the route, {later} steps on, where its removal is safer"
         )),
+        None if !rerolls(steps) => {
+            Err("no state of the route has it fitting with a certain removal".to_string())
+        }
         None => Err("no state of the route has it fitting".to_string()),
     }
+}
+
+/// Whether the blueprint has a `reroll` step: a chaos reroll route, the one
+/// kind that takes the safe swap at its lowest loss.
+fn rerolls(steps: &[Spanned<Step>]) -> bool {
+    steps
+        .iter()
+        .any(|s| *s.get_ref().goal.get_ref() == Goal::Reroll)
 }
 
 /// Where the spec's "Safe swaps" places the swap at `index` on the route
@@ -978,7 +989,10 @@ fn safe_swap(
 /// it the walk stops at the first state the swap aims at nothing. The
 /// earliest state, on any outcome, where the swap fits and its removal is
 /// certain; with none, the fitting state with the lowest chance of losing a
-/// target, the earliest on a tie; `None` when it fits nowhere.
+/// target, the earliest on a tie; `None` when it fits nowhere. On a
+/// blueprint with no `reroll` step (the spec's "Only where it is certain")
+/// there is no lowest-loss fallback, and a state where an unrevealed
+/// modifier waits for the swap's target is no swap state.
 fn swap_spot(
     ctx: &Ctx,
     st: &State,
@@ -986,6 +1000,7 @@ fn swap_spot(
     bindings: &Bindings,
     index: usize,
 ) -> Option<usize> {
+    let rerolls = rerolls(steps);
     let mut certain: Option<usize> = None;
     // The lowest chance of losing a target so far, as (lost, of), with its
     // state.
@@ -997,11 +1012,16 @@ fn swap_spot(
         }
         let slots = Slots::new(&st, &ctx.targets);
         if let Ok(pick) = evaluate(ctx, &st, &slots, steps, index, &bindings) {
-            if let Some(t) = pick.target {
+            let waits = |t: usize| {
+                st.mods
+                    .iter()
+                    .any(|m| m.unrevealed && m.waits_for == Some(t))
+            };
+            if let Some(t) = pick.target.filter(|&t| rerolls || !waits(t)) {
                 let (lost, of) = reroll::swap_loss(ctx, &st, &pick.action, t);
                 if lost == 0 {
                     certain = Some(certain.map_or(depth, |c| c.min(depth)));
-                } else if best.is_none_or(|((l, o), d)| {
+                } else if rerolls && best.is_none_or(|((l, o), d)| {
                     let (mine, theirs) = (lost * o, l * of);
                     mine < theirs || (mine == theirs && depth < d)
                 }) {

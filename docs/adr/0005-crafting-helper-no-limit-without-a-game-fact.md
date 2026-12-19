@@ -179,3 +179,64 @@ diffed against the copy by a script outside the checkout.
   apps/crafting-helper test` passed on the regenerated views.
 - **Models.** `slot_model check` printed `ok` before and after (after with
   the two new cases); `cost_model check` printed `ok` before and after.
+
+### Reach of the safe swap
+
+Measured on 2026-12-19, item `swap`, with the same instruments as the
+class lifts: the four-crate `cargo test --no-fail-fast`, one
+`CH_FIXTURES=1` run of `ch-app`'s `--test fixtures` with a copy of the
+views, `slot_model check` and `cost_model check`, before the six
+blueprints and `state_order.rs` changed and after; then every JSON value
+of every view diffed against the copy by a script outside the checkout.
+The slot model already had the certain-only rule and the step in its four
+v2 blueprints at both runs (the spec and the model come first).
+
+- **The lift**: one `swap` step in `close-a-side`, `rare-clean-then-slam`,
+  `essence-desecrate-double-slam`, `magic-augment-essence`,
+  `body-armours-single-prefix` and `weapons-physical-generic`, listed
+  after `remove` (after `light-last` in the weapon route), each naming
+  `removal-equally-likely`, `essence-full-side-removal`,
+  `family-excludes`, `swap-family-refused` and `crafted-second-refused`.
+  On a blueprint with no `reroll` step the engine takes it only where its
+  removal is certain, and not where an unrevealed modifier waits for the
+  swap's target (the spec's "Safe swaps", "Only where it is certain"): our
+  rule on craft order, not a game fact. `fractured-essence-swap` has
+  none. The notes of `fracture-first` and `jewellery-catalyst-exalt` now
+  word `jawbone-new-weapons` and `rare-jewel-two-two` as not established
+  and `fracture-any-class` and `fracture-equally-likely` as simulator
+  readings; no view shows those notes.
+- **Tests red before**, exactly the item's targets (626 passed, 4
+  failed): `a_rare_clean_route_takes_a_safe_swap` (the three rare routes
+  annulled a suffix, desecrated and revealed),
+  `an_add_route_takes_no_uncertain_swap` (the test copy of
+  `rare-clean-then-slam` desecrated a suffix, then took Essence of
+  Hysteria at the lowest loss, one in three to lose Fire Resistance),
+  `a_magic_route_takes_no_uncertain_swap_once_rare` (the test copy of
+  `magic-augment-essence`: Essence of the Body, the desecration, then
+  Essence of Hysteria at the lowest loss), and `slots.rs`
+  `every_case_projects_as_the_model_records` on the new case
+  `swap-rare-clean-safe` only (the three rare routes did not swap). The
+  baselines were green:
+  `a_safe_swap_is_not_offered_beside_a_crafted_modifier_baseline`,
+  `a_rare_clean_route_without_a_swap_target_is_unchanged_baseline`,
+  `the_essence_swap_route_has_no_safe_swap_step_baseline` and
+  `the_reroll_swap_still_takes_the_lowest_loss_baseline`. The model's
+  `test_v2_blueprints_carry_the_safe_swap` was red on the shipped files
+  before the step was added.
+- **After**: 629 passed, one failed: `fixtures_are_current`, on the two
+  views below, then regenerated. Every target green, every baseline
+  green; no test was re-pinned.
+- **Views.** Two of 54 changed, four values, each a rejected route's
+  reason that lists every step's reason and now ends with the new step's
+  (`` `swap`: no missing target is added by a swap currency that aims at
+  it and is not blocked ``): `craft-no-route` on `close-a-side`,
+  `essence-desecrate-double-slam` and `rare-clean-then-slam`;
+  `craft-relaxation` on `magic-augment-essence`. No route's steps,
+  chance, uses, order or recommendation moved, and
+  `fixtures/catalogue.json` did not change: on none of the view items does
+  a swap currency aim at a missing target with a certain removal. `npm
+  --prefix apps/crafting-helper test` passed on the regenerated views.
+- **Models.** `slot_model check` printed `ok` before and after (with the
+  new case `swap-rare-clean-safe`); `cost_model check` printed `ok`
+  before and after. No recorded case moved: no earlier case's targets
+  carry a swap currency.

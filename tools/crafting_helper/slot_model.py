@@ -591,6 +591,13 @@ LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
 # resolves to a jawbone on the swords, Daggers and Traps, and a rare jewel
 # counts two slots a side.
 CLASS_FACTS = ("jawbone-new-weapons", "rare-jewel-two-two")
+# The safe swap (spec § "Safe swaps"): a target's swap currency placed where
+# its removal is safest, not by file order. Since 1.0.2 every state-ordered
+# blueprint but `fractured-essence-swap` carries it, after its `remove` step,
+# with the facts the chaos reroll names for it.
+SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
+SWAP_FACTS = ("removal-equally-likely", "essence-full-side-removal", "family-excludes",
+              "swap-family-refused", "crafted-second-refused")
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
@@ -602,6 +609,7 @@ BLUEPRINTS = {
             REVEAL_LAST,
             LIGHT_LAST,
             REMOVE,
+            SWAP_STEP,
             DESECRATE_LAST,
             Step("close", "fill", side="close",
                  actions=_grades(CHEAPEST_FIRST, ("greater-omen", "side-omen"))),
@@ -610,7 +618,8 @@ BLUEPRINTS = {
                  actions=_grades(PERFECT_FIRST, ("greater-omen",))),
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
+                                                                       "omens-active-before-use"),
     ),
     "essence-desecrate-double-slam": Blueprint(
         id="essence-desecrate-double-slam",
@@ -624,14 +633,16 @@ BLUEPRINTS = {
                  guard=(("desecrated_unwanted", True),),
                  actions=(Action(ANNUL, (LIGHT,)),)),
             REMOVE,
+            SWAP_STEP,
             Step("desecrate", "desecrate", side="target", bind="hardest", when="bound",
                  actions=(Action(DESECRATE, ("side-omen", "lord-omen")),
                           Action(DESECRATE, ("lord-omen",)))),
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use",
-                                                            "necromancy-without-pool"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
+                                                                       "omens-active-before-use",
+                                                                       "necromancy-without-pool"),
     ),
     "magic-augment-essence": Blueprint(
         id="magic-augment-essence",
@@ -650,17 +661,20 @@ BLUEPRINTS = {
             LIGHT_LAST,
             Step("remove", "remove-unwanted", side="blocked", guard=(("rarity", ("rare",)),),
                  actions=REMOVE.actions),
+            SWAP_STEP,
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
+                                                                       "omens-active-before-use"),
     ),
     "rare-clean-then-slam": Blueprint(
         id="rare-clean-then-slam",
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
-        steps=[REVEAL_LAST, LIGHT_LAST, REMOVE, DESECRATE_LAST, SIDE_SLAM],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + ("open-side-landing", "omens-active-before-use"),
+        steps=[REVEAL_LAST, LIGHT_LAST, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM],
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
+                                                                       "omens-active-before-use"),
     ),
 }
 
@@ -673,7 +687,6 @@ REMOVE_DOWN = Step("remove-down", "remove-down", side="unwanted", actions=(
     Action(ANNUL, ("side-omen",)),
     Action(ANNUL),
 ))
-SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
 REROLL = Step("reroll", "reroll", actions=_grades(tuple(reversed(CHAOS_GRADES))))
 REROLL_STEPS = [REVEAL_LAST, LIGHT_LAST, REMOVE_DOWN, SWAP_STEP, REROLL, REMOVE, DESECRATE_LAST, SIDE_SLAM]
 REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
@@ -1311,7 +1324,11 @@ def swap_spot(state, bp):
     the first state with no swap target. The answer is the earliest state,
     on any outcome, where the swap fits and its removal is certain; with
     none, the fitting state with the lowest chance of losing a target, the
-    earliest on a tie; None when it fits nowhere."""
+    earliest on a tie; None when it fits nowhere. On a blueprint with no
+    `reroll` step (§ "Safe swaps", "Only where it is certain") there is no
+    lowest-loss fallback, and a state where an unrevealed desecrated
+    modifier waits for the swap's target is no swap state."""
+    rerolls = any(s.goal == "reroll" for s in bp.steps)
     certain = None
     best = None
     frontier = [(0, state)]
@@ -1321,11 +1338,14 @@ def swap_spot(state, bp):
         if t is None:
             continue
         got, _ = swap_fit(st, t)
+        if got is not None and not rerolls and any(
+                m.unrevealed and m.waits_for == t.alias for m in st.item.mods()):
+            got = None
         if got is not None:
             lost, n = swap_loss(got)
             if lost == 0:
                 certain = depth if certain is None else min(certain, depth)
-            elif best is None or (Fraction(lost, n), depth) < best:
+            elif rerolls and (best is None or (Fraction(lost, n), depth) < best):
                 best = (Fraction(lost, n), depth)
         if depth >= STEP_CAP or certain is not None:
             continue
@@ -1359,6 +1379,8 @@ def safe_swap(state, bp, acc):
     spot = swap_spot(state, bp)
     if spot == 0:
         return got
+    if spot is None and not any(s.goal == "reroll" for s in bp.steps):
+        return "no state of the route has it fitting with a certain removal"
     return f"waits for a later state of the route where its removal is safer (state {spot})"
 
 

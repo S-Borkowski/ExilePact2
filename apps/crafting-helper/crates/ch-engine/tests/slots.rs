@@ -5,7 +5,8 @@
 //! must preview on it (docs/models/crafting-slots-spec.md, "Representative
 //! crafts"). This file keeps the other half: per case, a constructed item
 //! text in `tests/items/slots/` (see its README; the two cases on 1.0.2's
-//! new classes keep theirs in `tests/items/limits/`) and the real target ids and
+//! new classes and its safe-swap case keep theirs in `tests/items/limits/`)
+//! and the real target ids and
 //! floors behind each alias. A difference is settled by the spec: the
 //! engine wrong, fix the engine; the case wrong, the case file's owner
 //! fixes it.
@@ -297,6 +298,17 @@ fn fixture(case: &str) -> Option<Fixture> {
                 ("p2", "prefix-increased-spell-damage", Some(1)),
                 ("s1", "suffix-increased-curse-duration", Some(1)),
                 ("s2", "suffix-increased-mana-regeneration-rate", Some(1)),
+            ],
+        },
+        // 1.0.2's safe swap on every state route (`tests/limits_swap.rs`):
+        // a rare ring, Mana T4 (prefix); Fire Resistance T4, Cold and
+        // Lightning Resistance T5 (suffixes, full); Mana Regeneration Rate
+        // T2 missing, Essence of Hysteria's modifier.
+        "swap-rare-clean-safe" => Fixture {
+            item: "limits/ring-swap-safe.txt",
+            targets: &[
+                ("p1", MANA, Some(4)),
+                ("s1", "suffix-increased-mana-regeneration-rate", Some(2)),
             ],
         },
         _ => return None,

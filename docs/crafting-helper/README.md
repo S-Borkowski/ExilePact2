@@ -2145,6 +2145,19 @@ release already exists, only its assets are replaced.
   in-game result changes one value ([`patch-1-0.md`](patch-1-0.md) § "Not
   established"). Perfect Essence of the Infinite, which the simulator did
   not refuse, is aimed by no route.
+- **Off the Chaos reroll, a swap currency waits for a certain removal**
+  (since 1.0.2). Every state-ordered route but Fractured essence swap
+  carries the safe swap; the six that do not reroll take it only where
+  its removal can take no target, and not where an unrevealed modifier
+  waits for the same target. That is our rule on craft order, not a game
+  fact: on most items these routes add their targets as before and never
+  reach such a state. Where they do, its certainty rests on the side its
+  removal comes from (`essence-full-side-removal`, the simulator's
+  reading); a removal before it is split into outcomes by
+  `removal-equally-likely` (not established); and the conflict and
+  crafted-modifier refusals (`swap-family-refused`,
+  `crafted-second-refused`) are the simulator's, as on the Chaos reroll
+  routes.
 - **The route's chance is a model of the route, not a simulation.** It
   follows the state-ordered route's next-step choice through every hit,
   miss and loop, with each step's rough chance, so it inherits every
@@ -3040,6 +3053,18 @@ essence's own modifier as a target.
   where its essence adds a target on the item (on the owner's Talisman it
   is Route 1), and where none does it comes after every route that adds
   targets its own way. The two Chaos reroll routes are still the last.
+- **A target's swap currency on every state-ordered route.** A Perfect or
+  corrupted essence, an alloy or a liquid emotion that adds a missing
+  target (Essence of Hysteria on a ring, say) was planned by the two
+  Chaos reroll routes alone. Now `Close the finished side`, `Clean a
+  rare`, `Essence, desecrate the hardest`, `Magic with two good
+  modifiers`, the generic physical weapon and the single-prefix body
+  armour use it too, but only where its removal can take no target: a
+  full side of modifiers you do not want, say. Where it could take one,
+  these routes go on as before (a slam, a desecration), which takes no
+  target off the item, rather than risk one. The Chaos
+  reroll routes keep taking it where it is least likely to cost a target.
+  Fractured essence swap has its own essence swap and gets none.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
   modifier only Essence of Hysteria adds there can be a target.

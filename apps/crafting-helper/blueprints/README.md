@@ -38,7 +38,10 @@ hits. The first six paraphrase published 0.5 crafting guides (the URL and
 its fetch date are in each `source`); `fractured-essence-swap` paraphrases
 the owner's statement of 2026-10-30 (an essence that must remove from a
 full side never takes its fractured modifier, so with only throwaways
-beside it there, one of them goes). Each names in `relies_on` the facts its route leans on
+beside it there, one of them goes). Since 1.0.2 the first six carry the
+`swap` placeholder step, as the two chaos reroll blueprints do, taken
+only where its removal is certain (`docs/crafting-helper/blueprints.md`
+§ "Placeholders"). Each names in `relies_on` the facts its route leans on
 that no official source states. The other ten are listed:
 seven from the owner's Discord paste of 2026-10-28, `fracture-first`
 and `full-rare-desecration-rescue` from the guides (0.1.4), and

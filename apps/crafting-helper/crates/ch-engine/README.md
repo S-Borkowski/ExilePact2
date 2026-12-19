@@ -662,6 +662,15 @@ catalyst route on a jewel but not on a belt, and the route order (the
 essence swap first on the owner's Talisman, after the bone routes on a
 belt where no essence adds a target, the ring's and the amulet's
 unchanged), each beside its baselines.
+`tests/limits_swap.rs` (1.0.2) covers the safe swap on every state-ordered
+route but `fractured-essence-swap`, over constructed rings in
+`tests/items/limits/` and two test copies of shipped blueprints with the
+`swap` step: a rare route takes Essence of Hysteria first where its
+removal is certain, an adding route (`rare-clean-then-slam`, and
+`magic-augment-essence` once the essence made the ring rare) takes no
+swap that may remove a target, the chaos reroll keeps its lowest-loss
+swap, and no swap is taken beside a crafted modifier, each beside its
+baselines.
 `tests/essence_target.rs` (1.0.2) covers essence-only targets over the
 items in `tests/items/essence-target/` (its README lists them): added by
 their essence alone, one tier, refused two at a time, no fractured-base

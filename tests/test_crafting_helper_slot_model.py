@@ -133,6 +133,11 @@ NEW_CLASS_CASES = [
     "sword-rare-clean-last-desecration",
     "jewel-rare-clean-last-desecration",
 ]
+# 1.0.2's safe swap on every state route (§ "Safe swaps", "Which blueprints
+# carry it"): a ring whose suffixes are full of non-targets.
+SWAP_CASES = [
+    "swap-rare-clean-safe",
+]
 
 GREATER ="omen-of-greater-exaltation"
 SIN_EX, DEX_EX = "omen-of-sinistral-exaltation", "omen-of-dextral-exaltation"
@@ -306,6 +311,11 @@ MUST_HOLD = {
        for case_id in NEW_CLASS_CASES
        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
     **{(case_id, "magic-augment-essence"): "no-start-fits" for case_id in NEW_CLASS_CASES},
+    # 1.0.2: the safe swap, certain at the item as it stands (its full side
+    # holds only non-targets), so each rare route takes it and is done
+    **{("swap-rare-clean-safe", bp_id): ([("add-wanted", "suffix", "essence-of-hysteria", [], True)], True)
+       for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    ("swap-rare-clean-safe", "magic-augment-essence"): "no-start-fits",
 }
 
 
@@ -455,7 +465,7 @@ class Cases(unittest.TestCase):
         cases = {c.id: c for c in load_cases()}
         self.assertEqual(sorted(cases), sorted(OWNERS_CRAFTS + WHITTLE_CONTROLS + LAST_TARGET_CASES
                                                + CERTAIN_FIRST_CASES + LIGHT_WAITS_CASES
-                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES))
+                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES + SWAP_CASES))
         raw = json.loads(CASES.read_text(encoding="utf-8"))
         self.assertIn("crafting-slots-spec.md", raw.get("spec", ""))
 
@@ -809,7 +819,8 @@ class Invariants(unittest.TestCase):
     def test_no_unrestricted_exalt_while_a_reserved_side_shares_the_open_slots(self):
         for c, bp_id, route in every_route():
             for step in route.steps:
-                if sm.kind(step.record["currency"]) != "exalt":
+                # the choice's own kind: a swap records its target's currency
+                if step.choice.kind != "exalt":
                     continue
                 with self.subTest(case=c.id, blueprint=bp_id, step=step.record):
                     if sm.two_open_one_reserved(step.accounting):
@@ -1788,6 +1799,89 @@ class Conflicts(unittest.TestCase):
         # Orb loop places the target
         blocked = reroll_route("reroll-safe-swap", blocked=frozenset({HYSTERIA})).reroll_record()
         self.assertEqual([s["goal"] for s in blocked["steps"]], ["remove-down", "reroll"])
+
+    def test_v2_blueprints_carry_the_safe_swap(self):
+        # 1.0.2 (§ "Safe swaps", "Which blueprints carry it"): every
+        # state-ordered blueprint but fractured-essence-swap has one `swap`
+        # step, listed after its `remove` step (after `light-last` where it
+        # has none), with the facts the chaos reroll names for it
+        six = V2 + ["body-armours-single-prefix", "weapons-physical-generic"]
+        for bp_id in V2:
+            with self.subTest(model=bp_id):
+                ids = [s.id for s in sm.BLUEPRINTS[bp_id].steps]
+                self.assertEqual([s.id for s in sm.BLUEPRINTS[bp_id].steps if sm.is_swap_step(s)], ["swap"])
+                self.assertEqual(ids[ids.index("swap") - 1], "remove")
+                self.assertLessEqual(set(sm.SWAP_FACTS), set(sm.BLUEPRINTS[bp_id].relies_on))
+        for name in six:
+            with self.subTest(shipped=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                ids = [s["id"] for s in shipped["step"]]
+                swaps = [s["id"] for s in shipped["step"]
+                         if any(a["currency"] == sm.SWAP for a in s.get("action", []))]
+                self.assertEqual(swaps, ["swap"])
+                self.assertEqual(shipped.get("order"), "state")
+                before = "light-last" if name == "weapons-physical-generic" else "remove"
+                self.assertEqual(ids[ids.index("swap") - 1], before)
+                self.assertLessEqual(set(sm.SWAP_FACTS), set(shipped["relies_on"]))
+        essence_swap = tomllib.loads((BLUEPRINT_DIR / "fractured-essence-swap.toml").read_text(encoding="utf-8"))
+        self.assertFalse([s for s in essence_swap["step"]
+                          if any(a["currency"] == sm.SWAP for a in s.get("action", []))])
+        # the case: a full suffix side of non-targets makes the swap certain
+        # at the item as it stands, so each rare route takes it first
+        c = case("swap-rare-clean-safe")
+        for bp_id in V2:
+            with self.subTest(case=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        first = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], c).record()["steps"][0]
+        self.assertEqual((first["currency"], first["certain"], first["placed"]), (HYSTERIA, True, "certain"))
+        # control: the same blueprint without the step annuls and slams instead
+        bare = copy.deepcopy(sm.BLUEPRINTS["rare-clean-then-slam"])
+        bare.steps = [s for s in bare.steps if not sm.is_swap_step(s)]
+        self.assertNotIn(HYSTERIA, json.dumps(sm.plan(bare, c).record()))
+
+    def test_add_route_swap_only_when_certain(self):
+        # 1.0.2 (§ "Safe swaps", "Only where it is certain"): attempt 1's
+        # magic ring, Mana (prefix) and Fire Resistance (suffix) on it, Life
+        # by Essence of the Body and Mana Regeneration by Essence of
+        # Hysteria missing. Once the essence makes it rare, the route
+        # desecrates a suffix for the regeneration; the swap's removal there
+        # may take three targets in four, and an unrevealed modifier waits
+        # for its target, so it is no swap state, and no state is certain
+        def mod(alias, level):
+            return {"alias": alias, "role": "target", "fractured": False, "desecrated": False,
+                    "unrevealed": False, "level": level}
+        c = sm.case_from_dict({
+            "id": "magic-ring-hysteria", "class": "Rings", "rarity": "magic",
+            "prefixes": [mod("p1", 60)], "suffixes": [mod("s1", 45)],
+            "targets": [{"alias": "p1", "side": "prefix", "pool": "base", "essence": None},
+                        {"alias": "s1", "side": "suffix", "pool": "base", "essence": None},
+                        {"alias": "p2", "side": "prefix", "pool": "base", "essence": "essence-of-the-body"},
+                        {"alias": "s2", "side": "suffix", "pool": "base", "essence": None, "family": "f-s2",
+                         "swap": HYSTERIA, "swap_kind": "corrupted-essence"}],
+            "blocked": [], "hardest": "s2", "expect": {}})
+        bp = sm.BLUEPRINTS["magic-augment-essence"]
+        record = sm.plan(bp, c).record()
+        self.assertTrue(record["complete"])
+        self.assertEqual([s["currency"] for s in record["steps"]], ["essence-of-the-body", "desecrate", "reveal"])
+        self.assertNotIn(HYSTERIA, json.dumps(record))
+        # the swap fits at the desecrated state (three targets in four at
+        # risk), but is placed nowhere on this blueprint
+        st = sm.State.from_case(c)
+        for _ in range(2):
+            sm.ensure_bindings(st, bp)
+            choice, _ = sm.next_step(st, bp, sm.accounting(st))
+            st = sm.apply_hit(st, choice)
+        self.assertTrue(any(m.unrevealed and m.waits_for == "s2" for m in st.item.mods()))
+        got, _ = sm.swap_fit(st, sm.swap_target(st))
+        self.assertEqual(sm.swap_loss(got), (3, 4))
+        self.assertIsNone(sm.swap_spot(st, bp))
+        self.assertIn("certain removal", sm.safe_swap(st, bp, sm.accounting(st)))
+        # control: the same blueprint with a `reroll` step keeps the chaos
+        # reroll's lowest-loss fallback, and takes the swap at that state
+        rerolls = copy.deepcopy(bp)
+        rerolls.steps = list(rerolls.steps) + [sm.REROLL]
+        swap = json.loads(json.dumps(sm.plan(rerolls, c).record()))["steps"][-1]
+        self.assertEqual((swap["currency"], swap["certain"], swap["placed"]), (HYSTERIA, False, "lowest-loss"))
 
 
 # --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The

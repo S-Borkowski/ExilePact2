@@ -954,6 +954,47 @@
           ]
         }
       }
+    },
+    {
+      "id": "swap-rare-clean-safe",
+      "about": "1.0.2 (Safe swaps, 'Which blueprints carry it'): a rare ring whose one prefix is a target and whose suffixes are full of three modifiers that are not targets; the missing suffix target has a swap currency (Essence of Hysteria, a corrupted essence) and no modifier of its family is on the item. Its side is full, so the swap's removal takes one of the three non-targets: certain at the item as it stands, so every state-ordered route that names Rings and starts on a rare takes the swap first, placed `certain`, and is done. The magic-start route does not start.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "junk-s1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 48},
+        {"alias": "junk-s2", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 38},
+        {"alias": "junk-s3", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 37}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain"}
+          ]
+        }
+      }
     }
   ]
 }

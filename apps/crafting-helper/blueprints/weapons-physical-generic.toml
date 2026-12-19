@@ -39,6 +39,11 @@ relies_on = [
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",
+    "removal-equally-likely",
+    "essence-full-side-removal",
+    "family-excludes",
+    "swap-family-refused",
+    "crafted-second-refused",
 ]
 
 [[start]]
@@ -132,6 +137,17 @@ guard = { desecrated_unwanted = true }
 [[step.action]]
 currency = "orb-of-annulment"
 omens = ["omen-of-light"]
+
+# A target's swap currency (a Perfect or corrupted essence, an alloy or a
+# liquid emotion), taken only where its removal can take no target, not
+# by file order (docs/models/crafting-slots-spec.md, "Safe swaps").
+[[step]]
+id = "swap"
+say = "Use the target's swap currency where its removal takes no target"
+goal = "add-wanted"
+
+[[step.action]]
+currency = "swap"
 
 [[step]]
 id = "desecrate-last"

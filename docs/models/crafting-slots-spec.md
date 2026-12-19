@@ -133,22 +133,22 @@ still names it then describes its retired file.
 | `whittling-mod-level` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `chaos-reroll`, `chaos-reroll-fracture-first` | The removal step's whittle alternative is certain only by this reading of "lowest level". |
 | `omens-active-before-use` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `weapons-physical-generic`, `body-armours-single-prefix`, `full-rare-desecration-rescue`, `fractured-essence-swap`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | The desecrations' Necromancy omen and the reveals' Abyssal Echoes; the last-target desecration (§ "The last-target desecration") brings them to the three blueprints that had none, and to the two chaos reroll blueprints. `jewellery-catalyst-exalt`'s Catalysing and side omens are active before each slam. |
 | `necromancy-without-pool` | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` | Desecrating for an ordinary prefix target on an armour class. |
-| `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives, and the route chance that follows the swap's take of a target (§ "The side-only recovery loop"). The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it, and a removal whose possible takes leave different things behind splits into outcomes by it, which decides how often the safe swap is reached (§ "Safe swaps"). |
+| `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives, and the route chance that follows the swap's take of a target (§ "The side-only recovery loop"). The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it, and a removal whose possible takes leave different things behind splits into outcomes by it, which decides how often the safe swap is reached (§ "Safe swaps"). Since 1.0.2 every state-ordered blueprint but `fractured-essence-swap` carries the safe swap, and the six others split the removals before it into outcomes by the same fact, though they take it only where its removal is certain (§ "Safe swaps"). |
 | `abyss-mark-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The mark does not count towards the Fracturing Orb's four modifiers, and the orb's odds are unknown while it is on the item. |
 | `unrevealed-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's odds leave an unrevealed desecrated modifier out. |
 | `fracture-count-excludes-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's step asks four modifiers that can be fractured: a desecrated one, revealed or not, is not counted. |
 | `full-desecration-same-side` | `full-rare-desecration-rescue` | The rescue desecrates a full side; its random removal is taken from that side. |
-| `essence-full-side-removal` | `fractured-essence-swap`, `chaos-reroll`, `chaos-reroll-fracture-first` | A swap's removal side with no Crystallisation omen (§ "What each crafting item does to the slots"): `fractured-essence-swap`'s Essence of Hysteria removes from its modifier's full side, and so does a safe swap (§ "Safe swaps"). |
+| `essence-full-side-removal` | `fractured-essence-swap`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A swap's removal side with no Crystallisation omen (§ "What each crafting item does to the slots"): `fractured-essence-swap`'s Essence of Hysteria removes from its modifier's full side, and so does a safe swap (§ "Safe swaps"), on every blueprint that carries one. |
 | `essence-takes-desecrated` | `fractured-essence-swap` | Its essence swap's removal on a side that holds a revealed desecrated non-target beside another non-target: the route chance follows both takes, each equally likely, so on the owner's Talisman the take of the desecrated modifier fills the prefix side again and the route annuls a prefix before it desecrates (§ "The side-only recovery loop"). |
 | `crystallisation-special-essences` | `fractured-essence-swap`, `gloves-crit-melee` | `fractured-essence-swap`'s `essence-crystallised` step adds a lost essence modifier back with the essence and the target side's Crystallisation omen, and lists Essence of Hysteria and Essence of Horror beside the Perfect essences (§ "The side-only recovery loop"); `gloves-crit-melee`'s `hysteria` step uses Omen of Dextral Crystallisation with Essence of Hysteria. A Perfect essence's step rests on `side-crystallisation`, documented. |
 | `lord-with-side-omen` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | Each desecration that carries `side-omen` also carries `lord-omen` (§ "`lord-omen`"): for one lord's desecrated target it names that lord's omen beside the Necromancy omen. The plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, so it names the lord's omen alone (added 2026-10-30). |
 | `lord-omen-classes` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | `lord-omen` resolves only on the lord classes; on the blueprints' armour classes, Belts and Quivers it resolves to nothing. |
 | `catalysing-with-side-omen` | `jewellery-catalyst-exalt` | Each slam names Omen of Catalysing Exaltation beside the side's Exaltation omen. |
-| `family-excludes` | `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule. |
+| `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict. |
 | `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay. |
 | `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first` | The reroll counts a target on either side with a free slot once the removal is made. |
-| `swap-family-refused` | `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap whose modifier's family is on the item is not a candidate (§ "Swap currency and modifier conflicts"). Every swap the engine plans, in listed or state order, follows the same conflict value; the blueprints that name a swap need not name the fact for that. |
-| `crafted-second-refused` | `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap is not a candidate on an item that holds a crafted modifier. |
+| `swap-family-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap whose modifier's family is on the item is not a candidate (§ "Swap currency and modifier conflicts"). Every swap the engine plans, in listed or state order, follows the same conflict value; the blueprints that name a swap need not name the fact for that. |
+| `crafted-second-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap is not a candidate on an item that holds a crafted modifier. |
 | `fracture-equally-likely` | `fracture-first`, `chaos-reroll-fracture-first` | The fracture step's odds are the targets' share of the modifiers it can fracture, in the listed `fracture-first` as in the reroll route. |
 | `fracture-any-class` | `fracture-first`, `chaos-reroll-fracture-first` | The fracture step is offered on every class the blueprint names, jewels included; both name all 28 since 1.0.2. |
 | `rare-jewel-two-two` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | On a rare jewel every route that names Jewels counts two slots a side: the reroll routes, and since 1.0.2 the six bone routes and the catalyst route. |
@@ -266,14 +266,15 @@ model has no essence binding swap; its one swap is the chaos reroll's safe
 swap (§ "Safe swaps").
 
 No v2 route uses a Homogenising omen (`homogenising-standard-only`),
-Greater Annulment (`legacy-omens`), the Erasure omens, a Perfect or
-corrupted essence, the Crystallisation omens, an alloy, a liquid emotion, a
-flux or a Fracturing Orb. The rows above for them are for the listed
-blueprints that do, for the engine's state-ordered essence swap
+Greater Annulment (`legacy-omens`), the Erasure omens, the Crystallisation
+omens, a flux or a Fracturing Orb. A Perfect or corrupted essence, an alloy
+or a liquid emotion reaches a v2 route only as its safe swap, which every
+state-ordered blueprint but `fractured-essence-swap` carries since 1.0.2
+(§ "Safe swaps"). The rows above for the rest are for the listed
+blueprints that use them, for the engine's state-ordered essence swap
 (§ "Certain removals first"), and for the two chaos reroll blueprints,
-which use the Fracturing Orb, the Chaos Orb reroll and a safe swap of any
-swap currency (§§ "Chaos reroll", "Safe swaps"). The model has those three
-and none of the rest. An alloy's modifier counts as the item's one
+which use the Fracturing Orb and the Chaos Orb reroll (§ "Chaos reroll").
+The model has those two and the safe swap, and none of the rest. An alloy's modifier counts as the item's one
 crafted modifier (`alloy-counts-as-crafted`), and a hybrid modifier takes
 one slot (`hybrid-one-slot`), so the accounting above already counts it as
 one modifier.
@@ -1171,15 +1172,52 @@ recorded as one step with outcomes, not as one fixed take:
 
 Added 2026-12-17. A swap currency whose added modifier is a target is
 taken at the first state of the route where every modifier its removal may
-take is a non-target. If the route has no such state, it is taken at the
-state with the lowest chance of losing a target, and the step says that
-chance and why this point was chosen. The reroll state (a fractured target
+take is a non-target. If the route has no such state, a chaos reroll
+blueprint (one with a `reroll` step) takes it at the state with the
+lowest chance of losing a target, and the step says that chance and why
+this point was chosen; any other blueprint does not take it (below,
+"Only where it is certain"). The reroll state (a fractured target
 and one non-target) is such a state when its non-target does not conflict
 with the swap: there the swap is certain and replaces the Chaos Orb loop
 for its target. Whether the route reaches that state with such a
 non-target is not certain: it depends on which modifier the removals
 before it took (below). This extends § "Certain removals first"; it does
 not replace it.
+
+**Which blueprints carry it.** Since 1.0.2 every state-ordered blueprint
+but `fractured-essence-swap` has one `swap` step: the two chaos reroll
+blueprints, and `close-a-side`, `rare-clean-then-slam`,
+`essence-desecrate-double-slam`, `magic-augment-essence`,
+`body-armours-single-prefix` and `weapons-physical-generic`. Each of the
+six names the facts the chaos reroll names for its swap
+(`removal-equally-likely`, `essence-full-side-removal`, `family-excludes`,
+`swap-family-refused`, `crafted-second-refused`). The rules below are the
+same on every one but where the next paragraph says otherwise. Where the
+step is listed changes nothing about when it is taken; it is listed after
+the blueprint's `remove` step (after `light-last` in
+`weapons-physical-generic`, which has none), so that an annulment or a
+Chaos Orb sits between it and an `essence` step, as `ch-blueprint` asks of
+two crafted steps. The swap needs a rare item, so on a magic start it
+waits until the item is rare. `fractured-essence-swap` has none: its
+essence swap is its own step (§ "The side-only recovery loop"), and the
+owner's question about adding one is open.
+
+**Only where it is certain, off the chaos reroll.** Added 2026-12-19. On a
+blueprint with no `reroll` step the swap is taken only at a state where
+its removal is certain (`placed = certain`); the lowest-loss fallback is
+the two chaos reroll blueprints' alone. Such a route always has a way on
+that costs no target (a reveal, a slam), where a chaos reroll's
+alternative is an open-ended Chaos Orb loop, so a swap that may remove a
+target is a worse step there than none. On these blueprints a state where
+an unrevealed desecrated modifier waits for the swap's target is no swap
+state either, even when every modifier its removal may take is a
+non-target: the route desecrated for that target, and its reveal comes
+next. A route that adds rather than removes reaches a certain state only
+where the swap's side is full of non-targets, or where a `forced`
+conflict's removal takes a non-target, so on most items it takes no swap
+and goes on as it did before 1.0.2. This is our rule, a judgement on
+craft order, not a game fact. The chaos reroll blueprints place the swap
+as before.
 
 - **The step**: `swap`, an `add-wanted` step whose one alternative
   resolves to a target's swap currency. It aims at the first missing
@@ -1218,15 +1256,19 @@ not replace it.
   while a later state of the projection, on any outcome, has it fitting
   with a certain removal; the route goes on with the pick made without
   it, and the swap is picked afresh on each state it reaches. With no such
-  state on any outcome, it goes at the fitting state with the lowest
-  chance of losing a target, the earliest on a tie. The walk stops, on
+  state on any outcome, a chaos reroll blueprint takes it at the fitting
+  state with the lowest chance of losing a target, the earliest on a tie;
+  any other blueprint does not take it, and on one a state where an
+  unrevealed desecrated modifier waits for its target is passed over
+  (above, "Only where it is certain"). The walk stops, on
   each outcome, at the first state where its target is no longer missing.
   On an outcome where it fits nowhere it is not taken, and the route goes
   on without it (a Chaos Orb loop for its target, say). Where it fits on
   no outcome it is never taken, and its reason (the conflict, a crafted
   modifier, a full fractured side) is the guide's.
 - **The record**: `certain`, and `placed` set to `certain` or
-  `lowest-loss`, which is why it was taken there. A swap reached on only
+  `lowest-loss`, which is why it was taken there (`lowest-loss` on a
+  chaos reroll blueprint only). A swap reached on only
   some outcomes of an earlier removal also records `reach`, the chance of
   reaching it: the product of the outcomes' `share`s on the way to it (§
   "The reroll cases"). A swap on no outcome has no `reach`.
