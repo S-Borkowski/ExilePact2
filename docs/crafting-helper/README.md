@@ -3002,8 +3002,11 @@ essence's own modifier as a target.
   essence and Omen of Sinistral Crystallisation, which removes only a
   prefix and never the fractured one. Perfect Essence of Ice is used
   1.25 times on average. The same step also opens a route whose essence
-  modifier was never placed, when the target side has a free slot and
-  the plain essence swap is not certain. On Essence of Hysteria and
+  modifier was never placed, when the target side has a free slot, the
+  plain essence swap is not certain, and with the side's
+  Crystallisation omen the essence can take only a non-target there.
+  When that side holds another target that is not fractured, the plain
+  essence swap runs instead. On Essence of Hysteria and
   Essence of Horror routes that step's certainty rests on
   `crystallisation-special-essences` (that the Crystallisation omens
   act on these essences), which is not established, and the route view

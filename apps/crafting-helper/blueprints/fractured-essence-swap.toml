@@ -149,10 +149,14 @@ currency = "perfect-essence-of-insulation"
 [[step.action]]
 currency = "perfect-essence-of-the-mind"
 
-# The essence's modifier was lost to a side annulment, so its side has a
-# free slot: the same essence again, with the Crystallisation omen of the
-# target's side, removes only from that side, never the fractured modifier,
-# and adds the modifier back. Listed before the removal below: the first
+# Picked when the essence's modifier is missing (lost to a side annulment,
+# or never placed), its side has a free slot, the plain essence swap above
+# is not certain and this one is: the same essence with the Crystallisation
+# omen of the target's side removes only from that side, never the
+# fractured modifier, so it is certain when every other modifier there is a
+# non-target. With another unfractured target on that side both swaps are
+# uncertain and the plain swap, first in file order, runs. Listed before
+# the removal below: the first
 # certain removal in file order is taken, and listed after it the certain
 # annulment of the throwaway would be picked first and leave the essence
 # nothing on its side to take.

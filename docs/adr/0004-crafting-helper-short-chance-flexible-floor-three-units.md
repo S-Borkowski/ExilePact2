@@ -207,11 +207,17 @@ route by route (chance, uses, step ids), `slot_model check` and
   `essence-crystallised`: the essence with the target side's
   Crystallisation omen, its removal confined to that side and never the
   fractured modifier. It is picked whenever the essence's target is
-  missing, the target side has a free slot and the plain essence swap is
-  not certain, whether or not an earlier essence placed that modifier:
-  after the side annulment takes the essence's modifier it adds it back,
-  and on a rare that never held it (`gloves-hysteria-lost.txt`, the ring
-  of `a_ring_swap_annulment_miss_replans`) the route opens with it. It
+  missing, the target side has a free slot, the plain essence swap is
+  not certain and the essence with the target side's Crystallisation
+  omen is certain (its removal can take only non-targets on that side, or under
+  a `forced` conflict the one conflicting modifier: `certain_removal` in
+  `state_order.rs`; when the side holds another target that is not
+  fractured, both swaps are uncertain and the plain `essence` step,
+  first in file order, runs), whether or not an earlier essence placed
+  that modifier: after the side annulment takes the essence's modifier
+  it adds it back (the ring of `a_ring_swap_annulment_miss_replans`,
+  whose annulment took the essence's modifier), and on a rare that never
+  held it (`gloves-hysteria-lost.txt`) the route opens with it. It
   rests on `crystallisation-special-essences` (not
   established, for Essence of Hysteria and the other special essences)
   and, for a Perfect essence, on the documented `side-crystallisation`;

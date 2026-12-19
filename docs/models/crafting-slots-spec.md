@@ -1454,8 +1454,14 @@ modifier leaves its side full again, so the route annuls that side before
 it desecrates. When that annulment takes the essence's modifier, its side
 has a free slot, and the blueprint's `essence-crystallised` step adds the
 modifier back. That step is not tied to the loss: it is picked whenever
-the essence target is missing, the target side has a free slot and the
-plain essence swap is not certain, whether or not an earlier essence
+the essence target is missing, the target side has a free slot, the
+plain essence swap is not certain and the essence with the target side's
+Crystallisation omen is certain (its removal can take only non-targets
+on that side, or under a `forced` conflict the one conflicting modifier:
+the engine's `certain_removal` in `state_order.rs`; when the side holds
+another target that is not fractured, both swaps are uncertain and the
+plain `essence` step, first in file order, runs), whether or not an
+earlier essence
 placed the modifier, so a rare that never held it opens with the step
 too. The essence goes with the target side's Crystallisation omen, so
 its removal is taken from that side only
