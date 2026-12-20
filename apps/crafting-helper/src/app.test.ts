@@ -2091,23 +2091,31 @@ describe('the fracture offer and the better route', () => {
     expect(bridge.calls).toHaveLength(1);
   });
 
-  /** `craft-better-route`'s proposal with a fracture alternative put first, as Rust would send one: three columns. */
+  /**
+   * `craft-better-route`'s proposal with a fracture alternative put first, as
+   * Rust would send one: three columns, the fracture as likely as the other
+   * route and first by the engine's order, so it alone carries the mark.
+   */
   function withFracture(name: string): View {
     const view = fixtureView(name);
     const p = view.craft.guiding!.proposal!;
     const gained = p.gained[0].text;
+    const mark = p.alternatives[0].mark;
+    p.alternatives[0].mark = null;
     p.alternatives.unshift({
       ...p.alternatives[0],
       blueprint: 'fracture-first',
       kind: 'fracture',
       title: `Fracture ${gained}`,
-      better: `More likely: ~90% against ${p.current.chance} to finish this route.`,
-      chance: '~90%',
+      mark,
+      better: `More likely: certain against ${p.current.chance} to finish this route.`,
+      chance: 'certain',
       first_step: `Fracturing Orb: fracture ${gained}`,
       odds: '~25%',
       text: `that a Fracturing Orb fractures ${gained}; ~50% that it fractures a target.`,
       detail: 'Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.',
     });
+    p.lead = `Best: Fracture ${gained}, certain against ${p.current.chance} to finish this route.`;
     return view;
   }
 
@@ -2229,9 +2237,63 @@ describe('the fracture offer and the better route', () => {
     expect(text(root.querySelectorAll('.proposal .column-better')[1])).toBe('Cheaper: about 3 against about 5 Exalted Orbs per finished item.');
   });
 
+  it('proposal_names_and_marks_the_best', { timeout: 15_000 }, async () => {
+    // Rust's lead line under the heading names the best alternative, before
+    // the sentence on what was gained; the best alternative comes first
+    // after the current route, its mark a word tag beside its title (not in
+    // the heading), and its Switch is described by both. One column alone
+    // is marked. `cost-better-route-fracture`: the other route, about 25
+    // Exalted Orbs per finished item, before fracturing first (about 144).
+    for (const [name, mark] of [
+      ['cost-better-route-fracture', 'Cheapest'],
+      ['cost-better-route', 'Most likely'],
+      ['craft-better-route', 'Most likely'],
+    ] as const) {
+      const view = fixtureView(name);
+      const p = view.craft.guiding!.proposal!;
+      expect(p.lead, name).toMatch(/^Best: /);
+      const { root } = await render(view);
+      const block = root.querySelector('.proposal')!;
+      const lead = block.querySelector('.proposal-lead')!;
+      expect(text(lead), name).toBe(p.lead);
+      expect(lead.previousElementSibling!.tagName, name).toBe('H2');
+      expect(lead.nextElementSibling!.classList.contains('proposal-text'), name).toBe(true);
+      const columns = [...block.querySelectorAll('.proposal-column')];
+      expect(p.alternatives[0].mark, name).toBe(mark);
+      expect(p.alternatives.slice(1).every((a) => a.mark === null), name).toBe(true);
+      expect(p.lead.startsWith(`Best: ${p.alternatives[0].title}, `), name).toBe(true);
+      const marks = [...block.querySelectorAll('.column-mark')];
+      expect(marks.map((m) => text(m)), name).toEqual([mark]);
+      expect(columns[1].contains(marks[0]), name).toBe(true);
+      expect(columns[1].getAttribute('data-best'), name).toBe('true');
+      expect(marks[0].classList.contains('tag'), name).toBe(true);
+      expect(text(columns[1].querySelector('h3')), name).toBe(p.alternatives[0].title);
+      expect(columns[1].querySelector('h3')!.contains(marks[0]), name).toBe(false);
+      const ids = button(columns[1], 'Switch to this route')!.getAttribute('aria-describedby')!.split(' ');
+      expect(ids.map((id) => text(document.getElementById(id))), name).toEqual([p.alternatives[0].title, mark]);
+      for (const i of [0, 2]) {
+        if (columns[i] === undefined) continue;
+        expect(columns[i].querySelector('.column-mark'), `${name} column ${i}`).toBeNull();
+        expect(columns[i].getAttribute('data-best'), `${name} column ${i}`).toBeNull();
+      }
+    }
+    const fracture = fixtureView('cost-better-route-fracture').craft.guiding!.proposal!;
+    expect(fracture.alternatives.map((a) => a.kind)).toEqual(['route', 'fracture']);
+    expect(fracture.lead).toMatch(/^Best: Another route from this item, about \d+ against about \d+ Exalted Orbs per finished item\.$/);
+    // Negative control: Rust's mark and lead, not the page's, shown as sent.
+    const view = fixtureView('cost-better-route-fracture');
+    const p = view.craft.guiding!.proposal!;
+    p.alternatives[0].mark = 'Cheapest, less likely';
+    p.lead = 'Best: a lead Rust wrote.';
+    const { root } = await render(view);
+    expect(texts(root, '.proposal .column-mark')).toEqual(['Cheapest, less likely']);
+    expect(text(root.querySelector('.proposal-lead'))).toBe('Best: a lead Rust wrote.');
+  });
+
   it('proposal_switch_sends_switch_route', { timeout: 15_000 }, async () => {
     // Each alternative's Switch sends `switch_route` with its own
-    // blueprint, described by its column's title. The block stays as it is
+    // blueprint, described by its column's title (and the best one's mark
+    // after it, `proposal_names_and_marks_the_best`). The block stays as it is
     // until Rust's next view: refused, the view keeps it and focus stays on
     // the button; switched, it is gone and focus moves to the Current
     // step's heading.
@@ -2242,7 +2304,8 @@ describe('the fracture offer and the better route', () => {
     for (const [i, alt] of p.alternatives.entries()) {
       const sw = button(columns()[i + 1], 'Switch to this route')!;
       expect(sw.classList.contains('primary')).toBe(false);
-      expect(text(document.getElementById(sw.getAttribute('aria-describedby')!))).toBe(alt.title);
+      const described = sw.getAttribute('aria-describedby')!.split(' ').map((id) => text(document.getElementById(id)));
+      expect(described).toEqual(alt.mark === null ? [alt.title] : [alt.title, alt.mark]);
       click(sw);
       expect(bridge.calls.at(-1)).toEqual({ name: 'switch_route', args: { blueprint: alt.blueprint } });
     }

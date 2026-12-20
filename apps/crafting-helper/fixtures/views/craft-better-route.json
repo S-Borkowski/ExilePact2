@@ -84,6 +84,7 @@
             "detail": null,
             "first_step": "Reveal at the Well of Souls with Omen of Abyssal Echoes for #% increased Damage with Bow Skills (prefix)",
             "kind": "route",
+            "mark": "Most likely",
             "odds": null,
             "text": null,
             "title": "Another route from this item",
@@ -104,6 +105,7 @@
             "text": "+# to Accuracy Rating"
           }
         ],
+        "lead": "Best: Another route from this item, certain against ~85% to finish this route.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
         "text": "+# to Accuracy Rating (T4) landed: the harder of the targets this step aimed at (1 in 14.4, against 1 in 12.6 for #% increased Damage with Bow Skills; pre-1.0 weights from poe2db fetched 2026-12-17)."
       },

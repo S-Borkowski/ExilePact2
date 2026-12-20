@@ -510,6 +510,120 @@ fn cost_off_compares_by_chance_alone() {
     app.shutdown();
 }
 
+/// With the cost off the alternatives are ranked by chance, the most likely
+/// first and marked so, the lead line naming it with both chances; no
+/// column has a cost per try.
+#[test]
+fn cost_off_marks_the_most_likely_first() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let view = app.grab_text(Some(&quiver_after()));
+    let p = guiding(&view).proposal.clone().expect("the proposal");
+    let best = &p.alternatives[0];
+    assert_eq!(best.mark.as_deref(), Some("Most likely"));
+    assert!(p.alternatives.iter().skip(1).all(|a| a.mark.is_none()), "{:?}", p.alternatives);
+    assert_eq!(
+        p.lead,
+        format!("Best: {}, {} against {} to finish this route.", best.title, best.chance, p.current.chance)
+    );
+    assert_eq!(p.lead, "Best: Another route from this item, certain against ~85% to finish this route.");
+    assert_eq!(p.current.per_try, None);
+    assert!(p.alternatives.iter().all(|a| a.per_try.is_none()));
+    let json = serde_json::to_value(&p).unwrap();
+    assert!(json["current"].get("per_try").is_none(), "{json}");
+    assert!(json["alternatives"][0]["mark"].is_string(), "{json}");
+    app.shutdown();
+}
+
+/// With the cost on, a column whose chance is known and below certain (the
+/// quiver's remainder, ~85%) shows its cost per try beside its estimated
+/// total per finished item; a certain column one cost, per try. The total
+/// is the try over the chance, so the try is the smaller. No alternative is
+/// cheaper than finishing the route (the certain one costs a little more
+/// per finished item), so they are ranked by chance: `Cost` cannot claim
+/// a column that costs more than the current route is the cheapest.
+#[test]
+fn an_uncertain_column_shows_the_cost_per_try_and_the_total() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = cost_quiver_app(tmp.path());
+    guided(&app);
+    let view = app.grab_text(Some(&quiver_after()));
+    let p = guiding(&view).proposal.clone().expect("the proposal");
+    assert_eq!(p.current.chance, "~85%");
+    let total = p.current.cost.clone().expect("the current route's cost");
+    assert_eq!(total.basis.as_deref(), Some("estimated total per finished item"));
+    assert!(total.text.ends_with(" estimated total per finished item"), "{}", total.text);
+    let one = p.current.per_try.clone().expect("the cost per try");
+    assert_eq!(one.basis, "per try");
+    assert!(one.text.starts_with("about ") && one.text.ends_with(" per try"), "{}", one.text);
+    assert!(!one.at_least);
+    let exalted = |amounts: &[ch_app::CostAmountView]| -> f64 {
+        amounts[0].amount.as_deref().expect("an Exalted amount").parse().unwrap()
+    };
+    assert_eq!(one.amounts.len(), total.amounts.len());
+    assert_eq!(one.amounts[0].unit, "Exalted Orbs");
+    let (try_ex, total_ex) = (exalted(&one.amounts), exalted(&total.amounts));
+    assert!(try_ex < total_ex, "{try_ex} per try against {total_ex} per finished item");
+    // The try over ~85% is the total, within the amounts' rounding.
+    assert!((try_ex / 0.85 - total_ex).abs() <= total_ex * 0.1, "{try_ex} against {total_ex}");
+    for alt in &p.alternatives {
+        assert_eq!(alt.chance, "certain");
+        assert_eq!(alt.per_try, None);
+        let c = alt.cost.as_ref().expect("an alternative's cost");
+        assert_eq!(c.basis.as_deref(), Some("per try"));
+        assert!(c.text.ends_with(" per try"), "{}", c.text);
+        assert!(alt.better.starts_with("More likely: "), "{}", alt.better);
+    }
+    assert_eq!(p.alternatives[0].mark.as_deref(), Some("Most likely"));
+    assert!(p.lead.ends_with(" against ~85% to finish this route."), "{}", p.lead);
+    app.shutdown();
+}
+
+/// With the cost on and every alternative with a full cost per finished
+/// item, the boots' alternatives are ranked by it, the cheapest first: the
+/// other route (about 25 Exalted Orbs) before fracturing first (about 144),
+/// against about 222 for finishing the Chaos reroll. The cheapest alone is
+/// marked, and the lead line names it with both totals.
+#[test]
+fn the_cheapest_route_comes_first_and_is_marked() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = cost_boots_app(tmp.path());
+    let view = app.grab_text(Some(&boots_after()));
+    let p = guiding(&view).proposal.clone().expect("the proposal");
+    assert_eq!(p.alternatives.len(), 2);
+    let kinds: Vec<ProposalKind> = p.alternatives.iter().map(|a| a.kind).collect();
+    assert_eq!(kinds, [ProposalKind::Route, ProposalKind::Fracture]);
+    let best = &p.alternatives[0];
+    assert_eq!(best.title, "Another route from this item");
+    assert_eq!(best.mark.as_deref(), Some("Cheapest"));
+    assert_eq!(p.alternatives[1].mark, None);
+    // The totals per finished item, as each column's `better` says them.
+    let total = |better: &str| -> f64 {
+        better
+            .split("about ")
+            .nth(1)
+            .and_then(|s| s.split(' ').next())
+            .and_then(|n| n.parse().ok())
+            .unwrap_or_else(|| panic!("no total in {better}"))
+    };
+    let totals: Vec<f64> = p.alternatives.iter().map(|a| total(&a.better)).collect();
+    assert!(totals[0] < totals[1], "{totals:?}");
+    let cheaper = best.better.strip_prefix("Cheaper: ").expect(&best.better);
+    assert_eq!(p.lead, format!("Best: {}, {cheaper}", best.title));
+    assert!(
+        p.lead.starts_with("Best: Another route from this item, about ")
+            && p.lead.ends_with(" Exalted Orbs per finished item."),
+        "{}",
+        p.lead
+    );
+    // Every column here is certain: one cost each, per try.
+    assert_eq!(p.current.per_try, None);
+    for c in std::iter::once(&p.current.cost).chain(p.alternatives.iter().map(|a| &a.cost)) {
+        assert_eq!(c.as_ref().and_then(|c| c.basis.as_deref()), Some("per try"));
+    }
+    app.shutdown();
+}
+
 /// `ch-engine`'s constructed Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`):
 /// Movement Speed T2 and Life T3; Fire, Cold Resistance and Dexterity T3,
 /// nothing fractured, desecrated or unrevealed. The item after a Chaos
@@ -555,8 +669,13 @@ fn a_cheaper_fracture_is_proposed_with_its_gamble() {
     let p = guiding(&view).proposal.clone().expect("the proposal");
     let gained: Vec<&str> = p.gained.iter().map(|x| x.mod_id.as_str()).collect();
     assert_eq!(gained, ["suffix-to-fire-resistance"]);
-    let fracture = &p.alternatives[0];
-    assert_eq!(fracture.kind, ProposalKind::Fracture);
+    // Ranked by cost (`the_cheapest_route_comes_first_and_is_marked`): the
+    // fracture column is wherever its total puts it.
+    let fracture = p
+        .alternatives
+        .iter()
+        .find(|a| a.kind == ProposalKind::Fracture)
+        .expect("a fracture column");
     assert_eq!(fracture.blueprint, "chaos-reroll-fracture-first");
     assert_eq!(fracture.title, "Fracture +#% to Fire Resistance");
     assert!(fracture.better.starts_with("Cheaper: about "), "{}", fracture.better);
@@ -570,7 +689,7 @@ fn a_cheaper_fracture_is_proposed_with_its_gamble() {
         fracture.better
     );
     // A route column's sentence keeps its own ending.
-    for alt in p.alternatives.iter().skip(1) {
+    for alt in p.alternatives.iter().filter(|a| a.kind == ProposalKind::Route) {
         assert!(!alt.better.contains("whichever target"), "{}", alt.better);
     }
     // Five modifiers the orb can fracture, every one a target.
@@ -583,9 +702,9 @@ fn a_cheaper_fracture_is_proposed_with_its_gamble() {
     assert!(detail.contains(ch_app::ch_engine::ch_blueprint::catalogue::SIMULATOR_LABEL), "{detail}");
     assert!(fracture.cost.is_some());
     assert!(p.current.cost.is_some());
-    // The cost on, ties and order kept: never more than one column a kind.
+    // Never more than one column a kind.
     assert!(p.alternatives.len() <= 2);
-    assert!(p.alternatives.iter().skip(1).all(|a| a.kind == ProposalKind::Route));
+    assert_eq!(p.alternatives.iter().filter(|a| a.kind == ProposalKind::Fracture).count(), 1);
     // The same windfall with the cost off: the routes are as likely, so
     // nothing is proposed.
     let off = tempfile::tempdir().unwrap();

@@ -190,7 +190,7 @@ use crate::view::{
     FractureOfferView, FractureRouteView, FractureTargetView,
     FracturedBaseEntry, FracturedBaseView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
     PreviewView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
-    RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteProposalView,
+    ProposalTryView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteProposalView,
     RouteView, StepLineView, TargetChoice, TargetChoices,
 };
 
@@ -2141,6 +2141,7 @@ fn proposal_view(
     let targets = &g.guide.targets;
     let column = |route: &Route| {
         let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
+        let (cost, per_try) = costing.map_or((None, None), |c| proposal_cost(route, c));
         ProposalColumnView {
             blueprint: route.blueprint.clone(),
             title: String::new(),
@@ -2157,7 +2158,8 @@ fn proposal_view(
                 .first()
                 .map(|s| step_instruction(s, item, targets))
                 .unwrap_or_default(),
-            cost: costing.and_then(|c| route_cost_view(route, &[], c, None)),
+            cost,
+            per_try,
         }
     };
     let alternative = |route: &Route, title: String, kind: ProposalKind, better: String| {
@@ -2170,8 +2172,10 @@ fn proposal_view(
             uses: c.uses,
             first_step: c.first_step,
             cost: c.cost,
+            per_try: c.per_try,
             kind,
             better,
+            mark: None,
             odds: None,
             text: None,
             detail: None,
@@ -2200,29 +2204,46 @@ fn proposal_view(
                     odds_percent(&gamble.odds)
                 ));
                 alt.detail = Some(detail);
-                alternatives.push(alt);
+                alternatives.push((alt, route));
             }
         }
     }
     if let Some((route, _)) = picks.route {
         if let Some(better) = better_words(route, rest, costing) {
-            alternatives.push(alternative(
+            alternatives.push((
+                alternative(
+                    route,
+                    "Another route from this item".to_string(),
+                    ProposalKind::Route,
+                    better,
+                ),
                 route,
-                "Another route from this item".to_string(),
-                ProposalKind::Route,
-                better,
             ));
         }
     }
     if alternatives.is_empty() {
         return None;
     }
+    // The best first, marked, and named in the lead line.
+    let costs: Vec<Option<f64>> = alternatives.iter().map(|(_, r)| per_item_cost(r, costing)).collect();
+    let chances: Vec<Option<f64>> = alternatives.iter().map(|(_, r)| r.chance.chance).collect();
+    let (order, ranked) = rank_alternatives(&costs, &chances, per_item_cost(rest, costing));
+    let best = order[0];
+    let others = order[1..].iter().map(|&k| chances[k]).chain([rest.chance.chance]);
+    let mark = rank_mark(ranked, chances[best], others);
+    let lead = lead_words(ranked, &alternatives[best].0.title, alternatives[best].1, rest, costing);
+    let mut slots: Vec<Option<ProposalAlternativeView>> =
+        alternatives.into_iter().map(|(alt, _)| Some(alt)).collect();
+    let mut alternatives: Vec<ProposalAlternativeView> =
+        order.iter().filter_map(|&k| slots[k].take()).collect();
+    alternatives[0].mark = Some(mark.to_string());
     let text: Vec<String> = raised
         .windfalls
         .iter()
         .map(|w| windfall_sentence(item, w))
         .collect();
     Some(RouteProposalView {
+        lead,
         text: text.join(" "),
         gained: raised
             .windfalls
@@ -2404,21 +2425,152 @@ fn better_words(alt: &Route, rest: &Route, costing: Option<&Costing>) -> Option<
         _ => false,
     };
     let costs = per_item_cost(alt, costing).zip(per_item_cost(rest, costing));
-    let cheaper = costs.filter(|&(a, r)| r - a > TOLERANCE * r.max(a).max(1.0));
-    let chances = format!("{} against {} to finish this route", chance_short(alt), chance_short(rest));
-    let amounts = |(a, r): (f64, f64)| {
-        format!(
-            "about {} against about {} Exalted Orbs per finished item",
-            amount_form(a),
-            amount_form(r)
-        )
-    };
+    let cheaper = costs.filter(|&(a, r)| cheaper_than(a, r));
+    let chances = chances_words(alt, rest);
     match (likely, cheaper) {
         (true, None) => Some(format!("More likely: {chances}.")),
-        (false, Some(c)) => Some(format!("Cheaper: {}.", amounts(c))),
-        (true, Some(c)) => Some(format!("More likely and cheaper: {chances}, and {}.", amounts(c))),
+        (false, Some((a, r))) => Some(format!("Cheaper: {}.", totals_words(a, r))),
+        (true, Some((a, r))) => Some(format!(
+            "More likely and cheaper: {chances}, and {}.",
+            totals_words(a, r)
+        )),
         (false, None) => None,
     }
+}
+
+/// A cost per finished item `a` is cheaper than `r`: lower by more than the
+/// cost comparison's tolerance (`ch_engine::cost::compare`'s).
+fn cheaper_than(a: f64, r: f64) -> bool {
+    r - a > TOLERANCE * r.max(a).max(1.0)
+}
+
+/// `<p> against <q> to finish this route`: `alt`'s short chance, then the
+/// current route's.
+fn chances_words(alt: &Route, rest: &Route) -> String {
+    format!("{} against {} to finish this route", chance_short(alt), chance_short(rest))
+}
+
+/// `about <x> against about <y> Exalted Orbs per finished item`.
+fn totals_words(a: f64, r: f64) -> String {
+    format!(
+        "about {} against about {} Exalted Orbs per finished item",
+        amount_form(a),
+        amount_form(r)
+    )
+}
+
+/// The order [`proposal_view`] shows its alternatives in, best first, as
+/// indices into `costs` and `chances` (each alternative's cost per finished
+/// item and chance), with what it ranked by: by cost, the lower first, when
+/// every alternative has a full cost and one of them is cheaper than
+/// finishing the route (`rest_cost`); otherwise by chance, the higher first
+/// and an unknown one last. Every alternative is better than finishing the
+/// route, so with none cheaper each is more likely, and the chance is what
+/// sets them apart. A stable sort: ties keep the engine's order.
+fn rank_alternatives(costs: &[Option<f64>], chances: &[Option<f64>], rest_cost: Option<f64>) -> (Vec<usize>, Ranked) {
+    let by_cost = costs.iter().all(Option::is_some)
+        && rest_cost.is_some_and(|r| costs.iter().flatten().any(|&a| cheaper_than(a, r)));
+    let mut order: Vec<usize> = (0..costs.len()).collect();
+    if by_cost {
+        order.sort_by(|&a, &b| costs[a].unwrap_or(f64::INFINITY).total_cmp(&costs[b].unwrap_or(f64::INFINITY)));
+        return (order, Ranked::Cost);
+    }
+    order.sort_by(|&a, &b| match (chances[a], chances[b]) {
+        (Some(x), Some(y)) => y.total_cmp(&x),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    });
+    (order, Ranked::Chance)
+}
+
+/// The best alternative's mark: `Most likely` when ranked by chance;
+/// `Cheapest` when by cost, or `Cheapest, less likely` when another column
+/// (an alternative or the current route, `others`' chances) is more likely
+/// by more than the chain's tolerance, so the mark never claims it is the
+/// best at both.
+fn rank_mark(ranked: Ranked, best: Option<f64>, mut others: impl Iterator<Item = Option<f64>>) -> &'static str {
+    match ranked {
+        Ranked::Chance => "Most likely",
+        Ranked::Cost => {
+            if others.any(|o| o.is_some_and(|o| best.is_none_or(|b| o > b + TOLERANCE))) {
+                "Cheapest, less likely"
+            } else {
+                "Cheapest"
+            }
+        }
+    }
+}
+
+/// The proposal's lead line, naming the best alternative (`title`, its
+/// route `best`) against finishing the route: `Best: <title>, about <x>
+/// against about <y> Exalted Orbs per finished item.` when ranked by cost,
+/// `Best: <title>, <p> against <q> to finish this route.` when by chance.
+fn lead_words(ranked: Ranked, title: &str, best: &Route, rest: &Route, costing: Option<&Costing>) -> String {
+    match (ranked, per_item_cost(best, costing), per_item_cost(rest, costing)) {
+        (Ranked::Cost, Some(a), Some(r)) => format!("Best: {title}, {}.", totals_words(a, r)),
+        _ => format!("Best: {title}, {}.", chances_words(best, rest)),
+    }
+}
+
+/// A proposal's word for one attempt.
+const PER_TRY: &str = "per try";
+
+/// The basis of a proposal column's total beside its cost per try.
+const PER_ITEM_ESTIMATED: &str = "estimated total per finished item";
+
+/// A proposal column's cost with no base price ([`route_cost_view`]), its
+/// basis in the proposal's words, and beside a total per finished item (the
+/// chance known and below certain) what one try costs: `per try` for a
+/// certain route's one line, `estimated total per finished item` for the
+/// total beside a cost per try ([`try_cost`]).
+fn proposal_cost(route: &Route, costing: &Costing) -> (Option<RouteCostView>, Option<ProposalTryView>) {
+    let Some(mut cost) = route_cost_view(route, &[], costing, None) else {
+        return (None, None);
+    };
+    let (per, to) = match cost.basis.as_deref() {
+        Some(b) if b == basis_words(Per::Attempt) => (Per::Attempt, PER_TRY),
+        Some(b) if b == basis_words(Per::Item) => (Per::Item, PER_ITEM_ESTIMATED),
+        _ => return (Some(cost), None),
+    };
+    if let Some(head) = cost.text.strip_suffix(basis_words(per)) {
+        cost.text = format!("{head}{to}");
+    }
+    cost.basis = Some(to.to_string());
+    let per_try = match per {
+        Per::Item => try_cost(route, costing),
+        Per::Attempt => None,
+    };
+    (Some(cost), per_try)
+}
+
+/// What one try of `route` costs, with no base price: the attempt's spend
+/// (`ch_engine::cost::route_cost`), in Exalted, Chaos and Divine Orbs as the
+/// headline has them. A failed try counts as starting again on a like item,
+/// so a try can always be repeated (the note says so). `None` when the
+/// attempt has no number.
+fn try_cost(route: &Route, costing: &Costing) -> Option<ProposalTryView> {
+    let book = costing.book.as_ref()?;
+    let c = cost::route_cost(&route.chance, book, None);
+    let attempt = c.attempt?;
+    let unit = |id: &str| book.get(id).map(|p| attempt / p);
+    let u = cost::Units {
+        per: Per::Attempt,
+        exalted: attempt,
+        chaos: unit(cost::CHAOS_ORB),
+        divine: unit(cost::DIVINE_ORB),
+        at_least: !c.complete,
+        breakdown: Vec::new(),
+        base: None,
+    };
+    let amounts = unit_amounts(&u, costing);
+    let line = units_line(&u, &amounts);
+    Some(ProposalTryView {
+        text: format!("{}{PER_TRY}", line.strip_suffix(basis_words(Per::Attempt))?),
+        basis: PER_TRY.to_string(),
+        amounts,
+        at_least: u.at_least,
+    })
 }
 
 fn current_step(
@@ -5514,5 +5666,43 @@ mod tests {
         let (view, diag) = offer(&three, &none);
         assert!(view.is_none());
         assert!(diag.is_empty(), "{diag:?}");
+    }
+
+    /// A proposal's alternatives, best first: by cost when every one has a
+    /// cost per finished item and one is cheaper than finishing the route,
+    /// else by chance with an unknown one last; ties in the engine's order.
+    #[test]
+    fn proposal_alternatives_rank_best_first() {
+        // By cost: the cheapest first, whatever the engine's order.
+        let (order, ranked) = rank_alternatives(&[Some(144.0), Some(25.0)], &[Some(1.0), Some(1.0)], Some(222.0));
+        assert_eq!((order, ranked), (vec![1, 0], Ranked::Cost));
+        // A cost missing: by chance, the higher first.
+        let (order, ranked) = rank_alternatives(&[None, Some(25.0)], &[Some(0.6), Some(0.9)], Some(222.0));
+        assert_eq!((order, ranked), (vec![1, 0], Ranked::Chance));
+        // The cost off: by chance, an unknown one last.
+        let (order, ranked) = rank_alternatives(&[None, None, None], &[None, Some(0.7), Some(0.9)], None);
+        assert_eq!((order, ranked), (vec![2, 1, 0], Ranked::Chance));
+        // Every cost known but none cheaper than finishing the route: each
+        // is there for being more likely, so by chance.
+        let (order, ranked) = rank_alternatives(&[Some(20.0), Some(30.0)], &[Some(0.9), Some(1.0)], Some(19.0));
+        assert_eq!((order, ranked), (vec![1, 0], Ranked::Chance));
+        // Ties keep the engine's order, by cost and by chance.
+        assert_eq!(rank_alternatives(&[Some(5.0), Some(5.0)], &[Some(1.0), Some(1.0)], Some(9.0)).0, [0, 1]);
+        assert_eq!(rank_alternatives(&[None, None], &[Some(1.0), Some(1.0)], None).0, [0, 1]);
+    }
+
+    /// The best alternative's mark never claims it is best at both: the
+    /// cheapest, less likely than another column, says so.
+    #[test]
+    fn proposal_mark_says_what_the_best_is_best_at() {
+        assert_eq!(rank_mark(Ranked::Chance, Some(1.0), [Some(0.9)].into_iter()), "Most likely");
+        assert_eq!(rank_mark(Ranked::Cost, Some(1.0), [Some(1.0), Some(0.85)].into_iter()), "Cheapest");
+        // Less likely than the other alternative, or than the current route.
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [Some(0.9), Some(0.5)].into_iter()), "Cheapest, less likely");
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [Some(0.5), Some(0.8)].into_iter()), "Cheapest, less likely");
+        // Within the chain's tolerance is as likely.
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [Some(0.6 + TOLERANCE / 2.0)].into_iter()), "Cheapest");
+        // An unknown chance elsewhere is no claim against it.
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [None].into_iter()), "Cheapest");
     }
 }

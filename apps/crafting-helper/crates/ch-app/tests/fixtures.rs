@@ -1651,12 +1651,16 @@ fn fixtures_are_current() {
                 .is_some_and(|s| s.text.ends_with(ch_app::craft::PROPOSAL_POINTER)));
         }
     }
-    // The fracture column: first in `cost-better-route-fracture`, with its
-    // gamble; the quiver's views have none (its Projectile Speed is
-    // fractured).
+    // The fracture column: second in `cost-better-route-fracture`, after
+    // the cheaper other route marked `Cheapest`, with its gamble; the
+    // quiver's views have none (its Projectile Speed is fractured).
     let fracture = guide("cost-better-route-fracture").proposal.as_ref().unwrap();
-    assert_eq!(fracture.alternatives[0].kind, ch_app::ProposalKind::Fracture);
-    assert!(fracture.alternatives[0].odds.is_some() && fracture.alternatives[0].detail.is_some());
+    assert_eq!(fracture.alternatives[0].kind, ch_app::ProposalKind::Route);
+    assert_eq!(fracture.alternatives[0].mark.as_deref(), Some("Cheapest"));
+    assert_eq!(fracture.alternatives[1].kind, ch_app::ProposalKind::Fracture);
+    assert_eq!(fracture.alternatives[1].mark, None);
+    assert!(fracture.alternatives[1].odds.is_some() && fracture.alternatives[1].detail.is_some());
+    assert!(fracture.lead.starts_with("Best: Another route from this item, about "), "{}", fracture.lead);
     for name in ["craft-better-route", "cost-better-route"] {
         let p = guide(name).proposal.as_ref().unwrap();
         assert!(p.alternatives.iter().all(|a| a.kind == ch_app::ProposalKind::Route), "{name}");

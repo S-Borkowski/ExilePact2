@@ -971,6 +971,11 @@ pub struct GuidingView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RouteProposalView {
+    /// The best alternative named, first: `Best: <title>, about <x> against
+    /// about <y> Exalted Orbs per finished item.` when the alternatives are
+    /// ranked by cost, `Best: <title>, <p> against <q> to finish this
+    /// route.` when by chance (`crate::craft::proposal_view`).
+    pub lead: String,
     /// What was gained and why it counts: `<modifier> (T<n>) landed, and
     /// this step was not aiming at it.`, or the harder of two aims.
     pub text: String,
@@ -978,7 +983,10 @@ pub struct RouteProposalView {
     pub gained: Vec<ProposalGainedView>,
     /// Finishing the current route from the item now.
     pub current: ProposalColumnView,
-    /// One or two alternatives, each better than `current`, in Rust's order.
+    /// One or two alternatives, each better than `current`, the best first:
+    /// by cost per finished item when the cost is on, every alternative has
+    /// a full one and one of them is cheaper than `current`; otherwise by
+    /// chance, the higher first. Ties keep the engine's order.
     pub alternatives: Vec<ProposalAlternativeView>,
     /// What the numbers leave out and that the route changes only by choice.
     pub note: String,
@@ -1009,9 +1017,33 @@ pub struct ProposalColumnView {
     /// The instruction it would take next.
     pub first_step: String,
     /// With *Show average cost* on and the hour's prices read: the cost
-    /// with no base price. Absent (not `null`) otherwise.
+    /// with no base price, its basis in the proposal's words: `per try`
+    /// (`per attempt` elsewhere) for a certain route, `estimated total per
+    /// finished item` beside `per_try` for one below certain. Absent (not
+    /// `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<RouteCostView>,
+    /// With `cost` per finished item (the chance known and below certain):
+    /// what one try costs, a failed try counted as starting again on a like
+    /// item. Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_try: Option<ProposalTryView>,
+}
+
+/// What one try of a route costs, in a proposal column whose chance is
+/// known and below certain, beside its estimated total per finished item.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalTryView {
+    /// `about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs per try`,
+    /// `at least …` for a partial total.
+    pub text: String,
+    /// `per try`.
+    pub basis: String,
+    /// The amounts, as [`RouteCostView::amounts`].
+    pub amounts: Vec<CostAmountView>,
+    /// Something is left out: a lower bound.
+    pub at_least: bool,
 }
 
 /// What an alternative in a proposal is.
@@ -1040,10 +1072,17 @@ pub struct ProposalAlternativeView {
     pub first_step: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<RouteCostView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_try: Option<ProposalTryView>,
     pub kind: ProposalKind,
     /// Why it is better, in words: `More likely: …`, `Cheaper: …` or `More
     /// likely and cheaper: …`.
     pub better: String,
+    /// On the first alternative alone, what it is best at: `Cheapest`
+    /// (`Cheapest, less likely` when another column is more likely) when
+    /// the alternatives are ranked by cost, `Most likely` when by chance;
+    /// `None` on the others.
+    pub mark: Option<String>,
     /// For `fracture`: the chance the orb fractures the gained target, in
     /// the short odds form; `None` for `route`.
     pub odds: Option<String>,

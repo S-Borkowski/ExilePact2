@@ -239,7 +239,9 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   poe2db fetched <date>).`, the weights' source named), the current
   column (`Finish this route`, `~85%`) beside the one better alternative
   (`Another route from this item`, `More likely: certain against ~85% to
-  finish this route.`), and the note; the status line ends `A better
+  finish this route.`, marked `Most likely`), the lead line `Best: Another
+  route from this item, certain against ~85% to finish this route.`, and
+  the note; the status line ends `A better
   route is proposed in the helper's window.` The guide stays on its
   route. No fracture column: the quiver has a fractured modifier.
 
@@ -402,6 +404,11 @@ the planning view `base_price`; every other view lacks the fields
   on: each column of the proposal carries its cost with no base price
   (`current.cost`, every alternative's `cost`), and an alternative may be
   `Cheaper: …` or `More likely and cheaper: …` as well as more likely.
+  The current route (~85%) shows its cost per try (`current.per_try`,
+  `… per try`) beside its total (`… estimated total per finished item`);
+  the certain alternative one total, `per try`, about one Exalted Orb
+  dearer per finished item, so the alternatives are ranked by chance and
+  it is marked `Most likely`.
 - `cost-better-route-fracture` (since 1.0.2): the proposal with a fracture
   column, the cost on. The Chaos reroll on `ch-engine`'s constructed
   Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`,
@@ -409,9 +416,13 @@ the planning view `base_price`; every other view lacks the fields
   of `tests/better_route.rs` `a_cheaper_fracture_is_proposed_with_its_gamble`),
   every modifier on them a target at its tier and increased Evasion Rating
   missing: the slam landed Fire Resistance, the harder of its two aims.
-  The first alternative is `"kind": "fracture"` (fracture Fire
-  Resistance, with the gamble's `odds`, `text` and `detail`), the second
-  another route, both `Cheaper: …`: three columns.
+  Both alternatives are `Cheaper: …` and ranked by cost, the cheapest
+  first: another route (about 25 Exalted Orbs per finished item), marked
+  `Cheapest` and named by the lead line `Best: Another route from this
+  item, about 25 against about 222 Exalted Orbs per finished item.`, then
+  `"kind": "fracture"` (fracture Fire Resistance, about 144, with the
+  gamble's `odds`, `text` and `detail`): three columns, every one certain
+  with one total `per try`.
 
 Since 1.0.2 every step's `odds` and every route's `chance` in these views
 is the short form (`~14%`, `certain`, `odds unknown`, `chance unknown`),

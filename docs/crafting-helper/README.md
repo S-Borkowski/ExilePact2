@@ -649,10 +649,16 @@ of them fractured, so a craft can start from a bought base.
     when one is more likely or, with *Show average cost* on, cheaper, and
     says which in words (`More likely: certain against ~85% to finish this
     route.`). The block **A better route** then sits above the Current
-    step, its routes in columns side by side (current first), each with
-    its chance, its cost with the cost on, its average uses and its first
-    step; a fracture column adds the gamble's odds with *How the odds are
-    counted*. Its note says what the numbers leave out: the item's base
+    step and opens by naming the best alternative (`Best: Another route
+    from this item, about 25 against about 222 Exalted Orbs per finished
+    item.`), its routes in columns side by side: the current route first,
+    then the best alternative, tagged *Cheapest* (or *Cheapest, less
+    likely*) when ranked by cost and *Most likely* when ranked by chance,
+    then the other. Each column has its chance, its cost with the cost on,
+    its average uses and its first step; where the chance is below
+    certain, the cost shows what one try costs and, under it, the
+    estimated total per finished item. A fracture column adds the gamble's
+    odds with *How the odds are counted*. Its note says what the numbers leave out: the item's base
     price (already paid), and that a failed attempt counts as starting
     again on a like item. The route changes only when you choose: **Switch
     to this route** starts that route on the item as it now is, with the
@@ -3314,7 +3320,10 @@ guiding.
   finishing the current route from the item as it now is with
   fracturing the gained target and with another route from this item. It
   proposes an alternative only when it is more likely or cheaper, says
-  which in words, and changes route only when you choose **Switch to this
+  which in words, puts the best alternative first, tags it (*Cheapest* or
+  *Most likely*) and names it in the block's first line, shows a route
+  that may fail at its cost per try and its estimated total per finished
+  item, and changes route only when you choose **Switch to this
   route** (which clears the craft's history); **Keep this route**
   dismisses it. A listed route gets no proposal, and the overlay shows
   none.

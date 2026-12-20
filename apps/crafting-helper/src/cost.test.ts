@@ -527,38 +527,53 @@ describe('the cost total on its own line', () => {
     // route): each column's cost is planning's Cost line, the label, the
     // total and the basis each on a line of their own, the total never
     // wrapping, the short orb names by the column's own width. No Breakdown
-    // there. `scripts/cost-line.mjs` measures these totals in Edge too.
+    // there. A column whose chance is below certain shows two totals, the
+    // cost per try then the estimated total per finished item, each with its
+    // own basis; a certain one shows one, per try. `scripts/cost-line.mjs`
+    // measures these totals in Edge too.
     const view = fixtureView('cost-better-route');
     const p = view.craft.guiding!.proposal!;
     const data = [p.current, ...p.alternatives];
     expect(data.every((c) => c.cost !== undefined && c.cost.amounts.some((a) => a.amount !== null))).toBe(true);
+    // The current route (~85%) carries a cost per try; the certain one not.
+    expect(p.current.per_try?.basis).toBe('per try');
+    expect(p.current.cost!.basis).toBe('estimated total per finished item');
+    expect(p.alternatives.map((a) => [a.per_try, a.cost!.basis])).toEqual(p.alternatives.map(() => [undefined, 'per try']));
     const { root } = await render(view);
     const columns = [...root.querySelectorAll('.proposal .proposal-column')];
     expect(columns).toHaveLength(data.length);
     for (const [i, column] of columns.entries()) {
-      const cost = data[i].cost!;
+      const lines = [data[i].per_try, data[i].cost!].filter((c) => c !== undefined);
       const where = `column ${i}`;
       const line = column.querySelector('.column-cost .cost-line')!;
       const block = text(line);
-      expect(inOrder(block, ['Cost', ...cost.text.split(' ')]), `${where}: "${block}" reads "${cost.text}"`).toBe(true);
+      const words = lines.flatMap((c) => c.text.split(' '));
+      expect(inOrder(block, ['Cost', ...words]), `${where}: "${block}" reads "${lines.map((c) => c.text).join(' / ')}"`).toBe(true);
       const totals = line.querySelectorAll('.cost-total');
-      expect(totals.length, where).toBe(1);
-      const total = totals[0];
-      expect(text(total), where).toBe(cost.text.slice(0, -` ${cost.basis}`.length));
-      expect(text(total.querySelector('.qualifier')), where).toBe(cost.at_least ? 'at least' : 'about');
-      expect(getComputedStyle(total).display, where).toBe('block');
-      expect(getComputedStyle(total).whiteSpace, where).toBe('nowrap');
+      const bases = line.querySelectorAll('.basis');
+      expect(totals.length, where).toBe(lines.length);
+      expect(bases.length, where).toBe(lines.length);
       const label = line.querySelector('.label')!;
-      const basis = line.querySelector('.basis')!;
       expect(text(label), where).toBe('Cost');
-      expect(text(basis), where).toBe(cost.basis);
-      expect(total.contains(label) || total.contains(basis), where).toBe(false);
       expect(getComputedStyle(label).display, where).toBe('block');
-      expect(getComputedStyle(basis).display, where).toBe('block');
-      for (const unit of total.querySelectorAll('.unit')) {
-        const [first, ...rest] = text(unit).split(' ');
-        expect(['Exalted', 'Chaos', 'Divine'], where).toContain(first);
-        expect(text(unit.querySelector('.unit-rest')), where).toBe(rest.join(' '));
+      for (const [k, cost] of lines.entries()) {
+        const total = totals[k];
+        const basis = bases[k];
+        expect(text(total), where).toBe(cost.text.slice(0, -` ${cost.basis}`.length));
+        expect(text(total.querySelector('.qualifier')), where).toBe(cost.at_least ? 'at least' : 'about');
+        expect(getComputedStyle(total).display, where).toBe('block');
+        expect(getComputedStyle(total).whiteSpace, where).toBe('nowrap');
+        expect(text(basis), where).toBe(cost.basis);
+        expect(total.contains(label) || total.contains(basis), where).toBe(false);
+        expect(getComputedStyle(basis).display, where).toBe('block');
+        // Each basis follows its own total.
+        expect(total.compareDocumentPosition(basis) & Node.DOCUMENT_POSITION_FOLLOWING, where).toBeTruthy();
+        if (k + 1 < lines.length) expect(basis.compareDocumentPosition(totals[k + 1]) & Node.DOCUMENT_POSITION_FOLLOWING, where).toBeTruthy();
+        for (const unit of total.querySelectorAll('.unit')) {
+          const [first, ...rest] = text(unit).split(' ');
+          expect(['Exalted', 'Chaos', 'Divine'], where).toContain(first);
+          expect(text(unit.querySelector('.unit-rest')), where).toBe(rest.join(' '));
+        }
       }
       // No Breakdown in a column: the note says what is left out.
       expect(column.querySelector('.cost-breakdown'), where).toBeNull();

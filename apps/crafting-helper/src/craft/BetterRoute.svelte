@@ -4,19 +4,23 @@
   // drawn only when the guide's view carries `proposal`, after a hit or a
   // miss gained a target the step was not aiming at (or the harder of those
   // it aimed at) and a route from the item now is more likely or cheaper
-  // than finishing this one. Rust decides all of it; the page keeps no
-  // state about it and judges nothing. The heading, Rust's sentence, then
-  // the current route and each alternative side by side, every column the
-  // same rows in the same order (a grid whose rows the columns share), so
-  // the eye compares along a row: the title, why it is better (in words,
-  // never by colour), the chance and how it is counted, the cost total on
-  // its own line with *Show average cost* on, the average uses on demand,
-  // the first step, a fracture column's gamble, then Keep this route or
-  // Switch to this route, each described by its column's title. Neither is
-  // the primary button and nothing takes the accent: the app proposes, the
-  // player chooses. Then Rust's note.
+  // than finishing this one. Rust decides all of it, the order and which
+  // alternative is best too; the page keeps no state about it and judges
+  // nothing. The heading, Rust's lead line naming the best alternative (the
+  // answer first), Rust's sentence on what was gained, then the current
+  // route and each alternative side by side, the best alternative first,
+  // every column the same rows in the same order (a grid whose rows the
+  // columns share), so the eye compares along a row: the title (the best
+  // one's with Rust's mark beside it, a word tag), why it is better (in
+  // words, never by colour), the chance and how it is counted, the cost
+  // with *Show average cost* on (each total on its own line: with a chance
+  // below certain the cost per try, then the estimated total per finished
+  // item), the average uses on demand, the first step, a fracture column's
+  // gamble, then Keep this route or Switch to this route, each described by
+  // its column's title and mark. Neither is the primary button and nothing
+  // takes the accent: the app proposes, the player chooses. Then Rust's note.
   import type { Send } from '../bridge';
-  import type { PricesView, ProposalAlternativeView, ProposalColumnView, RouteProposalView } from '../ipc';
+  import type { CostAmountView, PricesView, ProposalAlternativeView, ProposalColumnView, RouteProposalView } from '../ipc';
   import { firstWord, restWords } from './words';
 
   let { proposal, prices, send }: { proposal: RouteProposalView; prices: PricesView | undefined; send: Send } = $props();
@@ -34,14 +38,34 @@
   const rows = $derived(6 + (costOn ? 1 : 0) + (hasFracture ? 1 : 0));
 </script>
 
+<!-- One total and its basis, as the route's Cost line: the total never
+     wrapping, and a narrow column shows each orb's first word, the rest
+     hidden from sight only. -->
+{#snippet costTotal(cost: { amounts: CostAmountView[]; at_least: boolean; basis: string | null })}
+  {@const shown = cost.amounts.filter((a) => a.amount !== null)}
+  <span class="cost-total"
+    ><span class="qualifier">{cost.at_least ? 'at least' : 'about'}</span>
+    {#each shown as amount, j (amount.unit)}{#if j > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
+        >{#if j > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
+        <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
+      >{/each}</span
+  >
+  {#if cost.basis !== null}<span class="basis">{cost.basis}</span>{/if}
+{/snippet}
+
 <div class="proposal" role="group" aria-labelledby="{uid}-title">
   <h2 class="proposal-title" id="{uid}-title">A better route</h2>
+  <p class="proposal-lead">{proposal.lead}</p>
   <p class="proposal-text">{proposal.text}</p>
   <div class="proposal-columns" style:--rows={rows}>
     {#each columns as { column, alt }, i (column.blueprint)}
       {@const chanceKnown = column.chance !== 'chance unknown'}
-      <div class="proposal-column" data-kind={alt ? alt.kind : 'current'}>
-        <h3 class="column-title" id="{uid}-column-{i}">{column.title}</h3>
+      {@const mark = alt ? alt.mark : null}
+      <div class="proposal-column" data-kind={alt ? alt.kind : 'current'} data-best={mark !== null ? 'true' : undefined}>
+        <div class="column-title">
+          <h3 class="column-heading" id="{uid}-column-{i}">{column.title}</h3>
+          {#if mark !== null}<span class="tag column-mark" id="{uid}-mark-{i}">{mark}</span>{/if}
+        </div>
         <p class="column-better">{alt ? alt.better : ''}</p>
         <div class="column-chance">
           <p class="chance-line" data-known={chanceKnown ? 'true' : 'false'}>
@@ -60,19 +84,12 @@
             <p class="cost-line">
               <span class="label caps">Cost</span>
               {#if cost && shown.length > 0}
-                <!-- As the route's Cost line: the label, the total and the
-                     basis each on a line of their own, the total never
-                     wrapping; a narrow column shows each orb's first word,
-                     the rest hidden from sight only. -->
+                <!-- As the route's Cost line: the label, each total and its
+                     basis on a line of their own; with a chance below
+                     certain, the cost per try first, then the estimated
+                     total per finished item. -->
                 <span class="line"
-                  ><span class="cost-total"
-                    ><span class="qualifier">{cost.at_least ? 'at least' : 'about'}</span>
-                    {#each shown as amount, j (amount.unit)}{#if j > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
-                        >{#if j > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
-                        <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
-                      >{/each}</span
-                  >
-                  {#if cost.basis !== null}<span class="basis">{cost.basis}</span>{/if}</span
+                  >{#if column.per_try}{@render costTotal(column.per_try)}{' '}{/if}{@render costTotal(cost)}</span
                 >
               {:else}
                 <span class="line prose">{cost ? cost.text : prices.line}</span>
@@ -114,8 +131,11 @@
             <button type="button" class="btn" aria-describedby="{uid}-column-{i}" onclick={() => send('keep_route', {})}>Keep this route</button>
           {:else}
             {@const blueprint = alt.blueprint}
-            <button type="button" class="btn" aria-describedby="{uid}-column-{i}" onclick={() => send('switch_route', { blueprint })}
-              >Switch to this route</button
+            <button
+              type="button"
+              class="btn"
+              aria-describedby={mark !== null ? `${uid}-column-${i} ${uid}-mark-${i}` : `${uid}-column-${i}`}
+              onclick={() => send('switch_route', { blueprint })}>Switch to this route</button
             >
           {/if}
         </div>
@@ -148,6 +168,13 @@
     font-weight: 700;
   }
 
+  /* The answer first: which alternative is best, and by what, in the
+     primary ink at the weight of an alternative's why. */
+  .proposal-lead {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
   .proposal-text {
     color: var(--color-text-primary);
   }
@@ -175,7 +202,18 @@
     border-top: var(--border-width) solid var(--color-panel-divider);
   }
 
+  /* The title, and on the best alternative Rust's mark after it: a word
+     tag (the app's `.tag`), never a colour. */
   .column-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: calc(var(--space-unit) * 2);
+    row-gap: var(--space-unit);
+    min-width: 0;
+  }
+
+  .column-heading {
     margin: 0;
     color: var(--color-text-primary);
     font-size: var(--size-row);
@@ -252,6 +290,12 @@
   .cost-line .cost-total {
     display: block;
     white-space: nowrap;
+  }
+
+  /* The estimated total after the cost per try: a step apart, so each
+     total reads with its own basis. */
+  .cost-line .basis + .cost-total {
+    margin-top: var(--space-unit);
   }
 
   .cost-line .amount {

@@ -79,6 +79,80 @@
       "proposal": {
         "alternatives": [
           {
+            "better": "Cheaper: about 25 against about 222 Exalted Orbs per finished item.",
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
+            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "cost": {
+              "amounts": [
+                {
+                  "amount": "25",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "basis": "per try",
+              "breakdown": [
+                {
+                  "name": "Omen of Abyssal Echoes",
+                  "price": "3 Exalted Orbs",
+                  "share": "6.2 Exalted Orbs",
+                  "uses": "2.1"
+                },
+                {
+                  "name": "Omen of Light",
+                  "price": "3 Exalted Orbs",
+                  "share": "3.2 Exalted Orbs",
+                  "uses": "1.1"
+                },
+                {
+                  "name": "Omen of Sinistral Necromancy",
+                  "price": "3 Exalted Orbs",
+                  "share": "6.2 Exalted Orbs",
+                  "uses": "2.1"
+                },
+                {
+                  "name": "Orb of Annulment",
+                  "price": "3 Exalted Orbs",
+                  "share": "3.2 Exalted Orbs",
+                  "uses": "1.1"
+                },
+                {
+                  "name": "Preserved Rib",
+                  "price": "3 Exalted Orbs",
+                  "share": "6.2 Exalted Orbs",
+                  "uses": "2.1"
+                }
+              ],
+              "complete": true,
+              "detail": [
+                "The base is not counted.",
+                "(an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
+              ],
+              "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per try",
+              "thin": null
+            },
+            "detail": null,
+            "first_step": "Use Omen of Sinistral Necromancy, then apply the Preserved Rib; the desecrated modifier will be a prefix, for #% increased Evasion Rating",
+            "kind": "route",
+            "mark": "Cheapest",
+            "odds": null,
+            "text": null,
+            "title": "Another route from this item",
+            "uses": "On average per attempt: 2.1 Preserved Rib, 2.1 Omen of Sinistral Necromancy, 2.1 Omen of Abyssal Echoes, 1.1 Omen of Light, 1.1 Orb of Annulment."
+          },
+          {
             "better": "Cheaper: about 144 against about 222 Exalted Orbs per finished item, whichever target the orb fractures.",
             "blueprint": "chaos-reroll-fracture-first",
             "chance": "certain",
@@ -102,7 +176,7 @@
                 }
               ],
               "at_least": false,
-              "basis": "per attempt",
+              "basis": "per try",
               "breakdown": [
                 {
                   "name": "Essence of Hysteria",
@@ -188,89 +262,17 @@
                 "The base is not counted.",
                 "(an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17)"
               ],
-              "text": "about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs per attempt",
+              "text": "about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs per try",
               "thin": null
             },
             "detail": "Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.",
             "first_step": "Fracturing Orb: one of the modifiers it can pick becomes fractured",
             "kind": "fracture",
+            "mark": null,
             "odds": "~20%",
             "text": "that a Fracturing Orb fractures +#% to Fire Resistance; certain that it fractures a target.",
             "title": "Fracture +#% to Fire Resistance",
             "uses": "On average per attempt: 1 Fracturing Orb, 8.2 Perfect Exalted Orb, 1.4 Essence of Hysteria, 0.7 Omen of Abyssal Echoes, 8 Omen of Dextral Annulment, 4.6 Omen of Dextral Exaltation, 0.7 Omen of Dextral Necromancy, 5 Omen of Greater Exaltation, 0.5 Omen of Light, 3.6 Omen of Sinistral Annulment, 0.8 Omen of Sinistral Exaltation, 13 Orb of Annulment, 0.7 Preserved Rib."
-          },
-          {
-            "better": "Cheaper: about 25 against about 222 Exalted Orbs per finished item.",
-            "blueprint": "essence-desecrate-double-slam",
-            "chance": "certain",
-            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
-            "cost": {
-              "amounts": [
-                {
-                  "amount": "25",
-                  "missing": null,
-                  "unit": "Exalted Orbs"
-                },
-                {
-                  "amount": "8.4",
-                  "missing": null,
-                  "unit": "Chaos Orbs"
-                },
-                {
-                  "amount": "8.4",
-                  "missing": null,
-                  "unit": "Divine Orbs"
-                }
-              ],
-              "at_least": false,
-              "basis": "per attempt",
-              "breakdown": [
-                {
-                  "name": "Omen of Abyssal Echoes",
-                  "price": "3 Exalted Orbs",
-                  "share": "6.2 Exalted Orbs",
-                  "uses": "2.1"
-                },
-                {
-                  "name": "Omen of Light",
-                  "price": "3 Exalted Orbs",
-                  "share": "3.2 Exalted Orbs",
-                  "uses": "1.1"
-                },
-                {
-                  "name": "Omen of Sinistral Necromancy",
-                  "price": "3 Exalted Orbs",
-                  "share": "6.2 Exalted Orbs",
-                  "uses": "2.1"
-                },
-                {
-                  "name": "Orb of Annulment",
-                  "price": "3 Exalted Orbs",
-                  "share": "3.2 Exalted Orbs",
-                  "uses": "1.1"
-                },
-                {
-                  "name": "Preserved Rib",
-                  "price": "3 Exalted Orbs",
-                  "share": "6.2 Exalted Orbs",
-                  "uses": "2.1"
-                }
-              ],
-              "complete": true,
-              "detail": [
-                "The base is not counted.",
-                "(an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
-              ],
-              "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per attempt",
-              "thin": null
-            },
-            "detail": null,
-            "first_step": "Use Omen of Sinistral Necromancy, then apply the Preserved Rib; the desecrated modifier will be a prefix, for #% increased Evasion Rating",
-            "kind": "route",
-            "odds": null,
-            "text": null,
-            "title": "Another route from this item",
-            "uses": "On average per attempt: 2.1 Preserved Rib, 2.1 Omen of Sinistral Necromancy, 2.1 Omen of Abyssal Echoes, 1.1 Omen of Light, 1.1 Orb of Annulment."
           }
         ],
         "current": {
@@ -296,7 +298,7 @@
               }
             ],
             "at_least": false,
-            "basis": "per attempt",
+            "basis": "per try",
             "breakdown": [
               {
                 "name": "Essence of Hysteria",
@@ -376,7 +378,7 @@
               "The base is not counted.",
               "(an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs per attempt",
+            "text": "about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs per try",
             "thin": null
           },
           "first_step": "Perfect Exalted Orb for #% increased Evasion Rating",
@@ -389,6 +391,7 @@
             "text": "+#% to Fire Resistance"
           }
         ],
+        "lead": "Best: Another route from this item, about 25 against about 222 Exalted Orbs per finished item.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
         "text": "+#% to Fire Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating; pre-1.0 weights from poe2db fetched 2026-12-17)."
       },

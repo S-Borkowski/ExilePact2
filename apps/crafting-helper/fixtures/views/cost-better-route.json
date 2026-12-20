@@ -100,7 +100,7 @@
                 }
               ],
               "at_least": false,
-              "basis": "per attempt",
+              "basis": "per try",
               "breakdown": [
                 {
                   "name": "Omen of Abyssal Echoes",
@@ -138,12 +138,13 @@
                 "The base is not counted.",
                 "(an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
               ],
-              "text": "about 26 Exalted Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs per attempt",
+              "text": "about 26 Exalted Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs per try",
               "thin": null
             },
             "detail": null,
             "first_step": "Reveal at the Well of Souls with Omen of Abyssal Echoes for #% increased Damage with Bow Skills (prefix)",
             "kind": "route",
+            "mark": "Most likely",
             "odds": null,
             "text": null,
             "title": "Another route from this item",
@@ -173,7 +174,7 @@
               }
             ],
             "at_least": false,
-            "basis": "per finished item",
+            "basis": "estimated total per finished item",
             "breakdown": [
               {
                 "name": "Essence of Hysteria",
@@ -217,10 +218,32 @@
               "The base is not counted.",
               "(an estimate: a step reached after a miss has estimated odds)"
             ],
-            "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per finished item",
+            "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs estimated total per finished item",
             "thin": null
           },
           "first_step": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",
+          "per_try": {
+            "amounts": [
+              {
+                "amount": "21",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "7.1",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "7.1",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "basis": "per try",
+            "text": "about 21 Exalted Orbs · 7.1 Chaos Orbs · 7.1 Divine Orbs per try"
+          },
           "title": "Finish this route",
           "uses": "On average per attempt: 1 Essence of Hysteria, 1.6 Omen of Abyssal Echoes, 1.1 Omen of Light, 1.1 Omen of Sinistral Necromancy, 1.1 Orb of Annulment, 1.1 Preserved Jawbone."
         },
@@ -230,6 +253,7 @@
             "text": "+# to Accuracy Rating"
           }
         ],
+        "lead": "Best: Another route from this item, certain against ~85% to finish this route.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
         "text": "+# to Accuracy Rating (T4) landed: the harder of the targets this step aimed at (1 in 14.4, against 1 in 12.6 for #% increased Damage with Bow Skills; pre-1.0 weights from poe2db fetched 2026-12-17)."
       },

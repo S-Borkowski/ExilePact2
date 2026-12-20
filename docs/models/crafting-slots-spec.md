@@ -1867,6 +1867,20 @@ With the remainder's chance unknown (a listed route, or a step whose odds
 are unknown) nothing can be called better, so nothing is proposed: in
 1.0.2 a craft on a listed route never gets a proposal.
 
+**The best first** (our rule, the owner's 2026-12-20). The alternatives
+are shown best first, after the remainder: by cost per finished item, the
+lower first, when the cost is on, every alternative has a full number and
+at least one is cheaper than the remainder; otherwise by chance, the
+higher first and an unknown one last. Every alternative is better, so with
+none cheaper each is more likely, and the chance is what sets them apart;
+ranking those by cost would put a dearer route first. Ties keep plan
+order. The first alternative alone is marked with what it is best at:
+*Cheapest* when ranked by cost (*Cheapest, less likely* when another
+column, an alternative or the remainder, is more likely by more than the
+chain's tolerance, so the mark never claims both), *Most likely* when by
+chance; and a lead line names it against the remainder, by both totals
+per finished item or by both chances.
+
 **The cost basis** (our rule; the prices are the cost spec's). The
 remainder and the alternatives are costed in the three units of
 [`crafting-cost-spec.md`](crafting-cost-spec.md) § "The cost in three
@@ -1874,7 +1888,13 @@ units" with no base price for any of them: the item is already paid for,
 as the fractured-base note's costs also leave the base price out. Per
 finished item counts a failed attempt as starting again on a like item,
 the assumption § "Route chance and expected uses" states for the
-recommendation; the proposal states it beside its numbers.
+recommendation; the proposal states it beside its numbers. Under that
+assumption a failed try can always be repeated, so a column whose chance
+is known and below certain shows both what one try costs (the attempt's
+spend) and its estimated total per finished item (the try over the
+chance); a certain column's try is its finished item, one number. The
+comparisons (*cheaper*, the order, the lead line) use the totals per
+finished item.
 
 **The player chooses** (our rule). The proposal is shown only when at
 least one alternative is better, side by side with the remainder. The

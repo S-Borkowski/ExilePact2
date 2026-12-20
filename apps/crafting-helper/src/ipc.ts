@@ -603,13 +603,19 @@ export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
 
 /** A better route while guiding (1.0.2): the rest of the current route beside each better alternative. */
 export interface RouteProposalView {
+  /**
+   * The best alternative named: `Best: <title>, about <x> against about <y>
+   * Exalted Orbs per finished item.` (ranked by cost) or `Best: <title>, <p>
+   * against <q> to finish this route.` (ranked by chance).
+   */
+  lead: string;
   /** What was gained and why it counts: `<modifier> (T<n>) landed, and this step was not aiming at it.` */
   text: string;
   /** The targets gained that the step did not plan on. */
   gained: ProposalGainedView[];
   /** Finishing the current route from the item now. */
   current: ProposalColumnView;
-  /** One or two alternatives, each better than `current`, in Rust's order. */
+  /** One or two alternatives, each better than `current`, the best first (Rust's order). */
   alternatives: ProposalAlternativeView[];
   /** What the numbers leave out and that the route changes only by choice. */
   note: string;
@@ -635,8 +641,26 @@ export interface ProposalColumnView {
   uses: string | null;
   /** The instruction it would take next. */
   first_step: string;
-  /** With *Show average cost* on and the hour's prices read: the cost with no base price; absent otherwise. */
+  /**
+   * With *Show average cost* on and the hour's prices read: the cost with no
+   * base price, its basis `per try` (certain) or `estimated total per finished
+   * item` (beside `per_try`); absent otherwise.
+   */
   cost?: RouteCostView;
+  /** With the chance known and below certain and the cost on: what one try costs; absent otherwise. */
+  per_try?: ProposalTryView;
+}
+
+/** What one try of a route costs, in a proposal column, beside its estimated total. */
+export interface ProposalTryView {
+  /** `about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs per try`, `at least …` for a partial total. */
+  text: string;
+  /** `per try`. */
+  basis: string;
+  /** The amounts, as a cost's. */
+  amounts: CostAmountView[];
+  /** Something is left out: a lower bound. */
+  at_least: boolean;
 }
 
 /** An alternative's column in a proposal: a column's fields, then what it is and why it is better. */
@@ -645,6 +669,8 @@ export interface ProposalAlternativeView extends ProposalColumnView {
   kind: ProposalKind;
   /** Why it is better: `More likely: …`, `Cheaper: …` or `More likely and cheaper: …`. */
   better: string;
+  /** On the first alternative alone: `Cheapest`, `Cheapest, less likely` or `Most likely`; null on the others. */
+  mark: string | null;
   /** For `fracture`: the chance the orb fractures the gained target, in the short odds form; null for `route`. */
   odds: string | null;
   /** For `fracture`: `that a Fracturing Orb fractures <modifier>; <p> that it fractures a target.`; null for `route`. */
@@ -930,8 +956,17 @@ const proposalColumn = {
   uses: nullable(str),
   first_step: str,
   cost: optional(routeCost),
+  per_try: optional(
+    record<ProposalTryView>({
+      text: str,
+      basis: str,
+      amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+      at_least: bool,
+    }),
+  ),
 };
 const proposal = record<RouteProposalView>({
+  lead: str,
   text: str,
   gained: list(record<ProposalGainedView>({ mod_id: str, text: str })),
   current: record<ProposalColumnView>(proposalColumn),
@@ -940,6 +975,7 @@ const proposal = record<RouteProposalView>({
       ...proposalColumn,
       kind: oneOf(PROPOSAL_KINDS),
       better: str,
+      mark: nullable(str),
       odds: nullable(str),
       text: nullable(str),
       detail: nullable(str),
