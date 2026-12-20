@@ -4,3 +4,7 @@ target/
 node_modules/
 dist/
 src-tauri/gen/
+# This app's product brief is tracked (the design skills load it). A local
+# .git/info/exclude may ignore every PRODUCT.md; this per-directory rule takes
+# precedence over that file for this app's brief alone.
+!/PRODUCT.md
