@@ -508,6 +508,24 @@ fn main_views() -> Vec<(&'static str, View)> {
             ],
         ),
     ));
+    // A better route while guiding (since 1.0.2): the quiver's slam on the
+    // Chaos reroll landed Accuracy, the harder of its two aims, and a route
+    // from the quiver now is more likely than finishing the reroll.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("better-route"), &shell);
+    app.grab_text(Some(&better_route_quiver()));
+    let list: Vec<_> = BETTER_ROUTE_TARGETS
+        .iter()
+        .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
+        .collect();
+    app.set_targets(&list);
+    app.choose_route("chaos-reroll");
+    app.accept_craft();
+    out.push((
+        "craft-better-route",
+        app.grab_text(Some(&better_route_quiver_after())),
+    ));
+    app.shutdown();
 
     // The owner's 2P/1S belt on the state-ordered `close-a-side`: planned
     // (the suffix side closed first, with Greater and Dextral Exaltation);
@@ -875,8 +893,49 @@ fn main_views() -> Vec<(&'static str, View)> {
     );
     out.push(("cost-fractured-base", app.get_view()));
     app.shutdown();
+    // A better route while guiding (since 1.0.2), with the cost on: the
+    // quiver's slam on the Chaos reroll landed Accuracy, the harder of its
+    // two aims; each column with its cost, the base price left out.
+    let app = costed(
+        "cost-better-route",
+        priced(),
+        &better_route_quiver(),
+        &BETTER_ROUTE_TARGETS,
+        "chaos-reroll",
+    );
+    app.accept_craft();
+    out.push((
+        "cost-better-route",
+        app.grab_text(Some(&better_route_quiver_after())),
+    ));
+    app.shutdown();
     out
 }
+
+/// The quiver the better-route views guide the Chaos reroll on
+/// (`tests/items/quiver-better-route.txt`, constructed): `ch-engine`'s
+/// `essence-swap/quiver-swap.txt` without its Accuracy.
+fn better_route_quiver() -> String {
+    belt("quiver-better-route")
+}
+
+/// The quiver after the Chaos reroll's slam landed Accuracy: `ch-engine`'s
+/// `essence-swap/quiver-swap.txt` (constructed).
+fn better_route_quiver_after() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/essence-swap/quiver-swap.txt");
+    fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The quiver's targets: Accuracy T4, Damage with Bow Skills T6 (missing),
+/// Attack Speed T2 and Dexterity T3.
+const BETTER_ROUTE_TARGETS: [(&str, u32); 4] = [
+    ("prefix-to-accuracy-rating", 4),
+    ("prefix-increased-damage-with-bow-skills", 6),
+    ("suffix-increased-attack-speed", 2),
+    ("suffix-to-dexterity", 3),
+];
 
 /// `s` is a percent as the short forms write it: `~<n>%` or `~<n.n>%`.
 fn is_percent(s: &str) -> bool {
@@ -1515,6 +1574,50 @@ fn fixtures_are_current() {
         .starts_with("Screen reading is not available"));
     assert_eq!(guide("craft-replan").watch, None);
     assert_eq!(guide("craft-done").watch, None);
+    // A better route (since 1.0.2): in its two views alone, each with at
+    // least one better alternative, a cost in every column with the cost
+    // on and none with it off; the guide never switched by itself.
+    for (name, v) in &views {
+        let proposal = v.craft.guiding.as_ref().and_then(|g| g.proposal.as_ref());
+        let own = *name == "craft-better-route" || *name == "cost-better-route";
+        assert_eq!(proposal.is_some(), own, "{name}");
+        if let Some(p) = proposal {
+            assert_eq!(guide(name).blueprint, "chaos-reroll", "{name}");
+            assert!(!p.alternatives.is_empty(), "{name}");
+            let costed = name.starts_with("cost-");
+            assert_eq!(p.current.cost.is_some(), costed, "{name}");
+            assert!(p.alternatives.iter().all(|a| a.cost.is_some() == costed), "{name}");
+            assert!(v
+                .status
+                .as_ref()
+                .is_some_and(|s| s.text.ends_with(ch_app::craft::PROPOSAL_POINTER)));
+        }
+    }
+    // The fracture offer (since 1.0.2): only in a planning view whose plan
+    // holds a route that begins with the Fracturing Orb.
+    for (name, v) in &views {
+        let Some(p) = v.craft.planning.as_ref().and_then(|p| p.preview.as_ref()) else {
+            continue;
+        };
+        let fracture_first = p
+            .routes
+            .iter()
+            .any(|r| r.blueprint == "fracture-first" || r.blueprint == "chaos-reroll-fracture-first");
+        if let Some(o) = &p.fracture_offer {
+            assert!(fracture_first, "{name}");
+            assert!(!o.routes.is_empty(), "{name}");
+            for r in &o.routes {
+                let choice = p.routes.iter().find(|c| c.number == r.number).unwrap();
+                assert_eq!((&choice.blueprint, &choice.chance), (&r.blueprint, &r.chance), "{name}");
+            }
+        }
+    }
+    assert!(view("craft-reroll-choice")
+        .craft
+        .planning
+        .as_ref()
+        .and_then(|p| p.preview.as_ref())
+        .is_some_and(|p| p.fracture_offer.is_some()));
     for (name, v) in &views {
         if let (Some(g), Some(o)) = (&v.craft.guiding, &v.overlay.guide) {
             assert_eq!(g.watch, o.watch, "{name}");
@@ -1722,7 +1825,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 53);
+    assert_eq!(views.len(), 55);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

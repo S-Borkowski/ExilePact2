@@ -23,9 +23,13 @@
 //! craft, where it becomes the planning item, is refused with the reason,
 //! or, while guiding, is the result of the current step (`craft: <hit|miss|
 //! unexpected> at <step id>` in `diag.log`). The commands `set_targets`,
-//! `set_craft_blocked`, `choose_route`, `accept_craft` and `end_craft` each
-//! return the [`View`]; a refused one changes nothing, says why in the
-//! status line and logs `craft: refused: <reason>`. `open_craft_of_exile`
+//! `set_craft_blocked`, `choose_route`, `accept_craft`, `switch_route`,
+//! `keep_route` and `end_craft` each return the [`View`]; a refused one
+//! changes nothing, says why in the status line and logs `craft: refused:
+//! <reason>`. Since 1.0.2 an outcome, grabbed or read from the screen, that
+//! raised a better-route proposal ends its status line with
+//! [`crate::craft::PROPOSAL_POINTER`]; `switch_route` takes a route the
+//! proposal offers and `keep_route` dismisses it. `open_craft_of_exile`
 //! asks the shell to open [`CRAFT_OF_EXILE_URL`] and nothing else. The
 //! shipped blueprints are loaded once, when the app is built.
 //!
@@ -138,6 +142,7 @@ use ch_watch::ItemKey;
 
 use crate::craft::{
     outcome_title, CommandResult, Costing, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
+    PROPOSAL_POINTER,
 };
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
@@ -931,9 +936,10 @@ impl App {
                                 "craft: {} at {step} (from the screen)",
                                 outcome_name(result)
                             ));
+                            let pointer = proposal_pointer(st, self.engine.as_ref());
                             st.status = Some(Status {
                                 line: StatusLine::info(format!(
-                                    "{}: {summary}. Read from the screen.",
+                                    "{}: {summary}. Read from the screen.{pointer}",
                                     outcome_title(result)
                                 )),
                                 about_hotkey: false,
@@ -1608,6 +1614,31 @@ impl App {
         self.craft_command("Craft not ended", |craft, _, _| craft.end())
     }
 
+    /// `switch_route`: while guiding with a better route proposed, starts
+    /// `blueprint`, one of its alternatives, on the item now; the history is
+    /// cleared. Refused, the craft unchanged, for anything else.
+    pub fn switch_route(&self, blueprint: &str) -> View {
+        let costing = self.costing();
+        self.craft_command("Can't switch route", |craft, engine, _| {
+            craft.switch_route(engine, blueprint, costing.as_ref())
+        })
+    }
+
+    /// `keep_route`: dismisses the better route proposed, until the next
+    /// windfall; the guide is unchanged.
+    pub fn keep_route(&self) -> View {
+        let costing = self.costing();
+        self.craft_command("Can't keep route", |craft, engine, _| {
+            craft.keep_route(engine, costing.as_ref())
+        })
+    }
+
+    /// What the costs read now, with *Show average cost* on.
+    fn costing(&self) -> Option<Costing> {
+        let st = self.lock();
+        st.show_cost.then(|| Costing::new(st.prices.read()))
+    }
+
     /// `open_craft_of_exile`: asks the shell to open the one fixed address,
     /// [`CRAFT_OF_EXILE_URL`], in the default browser. Takes no address.
     pub fn open_craft_of_exile(&self) -> View {
@@ -1973,8 +2004,10 @@ impl App {
                         result, summary, ..
                     } => {
                         // The summary carries no word; the status line,
-                        // which shows it alone, says it.
-                        let line = format!("{}: {summary}.", outcome_title(*result));
+                        // which shows it alone, says it. After a windfall
+                        // that raised a proposal it points at the window.
+                        let pointer = proposal_pointer(&st, self.engine.as_ref());
+                        let line = format!("{}: {summary}.{pointer}", outcome_title(*result));
                         if *result == OutcomeWord::Unexpected {
                             StatusLine::error(line)
                         } else {
@@ -2157,6 +2190,18 @@ impl App {
 impl Drop for App {
     fn drop(&mut self) {
         self.shutdown();
+    }
+}
+
+/// After an outcome: ` ` and [`PROPOSAL_POINTER`] when the craft now
+/// proposes a better route (with *Show average cost* on, by the prices
+/// read), else nothing.
+fn proposal_pointer(st: &State, engine: Option<&Engine>) -> String {
+    let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
+    if st.craft.proposal_shown(engine, costing.as_ref()) {
+        format!(" {PROPOSAL_POINTER}")
+    } else {
+        String::new()
     }
 }
 

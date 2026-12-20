@@ -231,6 +231,25 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   essence's name in their `essence` group and on the chosen target; the
   route's first step uses Perfect Essence of Ice, and its chance follows
   both takes of the swap's removal (`essence-takes-desecrated`).
+- `craft-better-route` (since 1.0.2): the Chaos reroll on the quiver
+  `quiver-better-route` (`crates/ch-app/tests/items/`), its slam landing
+  Accuracy, the harder of the two targets it aimed at: the guiding view's
+  `proposal`, its text (`… landed: the harder of the targets this step
+  aimed at (1 in <a>, against 1 in <b> for <other>).`), the current
+  column (`Finish this route`, `~85%`) beside the one better alternative
+  (`Another route from this item`, `More likely: certain against ~85% to
+  finish this route.`), and the note; the status line ends `A better
+  route is proposed in the helper's window.` The guide stays on its
+  route. No fracture column: the quiver has a fractured modifier.
+
+Since 1.0.2 a planning view whose plan holds a route that begins with the
+Fracturing Orb carries the preview's `fracture_offer`: the orb on the item
+as a gamble (its odds of fracturing a target, each target's own share,
+what a miss fractures instead, the detail labelling the equal picks a
+simulator reading) and the routes that fracture first with their numbers
+and short chances. `craft-reroll-choice` and `craft-swap-refused` (and the
+`cost-*` views on the same items) carry one; no other view does, and a
+view without it serialises as before.
 
 `craft-planning` stays the view the pages' tests read a step's `odds
 unknown` from (above).
@@ -378,6 +397,10 @@ the planning view `base_price`; every other view lacks the fields
   note on what is not counted. Most other planning views with a route on
   an item with no fractured modifier carry a `fractured_base` too: its
   results are costs in the `cost-*` views and the short chance elsewhere.
+- `cost-better-route` (since 1.0.2): `craft-better-route` with the cost
+  on: each column of the proposal carries its cost with no base price
+  (`current.cost`, every alternative's `cost`), and an alternative may be
+  `Cheaper: …` or `More likely and cheaper: …` as well as more likely.
 
 Since 1.0.2 every step's `odds` and every route's `chance` in these views
 is the short form (`~14%`, `certain`, `odds unknown`, `chance unknown`),

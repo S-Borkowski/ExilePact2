@@ -1280,6 +1280,33 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fracture_offer": {
+          "detail": "Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.",
+          "miss": "On a miss: #% increased Charm Effect Duration, +# to Stun Threshold or # Life Regeneration per second is fractured instead, for good, and holds its slot.",
+          "odds": "~25%",
+          "routes": [
+            {
+              "blueprint": "fracture-first",
+              "chance": "chance unknown",
+              "number": 3,
+              "previewed": false
+            },
+            {
+              "blueprint": "chaos-reroll-fracture-first",
+              "chance": "~75%",
+              "number": 5,
+              "previewed": false
+            }
+          ],
+          "targets": [
+            {
+              "mod_id": "prefix-increased-flask-mana-recovery-rate",
+              "odds": "~25%",
+              "text": "#% increased Flask Mana Recovery rate"
+            }
+          ],
+          "text": "that a Fracturing Orb fractures a target: 1 of the 4 modifiers it can fracture is a target, each as likely."
+        },
         "fractured": null,
         "fractured_base": {
           "headline": {

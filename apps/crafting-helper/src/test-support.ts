@@ -49,6 +49,7 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-flexible',
   'craft-side-recovery',
   'craft-essence-target',
+  'craft-better-route',
 ] as const;
 
 /** The trade panel's states, one file each, the panel open in all of them (`fixtures/views/README.md`). */
@@ -82,6 +83,7 @@ export const COST_FIXTURE_NAMES = [
   'cost-no-trades',
   'cost-old-league',
   'cost-fractured-base',
+  'cost-better-route',
 ] as const;
 
 /** Every main-view state, one file each: M3's, the overlay's two, the craft window's, the trade panel's, then the prices' and the cost's. */

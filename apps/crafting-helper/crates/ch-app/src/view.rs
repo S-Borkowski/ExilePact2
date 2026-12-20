@@ -14,6 +14,14 @@
 //! where the prices are from or why there are none ([`PricesView`],
 //! `crate::prices`); otherwise the field is absent, not empty.
 //!
+//! Since 1.0.2 two more fields are absent, not empty, when there is nothing
+//! to show, so a view without them serialises as before: the planning
+//! preview's fracture offer ([`FractureOfferView`]), when the plan holds a
+//! route that begins with the Fracturing Orb, and the guide's better-route
+//! proposal ([`RouteProposalView`]), after an outcome that gained a target
+//! its step did not plan on, with a better alternative to finishing the
+//! route.
+//!
 //! Every type of the main view denies unknown fields, so a field either
 //! side adds, drops or renames fails the fixture test. [`SettingsView`]
 //! flattens `ep-update`'s [`AppSettingsView`] in, which serde cannot combine
@@ -735,6 +743,64 @@ pub struct PreviewView {
     /// targets would take from a base with one target already fractured
     /// (`crate::craft::fractured_base_view`); `None` otherwise.
     pub fractured_base: Option<FracturedBaseView>,
+    /// Since 1.0.2: when the engine's plan holds a route whose first step is
+    /// the Fracturing Orb, the orb on this item as a gamble
+    /// (`crate::craft::fracture_offer_view`). Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fracture_offer: Option<FractureOfferView>,
+}
+
+/// The fracture offer (1.0.2): a Fracturing Orb on the item in hand, read as
+/// a gamble. Every word is Rust's; the page decides nothing about it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractureOfferView {
+    /// The chance the orb fractures a target, in the short odds form
+    /// (`~50%`, `certain`, `odds unknown`).
+    pub odds: String,
+    /// The rest of the answer line after `odds`: `that a Fracturing Orb
+    /// fractures a target: <t> of the <n> modifiers it can fracture are
+    /// targets, each as likely.`, or why the odds are unknown.
+    pub text: String,
+    /// Opened on demand: each pick taken as equally likely, labelled a
+    /// simulator reading, then what the orb's pool leaves out and how that
+    /// is known, or why the odds are unknown; one sentence each.
+    pub detail: String,
+    /// Each target the orb can fracture, in the item's order, with its own
+    /// share.
+    pub targets: Vec<FractureTargetView>,
+    /// What a miss leaves: `On a miss: <a> or <b> is fractured instead, for
+    /// good, and holds its slot.`; `None` when every modifier the orb can
+    /// fracture is a target.
+    pub miss: Option<String>,
+    /// The routes whose first step is the fracture, in route-number order.
+    pub routes: Vec<FractureRouteView>,
+}
+
+/// One target the Fracturing Orb can fracture, in the fracture offer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractureTargetView {
+    pub mod_id: String,
+    /// The modifier as the item shows it.
+    pub text: String,
+    /// Its own share of the pick, in the short odds form: one over the
+    /// modifiers the orb can fracture.
+    pub odds: String,
+}
+
+/// A route that begins with the fracture, in the fracture offer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractureRouteView {
+    /// Its number in the route select.
+    pub number: usize,
+    /// What `choose_route` sends to preview it.
+    pub blueprint: String,
+    /// Its chance in short, as the route select writes it.
+    pub chance: String,
+    /// It is the route previewed now.
+    pub previewed: bool,
 }
 
 /// The fractured-base note under the route's cost: each normal-section
@@ -890,6 +956,102 @@ pub struct GuidingView {
     /// The screen watch's line, while active or stuck; `None` with replan
     /// and done.
     pub watch: Option<WatchLineView>,
+    /// Since 1.0.2: after a hit or a miss gained a target its step was not
+    /// aiming at (or the harder of those it aimed at), with a route from the
+    /// item now more likely or cheaper than finishing this one
+    /// (`crate::craft::proposal_view`). Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proposal: Option<RouteProposalView>,
+}
+
+/// A better route while guiding (1.0.2, docs/models/crafting-slots-spec.md
+/// § "A better route while guiding"): the rest of the current route from
+/// the item now beside each better alternative. Shown only with at least
+/// one; the guide's route changes only by `switch_route`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteProposalView {
+    /// What was gained and why it counts: `<modifier> (T<n>) landed, and
+    /// this step was not aiming at it.`, or the harder of two aims.
+    pub text: String,
+    /// The targets gained that the step did not plan on.
+    pub gained: Vec<ProposalGainedView>,
+    /// Finishing the current route from the item now.
+    pub current: ProposalColumnView,
+    /// One or two alternatives, each better than `current`, in Rust's order.
+    pub alternatives: Vec<ProposalAlternativeView>,
+    /// What the numbers leave out and that the route changes only by choice.
+    pub note: String,
+}
+
+/// A target the outcome gained, in a proposal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalGainedView {
+    pub mod_id: String,
+    /// The modifier's text, values as `#`.
+    pub text: String,
+}
+
+/// The current route's column in a proposal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalColumnView {
+    pub blueprint: String,
+    /// `Finish this route`.
+    pub title: String,
+    /// The chance from the item now, in short.
+    pub chance: String,
+    /// What the short chance leaves out, as the route's.
+    pub chance_detail: String,
+    /// `On average per attempt: …`; `None` with nothing spent.
+    pub uses: Option<String>,
+    /// The instruction it would take next.
+    pub first_step: String,
+    /// With *Show average cost* on and the hour's prices read: the cost
+    /// with no base price. Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<RouteCostView>,
+}
+
+/// What an alternative in a proposal is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProposalKind {
+    /// A route from the item now whose first step fractures the gained
+    /// target, among others.
+    Fracture,
+    /// Another route from the item now.
+    Route,
+}
+
+/// An alternative's column in a proposal: a column's fields, then what it
+/// is and why it is better.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalAlternativeView {
+    /// What `switch_route` sends to take it.
+    pub blueprint: String,
+    /// `Fracture <modifier>` or `Another route from this item`.
+    pub title: String,
+    pub chance: String,
+    pub chance_detail: String,
+    pub uses: Option<String>,
+    pub first_step: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<RouteCostView>,
+    pub kind: ProposalKind,
+    /// Why it is better, in words: `More likely: …`, `Cheaper: …` or `More
+    /// likely and cheaper: …`.
+    pub better: String,
+    /// For `fracture`: the chance the orb fractures the gained target, in
+    /// the short odds form; `None` for `route`.
+    pub odds: Option<String>,
+    /// For `fracture`: `that a Fracturing Orb fractures <modifier>; <p>
+    /// that it fractures a target.`; `None` for `route`.
+    pub text: Option<String>,
+    /// For `fracture`: the fracture offer's detail; `None` for `route`.
+    pub detail: Option<String>,
 }
 
 /// Everything the Settings window shows: `ep-update`'s view of the update

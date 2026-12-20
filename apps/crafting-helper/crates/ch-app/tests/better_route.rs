@@ -1,0 +1,638 @@
+//! A better route while guiding (1.0.2, `crafting-helper-1-0-2-fracture`;
+//! docs/models/crafting-slots-spec.md § "A better route while guiding",
+//! docs/crafting-helper/ui-design.md § "Mode guiding"): after a hit or a
+//! miss that gained a target its step was not aiming at, or the harder of
+//! those it aimed at, the guiding view carries `proposal` when a route from
+//! the item now is more likely or cheaper than finishing this one; the
+//! guide's route changes only by `switch_route`, and `keep_route`
+//! dismisses it. Over constructed items (`tests/items/README.md`).
+
+mod common;
+
+use std::sync::Arc;
+
+use ch_app::ch_engine::{Engine, Next, OutcomeKind, Target};
+use ch_app::craft::{PROPOSAL_NOTE, PROPOSAL_POINTER};
+use ch_app::{App, GuidingView, OutcomeSource, OutcomeWord, PricesState, ProposalKind, StatusKind, View};
+use common::*;
+use serde_json::json;
+
+fn guiding(view: &View) -> &GuidingView {
+    view.craft.guiding.as_ref().expect("guiding")
+}
+
+fn status(view: &View) -> String {
+    view.status.as_ref().map(|s| s.text.clone()).unwrap_or_default()
+}
+
+/// What the status line adds after an outcome that raised a proposal.
+const POINTER: &str = "A better route is proposed in the helper's window.";
+
+/// The Chaos reroll, guided on the quiver.
+const REROLL: &str = "chaos-reroll";
+
+/// `ch-engine`'s constructed Broadhead Quiver
+/// (`crates/ch-engine/tests/items/essence-swap/quiver-swap.txt`): a
+/// fractured Projectile Speed, an unrevealed desecrated prefix, Accuracy
+/// T4; Attack Speed T2 and Dexterity T3. The item after a side slam that
+/// landed Accuracy.
+fn quiver_after() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/essence-swap/quiver-swap.txt");
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The same quiver without its Accuracy (`tests/items/quiver-better-route.txt`):
+/// the item the Chaos reroll's side slam is taken on.
+fn quiver_before() -> String {
+    belt("quiver-better-route")
+}
+
+/// Accuracy T4, Attack Speed T2 and Dexterity T3 (as on the quiver after),
+/// and increased Damage with Bow Skills T6, missing. On this quiver the
+/// Chaos reroll's side slam aims at Accuracy and the Bow Skills damage, and
+/// Accuracy has the higher known start weight: landing it is landing the
+/// harder of the two, and finishing the route from there is ~85% likely.
+fn quiver_targets() -> Vec<Target> {
+    [
+        ("prefix-to-accuracy-rating", 4),
+        ("prefix-increased-damage-with-bow-skills", 6),
+        ("suffix-increased-attack-speed", 2),
+        ("suffix-to-dexterity", 3),
+    ]
+    .iter()
+    .map(|(id, floor)| Target::new(*id, Some(*floor)))
+    .collect()
+}
+
+/// An app guiding the Chaos reroll on the quiver before its slam.
+fn guided(app: &Arc<App>) -> View {
+    app.grab_text(Some(&quiver_before()));
+    app.set_targets(&quiver_targets());
+    app.choose_route(REROLL);
+    let view = app.accept_craft();
+    assert_eq!(guiding(&view).blueprint, REROLL, "{:?}", view.status);
+    view
+}
+
+/// A started app guiding the quiver, the cost off.
+fn quiver_app(dir: &std::path::Path) -> Arc<App> {
+    let shell = FakeShell::default();
+    let app = start(dir, &shell);
+    guided(&app);
+    app
+}
+
+/// The quiver after the slam with its Dexterity gone too: no single slam
+/// does that.
+fn quiver_unexpected() -> String {
+    without_mod(&quiver_after(), "to Dexterity")
+}
+
+/// The engine's own reading of the quiver's slam, as a control: the step
+/// it aims, the outcome, its windfalls and the remainder's chance.
+fn engine_reading(before: &str, after: &str, list: &[Target], blueprint: &str) -> (Vec<String>, OutcomeKind, usize, Option<f64>) {
+    let engine = Engine::shipped().unwrap();
+    let before = ch_app::ch_item::parse(before).unwrap();
+    let after = ch_app::ch_item::parse(after).unwrap();
+    let started = engine.start(blueprint, &before, list, &[]).unwrap();
+    let Next::Step { step } = &started.next else {
+        panic!("no step: {:?}", started.next)
+    };
+    let mut guide = started.guide.clone();
+    let out = engine.observe(&mut guide, &before, &after).unwrap();
+    let found = engine.windfalls(&guide, &step.targets, &out, &after).unwrap();
+    let rest = engine.remainder(&guide, &after).unwrap();
+    (step.targets.clone(), out.result, found.len(), rest.chance.chance)
+}
+
+/// Baseline: a step that aimed at the target it landed is an ordinary hit,
+/// on a listed route (the whittled ring's first Chaos Orb) and on a
+/// state-ordered one (the owner's belt, its suffix side closed).
+#[test]
+fn aimed_hit_raises_no_proposal_baseline() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("ring"), &shell);
+    app.grab_text(Some(&ring("01-start")));
+    app.set_targets(&ring_targets());
+    app.choose_route(WHITTLE);
+    app.accept_craft();
+    let view = app.grab_text(Some(&ring("02-chaos-fire")));
+    let g = guiding(&view);
+    assert_eq!(g.history.len(), 1);
+    assert_eq!(g.history[0].result, ch_app::OutcomeWord::Hit);
+    assert_eq!(g.proposal, None);
+    let json = serde_json::to_value(g).unwrap();
+    assert!(json.get("proposal").is_none(), "{json}");
+    assert!(!status(&view).contains(POINTER), "{}", status(&view));
+    app.shutdown();
+
+    let app = start(&tmp.path().join("belt"), &shell);
+    app.grab_text(Some(&belt("belt-2p1s")));
+    app.set_targets(&belt_targets());
+    app.set_craft_blocked(&lines(&["omen-of-sinistral-necromancy"]));
+    app.choose_route(CLOSE);
+    app.accept_craft();
+    let view = app.grab_text(Some(&belt("belt-closed")));
+    let g = guiding(&view);
+    assert_eq!(g.history.len(), 1);
+    assert_eq!(g.history[0].result, ch_app::OutcomeWord::Hit);
+    assert_eq!(g.proposal, None);
+    assert!(!status(&view).contains(POINTER), "{}", status(&view));
+    app.shutdown();
+}
+
+/// The slam landed Accuracy, the harder of its two aims, and a route from
+/// the quiver now is more likely than finishing the Chaos reroll: the
+/// proposal, the current route beside each better one, and the status
+/// line pointing at it.
+#[test]
+fn windfall_with_a_better_route_raises_the_proposal() {
+    // The control: the engine reads a windfall and a remainder below
+    // certain.
+    let (aims, result, windfalls, rest) =
+        engine_reading(&quiver_before(), &quiver_after(), &quiver_targets(), REROLL);
+    assert_eq!(aims, ["prefix-to-accuracy-rating", "prefix-increased-damage-with-bow-skills"]);
+    assert_eq!(result, OutcomeKind::Hit);
+    assert_eq!(windfalls, 1);
+    assert!(rest.is_some_and(|c| c < 0.9), "{rest:?}");
+
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let view = app.grab_text(Some(&quiver_after()));
+    let g = guiding(&view);
+    assert_eq!(g.history.len(), 1);
+    assert_eq!(g.history[0].result, OutcomeWord::Hit);
+    let p = g.proposal.as_ref().expect("the proposal");
+    assert!(
+        p.text.starts_with("+# to Accuracy Rating (T4) landed: the harder of the targets this step aimed at (1 in "),
+        "{}",
+        p.text
+    );
+    assert!(p.text.contains("for #% increased Damage with Bow Skills)."), "{}", p.text);
+    let gained: Vec<&str> = p.gained.iter().map(|x| x.mod_id.as_str()).collect();
+    assert_eq!(gained, ["prefix-to-accuracy-rating"]);
+    assert_eq!(p.current.blueprint, REROLL);
+    assert_eq!(p.current.title, "Finish this route");
+    assert_eq!(p.current.chance, "~85%");
+    assert!(!p.current.first_step.is_empty());
+    assert!(p.current.uses.as_deref().is_some_and(|u| u.starts_with("On average per attempt: ")));
+    assert!(!p.alternatives.is_empty() && p.alternatives.len() <= 2);
+    // A fractured Projectile Speed: no Fracturing Orb, so no fracture column.
+    for alt in &p.alternatives {
+        assert_eq!(alt.kind, ProposalKind::Route);
+        assert_eq!(alt.title, "Another route from this item");
+        assert_ne!(alt.blueprint, REROLL);
+        assert_eq!(alt.chance, "certain");
+        assert_eq!(alt.better, "More likely: certain against ~85% to finish this route.");
+        assert_eq!((&alt.odds, &alt.text, &alt.detail), (&None, &None, &None));
+    }
+    assert_eq!(p.note, PROPOSAL_NOTE);
+    let line = view.status.as_ref().unwrap();
+    assert_eq!(line.kind, StatusKind::Info);
+    assert!(line.text.starts_with("Hit: "), "{}", line.text);
+    assert!(line.text.ends_with(&format!(". {PROPOSAL_POINTER}")), "{}", line.text);
+    assert_eq!(PROPOSAL_POINTER, POINTER);
+    // The overlay shows nothing of it.
+    let overlay = serde_json::to_string(&view.overlay).unwrap();
+    assert!(!overlay.contains("Another route"), "{overlay}");
+    app.shutdown();
+}
+
+/// A windfall with no route from the item now more likely than finishing
+/// this one: nothing is proposed. The amulet of `ch-engine`'s gear walk
+/// landed Chaos Resistance, the harder of the Chaos reroll slam's two aims,
+/// and every route from there is as likely as finishing it.
+#[test]
+fn windfall_with_nothing_better_raises_none() {
+    let after_path = app_root().join("crates/ch-engine/tests/items/gear/amulets-resist-spirit/10-slam-es.txt");
+    let after = std::fs::read_to_string(&after_path).unwrap().replace("\r\n", "\n");
+    let before = without_mod(&after, "to Chaos Resistance");
+    let list = own_targets_plus(&after, ("prefix-increased-armour", None));
+    let (_, result, windfalls, rest) = engine_reading(&before, &after, &list, REROLL);
+    assert_ne!(result, OutcomeKind::Unexpected);
+    assert_eq!(windfalls, 1, "the control reads a windfall");
+    assert!(rest.is_some(), "the remainder's chance is known");
+
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.grab_text(Some(&before));
+    app.set_targets(&list);
+    app.choose_route(REROLL);
+    app.accept_craft();
+    let view = app.grab_text(Some(&after));
+    let g = guiding(&view);
+    assert_eq!(g.history.len(), 1);
+    assert_eq!(g.proposal, None);
+    assert!(!status(&view).contains(POINTER), "{}", status(&view));
+    app.shutdown();
+}
+
+/// The targets on `text` at their tiers (fractured, desecrated and
+/// unrevealed ones left out), then `extra`.
+fn own_targets_plus(text: &str, extra: (&str, Option<u32>)) -> Vec<Target> {
+    let item = ch_app::ch_item::parse(text).unwrap();
+    let mut list: Vec<Target> = ch_app::ch_data::join(&item)
+        .mods
+        .iter()
+        .filter(|m| !m.fractured && !m.desecrated && !m.unrevealed)
+        .filter_map(|m| m.matched().map(|x| Target::new(x.mod_id.as_str(), Some(x.tier))))
+        .collect();
+    list.push(match extra.1 {
+        Some(floor) => Target::new(extra.0, Some(floor)),
+        None => Target::flexible(extra.0),
+    });
+    list
+}
+
+/// A windfall while finishing the route has no known chance: nothing can
+/// be called better, so nothing is proposed. The amulet's Chaos
+/// Resistance landed on `04-void-chaos`, where the Chaos reroll's chance
+/// from there is unknown.
+#[test]
+fn unknown_remainder_raises_none() {
+    let after_path = app_root().join("crates/ch-engine/tests/items/gear/amulets-resist-spirit/04-void-chaos.txt");
+    let after = std::fs::read_to_string(&after_path).unwrap().replace("\r\n", "\n");
+    let before = without_mod(&after, "to Chaos Resistance");
+    let list = own_targets_plus(&after, ("prefix-increased-armour", None));
+    let (_, result, windfalls, rest) = engine_reading(&before, &after, &list, REROLL);
+    assert_ne!(result, OutcomeKind::Unexpected);
+    assert_eq!(windfalls, 1, "the control reads a windfall");
+    assert_eq!(rest, None, "the remainder's chance is unknown");
+
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.grab_text(Some(&before));
+    app.set_targets(&list);
+    app.choose_route(REROLL);
+    app.accept_craft();
+    let view = app.grab_text(Some(&after));
+    assert_eq!(guiding(&view).history.len(), 1);
+    assert_eq!(guiding(&view).proposal, None);
+    assert!(!status(&view).contains(POINTER));
+    app.shutdown();
+}
+
+/// A change the slam cannot make (Accuracy landed and Dexterity gone) is
+/// unexpected: the guide goes to re-plan and nothing is proposed.
+#[test]
+fn an_unexpected_change_raises_no_proposal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let view = app.grab_text(Some(&quiver_unexpected()));
+    let g = guiding(&view);
+    assert_eq!(g.history.len(), 1);
+    assert_eq!(g.history[0].result, OutcomeWord::Unexpected);
+    assert_eq!(g.proposal, None);
+    assert!(!status(&view).contains(POINTER));
+    app.shutdown();
+}
+
+/// The proposal never moves the guide: its blueprint, step and history are
+/// the engine's for the outcome, across further views, until a switch.
+#[test]
+fn proposal_never_switches_by_itself() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let view = app.grab_text(Some(&quiver_after()));
+    assert!(guiding(&view).proposal.is_some());
+    // What the engine says comes next after this outcome, on this route.
+    let engine = Engine::shipped().unwrap();
+    let before = ch_app::ch_item::parse(&quiver_before()).unwrap();
+    let after = ch_app::ch_item::parse(&quiver_after()).unwrap();
+    let mut guide = engine.start(REROLL, &before, &quiver_targets(), &[]).unwrap().guide;
+    let out = engine.observe(&mut guide, &before, &after).unwrap();
+    let Next::Step { step } = &out.next else {
+        panic!("{:?}", out.next)
+    };
+    for view in [view.clone(), app.get_view(), app.get_view()] {
+        let g = guiding(&view);
+        assert_eq!(g.blueprint, REROLL);
+        assert_eq!(g.history.len(), 1);
+        assert_eq!(g.step.as_ref().unwrap().step.id, step.id);
+        assert!(g.proposal.is_some());
+    }
+    app.shutdown();
+}
+
+/// `switch_route` to an alternative the proposal shows: that route starts
+/// on the quiver as it now is, the history is cleared, the status line says
+/// so, and the proposal goes.
+#[test]
+fn switch_route_starts_the_chosen_route_on_the_item_now() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let view = app.grab_text(Some(&quiver_after()));
+    let alt = guiding(&view).proposal.as_ref().unwrap().alternatives[0].clone();
+    let view = app.switch_route(&alt.blueprint);
+    let line = view.status.as_ref().unwrap();
+    assert_eq!(line.kind, StatusKind::Info);
+    assert_eq!(
+        line.text,
+        format!("Route switched: {}. This craft's history is cleared.", alt.title)
+    );
+    let g = guiding(&view);
+    assert_eq!(g.blueprint, alt.blueprint);
+    assert!(g.history.is_empty());
+    assert_eq!(g.proposal, None);
+    // On the item now: the engine's start of that route on the quiver after.
+    let engine = Engine::shipped().unwrap();
+    let after = ch_app::ch_item::parse(&quiver_after()).unwrap();
+    let started = engine.start(&alt.blueprint, &after, &quiver_targets(), &[]).unwrap();
+    let Next::Step { step } = &started.next else {
+        panic!("{:?}", started.next)
+    };
+    assert_eq!(g.step.as_ref().unwrap().step.id, step.id);
+    assert_eq!(g.item.modifiers.len(), guiding(&app.get_view()).item.modifiers.len());
+    let accuracy = g.item.modifiers.iter().any(|m| m.lines.iter().any(|l| l.contains("Accuracy")));
+    assert!(accuracy, "the item now holds the Accuracy that landed");
+    app.shutdown();
+}
+
+/// With no proposal shown, `switch_route` is refused and the craft is as
+/// it was.
+#[test]
+fn switch_route_is_refused_without_a_proposal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let before = app.get_view();
+    let view = app.switch_route("close-a-side");
+    let line = view.status.as_ref().unwrap();
+    assert_eq!(line.kind, StatusKind::Error);
+    assert_eq!(line.text, "Can't switch route: no better route is proposed.");
+    assert_eq!(view.craft, before.craft);
+    // Nor in planning.
+    let view = app.end_craft();
+    let view2 = app.switch_route("close-a-side");
+    assert_eq!(view2.status.as_ref().unwrap().text, "Can't switch route: no craft is in progress.");
+    assert_eq!(view2.craft, view.craft);
+    app.shutdown();
+}
+
+/// A route the proposal does not show is refused, the proposal and the
+/// guide unchanged.
+#[test]
+fn switch_route_is_refused_for_a_route_not_proposed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let shown = app.grab_text(Some(&quiver_after()));
+    let p = guiding(&shown).proposal.clone().unwrap();
+    for other in [REROLL, "rings-resist-whittle", "no-such-blueprint"] {
+        assert!(p.alternatives.iter().all(|a| a.blueprint != other));
+        let view = app.switch_route(other);
+        let line = view.status.as_ref().unwrap();
+        assert_eq!(line.kind, StatusKind::Error);
+        assert_eq!(
+            line.text,
+            format!("Can't switch route: `{other}` is not a route the proposal offers.")
+        );
+        assert_eq!(view.craft, shown.craft);
+    }
+    app.shutdown();
+}
+
+/// `keep_route` dismisses the proposal: the guide stays, and it is not
+/// shown again until another windfall. With none shown it is refused.
+#[test]
+fn keep_route_dismisses_the_proposal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let shown = app.grab_text(Some(&quiver_after()));
+    assert!(guiding(&shown).proposal.is_some());
+    let view = app.keep_route();
+    assert_eq!(view.status.as_ref().unwrap().text, "Kept the current route.");
+    let g = guiding(&view);
+    assert_eq!(g.proposal, None);
+    assert_eq!(g.blueprint, REROLL);
+    assert_eq!(g.history, guiding(&shown).history);
+    assert_eq!(g.step, guiding(&shown).step);
+    assert_eq!(guiding(&app.get_view()).proposal, None);
+    let view = app.keep_route();
+    let line = view.status.as_ref().unwrap();
+    assert_eq!(line.kind, StatusKind::Error);
+    assert_eq!(line.text, "Can't keep route: no better route is proposed.");
+    app.shutdown();
+}
+
+/// The next kept outcome replaces the proposal or clears it; ending the
+/// craft clears it too.
+#[test]
+fn the_next_outcome_clears_the_proposal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let view = app.grab_text(Some(&quiver_after()));
+    assert!(guiding(&view).proposal.is_some());
+    // The next grab is a change the step did not expect: kept, no windfall.
+    let view = app.grab_text(Some(&quiver_unexpected()));
+    let g = guiding(&view);
+    assert_eq!(g.history.len(), 2);
+    assert_eq!(g.proposal, None);
+    assert!(!status(&view).contains(POINTER));
+
+    // Ending the craft clears it: a new craft starts with none.
+    let app = quiver_app(&tmp.path().join("end"));
+    let view = app.grab_text(Some(&quiver_after()));
+    assert!(guiding(&view).proposal.is_some());
+    let view = app.end_craft();
+    assert!(view.craft.guiding.is_none());
+    app.set_targets(&quiver_targets());
+    app.choose_route(REROLL);
+    let view = app.accept_craft();
+    assert_eq!(guiding(&view).proposal, None);
+    app.shutdown();
+}
+
+/// A started app with *Show average cost* on, the hour priced.
+fn cost_quiver_app(dir: &std::path::Path) -> Arc<App> {
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(priced_hour(ch_app::DEFAULT_TRADE_LEAGUE, &[], &[])));
+    save_settings(dir, &json!({ "schema": 1, "show_cost": true }));
+    let app = start(dir, &shell);
+    wait_until("the prices", || {
+        app.get_view()
+            .prices
+            .is_some_and(|p| p.state != PricesState::Asking)
+    });
+    app
+}
+
+/// With the cost on, every column's cost leaves the base price out, even
+/// with one typed for the craft: the item is already paid for.
+#[test]
+fn proposal_costs_leave_the_base_price_out() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = cost_quiver_app(tmp.path());
+    app.grab_text(Some(&quiver_before()));
+    app.set_targets(&quiver_targets());
+    app.set_base_price(Some(5.0));
+    app.choose_route(REROLL);
+    app.accept_craft();
+    let view = app.grab_text(Some(&quiver_after()));
+    let p = guiding(&view).proposal.clone().expect("the proposal");
+    let mut costs = vec![p.current.cost.clone().expect("the current route's cost")];
+    for alt in &p.alternatives {
+        costs.push(alt.cost.clone().expect("an alternative's cost"));
+    }
+    for c in &costs {
+        assert!(c.detail.iter().any(|d| d == "The base is not counted."), "{:?}", c.detail);
+        assert!(c.breakdown.iter().all(|b| b.name != "The base"), "{:?}", c.breakdown);
+        assert!(!c.amounts.is_empty(), "{c:?}");
+    }
+    assert!(p.note.starts_with("Not counted: the item's base price, already paid."));
+    app.shutdown();
+}
+
+/// With the cost off the proposal compares by chance alone: no column
+/// carries a cost, and every alternative is better by being more likely.
+#[test]
+fn cost_off_compares_by_chance_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = quiver_app(tmp.path());
+    let view = app.grab_text(Some(&quiver_after()));
+    let p = guiding(&view).proposal.clone().expect("the proposal");
+    assert_eq!(p.current.cost, None);
+    let json = serde_json::to_value(&p).unwrap();
+    assert!(json["current"].get("cost").is_none(), "{json}");
+    for alt in &p.alternatives {
+        assert_eq!(alt.cost, None);
+        assert!(alt.better.starts_with("More likely: "), "{}", alt.better);
+        assert!(!alt.better.contains("Exalted"), "{}", alt.better);
+    }
+    app.shutdown();
+}
+
+/// `ch-engine`'s constructed Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`):
+/// Movement Speed T2 and Life T3; Fire, Cold Resistance and Dexterity T3,
+/// nothing fractured, desecrated or unrevealed. The item after a Chaos
+/// reroll's slam that landed Fire Resistance.
+fn boots_after() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/fracture/boots-five.txt");
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The boots before the slam: Fire Resistance not yet on them.
+fn boots_before() -> String {
+    without_mod(&boots_after(), "to Fire Resistance")
+}
+
+/// Each modifier on the boots after at its tier, and increased Evasion
+/// Rating as high as possible, missing.
+fn boots_targets() -> Vec<Target> {
+    own_targets_plus(&boots_after(), ("prefix-increased-evasion-rating", None))
+}
+
+/// With the cost on, the boots guided on the Chaos reroll up to the slam.
+fn cost_boots_app(dir: &std::path::Path) -> Arc<App> {
+    let app = cost_quiver_app(dir);
+    app.grab_text(Some(&boots_before()));
+    app.set_targets(&boots_targets());
+    app.choose_route(REROLL);
+    let view = app.accept_craft();
+    assert_eq!(guiding(&view).blueprint, REROLL, "{:?}", view.status);
+    app
+}
+
+/// The slam landed Fire Resistance, a target the Fracturing Orb can pick on
+/// the boots now; with the cost on, fracturing first is cheaper per
+/// finished item than finishing the Chaos reroll, so the proposal carries
+/// a fracture column with its gamble, labelled a simulator reading.
+#[test]
+fn a_cheaper_fracture_is_proposed_with_its_gamble() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = cost_boots_app(tmp.path());
+    let view = app.grab_text(Some(&boots_after()));
+    let p = guiding(&view).proposal.clone().expect("the proposal");
+    let gained: Vec<&str> = p.gained.iter().map(|x| x.mod_id.as_str()).collect();
+    assert_eq!(gained, ["suffix-to-fire-resistance"]);
+    let fracture = &p.alternatives[0];
+    assert_eq!(fracture.kind, ProposalKind::Fracture);
+    assert_eq!(fracture.blueprint, "chaos-reroll-fracture-first");
+    assert_eq!(fracture.title, "Fracture +#% to Fire Resistance");
+    assert!(fracture.better.starts_with("Cheaper: about "), "{}", fracture.better);
+    assert!(
+        fracture.better.ends_with(" Exalted Orbs per finished item."),
+        "{}",
+        fracture.better
+    );
+    // Five modifiers the orb can fracture, every one a target.
+    assert_eq!(fracture.odds.as_deref(), Some("~20%"));
+    assert_eq!(
+        fracture.text.as_deref(),
+        Some("that a Fracturing Orb fractures +#% to Fire Resistance; certain that it fractures a target.")
+    );
+    let detail = fracture.detail.as_deref().unwrap();
+    assert!(detail.contains(ch_app::ch_engine::ch_blueprint::catalogue::SIMULATOR_LABEL), "{detail}");
+    assert!(fracture.cost.is_some());
+    assert!(p.current.cost.is_some());
+    // The cost on, ties and order kept: never more than one column a kind.
+    assert!(p.alternatives.len() <= 2);
+    assert!(p.alternatives.iter().skip(1).all(|a| a.kind == ProposalKind::Route));
+    // The same windfall with the cost off: the routes are as likely, so
+    // nothing is proposed.
+    let off = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app2 = start(off.path(), &shell);
+    app2.grab_text(Some(&boots_before()));
+    app2.set_targets(&boots_targets());
+    app2.choose_route(REROLL);
+    app2.accept_craft();
+    let view = app2.grab_text(Some(&boots_after()));
+    assert_eq!(guiding(&view).history.len(), 1);
+    assert_eq!(guiding(&view).proposal, None);
+    app2.shutdown();
+    // Switching takes the fracture route on the boots as they are.
+    let view = app.switch_route("chaos-reroll-fracture-first");
+    let g = guiding(&view);
+    assert_eq!(g.blueprint, "chaos-reroll-fracture-first");
+    assert!(g.history.is_empty());
+    assert_eq!(
+        view.status.as_ref().unwrap().text,
+        "Route switched: Fracture +#% to Fire Resistance. This craft's history is cleared."
+    );
+    app.shutdown();
+}
+
+/// The same windfall read from the screen raises a proposal, and the
+/// status line points at it. The boots (the screen watch reads no item
+/// with a fractured or unrevealed modifier), with the cost on.
+#[test]
+fn a_screen_read_windfall_raises_the_proposal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("screen");
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(priced_hour(ch_app::DEFAULT_TRADE_LEAGUE, &[], &[])));
+    save_settings(&dir, &json!({ "schema": 1, "show_cost": true }));
+    let screen = FakeScreen::in_front();
+    screen.show(tooltip_of(&boots_after()));
+    let (app, ms) = start_watching(&dir, &shell, &screen);
+    wait_until("the prices", || {
+        app.get_view()
+            .prices
+            .is_some_and(|p| p.state != PricesState::Asking)
+    });
+    app.grab_text(Some(&boots_before()));
+    app.set_targets(&boots_targets());
+    app.choose_route(REROLL);
+    assert_eq!(guiding(&app.accept_craft()).blueprint, REROLL);
+    for _ in 0..2 {
+        app.tick_watch();
+        ms.fetch_add(400, std::sync::atomic::Ordering::SeqCst);
+    }
+    let view = app.get_view();
+    let g = guiding(&view);
+    assert_eq!(g.history.len(), 1, "{:?} {:?}", view.status, g.watch);
+    assert_eq!(g.history[0].source, OutcomeSource::Screen);
+    let p = g.proposal.as_ref().expect("the proposal");
+    assert!(!p.alternatives.is_empty());
+    assert_eq!(p.gained[0].mod_id, "suffix-to-fire-resistance");
+    assert_eq!(g.blueprint, REROLL, "never switched");
+    let line = status(&view);
+    assert!(line.ends_with(&format!("Read from the screen. {POINTER}")), "{line}");
+    app.shutdown();
+}

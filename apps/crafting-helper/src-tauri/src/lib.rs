@@ -44,7 +44,9 @@
 //!   `set_hotkey`, `check_for_updates`, `install_update`, `cancel_update`,
 //!   `refresh_trade_leagues`, the craft window's `set_targets`,
 //!   `set_craft_blocked`, `set_base_price`, `choose_route`, `accept_craft`,
-//!   `end_craft` and `open_craft_of_exile`, and the trade panel's `set_trade_search` and
+//!   `switch_route`, `keep_route` (since 1.0.2, the better-route proposal's
+//!   two answers), `end_craft` and `open_craft_of_exile`, and the trade
+//!   panel's `set_trade_search` and
 //!   `open_trade_search`, each forwarded to the `App` method of the same
 //!   name.
 //! - **Single instance**: a second launch exits and brings this window up.
@@ -726,6 +728,20 @@ fn accept_craft(app: Shared<'_>) -> View {
     app.accept_craft()
 }
 
+/// Since 1.0.2: takes a route the better-route proposal offers, on the
+/// item as it is now; refused, the craft is unchanged and the status line
+/// says why.
+#[tauri::command(async)]
+fn switch_route(app: Shared<'_>, blueprint: String) -> View {
+    app.switch_route(&blueprint)
+}
+
+/// Since 1.0.2: dismisses the better-route proposal, the route kept.
+#[tauri::command(async)]
+fn keep_route(app: Shared<'_>) -> View {
+    app.keep_route()
+}
+
 #[tauri::command(async)]
 fn end_craft(app: Shared<'_>) -> View {
     app.end_craft()
@@ -908,6 +924,8 @@ pub fn run() {
             set_base_price,
             choose_route,
             accept_craft,
+            switch_route,
+            keep_route,
             end_craft,
             open_craft_of_exile,
             set_trade_search,

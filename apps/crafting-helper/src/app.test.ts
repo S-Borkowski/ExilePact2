@@ -424,6 +424,7 @@ describe('the craft window', () => {
       'craft-flexible': 'Doom Loop',
       'craft-side-recovery': 'Doom Loop',
       'craft-essence-target': 'Ghoul Ruin',
+      'craft-better-route': 'Grim Flight',
       'trade-empty': 'Find a base on trade',
       'trade-picking': 'Find a base on trade',
       'trade-one-side': 'Find a base on trade',
@@ -439,6 +440,7 @@ describe('the craft window', () => {
       'cost-no-trades': 'Cord Snare',
       'cost-old-league': 'Cord Snare',
       'cost-fractured-base': 'Cord Snare',
+      'cost-better-route': 'Grim Flight',
     });
 
     // Refused: the reason as sent, how to grab another, the grabbed text open.

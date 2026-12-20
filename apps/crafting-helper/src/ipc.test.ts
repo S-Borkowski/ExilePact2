@@ -56,6 +56,7 @@ describe('the TypeScript IPC types', () => {
       'craft-flexible': ['paste', true, 'info', false, 'planning', false],
       'craft-side-recovery': ['paste', true, 'info', false, 'planning', false],
       'craft-essence-target': ['paste', true, 'info', false, 'planning', false],
+      'craft-better-route': ['paste', true, 'info', false, 'guiding', false],
       'trade-empty': ['paste', true, 'info', false, 'planning', true],
       'trade-picking': ['paste', true, null, false, 'planning', true],
       'trade-one-side': ['paste', true, null, false, 'planning', true],
@@ -74,6 +75,7 @@ describe('the TypeScript IPC types', () => {
       'cost-no-trades': ['paste', true, 'info', false, 'planning', false],
       'cost-old-league': ['paste', true, 'info', false, 'planning', false],
       'cost-fractured-base': ['paste', true, 'info', false, 'planning', false],
+      'cost-better-route': ['paste', true, 'info', false, 'guiding', false],
     });
     // The prices are there only in their own three states and the cost's, each its own.
     const pricesState: Record<string, string> = {
@@ -87,6 +89,7 @@ describe('the TypeScript IPC types', () => {
       'cost-no-trades': 'no_trades',
       'cost-old-league': 'ready',
       'cost-fractured-base': 'ready',
+      'cost-better-route': 'ready',
     };
     expect(Object.fromEntries(FIXTURE_NAMES.map((n) => [n, fixtureView(n).prices?.state ?? null]))).toEqual(
       Object.fromEntries(FIXTURE_NAMES.map((n) => [n, pricesState[n as string] ?? null])),
@@ -123,6 +126,25 @@ describe('the TypeScript IPC types', () => {
       'view.craft.planning.preview.route.cost.amounts[0].unit: expected a string',
       'view.craft.planning.preview.fractured_base.headline.route: expected a string',
       'view.trade.craft_mods_help: missing',
+    ]);
+    // Since 1.0.2: the fracture offer and the better-route proposal are there
+    // only where Rust sends them, and checked as deep.
+    const offer = (n: string) => fixtureView(n).craft.planning?.preview?.fracture_offer;
+    expect(offer('craft-reroll-choice')?.routes.map((r) => r.blueprint)).toEqual(['fracture-first', 'chaos-reroll-fracture-first']);
+    expect(offer('craft-planning')).toBeUndefined();
+    const proposal = (n: string) => fixtureView(n).craft.guiding?.proposal;
+    expect(FIXTURE_NAMES.filter((n) => proposal(n) !== undefined)).toEqual(['craft-better-route', 'cost-better-route']);
+    expect(proposal('craft-better-route')?.current.cost).toBeUndefined();
+    expect(proposal('cost-better-route')?.current.cost).toBeDefined();
+    const deepOffer = fixtureView('craft-reroll-choice');
+    (deepOffer.craft.planning!.preview!.fracture_offer!.routes[0] as unknown as Record<string, unknown>).previewed = 'no';
+    const deepProposal = fixtureView('craft-better-route');
+    (deepProposal.craft.guiding!.proposal!.alternatives[0] as unknown as Record<string, unknown>).kind = 'swap';
+    (deepProposal.craft.guiding!.proposal!.current as unknown as Record<string, unknown>).extra = 1;
+    expect(viewProblems(deepOffer)).toEqual(['view.craft.planning.preview.fracture_offer.routes[0].previewed: expected a boolean']);
+    expect(viewProblems(deepProposal)).toEqual([
+      'view.craft.guiding.proposal.current.extra: not in the TypeScript types',
+      'view.craft.guiding.proposal.alternatives[0].kind: "swap" is not one of fracture|route',
     ]);
     // A field the Rust side adds to the prices fails the check.
     const drifted = { ...fixtureView('prices-ready'), prices: { ...fixtureView('prices-ready').prices!, extra: 1 } };

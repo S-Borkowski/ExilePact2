@@ -37,8 +37,8 @@
 //!   `open_settings`, `get_app_settings`, `update_settings`, `set_hotkey`,
 //!   `get_catalogue`, `check_for_updates`, `install_update`,
 //!   `cancel_update`, and the craft window's `set_targets`,
-//!   `set_craft_blocked`, `choose_route`, `accept_craft`, `end_craft` and
-//!   `open_craft_of_exile`, the trade panel's `set_trade_search` and
+//!   `set_craft_blocked`, `choose_route`, `accept_craft`, `switch_route`,
+//!   `keep_route`, `end_craft` and `open_craft_of_exile`, the trade panel's `set_trade_search` and
 //!   `open_trade_search`, and the Settings window's
 //!   `refresh_trade_leagues`), the hotkey press, the overlay's visibility and
 //!   placement from the watch thread's reports, a hit or a miss the watch
@@ -151,11 +151,12 @@ pub use updates::{Clock, SteadyClock, UpdateSetup, TICK_EVERY};
 pub use view::{
     BlockedFrom, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry,
     CraftBlockedView, CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption,
+    FractureOfferView, FractureRouteView, FractureTargetView,
     FracturedBaseEntry, FracturedBaseView, GrabSource, GrabView, GuideStatusView, GuidingView,
     HistoryEntry, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
     OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, PricesState,
-    PricesView, RecommendationView,
-    RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
+    PricesView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
+    RecommendationView, RejectedLine, RouteProposalView, RelaxationView, RouteChoice, RouteCostView, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
     WatchLineView,
 };
 

@@ -462,6 +462,48 @@ export interface PreviewView {
   recommendation: RecommendationView | null;
   /** With a route and no fractured modifier on the item: what the same targets take from a base with one target already fractured. */
   fractured_base: FracturedBaseView | null;
+  /**
+   * Since 1.0.2: when the plan holds a route whose first step is the
+   * Fracturing Orb, the orb on this item as a gamble; absent otherwise.
+   */
+  fracture_offer?: FractureOfferView;
+}
+
+/** The fracture offer (1.0.2): a Fracturing Orb on the item in hand, read as a gamble. Every word is Rust's. */
+export interface FractureOfferView {
+  /** The chance the orb fractures a target, in the short odds form (`~50%`, `certain`, `odds unknown`). */
+  odds: string;
+  /** The rest of the answer line after `odds`: `that a Fracturing Orb fractures a target: …`, or why the odds are unknown. */
+  text: string;
+  /** Opened on demand: each pick taken as equally likely, labelled a simulator reading, and what the orb's pool leaves out. */
+  detail: string;
+  /** Each target the orb can fracture, in the item's order, with its own share. */
+  targets: FractureTargetView[];
+  /** `On a miss: <a> or <b> is fractured instead, for good, and holds its slot.`; null when every modifier it can fracture is a target. */
+  miss: string | null;
+  /** The routes whose first step is the fracture, in route-number order. */
+  routes: FractureRouteView[];
+}
+
+/** One target the Fracturing Orb can fracture, in the fracture offer. */
+export interface FractureTargetView {
+  mod_id: string;
+  /** The modifier as the item shows it. */
+  text: string;
+  /** Its own share of the pick, in the short odds form. */
+  odds: string;
+}
+
+/** A route that begins with the fracture, in the fracture offer. */
+export interface FractureRouteView {
+  /** Its number in the route select. */
+  number: number;
+  /** What `choose_route` sends to preview it. */
+  blueprint: string;
+  /** Its chance in short, as the route select writes it. */
+  chance: string;
+  /** It is the route previewed now. */
+  previewed: boolean;
 }
 
 /** The fractured-base note under the route's cost. */
@@ -547,6 +589,68 @@ export interface GuidingView {
   history: HistoryEntry[];
   /** The screen watch's line, while active or stuck; null with replan and done. */
   watch: WatchLineView | null;
+  /**
+   * Since 1.0.2: after an outcome gained a target its step was not aiming at
+   * (or the harder of those it aimed at), with a route from the item now more
+   * likely or cheaper than finishing this one; absent otherwise.
+   */
+  proposal?: RouteProposalView;
+}
+
+export const PROPOSAL_KINDS = ['fracture', 'route'] as const;
+/** What an alternative in a proposal is: a route that fractures the gained target first, or another route. */
+export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+
+/** A better route while guiding (1.0.2): the rest of the current route beside each better alternative. */
+export interface RouteProposalView {
+  /** What was gained and why it counts: `<modifier> (T<n>) landed, and this step was not aiming at it.` */
+  text: string;
+  /** The targets gained that the step did not plan on. */
+  gained: ProposalGainedView[];
+  /** Finishing the current route from the item now. */
+  current: ProposalColumnView;
+  /** One or two alternatives, each better than `current`, in Rust's order. */
+  alternatives: ProposalAlternativeView[];
+  /** What the numbers leave out and that the route changes only by choice. */
+  note: string;
+}
+
+/** A target the outcome gained, in a proposal. */
+export interface ProposalGainedView {
+  mod_id: string;
+  /** The modifier's text, values as `#`. */
+  text: string;
+}
+
+/** The current route's column in a proposal. */
+export interface ProposalColumnView {
+  blueprint: string;
+  /** `Finish this route`. */
+  title: string;
+  /** The chance from the item now, in short. */
+  chance: string;
+  /** What the short chance leaves out, as the route's. */
+  chance_detail: string;
+  /** `On average per attempt: …`; null with nothing spent. */
+  uses: string | null;
+  /** The instruction it would take next. */
+  first_step: string;
+  /** With *Show average cost* on and the hour's prices read: the cost with no base price; absent otherwise. */
+  cost?: RouteCostView;
+}
+
+/** An alternative's column in a proposal: a column's fields, then what it is and why it is better. */
+export interface ProposalAlternativeView extends ProposalColumnView {
+  /** `Fracture <modifier>` or `Another route from this item`; `blueprint` is what `switch_route` sends. */
+  kind: ProposalKind;
+  /** Why it is better: `More likely: …`, `Cheaper: …` or `More likely and cheaper: …`. */
+  better: string;
+  /** For `fracture`: the chance the orb fractures the gained target, in the short odds form; null for `route`. */
+  odds: string | null;
+  /** For `fracture`: `that a Fracturing Orb fractures <modifier>; <p> that it fractures a target.`; null for `route`. */
+  text: string | null;
+  /** For `fracture`: the fracture offer's detail; null for `route`. */
+  detail: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -800,6 +904,49 @@ const stepLine = record<StepLineView>({
 const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
 const fracturedBaseEntry = record<FracturedBaseEntry>({ mod_id: str, text: str, result: str, route: nullable(str) });
 const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str, chance: str, recommended: bool });
+const routeCost = record<RouteCostView>({
+  text: str,
+  basis: nullable(str),
+  amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+  at_least: bool,
+  detail: list(str),
+  breakdown: list(record<CostShareView>({ name: str, uses: nullable(str), price: str, share: str })),
+  complete: bool,
+  thin: nullable(str),
+});
+const fractureOffer = record<FractureOfferView>({
+  odds: str,
+  text: str,
+  detail: str,
+  targets: list(record<FractureTargetView>({ mod_id: str, text: str, odds: str })),
+  miss: nullable(str),
+  routes: list(record<FractureRouteView>({ number: uint, blueprint: str, chance: str, previewed: bool })),
+});
+const proposalColumn = {
+  blueprint: str,
+  title: str,
+  chance: str,
+  chance_detail: str,
+  uses: nullable(str),
+  first_step: str,
+  cost: optional(routeCost),
+};
+const proposal = record<RouteProposalView>({
+  text: str,
+  gained: list(record<ProposalGainedView>({ mod_id: str, text: str })),
+  current: record<ProposalColumnView>(proposalColumn),
+  alternatives: list(
+    record<ProposalAlternativeView>({
+      ...proposalColumn,
+      kind: oneOf(PROPOSAL_KINDS),
+      better: str,
+      odds: nullable(str),
+      text: nullable(str),
+      detail: nullable(str),
+    }),
+  ),
+  note: str,
+});
 const planning = record<PlanningView>({
   item,
   choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice), essence: list(choice) }),
@@ -819,18 +966,7 @@ const planning = record<PlanningView>({
           chance: str,
           chance_detail: str,
           uses: nullable(str),
-          cost: optional(
-            record<RouteCostView>({
-              text: str,
-              basis: nullable(str),
-              amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
-              at_least: bool,
-              detail: list(str),
-              breakdown: list(record<CostShareView>({ name: str, uses: nullable(str), price: str, share: str })),
-              complete: bool,
-              thin: nullable(str),
-            }),
-          ),
+          cost: optional(routeCost),
         }),
       ),
       route_number: nullable(uint),
@@ -841,6 +977,7 @@ const planning = record<PlanningView>({
       fractured: nullable(record<NoticeView>({ text: str, warning: bool })),
       recommendation: nullable(record<RecommendationView>({ route: nullable(uint), text: str, by_cost: optional(bool) })),
       fractured_base: nullable(record<FracturedBaseView>({ headline: nullable(fracturedBaseEntry), others: list(fracturedBaseEntry), note: str })),
+      fracture_offer: optional(fractureOffer),
     }),
   ),
   can_accept: bool,
@@ -864,6 +1001,7 @@ const guiding = record<GuidingView>({
   reasons: list(str),
   history: list(historyEntry),
   watch: nullable(watchLine),
+  proposal: optional(proposal),
 });
 const overlay = record<OverlayView>({
   visible: bool,

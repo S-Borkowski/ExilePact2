@@ -1712,6 +1712,38 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fracture_offer": {
+          "detail": "Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.",
+          "miss": "On a miss: +# to Accuracy Rating or #% increased Mana Regeneration Rate is fractured instead, for good, and holds its slot.",
+          "odds": "~50%",
+          "routes": [
+            {
+              "blueprint": "fracture-first",
+              "chance": "chance unknown",
+              "number": 5,
+              "previewed": false
+            },
+            {
+              "blueprint": "chaos-reroll-fracture-first",
+              "chance": "chance unknown",
+              "number": 8,
+              "previewed": false
+            }
+          ],
+          "targets": [
+            {
+              "mod_id": "prefix-to-maximum-mana",
+              "odds": "~25%",
+              "text": "+# to maximum Mana"
+            },
+            {
+              "mod_id": "suffix-to-cold-resistance",
+              "odds": "~25%",
+              "text": "+#% to Cold Resistance"
+            }
+          ],
+          "text": "that a Fracturing Orb fractures a target: 2 of the 4 modifiers it can fracture are targets, each as likely."
+        },
         "fractured": null,
         "fractured_base": {
           "headline": {
