@@ -49,6 +49,20 @@ floor, a fractured cold one) in the text.
 | `ring-flux-certain.txt` | Rare Amethyst Ring, item level 76: maximum Mana T4 ("Chalybeous"); Lightning Resistance T5 ("of the Thunderhead"), no target. With Fire Resistance missing, Blazing Flux has one match and is certain. Also the slot model's case `flux-state-certain`. |
 | `ring-flux-before-removal.txt` | The same ring with its suffixes full: Cold Resistance T5 ("of the Yeti"), Lightning Resistance T5 ("of the Thunderhead") and Dexterity T7 ("of the Lynx"), the lowest level. With Fire Resistance missing, the suffix side is blocked and `remove` is a certain removal; the certain flux goes first. Also the slot model's case `flux-state-before-removal`. |
 
+## Regal, Alchemy and Chaos in state order (item currencies)
+
+What `tests/limits_currencies.rs` plans over: the `regal` and `alchemy`
+steps of the three magic-start routes and the plain `chaos` step that ends
+`rare-clean-then-slam` and `close-a-side` since 1.0.2. The items are
+constructed the same way; the magic ring is `ring-magic-hysteria.txt`
+above (also the slot model's case `regal-magic-no-essence`), and the tests swap the rare ring's prefix for others (a target, a
+fractured one, Evasion, Cold Damage) in the text.
+
+| File | What it is |
+|---|---|
+| `ring-normal.txt` | Normal Amethyst Ring, item level 76, no modifier. With every Orb of Transmutation blocked, the magic route's `alchemy` step makes it rare. Also the slot model's case `alchemy-normal-start`. |
+| `ring-chaos-state.txt` | Rare Amethyst Ring, item level 76: increased Rarity of Items found T3 ("Magpie's"); Dexterity T4 ("of the Panther"), neither a target. With Mana and Chaos Resistance missing and every Exalted Orb blocked, the `chaos` step fits. Also the slot model's case `chaos-state-add`. |
+
 ## Test blueprints
 
 | File | What it tests |
@@ -56,3 +70,7 @@ floor, a fractured cold one) in the text.
 | `test-rare-clean-swap.toml` | The shipped `rare-clean-then-slam` with the `swap` step after `remove`, as item swap adds it: the add-route target plans over it, red on the engine before the certain-only rule. |
 | `test-magic-augment-swap.toml` | The shipped `magic-augment-essence` with the same step: the magic-start target plans over it. |
 | `test-rare-clean-flux.toml` | The shipped `rare-clean-then-slam` with the `flux` convert step before `remove`, as item flux adds it: the flux targets plan over it, red on the engine before the state-ordered convert rule. |
+| `test-magic-augment-currencies.toml` | The shipped `magic-augment-essence` with the `alchemy` step after `transmute` and the `regal` step after `essence`, as item currencies adds them: the Regal and Alchemy targets plan over it, red on the engine before their rules. |
+| `test-rare-clean-chaos.toml` | The shipped `rare-clean-then-slam` with the plain `chaos` step last: the Chaos Orb targets plan over it, red on the engine before its rule. |
+| `test-state-unguarded.toml` | The three new steps with no guard, then a side slam, on rings: each rule's own refusal on the wrong rarity is what the route reports. |
+| `test-state-divine.toml` | A Divine Orb on a `manual` step, then a side slam, on rings: the baseline that a Divine Orb has no state-ordered rule. |

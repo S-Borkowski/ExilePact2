@@ -5,7 +5,23 @@
     "planning": {
       "blocked": {
         "allowed": [],
-        "blocked": []
+        "blocked": [
+          {
+            "from": "craft",
+            "id": "perfect-regal-orb",
+            "name": "Perfect Regal Orb"
+          },
+          {
+            "from": "craft",
+            "id": "greater-regal-orb",
+            "name": "Greater Regal Orb"
+          },
+          {
+            "from": "craft",
+            "id": "regal-orb",
+            "name": "Regal Orb"
+          }
+        ]
       },
       "can_accept": false,
       "choices": {
@@ -1325,7 +1341,7 @@
           {
             "blueprint": "magic-augment-essence",
             "name": "Magic with two good modifiers, then an essence",
-            "reason": "no step can be taken while a target is missing (`transmute`: its guard does not hold (the item is magic, not normal); `remove-magic`: no side is blocked; `augment`: no alternative fits (`perfect-orb-of-augmentation`: no free slot where it lands; `greater-orb-of-augmentation`: no free slot where it lands; `orb-of-augmentation`: no free slot where it lands); `essence`: its binding is not made; `reveal-last`: its binding is not made; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `flux`: no alternative fits (`suffix-to-fire-resistance` is on the item, and a flux cannot make a second fire resistance modifier; `chilling-flux`: no resistance it converts is on the item but a target or a fractured one; `crackling-flux`: no resistance it converts is on the item but a target or a fractured one; `void-flux`: no missing target it can place is the resistance it makes); `remove`: its guard does not hold (the item is magic, not rare); `desecrate-last`: its guard does not hold (the item is magic, not rare); `side-slam`: no open side has a target it can place; `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
+            "reason": "no step can be taken while a target is missing (`transmute`: its guard does not hold (the item is magic, not normal); `alchemy`: its guard does not hold (the item is magic, not normal); `remove-magic`: no side is blocked; `augment`: no alternative fits (`perfect-orb-of-augmentation`: no free slot where it lands; `greater-orb-of-augmentation`: no free slot where it lands; `orb-of-augmentation`: no free slot where it lands); `essence`: its binding is not made; `regal`: every alternative is blocked; `reveal-last`: its binding is not made; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `flux`: no alternative fits (`suffix-to-fire-resistance` is on the item, and a flux cannot make a second fire resistance modifier; `chilling-flux`: no resistance it converts is on the item but a target or a fractured one; `crackling-flux`: no resistance it converts is on the item but a target or a fractured one; `void-flux`: no missing target it can place is the resistance it makes); `remove`: its guard does not hold (the item is magic, not rare); `desecrate-last`: its guard does not hold (the item is magic, not rare); `side-slam`: no open side has a target it can place; `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
           },
           {
             "blueprint": "rare-clean-then-slam",

@@ -59,6 +59,8 @@ label to measured and names the session; it does not change the id.
 | `transmute-adds-one` | documented | An Orb of Transmutation (any grade) makes a normal item magic with one modifier. | https://poe2db.tw/us/Greater_Orb_of_Transmutation, fetched 2026-10-29 |
 | `augment-adds-one` | documented | An Orb of Augmentation (any grade) adds one random modifier to a magic item with a free slot. | https://poe2db.tw/us/Greater_Orb_of_Augmentation, fetched 2026-10-29 |
 | `exalt-adds-one` | documented | An Exalted Orb (any grade) adds one random modifier to a rare item. | https://poe2db.tw/us/Greater_Exalted_Orb, fetched 2026-10-29 |
+| `regal-adds-one` | documented | A Regal Orb (any grade) makes a magic item rare and adds one random modifier, keeping the modifiers it had; Greater and Perfect Regal Orbs carry a Minimum Modifier Level of 35 and 50. | https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28 |
+| `alchemy-four-modifiers` | documented | An Orb of Alchemy makes a normal or magic item rare with four random modifiers. | https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28 |
 | `currency-min-level` | documented | Greater and Perfect Exalted Orbs add a modifier of level at least 35 and 50; Greater and Perfect Transmutation and Augmentation at least 44 and 70. A modifier family whose every tier the item can roll is below the minimum keeps its best such tier in the pool, so a Perfect Exalted Orb can still add it (poe2db's own exception to the minimum; Mobalytics' isolation guide relies on it for an amulet). Mobalytics' 0.3 crafting-changes guide gives the Greater Transmutation and Augmentation a minimum of 55; poe2db says 44, and 44 is kept. | https://poe2db.tw/us/Perfect_Exalted_Orb and https://poe2db.tw/us/Perfect_Orb_of_Augmentation, fetched 2026-10-29; https://poe2db.tw/us/Minimum_Modifier_Level, fetched 2026-10-28; https://mobalytics.gg/poe-2/guides/isolation-crafting and https://mobalytics.gg/poe-2/guides/0-3-crafting-changes, fetched 2026-10-30 |
 | `greater-exaltation-adds-two` | documented | Omen of Greater Exaltation makes the next Exalted Orb add two random modifiers. | https://poe2db.tw/us/Omen_of_Greater_Exaltation, fetched 2026-10-29 |
 | `side-exaltation` | documented | Omen of Sinistral (Dextral) Exaltation makes the next Exalted Orb add only a prefix (suffix). | https://poe2db.tw/us/Omen, fetched 2026-10-29 |
@@ -112,6 +114,7 @@ label to measured and names the session; it does not change the id.
 | `fracture-any-class` | simulator | No item class the helper covers is unfracturable: the simulator offers the Fracturing Orb on every equipment class and every jewel (it does not offer it on charms, flasks, relics or strongboxes, which the helper does not cover). simulator (Craft of Exile 2), not measured in game; no GGG or poe2db text names an exception. | https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `rare-jewel-two-two` | not established | A rare jewel holds at most two prefixes and two suffixes (the owner's default of 2026-10-29, which `ch-data`'s affix limits carry). poe2db's 1.0 keyword text gives three and three for a rare and names no exception. In-game check 7 settles it. | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `jawbone-new-weapons` | not established | A Preserved, Ancient or Gnawed Jawbone desecrates One Hand Swords, Two Hand Swords, Daggers and Traps as it does the other weapon classes. poe2db's text says a jawbone desecrates a rare weapon or quiver and names no class; GGG's 1.0.0c notes count Traps as martial weapons; no desecration on these four classes has been seen. The routes take it on the owner's decision of 2026-12-19 ("Trust the jawbone mapping"); the in-game check in `patch-1-0.md` § "Not established" settles it. | the owner's decision, 2026-12-19; https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28 |
+| `alchemy-two-two` | not established | An Orb of Alchemy on a normal item leaves two prefixes and two suffixes. The game picks the four modifiers by spawn weight, and no source states how they fall between the two sides; the routes take two a side. What an Orb of Alchemy keeps on a magic item is not stated either, so the routes do not use it there. The in-game check in `patch-1-0.md` § "Not established" settles the split. | https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28 |
 | `reveal-exclusive-row` | not established | While the item's class has an exclusive (desecrated-section) modifier on the revealed side at the item's level, at least one of the three offered options is such an exclusive modifier; sometimes two or three are (the wiki's observation; ExileDesk's count of 563 ring reveals found one in about 85%, two in about 14%, three in about 1%). | https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50); https://exiledesk.com/en/blog/desecration-weights/, fetched 2026-10-31 (the 563-ring count) |
 | `reveal-ordinary-exalt-weights` | not established | The offered options that are not exclusive are drawn the way an Exalted Orb draws, by spawn weight over the side's ordinary pool (the wiki's observation and a second tester's numbers in issue #50); whether the draws can repeat is not stated, and the estimate takes them as independent draws that leave exclusive modifiers out. | https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50); https://github.com/S-Borkowski/ExilePact2/issues/50, reviewed 2026-10-31 (the second tester's numbers) |
 | `exclusive-weights-unknown` | not established | The weights among a class's exclusive modifiers are not published and are uneven (ExileDesk's ring count ranges from about 19% to about 1% of offers; poe2db's weight of 1 for each is a placeholder); the estimate takes them as equal. | https://exiledesk.com/en/blog/desecration-weights/, fetched 2026-10-31; https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50) |
@@ -144,15 +147,16 @@ still names it then describes its retired file.
 | `lord-with-side-omen` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | Each desecration that carries `side-omen` also carries `lord-omen` (§ "`lord-omen`"): for one lord's desecrated target it names that lord's omen beside the Necromancy omen. The plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, so it names the lord's omen alone (added 2026-10-30). |
 | `lord-omen-classes` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | `lord-omen` resolves only on the lord classes; on the blueprints' armour classes, Belts and Quivers it resolves to nothing. |
 | `catalysing-with-side-omen` | `jewellery-catalyst-exalt` | Each slam names Omen of Catalysing Exaltation beside the side's Exaltation omen. |
-| `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict. |
-| `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay. |
-| `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first` | The reroll counts a target on either side with a free slot once the removal is made. |
+| `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict, and since 1.0.2 `rare-clean-then-slam` and `close-a-side` for their plain Chaos Orb's add as well (§ "Regal, Alchemy and Chaos in state order"). |
+| `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` does the same for each modifier its removal may take (§ "Regal, Alchemy and Chaos in state order"). |
+| `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target on either side with a free slot once the removal is made; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` counts one only where its side has that free slot whichever modifier the removal takes. |
 | `swap-family-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap whose modifier's family is on the item is not a candidate (§ "Swap currency and modifier conflicts"). Every swap the engine plans, in listed or state order, follows the same conflict value; the blueprints that name a swap need not name the fact for that. |
 | `crafted-second-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap is not a candidate on an item that holds a crafted modifier. |
 | `fracture-equally-likely` | `fracture-first`, `chaos-reroll-fracture-first` | The fracture step's odds are the targets' share of the modifiers it can fracture, in the listed `fracture-first` as in the reroll route. |
 | `fracture-any-class` | `fracture-first`, `chaos-reroll-fracture-first` | The fracture step is offered on every class the blueprint names, jewels included; both name all 28 since 1.0.2. |
 | `rare-jewel-two-two` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | On a rare jewel every route that names Jewels counts two slots a side: the reroll routes, and since 1.0.2 the six bone routes and the catalyst route. |
 | `jawbone-new-weapons` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `full-rare-desecration-rescue`, `fractured-essence-swap`, `chaos-reroll`, `chaos-reroll-fracture-first` | Each names One Hand Swords, Two Hand Swords, Daggers and Traps and reaches a desecration there, whose `desecrate` placeholder resolves to the jawbones (added 1.0.2). |
+| `alchemy-two-two` | `magic-augment-essence`, `body-armours-single-prefix`, `weapons-physical-generic` | Each one's `alchemy` step, taken on a normal item where no transmutation fits, is projected as a rare with two fillers on each side (§ "Regal, Alchemy and Chaos in state order", added 1.0.2). |
 | `reveal-exclusive-row` | none | No route decision rests on it: a reveal step's estimated odds (§ "Reveal odds") name it in their basis, always (added 2026-10-31, issue #49). |
 | `reveal-ordinary-exalt-weights` | none | No route decision rests on it: a reveal's estimate names it when an ordinary target counted (added 2026-10-31, issue #49). |
 | `exclusive-weights-unknown` | none | No route decision rests on it: a reveal's estimate names it when an exclusive target counted (added 2026-10-31, issue #49). |
@@ -215,6 +219,8 @@ of the rarity the item has after the currency.
 |---|---|---|---|
 | `orb-of-transmutation`, Greater, Perfect | A normal item. | The item turns magic with one modifier, on either side. | `transmute-adds-one`, `currency-min-level` |
 | `orb-of-augmentation`, Greater, Perfect | A magic item with a free slot. | One modifier on a free side; with one side full it lands on the other. | `augment-adds-one`, `open-side-landing` |
+| `regal-orb`, Greater, Perfect (state order since 1.0.2, § "Regal, Alchemy and Chaos in state order") | A magic item. | The item turns rare with its modifiers kept, plus one modifier on a side with a free slot under the rare caps. | `regal-adds-one`, `rare-slots`, `currency-min-level` |
+| `orb-of-alchemy` (state order since 1.0.2) | A normal item. On a magic item what it keeps is not stated, so the routes do not use it there. | The item turns rare with four modifiers; the routes count two on each side. | `alchemy-four-modifiers`, `alchemy-two-two` |
 | `exalted-orb`, Greater, Perfect | A rare item with a free slot. | One modifier on an open side; with one side full it lands on the other. | `exalt-adds-one`, `rare-slots`, `open-side-landing` |
 | + `omen-of-sinistral-exaltation` / `omen-of-dextral-exaltation` | A free slot on that side. Named only while the other side has a free slot too: with the other side full the exalt lands on the open side without it, so the routes leave it out (§ "A side Exaltation omen with the other side full"). | The modifier lands on that side. | `side-exaltation`, `open-side-landing` |
 | + `omen-of-greater-exaltation` | Two free slots (on the restricted side, with a side omen; on the open side when the other side is full and the side omen is left out). | Two modifiers instead of one. | `greater-exaltation-adds-two`, `greater-needs-two-free`, `greater-with-side-omen` |
@@ -229,6 +235,7 @@ of the rarity the item has after the currency.
 | + `omen-of-light` | A desecrated modifier. | The desecrated modifier goes. | `light-removes-desecrated` |
 | `chaos-orb` + `omen-of-whittling` | A rare item. | The lowest-level modifier goes, then one random modifier is added, on a side not established. | `whittling-lowest`, `whittling-mod-level` |
 | `chaos-orb`, Greater, Perfect (the reroll, § "Chaos reroll") | A rare item whose one unfractured modifier is a non-target, and a missing target the orb can add. | That modifier goes, then one random modifier is added: never of a family that stays, possibly of the removed one's family, on a side with a free slot once the removal is made. | `chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
+| `chaos-orb`, Greater, Perfect (a state-ordered add since 1.0.2, § "Regal, Alchemy and Chaos in state order") | A rare item whose every modifier that is not fractured is a non-target, and a missing target the orb can add whichever of them it removes. | One of those modifiers goes, then one random modifier is added by the reroll's rules. | `chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
 | `fracturing-orb` (listed blueprints and `chaos-reroll-fracture-first`) | A rare item with no fractured modifier and at least four explicit modifiers that are not desecrated, not unrevealed and not the Mark of the Abyssal Lord. | No slot changes: one of those modifiers, picked at random, becomes fractured. Its odds for a target are the targets among them over their number (equal chance each is how "random" is read here; the simulator's 200 tries fell 50, 51, 44 and 55). With the mark on the item the odds are unknown, because whether the orb can pick it is not established; the in-game check that settles it is in `patch-1-0.md` § "Not established". | `fracture-four-mods`, `desecrated-unfracturable`, `unrevealed-unfracturable`, `fracture-count-excludes-unfracturable`, `abyss-mark-unfracturable`, `fracture-equally-likely`, `fracture-any-class` |
 | Perfect and special essences (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach): the essence swap (engine-only in state order) | A rare item, a modifier the removal may take, and room on the added modifier's side once the removal is made. | Like a Chaos Orb whose added modifier is chosen: one modifier goes, then the essence's modifier is added on its side. Essence of the Breach's modifier arrives fractured as well as crafted, so nothing removes it and no later crafted currency fits the item. The removal is taken from the Crystallisation omen's side; with no omen, from the side the essence's modifier belongs to when that side is full; otherwise from either side. It may take any modifier that is not fractured, the Abyss mark and desecrated ones included (they are exclusions of a Fracturing Orb only). Certain when every modifier it may take is a non-target. With a modifier of its modifier's family on the item, the conflict value decides (§ "Swap currency and modifier conflicts"): refused as shipped; forced, the removal is that modifier. With a crafted modifier on the item it is refused. | `essence-magic-to-rare`, `one-crafted-one-desecrated`, `side-crystallisation`, `crystallisation-special-essences`, `essence-full-side-removal`, `essence-takes-desecrated`, `fractured-not-removed`, `removal-equally-likely`, `breach-contempt-fractured-crafted`, `swap-family-refused`, `crafted-second-refused`, `family-excludes` |
 | An alloy (listed blueprints, and state order's safe swap) | A rare item with no crafted modifier and a modifier the removal may take. | Like the essence swap: one modifier goes, from the Crystallisation omen's side when one is active, else from its modifier's side when that side is full, then the alloy's crafted modifier is added on its side. A conflict is decided as for the essence swap. | `alloy-counts-as-crafted`, `side-crystallisation`, `fractured-not-removed`, `essence-full-side-removal`, `swap-family-refused`, `crafted-second-refused` |
@@ -273,11 +280,15 @@ state-ordered blueprint but `fractured-essence-swap` carries since 1.0.2
 (§ "Safe swaps"). The four fluxes reach a v2 route through its one
 `convert` step, which every state-ordered blueprint whose classes hold a
 plain resistance modifier carries since 1.0.2 (§ "A flux in state
+order"). A Regal Orb and an Orb of Alchemy reach the three magic-start
+routes, and a plain Chaos Orb `rare-clean-then-slam` and `close-a-side`,
+each through one step since 1.0.2 (§ "Regal, Alchemy and Chaos in state
 order"). The rows above for the rest are for the listed
 blueprints that use them, for the engine's state-ordered essence swap
 (§ "Certain removals first"), and for the two chaos reroll blueprints,
 which use the Fracturing Orb and the Chaos Orb reroll (§ "Chaos reroll").
-The model has those two, the safe swap and the fluxes, and none of the rest. An alloy's modifier counts as the item's one
+The model has those two, the safe swap, the fluxes and the Regal, Alchemy
+and plain Chaos steps, and none of the rest. An alloy's modifier counts as the item's one
 crafted modifier (`alloy-counts-as-crafted`), and a hybrid modifier takes
 one slot (`hybrid-one-slot`), so the accounting above already counts it as
 one modifier.
@@ -614,6 +625,85 @@ implement it.
   modifier of several resistances and no modifier that did not join, and
   gives a convert's certainty only, as for a removal.
 
+### Regal, Alchemy and Chaos in state order
+
+Added 2026-12-19 (1.0.2). Our rules, on `regal-adds-one` and
+`alchemy-four-modifiers` (documented), `alchemy-two-two` (not
+established) and the Chaos reroll's facts; the model and the engine both
+implement them.
+
+- **Where they are listed.** Each after the step it stands in for, so it
+  is taken only where that step is no candidate (the owner's default,
+  2026-12-19):
+  - a `regal` step right after `essence` in `magic-augment-essence`,
+    `body-armours-single-prefix` and `weapons-physical-generic`, guarded
+    to a magic item: taken where no essence binds or fits;
+  - an `alchemy` step right after `transmute` in the same three, guarded
+    to a normal item: taken where no transmutation fits;
+  - a `chaos` step as the last step of `rare-clean-then-slam` and
+    `close-a-side`, guarded to a rare item: taken where no exalt or
+    earlier step fits.
+
+  None of them has the goal `reroll`, which the route order reads.
+- **Regal Orb** (`add-wanted`; Perfect, Greater, then plain Regal Orb, no
+  omen):
+  - an alternative fits a magic item when a missing target the step can
+    place (§ "Candidates and the next step": base pool, not the one the
+    `essence` binding claims) is on a side with a free slot under the
+    rare caps (`regal-adds-one`, `rare-slots`);
+  - it lands like an Exalted Orb with no side omen: on either side with a
+    free slot under the rare caps;
+  - its odds are those a listed route computes for a Regal Orb: one
+    random add on those sides, its minimum modifier level counted
+    (`currency-min-level`);
+  - the hit makes the item rare, keeps its modifiers and places the first
+    missing target it can place where it lands, in target order;
+  - a miss leaves a non-target, as an add's does; the route chance does
+    not follow it (§ "Route chance and expected uses").
+- **Orb of Alchemy** (`fill`, `orb-of-alchemy`):
+  - it fits a normal item only. What it keeps on a magic item is not
+    stated, so there it does not fit, with that reason;
+  - its odds are unknown, with the reason "an Orb of Alchemy adds four
+    modifiers at once", as in listed order;
+  - the hit makes the item rare with four fillers (non-targets of unknown
+    level), two on each side. That split is `alchemy-two-two`, not
+    established: the game picks the four by weight, and how they fall
+    between the sides is not stated.
+- **A plain Chaos Orb** (`add-wanted`; Perfect, Greater, then plain Chaos
+  Orb, no omen): the add of § "Chaos reroll" on an item with more than one
+  modifier its removal may take. Its removal may take any modifier that is
+  not fractured (`fractured-not-removed`), a desecrated or unrevealed one
+  included.
+  - An alternative fits a rare item when every modifier its removal may
+    take is a non-target, there is at least one, and a missing target the
+    step can place can be added whichever of them it takes: on a side
+    with a free slot once that one is gone (`chaos-replacement-side`),
+    sharing no family with a modifier that stays (`family-excludes`; the
+    removed one's may come back, `chaos-replacement-family`). In the
+    engine, as for the reroll, a tier at or above the target's floor must
+    also be at or above the orb's minimum modifier level
+    (`currency-min-level`); the model has no floors.
+  - It aims at those targets, in target order.
+  - Its odds are those a listed route computes for a Chaos Orb's add:
+    one random add on the item as it stands, onto the sides with a free
+    slot or a modifier the removal may take, times the chance its removal
+    takes a non-target, which is certain here.
+  - The hit removes the first modifier its removal may take, in the order
+    a safe swap's removal lists them (prefixes first, fillers last), and
+    places its first aim.
+  - A miss leaves a non-target in that modifier's place; the route chance
+    does not follow it.
+  - A Chaos Orb with Omen of Whittling stays a removal (§ "Removals"), and
+    the reroll's Chaos Orb stays the reroll (§ "Chaos reroll").
+- **Divine Orb.** No rule (the owner, 2026-12-19: "No Divine rule"). A
+  Divine Orb rerolls values within their tiers, and a target here is a
+  tier at its floor, so nothing a state-ordered route reads changes under
+  it. It serves only a `manual` step, and a state-ordered route has no
+  rule for a `manual` step.
+- **The model.** A Regal Orb is `regal`, an Orb of Alchemy `alchemy`,
+  and a Chaos Orb on an `add-wanted` step the plain Chaos Orb. The model
+  records no odds for them, so no certainty.
+
 ### The last-target desecration
 
 Added 2026-10-30 (issue #32). When the item is rare, carries no desecrated
@@ -812,6 +902,12 @@ takes if each one hits, starting from the item as it stands:
    - a convert turns its first match that is not a target, not fractured
      and not unrevealed into its aimed target at its floor, in place (§ "A
      flux in state order", added 2026-12-19).
+   - a Regal Orb makes the item rare and places the first missing target
+     it can place where it lands; an Orb of Alchemy makes a normal item
+     rare with two fillers on each side; a plain Chaos Orb removes the
+     first modifier its removal may take (prefixes first, fillers last)
+     and places its first aim (§ "Regal, Alchemy and Chaos in state
+     order", added 2026-12-19).
 4. Repeat from 1.
 
 The projection assumes every step hits and nothing else changes: no
@@ -1440,6 +1536,11 @@ unknown (the step's odds are unknown).
 - A certain convert cannot miss; an uncertain one's miss is not followed,
   so the route's chance is unknown (added 2026-12-19, § "A flux in state
   order").
+- A Regal Orb or a plain Chaos Orb that misses leaves a non-target; the
+  chain does not follow that miss, so a route that reaches one has an
+  unknown chance, naming that step. An Orb of Alchemy's odds are unknown,
+  so the same holds for a route that reaches one (added 2026-12-19, §
+  "Regal, Alchemy and Chaos in state order").
 - A manual step is certain and spends no counted currency.
 
 **Solved exactly**, never simulated in the app. The chain is solved as an

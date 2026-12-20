@@ -551,6 +551,16 @@ fn is_whittle(action: &ChosenAction) -> bool {
     has_omen_change(action, OmenChange::RemoveLowestLevel)
 }
 
+/// Whether the alternative is a plain Chaos Orb's add on an `add-wanted`
+/// step (the spec's "Regal, Alchemy and Chaos in state order"): neither a
+/// whittle, the reroll nor a swap currency.
+fn is_chaos_add(step: &Step, action: &ChosenAction) -> bool {
+    action.effect == Effect::Swap
+        && !action.data_backed
+        && !is_whittle(action)
+        && *step.goal.get_ref() == Goal::AddWanted
+}
+
 /// Whether alternative `index` fits the item (the spec's "Fitting" rules on
 /// top of the blocked list and the placeholders).
 #[allow(clippy::too_many_arguments)]
@@ -665,10 +675,15 @@ fn fit(
             }
             Ok(chosen)
         }
-        Effect::Add | Effect::Augment | Effect::Transmute if !chosen.data_backed => {
+        // A Regal Orb lands like an exalt under the rare caps once the
+        // item turns rare (the spec's "Regal, Alchemy and Chaos in state
+        // order", `regal-adds-one`).
+        Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade
+            if !chosen.data_backed =>
+        {
             let needs = match chosen.effect {
                 Effect::Add => BpRarity::Rare,
-                Effect::Augment => BpRarity::Magic,
+                Effect::Augment | Effect::Upgrade => BpRarity::Magic,
                 _ => BpRarity::Normal,
             };
             if rarity != Some(needs) {
@@ -763,6 +778,51 @@ fn fit(
             }
             unfit("no annulment that fits could take a target")
         }
+        // An Orb of Alchemy makes a normal item rare with four modifiers
+        // (`alchemy-four-modifiers`); what it keeps on a magic one is not
+        // stated, so it is not used there (the spec's "Regal, Alchemy and
+        // Chaos in state order").
+        Effect::Alchemy => match rarity {
+            Some(BpRarity::Normal) => Ok(chosen),
+            Some(BpRarity::Magic) => unfit("what it keeps on a magic item is not stated"),
+            _ => unfit("it needs a normal item"),
+        },
+        // A plain Chaos Orb on an `add-wanted` step, the reroll's add
+        // generalised: every modifier its removal may take is a non-target,
+        // and a missing target can be added whichever it takes (the spec's
+        // "Regal, Alchemy and Chaos in state order"). The whittle and the
+        // reroll keep their own arms above.
+        Effect::Swap if !chosen.data_backed && goal == Goal::AddWanted => {
+            if rarity != Some(BpRarity::Rare) {
+                return unfit("it needs a rare item");
+            }
+            let risk = reroll::unfractured(st);
+            if risk.is_empty() {
+                return unfit("nothing its removal could take");
+            }
+            if let Some(t) = risk.iter().find_map(|&i| match st.mods[i].role {
+                Role::Wanted(t) => Some(t),
+                _ => None,
+            }) {
+                return unfit(&format!(
+                    "its removal may take a target (`{}`)",
+                    ctx.targets[t].mod_id
+                ));
+            }
+            let adds = reroll::chaos_add_placeable(ctx, st, can);
+            if adds.is_empty() {
+                return unfit("no missing target it can add whichever modifier its removal takes");
+            }
+            if !adds
+                .iter()
+                .any(|&t| reroll::grade_reaches(ctx, t, chosen.min_modifier_level))
+            {
+                return unfit(
+                    "its minimum modifier level is above every tier it could add a target at",
+                );
+            }
+            Ok(chosen)
+        }
         _ => unfit("a state-ordered route has no rule for it"),
     }
 }
@@ -817,6 +877,21 @@ pub(crate) fn evaluate(
             // The reroll aims at the targets its Chaos Orb can add.
             Ok(action) if *step.goal.get_ref() == Goal::Reroll => {
                 let aims = reroll::chaos_placeable(ctx, st, &can)
+                    .into_iter()
+                    .filter(|&t| reroll::grade_reaches(ctx, t, action.min_modifier_level))
+                    .collect();
+                return Ok(Pick {
+                    index,
+                    side,
+                    target,
+                    aims,
+                    action,
+                });
+            }
+            // A plain Chaos Orb's add aims at the targets it can add
+            // whichever modifier its removal takes, in target order.
+            Ok(action) if is_chaos_add(step, &action) => {
+                let aims = reroll::chaos_add_placeable(ctx, st, &can)
                     .into_iter()
                     .filter(|&t| reroll::grade_reaches(ctx, t, action.min_modifier_level))
                     .collect();
@@ -1289,7 +1364,15 @@ pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> St
         (Goal::Fracture, _) => StepMiss::FracturedNonTarget,
         (Goal::Reroll, _) => StepMiss::Repeat,
         (Goal::Fill, _) => StepMiss::None,
-        (_, Effect::Add | Effect::Augment | Effect::Transmute) if !action.data_backed => {
+        // A Regal Orb's or a plain Chaos Orb's add that misses leaves a
+        // non-target, as an exalt's does; the route chance does not follow
+        // it (the spec's "Regal, Alchemy and Chaos in state order").
+        (_, Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade)
+            if !action.data_backed =>
+        {
+            StepMiss::Filler
+        }
+        (Goal::AddWanted, Effect::Swap) if !action.data_backed && !is_whittle(action) => {
             StepMiss::Filler
         }
         (_, Effect::Reveal) => StepMiss::WrongReveal,
@@ -1656,9 +1739,37 @@ pub(crate) fn apply_hit(
                 }
             }
         }
-        Effect::Add | Effect::Augment | Effect::Transmute => {
+        // A plain Chaos Orb's add: its removal's first take in the safe
+        // swap's order goes, and its first aim is placed (the spec's
+        // "Regal, Alchemy and Chaos in state order").
+        Effect::Swap if is_chaos_add(step, action) => {
+            if let (Some(i), Some(&t)) = (reroll::chaos_add_take(st), pick.aims.first()) {
+                new.mods.remove(i);
+                place(ctx, &mut new, t);
+            }
+        }
+        // An Orb of Alchemy: rare, with four non-target fillers, two on
+        // each side as far as the rare caps allow (`alchemy-two-two`, not
+        // established).
+        Effect::Alchemy => {
+            set_rarity(ctx, &mut new, BpRarity::Rare);
+            for side in SIDES {
+                let room = new.limits.on(side).saturating_sub(new.count(side));
+                for _ in 0..room.min(2) {
+                    new.mods.push(ModInfo {
+                        filler: true,
+                        ..projected_mod(side, Role::Unwanted)
+                    });
+                }
+            }
+        }
+        Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade => {
             if action.effect == Effect::Transmute {
                 set_rarity(ctx, &mut new, BpRarity::Magic);
+            }
+            // A Regal Orb: rare, then one add under the rare caps.
+            if action.effect == Effect::Upgrade {
+                set_rarity(ctx, &mut new, BpRarity::Rare);
             }
             let lands = |st: &State| -> Vec<Kind> {
                 add_sides(ctx, st, action)

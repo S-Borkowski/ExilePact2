@@ -1075,6 +1075,95 @@
           ]
         }
       }
+    },
+    {
+      "id": "regal-magic-no-essence",
+      "about": "1.0.2 (Regal, Alchemy and Chaos in state order): a magic ring whose one prefix and one suffix are targets, with a second prefix target that no essence adds. The magic route cannot clean (no side is blocked), augment (both sides are full at the magic caps) or bind an essence; its `regal` step, listed after `essence`, fits: the item is magic, and the missing prefix target lands under the rare caps. The Perfect Regal Orb, the step's first alternative, makes the item rare with that target, and the route is done. No other route starts on a magic item that no essence binds.",
+      "class": "Rings",
+      "rarity": "magic",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 70}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 70}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "no-start-fits"}},
+        "magic-augment-essence": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": null, "currency": "perfect-regal-orb", "omens": []}
+          ]
+        },
+        "rare-clean-then-slam": {"rejected": {"kind": "no-start-fits"}}
+      }
+    },
+    {
+      "id": "alchemy-normal-start",
+      "about": "1.0.2 (Regal, Alchemy and Chaos in state order): a normal ring with every Orb of Transmutation blocked, a prefix and a suffix target missing. No transmutation fits, so the `alchemy` step after it is taken: the ring turns rare with two fillers on each side (alchemy-two-two, not established). The prefix side then has one free slot, so the side slam names Sinistral Exaltation and no Greater Exaltation; the suffix target is the last one, desecrated on its side and revealed. No other route starts on a normal item.",
+      "class": "Rings",
+      "rarity": "normal",
+      "prefixes": [],
+      "suffixes": [],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": ["perfect-orb-of-transmutation", "greater-orb-of-transmutation", "orb-of-transmutation"],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "no-start-fits"}},
+        "magic-augment-essence": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": null, "currency": "orb-of-alchemy", "omens": []},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-sinistral-exaltation"]},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "rare-clean-then-slam": {"rejected": {"kind": "no-start-fits"}}
+      }
+    },
+    {
+      "id": "chaos-state-add",
+      "about": "1.0.2 (Regal, Alchemy and Chaos in state order): a rare ring whose one prefix and one suffix are not targets, a prefix and a suffix target missing, every Exalted Orb blocked. No side is blocked, two targets are missing (so no last-target desecration) and the side slam's alternatives are all blocked; the `chaos` step, last in rare-clean-then-slam, fits: both modifiers its removal may take are non-targets, and each target has a free slot on its side whichever of them goes. Its hit takes the prefix (prefixes first) and places the first target, the prefix one; the suffix target is then the last one, desecrated on its side and revealed. essence-desecrate-double-slam, which has no chaos step, desecrates and reveals its hardest target and then has no candidate for the other. close-a-side does not start: no side is closable and both are open.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 10}
+      ],
+      "suffixes": [
+        {"alias": "junk-s1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 44}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": ["exalted-orb", "greater-exalted-orb", "perfect-exalted-orb"],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": null, "currency": "perfect-chaos-orb", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
     }
   ]
 }

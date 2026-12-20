@@ -5,8 +5,8 @@
 //! must preview on it (docs/models/crafting-slots-spec.md, "Representative
 //! crafts"). This file keeps the other half: per case, a constructed item
 //! text in `tests/items/slots/` (see its README; the two cases on 1.0.2's
-//! new classes, its safe-swap case and its two flux cases keep theirs in
-//! `tests/items/limits/`)
+//! new classes, its safe-swap case, its two flux cases and its regal,
+//! alchemy and chaos cases keep theirs in `tests/items/limits/`)
 //! and the real target ids and
 //! floors behind each alias. A difference is settled by the spec: the
 //! engine wrong, fix the engine; the case wrong, the case file's owner
@@ -325,6 +325,26 @@ fn fixture(case: &str) -> Option<Fixture> {
         "flux-state-before-removal" => Fixture {
             item: "limits/ring-flux-before-removal.txt",
             targets: &[("p1", MANA, Some(4)), ("s1", FIRE, Some(4))],
+        },
+        // 1.0.2's Regal, Alchemy and plain Chaos Orb in state order
+        // (`tests/limits_currencies.rs`): a magic ring, Mana T2 (prefix)
+        // and Fire Resistance T2 (suffix); Accuracy Rating T4, which no
+        // ring essence adds, missing.
+        "regal-magic-no-essence" => Fixture {
+            item: "limits/ring-magic-hysteria.txt",
+            targets: &[("p1", MANA, Some(2)), ("s1", FIRE, Some(2)), ("p2", ACC, Some(4))],
+        },
+        // A normal ring, no modifier; Mana T5 and Chaos Resistance T3
+        // (spawn weight 250, the hardest) missing.
+        "alchemy-normal-start" => Fixture {
+            item: "limits/ring-normal.txt",
+            targets: &[("p1", MANA, Some(5)), ("s1", CHAOS, Some(3))],
+        },
+        // A rare ring, Rarity of Items T3 (prefix) and Dexterity T4
+        // (suffix), no target; Mana T5 and Chaos Resistance T3 missing.
+        "chaos-state-add" => Fixture {
+            item: "limits/ring-chaos-state.txt",
+            targets: &[("p1", MANA, Some(5)), ("s1", CHAOS, Some(3))],
         },
         _ => return None,
     })

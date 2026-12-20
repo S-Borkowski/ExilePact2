@@ -2564,7 +2564,12 @@ release already exists, only its assets are replaced.
     `essence-crystallised` step), `removal-equally-likely` and
     `omens-active-before-use`; the listed `gloves-crit-melee` names
     `crystallisation-special-essences` too (1.0.2), for Essence of
-    Hysteria with Omen of Dextral Crystallisation. The two Chaos reroll routes (1.0.1) end as
+    Hysteria with Omen of Dextral Crystallisation. Since 1.0.2
+    `magic-augment-essence`, `weapons-physical-generic` and
+    `body-armours-single-prefix` name `alchemy-two-two` for their
+    `alchemy` step, and `close-a-side` and `rare-clean-then-slam`
+    `chaos-replacement-family` and `chaos-replacement-side` for their
+    `chaos` step. The two Chaos reroll routes (1.0.1) end as
     `rare-clean-then-slam` does and name its facts and the lord omens'
     (`lord-with-side-omen`, `lord-omen-classes`), and their own:
     `removal-equally-likely`, `essence-full-side-removal`,
@@ -2592,6 +2597,18 @@ release already exists, only its assets are replaced.
     counts every miss and loop. The odds of an
     uncertain removal assume each modifier it may take is equally likely
     to go (`removal-equally-likely`, not established).
+  - **An Orb of Alchemy's four modifiers are projected as two a side**
+    (since 1.0.2, `alchemy-two-two`, not established). The game picks them
+    by weight and no source states the split, so a three-and-one item is
+    possible; the step's odds are unknown, and the steps after it are
+    planned on the two-and-two item. The Orb of Alchemy is not used on a
+    magic item, where what it keeps is not stated. A Regal Orb's or a
+    plain Chaos Orb's miss, a modifier that is no target, is not followed
+    by the route's chance.
+  - **A Divine Orb has no state-ordered rule** (the owner's decision of
+    2026-12-19). It rerolls values and serves only a `manual` step, which a
+    state-ordered route refuses with "a state-ordered route has no rule
+    for a `manual` step", so no state-ordered route uses one.
 - **The "looks like an item" check is the first line only.** A text is
   taken for an item when its first line starts with `Item Class: `; every
   item text the owner copied for the parser (`ch-item`'s
@@ -3084,6 +3101,20 @@ essence's own modifier as a target.
   and goes before a certain removal; where it may turn a target, the step
   names it like a removal does and the route's chance is unknown. The
   weapon routes get none: no weapon holds a resistance modifier.
+- **Regal Orb, Orb of Alchemy and a plain Chaos Orb on the state-ordered
+  routes.** Each is used only where the step it stands in for cannot be
+  taken. On `Magic with two good modifiers`, the generic physical weapon
+  and the single-prefix body armour, a Regal Orb (Perfect first) makes a
+  magic item rare with a missing target no essence adds, where the route
+  found no step before; and an Orb of Alchemy makes a normal
+  item rare where no Orb of Transmutation is to hand. The route plans its
+  four modifiers as two prefixes and two suffixes, which is not
+  established (`alchemy-two-two`), and its odds are unknown; it is not
+  used on a magic item. `Close the finished side` and `Clean a rare` end
+  with a Chaos Orb where no exalt fits, only when every modifier it may
+  remove is one you do not want and the target it adds has room whichever
+  goes. A Chaos Orb with Omen of Whittling is still a removal, and the
+  Chaos reroll routes are unchanged. A Divine Orb has no rule here.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
   modifier only Essence of Hysteria adds there can be a target.

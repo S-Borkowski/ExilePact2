@@ -387,3 +387,119 @@ The spec's "A flux in state order" and the model came first.
   jewel's orb as the helper's choice: the helper offers a jewel no Perfect
   (Greater) orb, since a minimum modifier level only adds cost there. No
   view shows those notes.
+
+### Reach of Regal, Alchemy and Chaos in state order
+
+Measured on 2026-12-19 and 2026-12-20, item `currencies`, with the same
+instruments: the four-crate `cargo test --no-fail-fast`, one
+`CH_FIXTURES=1` run of `ch-app`'s `--test fixtures` with a copy of the
+views, `slot_model check` and `cost_model check`, before the five
+blueprints and `state_order.rs` changed and after; then every JSON value
+of every view diffed against the copy by a script outside the checkout.
+The spec's "Regal, Alchemy and Chaos in state order" and the model came
+first.
+
+- **The lift**: a `regal` step (`add-wanted`, Perfect, Greater, then plain
+  Regal Orb, no omen, guarded to a magic item) right after `essence`, and
+  an `alchemy` step (`fill`, Orb of Alchemy, guarded to a normal item)
+  right after `transmute`, in `magic-augment-essence`,
+  `weapons-physical-generic` and `body-armours-single-prefix`; a plain
+  `chaos` step (`add-wanted`, Perfect, Greater, then plain Chaos Orb, no
+  omen, guarded to a rare item) last in `rare-clean-then-slam` and
+  `close-a-side`. Each is taken only where the step listed before it is no
+  candidate. A Regal Orb fits a magic item where a missing target lands
+  under the rare caps (`regal-adds-one`, documented); an Orb of Alchemy a
+  normal item only, its odds unknown, its hit projected as four
+  non-target fillers, two a side (`alchemy-four-modifiers`, documented;
+  `alchemy-two-two`, not established, in the three routes' `relies_on`);
+  a plain Chaos Orb a rare item where every modifier its removal may take
+  is a non-target and a missing target can be added whichever goes, by the
+  reroll's add rules (`chaos-replacement-family` and
+  `chaos-replacement-side`, now in the two routes' `relies_on`). A
+  whittling Chaos Orb stays a removal, the reroll keeps its own arm, and a
+  Divine Orb has no state-ordered rule (the owner, 2026-12-19). No new
+  step has the goal `reroll`, so the route order does not move.
+- **Tests red before**, exactly the item's targets (644 passed, 10
+  failed): nine in `limits_currencies.rs`
+  (`a_state_regal_makes_a_magic_item_rare_with_a_target`,
+  `a_state_regal_needs_a_magic_item`,
+  `the_magic_route_regals_when_no_essence_binds`,
+  `a_state_alchemy_makes_a_normal_item_rare_with_four_modifiers`,
+  `a_state_alchemy_refuses_a_magic_item`,
+  `the_magic_route_alchemises_when_no_transmutation_fits`,
+  `a_state_chaos_needs_every_removable_modifier_to_be_a_non_target`,
+  `a_state_chaos_adds_a_target_on_a_side_with_room`,
+  `the_rare_clean_route_chaoses_when_no_exalt_fits`) and `slots.rs`
+  `every_case_projects_as_the_model_records` on the three new cases
+  `regal-magic-no-essence`, `alchemy-normal-start` and `chaos-state-add`
+  only. The baselines
+  `the_magic_route_takes_the_essence_before_the_regal_baseline`,
+  `the_magic_route_transmutes_first_baseline`,
+  `a_whittling_chaos_is_still_a_removal_baseline` and
+  `a_divine_orb_in_state_order_is_refused_baseline` were green.
+- **First after run** (round 4, the steps in the five blueprints, nothing
+  blocked or re-pinned): 644 passed, 10 failed. Every target was green;
+  the ten that moved are the Regal Orb finishing a magic item no essence
+  can, the Goal of this lift, and the Orb of Alchemy making a normal item
+  rare where no transmutation fits:
+  - `ch-engine` `relax.rs` `belt_t2_resistances_have_no_route_baseline`:
+    before, no route on the magic belt with T2 fire, cold and lightning
+    resistance targets; after, `magic-augment-essence` through its
+    `regal` step. `belt_t2_resistances_propose_greater_insulation` and
+    `a_blocked_essence_moves_the_relaxation_to_the_next_target`: before,
+    a relaxation was proposed; after, none, since the belt already routes
+    through the Regal Orb. `a_normal_belt_proposes_greater_thawing`:
+    before, no route on the normal belt at T2; after, a route (the belt
+    made magic, then the Regal Orb), so its first assertion failed.
+  - `ch-engine` `relax.rs` `a_normal_belt_gets_no_relaxation`: before,
+    green, no route on a normal belt with every Orb of Transmutation
+    blocked; after, `magic-augment-essence` on all four floor sets, its
+    steps the Orb of Alchemy, two Orb of Annulment removals, the Perfect
+    Exalted Orb's side slam, the last-target desecration with a
+    Preserved Collarbone and its reveal (amendment 6).
+  - `ch-engine` `flexible_floor.rs`
+    `an_explicit_floor_is_not_lowered_baseline` and
+    `as_high_as_possible_takes_the_essence_tier`: before, no route at
+    the best tier on the magic belt; after, the Regal Orb route.
+  - `ch-engine` `seeds_guides.rs` `weapons_physical_generic_start_refuses`:
+    see the re-pin below.
+  - `ch-app` `craft_window.rs` `no_route_shows_the_tier_relaxation` and
+    `fixtures.rs` `fixtures_are_current` (the `craft-relaxation` view):
+    before, no route and the tier relaxation; after, a route through the
+    Regal Orb, so no relaxation is shown.
+- **Kept by blocking the Regal Orbs, not re-pinned.** A test or view whose
+  subject is the tier relaxation or the explicit floor keeps every
+  assertion and plans with `perfect-regal-orb`, `greater-regal-orb` and
+  `regal-orb` blocked, as a player with no Regal Orb does: the five
+  `relax.rs` tests above, both `flexible_floor.rs` tests, `ch-app`
+  `craft_window.rs` `no_route_shows_the_tier_relaxation` and the
+  `craft-relaxation` view in `fixtures.rs`. `a_normal_belt_gets_no_relaxation`
+  also blocks `orb-of-alchemy` (amendment 6), since the Orb of Alchemy, not
+  the Regal Orb, is what routes its normal belt. So the tier relaxation
+  now shows only where the Regal Orbs are blocked or no Regal route
+  exists (the item is not magic, or no target lands under the rare
+  caps). No `limits_currencies` test and no test that did not fail blocks
+  a Regal Orb.
+- **One re-pin**: `ch-engine` `seeds_guides.rs`
+  `weapons_physical_generic_start_refuses`, its case with no flat Physical
+  Damage target. Before: `weapons-physical-generic` rejected with
+  `route-cannot-finish` (`NoCandidate`): Greater Essence of Abrasion adds
+  nothing and no step made the weapon rare. After: a complete
+  `weapons-physical-generic` route, steps `augment`, `regal`,
+  `side-slam`.
+- **After** (round 6, amendment 6 in): 654 passed, none failed: every
+  target green, every baseline green.
+- **Views.** Two of the 53 changed. `craft-no-route`: the rejection
+  reasons of `close-a-side` and `rare-clean-then-slam`, which list every
+  step's reason, now hold the `chaos` step's. `craft-relaxation`: the
+  craft's blocked list, now the three Regal Orbs (the input above), and
+  `magic-augment-essence`'s rejection reason, which now holds the
+  `alchemy` and `regal` steps' reasons. No route's steps, chance, uses,
+  order or recommendation moved, and `fixtures/catalogue.json` did not
+  change. `npm --prefix apps/crafting-helper test` passed on the
+  regenerated views (141 tests).
+- **Models.** `slot_model check` printed `ok` before and after (with the
+  new cases `regal-magic-no-essence`, `alchemy-normal-start` and
+  `chaos-state-add`, worked from the spec by hand); `cost_model check`
+  printed `ok` before and after. No recorded case's expected value moved,
+  and no existing case changed.

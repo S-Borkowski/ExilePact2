@@ -259,6 +259,10 @@ fn trim(x: f64) -> String {
 const DESECRATION_UNKNOWN: &str =
     "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance";
 
+/// Why an Orb of Alchemy's odds are unknown, as an `add-wanted` or a `fill`
+/// step.
+const ALCHEMY_UNKNOWN: &str = "an Orb of Alchemy adds four modifiers at once";
+
 /// The odds of the step's goal on its first try, or `None` for a manual
 /// step (no check, no odds).
 pub(crate) fn step_odds(
@@ -281,6 +285,11 @@ pub(crate) fn step_odds(
         Effect::Desecrate => return Some(Odds::unknown(DESECRATION_UNKNOWN)),
         Effect::Reveal => return Some(reveal_odds(ctx, st, aims, action)),
         Effect::Convert if goal == Goal::Convert => return Some(flux_odds(ctx, st, aims, action)),
+        // Its four modifiers come at once, on whatever sides the game
+        // picks: a `fill` step's free-slot answer would read the item
+        // before it turns rare (docs/models/crafting-slots-spec.md,
+        // "Regal, Alchemy and Chaos in state order").
+        Effect::Alchemy => return Some(Odds::unknown(ALCHEMY_UNKNOWN)),
         _ => {}
     }
     Some(match goal {
@@ -601,7 +610,7 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                 add
             }
         }
-        Effect::Alchemy => Odds::unknown("an Orb of Alchemy adds four modifiers at once"),
+        Effect::Alchemy => Odds::unknown(ALCHEMY_UNKNOWN),
         other => Odds::unknown(format!("{other:?} adds no random modifier")),
     }
 }

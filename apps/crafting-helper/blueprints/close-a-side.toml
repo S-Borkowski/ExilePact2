@@ -52,6 +52,8 @@ relies_on = [
     "family-excludes",
     "swap-family-refused",
     "crafted-second-refused",
+    "chaos-replacement-family",
+    "chaos-replacement-side",
 ]
 
 [[start]]
@@ -216,3 +218,22 @@ omens = ["greater-omen", "side-omen"]
 [[step.action]]
 currency = "exalted-orb"
 omens = ["greater-omen", "side-omen"]
+
+# Nothing earlier fits (no exalt, say): a Chaos Orb where every modifier it
+# may remove is a non-target, for a target it can add whichever it removes
+# (docs/models/crafting-slots-spec.md, "Regal, Alchemy and Chaos in state
+# order"; chaos-replacement-family and chaos-replacement-side).
+[[step]]
+id = "chaos"
+say = "Chaos Orb where it can only replace a modifier that is no target"
+goal = "add-wanted"
+guard = { rarity = ["rare"] }
+
+[[step.action]]
+currency = "perfect-chaos-orb"
+
+[[step.action]]
+currency = "greater-chaos-orb"
+
+[[step.action]]
+currency = "chaos-orb"

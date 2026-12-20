@@ -303,10 +303,12 @@ fn main_views() -> Vec<(&'static str, View)> {
     app.shutdown();
     // No route for another reason: the magic belt's three resistances at
     // T2, one tier past its Greater essences, so the preview proposes
-    // lowering fire to T3.
+    // lowering fire to T3. The Regal Orbs are blocked: since 1.0.2 one
+    // finishes this belt.
     let shell = FakeShell::default();
     let app = start(&tmp.path().join("relaxation"), &shell);
     app.grab_text(Some(&relax_belt()));
+    app.set_craft_blocked(&lines(&["perfect-regal-orb", "greater-regal-orb", "regal-orb"]));
     let resistances: Vec<_> = RING_TARGETS
         .iter()
         .map(|id| ch_app::ch_engine::Target::new(*id, Some(2)))

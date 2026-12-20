@@ -867,6 +867,7 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "fracture-any-class",
     "rare-jewel-two-two",
     "jawbone-new-weapons",
+    "alchemy-two-two",
     "reveal-exclusive-row",
     "reveal-ordinary-exalt-weights",
     "exclusive-weights-unknown",

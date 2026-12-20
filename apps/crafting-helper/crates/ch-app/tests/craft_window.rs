@@ -1522,10 +1522,12 @@ fn no_route_shows_the_tier_relaxation() {
     // The magic belt with its three resistances at T2: no route, since the
     // belt's best fire essence (Greater Essence of Insulation) adds T3. The
     // planning view proposes lowering fire to T3, and nothing starts yet.
+    // The Regal Orbs are blocked: since 1.0.2 one finishes this belt.
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = start(tmp.path(), &shell);
     app.grab_text(Some(MAGIC_BELT));
+    app.set_craft_blocked(&ids(&["perfect-regal-orb", "greater-regal-orb", "regal-orb"]));
     let view = app.set_targets(&belt_resistances(2));
     let p = planning(&view);
     let preview = p.preview.as_ref().unwrap();

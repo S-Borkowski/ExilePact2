@@ -354,6 +354,30 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
 - **`resolve`** refuses an `essence` step none of whose essences adds, on any
   class of the blueprint, a modifier a target can name.
 
+Since 1.0.2 (`src/state_order.rs`, the spec's "Regal, Alchemy and Chaos in
+state order"), a state-ordered route plans three more currencies, each on
+the step listed after the one it stands in for:
+
+- **A Regal Orb** (`add-wanted`) fits a magic item where a missing target
+  lands under the rare caps on its side, like an exalt; its odds are the
+  add odds a listed route computes for it, and its hit makes the item rare
+  with that target (`regal-adds-one`).
+- **An Orb of Alchemy** (`fill`) fits a normal item only, since what it
+  keeps on a magic one is not stated. Its odds are unknown; its hit makes
+  the item rare with four non-target fillers, two on each side
+  (`alchemy-four-modifiers`; the split is `alchemy-two-two`, not
+  established).
+- **A plain Chaos Orb** (`add-wanted`, no omen) fits a rare item where
+  every modifier its removal may take is a non-target and a missing target
+  can be added whichever it takes, by the reroll's add rules
+  (`chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`,
+  the minimum modifier level). Its hit removes the first of those in the
+  safe swap's order and places the first target. A whittle stays a removal
+  and the reroll keeps its own arm. A Regal's or Chaos Orb's miss is not
+  followed by the route chance.
+- **A Divine Orb** has no state-ordered rule: it serves only a `manual`
+  step, which a state-ordered route refuses.
+
 Since 0.2.0: an exalt with Omen of Catalysing Exaltation has the plain
 slam's odds, its basis ending with `CATALYST_NOTE` ("the catalyst's favour
 is not counted"): the favour's size is not established and the helper
@@ -688,6 +712,18 @@ certain removal, Chilling, Crackling and Void Flux on the shipped rare
 routes, a refusal that names a modifier the projection placed by its id,
 beside the listed `amulets-resist-spirit` and a route with no resistance
 target, both unchanged.
+`tests/limits_currencies.rs` (1.0.2) covers a Regal Orb, an Orb of
+Alchemy and a plain Chaos Orb in state order over constructed rings in
+`tests/items/limits/` and test copies of `magic-augment-essence` and
+`rare-clean-then-slam` with the new steps: a Regal Orb makes a magic ring
+rare with a target no essence adds and needs a magic item, an Orb of
+Alchemy makes a normal ring rare with two fillers a side and refuses a
+magic one, a plain Chaos Orb fits only where every modifier it may remove
+is a non-target and adds a target on a side with room, and the shipped
+routes regal, alchemise and chaos where the step before is no candidate,
+beside its baselines: the essence before the regal, the transmutation
+first, a whittling Chaos Orb still a removal, and a Divine Orb refused in
+state order.
 `tests/essence_target.rs` (1.0.2) covers essence-only targets over the
 items in `tests/items/essence-target/` (its README lists them): added by
 their essence alone, one tier, refused two at a time, no fractured-base

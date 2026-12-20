@@ -145,6 +145,15 @@ FLUX_CASES = [
     "flux-state-certain",
     "flux-state-before-removal",
 ]
+# 1.0.2's Regal, Alchemy and plain Chaos Orb in state order (§ "Regal,
+# Alchemy and Chaos in state order"): a magic ring no essence finishes, a
+# normal ring with the transmutes blocked, and a rare ring of non-targets
+# with the exalts blocked.
+CURRENCY_CASES = [
+    "regal-magic-no-essence",
+    "alchemy-normal-start",
+    "chaos-state-add",
+]
 
 GREATER ="omen-of-greater-exaltation"
 SIN_EX, DEX_EX = "omen-of-sinistral-exaltation", "omen-of-dextral-exaltation"
@@ -497,7 +506,7 @@ class Cases(unittest.TestCase):
         self.assertEqual(sorted(cases), sorted(OWNERS_CRAFTS + WHITTLE_CONTROLS + LAST_TARGET_CASES
                                                + CERTAIN_FIRST_CASES + LIGHT_WAITS_CASES
                                                + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES + SWAP_CASES
-                                               + FLUX_CASES))
+                                               + FLUX_CASES + CURRENCY_CASES))
         raw = json.loads(CASES.read_text(encoding="utf-8"))
         self.assertIn("crafting-slots-spec.md", raw.get("spec", ""))
 
@@ -2077,6 +2086,188 @@ class StateFlux(unittest.TestCase):
             with self.subTest(none=name):
                 shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
                 self.assertFalse([s for s in shipped["step"] if s["goal"] == "convert"])
+
+
+# --- Regal, Alchemy and a plain Chaos Orb in state order (spec § "Regal,
+# Alchemy and Chaos in state order") -----------------------------------------
+
+REGALS = ["perfect-regal-orb", "greater-regal-orb", "regal-orb"]
+CHAOS_ORBS = ["perfect-chaos-orb", "greater-chaos-orb", "chaos-orb"]
+MAGIC_ROUTES = ["magic-augment-essence", "body-armours-single-prefix", "weapons-physical-generic"]
+
+
+def shipped_steps(name):
+    return tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+
+
+class StateCurrencies(unittest.TestCase):
+    def test_state_regal_makes_a_magic_item_rare(self):
+        # regal-magic-no-essence: a full magic ring, its missing prefix
+        # target added by no essence; the Perfect Regal Orb makes it rare
+        # with that target, its two targets kept
+        c = case("regal-magic-no-essence")
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["magic-augment-essence"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, reasons = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.action.currency, choice.side), ("regal", REGALS[0], None))
+        self.assertEqual(reasons["essence"], "cannot bind")
+        after = sm.apply_hit(st, choice)
+        self.assertEqual(after.item.rarity, "rare")
+        self.assertEqual([m.alias for m in after.item.prefix], ["p1", "p2"])
+        self.assertEqual([m.alias for m in after.item.suffix], ["s1"])
+        # a miss leaves a non-target, as an add's does
+        route = sm.plan(bp, c)
+        self.assertEqual(sm.miss_kind(route.steps[0]), "filler")
+        # it needs a magic item: on the rare it made it does not fit
+        got = sm.fit(after, sm.REGAL_STEP, None, 0, sm.accounting(after))
+        self.assertEqual(got, (None, "needs a magic item"))
+        # control: an essence that adds the missing target is taken first
+        with_essence = copy.deepcopy(c)
+        with_essence.targets = c.targets[:2] + (sm.Target("p2", "prefix", "base", "lesser-essence-of-the-body"),)
+        first = sm.plan(bp, with_essence).record()["steps"][0]
+        self.assertEqual(first["currency"], "lesser-essence-of-the-body")
+        # control: the blueprint without the step has no candidate
+        bare = copy.deepcopy(bp)
+        bare.steps = [s for s in bare.steps if s.id != "regal"]
+        self.assertEqual(sm.plan(bare, c).kind, "route-cannot-finish")
+        # the shipped magic routes list it right after `essence`, guarded to
+        # a magic item, Perfect first, no omen
+        self.assertEqual([a.currency for a in sm.REGAL_STEP.actions], REGALS)
+        for name in MAGIC_ROUTES:
+            with self.subTest(shipped=name):
+                steps = shipped_steps(name)["step"]
+                ids = [s["id"] for s in steps]
+                regal = steps[ids.index("regal")]
+                self.assertEqual(ids.index("regal"), ids.index("essence") + 1)
+                self.assertEqual((regal["goal"], regal["guard"]), ("add-wanted", {"rarity": ["magic"]}))
+                self.assertEqual([a["currency"] for a in regal["action"]], REGALS)
+                self.assertFalse([a for a in regal["action"] if a.get("omens")])
+
+    def test_state_alchemy_projects_two_and_two(self):
+        # alchemy-normal-start: no transmutation fits, so the Orb of
+        # Alchemy makes the ring rare with two fillers on each side
+        # (`alchemy-two-two`); the side slam then has one prefix slot free
+        c = case("alchemy-normal-start")
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["magic-augment-essence"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, reasons = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.step.goal, choice.action.currency), ("alchemy", "fill", sm.ALCHEMY))
+        self.assertEqual(reasons["transmute"], "every alternative blocked")
+        after = sm.apply_hit(st, choice)
+        self.assertEqual(after.item.rarity, "rare")
+        self.assertEqual([[m.role for m in after.item.side(s)] for s in sm.SIDES],
+                         [["filler", "filler"], ["filler", "filler"]])
+        self.assertEqual(sm.missing(after), sm.missing(st), "an alchemy places no target")
+        self.assertEqual(sm.miss_kind(sm.plan(bp, c).steps[0]), "none")
+        # it does not fit a magic item: what it keeps there is not stated
+        magic = copy.deepcopy(st)
+        magic.item.rarity = "magic"
+        got = sm.fit(magic, sm.ALCHEMY_STEP, None, 0, sm.accounting(magic))
+        self.assertEqual(got, (None, "what it keeps on a magic item is not stated"))
+        # control: with the transmutes unblocked, the transmute is first
+        open_ = copy.deepcopy(c)
+        open_.blocked = frozenset()
+        self.assertEqual(sm.plan(bp, open_).record()["steps"][0]["currency"], "perfect-orb-of-transmutation")
+        # the shipped magic routes list it right after `transmute`, guarded
+        # to a normal item, and rely on `alchemy-two-two`
+        self.assertIn("alchemy-two-two", bp.relies_on)
+        for name in MAGIC_ROUTES:
+            with self.subTest(shipped=name):
+                shipped = shipped_steps(name)
+                steps = shipped["step"]
+                ids = [s["id"] for s in steps]
+                alchemy = steps[ids.index("alchemy")]
+                self.assertEqual(ids.index("alchemy"), ids.index("transmute") + 1)
+                self.assertEqual((alchemy["goal"], alchemy["guard"]), ("fill", {"rarity": ["normal"]}))
+                self.assertEqual([a["currency"] for a in alchemy["action"]], [sm.ALCHEMY])
+                self.assertIn("alchemy-two-two", shipped["relies_on"])
+
+    def test_state_chaos_needs_only_non_targets_at_risk(self):
+        # chaos-state-add: two non-targets, two targets missing, the
+        # exalts blocked; the plain Chaos Orb is the last candidate, takes
+        # the prefix (prefixes first) and places the prefix target
+        c = case("chaos-state-add")
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, reasons = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.action.currency, choice.side), ("chaos", CHAOS_ORBS[0], None))
+        self.assertEqual(reasons["side-slam"], "every alternative blocked")
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st)], ["p1", "s1"])
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([m.alias for m in after.item.prefix], ["p1"])
+        self.assertEqual([m.alias for m in after.item.suffix], ["junk-s1"])
+        self.assertEqual(sm.miss_kind(sm.plan(bp, c).steps[0]), "filler")
+        # a target its removal may take: it does not fit, so the route
+        # holding the prefix target has no candidate once the exalts are out
+        with_target = copy.deepcopy(c)
+        with_target.item.prefix[0].role, with_target.item.prefix[0].alias = "target", "p1"
+        with_target.targets = c.targets + (sm.Target("p2", "prefix", "base", None),)
+        st2 = sm.State.from_case(with_target)
+        got = sm.fit(st2, sm.CHAOS_STEP, None, 0, sm.accounting(st2))
+        self.assertEqual(got, (None, "its removal may take a target"))
+        self.assertEqual(sm.plan(bp, with_target).kind, "route-cannot-finish")
+        # a fractured target is out of the removal's reach: it still fits
+        fractured = copy.deepcopy(with_target)
+        fractured.item.prefix[0].fractured = True
+        st3 = sm.State.from_case(fractured)
+        self.assertEqual(sm.fit(st3, sm.CHAOS_STEP, None, 0, sm.accounting(st3)), ([], ""))
+        # a side with room only for some removals: the prefixes full of
+        # non-targets beside a non-target suffix, so a prefix target has a
+        # free slot only if the removal takes a prefix; the suffix target
+        # has one whichever it takes
+        full = copy.deepcopy(c)
+        junk = full.item.prefix[0]
+        full.item.prefix = [junk, sm.Mod("junk-p2", "junk", level=20), sm.Mod("junk-p3", "junk", level=30)]
+        st4 = sm.State.from_case(full)
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st4)], ["s1"])
+        # a family a staying modifier holds is left out; the removed one's
+        # may come back (`chaos-replacement-family`)
+        family = copy.deepcopy(c)
+        family.item.prefix[0].family = "life"
+        family.targets = (sm.Target("p1", "prefix", "base", None, family="life"), c.targets[1])
+        st5 = sm.State.from_case(family)
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st5)], ["s1"])
+        one = copy.deepcopy(family)
+        one.item.suffix = []
+        st6 = sm.State.from_case(one)
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st6)], ["p1", "s1"])
+        # control: a whittle stays a removal, and the reroll's Chaos Orb the
+        # reroll; with the exalts open the slam comes first
+        self.assertEqual(sm.REMOVE.goal, "remove-unwanted")
+        self.assertEqual(sm.REROLL.goal, "reroll")
+        open_ = copy.deepcopy(c)
+        open_.blocked = frozenset()
+        self.assertEqual(sm.plan(bp, open_).record()["steps"][0]["currency"], "perfect-exalted-orb")
+        # the shipped rare routes end with it, guarded to a rare item, and
+        # rely on the reroll's facts
+        self.assertEqual([a.currency for a in sm.CHAOS_STEP.actions], CHAOS_ORBS)
+        for name in ("rare-clean-then-slam", "close-a-side"):
+            with self.subTest(shipped=name):
+                shipped = shipped_steps(name)
+                last = shipped["step"][-1]
+                self.assertEqual((last["id"], last["goal"], last["guard"]),
+                                 ("chaos", "add-wanted", {"rarity": ["rare"]}))
+                self.assertEqual([a["currency"] for a in last["action"]], CHAOS_ORBS)
+                self.assertFalse([a for a in last["action"] if a.get("omens")])
+                self.assertLessEqual({"chaos-replacement-family", "chaos-replacement-side", "family-excludes"},
+                                     set(shipped["relies_on"]))
+                self.assertEqual(sm.BLUEPRINTS[name].steps[-1], sm.CHAOS_STEP)
+        # no new step has the goal `reroll`, which the route order reads
+        for name in MAGIC_ROUTES + ["rare-clean-then-slam", "close-a-side"]:
+            with self.subTest(no_reroll=name):
+                self.assertFalse([s for s in shipped_steps(name)["step"] if s["goal"] == "reroll"])
 
 
 # --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The

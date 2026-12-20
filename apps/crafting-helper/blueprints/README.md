@@ -45,7 +45,13 @@ only where its removal is certain (`docs/crafting-helper/blueprints.md`
 `weapons-physical-generic` (no weapon class holds a resistance) and the
 two chaos reroll blueprints carry one `flux` convert step with the four
 fluxes before their `remove` (`remove-down`) step
-(`docs/crafting-helper/blueprints.md` § "Fluxes in state order"). Each
+(`docs/crafting-helper/blueprints.md` § "Fluxes in state order").
+`magic-augment-essence`, `weapons-physical-generic` and
+`body-armours-single-prefix` carry an `alchemy` step after `transmute`
+and a `regal` step after `essence`, and `close-a-side` and
+`rare-clean-then-slam` end with a plain `chaos` step, each taken only
+where the step before it is no candidate (since 1.0.2;
+`docs/crafting-helper/blueprints.md` § "State-ordered blueprints"). Each
 names in `relies_on` the facts its route leans on
 that no official source states. The other ten are listed:
 seven from the owner's Discord paste of 2026-10-28, `fracture-first`

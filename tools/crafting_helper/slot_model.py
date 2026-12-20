@@ -50,7 +50,12 @@ What is here:
 - new in 1.0.2, a flux in state order (`FLUXES`, `FLUX_STEP`, the spec's
   "A flux in state order"): a case's modifiers and targets may name a
   plain `resistance`, and every v2 and chaos reroll blueprint carries one
-  `convert` step before its `remove` (`remove-down`) step.
+  `convert` step before its `remove` (`remove-down`) step;
+- new in 1.0.2, Regal, Alchemy and a plain Chaos Orb in state order
+  (`REGAL_STEP`, `ALCHEMY_STEP`, `CHAOS_STEP`, the spec's "Regal, Alchemy
+  and Chaos in state order"): `magic-augment-essence` regals after its
+  essence and alchemises after its transmute, and `rare-clean-then-slam`
+  and `close-a-side` end with a Chaos Orb add.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -140,6 +145,8 @@ ESSENCES = tuple(f"{g}essence-of-{f}" for f in ESSENCE_FAMILIES for g in ("lesse
 ANNUL = "orb-of-annulment"
 CHAOS = "chaos-orb"
 CHAOS_GRADES = ("chaos-orb", "greater-chaos-orb", "perfect-chaos-orb")
+REGALS = ("regal-orb", "greater-regal-orb", "perfect-regal-orb")
+ALCHEMY = "orb-of-alchemy"
 FRACTURE = "fracturing-orb"
 DESECRATE = "desecrate"
 REVEAL = "reveal"
@@ -159,7 +166,7 @@ RESISTANCES = ("fire", "cold", "lightning", "chaos")
 # The grades with a minimum modifier level (`currency-min-level`); on a
 # jewel one is passed over, and the plain orb named (spec § "Chaos reroll").
 MIN_LEVEL_GRADES = frozenset(
-    c for c in EXALTS + AUGMENTS + TRANSMUTES + CHAOS_GRADES
+    c for c in EXALTS + AUGMENTS + TRANSMUTES + CHAOS_GRADES + REGALS
     if c.startswith(("greater-", "perfect-")))
 JEWELS = "Jewels"
 
@@ -218,6 +225,10 @@ def kind(currency):
         return "augment"
     if currency in TRANSMUTES:
         return "transmute"
+    if currency in REGALS:
+        return "regal"
+    if currency == ALCHEMY:
+        return "alchemy"
     if currency in ESSENCES:
         return "essence"
     if currency == ANNUL:
@@ -491,12 +502,13 @@ def two_open_one_reserved(acc):
 
 def landing_sides(state, currency, omens):
     """The sides an adding currency can put its modifier on, as the item
-    stands (with a transmute, as the magic item it makes)."""
+    stands (with a transmute, as the magic item it makes; with a regal, as
+    the rare one)."""
     k = kind(currency)
-    if k not in ("exalt", "augment", "transmute"):
+    if k not in ("exalt", "augment", "transmute", "regal"):
         raise ValueError(f"{currency!r} adds no random modifier")
     restricted = next((omen_side(o) for o in omens if o in SIDE_OMENS["exalt"].values()), None)
-    rarity = "magic" if k == "transmute" else state.item.rarity
+    rarity = {"transmute": "magic", "regal": "rare"}.get(k, state.item.rarity)
     sides = [s for s in SIDES if slot_cap(state, rarity, s) - len(state.item.side(s)) > 0]
     if restricted is not None:
         return [restricted] if restricted in sides else []
@@ -629,6 +641,16 @@ SWAP_FACTS = ("removal-equally-likely", "essence-full-side-removal", "family-exc
 # on documented facts only (`flux-one-random`, `fractured-not-removed`), so
 # it adds nothing to `relies_on`.
 FLUX_STEP = Step("flux", "convert", bind="any-remaining", actions=_grades(tuple(FLUXES)))
+# Regal, Alchemy and a plain Chaos Orb in state order (spec § "Regal,
+# Alchemy and Chaos in state order"): each listed after the step it stands
+# in for, so taken only where that step is no candidate. The alchemy rests
+# on `alchemy-two-two`; the Chaos Orb's add on the reroll's facts.
+REGAL_STEP = Step("regal", "add-wanted", guard=(("rarity", ("magic",)),),
+                  actions=_grades(tuple(reversed(REGALS))))
+ALCHEMY_STEP = Step("alchemy", "fill", guard=(("rarity", ("normal",)),), actions=(Action(ALCHEMY),))
+CHAOS_STEP = Step("chaos", "add-wanted", guard=(("rarity", ("rare",)),),
+                  actions=_grades(tuple(reversed(CHAOS_GRADES))))
+CHAOS_FACTS = ("chaos-replacement-family", "chaos-replacement-side")
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
@@ -649,9 +671,10 @@ BLUEPRINTS = {
                  guard=(("one_side_open", True),),
                  actions=_grades(PERFECT_FIRST, ("greater-omen",))),
             SIDE_SLAM,
+            CHAOS_STEP,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
-                                                                       "omens-active-before-use"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + (
+            "open-side-landing", "omens-active-before-use"),
     ),
     "essence-desecrate-double-slam": Blueprint(
         id="essence-desecrate-double-slam",
@@ -684,12 +707,14 @@ BLUEPRINTS = {
         steps=[
             Step("transmute", "add-wanted", guard=(("rarity", ("normal",)),),
                  actions=_grades(tuple(reversed(TRANSMUTES)))),
+            ALCHEMY_STEP,
             Step("remove-magic", "remove-unwanted", side="blocked",
                  guard=(("rarity", ("magic",)),),
                  actions=(Action(ANNUL, ("side-omen",)), Action(ANNUL))),
             Step("augment", "add-wanted", guard=(("rarity", ("magic",)),),
                  actions=_grades(tuple(reversed(AUGMENTS)))),
             ESSENCE_STEP,
+            REGAL_STEP,
             REVEAL_LAST,
             LIGHT_LAST,
             FLUX_STEP,
@@ -700,15 +725,16 @@ BLUEPRINTS = {
             SIDE_SLAM,
         ],
         relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
-                                                                       "omens-active-before-use"),
+                                                                       "omens-active-before-use",
+                                                                       "alchemy-two-two"),
     ),
     "rare-clean-then-slam": Blueprint(
         id="rare-clean-then-slam",
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
-        steps=[REVEAL_LAST, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
-                                                                       "omens-active-before-use"),
+        steps=[REVEAL_LAST, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM, CHAOS_STEP],
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + (
+            "open-side-landing", "omens-active-before-use"),
     ),
 }
 
@@ -817,6 +843,41 @@ def chaos_placeable(state):
         if free > 0:
             out.append(t)
     return out
+
+
+def chaos_add_placeable(state):
+    """The missing targets a plain Chaos Orb on an `add-wanted` step can add
+    (spec § "Regal, Alchemy and Chaos in state order"): those the reroll's
+    rules let it add whichever modifier that is not fractured its removal
+    takes. Base pool, not the essence binding's, in target order; none when
+    the item holds no such modifier."""
+    removable_by_chaos = unfractured(state)
+    if not removable_by_chaos:
+        return []
+    claimed = state.bindings.get("essence")
+    out = []
+    for t in missing(state):
+        if t.pool != "base" or t.alias == claimed:
+            continue
+        fits = True
+        for side, removed in removable_by_chaos:
+            staying = {m.family for m in state.item.mods() if m is not removed and m.family}
+            free = rare_cap(state, t.side) - len(state.item.side(t.side)) + (1 if side == t.side else 0)
+            if (t.family is not None and t.family in staying) or free <= 0:
+                fits = False
+                break
+        if fits:
+            out.append(t)
+    return out
+
+
+def chaos_add_takes(state):
+    """(side, modifier) the plain Chaos Orb's removal takes if it hits: the
+    first it may take in the order a safe swap's removal lists them
+    (prefixes first, fillers last)."""
+    risk = unfractured(state)
+    ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
+    return ordered[0]
 
 
 def swap_target(state):
@@ -1196,6 +1257,21 @@ def fit(state, step, side, index, acc):
         if step.goal == "add-wanted" and not any(t.side in lands for t in placeable(state, step)):
             return None, "no target it can place where it lands"
         return omens, ""
+    if k == "regal":
+        # spec § "Regal, Alchemy and Chaos in state order": a magic item,
+        # one modifier added under the rare caps (`regal-adds-one`)
+        if item.rarity != "magic":
+            return None, "needs a magic item"
+        lands = landing_sides(state, action.currency, omens)
+        if not any(t.side in lands for t in placeable(state, step)):
+            return None, "no target it can place where it lands"
+        return omens, ""
+    if k == "alchemy":
+        if item.rarity == "magic":
+            return None, "what it keeps on a magic item is not stated"
+        if item.rarity != "normal":
+            return None, "needs a normal item"
+        return omens, ""
     if k == "essence":
         if item.rarity != "magic":
             return None, "needs a magic item"
@@ -1244,9 +1320,22 @@ def fit(state, step, side, index, acc):
             return None, "no missing target a swap currency it may use adds"
         got, why = swap_fit(state, t)
         return (None, why) if got is None else (omens, "")
+    if k == "chaos" and WHITTLING not in omens and step.goal == "add-wanted":
+        # the plain Chaos Orb's add (spec § "Regal, Alchemy and Chaos in
+        # state order"): every modifier its removal may take a non-target
+        if item.rarity != "rare":
+            return None, "needs a rare item"
+        risk = unfractured(state)
+        if not risk:
+            return None, "nothing its removal could take"
+        if any(m.is_target for _, m in risk):
+            return None, "its removal may take a target"
+        if not chaos_add_placeable(state):
+            return None, "no missing target it can add whichever modifier its removal takes"
+        return omens, ""
     if k == "chaos" and WHITTLING not in omens:
         if step.goal != "reroll":
-            raise ValueError("a Chaos Orb without Omen of Whittling is modelled for the reroll only")
+            raise ValueError("a Chaos Orb without Omen of Whittling is modelled for the reroll and an add only")
         if item.rarity != "rare":
             return None, "needs a rare item"
         if not chaos_placeable(state):
@@ -1533,15 +1622,33 @@ def apply_hit(state, choice):
         turned.alias, turned.role, turned.level = t.alias, "target", None
         turned.family, turned.resistance, turned.crafted = t.family, t.resistance, False
         return new
+    if k == "chaos" and step.goal == "add-wanted":
+        # the plain Chaos Orb's add: its first take goes, its first aim is
+        # placed (spec § "Regal, Alchemy and Chaos in state order")
+        target = chaos_add_placeable(state)[0]
+        s, removed = chaos_add_takes(state)
+        item.side(s).pop(state.item.side(s).index(removed))
+        _place(new, target_by_alias(new, target.alias))
+        return new
+    if k == "alchemy":
+        # rare with four fillers, two a side (`alchemy-two-two`)
+        item.rarity = "rare"
+        for s in SIDES:
+            for _ in range(min(2, rare_cap(new, s) - len(item.side(s)))):
+                new.fillers += 1
+                item.side(s).append(Mod(f"filler-{new.fillers}", "filler"))
+        return new
     if k == "chaos" and step.goal == "reroll":
         s, removed = reroll_one(state)
         target = chaos_placeable(state)[0]
         item.side(s).pop(state.item.side(s).index(removed))
         _place(new, target_by_alias(new, target.alias))
         return new
-    if k in ("exalt", "augment", "transmute"):
+    if k in ("exalt", "augment", "transmute", "regal"):
         if k == "transmute":
             item.rarity = "magic"
+        if k == "regal":
+            item.rarity = "rare"
         if step.goal == "fill":
             for _ in range(count):
                 new.fillers += 1
@@ -1767,7 +1874,7 @@ def miss_kind(ps):
         return "repeat"
     if rec["goal"] == "fill":
         return "none"
-    if k in ("exalt", "augment", "transmute"):
+    if k in ("exalt", "augment", "transmute", "regal") or (k == "chaos" and rec["goal"] == "add-wanted"):
         return "filler"
     if k == "reveal":
         return "wrong-reveal"

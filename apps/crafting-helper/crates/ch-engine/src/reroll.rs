@@ -163,21 +163,56 @@ pub(crate) fn chaos_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<usize
     let Some(removed) = reroll_one(st) else {
         return Vec::new();
     };
-    let sides = chaos_sides(st, removed);
-    let staying: Vec<&String> = st
+    can.iter()
+        .copied()
+        .filter(|&t| chaos_can_add(ctx, st, removed, t))
+        .collect()
+}
+
+/// Whether a Chaos Orb whose removal takes the modifier at `removed` can
+/// add target `t`: no family shared with a modifier that stays (the
+/// removed one's may come back), on a side with a free slot once the
+/// removal is made.
+fn chaos_can_add(ctx: &Ctx, st: &State, removed: usize, t: usize) -> bool {
+    let target = &ctx.targets[t];
+    let staying = st
         .mods
         .iter()
         .enumerate()
         .filter(|(i, _)| *i != removed)
-        .flat_map(|(_, m)| m.family.iter())
-        .collect();
+        .flat_map(|(_, m)| m.family.iter());
+    chaos_sides(st, removed).contains(&target.side)
+        && !staying.into_iter().any(|f| target.family.contains(f))
+}
+
+/// Of `can`, those a plain Chaos Orb on an `add-wanted` step can add
+/// whichever modifier its removal takes (docs/models/crafting-slots-spec.md,
+/// "Regal, Alchemy and Chaos in state order"): the reroll's rules hold with
+/// each unfractured modifier removed in turn. None when the item holds no
+/// unfractured modifier.
+pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<usize> {
+    let risk = unfractured(st);
+    if risk.is_empty() {
+        return Vec::new();
+    }
     can.iter()
         .copied()
-        .filter(|&t| {
-            let target = &ctx.targets[t];
-            sides.contains(&target.side) && !target.family.iter().any(|f| staying.contains(&f))
-        })
+        .filter(|&t| risk.iter().all(|&removed| chaos_can_add(ctx, st, removed, t)))
         .collect()
+}
+
+/// The position in `st.mods` of the modifier a plain Chaos Orb's removal
+/// takes in the projection: the first unfractured one in the order the
+/// safe swap's removal lists them (fillers last, prefixes first).
+pub(crate) fn chaos_add_take(st: &State) -> Option<usize> {
+    let risk = unfractured(st);
+    [false, true].into_iter().find_map(|filler| {
+        SIDES.into_iter().find_map(|side| {
+            risk.iter()
+                .copied()
+                .find(|&i| st.mods[i].side == side && st.mods[i].filler == filler)
+        })
+    })
 }
 
 /// Whether a currency of minimum modifier level `mml` can add target `t`

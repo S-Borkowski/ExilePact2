@@ -37,6 +37,11 @@ fn blocked(ids: &[&str]) -> Vec<String> {
     ids.iter().map(|s| s.to_string()).collect()
 }
 
+/// The three Regal Orbs. Since 1.0.2 a magic belt whose missing target no
+/// essence adds is finished by a Regal Orb, so the no-route tests below
+/// block them to keep their premise.
+const REGALS: [&str; 3] = ["perfect-regal-orb", "greater-regal-orb", "regal-orb"];
+
 #[test]
 fn as_high_as_possible_without_an_essence_keeps_the_best_tier_baseline() {
     // Today's meaning: a floor-less target without the flag is the best
@@ -64,7 +69,11 @@ fn an_explicit_floor_is_not_lowered_baseline() {
     fire.flexible = true;
     assert_eq!(floors(&with_fire(fire), &[])[0], (2, 1, false));
     let plan = shipped()
-        .plan(&item(MAGIC), &with_fire(Target::new(FIRE, Some(2))), &[])
+        .plan(
+            &item(MAGIC),
+            &with_fire(Target::new(FIRE, Some(2))),
+            &blocked(&REGALS),
+        )
         .unwrap();
     assert!(plan.routes.is_empty());
 }
@@ -74,13 +83,14 @@ fn as_high_as_possible_takes_the_essence_tier() {
     let engine = shipped();
     let belt = item(MAGIC);
     // At the best tier, T1, no route: today's behaviour.
+    let regals = blocked(&REGALS);
     let exact = engine
-        .plan(&belt, &with_fire(Target::new(FIRE, None)), &[])
+        .plan(&belt, &with_fire(Target::new(FIRE, None)), &regals)
         .unwrap();
     assert!(exact.routes.is_empty());
 
     let flexible = with_fire(Target::flexible(FIRE));
-    let plan = engine.plan(&belt, &flexible, &[]).unwrap();
+    let plan = engine.plan(&belt, &flexible, &regals).unwrap();
     assert_eq!(plan.targets[0].floor, 3);
     assert_eq!(plan.targets[0].best_tier, 1);
     assert!(plan.targets[0].flexible);
@@ -95,7 +105,7 @@ fn as_high_as_possible_takes_the_essence_tier() {
     );
     // The same routes as an explicit At least T3.
     let explicit = engine
-        .plan(&belt, &with_fire(Target::new(FIRE, Some(3))), &[])
+        .plan(&belt, &with_fire(Target::new(FIRE, Some(3))), &regals)
         .unwrap();
     let names = |p: &ch_engine::Plan| -> Vec<String> {
         p.routes.iter().map(|r| r.blueprint.clone()).collect()
