@@ -698,8 +698,9 @@ fn windfall_diag_line_names_the_proposal_shown() {
 
 /// The same windfall with the cost off: every route from the boots now is
 /// as likely as finishing the Chaos reroll, so the line says none is
-/// better. Negative control: a hit on the target its step aimed at reads
-/// no windfall and writes no line.
+/// better, and what was compared: each kind's candidate, ranked by chance
+/// with the cost off. Negative control: a hit on the target its step aimed
+/// at reads no windfall and writes no line.
 #[test]
 fn windfall_diag_line_says_none_better() {
     let tmp = tempfile::tempdir().unwrap();
@@ -718,7 +719,9 @@ fn windfall_diag_line_says_none_better() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].starts_with("craft: windfall "), "{}", lines[0]);
     assert!(lines[0].contains("suffix-to-fire-resistance"), "{}", lines[0]);
-    assert!(lines[0].contains("proposal: none better"), "{}", lines[0]);
+    assert!(lines[0].contains("proposal: none better (compared "), "{}", lines[0]);
+    assert!(lines[0].contains(" by chance"), "{}", lines[0]);
+    assert!(!lines[0].contains(" by cost"), "{}", lines[0]);
     no_item_text(&dir, &boots_after());
 
     let dir = tmp.path().join("ring");
@@ -732,4 +735,32 @@ fn windfall_diag_line_says_none_better() {
     app.shutdown();
     assert!(diag_lines(&dir).iter().any(|l| l.starts_with("craft: hit at ")));
     assert_eq!(windfall_lines(&dir), Vec::<String>::new());
+}
+
+/// With the cost on, a windfall whose proposal comes to none better logs
+/// what was compared ranked by cost. The amulet of
+/// `windfall_with_nothing_better_raises_none`, guided with *Show average
+/// cost* on and the hour priced: its fracture-first candidates all have a
+/// full cost per finished item, so that kind is ranked by cost.
+#[test]
+fn windfall_diag_line_says_compared_by_cost() {
+    let after_path = app_root().join("crates/ch-engine/tests/items/gear/amulets-resist-spirit/10-slam-es.txt");
+    let after = std::fs::read_to_string(&after_path).unwrap().replace("\r\n", "\n");
+    let before = without_mod(&after, "to Chaos Resistance");
+    let list = own_targets_plus(&after, ("prefix-increased-armour", None));
+    let tmp = tempfile::tempdir().unwrap();
+    let app = cost_quiver_app(tmp.path());
+    app.grab_text(Some(&before));
+    app.set_targets(&list);
+    app.choose_route(REROLL);
+    app.accept_craft();
+    let view = app.grab_text(Some(&after));
+    assert_eq!(guiding(&view).history.len(), 1);
+    assert_eq!(guiding(&view).proposal, None);
+    app.shutdown();
+    let lines = windfall_lines(tmp.path());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("proposal: none better (compared "), "{}", lines[0]);
+    assert!(lines[0].contains(" by cost"), "{}", lines[0]);
+    no_item_text(tmp.path(), &after);
 }

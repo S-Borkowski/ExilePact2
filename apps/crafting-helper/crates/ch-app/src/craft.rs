@@ -143,12 +143,16 @@
 //!   every gain unaimed). Each kept outcome whose reading found a windfall
 //!   logs, after its `craft: <hit|miss> at <step>` line, `craft: windfall
 //!   <mod id> <unaimed|harder>[, ...]; ` and what the proposal came to
-//!   (`proposal: shown <n>`, `proposal: none better`, `remainder refused:
-//!   <why>`), with `; fracture gamble refused: <why>` when the orb's
-//!   reading was refused; `craft: windfalls refused: <why>` when the
-//!   engine refused the reading, and `craft: windfalls not read at
-//!   <step>: aims unknown` ([`Craft::windfall_line`]). Mod ids, step ids
-//!   and the engine's words only, never item text.
+//!   (`proposal: shown <n>`; `proposal: none better (compared <blueprint
+//!   id> by <cost|chance>[, ...])`, the candidate of each kind the
+//!   proposal compared, the fracture kind first, as [`best_route`] picked
+//!   and ranked it, or `(compared no route)`; `proposal: none better (the
+//!   remainder's chance is unknown)`; `remainder refused: <why>`), with
+//!   `; fracture gamble refused: <why>` when the orb's reading was
+//!   refused; `craft: windfalls refused: <why>` when the engine refused
+//!   the reading, and `craft: windfalls not read at <step>: aims unknown`
+//!   ([`Craft::windfall_line`]). Mod ids, step ids and the engine's words
+//!   only, never item text.
 //!
 //! The copy marked Rust's in `docs/crafting-helper/ui-design.md` §
 //! "Rust-produced copy" is made here: a step's instruction and target
@@ -173,7 +177,7 @@ use ch_engine::chain::TOLERANCE;
 use ch_engine::cost::{self, BasePrice, Basis, Per, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
     catalogue_item, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
-    EssenceSwap, FractureGamble, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
+    EssenceSwap, FractureGamble, GambleTarget, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
     Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod, Windfall, WindfallWhy,
 };
 
@@ -1491,7 +1495,11 @@ fn step_aims(shown: Option<&Shown>, next: &Next, step: &str) -> Option<Vec<Strin
 /// The `diag.log` line of the last kept outcome's windfall reading on `g`
 /// (with *Show average cost* on, `costing`): `craft: windfall <mod id>
 /// <unaimed|harder>[, ...]; ` and what the proposal came to (`proposal:
-/// shown <n>`, `proposal: none better`, `remainder refused: <why>`), then
+/// shown <n>`; `proposal: none better (compared <blueprint id> by
+/// <cost|chance>[, ...])`, the candidate of each kind [`proposal_picks`]
+/// compared, the fracture kind first, or `(compared no route)`; `proposal:
+/// none better (the remainder's chance is unknown)`; `remainder refused:
+/// <why>`), then
 /// `; fracture gamble refused: <why>` when the orb's reading was refused;
 /// `craft: windfalls refused: <why>` when the engine refused the reading;
 /// `craft: windfalls not read at <step>: aims unknown`. `None` when the
@@ -1518,7 +1526,10 @@ fn reading_line(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
                 (None, None) if raised.rest.as_ref().is_some_and(|r| r.chance.chance.is_none()) => {
                     "proposal: none better (the remainder's chance is unknown)".to_string()
                 }
-                (None, None) => "proposal: none better".to_string(),
+                (None, None) => {
+                    let picks = proposal_picks(engine, g, costing);
+                    format!("proposal: none better ({})", compared_words(picks.as_ref()))
+                }
             };
             let mut line = format!("craft: windfall {}; {came_to}", found.join(", "));
             if let Some(why) = &raised.gamble_refused {
@@ -1526,6 +1537,23 @@ fn reading_line(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
             }
             Some(line)
         }
+    }
+}
+
+/// What a proposal that came to none better compared, for its `diag.log`
+/// line: `compared <blueprint id> by <cost|chance>[, ...]`, the fracture
+/// kind's candidate first, then the other route's, each as [`best_route`]
+/// picked and ranked it; `compared no route` when neither kind had one.
+fn compared_words(picks: Option<&Picks>) -> String {
+    let entries: Vec<String> = picks
+        .into_iter()
+        .flat_map(|p| p.fracture.map(|(_, route, ranked)| (route, ranked)).into_iter().chain(p.route))
+        .map(|(route, ranked)| format!("{} by {}", route.blueprint, ranked.word()))
+        .collect();
+    if entries.is_empty() {
+        "compared no route".to_string()
+    } else {
+        format!("compared {}", entries.join(", "))
     }
 }
 
@@ -2106,17 +2134,11 @@ fn proposal_view(
     g: &Guiding,
     costing: Option<&Costing>,
 ) -> Option<RouteProposalView> {
-    let raised = g.proposal.as_ref()?;
-    let engine = engine?;
-    if g.guide.status != Status::Active {
-        return None;
-    }
+    let picks = proposal_picks(engine, g, costing)?;
+    let (raised, engine) = (g.proposal.as_ref()?, engine?);
+    let rest = raised.rest.as_ref()?;
     let item = &g.item.item;
     let targets = &g.guide.targets;
-    let rest = raised.rest.as_ref()?;
-    // With the remainder's chance unknown nothing can be called better.
-    rest.chance.chance?;
-    let others: Vec<&Route> = raised.others.iter().collect();
     let column = |route: &Route| {
         let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
         ProposalColumnView {
@@ -2160,12 +2182,7 @@ fn proposal_view(
     // Fracture the gained target: the item itself becomes the fractured
     // base. Only for a gained target the orb can pick.
     if let Some(gamble) = &raised.gamble {
-        let gained = raised
-            .windfalls
-            .iter()
-            .find_map(|w| gamble.targets.iter().find(|t| t.mod_id == w.mod_id));
-        let kind: Vec<&Route> = others.iter().copied().filter(|r| fractures_first(r)).collect();
-        if let (Some(target), Some(route)) = (gained, best_route(&kind, costing)) {
+        if let Some((target, route, _)) = picks.fracture {
             if let Some(better) = better_words(route, rest, costing) {
                 // The route is worked whichever target the orb fractures,
                 // not only the gained one the column's title names.
@@ -2187,8 +2204,7 @@ fn proposal_view(
             }
         }
     }
-    let kind: Vec<&Route> = others.iter().copied().filter(|r| !fractures_first(r)).collect();
-    if let Some(route) = best_route(&kind, costing) {
+    if let Some((route, _)) = picks.route {
         if let Some(better) = better_words(route, rest, costing) {
             alternatives.push(alternative(
                 route,
@@ -2256,12 +2272,71 @@ fn per_item_cost(route: &Route, costing: Option<&Costing>) -> Option<f64> {
     (!u.at_least && route.chance.chance.is_some_and(|p| p > 0.0)).then_some(u.exalted)
 }
 
+/// What [`best_route`] ranked one kind of alternative by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ranked {
+    /// The cost per finished item: the cost on, every candidate with a
+    /// full number.
+    Cost,
+    /// The known chance.
+    Chance,
+}
+
+impl Ranked {
+    fn word(self) -> &'static str {
+        match self {
+            Ranked::Cost => "cost",
+            Ranked::Chance => "chance",
+        }
+    }
+}
+
+/// The candidate of each kind of alternative a proposal compares with
+/// finishing the route, as [`best_route`] picked it, with what it ranked by.
+struct Picks<'a> {
+    /// The best route whose first step is the Fracturing Orb, with the
+    /// gained target the orb can pick: only with the orb's reading and a
+    /// gained target in its pool.
+    fracture: Option<(&'a GambleTarget, &'a Route, Ranked)>,
+    /// The best other route.
+    route: Option<(&'a Route, Ranked)>,
+}
+
+/// The candidates [`proposal_view`] compares with finishing the route on
+/// `g`, and that the `diag.log` reading names ([`reading_line`]): one code
+/// path, so the line cannot drift from the choice. `None` when nothing is
+/// compared: no windfall, no engine, the guide no longer active, or the
+/// remainder refused or its chance unknown (nothing can be called better).
+fn proposal_picks<'a>(engine: Option<&Engine>, g: &'a Guiding, costing: Option<&Costing>) -> Option<Picks<'a>> {
+    let raised = g.proposal.as_ref()?;
+    engine?;
+    if g.guide.status != Status::Active {
+        return None;
+    }
+    raised.rest.as_ref()?.chance.chance?;
+    let fracture = raised.gamble.as_ref().and_then(|gamble| {
+        let gained = raised
+            .windfalls
+            .iter()
+            .find_map(|w| gamble.targets.iter().find(|t| t.mod_id == w.mod_id))?;
+        let kind: Vec<&Route> = raised.others.iter().filter(|r| fractures_first(r)).collect();
+        let (route, ranked) = best_route(&kind, costing)?;
+        Some((gained, route, ranked))
+    });
+    let kind: Vec<&Route> = raised.others.iter().filter(|r| !fractures_first(r)).collect();
+    Some(Picks {
+        fracture,
+        route: best_route(&kind, costing),
+    })
+}
+
 /// The best of one kind of alternative, in the fractured-base note's order
 /// (`ch_engine::headline`): the lowest cost per finished item when the cost
 /// is on and every candidate has a full number, otherwise the highest known
-/// chance; ties within the chain's tolerance go to plan order. `None` with
-/// no candidate, or none with a number to compare.
-fn best_route<'a>(candidates: &[&'a Route], costing: Option<&Costing>) -> Option<&'a Route> {
+/// chance; ties within the chain's tolerance go to plan order. With it,
+/// which of the two it ranked by. `None` with no candidate, or none with a
+/// number to compare.
+fn best_route<'a>(candidates: &[&'a Route], costing: Option<&Costing>) -> Option<(&'a Route, Ranked)> {
     let costs: Vec<Option<f64>> = candidates.iter().map(|r| per_item_cost(r, costing)).collect();
     let by_cost = !costs.is_empty() && costs.iter().all(Option::is_some);
     // Lower is better: the cost, or the chance negated.
@@ -2281,7 +2356,8 @@ fn best_route<'a>(candidates: &[&'a Route], costing: Option<&Costing>) -> Option
             best = Some((k, x));
         }
     }
-    best.map(|(k, _)| candidates[k])
+    let ranked = if by_cost { Ranked::Cost } else { Ranked::Chance };
+    best.map(|(k, _)| (candidates[k], ranked))
 }
 
 /// What the fracture column's `better` sentence ends with, before its full

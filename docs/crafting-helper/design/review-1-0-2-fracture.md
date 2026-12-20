@@ -250,7 +250,17 @@ How the evidence was gathered:
   instrument, measures the same totals and the stress total at 960, 880
   and 600 px in both themes.
 - **Detector:** `impeccable detect --json apps/crafting-helper/src/craft`
-  returned `[]` (exit 0), before and after the changes.
+  returned `[]` (exit 0), before and after the changes. A positive
+  control on 2026-12-20 showed the detector flags a `.svelte` file, so
+  that `[]` is a clean result: `BetterRoute.svelte` copied into a
+  throwaway folder under `%TEMP%` (outside any checkout, deleted after),
+  with one element injected whose inline style draws gradient text
+  (`background-clip: text` over a `linear-gradient`), reported 1 finding
+  (`gradient-text`, exit 2). The control's limit: a 4 px coloured
+  `border-left` rule injected into the copy's `<style>` block first was
+  not flagged (`[]`), so the clean result covers the patterns the
+  detector reads in a `.svelte` file, not every ban. Rerun over
+  `apps/crafting-helper/src/craft` after the control: `[]` (exit 0).
 - **taste-skill's tools:** `lint.mjs --app` over `FractureOffer.svelte`,
   `BetterRoute.svelte`, `RoutePreview.svelte` and `CraftArea.svelte`: 0
   FAIL, 0 WARN. `inspect.mjs --app` was tried against the dev server's
