@@ -3063,10 +3063,11 @@ essence's own modifier as a target.
   the Chaos reroll alone.
   A jawbone desecrates the four weapon classes on the owner's word, not
   established (`jawbone-new-weapons`), and a jewel desecrates with the
-  Cranium at two prefixes and two suffixes (`rare-jewel-two-two`). On a
-  jewel, Fracture a target first slams with a plain Exalted Orb, since a
-  jewel takes no Perfect one, and the catalyst route covers jewels with
-  the Refined catalysts. Belts stay out of the catalyst route.
+  Cranium at two prefixes and two suffixes, also not established
+  (`rare-jewel-two-two`). On a jewel, Fracture a target first slams with a
+  plain Exalted Orb: the helper offers a jewel no Perfect one, since a
+  minimum modifier level only adds cost there, and the catalyst route
+  covers jewels with the Refined catalysts. Belts stay out of the catalyst route.
 - **The route order puts an essence route first only where its essence
   adds a target.** With the bone routes naming every class, the route
   order is: routes that reroll the item away last; before them, a route
@@ -3094,11 +3095,14 @@ essence's own modifier as a target.
   rare`, `Essence, desecrate the hardest`, `Magic with two good
   modifiers`, the single-prefix body armour and the two Chaos reroll
   routes turn a resistance you do not want into a missing fire, cold,
-  lightning or chaos resistance target, before any removal. A flux is used
+  lightning or chaos resistance target, before any removal, assuming the
+  new modifier reaches the target's floor (how a flux maps tiers is not
+  established). A flux is used
   only where it can turn a resistance that is not a target, and never
   with a resistance of its own type on the item, since it cannot make a
-  second. With one it can turn, or none of them a target, it is certain
-  and goes before a certain removal; where it may turn a target, the step
+  second. With one it can turn, or none of them a target, the route
+  counts it as certain on that assumption and puts it before a certain
+  removal; where it may turn a target, the step
   names it like a removal does and the route's chance is unknown. The
   weapon routes get none: no weapon holds a resistance modifier.
 - **Regal Orb, Orb of Alchemy and a plain Chaos Orb on the state-ordered
