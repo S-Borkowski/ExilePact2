@@ -555,11 +555,19 @@ fn a_cheaper_fracture_is_proposed_with_its_gamble() {
     assert_eq!(fracture.blueprint, "chaos-reroll-fracture-first");
     assert_eq!(fracture.title, "Fracture +#% to Fire Resistance");
     assert!(fracture.better.starts_with("Cheaper: about "), "{}", fracture.better);
+    // The column's route is worked whichever target the orb fractures, not
+    // only the one its title names.
     assert!(
-        fracture.better.ends_with(" Exalted Orbs per finished item."),
+        fracture
+            .better
+            .ends_with(" Exalted Orbs per finished item, whichever target the orb fractures."),
         "{}",
         fracture.better
     );
+    // A route column's sentence keeps its own ending.
+    for alt in p.alternatives.iter().skip(1) {
+        assert!(!alt.better.contains("whichever target"), "{}", alt.better);
+    }
     // Five modifiers the orb can fracture, every one a target.
     assert_eq!(fracture.odds.as_deref(), Some("~20%"));
     assert_eq!(

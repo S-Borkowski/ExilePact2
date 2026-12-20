@@ -79,7 +79,7 @@
       "proposal": {
         "alternatives": [
           {
-            "better": "Cheaper: about 144 against about 222 Exalted Orbs per finished item.",
+            "better": "Cheaper: about 144 against about 222 Exalted Orbs per finished item, whichever target the orb fractures.",
             "blueprint": "chaos-reroll-fracture-first",
             "chance": "certain",
             "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17).",

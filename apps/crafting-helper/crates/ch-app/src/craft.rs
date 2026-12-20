@@ -114,7 +114,9 @@
 //!   ([`FRACTURE_EQUALLY_LIKELY`]); then those routes with their numbers and
 //!   short chances, `choose_route` previewing each. The route order and
 //!   the recommendation are untouched. Absent with the orb blocked or with
-//!   no such route.
+//!   no such route. An offer that was due but withheld logs `craft:
+//!   fracture offer withheld: ` with the engine's refusal of the gamble,
+//!   or `gamble does not fit`.
 //! - **A better route while guiding** (1.0.2, [`proposal_view`],
 //!   docs/models/crafting-slots-spec.md § "A better route while guiding"):
 //!   a hit or a miss, from a grab or the screen alike, that gained a target
@@ -128,7 +130,10 @@
 //!   engine's tolerance), or, with the cost on, cheaper per finished item,
 //!   no base price counted in either ([`PROPOSAL_NOTE`]). The best route
 //!   that fractures first (only when the orb can fracture a gained target)
-//!   and the best other route are the alternatives. The guide never
+//!   and the best other route are the alternatives; the fracture column,
+//!   titled for the gained target, says its route is better `whichever
+//!   target the orb fractures`, since its chance and cost are the route's
+//!   over the whole pool. The guide never
 //!   switches by itself: [`Craft::switch_route`] starts the chosen route on
 //!   the item now, history cleared; [`Craft::keep_route`] dismisses it; the
 //!   next outcome replaces it, and a refusal leaves the craft unchanged.
@@ -1719,7 +1724,15 @@ fn preview(
             builder.unwrap_or(ch_engine::fractured_base_item),
             diag,
         ),
-        fracture_offer: fracture_offer_view(engine, item, targets, blocked, &plan, &route.blueprint),
+        fracture_offer: fracture_offer_view(
+            engine,
+            item,
+            targets,
+            blocked,
+            &plan,
+            &route.blueprint,
+            diag,
+        ),
     }
 }
 
@@ -1739,7 +1752,10 @@ pub const FRACTURE_EQUALLY_LIKELY: &str =
 /// target among them, the orb not blocked and the targets fitting), the
 /// orb on the item as a gamble (`ch_engine::Engine::fracture_gamble`) and
 /// those routes, `previewed` the one shown. `None` otherwise: the condition
-/// is never worked out a second way here.
+/// is never worked out a second way here. An offer that was due (such a
+/// route planned) but withheld goes to `diag` as one `diag.log` line,
+/// `craft: fracture offer withheld: ` and the engine's refusal of the
+/// gamble, or `gamble does not fit` (never item text).
 fn fracture_offer_view(
     engine: &Engine,
     item: &Item,
@@ -1747,6 +1763,7 @@ fn fracture_offer_view(
     blocked: &[String],
     plan: &Plan,
     previewed: &str,
+    diag: &mut Vec<String>,
 ) -> Option<FractureOfferView> {
     let routes: Vec<FractureRouteView> = plan
         .routes
@@ -1763,7 +1780,17 @@ fn fracture_offer_view(
     if routes.is_empty() {
         return None;
     }
-    let gamble = engine.fracture_gamble(item, targets, blocked).ok()??;
+    let gamble = match engine.fracture_gamble(item, targets, blocked) {
+        Ok(Some(gamble)) => gamble,
+        Ok(None) => {
+            diag.push("craft: fracture offer withheld: gamble does not fit".to_string());
+            return None;
+        }
+        Err(why) => {
+            diag.push(format!("craft: fracture offer withheld: {why}"));
+            return None;
+        }
+    };
     let (text, detail) = gamble_words(&gamble);
     let others: Vec<String> = gamble.others.iter().map(|s| pool_text(item, s)).collect();
     Some(FractureOfferView {
@@ -2140,6 +2167,12 @@ fn proposal_view(
         let kind: Vec<&Route> = others.iter().copied().filter(|r| fractures_first(r)).collect();
         if let (Some(target), Some(route)) = (gained, best_route(&kind, costing)) {
             if let Some(better) = better_words(route, rest, costing) {
+                // The route is worked whichever target the orb fractures,
+                // not only the gained one the column's title names.
+                let better = format!(
+                    "{}, {FRACTURE_WHICHEVER}.",
+                    better.strip_suffix('.').unwrap_or(&better)
+                );
                 let name = mod_text_of(item, &target.mod_id);
                 let (_, detail) = gamble_words(gamble);
                 let mut alt =
@@ -2250,6 +2283,11 @@ fn best_route<'a>(candidates: &[&'a Route], costing: Option<&Costing>) -> Option
     }
     best.map(|(k, _)| candidates[k])
 }
+
+/// What the fracture column's `better` sentence ends with, before its full
+/// stop: its route's chance and cost are the route's from the item now,
+/// whichever modifier the orb picks, not the gained target's alone.
+const FRACTURE_WHICHEVER: &str = "whichever target the orb fractures";
 
 /// Why `alt` is better than finishing the route (`rest`), in words, or
 /// `None` when it is not: more likely, both chances known and `alt`'s
@@ -5309,5 +5347,68 @@ mod tests {
         assert!(line.contains("aims unknown"), "{line}");
         assert!(line.contains(&step), "{line}");
         assert_eq!(line, format!("craft: windfalls not read at {step}: aims unknown"));
+    }
+
+    /// A fracture offer that was due (the plan holds a route that fractures
+    /// first) but is withheld says why in `diag.log`: the engine's refusal
+    /// of the gamble, or that the gamble does not fit the item. Through the
+    /// app's commands the plan and the gamble are read from the same item,
+    /// and the engine plans a fracture-first route only where the gamble
+    /// fits, so the withheld case is built here: the plan of `tests/
+    /// fracture_offer.rs`'s Heavy Belt (four modifiers, `fracture-first`
+    /// among its routes) given with another item.
+    #[test]
+    fn fracture_offer_withheld_is_logged() {
+        let engine = Engine::shipped().unwrap();
+        let item = |path: &str| ch_item::parse(&item_at(path)).unwrap();
+        let four = item("../ch-engine/tests/items/slots/rare-no-target.txt");
+        // The owner's belt: a Heavy Belt with three modifiers, one short of
+        // what the orb needs.
+        let three = item("tests/items/belt-2p1s.txt");
+        // A ring: the belt's targets are not a ring's modifiers.
+        let ring = item("../ch-engine/tests/items/slots/rare-fractured.txt");
+        let targets: Vec<Target> = [
+            ("prefix-increased-flask-mana-recovery-rate", 5),
+            ("prefix-to-armour", 4),
+            ("prefix-to-maximum-life", 4),
+        ]
+        .iter()
+        .map(|(id, floor)| Target::new(*id, Some(*floor)))
+        .collect();
+        let plan = engine.plan(&four, &targets, &[]).unwrap();
+        assert!(
+            plan.routes.iter().any(fractures_first),
+            "the belt's plan holds a route that fractures first"
+        );
+        let offer = |on: &Item, plan: &Plan| {
+            let mut diag = Vec::new();
+            let view = fracture_offer_view(&engine, on, &targets, &[], plan, "", &mut diag);
+            (view, diag)
+        };
+
+        // The positive control: on the belt itself the offer is shown and
+        // nothing is logged.
+        let (view, diag) = offer(&four, &plan);
+        assert!(view.is_some());
+        assert!(diag.is_empty(), "{diag:?}");
+
+        // The gamble does not fit an item with three modifiers.
+        let (view, diag) = offer(&three, &plan);
+        assert!(view.is_none());
+        assert_eq!(diag, vec!["craft: fracture offer withheld: gamble does not fit".to_string()]);
+
+        // The engine refuses the gamble on the ring: its refusal's words.
+        let (view, diag) = offer(&ring, &plan);
+        assert!(view.is_none());
+        let refusal = engine.fracture_gamble(&ring, &targets, &[]).unwrap_err();
+        assert_eq!(diag, vec![format!("craft: fracture offer withheld: {refusal}")]);
+
+        // The negative control: with no route that fractures first the
+        // offer was never due, and nothing is logged.
+        let none = engine.plan(&three, &targets, &[]).unwrap();
+        assert!(!none.routes.iter().any(fractures_first));
+        let (view, diag) = offer(&three, &none);
+        assert!(view.is_none());
+        assert!(diag.is_empty(), "{diag:?}");
     }
 }

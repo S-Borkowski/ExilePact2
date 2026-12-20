@@ -283,8 +283,14 @@ alternative, so the row-alignment sentence above covered two columns
 only. `cost-better-route-fracture` is that view: the Chaos reroll on
 constructed Cavalry Boots whose slam landed Fire Resistance, the cost on,
 three columns (finish this route; `Fracture +#% to Fire Resistance`,
-`Cheaper: about 144 against about 222 Exalted Orbs per finished item.`;
-another route from this item, also cheaper). The same throwaway script
+`Cheaper: about 144 against about 222 Exalted Orbs per finished item,
+whichever target the orb fractures.`; another route from this item, also
+cheaper). That `better` sentence was lengthened afterwards (2026-12-20,
+the `findings-2` item, on the launch-3 reviewer's finding that it read as
+the gained target's alone), and the pictures were not retaken: they show
+the shorter sentence, and the longer one wraps within its column onto
+the grid's shared Better row, so the row tops below were read with the
+shorter one. The same throwaway script
 and method as above, the proposal scrolled to the top, at 960 × 680 and
 600 × 480 in both themes, 4 pictures, then the same four with the
 fracture column scrolled to the top, 4 more; all 8 were looked at, and
