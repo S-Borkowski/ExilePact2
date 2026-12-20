@@ -675,6 +675,11 @@ pub struct RouteView {
     /// short (`crate::craft::chance_short`): `~75%`, `certain`, `no chance`
     /// or `chance unknown`, as the route select writes it.
     pub chance: String,
+    /// The Chance line's words (`crate::craft::chance_words`): `chance`,
+    /// but for a route that always finishes `always finishes (misses are
+    /// retried)` (or `always finishes` when no step can miss its first
+    /// try).
+    pub chance_words: String,
     /// What the short form leaves out, opened on demand
     /// (`crate::craft::chance_detail`): that misses and loops are counted
     /// and the weakest link's label with the weights' sources and dates, or
@@ -1010,40 +1015,64 @@ pub struct ProposalColumnView {
     pub title: String,
     /// The chance from the item now, in short.
     pub chance: String,
+    /// The Chance row's words, as the route's `chance_words`.
+    pub chance_words: String,
     /// What the short chance leaves out, as the route's.
     pub chance_detail: String,
-    /// `On average per attempt: …`; `None` with nothing spent.
-    pub uses: Option<String>,
+    /// The Average uses row's basis: `to finish` (one attempt's uses over
+    /// the chance, a failed try counted as starting again on a like item),
+    /// or `per try` for a route that never finishes; `None` with nothing
+    /// spent.
+    pub uses_basis: Option<String>,
+    /// Every currency and omen it spends on that basis, one entry each, in
+    /// the route's order of first use; empty with nothing spent.
+    pub average_uses: Vec<ProposalUseView>,
     /// The instruction it would take next.
     pub first_step: String,
-    /// With *Show average cost* on and the hour's prices read: the cost
-    /// with no base price, its basis in the proposal's words: `per try`
-    /// (`per attempt` elsewhere) for a certain route, `estimated total per
-    /// finished item` beside `per_try` for one below certain. Absent (not
-    /// `null`) otherwise.
+    /// With *Show average cost* on and the hour's prices read: the route's
+    /// cost with no base price, as the route's Cost line has it (its text
+    /// with no number, its detail). Absent (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<RouteCostView>,
-    /// With `cost` per finished item (the chance known and below certain):
-    /// what one try costs, a failed try counted as starting again on a like
-    /// item. Absent (not `null`) otherwise.
+    /// With `cost` a number: the Cost row's first line, what one try
+    /// costs; for a route that always finishes, words in place of the
+    /// amounts (one try is the whole craft). Absent (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub per_try: Option<ProposalTryView>,
+    pub per_try: Option<ProposalCostLineView>,
+    /// With `cost` a number: the Cost row's second line, the average cost
+    /// to finish (one try's over the chance). Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_finish: Option<ProposalCostLineView>,
 }
 
-/// What one try of a route costs, in a proposal column whose chance is
-/// known and below certain, beside its estimated total per finished item.
+/// One labelled line of a proposal column's Cost row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ProposalTryView {
-    /// `about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs per try`,
-    /// `at least …` for a partial total.
+pub struct ProposalCostLineView {
+    /// `Per try` or `On average, to finish`.
+    pub label: String,
+    /// The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs ·
+    /// <z> Divine Orbs`, `at least …` for a partial total, or `<label>:
+    /// <words>`.
     pub text: String,
-    /// `per try`.
-    pub basis: String,
-    /// The amounts, as [`RouteCostView::amounts`].
+    /// The amounts, as [`RouteCostView::amounts`]; empty with `words`.
     pub amounts: Vec<CostAmountView>,
     /// Something is left out: a lower bound.
     pub at_least: bool,
+    /// In place of the amounts: `the whole craft, this route always
+    /// finishes` (per try) or `never, this route does not finish` (to
+    /// finish).
+    pub words: Option<String>,
+}
+
+/// One currency or omen in a proposal column's Average uses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalUseView {
+    /// The catalogue name, singular (`Perfect Exalted Orb`).
+    pub name: String,
+    /// The average count in the tries' form (`8.2`, `11`).
+    pub count: String,
 }
 
 /// What an alternative in a proposal is.
@@ -1067,13 +1096,17 @@ pub struct ProposalAlternativeView {
     /// `Fracture <modifier>` or `Another route from this item`.
     pub title: String,
     pub chance: String,
+    pub chance_words: String,
     pub chance_detail: String,
-    pub uses: Option<String>,
+    pub uses_basis: Option<String>,
+    pub average_uses: Vec<ProposalUseView>,
     pub first_step: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<RouteCostView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub per_try: Option<ProposalTryView>,
+    pub per_try: Option<ProposalCostLineView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_finish: Option<ProposalCostLineView>,
     pub kind: ProposalKind,
     /// Why it is better, in words: `More likely: …`, `Cheaper: …` or `More
     /// likely and cheaper: …`.

@@ -1781,6 +1781,7 @@
           "blueprint": "fractured-essence-swap",
           "chance": "certain",
           "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers, 1 of them aimed, each taken as equally likely; the other two drawn like an Exalted Orb over the ordinary suffixes, none a target; rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, exclusive-weights-unknown, if the earlier steps hit).",
+          "chance_words": "always finishes (misses are retried)",
           "name": "Fractured essence swap",
           "source": "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others",
           "steps": [

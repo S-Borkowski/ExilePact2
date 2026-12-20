@@ -1889,12 +1889,13 @@ as the fractured-base note's costs also leave the base price out. Per
 finished item counts a failed attempt as starting again on a like item,
 the assumption § "Route chance and expected uses" states for the
 recommendation; the proposal states it beside its numbers. Under that
-assumption a failed try can always be repeated, so a column whose chance
-is known and below certain shows both what one try costs (the attempt's
-spend) and its estimated total per finished item (the try over the
-chance); a certain column's try is its finished item, one number. The
-comparisons (*cheaper*, the order, the lead line) use the totals per
-finished item.
+assumption a failed try can always be repeated, so every column shows
+what one try costs (the attempt's spend) and its average to finish (the
+try over the chance); for a route that always finishes one try is the
+whole craft, so the two are one number and the try is said in words. Its
+average uses are counted the same way, to finish: one attempt's expected
+uses over the chance. The comparisons (*cheaper*, the order, the lead
+line) use the averages to finish, the totals per finished item.
 
 **The player chooses** (our rule). The proposal is shown only when at
 least one alternative is better, side by side with the remainder. The

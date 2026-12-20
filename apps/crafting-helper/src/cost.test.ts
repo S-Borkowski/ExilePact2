@@ -524,52 +524,63 @@ describe('the cost total on its own line', () => {
 
   it('proposal_cost_totals_sit_on_their_own_lines', async () => {
     // The better route's columns (`ui-design.md` § "Mode guiding", A better
-    // route): each column's cost is planning's Cost line, the label, the
-    // total and the basis each on a line of their own, the total never
-    // wrapping, the short orb names by the column's own width. No Breakdown
-    // there. A column whose chance is below certain shows two totals, the
-    // cost per try then the estimated total per finished item, each with its
-    // own basis; a certain one shows one, per try. `scripts/cost-line.mjs`
-    // measures these totals in Edge too.
+    // route): each column's Cost row is the label "Cost", then two labelled
+    // lines, Per try and On average, to finish, each line's label (a row
+    // label, with a colon) on a line of its own above its total, the total
+    // never wrapping, the short orb names by the column's own width; a line
+    // Rust words (a route that always finishes: per try is the whole craft)
+    // in its place. No trailing basis and no Breakdown there.
+    // `scripts/cost-line.mjs` measures these totals in Edge too.
     const view = fixtureView('cost-better-route');
     const p = view.craft.guiding!.proposal!;
     const data = [p.current, ...p.alternatives];
     expect(data.every((c) => c.cost !== undefined && c.cost.amounts.some((a) => a.amount !== null))).toBe(true);
-    // The current route (~85%) carries a cost per try; the certain one not.
-    expect(p.current.per_try?.basis).toBe('per try');
-    expect(p.current.cost!.basis).toBe('estimated total per finished item');
-    expect(p.alternatives.map((a) => [a.per_try, a.cost!.basis])).toEqual(p.alternatives.map(() => [undefined, 'per try']));
+    // The current route (~85%): both lines in amounts; the certain
+    // alternative: Per try in words, its average to finish in amounts.
+    expect([p.current.per_try?.words, p.current.to_finish?.words]).toEqual([null, null]);
+    for (const a of p.alternatives) {
+      expect(a.per_try?.text).toBe('Per try: the whole craft, this route always finishes');
+      expect(a.to_finish?.words).toBeNull();
+    }
     const { root } = await render(view);
     const columns = [...root.querySelectorAll('.proposal .proposal-column')];
     expect(columns).toHaveLength(data.length);
     for (const [i, column] of columns.entries()) {
-      const lines = [data[i].per_try, data[i].cost!].filter((c) => c !== undefined);
+      const lines = [data[i].per_try!, data[i].to_finish!];
+      expect(lines.map((l) => l.label)).toEqual(['Per try', 'On average, to finish']);
       const where = `column ${i}`;
       const line = column.querySelector('.column-cost .cost-line')!;
       const block = text(line);
       const words = lines.flatMap((c) => c.text.split(' '));
       expect(inOrder(block, ['Cost', ...words]), `${where}: "${block}" reads "${lines.map((c) => c.text).join(' / ')}"`).toBe(true);
-      const totals = line.querySelectorAll('.cost-total');
-      const bases = line.querySelectorAll('.basis');
-      expect(totals.length, where).toBe(lines.length);
-      expect(bases.length, where).toBe(lines.length);
+      expect(line.querySelector('.basis'), where).toBeNull();
       const label = line.querySelector('.label')!;
       expect(text(label), where).toBe('Cost');
       expect(getComputedStyle(label).display, where).toBe('block');
+      const entries = [...line.querySelectorAll('.cost-entry')];
+      expect(entries.length, where).toBe(2);
       for (const [k, cost] of lines.entries()) {
-        const total = totals[k];
-        const basis = bases[k];
-        expect(text(total), where).toBe(cost.text.slice(0, -` ${cost.basis}`.length));
-        expect(text(total.querySelector('.qualifier')), where).toBe(cost.at_least ? 'at least' : 'about');
-        expect(getComputedStyle(total).display, where).toBe('block');
-        expect(getComputedStyle(total).whiteSpace, where).toBe('nowrap');
-        expect(text(basis), where).toBe(cost.basis);
-        expect(total.contains(label) || total.contains(basis), where).toBe(false);
-        expect(getComputedStyle(basis).display, where).toBe('block');
-        // Each basis follows its own total.
-        expect(total.compareDocumentPosition(basis) & Node.DOCUMENT_POSITION_FOLLOWING, where).toBeTruthy();
-        if (k + 1 < lines.length) expect(basis.compareDocumentPosition(totals[k + 1]) & Node.DOCUMENT_POSITION_FOLLOWING, where).toBeTruthy();
-        for (const unit of total.querySelectorAll('.unit')) {
+        const entry = entries[k];
+        // The label in the row labels' style, with its colon, first.
+        const head = entry.querySelector('.entry-label')!;
+        expect(head.classList.contains('label') && head.classList.contains('caps'), where).toBe(true);
+        expect(text(head), where).toBe(`${cost.label}:`);
+        expect(entry.firstElementChild, where).toBe(head);
+        expect(getComputedStyle(head).display, where).toBe('block');
+        expect(text(entry), where).toBe(cost.text);
+        const total = entry.querySelector('.cost-total');
+        if (cost.words !== null) {
+          expect(total, where).toBeNull();
+          expect(text(entry.querySelector('.cost-words')), where).toBe(cost.words);
+          continue;
+        }
+        expect(total, where).not.toBeNull();
+        expect(text(total), where).toBe(cost.text.slice(`${cost.label}: `.length));
+        expect(text(total!.querySelector('.qualifier')), where).toBe(cost.at_least ? 'at least' : 'about');
+        expect(getComputedStyle(total!).display, where).toBe('block');
+        expect(getComputedStyle(total!).whiteSpace, where).toBe('nowrap');
+        expect(total!.querySelectorAll('.amount').length, where).toBe(3);
+        for (const unit of total!.querySelectorAll('.unit')) {
           const [first, ...rest] = text(unit).split(' ');
           expect(['Exalted', 'Chaos', 'Divine'], where).toContain(first);
           expect(text(unit.querySelector('.unit-rest')), where).toBe(rest.join(' '));

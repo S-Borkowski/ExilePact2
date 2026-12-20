@@ -239,9 +239,11 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   poe2db fetched <date>).`, the weights' source named), the current
   column (`Finish this route`, `~85%`) beside the one better alternative
   (`Another route from this item`, `More likely: certain against ~85% to
-  finish this route.`, marked `Most likely`), the lead line `Best: Another
-  route from this item, certain against ~85% to finish this route.`, and
-  the note; the status line ends `A better
+  finish this route.`, marked `Most likely`, its `chance_words` `always
+  finishes (misses are retried)`), the lead line `Best: Another route
+  from this item, certain against ~85% to finish this route.`, each
+  column's `average_uses` (`uses_basis` `to finish`), and the note; the
+  status line ends `A better
   route is proposed in the helper's window.` The guide stays on its
   route. No fracture column: the quiver has a fractured modifier.
 
@@ -404,11 +406,13 @@ the planning view `base_price`; every other view lacks the fields
   on: each column of the proposal carries its cost with no base price
   (`current.cost`, every alternative's `cost`), and an alternative may be
   `Cheaper: …` or `More likely and cheaper: …` as well as more likely.
-  The current route (~85%) shows its cost per try (`current.per_try`,
-  `… per try`) beside its total (`… estimated total per finished item`);
-  the certain alternative one total, `per try`, about one Exalted Orb
-  dearer per finished item, so the alternatives are ranked by chance and
-  it is marked `Most likely`.
+  Every column carries the Cost row's two lines, `per_try` and
+  `to_finish`: the current route (~85%) `Per try: about 21 Exalted Orbs ·
+  …` and `On average, to finish: about 25 Exalted Orbs · …`; the
+  alternative, which always finishes, `Per try: the whole craft, this
+  route always finishes` (`words`, no amounts) and `On average, to finish:
+  about 26 Exalted Orbs · …`, about one Exalted Orb dearer to finish, so
+  the alternatives are ranked by chance and it is marked `Most likely`.
 - `cost-better-route-fracture` (since 1.0.2): the proposal with a fracture
   column, the cost on. The Chaos reroll on `ch-engine`'s constructed
   Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`,
@@ -421,8 +425,15 @@ the planning view `base_price`; every other view lacks the fields
   `Cheapest` and named by the lead line `Best: Another route from this
   item, about 25 against about 222 Exalted Orbs per finished item.`, then
   `"kind": "fracture"` (fracture Fire Resistance, about 144, with the
-  gamble's `odds`, `text` and `detail`): three columns, every one certain
-  with one total `per try`.
+  gamble's `odds`, `text` and `detail`): three columns, every one always
+  finishing (`chance` `certain`, `chance_words` `always finishes (misses
+  are retried)`), so each `per_try` is the whole craft in words and each
+  `to_finish` its one total.
+
+Since 1.0.2 every planning preview's `route` carries `chance_words`
+beside its short `chance`: the same words, but `always finishes (misses
+are retried)` for a certain route (the Chance line shows it; the route
+select's options keep `certain`).
 
 Since 1.0.2 every step's `odds` and every route's `chance` in these views
 is the short form (`~14%`, `certain`, `odds unknown`, `chance unknown`),

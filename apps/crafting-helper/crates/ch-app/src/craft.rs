@@ -190,7 +190,7 @@ use crate::view::{
     FractureOfferView, FractureRouteView, FractureTargetView,
     FracturedBaseEntry, FracturedBaseView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
     PreviewView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
-    ProposalTryView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteProposalView,
+    ProposalCostLineView, ProposalUseView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteProposalView,
     RouteView, StepLineView, TargetChoice, TargetChoices,
 };
 
@@ -1717,6 +1717,7 @@ fn preview(
             name: route.name.clone(),
             source: source_line(&route.source),
             chance: chance_short(route),
+            chance_words: chance_words(route),
             chance_detail: chance_detail(blueprint, route, &steps),
             uses: route
                 .chance
@@ -2141,18 +2142,16 @@ fn proposal_view(
     let targets = &g.guide.targets;
     let column = |route: &Route| {
         let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
-        let (cost, per_try) = costing.map_or((None, None), |c| proposal_cost(route, c));
+        let (cost, per_try, to_finish) = costing.map_or((None, None, None), |c| proposal_cost(route, c));
+        let (uses_basis, average_uses) = proposal_uses(route);
         ProposalColumnView {
             blueprint: route.blueprint.clone(),
             title: String::new(),
             chance: chance_short(route),
+            chance_words: chance_words(route),
             chance_detail: chance_detail(blueprint, route, &[]),
-            uses: route
-                .chance
-                .uses
-                .as_ref()
-                .filter(|u| u.values().any(|&n| n > 0.0))
-                .map(|u| format!("On average per attempt: {}.", uses_list(u, &route.steps))),
+            uses_basis,
+            average_uses,
             first_step: route
                 .steps
                 .first()
@@ -2160,6 +2159,7 @@ fn proposal_view(
                 .unwrap_or_default(),
             cost,
             per_try,
+            to_finish,
         }
     };
     let alternative = |route: &Route, title: String, kind: ProposalKind, better: String| {
@@ -2168,11 +2168,14 @@ fn proposal_view(
             blueprint: c.blueprint,
             title,
             chance: c.chance,
+            chance_words: c.chance_words,
             chance_detail: c.chance_detail,
-            uses: c.uses,
+            uses_basis: c.uses_basis,
+            average_uses: c.average_uses,
             first_step: c.first_step,
             cost: c.cost,
             per_try: c.per_try,
+            to_finish: c.to_finish,
             kind,
             better,
             mark: None,
@@ -2513,64 +2516,119 @@ fn lead_words(ranked: Ranked, title: &str, best: &Route, rest: &Route, costing: 
     }
 }
 
-/// A proposal's word for one attempt.
-const PER_TRY: &str = "per try";
+/// The Cost row's first line in a proposal column.
+const PER_TRY_LABEL: &str = "Per try";
 
-/// The basis of a proposal column's total beside its cost per try.
-const PER_ITEM_ESTIMATED: &str = "estimated total per finished item";
+/// The Cost row's second line in a proposal column.
+const TO_FINISH_LABEL: &str = "On average, to finish";
 
-/// A proposal column's cost with no base price ([`route_cost_view`]), its
-/// basis in the proposal's words, and beside a total per finished item (the
-/// chance known and below certain) what one try costs: `per try` for a
-/// certain route's one line, `estimated total per finished item` for the
-/// total beside a cost per try ([`try_cost`]).
-fn proposal_cost(route: &Route, costing: &Costing) -> (Option<RouteCostView>, Option<ProposalTryView>) {
-    let Some(mut cost) = route_cost_view(route, &[], costing, None) else {
-        return (None, None);
+/// A proposal column's Average uses ([`ProposalUseView`]): one attempt's
+/// expected uses over the chance, `to finish`, as the cost to finish counts
+/// them (`ch_engine::cost::three_units`' breakdown: a failed try counted as
+/// starting again on a like item); for a route that never finishes, one
+/// attempt's, `per try`. In [`uses_list`]'s order. No basis and no entry
+/// with nothing spent or the uses unknown.
+fn proposal_uses(route: &Route) -> (Option<String>, Vec<ProposalUseView>) {
+    let Some(uses) = route.chance.uses.as_ref() else {
+        return (None, Vec::new());
     };
-    let (per, to) = match cost.basis.as_deref() {
-        Some(b) if b == basis_words(Per::Attempt) => (Per::Attempt, PER_TRY),
-        Some(b) if b == basis_words(Per::Item) => (Per::Item, PER_ITEM_ESTIMATED),
-        _ => return (Some(cost), None),
+    let (basis, over) = match route.chance.chance {
+        Some(c) if c > 0.0 => ("to finish", c),
+        _ => ("per try", 1.0),
     };
-    if let Some(head) = cost.text.strip_suffix(basis_words(per)) {
-        cost.text = format!("{head}{to}");
+    let entries: Vec<ProposalUseView> = uses_entries(uses, &route.steps)
+        .into_iter()
+        .map(|(name, n)| ProposalUseView {
+            name,
+            count: count_form(n / over),
+        })
+        .collect();
+    if entries.is_empty() {
+        return (None, entries);
     }
-    cost.basis = Some(to.to_string());
-    let per_try = match per {
-        Per::Item => try_cost(route, costing),
-        Per::Attempt => None,
-    };
-    (Some(cost), per_try)
+    (Some(basis.to_string()), entries)
 }
 
-/// What one try of `route` costs, with no base price: the attempt's spend
-/// (`ch_engine::cost::route_cost`), in Exalted, Chaos and Divine Orbs as the
-/// headline has them. A failed try counts as starting again on a like item,
-/// so a try can always be repeated (the note says so). `None` when the
-/// attempt has no number.
-fn try_cost(route: &Route, costing: &Costing) -> Option<ProposalTryView> {
-    let book = costing.book.as_ref()?;
-    let c = cost::route_cost(&route.chance, book, None);
-    let attempt = c.attempt?;
-    let unit = |id: &str| book.get(id).map(|p| attempt / p);
-    let u = cost::Units {
-        per: Per::Attempt,
-        exalted: attempt,
-        chaos: unit(cost::CHAOS_ORB),
-        divine: unit(cost::DIVINE_ORB),
-        at_least: !c.complete,
-        breakdown: Vec::new(),
-        base: None,
+/// A proposal column's cost with no base price ([`route_cost_view`]) and,
+/// with a number, its Cost row's two lines, each in the three units: `Per
+/// try`, one attempt's spend, and `On average, to finish`, the attempt over
+/// the chance (the route's own total per finished item). A route that
+/// always finishes: one try is the whole craft, so `Per try` says so in
+/// words and the average to finish is its one total. A route that never
+/// finishes: the average to finish says so in words.
+#[allow(clippy::type_complexity)]
+fn proposal_cost(
+    route: &Route,
+    costing: &Costing,
+) -> (Option<RouteCostView>, Option<ProposalCostLineView>, Option<ProposalCostLineView>) {
+    let Some(cost) = route_cost_view(route, &[], costing, None) else {
+        return (None, None, None);
     };
-    let amounts = unit_amounts(&u, costing);
-    let line = units_line(&u, &amounts);
-    Some(ProposalTryView {
-        text: format!("{}{PER_TRY}", line.strip_suffix(basis_words(Per::Attempt))?),
-        basis: PER_TRY.to_string(),
+    let Some(book) = costing.book.as_ref() else {
+        return (Some(cost), None, None);
+    };
+    let c = cost::route_cost(&route.chance, book, None);
+    let (Some(attempt), false) = (c.attempt, cost.amounts.is_empty()) else {
+        return (Some(cost), None, None);
+    };
+    let per_try = if c.certain {
+        words_line(PER_TRY_LABEL, "the whole craft, this route always finishes")
+    } else {
+        let unit = |id: &str| book.get(id).map(|p| attempt / p);
+        let u = cost::Units {
+            per: Per::Attempt,
+            exalted: attempt,
+            chaos: unit(cost::CHAOS_ORB),
+            divine: unit(cost::DIVINE_ORB),
+            at_least: !c.complete,
+            breakdown: Vec::new(),
+            base: None,
+        };
+        amounts_line(PER_TRY_LABEL, unit_amounts(&u, costing), u.at_least)
+    };
+    // The headline is per finished item below certain, and one attempt,
+    // the whole craft, for a route that always finishes: either way the
+    // average to finish. Otherwise the route never finishes.
+    let finishes = c.certain || cost.basis.as_deref() == Some(basis_words(Per::Item));
+    let to_finish = if finishes {
+        amounts_line(TO_FINISH_LABEL, cost.amounts.clone(), cost.at_least)
+    } else {
+        words_line(TO_FINISH_LABEL, "never, this route does not finish")
+    };
+    (Some(cost), Some(per_try), Some(to_finish))
+}
+
+/// A proposal Cost line with amounts: `<label>: about <x> Exalted Orbs ·
+/// <y> Chaos Orbs · <z> Divine Orbs` (`at least …` for a partial total), an
+/// orb with no price left out as the headline leaves it.
+fn amounts_line(label: &str, amounts: Vec<CostAmountView>, at_least: bool) -> ProposalCostLineView {
+    let shown: Vec<String> = amounts
+        .iter()
+        .zip(COST_UNITS)
+        .filter_map(|(a, (_, orb))| a.amount.as_deref().map(|n| amount_words(n, orb)))
+        .collect();
+    ProposalCostLineView {
+        label: label.to_string(),
+        text: format!(
+            "{label}: {} {}",
+            if at_least { "at least" } else { "about" },
+            shown.join(" · ")
+        ),
         amounts,
-        at_least: u.at_least,
-    })
+        at_least,
+        words: None,
+    }
+}
+
+/// A proposal Cost line in words: `<label>: <words>`.
+fn words_line(label: &str, words: &str) -> ProposalCostLineView {
+    ProposalCostLineView {
+        label: label.to_string(),
+        text: format!("{label}: {words}"),
+        amounts: Vec::new(),
+        at_least: false,
+        words: Some(words.to_string()),
+    }
 }
 
 fn current_step(
@@ -5035,6 +5093,16 @@ fn every_line(lines: &[StepLineView]) -> Vec<&StepLineView> {
 /// Uses as `<n> <name>, …`, in the route's order of first use (the
 /// currency, then its omens), any other after them by id.
 fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
+    let words: Vec<String> = uses_entries(uses, steps)
+        .into_iter()
+        .map(|(name, n)| format!("{} {name}", count_form(n)))
+        .collect();
+    words.join(", ")
+}
+
+/// Each catalogue item `uses` counts above 0, by name with its uses, in
+/// [`uses_list`]'s order.
+fn uses_entries(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> Vec<(String, f64)> {
     let mut order: Vec<&str> = Vec::new();
     for s in every_step(steps) {
         if let Some(a) = &s.action {
@@ -5050,16 +5118,15 @@ fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
             order.push(id);
         }
     }
-    let words: Vec<String> = order
+    order
         .iter()
         .filter_map(|id| {
             let n = *uses.get(*id)?;
             // A catalogue item: a reveal at the Well of Souls is no currency.
             let name = catalogue_item(id)?.name.clone();
-            (n > 0.0).then(|| format!("{} {name}", count_form(n)))
+            (n > 0.0).then_some((name, n))
         })
-        .collect();
-    words.join(", ")
+        .collect()
 }
 
 /// The route's chance in short, as the route select writes it: `~75%`,
@@ -5069,6 +5136,28 @@ pub fn chance_short(route: &Route) -> String {
         .chance
         .chance
         .map_or_else(|| "chance unknown".to_string(), chance_percent)
+}
+
+/// The Chance line's words (the route's and a proposal column's Chance
+/// row): the short chance, but for a route that always finishes `always
+/// finishes (misses are retried)` when one of its steps can miss its first
+/// try (its odds short of certain: the chance counts that miss retried
+/// until the craft finishes), and `always finishes` when none can. The
+/// short form stays the select's and the sentences' (`certain`).
+pub fn chance_words(route: &Route) -> String {
+    match route.chance.chance {
+        Some(c) if chance_percent(c) == "certain" => {
+            let can_miss = every_step(&route.steps)
+                .into_iter()
+                .any(|s| s.odds.as_ref().is_some_and(|o| odds_percent(o) != "certain"));
+            if can_miss {
+                "always finishes (misses are retried)".to_string()
+            } else {
+                "always finishes".to_string()
+            }
+        }
+        _ => chance_short(route),
+    }
 }
 
 /// What the route's short chance leaves out ([`chance_line`] after its

@@ -1758,6 +1758,7 @@
           "blueprint": "rings-flat-attack",
           "chance": "chance unknown",
           "chance_detail": "A listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
+          "chance_words": "chance unknown",
           "name": "Rings: flat attack damage and resistances",
           "source": "Discord post 11, owner's paste, 2026-10-28",
           "steps": [

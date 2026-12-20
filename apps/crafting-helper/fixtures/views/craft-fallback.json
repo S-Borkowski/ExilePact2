@@ -1757,6 +1757,7 @@
           "blueprint": "rings-resist-whittle",
           "chance": "chance unknown",
           "chance_detail": "A listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
+          "chance_words": "chance unknown",
           "name": "Rings: resistances by whittling",
           "source": "Discord post 10, owner's paste, 2026-10-28",
           "steps": [

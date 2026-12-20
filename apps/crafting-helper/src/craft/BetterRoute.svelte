@@ -12,15 +12,16 @@
   // every column the same rows in the same order (a grid whose rows the
   // columns share), so the eye compares along a row: the title (the best
   // one's with Rust's mark beside it, a word tag), why it is better (in
-  // words, never by colour), the chance and how it is counted, the cost
-  // with *Show average cost* on (each total on its own line: with a chance
-  // below certain the cost per try, then the estimated total per finished
-  // item), the average uses on demand, the first step, a fracture column's
+  // words, never by colour), the chance in Rust's words and how it is
+  // counted, the cost with *Show average cost* on (two labelled lines, Per
+  // try then On average, to finish, each in the three units or in Rust's
+  // words), the average uses listed one currency or omen a line on Rust's
+  // basis, the first step, a fracture column's
   // gamble, then Keep this route or Switch to this route, each described by
   // its column's title and mark. Neither is the primary button and nothing
   // takes the accent: the app proposes, the player chooses. Then Rust's note.
   import type { Send } from '../bridge';
-  import type { CostAmountView, PricesView, ProposalAlternativeView, ProposalColumnView, RouteProposalView } from '../ipc';
+  import type { PricesView, ProposalAlternativeView, ProposalColumnView, ProposalCostLineView, RouteProposalView } from '../ipc';
   import { firstWord, restWords } from './words';
 
   let { proposal, prices, send }: { proposal: RouteProposalView; prices: PricesView | undefined; send: Send } = $props();
@@ -38,19 +39,23 @@
   const rows = $derived(6 + (costOn ? 1 : 0) + (hasFracture ? 1 : 0));
 </script>
 
-<!-- One total and its basis, as the route's Cost line: the total never
-     wrapping, and a narrow column shows each orb's first word, the rest
-     hidden from sight only. -->
-{#snippet costTotal(cost: { amounts: CostAmountView[]; at_least: boolean; basis: string | null })}
-  {@const shown = cost.amounts.filter((a) => a.amount !== null)}
-  <span class="cost-total"
-    ><span class="qualifier">{cost.at_least ? 'at least' : 'about'}</span>
-    {#each shown as amount, j (amount.unit)}{#if j > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
-        >{#if j > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
-        <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
-      >{/each}</span
+<!-- One labelled line of the Cost row: Rust's label and a colon in the
+     row labels' style, then the total, as the route's Cost line has it (the
+     total never wrapping, and a narrow column shows each orb's first word,
+     the rest hidden from sight only), or Rust's words in its place. -->
+{#snippet costEntry(line: ProposalCostLineView)}
+  {@const shown = line.amounts.filter((a) => a.amount !== null)}
+  <span class="cost-entry"
+    ><span class="entry-label label caps">{line.label}:</span>
+    {#if line.words !== null}<span class="cost-words">{line.words}</span
+      >{:else}<span class="cost-total"
+        ><span class="qualifier">{line.at_least ? 'at least' : 'about'}</span>
+        {#each shown as amount, j (amount.unit)}{#if j > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
+            >{#if j > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
+            <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
+          >{/each}</span
+      >{/if}</span
   >
-  {#if cost.basis !== null}<span class="basis">{cost.basis}</span>{/if}
 {/snippet}
 
 <div class="proposal" role="group" aria-labelledby="{uid}-title">
@@ -70,7 +75,7 @@
         <div class="column-chance">
           <p class="chance-line" data-known={chanceKnown ? 'true' : 'false'}>
             <span class="label caps">Chance</span>
-            <span class="line">{column.chance}</span>
+            <span class="line">{column.chance_words}</span>
           </p>
           <details class="chance-detail">
             <summary>{chanceKnown ? 'How the chance is counted' : 'Why the chance is unknown'}</summary>
@@ -79,18 +84,13 @@
         </div>
         {#if prices !== undefined}
           {@const cost = column.cost}
-          {@const shown = cost ? cost.amounts.filter((a) => a.amount !== null) : []}
           <div class="column-cost">
             <p class="cost-line">
               <span class="label caps">Cost</span>
-              {#if cost && shown.length > 0}
-                <!-- As the route's Cost line: the label, each total and its
-                     basis on a line of their own; with a chance below
-                     certain, the cost per try first, then the estimated
-                     total per finished item. -->
-                <span class="line"
-                  >{#if column.per_try}{@render costTotal(column.per_try)}{' '}{/if}{@render costTotal(cost)}</span
-                >
+              {#if column.per_try && column.to_finish}
+                <!-- Two labelled lines, each label on a line of its own above
+                     its total: Per try, then On average, to finish. -->
+                <span class="line">{@render costEntry(column.per_try)}{' '}{@render costEntry(column.to_finish)}</span>
               {:else}
                 <span class="line prose">{cost ? cost.text : prices.line}</span>
               {/if}
@@ -98,11 +98,18 @@
           </div>
         {/if}
         <div class="column-uses">
-          {#if column.uses !== null}
-            <details class="uses-detail">
-              <summary>Average uses</summary>
-              <p class="detail">{column.uses}</p>
-            </details>
+          {#if column.average_uses.length > 0}
+            <!-- Each currency and omen on a line of its own, the count first,
+                 on the basis Rust names. -->
+            <p class="uses-head">
+              <span class="label caps">Average uses</span>
+              {#if column.uses_basis !== null}<span class="uses-basis">{column.uses_basis}</span>{/if}
+            </p>
+            <ul class="uses-list">
+              {#each column.average_uses as use (use.name)}
+                <li><span class="value">{use.count}</span> {use.name}</li>
+              {/each}
+            </ul>
           {/if}
         </div>
         <p class="column-first-step">
@@ -265,8 +272,9 @@
     color: var(--color-text-primary);
   }
 
-  /* The cost, as the route's Cost line: the label, the total and the basis
-     each a line of their own; the total never wraps. */
+  /* The cost: the row's label, then two labelled lines, each line's label
+     (the row labels' style, with a colon) on a line of its own above its
+     total; the total never wraps. */
   .column-cost {
     position: relative;
     container: column-cost / inline-size;
@@ -278,7 +286,7 @@
 
   .cost-line .label,
   .cost-line .line,
-  .cost-line .basis {
+  .cost-line .cost-entry {
     display: block;
   }
 
@@ -292,10 +300,14 @@
     white-space: nowrap;
   }
 
-  /* The estimated total after the cost per try: a step apart, so each
-     total reads with its own basis. */
-  .cost-line .basis + .cost-total {
+  /* Per try, then a step below it On average, to finish. */
+  .cost-line .cost-entry + .cost-entry {
     margin-top: var(--space-unit);
+  }
+
+  .cost-line .cost-words {
+    display: block;
+    font-weight: 400;
   }
 
   .cost-line .amount {
@@ -308,13 +320,36 @@
   }
 
   .cost-line .qualifier,
-  .cost-line .sep,
-  .cost-line .basis {
+  .cost-line .sep {
     font-weight: 400;
   }
 
-  .cost-line .basis {
+  /* The average uses: the label with its basis, then each currency or omen
+     on a line of its own, its count at the figures' weight. */
+  .column-uses {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-unit);
+    min-width: 0;
+  }
+
+  .uses-basis {
     color: var(--color-text-secondary);
+    font-size: var(--size-caption);
+  }
+
+  .uses-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-primary);
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .uses-list .value {
+    font-weight: 600;
   }
 
   /* A column narrower than the written-out stress total shows each orb's
@@ -357,11 +392,6 @@
     padding-top: 2px;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
-  }
-
-  .uses-detail .detail {
-    color: var(--color-text-primary);
-    font-variant-numeric: tabular-nums;
   }
 
   .column-action {

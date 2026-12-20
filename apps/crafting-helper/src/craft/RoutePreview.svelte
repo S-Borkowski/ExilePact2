@@ -26,7 +26,8 @@
   // asked for), the thin mark, the stamp of where the prices are from, and
   // the Base price field, which sends `set_base_price` and shows the view's
   // value. The words are Rust's; the labels and the field's help are ours.
-  // Since 1.0.2: the chance is the short form alone, its detail on demand
+  // Since 1.0.2: the chance is the short form alone (Rust's `chance_words`:
+  // a certain route says it always finishes), its detail on demand
   // under it (§ "Short odds and their detail"); the cost is one line in
   // Exalted, Chaos and Divine Orbs side by side, its breakdown, its detail
   // and the thin mark on demand under it (§ "The cost in three units"); and
@@ -158,7 +159,7 @@
     {@const chanceKnown = route.chance !== 'chance unknown'}
     <p class="chance" data-known={chanceKnown ? 'true' : 'false'}>
       <span class="label caps">Chance</span>
-      <span class="line">{route.chance}</span>
+      <span class="line">{route.chance_words}</span>
     </p>
     <details class="chance-detail">
       <summary>{chanceKnown ? 'How the chance is counted' : 'Why the chance is unknown'}</summary>

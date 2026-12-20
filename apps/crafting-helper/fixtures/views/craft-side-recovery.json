@@ -1787,6 +1787,7 @@
           "blueprint": "fractured-essence-swap",
           "chance": "certain",
           "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds).",
+          "chance_words": "always finishes (misses are retried)",
           "name": "Fractured essence swap",
           "source": "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others",
           "steps": [

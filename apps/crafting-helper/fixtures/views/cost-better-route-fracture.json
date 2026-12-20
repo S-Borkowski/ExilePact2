@@ -79,10 +79,33 @@
       "proposal": {
         "alternatives": [
           {
+            "average_uses": [
+              {
+                "count": "2.1",
+                "name": "Preserved Rib"
+              },
+              {
+                "count": "2.1",
+                "name": "Omen of Sinistral Necromancy"
+              },
+              {
+                "count": "2.1",
+                "name": "Omen of Abyssal Echoes"
+              },
+              {
+                "count": "1.1",
+                "name": "Omen of Light"
+              },
+              {
+                "count": "1.1",
+                "name": "Orb of Annulment"
+              }
+            ],
             "better": "Cheaper: about 25 against about 222 Exalted Orbs per finished item.",
             "blueprint": "essence-desecrate-double-slam",
             "chance": "certain",
             "chance_detail": "That the craft finishes, misses and loops counted (an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_words": "always finishes (misses are retried)",
             "cost": {
               "amounts": [
                 {
@@ -102,7 +125,7 @@
                 }
               ],
               "at_least": false,
-              "basis": "per try",
+              "basis": "per attempt",
               "breakdown": [
                 {
                   "name": "Omen of Abyssal Echoes",
@@ -140,7 +163,7 @@
                 "The base is not counted.",
                 "(an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
               ],
-              "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per try",
+              "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per attempt",
               "thin": null
             },
             "detail": null,
@@ -148,15 +171,100 @@
             "kind": "route",
             "mark": "Cheapest",
             "odds": null,
+            "per_try": {
+              "amounts": [],
+              "at_least": false,
+              "label": "Per try",
+              "text": "Per try: the whole craft, this route always finishes",
+              "words": "the whole craft, this route always finishes"
+            },
             "text": null,
             "title": "Another route from this item",
-            "uses": "On average per attempt: 2.1 Preserved Rib, 2.1 Omen of Sinistral Necromancy, 2.1 Omen of Abyssal Echoes, 1.1 Omen of Light, 1.1 Orb of Annulment."
+            "to_finish": {
+              "amounts": [
+                {
+                  "amount": "25",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "On average, to finish",
+              "text": "On average, to finish: about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs",
+              "words": null
+            },
+            "uses_basis": "to finish"
           },
           {
+            "average_uses": [
+              {
+                "count": "1",
+                "name": "Fracturing Orb"
+              },
+              {
+                "count": "8.2",
+                "name": "Perfect Exalted Orb"
+              },
+              {
+                "count": "1.4",
+                "name": "Essence of Hysteria"
+              },
+              {
+                "count": "0.7",
+                "name": "Omen of Abyssal Echoes"
+              },
+              {
+                "count": "8",
+                "name": "Omen of Dextral Annulment"
+              },
+              {
+                "count": "4.6",
+                "name": "Omen of Dextral Exaltation"
+              },
+              {
+                "count": "0.7",
+                "name": "Omen of Dextral Necromancy"
+              },
+              {
+                "count": "5",
+                "name": "Omen of Greater Exaltation"
+              },
+              {
+                "count": "0.5",
+                "name": "Omen of Light"
+              },
+              {
+                "count": "3.6",
+                "name": "Omen of Sinistral Annulment"
+              },
+              {
+                "count": "0.8",
+                "name": "Omen of Sinistral Exaltation"
+              },
+              {
+                "count": "13",
+                "name": "Orb of Annulment"
+              },
+              {
+                "count": "0.7",
+                "name": "Preserved Rib"
+              }
+            ],
             "better": "Cheaper: about 144 against about 222 Exalted Orbs per finished item, whichever target the orb fractures.",
             "blueprint": "chaos-reroll-fracture-first",
             "chance": "certain",
             "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_words": "always finishes (misses are retried)",
             "cost": {
               "amounts": [
                 {
@@ -176,7 +284,7 @@
                 }
               ],
               "at_least": false,
-              "basis": "per try",
+              "basis": "per attempt",
               "breakdown": [
                 {
                   "name": "Essence of Hysteria",
@@ -262,7 +370,7 @@
                 "The base is not counted.",
                 "(an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17)"
               ],
-              "text": "about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs per try",
+              "text": "about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs per attempt",
               "thin": null
             },
             "detail": "Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.",
@@ -270,15 +378,96 @@
             "kind": "fracture",
             "mark": null,
             "odds": "~20%",
+            "per_try": {
+              "amounts": [],
+              "at_least": false,
+              "label": "Per try",
+              "text": "Per try: the whole craft, this route always finishes",
+              "words": "the whole craft, this route always finishes"
+            },
             "text": "that a Fracturing Orb fractures +#% to Fire Resistance; certain that it fractures a target.",
             "title": "Fracture +#% to Fire Resistance",
-            "uses": "On average per attempt: 1 Fracturing Orb, 8.2 Perfect Exalted Orb, 1.4 Essence of Hysteria, 0.7 Omen of Abyssal Echoes, 8 Omen of Dextral Annulment, 4.6 Omen of Dextral Exaltation, 0.7 Omen of Dextral Necromancy, 5 Omen of Greater Exaltation, 0.5 Omen of Light, 3.6 Omen of Sinistral Annulment, 0.8 Omen of Sinistral Exaltation, 13 Orb of Annulment, 0.7 Preserved Rib."
+            "to_finish": {
+              "amounts": [
+                {
+                  "amount": "144",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "On average, to finish",
+              "text": "On average, to finish: about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs",
+              "words": null
+            },
+            "uses_basis": "to finish"
           }
         ],
         "current": {
+          "average_uses": [
+            {
+              "count": "11",
+              "name": "Perfect Exalted Orb"
+            },
+            {
+              "count": "2.1",
+              "name": "Essence of Hysteria"
+            },
+            {
+              "count": "1.2",
+              "name": "Omen of Abyssal Echoes"
+            },
+            {
+              "count": "14",
+              "name": "Omen of Dextral Annulment"
+            },
+            {
+              "count": "7.2",
+              "name": "Omen of Dextral Exaltation"
+            },
+            {
+              "count": "1.2",
+              "name": "Omen of Dextral Necromancy"
+            },
+            {
+              "count": "8.4",
+              "name": "Omen of Greater Exaltation"
+            },
+            {
+              "count": "1",
+              "name": "Omen of Light"
+            },
+            {
+              "count": "5",
+              "name": "Omen of Sinistral Annulment"
+            },
+            {
+              "count": "1.4",
+              "name": "Omen of Sinistral Exaltation"
+            },
+            {
+              "count": "20",
+              "name": "Orb of Annulment"
+            },
+            {
+              "count": "1.2",
+              "name": "Preserved Rib"
+            }
+          ],
           "blueprint": "chaos-reroll",
           "chance": "certain",
           "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_words": "always finishes (misses are retried)",
           "cost": {
             "amounts": [
               {
@@ -298,7 +487,7 @@
               }
             ],
             "at_least": false,
-            "basis": "per try",
+            "basis": "per attempt",
             "breakdown": [
               {
                 "name": "Essence of Hysteria",
@@ -378,12 +567,42 @@
               "The base is not counted.",
               "(an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs per try",
+            "text": "about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs per attempt",
             "thin": null
           },
           "first_step": "Perfect Exalted Orb for #% increased Evasion Rating",
+          "per_try": {
+            "amounts": [],
+            "at_least": false,
+            "label": "Per try",
+            "text": "Per try: the whole craft, this route always finishes",
+            "words": "the whole craft, this route always finishes"
+          },
           "title": "Finish this route",
-          "uses": "On average per attempt: 11 Perfect Exalted Orb, 2.1 Essence of Hysteria, 1.2 Omen of Abyssal Echoes, 14 Omen of Dextral Annulment, 7.2 Omen of Dextral Exaltation, 1.2 Omen of Dextral Necromancy, 8.4 Omen of Greater Exaltation, 1 Omen of Light, 5 Omen of Sinistral Annulment, 1.4 Omen of Sinistral Exaltation, 20 Orb of Annulment, 1.2 Preserved Rib."
+          "to_finish": {
+            "amounts": [
+              {
+                "amount": "222",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "label": "On average, to finish",
+            "text": "On average, to finish: about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs",
+            "words": null
+          },
+          "uses_basis": "to finish"
         },
         "gained": [
           {

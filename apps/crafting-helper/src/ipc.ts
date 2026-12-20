@@ -415,6 +415,8 @@ export interface RouteView {
   steps: StepLineView[];
   /** The chance that the craft finishes, misses and loops counted, in short: `~75%`, `certain`, `no chance` or `chance unknown`. */
   chance: string;
+  /** The Chance line's words: `chance`, but `always finishes (misses are retried)` (or `always finishes`) for a certain route. */
+  chance_words: string;
   /**
    * What the short form leaves out, opened on demand: that misses and loops
    * are counted and the weakest link's label with the weights' sources, or the
@@ -635,32 +637,44 @@ export interface ProposalColumnView {
   title: string;
   /** The chance from the item now, in short. */
   chance: string;
+  /** The Chance row's words, as the route's `chance_words`. */
+  chance_words: string;
   /** What the short chance leaves out, as the route's. */
   chance_detail: string;
-  /** `On average per attempt: …`; null with nothing spent. */
-  uses: string | null;
+  /** The Average uses row's basis: `to finish`, or `per try` for a route that never finishes; null with nothing spent. */
+  uses_basis: string | null;
+  /** Every currency and omen it spends on that basis, in the route's order of first use. */
+  average_uses: ProposalUseView[];
   /** The instruction it would take next. */
   first_step: string;
-  /**
-   * With *Show average cost* on and the hour's prices read: the cost with no
-   * base price, its basis `per try` (certain) or `estimated total per finished
-   * item` (beside `per_try`); absent otherwise.
-   */
+  /** With *Show average cost* on and the hour's prices read: the route's cost with no base price; absent otherwise. */
   cost?: RouteCostView;
-  /** With the chance known and below certain and the cost on: what one try costs; absent otherwise. */
-  per_try?: ProposalTryView;
+  /** With `cost` a number: the Cost row's `Per try` line; absent otherwise. */
+  per_try?: ProposalCostLineView;
+  /** With `cost` a number: the Cost row's `On average, to finish` line; absent otherwise. */
+  to_finish?: ProposalCostLineView;
 }
 
-/** What one try of a route costs, in a proposal column, beside its estimated total. */
-export interface ProposalTryView {
-  /** `about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs per try`, `at least …` for a partial total. */
+/** One labelled line of a proposal column's Cost row. */
+export interface ProposalCostLineView {
+  /** `Per try` or `On average, to finish`. */
+  label: string;
+  /** The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs`, or `<label>: <words>`. */
   text: string;
-  /** `per try`. */
-  basis: string;
-  /** The amounts, as a cost's. */
+  /** The amounts, as a cost's; empty with `words`. */
   amounts: CostAmountView[];
   /** Something is left out: a lower bound. */
   at_least: boolean;
+  /** In place of the amounts: `the whole craft, this route always finishes` or `never, this route does not finish`. */
+  words: string | null;
+}
+
+/** One currency or omen in a proposal column's Average uses. */
+export interface ProposalUseView {
+  /** The catalogue name, singular. */
+  name: string;
+  /** The average count in the tries' form. */
+  count: string;
 }
 
 /** An alternative's column in a proposal: a column's fields, then what it is and why it is better. */
@@ -948,22 +962,25 @@ const fractureOffer = record<FractureOfferView>({
   miss: nullable(str),
   routes: list(record<FractureRouteView>({ number: uint, blueprint: str, chance: str, previewed: bool })),
 });
+const proposalCostLine = record<ProposalCostLineView>({
+  label: str,
+  text: str,
+  amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+  at_least: bool,
+  words: nullable(str),
+});
 const proposalColumn = {
   blueprint: str,
   title: str,
   chance: str,
+  chance_words: str,
   chance_detail: str,
-  uses: nullable(str),
+  uses_basis: nullable(str),
+  average_uses: list(record<ProposalUseView>({ name: str, count: str })),
   first_step: str,
   cost: optional(routeCost),
-  per_try: optional(
-    record<ProposalTryView>({
-      text: str,
-      basis: str,
-      amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
-      at_least: bool,
-    }),
-  ),
+  per_try: optional(proposalCostLine),
+  to_finish: optional(proposalCostLine),
 };
 const proposal = record<RouteProposalView>({
   lead: str,
@@ -1000,6 +1017,7 @@ const planning = record<PlanningView>({
           source: str,
           steps: list(stepLine),
           chance: str,
+          chance_words: str,
           chance_detail: str,
           uses: nullable(str),
           cost: optional(routeCost),

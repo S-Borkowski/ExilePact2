@@ -1287,6 +1287,7 @@
           "blueprint": "essence-desecrate-double-slam",
           "chance": "chance unknown",
           "chance_detail": "Step 4, Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance: a missed reveal leaves a desecrated modifier the route cannot know before the reveal, and this step's odds depend on its family. Up to step 4, on average: 1 Greater Essence of Insulation, 1.1 Preserved Collarbone, 1.1 Omen of Dextral Necromancy, 1.1 Omen of Abyssal Echoes, 0.3 Perfect Exalted Orb, 0.3 Omen of Dextral Exaltation, 0.5 Orb of Annulment.",
+          "chance_words": "chance unknown",
           "name": "Essence, desecrate the hardest, then side slams",
           "source": "timesaver.gg, PoE2 0.5 crafting guide, the domistae PoE2 Crafting Codex and maxroll, How to Craft in Path of Exile 2, methods 2 and 4, fetched 2026-10-29",
           "steps": [

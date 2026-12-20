@@ -189,6 +189,17 @@ fn chance_is_shown_without_any_setting() {
     assert!(planned.chance.chance.unwrap() > 1.0 - 1e-9);
     let shown = route(&view);
     assert_eq!(shown.chance, "certain");
+    // The Chance line says how a route is certain: its Chaos Orb can miss
+    // and the miss is retried. The short form stays the select's.
+    assert_eq!(shown.chance_words, "always finishes (misses are retried)");
+    assert!(
+        shown
+            .steps
+            .iter()
+            .any(|s| s.odds.as_deref().is_some_and(|o| o != "certain")),
+        "{:?}",
+        shown.steps
+    );
     assert!(
         shown
             .chance_detail
@@ -256,6 +267,7 @@ fn chance_is_shown_without_any_setting() {
     let listed = app.choose_route(WHITTLE);
     let r = route(&listed);
     assert_eq!(r.chance, "chance unknown");
+    assert_eq!(r.chance_words, "chance unknown");
     assert_eq!(
         r.chance_detail,
         "A listed route follows its blueprint's transitions, and the route chance is \

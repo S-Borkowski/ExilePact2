@@ -1379,6 +1379,7 @@
           "blueprint": "chaos-reroll",
           "chance": "certain",
           "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_words": "always finishes (misses are retried)",
           "cost": {
             "amounts": [
               {

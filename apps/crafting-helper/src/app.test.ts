@@ -751,7 +751,7 @@ describe('the craft window', () => {
       const view = fixtureView(name);
       const p = view.craft.planning!;
       const previewed = p.preview!.route!;
-      expect(Object.keys(previewed).sort(), name).toEqual(['blueprint', 'chance', 'chance_detail', 'name', 'source', 'steps', 'uses']);
+      expect(Object.keys(previewed).sort(), name).toEqual(['blueprint', 'chance', 'chance_detail', 'chance_words', 'name', 'source', 'steps', 'uses']);
       const { root } = await render(view);
       const route = root.querySelector('.route')!;
       expect(route.querySelector('.route-name'), name).toBeNull();
@@ -938,12 +938,13 @@ describe('the craft window', () => {
     const view = fixtureView('craft-reroll-fractured');
     const route = view.craft.planning!.preview!.route!;
     expect(route.chance).toBe('certain');
+    expect(route.chance_words).toBe('always finishes (misses are retried)');
     expect(route.chance_detail.startsWith('That the craft finishes, misses and loops counted (')).toBe(true);
     expect(route.uses).toMatch(/^On average per attempt: 2 Orb of Annulment, \d+ Perfect Chaos Orb\.$/);
     const { root } = await render(view);
     const part = root.querySelector('.route')!;
     expect(text(part.querySelector('.chance .label'))).toBe('Chance');
-    expect(text(part.querySelector('.chance .line'))).toBe(route.chance);
+    expect(text(part.querySelector('.chance .line'))).toBe(route.chance_words);
     expect(part.querySelector('.chance')!.getAttribute('data-known')).toBe('true');
     expect(text(part.querySelector('.average-uses'))).toBe(route.uses);
     const steps = [...part.querySelectorAll('ol.steps > li')];
@@ -1825,7 +1826,8 @@ describe('the craft window', () => {
 
   it('route_chance_shows_the_short_form_only', async () => {
     // The route's chance line is the short form, the same words the route
-    // select carries for it; the rest is the closed disclosure under it.
+    // select carries for it, but a certain route says it always finishes
+    // (Rust's `chance_words`); the rest is the closed disclosure under it.
     let seen = 0;
     for (const name of [...CRAFT_FIXTURE_NAMES, ...COST_FIXTURE_NAMES]) {
       const view = fixtureView(name);
@@ -1833,11 +1835,14 @@ describe('the craft window', () => {
       if (!preview?.route) continue;
       const { root } = await render(view);
       const line = text(root.querySelector('.route .chance .line'));
-      expect(line, name).toBe(preview.route.chance);
-      expect(line, name).toMatch(/^(~\d+(\.\d)?%|under 1%|certain|no chance|chance unknown)$/);
+      expect(line, name).toBe(preview.route.chance_words);
+      const short = preview.route.chance;
+      expect(short, name).toMatch(/^(~\d+(\.\d)?%|under 1%|certain|no chance|chance unknown)$/);
+      expect(line, name).toBe(short === 'certain' ? line : short);
+      if (short === 'certain') expect(line, name).toMatch(/^always finishes( \(misses are retried\))?$/);
       const number = preview.route_number;
       if (number !== null && preview.routes.length > 0) {
-        expect(preview.routes.find((r) => r.number === number)!.chance, name).toBe(line);
+        expect(preview.routes.find((r) => r.number === number)!.chance, name).toBe(short);
       }
       const details = root.querySelector<HTMLDetailsElement>('.route details.chance-detail')!;
       expect(details.open, name).toBe(false);
@@ -2158,15 +2163,23 @@ describe('the fracture offer and the better route', () => {
       expect(text(column.querySelector('h3'))).toBe(c.title);
       expect(rowsOf(column)).toEqual(['column-title', 'column-better', 'column-chance', 'column-uses', 'column-first-step', 'column-action']);
       expect(text(column.querySelector('.column-chance .label'))).toBe('Chance');
-      expect(text(column.querySelector('.column-chance .line'))).toBe(c.chance);
+      // The Chance row in Rust's words: a certain route says it always
+      // finishes; the short form stays the sentences'.
+      expect(text(column.querySelector('.column-chance .line'))).toBe(c.chance_words);
+      expect(c.chance_words).toBe(c.chance === 'certain' ? 'always finishes (misses are retried)' : c.chance);
       const chance = column.querySelector<HTMLDetailsElement>('.column-chance details')!;
       expect(chance.open).toBe(false);
       expect(text(chance.querySelector('summary'))).toBe('How the chance is counted');
       expect(text(chance.querySelector('.detail'))).toBe(c.chance_detail);
-      const uses = column.querySelector<HTMLDetailsElement>('.column-uses details')!;
-      expect(uses.open).toBe(false);
-      expect(text(uses.querySelector('summary'))).toBe('Average uses');
-      expect(text(uses.querySelector('.detail'))).toBe(c.uses);
+      // The average uses in sight, no disclosure: the label and Rust's
+      // basis, then one line a currency or omen, as Rust listed them.
+      const uses = column.querySelector('.column-uses')!;
+      expect(uses.querySelector('details')).toBeNull();
+      expect(text(uses.querySelector('.label'))).toBe('Average uses');
+      expect(c.uses_basis).toBe('to finish');
+      expect(text(uses.querySelector('.uses-basis'))).toBe(c.uses_basis);
+      expect(c.average_uses.length).toBeGreaterThan(1);
+      expect(texts(uses, '.uses-list li')).toEqual(c.average_uses.map((u) => `${u.count} ${u.name}`));
       expect(text(column.querySelector('.column-first-step'))).toBe(`First step ${c.first_step}`);
       // With the cost off, no cost row.
       expect(column.querySelector('.cost-line')).toBeNull();
@@ -2199,13 +2212,10 @@ describe('the fracture offer and the better route', () => {
     );
     expect(order).toEqual([
       '0 summary',
-      '0 summary',
       '0 Keep this route',
       '1 summary',
       '1 summary',
-      '1 summary',
       '1 Switch to this route',
-      '2 summary',
       '2 summary',
       '2 Switch to this route',
     ]);

@@ -447,7 +447,9 @@ of them fractured, so a craft can start from a bought base.
     chance of one try; a step the route repeats until it lands adds its
     average tries (`On average 8.3 tries.`), and an unknown never becomes a
     number. Under the route select, a **Chance** line gives the chance that
-    the craft finishes with misses and loops counted, and the weakest
+    the craft finishes with misses and loops counted (since 1.0.2 a route
+    that recovers from every miss says `always finishes (misses are
+    retried)` there, and `certain` in the route select), and the weakest
     source it counted (`~34% that the craft finishes, misses and loops
     counted (pre-1.0 weights from poe2db fetched 2026-12-17)`), or
     `unknown:` with the step that makes it so, its
@@ -654,10 +656,14 @@ of them fractured, so a craft can start from a bought base.
     item.`), its routes in columns side by side: the current route first,
     then the best alternative, tagged *Cheapest* (or *Cheapest, less
     likely*) when ranked by cost and *Most likely* when ranked by chance,
-    then the other. Each column has its chance, its cost with the cost on,
-    its average uses and its first step; where the chance is below
-    certain, the cost shows what one try costs and, under it, the
-    estimated total per finished item. A fracture column adds the gamble's
+    then the other. Each column has its chance (a route that recovers from
+    every miss says `always finishes (misses are retried)`), its cost with
+    the cost on, its average uses and its first step. The cost has two
+    lines in Exalted, Chaos and Divine Orbs: **Per try:** what one try
+    costs, and **On average, to finish:** that over the chance; on a route
+    that always finishes one try is the whole craft, and Per try says so.
+    **Average uses** lists each currency and omen on its own line, on
+    average to finish (`11 Perfect Exalted Orb`). A fracture column adds the gamble's
     odds with *How the odds are counted*. Its note says what the numbers leave out: the item's base
     price (already paid), and that a failed attempt counts as starting
     again on a like item. The route changes only when you choose: **Switch
@@ -3321,9 +3327,10 @@ guiding.
   fracturing the gained target and with another route from this item. It
   proposes an alternative only when it is more likely or cheaper, says
   which in words, puts the best alternative first, tags it (*Cheapest* or
-  *Most likely*) and names it in the block's first line, shows a route
-  that may fail at its cost per try and its estimated total per finished
-  item, and changes route only when you choose **Switch to this
+  *Most likely*) and names it in the block's first line, shows each route's
+  cost per try and on average to finish and lists its average uses, says
+  of a route that recovers from every miss that it always finishes (misses
+  are retried) rather than "certain", and changes route only when you choose **Switch to this
   route** (which clears the craft's history); **Keep this route**
   dismisses it. A listed route gets no proposal, and the overlay shows
   none.

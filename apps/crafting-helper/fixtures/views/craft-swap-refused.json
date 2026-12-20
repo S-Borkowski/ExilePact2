@@ -1833,6 +1833,7 @@
           "blueprint": "fractured-essence-swap",
           "chance": "chance unknown",
           "chance_detail": "The route can loop for ever at `desecrate-last`: it never reaches an end.",
+          "chance_words": "chance unknown",
           "name": "Fractured essence swap",
           "source": "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others",
           "steps": [

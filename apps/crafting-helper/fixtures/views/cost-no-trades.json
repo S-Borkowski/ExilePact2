@@ -1378,6 +1378,7 @@
           "blueprint": "chaos-reroll-fracture-first",
           "chance": "~75%",
           "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_words": "~75%",
           "name": "Fracture a target, annul down, then Chaos Orb",
           "source": "docs/models/crafting-slots-spec.md, \"Chaos reroll\" and \"Safe swaps\" (this project's model, 2026-12-17), after the Mobalytics Fracturing Orbs guide's annul-and-Chaos loop, fetched 2026-10-30",
           "steps": [

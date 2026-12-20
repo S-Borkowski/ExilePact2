@@ -77,10 +77,33 @@
       "proposal": {
         "alternatives": [
           {
+            "average_uses": [
+              {
+                "count": "2.6",
+                "name": "Omen of Abyssal Echoes"
+              },
+              {
+                "count": "1.6",
+                "name": "Omen of Light"
+              },
+              {
+                "count": "1.6",
+                "name": "Omen of Sinistral Necromancy"
+              },
+              {
+                "count": "1.6",
+                "name": "Orb of Annulment"
+              },
+              {
+                "count": "1.6",
+                "name": "Preserved Jawbone"
+              }
+            ],
             "better": "More likely: certain against ~85% to finish this route.",
             "blueprint": "close-a-side",
             "chance": "certain",
             "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_words": "always finishes (misses are retried)",
             "detail": null,
             "first_step": "Reveal at the Well of Souls with Omen of Abyssal Echoes for #% increased Damage with Bow Skills (prefix)",
             "kind": "route",
@@ -88,16 +111,43 @@
             "odds": null,
             "text": null,
             "title": "Another route from this item",
-            "uses": "On average per attempt: 2.6 Omen of Abyssal Echoes, 1.6 Omen of Light, 1.6 Omen of Sinistral Necromancy, 1.6 Orb of Annulment, 1.6 Preserved Jawbone."
+            "uses_basis": "to finish"
           }
         ],
         "current": {
+          "average_uses": [
+            {
+              "count": "1.2",
+              "name": "Essence of Hysteria"
+            },
+            {
+              "count": "1.9",
+              "name": "Omen of Abyssal Echoes"
+            },
+            {
+              "count": "1.3",
+              "name": "Omen of Light"
+            },
+            {
+              "count": "1.3",
+              "name": "Omen of Sinistral Necromancy"
+            },
+            {
+              "count": "1.3",
+              "name": "Orb of Annulment"
+            },
+            {
+              "count": "1.3",
+              "name": "Preserved Jawbone"
+            }
+          ],
           "blueprint": "chaos-reroll",
           "chance": "~85%",
           "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds).",
+          "chance_words": "~85%",
           "first_step": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",
           "title": "Finish this route",
-          "uses": "On average per attempt: 1 Essence of Hysteria, 1.6 Omen of Abyssal Echoes, 1.1 Omen of Light, 1.1 Omen of Sinistral Necromancy, 1.1 Orb of Annulment, 1.1 Preserved Jawbone."
+          "uses_basis": "to finish"
         },
         "gained": [
           {
