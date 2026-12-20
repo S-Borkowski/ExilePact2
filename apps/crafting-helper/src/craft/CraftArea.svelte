@@ -178,6 +178,13 @@
     border-bottom: var(--border-width) solid var(--color-panel-divider);
   }
 
+  /* Under Exile the columns are padded 14 px by 12 px (`steel.css`), so the
+     better route takes the same, and its text keeps the columns' left edge
+     (the build review, `design/review-1-0-2-fracture.md`). */
+  :global(:root[data-theme='exile']) .proposal-slot {
+    padding: 14px 12px;
+  }
+
   .start-bar {
     display: flex;
     flex-wrap: wrap;

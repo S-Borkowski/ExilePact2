@@ -145,20 +145,33 @@
     overflow-wrap: anywhere;
   }
 
+  /* The routes' rows share two columns (each row a subgrid), so every
+     Preview button starts on one left edge whatever its route's chance
+     reads (the build review, `design/review-1-0-2-fracture.md`); a name too
+     long for its column wraps inside it, never past the pane. */
   .offer-routes {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-unit);
+    display: grid;
+    grid-template-columns: minmax(0, max-content) max-content;
+    justify-content: start;
+    gap: var(--space-unit) calc(var(--space-unit) * 3);
     margin-top: var(--space-unit);
   }
 
   .offer-route {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: var(--space-unit) calc(var(--space-unit) * 3);
     font-size: var(--size-step);
     line-height: var(--line-step);
+  }
+
+  .offer-route > :first-child {
+    overflow-wrap: anywhere;
+  }
+
+  .offer-route > :last-child {
+    justify-self: start;
   }
 
   .offer-route-name {

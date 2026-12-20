@@ -942,7 +942,10 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
     route select's own words, then a secondary button **Preview Route
     <n>**, which sends the existing `choose_route { blueprint }`; the
     route already previewed shows the muted word "previewed" in place of
-    the button. No new command. After the click focus moves to the
+    the button. The rows share two columns, so every button (or
+    "previewed") starts on one left edge however long the route's chance
+    reads (the build review's finding 2); a name too long for its column
+    wraps inside it. No new command. After the click focus moves to the
     route select, which now holds that route, and the status line says
     `Route chosen.` as it does for the select.
 
@@ -1027,7 +1030,9 @@ it; the page keeps no state about it and judges nothing.
 - **Where.** Above the Current step and Item now, across both columns
   from 880 px; below 880 px the first block of the one column (§
   "Layout"). A group, `aria-labelledby` its heading, set off from the
-  columns by the steps' divider under it.
+  columns by the steps' divider under it, and padded as the columns are
+  in each theme (under Exile 14 px by 12 px, as `steel.css` pads them), so
+  its text keeps the columns' left edge (the build review's finding 1).
 - **Top.** The heading "A better route" (as the panel headings, at the
   Current step heading's level; each column's heading one level below), then
   Rust's `text` in primary (`+#% to Fire Resistance (T3) landed, and this
@@ -1903,7 +1908,11 @@ nothing. The average cost's states are `?state=cost-priced` and the other
 `cost-*` names (the Base price field logs `set_base_price`), and the
 Settings window's `?state=cost-on` and `?state=cost-turned-on` show the
 Cost section. Since 1.0.2 the fracture offer shows in `?state=craft-reroll-choice`
-(cost off) and `?state=cost-compared` and `?state=cost-priced` (cost on),
+(cost off) and `?state=cost-compared`, `?state=cost-base-price`,
+`?state=cost-fractured-base`, `?state=cost-no-trades` and
+`?state=cost-old-league` (cost on, the same belt; `cost-priced` and
+`cost-partial` carry none, their items being ones the orb's offer rules
+out),
 its Preview buttons logging `choose_route`; the better route shows in
 `?state=craft-better-route` (cost off) and `?state=cost-better-route`
 (cost on), its buttons logging `keep_route` and `switch_route` and the
@@ -2016,6 +2025,16 @@ on, the Exile theme's well texture counted as its `--color-panel-bg`):
 | `craft/RoutePreview.svelte` | `.breakdown .share` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/RoutePreview.svelte` | `.fb-text` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/RoutePreview.svelte` | `.fb-result` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/FractureOffer.svelte` | `.offer-odds` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/FractureOffer.svelte` | `.offer-targets .target-text` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/FractureOffer.svelte` | `.offer-targets .target-odds` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.column-better` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.chance-line .line` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.cost-line .line` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.cost-line .amount` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.uses-detail .detail` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.column-first-step .line` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.gamble-odds` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/Targets.svelte` | `.target-text` | `--color-text-primary` | `--color-panel-raised` |
 | `craft/ItemPanel.svelte` | `.item-title` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/ItemPanel.svelte` | `.line` | `--color-text-primary` | `--color-panel-bg` |
@@ -2045,10 +2064,12 @@ floors as the rendered check.
 Since 1.0.2 the fracture offer's odds and target rows, and in the better
 route each column's `better` line, chance, cost amounts, uses and first
 step, are values under this rule: primary ink, 500 weight or more where
-the direction above says so. Their rows join the table with the
-components that draw them, because the test reads each row's selector in
-its component's styles; the offer's miss line keeps `--color-warning`, as
-the Risk line does.
+the direction above says so. Their rows are in the table above
+(`FractureOffer.svelte` and `BetterRoute.svelte`, added by the build
+review, [review-1-0-2-fracture.md](design/review-1-0-2-fracture.md) §
+"Build"), because the test reads each row's selector in its component's
+styles; the offer's miss line keeps `--color-warning`, as the Risk line
+does.
 
 ### Spacing and alignment
 

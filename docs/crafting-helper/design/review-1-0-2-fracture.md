@@ -188,3 +188,155 @@ uses").
 - **Accessibility (Sam):** both blocks are labelled groups with real
   headings, every button names or is described by its route, and the
   status line announces a raised proposal without stealing focus.
+
+## Build
+
+Run: 2026-12-20, by the `polish` item of `crafting-helper-1-0-2-fracture`,
+over the three surfaces as the `cost-line`, `app` and `ui` items built
+them: the route's Cost block with the total on its own line
+(`RoutePreview.svelte`), the fracture offer (`FractureOffer.svelte`) and
+the better route above the guide's columns (`BetterRoute.svelte`, placed
+by `CraftArea.svelte`). With `impeccable` 4.7.1, `critique`, then
+`audit`, then `polish`, and `taste-skill` 2.1.5's `design-taste-frontend`
+with its app-screen rules (`references/app-screens.md` § 2.2 "Name the
+screen's one question", § 2.7 "The check", § 4.2 "One left edge, one
+right edge", § 7.4 "Figures and alignment", § 7.5 "Ink inside rows", §
+8.3 "Buttons", § 13 "House rules for app screens"). Both themes, Exile
+(the default) and Claude, at 960 × 680 and 600 × 480.
+
+**DEGRADED: single-context** (the run was one implementer session with no
+sub-agent tool and no way to ask the owner: the critique's design review
+was written from the pictures first and the detector run after it; the
+critique's closing questions were skipped, "Questions skipped: no way to
+reach the owner from inside the item", and no `.impeccable/critique/`
+snapshot was written, so `polish` read none).
+
+**The brief.** `impeccable context --target
+apps/crafting-helper/src/craft/RoutePreview.svelte` loaded
+`apps/crafting-helper/PRODUCT.md` again (its `RESOLVED_CONTEXT` printed
+`"productPath": "apps\\crafting-helper\\PRODUCT.md"`, `"designPath":
+null`, `"projectRoot"` the app's folder), the Crafting Helper's own
+tracked brief, not the root's Quest Tracker one. No `DESIGN.md`:
+`ui-design.md` and `theme/` stayed the design source, and the brief's
+standing rules (Rust decides and the page renders, never colour alone,
+every number carries its label, usable from 600 × 480) were the bar.
+
+How the evidence was gathered:
+
+- **Pictures.** A throwaway script in the session's scratch directory, not
+  kept, started the installed Vite on a spare port and drove headless
+  Microsoft Edge through the app's own `playwright-core`, as the earlier
+  reviews did: `?state=` with each fixture and `&theme=exile` or
+  `&theme=claude`, the block under review scrolled to the top of its
+  pane. Before the changes, `cost-priced`, `cost-compared`, `cost-partial`
+  and `cost-base-price` (the route part with the cost on),
+  `craft-reroll-choice` (the offer with the cost off), `craft-better-route`
+  and `cost-better-route` (the proposal, cost off and on), each at
+  960 × 680 and 600 × 480 in both themes, 28 pictures, then `cost-compared`
+  again with the offer scrolled to the top, 4 more; after them, the four
+  states the changes touch again, 16. All 48 were looked at, twelve
+  singly and all of them again as one sheet per state (the four pictures of a
+  state side by side, laid out with Pillow), and with each the script
+  read from the page every cost total's width, its box's width and its
+  line count, each proposal column's box, and the page's scroll width.
+- **What the pictures measured.** Every cost total, the route's and each
+  proposal column's, is one line as wide as its box: 481 and 487 px at
+  960 × 680, 536 and 560 px at 600 × 480 (Exile, Claude) for the route,
+  440 and 452 px, then 536 and 560 px for a column. No page is wider than
+  its window (scroll width 960 and 600). At 960 × 680 the proposal is
+  380–450 px tall and its two columns sit side by side (440 and 452 px
+  wide); at 600 × 480 they stack, the alternative's column starting 470 to
+  514 px down. `node apps/crafting-helper/scripts/cost-line.mjs`, the kept
+  instrument, measures the same totals and the stress total at 960, 880
+  and 600 px in both themes.
+- **Detector:** `impeccable detect --json apps/crafting-helper/src/craft`
+  returned `[]` (exit 0), before and after the changes.
+- **taste-skill's tools:** `lint.mjs --app` over `FractureOffer.svelte`,
+  `BetterRoute.svelte`, `RoutePreview.svelte` and `CraftArea.svelte`: 0
+  FAIL, 0 WARN. `inspect.mjs --app` was tried against the dev server's
+  `?state=cost-better-route&theme=exile` and could not start its browser
+  (`Chrome exited early, code 0`, with its own browser search and again
+  with `CHROME_PATH` set to Edge), so it measured nothing; the pictures
+  above stand in for it.
+- **Emphasis.** The new surfaces' values (the offer's odds and target
+  rows, each column's `better` line, chance, cost, uses, first step and
+  the gamble's odds) were not yet rows of `ui-design.md` § "Emphasis";
+  they are now, and `src/emphasis.test.ts` holds each to the primary
+  token at 4.5:1 or more in both themes.
+
+What the pictures show. Each block's answer is the line the eye lands on.
+The cost block is three short lines, the amounts the heaviest text in
+it. The offer reads as a gamble from its first line, `~25%` in bold
+leading Rust's sentence; the target and its own share follow, the miss
+in the Risk line's ink, and the routes that fracture first, each with
+its Preview. In the proposal each alternative's `better` line (`More
+likely: certain against ~85% to finish this route.`) sits right under
+its title, and the rows line up across the columns at 960 × 680 (Chance
+at 203 px in both, Cost at 251 px, First step at 343 px under Exile), so
+the eye compares along a row. Nothing in the three takes the accent;
+Keep and Switch are the same secondary button.
+
+### Design health (Nielsen, 0–4)
+
+| # | Heuristic | Score | Key issue |
+|---|---|---|---|
+| 1 | Visibility of system status | 3 | The status line says a better route is proposed and where; the block is the first thing in the craft area |
+| 2 | Match with the real world | 3 | "Fracture this item", "On a miss", "Finish this route", the orbs written out |
+| 3 | User control and freedom | 3 | The route changes only on Switch; Keep dismisses; the offer only previews |
+| 4 | Consistency and standards | 3 | The columns reuse the route part's Chance and Cost forms; their bases can differ (`per finished item` beside `per attempt`, finding 4) |
+| 5 | Error prevention | 3 | The miss before any Preview; the note says before the click that a switch clears the history |
+| 6 | Recognition rather than recall | 3 | Rows lined up across the columns; stacked at 600 px the comparison needs a scroll (finding 5) |
+| 7 | Flexibility and efficiency | 3 | One click previews an offered route; Keep and Switch are one click |
+| 8 | Aesthetic and minimalist design | 3 | The offer is five short lines and its rows; the proposal is tall, by the direction's choice (finding 6) |
+| 9 | Error recovery | 3 | A refused switch says why and leaves the block (pinned by the page tests; not photographed) |
+| 10 | Help and documentation | 3 | Every odds and chance has its "how it is counted" on demand, the simulator label written out |
+| **Total** | | **30/40** | Good; one point up on the direction, from the offer's compact run and the lined-up rows |
+
+`audit`, on the five technical dimensions: accessibility 3 (labelled
+groups, real headings, buttons described by their column; the new values
+were missing from the Emphasis table, finding 3), performance 4 (no
+motion, no layout read in a loop), theming 3 (tokens throughout; Exile's
+padding mirrors `steel.css`'s literal 14 × 12 px, and the short-name
+switch is written in two container queries, finding 7), responsive 3 (one
+line per total and no sideways scroll at both sizes; the answer below
+the first screen at 600 × 480, finding 5), implementation integrity 4
+(the detector and the lint clean, every word Rust's or the copy table's):
+**17/20**.
+
+### Findings and what changed
+
+| # | Source | Severity | Finding | What changed |
+|---|---|---|---|---|
+| 1 | design-taste-frontend (§ 4.2, one left edge) | P2 | Under Exile the better route was padded 16 × 20 px while the columns under it are padded 14 × 12 px (`steel.css`), so its heading and its columns started 8 px right of the Current step and Item now (column left edge 40 px against 32 px, at 960 × 680 and 600 × 480). | Applied: `CraftArea.svelte` pads the block 14 × 12 px under Exile; measured again, every column starts at 32 px, the Current step's edge. Claude was already aligned (20 px). |
+| 2 | design-taste-frontend (§ 7.4, one edge per row) | P3 | The offer's Preview buttons started where each route's name ended, so two rows' buttons stood on different edges (`Route 3 · chance unknown` and `Route 5 · ~75%`: 599 and 539 px in `craft-reroll-choice` at 960 × 680 under Exile). | Applied: the rows share two columns (each row a subgrid), so every button, or "previewed", starts on one edge; a name too long for its column wraps inside it. Seen in all 16 pictures after. |
+| 3 | impeccable (audit, accessibility) | P2 | The new values the player compares were drawn in the primary ink, but none was a row of the Emphasis table, so `src/emphasis.test.ts` did not hold them and a later grey would pass unnoticed. | Applied: ten rows, `FractureOffer.svelte`'s `.offer-odds`, `.offer-targets .target-text` and `.target-odds`, `BetterRoute.svelte`'s `.column-better`, `.chance-line .line`, `.cost-line .line`, `.cost-line .amount`, `.uses-detail .detail`, `.column-first-step .line` and `.gamble-odds`; the test passes on them in both themes. |
+| 4 | impeccable (critique, heuristic 4) | P2 | In `cost-better-route` the current column's total reads `per finished item` and the alternative's `per attempt`; side by side they invite comparing unlike amounts. | Declined: the basis words are Rust's cost words, which this workorder does not change, and each is right for its route (the alternative is certain, so its attempt is its finished item); the `better` line compares on one basis. The same finding as [review-1-0-2.md](review-1-0-2.md)'s 1.0.2 build finding 6, left to the cost spec. |
+| 5 | design-taste-frontend (§ 2.2, the answer read first) | P2 | At 600 × 480 the columns stack and the alternative's `better` line, the block's answer, starts below the first screen (470–514 px down in a 480 px window), under the whole current-route column. | Left: current first is the direction's order, which the page test `proposal_shows_the_routes_side_by_side` pins; the heading already says a better route exists and the status line points to it. Naming the better route in the top sentence would be a change to Rust's `text`, for the owner to weigh at the owner check below, and then a later change. |
+| 6 | impeccable (critique, heuristic 8) | P3 | At 960 × 680 the proposal takes 380–450 px of the window, so the Current step's card starts at the fold under it. | Declined: the direction's finding 1 chose one scroll for the block and the columns; the block shows only after a windfall and goes with Keep or Switch. |
+| 7 | impeccable (audit, theming) | P3 | The short-name switch (408 px) is written twice, in the route's and the columns' container queries. | Declined: a container query's condition cannot read a custom property; both copies carry the same comment, and `cost-line.mjs` measures every `.cost-total` on the page, the columns' included, against the switch. |
+| 8 | design-taste-frontend (§ 13, § 2.7 blank bands) | P3 | The current column's empty `better` row leaves a line's height blank under "Finish this route". | Kept: it keeps the rows lined up with the alternatives' side by side; stacked at 600 px it is a 24 px band, under the 40 px a blank band inside a block may take. |
+| 9 | impeccable (critique, consistency) | P3 | Under Exile "A better route" is set in bold Alegreya Sans, not the gold Cinzel of Prefixes and Targets. | Kept after a look: it is a mode-level heading in the Current step heading's style (the item's name above the card), and `steel.css` keeps gold for the window titles and section headings; no change. |
+
+Of these nine, three were applied (1–3), three declined (4, 6, 7), one
+left (5, to the owner check) and two kept as they are (8, 9).
+`ui-design.md` carries 1 (§ "Mode guiding", A better route's Where), 2 (§
+"Mode planning", the fracture offer's routes) and 3 (§ "Accessibility" ›
+"Emphasis"), and § "Browser preview" now names the states that carry the
+offer as built (`cost-priced` and `cost-partial` carry none).
+
+`polish`, over the whole path: the pictures after the changes show the
+three blocks aligned with their neighbours in both themes at both sizes,
+the cost totals on one line, nothing wider than its window; the page
+tests (`npm test`'s `app`, `cost`, `emphasis` and `ui-spacing` files)
+pass. No other surface, token or existing copy was changed.
+
+## Owner check
+
+Start the preview (`npm --prefix apps/crafting-helper run dev`) at
+`?state=cost-priced`, `?state=craft-reroll-choice` and
+`?state=cost-better-route`, each with `&theme=exile` and `&theme=claude`,
+at the default size and at 600 × 480, and look at whether the cost total
+sits on one line, the fracture offer reads as a gamble with its odds, and
+the proposal's columns sit side by side with the better one said in
+words and nothing switching until a button is pressed (and, at 600 × 480,
+whether finding 5's scroll to the better line is acceptable).
