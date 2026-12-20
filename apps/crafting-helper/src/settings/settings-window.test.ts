@@ -477,10 +477,17 @@ describe('the Settings window', () => {
     expect(text(root.querySelector('footer'))).toBe('Created by ST4H');
   });
 
-  // Measured at most 2757 ms with the suite run alone (2026-12-18).
-  // At the final gate, run beside other checks, tests of this kind timed out
-  // at vitest's default 5000 ms. Its own limit: five times the measured maximum.
-  it('makes_no_network_request', { timeout: 15_000 }, async () => {
+  // The time is CPU spent rendering: 40 whole windows (every fixture, two
+  // bridges), about half of it in the blocked currencies' picker drawing the
+  // catalogue. Its waits are short: one to three 5 ms polls per window, under
+  // load too. Measured 2026-12-20: 2.2 to 2.9 s run alone; 15306 ms at a
+  // final gate with every check running beside it (the 15 s limit failed);
+  // the same render steps took 3.8 times as long under a rerun of that load
+  // as alone. Each window is now unmounted once it has been checked, so the
+  // document no longer holds all 40 at once: 2.0 to 2.2 s alone after that
+  // change against 2.5 to 2.9 s before, in the same session. Rendering scales
+  // with the machine's load, so the limit is twice the worst time measured.
+  it('makes_no_network_request', { timeout: 30_000 }, async () => {
     const requests: string[] = [];
     vi.stubGlobal('fetch', (...args: unknown[]) => {
       requests.push(`fetch ${String(args[0])}`);
@@ -522,7 +529,8 @@ describe('the Settings window', () => {
     opened.length = 0;
 
     // Every fixture rendered, through the app's bridge shape and the preview's,
-    // and every control on it clicked.
+    // and every control on it clicked. Each window is watched for one turn of
+    // the event loop after its clicks, then unmounted.
     for (const name of PREVIEW_STATES) {
       for (const bridge of [fakeBridge(fixture(name)), previewSettingsBridge(`?state=${name}`)]) {
         vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -532,6 +540,7 @@ describe('the Settings window', () => {
         for (const b of root.querySelectorAll('button')) b.click();
         flushSync();
         await new Promise((resolve) => setTimeout(resolve, 0));
+        destroyers.pop()?.();
       }
     }
     expect(requests).toEqual([]);
