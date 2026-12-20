@@ -1920,3 +1920,392 @@ describe('the craft window', () => {
     expect(window.location.href).toBe(before);
   });
 });
+
+// Since 1.0.2 (`crafting-helper-1-0-2-fracture`): the fracture offer in the
+// Route part (`ui-design.md` § "Short odds, the cost in three units and the
+// fractured base", the fracture offer) and the better route above the
+// guiding card (§ "Mode guiding", A better route). Every word is Rust's; the
+// page draws them only when the view carries them, and keeps no state.
+
+/** Every part the fracture offer draws, by class. */
+const OFFER_PARTS = '.fracture-offer, .offer-odds, .offer-targets, .offer-miss, .offer-detail, .offer-routes';
+/** Every part the better route draws, by class. */
+const PROPOSAL_PARTS = '.proposal, .proposal-column, .proposal-note';
+
+/** The fixtures in mode planning. */
+const PLANNING_FIXTURES = FIXTURE_NAMES.filter((name) => fixtureView(name).craft.mode === 'planning');
+
+describe('the fracture offer and the better route', () => {
+  it('no_fracture_offer_draws_nothing_baseline', { timeout: 30_000 }, async () => {
+    // A preview without `fracture_offer` draws nothing of it: no block, no
+    // label, no Preview button. The ring of `craft-planning` (two or three
+    // modifiers, a listed route) is one of them.
+    const without = PLANNING_FIXTURES.filter((name) => fixtureView(name).craft.planning!.preview?.fracture_offer === undefined);
+    expect(without).toContain('craft-planning');
+    expect(without.length).toBeGreaterThan(10);
+    const check = (root: Element, name: string) => {
+      expect(root.querySelectorAll(OFFER_PARTS), name).toHaveLength(0);
+      expect(text(root), name).not.toContain('Fracture this item');
+      expect([...root.querySelectorAll('button')].filter((b) => text(b).startsWith('Preview Route')), name).toEqual([]);
+    };
+    for (const name of without) check((await render(fixtureView(name))).root, name);
+
+    // The same preview with and without the key: taking it out leaves the
+    // route select, the recommendation and the route as they are.
+    const view = fixtureView('craft-reroll-choice');
+    delete view.craft.planning!.preview!.fracture_offer;
+    const { root } = await render(view);
+    check(root, 'craft-reroll-choice without the offer');
+    const p = view.craft.planning!.preview!;
+    const select = labelled<HTMLSelectElement>(root.querySelector('.route')!, 'Route')!;
+    expect(select.value).toBe(p.route!.blueprint);
+    expect([...select.options].map((o) => o.value)).toEqual(p.routes.map((r) => r.blueprint));
+  });
+
+  it('no_proposal_draws_nothing_baseline', { timeout: 30_000 }, async () => {
+    // A guide without `proposal` draws nothing of it: no block, no heading,
+    // no Keep or Switch button, and the guiding layout as before (the
+    // Current step first, the mode's heading the item's title).
+    const without = GUIDING_FIXTURES.filter((name) => fixtureView(name).craft.guiding!.proposal === undefined);
+    expect(without).toContain('craft-guiding');
+    expect(without.length).toBeGreaterThan(5);
+    const check = (root: Element, name: string) => {
+      expect(root.querySelectorAll(PROPOSAL_PARTS), name).toHaveLength(0);
+      // In the craft area: the status line of a view that raised one says it.
+      expect(text(root.querySelector('.craft')), name).not.toContain('A better route');
+      expect(button(root, 'Keep this route'), name).toBeUndefined();
+      expect(button(root, 'Switch to this route'), name).toBeUndefined();
+      expect(root.querySelector('.craft[data-proposal="true"]'), name).toBeNull();
+      expect(root.querySelector('.craft .scroll')!.firstElementChild!.classList.contains('left'), name).toBe(true);
+    };
+    for (const name of without) check((await render(fixtureView(name))).root, name);
+
+    // The better route's own fixture with the key taken out: the guide as it
+    // would be without the proposal.
+    const view = fixtureView('craft-better-route');
+    delete view.craft.guiding!.proposal;
+    const { root } = await render(view);
+    check(root, 'craft-better-route without the proposal');
+    expect(text(root.querySelector('.craft [data-mode-heading]'))).toBe('Grim Flight');
+  });
+
+  it('fracture_offer_shows_the_gamble_and_its_odds', { timeout: 15_000 }, async () => {
+    // `craft-reroll-choice`: a rare with four modifiers the orb can fracture,
+    // one of them a target, the cost off. The offer sits under the chance
+    // and average uses, above From a fractured base and the route's
+    // targets, and reads as a gamble: the label, Rust's odds and sentence,
+    // each target with its own share, what a miss leaves, how the odds are
+    // counted on demand, then one row per route that begins with the
+    // fracture, in route-number order.
+    const view = fixtureView('craft-reroll-choice');
+    const offer = view.craft.planning!.preview!.fracture_offer!;
+    expect(offer.routes.length).toBeGreaterThan(1);
+    const { root } = await render(view);
+    const part = root.querySelector('.route')!;
+    const block = part.querySelector('.fracture-offer')!;
+    expect(block.getAttribute('role')).toBe('group');
+    expect(text(document.getElementById(block.getAttribute('aria-labelledby')!))).toBe('Fracture this item');
+    expect(text(block.querySelector('.offer-answer'))).toBe(`${offer.odds} ${offer.text}`);
+    expect(text(block.querySelector('.offer-odds'))).toBe(offer.odds);
+    expect(block.querySelector('.offer-answer')!.getAttribute('data-known')).toBe('true');
+    expect(texts(block, '.offer-target')).toEqual(offer.targets.map((t, i) => `${i > 0 ? '· ' : ''}${t.text} ${t.odds}`));
+    expect(offer.miss).not.toBeNull();
+    expect(text(block.querySelector('.offer-miss'))).toBe(offer.miss);
+    const details = block.querySelector<HTMLDetailsElement>('details.offer-detail')!;
+    expect(details.open).toBe(false);
+    expect(text(details.querySelector('summary'))).toBe('How the odds are counted');
+    expect(text(details.querySelector('.detail'))).toBe(offer.detail);
+    expect(offer.detail).toContain('simulator (Craft of Exile 2), not measured in game');
+    // Each route row in the route select's own words, then its Preview button.
+    expect(texts(block, '.offer-route')).toEqual(offer.routes.map((r) => `Route ${r.number} · ${r.chance} Preview Route ${r.number}`));
+    const options = [...labelled<HTMLSelectElement>(part, 'Route')!.options].map((o) => text(o));
+    // (the select adds ` · recommended` after the recommended one's chance)
+    for (const r of offer.routes) {
+      const words = `Route ${r.number} · ${r.chance}`;
+      expect(options.filter((o) => o === words || o === `${words} · recommended`), words).toHaveLength(1);
+    }
+    // A gamble, not our recommendation: no accent, no recommended mark.
+    expect(block.querySelectorAll('.btn.primary')).toHaveLength(0);
+    expect(text(block)).not.toContain('recommended');
+    // The keyboard reaches its disclosure, then each Preview button.
+    expect([...block.querySelectorAll('summary, button')].map((el) => el.tagName)).toEqual(['SUMMARY', ...offer.routes.map(() => 'BUTTON')]);
+    // Where it sits: under the chance, above the fractured base, the targets and the steps.
+    const at = (sel: string) => part.querySelector(sel)!;
+    const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(before(at('.average-uses'), block)).toBe(true);
+    for (const sel of ['.fractured-base', '.route-targets', 'ol.steps']) expect(before(block, at(sel)), sel).toBe(true);
+    // The cost on (`cost-compared`): under the cost block, above the fractured base.
+    const compared = await render(fixtureView('cost-compared'));
+    const order = [...compared.root.querySelectorAll('.route .cost, .route .fracture-offer, .route .fractured-base')].map((el) => el.classList[0]);
+    expect(order).toEqual(['cost', 'fracture-offer', 'fractured-base']);
+
+    // Rust's other forms: the route already previewed says so in place of
+    // its button; no miss line when every modifier it can fracture is a
+    // target; beside the Abyss mark, the odds unknown in words.
+    const other = fixtureView('craft-reroll-choice');
+    const o = other.craft.planning!.preview!.fracture_offer!;
+    o.routes[1].previewed = true;
+    o.miss = null;
+    o.odds = 'odds unknown';
+    o.text = 'whether a Fracturing Orb fractures a target: whether it can pick the Mark of the Abyssal Lord is not established.';
+    const r = await render(other);
+    const b = r.root.querySelector('.fracture-offer')!;
+    const rows = [...b.querySelectorAll('.offer-route')];
+    expect(text(rows[1])).toBe(`Route ${o.routes[1].number} · ${o.routes[1].chance} previewed`);
+    expect(rows[1].querySelector('button')).toBeNull();
+    expect(button(b, `Preview Route ${o.routes[0].number}`)).toBeDefined();
+    expect(b.querySelector('.offer-miss')).toBeNull();
+    expect(b.querySelector('.offer-answer')!.getAttribute('data-known')).toBe('false');
+    expect(text(b.querySelector('.offer-detail summary'))).toBe('Why the odds are unknown');
+  });
+
+  it('fracture_offer_button_sends_choose_route', { timeout: 15_000 }, async () => {
+    // A Preview button sends the route select's own command with that
+    // route's blueprint, and nothing else; focus moves to the route select,
+    // which Rust's next view sets to that route, whose row then says
+    // "previewed".
+    const view = fixtureView('craft-reroll-choice');
+    const p = view.craft.planning!.preview!;
+    const chosen = p.fracture_offer!.routes.find((r) => !r.previewed && r.blueprint !== p.route!.blueprint)!;
+    const { root, bridge } = await render(view);
+    const preview = button(root.querySelector('.fracture-offer')!, `Preview Route ${chosen.number}`)!;
+    expect(preview.classList.contains('primary')).toBe(false);
+    click(preview);
+    expect(bridge.calls).toEqual([{ name: 'choose_route', args: { blueprint: chosen.blueprint } }]);
+    await settle();
+    const select = labelled<HTMLSelectElement>(root.querySelector('.route')!, 'Route')!;
+    expect(document.activeElement).toBe(select);
+
+    const next = fixtureView('craft-reroll-choice');
+    const q = next.craft.planning!.preview!;
+    q.route!.blueprint = chosen.blueprint;
+    q.route_number = chosen.number;
+    for (const r of q.fracture_offer!.routes) r.previewed = r.blueprint === chosen.blueprint;
+    bridge.pushView(next);
+    await settle();
+    expect(select.value).toBe(chosen.blueprint);
+    const row = [...root.querySelectorAll('.fracture-offer .offer-route')].find((li) => text(li).startsWith(`Route ${chosen.number} `))!;
+    expect(text(row.querySelector('.previewed'))).toBe('previewed');
+    expect(button(root.querySelector('.fracture-offer')!, `Preview Route ${chosen.number}`)).toBeUndefined();
+    expect(bridge.calls).toHaveLength(1);
+  });
+
+  /** `craft-better-route`'s proposal with a fracture alternative put first, as Rust would send one: three columns. */
+  function withFracture(name: string): View {
+    const view = fixtureView(name);
+    const p = view.craft.guiding!.proposal!;
+    const gained = p.gained[0].text;
+    p.alternatives.unshift({
+      ...p.alternatives[0],
+      blueprint: 'fracture-first',
+      kind: 'fracture',
+      title: `Fracture ${gained}`,
+      better: `More likely: ~90% against ${p.current.chance} to finish this route.`,
+      chance: '~90%',
+      first_step: `Fracturing Orb: fracture ${gained}`,
+      odds: '~25%',
+      text: `that a Fracturing Orb fractures ${gained}; ~50% that it fractures a target.`,
+      detail: 'Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.',
+    });
+    return view;
+  }
+
+  /** Each element child's first class, in order: a column's rows. */
+  const rowsOf = (el: Element): string[] => [...el.children].map((child) => child.classList[0]);
+
+  it('proposal_shows_the_routes_side_by_side', { timeout: 15_000 }, async () => {
+    // `craft-better-route`: a hit gained the harder of the two targets it
+    // aimed at, and another route from the item now is more likely than
+    // finishing this one. Above the Current step and Item now, a group
+    // headed "A better route": Rust's sentence, then the current route and
+    // each alternative side by side, each column the same rows in the same
+    // order, then Rust's note.
+    const view = fixtureView('craft-better-route');
+    const p = view.craft.guiding!.proposal!;
+    const { root } = await render(view);
+    const craft = root.querySelector('.craft')!;
+    expect(craft.getAttribute('data-proposal')).toBe('true');
+    const block = craft.querySelector('.proposal')!;
+    expect(block.getAttribute('role')).toBe('group');
+    const heading = document.getElementById(block.getAttribute('aria-labelledby')!)!;
+    expect(heading.tagName).toBe('H2');
+    expect(text(heading)).toBe('A better route');
+    expect(text(block.querySelector('.proposal-text'))).toBe(p.text);
+    expect(text(block.querySelector('.proposal-note'))).toBe(p.note);
+    // First in the craft area's scroll, before both columns.
+    const scroll = craft.querySelector('.scroll')!;
+    expect(scroll.firstElementChild!.contains(block)).toBe(true);
+    expect(block.compareDocumentPosition(craft.querySelector('.guide')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // It does not take focus when it appears.
+    expect(block.contains(document.activeElement)).toBe(false);
+
+    const data = [p.current, ...p.alternatives];
+    const columns = [...block.querySelectorAll('.proposal-column')];
+    expect(columns).toHaveLength(data.length);
+    expect(columns.map((c) => c.getAttribute('data-kind'))).toEqual(['current', ...p.alternatives.map((a) => a.kind)]);
+    for (const [i, column] of columns.entries()) {
+      const c = data[i];
+      expect(column.querySelector('h3')!.id).toBeTruthy();
+      expect(text(column.querySelector('h3'))).toBe(c.title);
+      expect(rowsOf(column)).toEqual(['column-title', 'column-better', 'column-chance', 'column-uses', 'column-first-step', 'column-action']);
+      expect(text(column.querySelector('.column-chance .label'))).toBe('Chance');
+      expect(text(column.querySelector('.column-chance .line'))).toBe(c.chance);
+      const chance = column.querySelector<HTMLDetailsElement>('.column-chance details')!;
+      expect(chance.open).toBe(false);
+      expect(text(chance.querySelector('summary'))).toBe('How the chance is counted');
+      expect(text(chance.querySelector('.detail'))).toBe(c.chance_detail);
+      const uses = column.querySelector<HTMLDetailsElement>('.column-uses details')!;
+      expect(uses.open).toBe(false);
+      expect(text(uses.querySelector('summary'))).toBe('Average uses');
+      expect(text(uses.querySelector('.detail'))).toBe(c.uses);
+      expect(text(column.querySelector('.column-first-step'))).toBe(`First step ${c.first_step}`);
+      // With the cost off, no cost row.
+      expect(column.querySelector('.cost-line')).toBeNull();
+    }
+
+    // Three columns, a fracture alternative among them: every column gains
+    // the Fracture row, filled in the fracture column alone, with the gamble
+    // and how its odds are counted on demand.
+    const three = withFracture('craft-better-route');
+    const q = three.craft.guiding!.proposal!;
+    const r = await render(three);
+    const cols = [...r.root.querySelectorAll('.proposal .proposal-column')];
+    expect(cols).toHaveLength(3);
+    expect(cols.map((c) => text(c.querySelector('h3')))).toEqual([q.current.title, ...q.alternatives.map((a) => a.title)]);
+    const rowSets = new Set(cols.map((c) => rowsOf(c).join(' ')));
+    expect([...rowSets]).toEqual(['column-title column-better column-chance column-uses column-first-step column-fracture column-action']);
+    const fracture = q.alternatives[0];
+    expect(text(cols[1].querySelector('.column-fracture .label'))).toBe('Fracture');
+    expect(text(cols[1].querySelector('.gamble-odds'))).toBe(fracture.odds);
+    expect(text(cols[1].querySelector('.gamble-line'))).toBe(`Fracture ${fracture.odds} ${fracture.text}`);
+    const gamble = cols[1].querySelector<HTMLDetailsElement>('.column-fracture details')!;
+    expect(gamble.open).toBe(false);
+    expect(text(gamble.querySelector('summary'))).toBe('How the odds are counted');
+    expect(text(gamble.querySelector('.detail'))).toBe(fracture.detail);
+    for (const i of [0, 2]) expect(text(cols[i].querySelector('.column-fracture')), `column ${i}`).toBe('');
+    // The keyboard order is the reading order, column by column, current
+    // first: each column's disclosures, then its button.
+    const order = [...r.root.querySelectorAll('.proposal summary, .proposal button')].map(
+      (el) => `${cols.findIndex((c) => c.contains(el))} ${el.tagName === 'BUTTON' ? text(el) : 'summary'}`,
+    );
+    expect(order).toEqual([
+      '0 summary',
+      '0 summary',
+      '0 Keep this route',
+      '1 summary',
+      '1 summary',
+      '1 summary',
+      '1 Switch to this route',
+      '2 summary',
+      '2 summary',
+      '2 Switch to this route',
+    ]);
+  });
+
+  it('proposal_says_better_in_words', { timeout: 15_000 }, async () => {
+    // Each alternative says why it is better in Rust's words, in the row
+    // under its title; the current column leaves the row empty. Nothing in
+    // the block takes the accent: the app proposes, the player chooses.
+    for (const name of ['craft-better-route', 'cost-better-route']) {
+      const view = withFracture(name);
+      const p = view.craft.guiding!.proposal!;
+      const { root } = await render(view);
+      const block = root.querySelector('.proposal')!;
+      const columns = [...block.querySelectorAll('.proposal-column')];
+      expect(text(columns[0].querySelector('.column-better')), name).toBe('');
+      for (const [i, alt] of p.alternatives.entries()) {
+        expect(alt.better, name).toMatch(/^(More likely|Cheaper|More likely and cheaper): /);
+        expect(text(columns[i + 1].querySelector('.column-better')), name).toBe(alt.better);
+      }
+      expect(block.querySelectorAll('.btn.primary'), name).toHaveLength(0);
+      expect(text(block), name).not.toContain('recommended');
+    }
+    // Negative control: Rust's better words, not the page's, so a changed
+    // sentence shows as sent.
+    const view = fixtureView('craft-better-route');
+    view.craft.guiding!.proposal!.alternatives[0].better = 'Cheaper: about 3 against about 5 Exalted Orbs per finished item.';
+    const { root } = await render(view);
+    expect(text(root.querySelectorAll('.proposal .column-better')[1])).toBe('Cheaper: about 3 against about 5 Exalted Orbs per finished item.');
+  });
+
+  it('proposal_switch_sends_switch_route', { timeout: 15_000 }, async () => {
+    // Each alternative's Switch sends `switch_route` with its own
+    // blueprint, described by its column's title. The block stays as it is
+    // until Rust's next view: refused, the view keeps it and focus stays on
+    // the button; switched, it is gone and focus moves to the Current
+    // step's heading.
+    const view = withFracture('craft-better-route');
+    const p = view.craft.guiding!.proposal!;
+    const { root, bridge } = await render(view);
+    const columns = () => [...root.querySelectorAll('.proposal .proposal-column')];
+    for (const [i, alt] of p.alternatives.entries()) {
+      const sw = button(columns()[i + 1], 'Switch to this route')!;
+      expect(sw.classList.contains('primary')).toBe(false);
+      expect(text(document.getElementById(sw.getAttribute('aria-describedby')!))).toBe(alt.title);
+      click(sw);
+      expect(bridge.calls.at(-1)).toEqual({ name: 'switch_route', args: { blueprint: alt.blueprint } });
+    }
+    expect(bridge.calls).toHaveLength(p.alternatives.length);
+    expect(root.querySelector('.proposal')).not.toBeNull();
+
+    // Refused: Rust's view keeps the proposal and says why in the status line.
+    const sw = button(columns()[1], 'Switch to this route')!;
+    sw.focus();
+    click(sw);
+    const refused = withFracture('craft-better-route');
+    refused.status = { kind: 'error', text: "! Can't switch route: the engine cannot start it on this item." };
+    bridge.pushView(refused);
+    await settle();
+    expect(root.querySelector('.proposal')).not.toBeNull();
+    expect(document.activeElement).toBe(button(columns()[1], 'Switch to this route'));
+
+    // Switched: the guide on the new route, the history cleared, no proposal.
+    const again = button(columns()[1], 'Switch to this route')!;
+    again.focus();
+    click(again);
+    const switched = fixtureView('craft-better-route');
+    delete switched.craft.guiding!.proposal;
+    switched.craft.guiding!.history = [];
+    bridge.pushView(switched);
+    await settle();
+    expect(root.querySelector('.proposal')).toBeNull();
+    expect(root.querySelector('.craft')!.getAttribute('data-proposal')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.craft [data-mode-heading]'));
+  });
+
+  it('proposal_keep_sends_keep_route', { timeout: 15_000 }, async () => {
+    // Keep this route, in the current column, sends `keep_route {}`; Rust's
+    // next view has no proposal, and focus moves to the Current step's
+    // heading.
+    const view = fixtureView('craft-better-route');
+    const p = view.craft.guiding!.proposal!;
+    const { root, bridge } = await render(view);
+    const current = root.querySelector('.proposal .proposal-column')!;
+    const keep = button(current, 'Keep this route')!;
+    expect(keep.classList.contains('primary')).toBe(false);
+    expect(text(document.getElementById(keep.getAttribute('aria-describedby')!))).toBe(p.current.title);
+    keep.focus();
+    click(keep);
+    expect(bridge.calls).toEqual([{ name: 'keep_route', args: {} }]);
+    expect(root.querySelector('.proposal')).not.toBeNull();
+    const kept = fixtureView('craft-better-route');
+    delete kept.craft.guiding!.proposal;
+    kept.status = { kind: 'info', text: 'Kept the current route.' };
+    bridge.pushView(kept);
+    await settle();
+    expect(root.querySelector('.proposal')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.craft [data-mode-heading]'));
+
+    // Negative control: the next outcome clearing it, with no button
+    // pressed, moves no focus.
+    const other = await render(fixtureView('craft-better-route'));
+    const end = button(other.root.querySelector('.end-bar')!, 'End craft')!;
+    end.focus();
+    const cleared = fixtureView('craft-better-route');
+    delete cleared.craft.guiding!.proposal;
+    other.bridge.pushView(cleared);
+    await settle();
+    expect(other.root.querySelector('.proposal')).toBeNull();
+    expect(document.activeElement).toBe(end);
+  });
+});

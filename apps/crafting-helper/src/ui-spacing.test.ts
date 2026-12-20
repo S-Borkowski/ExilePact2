@@ -356,11 +356,13 @@ describe('spacing and alignment', { timeout: 20_000 }, () => {
     // the trade panel) and the Settings window (the Trade section's
     // refresh icon and an install's buttons included) keeps the minimum
     // inner padding on all four sides, so no letter meets an edge when a
-    // label wraps, and a standard control stays 28 px high.
+    // label wraps, and a standard control stays 28 px high. Since 1.0.2 the
+    // fracture offer's Preview buttons (`craft-reroll-choice`) and the
+    // better route's Keep and Switch (`craft-better-route`) among them.
     const vars = await tokens();
     const problems: string[] = [];
     let seen = 0;
-    for (const name of ['craft-planning', 'craft-guiding', 'craft-done', 'trade-picking']) {
+    for (const name of ['craft-planning', 'craft-guiding', 'craft-done', 'trade-picking', 'craft-reroll-choice', 'craft-better-route']) {
       const r = await renderView(fixtureView(name));
       mounted.push(r);
       for (const el of controls(r.root)) {

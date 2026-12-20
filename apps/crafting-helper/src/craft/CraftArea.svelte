@@ -5,11 +5,18 @@
   // own, the Start or End bar at its column's foot; below, one column that
   // scrolls as a whole, the bar fixed at the window's foot. When the mode
   // changes, the focus moves to the new mode's first heading, so a keyboard
-  // user is not left on a control that is gone.
+  // user is not left on a control that is gone. Since 1.0.2, while guiding
+  // shows a better route (`BetterRoute.svelte`), it sits above both columns
+  // and across them from 880 px, and the craft area scrolls as one, the End
+  // bar at the window's foot; below 880 px it is the one column's first
+  // block. It never takes focus when it appears; after its Keep or Switch,
+  // a view without it moves focus to the Current step's heading, and one
+  // that still has it (a refused switch) leaves focus on the button.
   import { tick } from 'svelte';
   import type { Send } from '../bridge';
   import type { CatalogueGroup, CraftMode, View } from '../ipc';
   import GrabPanel from '../components/GrabPanel.svelte';
+  import BetterRoute from './BetterRoute.svelte';
   import BlockedForCraft from './BlockedForCraft.svelte';
   import CurrentStep from './CurrentStep.svelte';
   import EndBar from './EndBar.svelte';
@@ -34,6 +41,24 @@
     shownMode = mode;
   });
 
+  /** A Keep or Switch was pressed and Rust's next view has not come yet. */
+  let proposalChosen = false;
+
+  /** The better route's commands: sent as any, remembered so the next view can place focus. */
+  const proposalSend: Send = (name, args) => {
+    proposalChosen = true;
+    send(name, args);
+  };
+
+  $effect(() => {
+    const guiding = craft.mode === 'guiding' ? craft.guiding : null;
+    if (!proposalChosen) return;
+    proposalChosen = false;
+    if (guiding && guiding.proposal === undefined) {
+      void tick().then(() => area?.querySelector<HTMLElement>('[data-mode-heading]')?.focus());
+    }
+  });
+
   /** Why Start crafting is disabled, said beside it; null while it is enabled. */
   const startWhy = $derived.by(() => {
     const planning = craft.planning;
@@ -42,7 +67,12 @@
   });
 </script>
 
-<div class="craft" data-mode={craft.mode} bind:this={area}>
+<div
+  class="craft"
+  data-mode={craft.mode}
+  data-proposal={craft.mode === 'guiding' && craft.guiding?.proposal ? 'true' : undefined}
+  bind:this={area}
+>
   {#if craft.mode === 'planning' && craft.planning}
     {@const planning = craft.planning}
     <div class="scroll">
@@ -61,7 +91,7 @@
     </div>
   {:else if craft.mode === 'guiding' && craft.guiding}
     {@const guiding = craft.guiding}
-    <div class="scroll">
+    {#snippet guideColumns()}
       <div class="col left">
         <CurrentStep {guiding} hotkey={view.hotkey} />
       </div>
@@ -69,6 +99,19 @@
         <div class="item-now"><ItemPanel item={guiding.item} grab={view.grab} /></div>
         <History history={guiding.history} />
       </div>
+    {/snippet}
+    <div class="scroll">
+      {#if guiding.proposal}
+        <!-- The better route and the columns under it, scrolling as one. -->
+        <div class="whole">
+          <div class="proposal-slot">
+            <BetterRoute proposal={guiding.proposal} prices={view.prices} send={proposalSend} />
+          </div>
+          {@render guideColumns()}
+        </div>
+      {:else}
+        {@render guideColumns()}
+      {/if}
     </div>
     <div class="bar" data-under="left">
       {#key guiding.status}
@@ -120,6 +163,19 @@
 
   .bar {
     grid-area: bar;
+  }
+
+  /* Below 880 px the one column's scroll holds the better route and the
+     columns as it holds the columns alone. */
+  .whole {
+    display: contents;
+  }
+
+  /* The better route: padded as a column, set off from the columns under
+     it by the steps' divider. */
+  .proposal-slot {
+    padding: calc(var(--space-unit) * 4) calc(var(--space-unit) * 5);
+    border-bottom: var(--border-width) solid var(--color-panel-divider);
   }
 
   .start-bar {
@@ -176,6 +232,38 @@
 
     .craft[data-mode='planning'] .bar {
       border-left: var(--border-width) solid var(--color-panel-divider);
+    }
+
+    /* While guiding shows a better route: the block across both columns,
+       the two columns side by side under it, all scrolling as one, and the
+       End bar at the window's foot. When it goes, each column scrolls on
+       its own again. The wrapper `.scroll` keeps no box, as without it; the
+       one that scrolls is `.whole`, so the Exile theme's rule for the
+       wrapper (`steel.css`, the panes scroll inside the rails) holds. */
+    .craft[data-mode='guiding'][data-proposal='true'] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'scroll'
+        'bar';
+    }
+
+    .whole {
+      grid-area: scroll;
+      display: grid;
+      grid-template-columns: 45fr 55fr;
+      align-content: start;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .craft[data-proposal='true'] .proposal-slot {
+      grid-column: 1 / -1;
+    }
+
+    .craft[data-proposal='true'] .left,
+    .craft[data-proposal='true'] .right {
+      grid-area: auto;
+      overflow-y: visible;
     }
   }
 </style>

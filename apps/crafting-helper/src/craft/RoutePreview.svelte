@@ -33,9 +33,14 @@
   // under the cost (or under the chance with the cost off), the
   // fractured-base note: the hardest target's base first, the others on
   // demand, and what it does not count (§ "The fractured-base note").
+  // Above that note, when the view carries it, the fracture offer
+  // (`FractureOffer.svelte`): its Preview sends `choose_route`, as the select
+  // does, and moves focus to the select.
   import type { Send } from '../bridge';
-  import type { ChosenTarget, CostAmountView, PlanningView, PricesView, RelaxationView, StepLineView } from '../ipc';
+  import type { ChosenTarget, PlanningView, PricesView, RelaxationView, StepLineView } from '../ipc';
+  import FractureOffer from './FractureOffer.svelte';
   import StepFacts from './StepFacts.svelte';
+  import { firstWord, restWords } from './words';
 
   let { planning, prices, send }: { planning: PlanningView; prices: PricesView | undefined; send: Send } = $props();
 
@@ -67,12 +72,14 @@
     send('set_targets', { targets });
   }
 
-  /** An amount's orb, as Rust's headline writes it: singular for exactly `1`. */
-  const unitWords = (a: CostAmountView): string => (a.amount === '1' ? a.unit.replace(/s$/, '') : a.unit);
-  /** The orb's first word, what a narrow total shows (`Exalted`, `Chaos`, `Divine`). */
-  const firstWord = (a: CostAmountView): string => unitWords(a).split(' ')[0];
-  /** The rest of the orb's name with its leading space, kept in the text for a screen reader. */
-  const restWords = (a: CostAmountView): string => unitWords(a).slice(firstWord(a).length);
+  /** The route select, where focus goes after the fracture offer's Preview. */
+  let routeSelect = $state<HTMLSelectElement | null>(null);
+
+  /** The fracture offer's Preview: the select's own command, then focus on the select, which the next view sets to that route. */
+  function previewRoute(blueprint: string): void {
+    send('choose_route', { blueprint });
+    routeSelect?.focus();
+  }
 
   /** What the Base price field holds as a price: null when empty, undefined when it is no number from 0 up. */
   function parsePrice(raw: string): number | null | undefined {
@@ -134,7 +141,13 @@
     {/if}
     {#if preview.routes.length > 1}
       <div class="head">
-        <select class="field" aria-label="Route" value={route.blueprint} onchange={(event) => chooseRoute(event, route.blueprint)}>
+        <select
+          class="field"
+          aria-label="Route"
+          value={route.blueprint}
+          bind:this={routeSelect}
+          onchange={(event) => chooseRoute(event, route.blueprint)}
+        >
           {#each preview.routes as choice (choice.blueprint)}
             <option value={choice.blueprint}>Route {choice.number} · {choice.chance}{choice.recommended ? ' · recommended' : ''}</option>
           {/each}
@@ -235,6 +248,9 @@
           </div>
         {/if}
       </div>
+    {/if}
+    {#if preview.fracture_offer}
+      <FractureOffer offer={preview.fracture_offer} preview={previewRoute} />
     {/if}
     {#if preview.fractured_base !== null}
       {@const fb = preview.fractured_base}

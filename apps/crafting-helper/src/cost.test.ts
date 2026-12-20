@@ -347,7 +347,11 @@ describe('the average cost', () => {
     const route = root.querySelector('.route')!;
     const note = route.querySelector('.fractured-base')!;
     const children = [...route.children].map((el) => el.className.split(' ')[0]);
-    expect(children.indexOf('fractured-base')).toBe(children.indexOf('cost') + 1);
+    // Since 1.0.2 the fracture offer, when the view carries it, sits between
+    // them: the item in hand before a base the player would have to buy.
+    expect(preview.fracture_offer).toBeDefined();
+    expect(children.indexOf('fracture-offer')).toBe(children.indexOf('cost') + 1);
+    expect(children.indexOf('fractured-base')).toBe(children.indexOf('cost') + 2);
     expect(text(note.querySelector(`#${note.getAttribute('aria-labelledby')}`))).toBe('From a fractured base');
     const headline = note.querySelector('.fb-headline')!;
     expect(headline.getAttribute('data-mod')).toBe(fb.headline!.mod_id);
@@ -425,7 +429,9 @@ describe('the cost total on its own line', () => {
     // and with no prices at all.
     expect(WITH_AMOUNTS.length).toBeGreaterThanOrEqual(6);
     const cases: [string, View, string][] = [];
-    for (const name of COST_FIXTURE_NAMES) {
+    // The route's Cost block is planning's; a guiding fixture's costs are
+    // the better route's columns (`proposal_cost_totals_sit_on_their_own_lines`).
+    for (const name of COST_FIXTURE_NAMES.filter((n) => fixtureView(n).craft.mode === 'planning')) {
       const view = fixtureView(name);
       cases.push([name, view, view.craft.planning!.preview!.route!.cost?.text ?? view.prices!.line]);
     }
@@ -514,5 +520,69 @@ describe('the cost total on its own line', () => {
     const none = await render(withoutAmounts('cost-priced'));
     expect(getComputedStyle(none.root.querySelector('.route .cost-line .label')!).display).toBe('block');
     expect(none.root.querySelector('.route .cost-line .basis')).toBeNull();
+  });
+
+  it('proposal_cost_totals_sit_on_their_own_lines', async () => {
+    // The better route's columns (`ui-design.md` § "Mode guiding", A better
+    // route): each column's cost is planning's Cost line, the label, the
+    // total and the basis each on a line of their own, the total never
+    // wrapping, the short orb names by the column's own width. No Breakdown
+    // there. `scripts/cost-line.mjs` measures these totals in Edge too.
+    const view = fixtureView('cost-better-route');
+    const p = view.craft.guiding!.proposal!;
+    const data = [p.current, ...p.alternatives];
+    expect(data.every((c) => c.cost !== undefined && c.cost.amounts.some((a) => a.amount !== null))).toBe(true);
+    const { root } = await render(view);
+    const columns = [...root.querySelectorAll('.proposal .proposal-column')];
+    expect(columns).toHaveLength(data.length);
+    for (const [i, column] of columns.entries()) {
+      const cost = data[i].cost!;
+      const where = `column ${i}`;
+      const line = column.querySelector('.column-cost .cost-line')!;
+      const block = text(line);
+      expect(inOrder(block, ['Cost', ...cost.text.split(' ')]), `${where}: "${block}" reads "${cost.text}"`).toBe(true);
+      const totals = line.querySelectorAll('.cost-total');
+      expect(totals.length, where).toBe(1);
+      const total = totals[0];
+      expect(text(total), where).toBe(cost.text.slice(0, -` ${cost.basis}`.length));
+      expect(text(total.querySelector('.qualifier')), where).toBe(cost.at_least ? 'at least' : 'about');
+      expect(getComputedStyle(total).display, where).toBe('block');
+      expect(getComputedStyle(total).whiteSpace, where).toBe('nowrap');
+      const label = line.querySelector('.label')!;
+      const basis = line.querySelector('.basis')!;
+      expect(text(label), where).toBe('Cost');
+      expect(text(basis), where).toBe(cost.basis);
+      expect(total.contains(label) || total.contains(basis), where).toBe(false);
+      expect(getComputedStyle(label).display, where).toBe('block');
+      expect(getComputedStyle(basis).display, where).toBe('block');
+      for (const unit of total.querySelectorAll('.unit')) {
+        const [first, ...rest] = text(unit).split(' ');
+        expect(['Exalted', 'Chaos', 'Divine'], where).toContain(first);
+        expect(text(unit.querySelector('.unit-rest')), where).toBe(rest.join(' '));
+      }
+      // No Breakdown in a column: the note says what is left out.
+      expect(column.querySelector('.cost-breakdown'), where).toBeNull();
+      expect(texts(column, 'summary'), where).not.toContain('Breakdown');
+    }
+
+    // The short names switch by the column cost's own width, at the same
+    // width as the route's Cost block.
+    const source = new TextDecoder().decode(await readBytes('./craft/BetterRoute.svelte'));
+    const style = source.slice(source.indexOf('<style>'));
+    expect(style).toMatch(/\.column-cost\s*\{[^}]*container:\s*column-cost\s*\/\s*inline-size;/);
+    const rule = style.match(/@container column-cost \(width < (\d+)px\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
+    expect(rule, 'the container query that shortens the names').not.toBeNull();
+    const route = new TextDecoder().decode(await readBytes('./craft/RoutePreview.svelte')).match(/@container cost \(width < (\d+)px\)/);
+    expect(rule![1]).toBe(route![1]);
+    for (const declaration of ['position: absolute', 'top: 0', 'left: 0', 'width: 1px', 'height: 1px', 'overflow: hidden', 'clip: rect(0 0 0 0)']) {
+      expect(rule![2]).toContain(declaration);
+    }
+
+    // Negative control: with the cost off (`craft-better-route`) the columns
+    // draw no cost at all.
+    const off = await render(fixtureView('craft-better-route'));
+    expect(off.root.querySelectorAll('.proposal-column').length).toBeGreaterThan(1);
+    const inProposal = [...COST_PARTS.split(', '), '.column-cost'].map((part) => `.proposal ${part}`).join(', ');
+    expect(off.root.querySelectorAll(inProposal)).toHaveLength(0);
   });
 });
