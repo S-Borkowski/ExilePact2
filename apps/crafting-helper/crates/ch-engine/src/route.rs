@@ -3,7 +3,9 @@
 //! chosen action and first-try odds, and the chance of the whole route
 //! with each step's average tries (`chance`). Not an optimiser: no cost;
 //! the one comparison is the recommendation between the two chaos reroll
-//! routes of an unfractured start.
+//! routes of an unfractured start. The same planning, with a blueprint's
+//! `[[start]]` conditions skipped, gives a guide's remainder (the rest of
+//! its route from the item as it now is; `crate::better_route`).
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -649,10 +651,10 @@ fn route_rank(resolved: &Resolved, route: &Route, order: usize) -> RouteRank {
     )
 }
 
-/// Plans one blueprint on the item.
-pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejection> {
-    let b = resolved.blueprint();
-    let classes: Vec<String> = b
+/// The blueprint's classes; refused when they do not name the item's.
+fn covered_classes(ctx: &Ctx, resolved: &Resolved) -> Result<Vec<String>, Rejection> {
+    let classes: Vec<String> = resolved
+        .blueprint()
         .classes
         .get_ref()
         .iter()
@@ -663,20 +665,56 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
             class: ctx.data.class.clone(),
         });
     }
-    let st = State::new(ctx.item, &ctx.targets);
+    Ok(classes)
+}
+
+/// The first `[[start]]` alternative the item meets, or what each one
+/// failed.
+fn start_met(ctx: &Ctx, resolved: &Resolved, st: &State) -> Result<usize, Vec<Vec<String>>> {
     let mut failed = Vec::new();
-    let mut start = None;
-    for (i, s) in b.starts.iter().enumerate() {
-        let f = condition_failures(s.get_ref(), ctx, &st);
+    for (i, s) in resolved.blueprint().starts.iter().enumerate() {
+        let f = condition_failures(s.get_ref(), ctx, st);
         if f.is_empty() {
-            start = Some(i);
-            break;
+            return Ok(i);
         }
         failed.push(f);
     }
-    let Some(start) = start else {
-        return Err(Rejection::NoStartFits { failed });
-    };
+    Err(failed)
+}
+
+/// Plans one blueprint on the item.
+pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejection> {
+    let classes = covered_classes(ctx, resolved)?;
+    let st = State::new(ctx.item, &ctx.targets);
+    let start = start_met(ctx, resolved, &st).map_err(|failed| Rejection::NoStartFits { failed })?;
+    route_after_start(ctx, resolved, classes, &st, start)
+}
+
+/// The rest of one blueprint from the item as it now is: [`route_for`]
+/// with the `[[start]]` conditions skipped (docs/models/crafting-slots-spec.md,
+/// "A better route while guiding"). A route in progress often no longer
+/// meets its own start (after its fracture, a fracture-first route's
+/// `fractured = false` fails). Every check about the item and the targets
+/// stays: the class, the targets fitting their side, a fractured
+/// non-target's slot for a reroll route, a desecrated-section target with
+/// no step to place it, a weak Magic start. [`Route::start`] is the
+/// alternative the item meets now, else 0.
+pub(crate) fn remainder_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejection> {
+    let classes = covered_classes(ctx, resolved)?;
+    let st = State::new(ctx.item, &ctx.targets);
+    let start = start_met(ctx, resolved, &st).unwrap_or(0);
+    route_after_start(ctx, resolved, classes, &st, start)
+}
+
+/// [`route_for`] after its start check, shared with [`remainder_for`].
+fn route_after_start(
+    ctx: &Ctx,
+    resolved: &Resolved,
+    classes: Vec<String>,
+    st: &State,
+    start: usize,
+) -> Result<Route, Rejection> {
+    let b = resolved.blueprint();
     let route = |steps, skipped, bindings| Route {
         blueprint: resolved.id().to_string(),
         name: b.name.get_ref().clone(),

@@ -40,6 +40,20 @@
 //!   and the route planned on it, or why the base could not be built or
 //!   planned, with its start weight; [`headline`] picks the entry with the
 //!   best route (ties to the rarest, [`hardest`]).
+//! - [`Engine::fracture_gamble`]: a Fracturing Orb on the item read as a
+//!   gamble, when it fits (a rare with no fractured modifier, four it can
+//!   fracture and a target among them): the pool, each target in it with
+//!   its share, what a miss would fracture, the chance it fractures a
+//!   target (unknown beside the Mark of the Abyssal Lord) and what the pool
+//!   leaves out ([`FractureGamble`]; `fracture-equally-likely`, a simulator
+//!   reading).
+//! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
+//!   better route while guiding"): [`Engine::remainder`], the guide's own
+//!   blueprint planned from the item now with its `[[start]]` conditions
+//!   skipped (a listed route's chance stays unknown), and
+//!   [`Engine::windfalls`], the targets an outcome gained that its step was
+//!   not aiming at or that are harder than an aim still missing
+//!   ([`Windfall`], the rule [`windfalls_of`]).
 //! - [`Engine::blocker_advice`]: for a state-ordered route whose reveal is
 //!   followed by an exalt on the same side, the desecrated modifiers to take
 //!   if the target is not offered, each with the exalt's chance of a target
@@ -121,6 +135,7 @@ pub use ch_blueprint;
 pub use ch_data;
 pub use ch_item;
 
+mod better_route;
 mod blocker;
 mod catalogue;
 pub mod chain;
@@ -141,6 +156,7 @@ mod slots;
 mod state_order;
 mod swap;
 
+pub use better_route::{windfalls_of, Weighed, Windfall, WindfallWhy};
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
@@ -148,6 +164,7 @@ pub use chain::{ChanceLabel, Recommendation};
 pub use conflict::SwapRefusal;
 pub use context::{flexible_floor, Refusal, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
+pub use fracture::{FractureGamble, GambleTarget};
 pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, FracturedBase};
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,

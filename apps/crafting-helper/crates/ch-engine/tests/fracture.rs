@@ -4,12 +4,16 @@
 //! `fracture-four-mods`), its odds leave out what it does not pick, its
 //! outcome is a hit only when a target became fractured, a count
 //! condition counts every explicit modifier, and a desecration whose side
-//! is full shows its removal's odds. Over the test blueprints and the
-//! constructed boots in `tests/items/fracture/` (see its README).
+//! is full shows its removal's odds. The orb read as a gamble
+//! ([`ch_engine::Engine::fracture_gamble`]): only where it fits, each
+//! target one in the pool, what the pool leaves out, unknown beside the
+//! Mark of the Abyssal Lord. Over the test blueprints and the constructed
+//! boots in `tests/items/fracture/` (see its README).
 
 mod common;
 
-use ch_engine::{Next, Odds, OutcomeKind, Rejection, Target};
+use ch_engine::ch_blueprint::Goal;
+use ch_engine::{FractureGamble, Next, Odds, OutcomeKind, Rejection, Target};
 use ch_item::{Item, ModKind};
 use common::{engine, item, observe, start, targets};
 
@@ -286,6 +290,108 @@ fn modifier_count_conditions_count_every_explicit_modifier() {
         verdict("boots-five"),
         Err(vec![vec!["5 modifiers, at most 4 allowed".to_string()]])
     );
+}
+
+/// Whether the plan on the item holds a route whose first step fractures.
+fn plans_a_fracture_first(name: &str) -> bool {
+    let engine = engine(&[FRACTURE_FILE, FRACTURE_ANY_FILE]);
+    let plan = engine.plan(&boots(name), &boot_targets(), &[]).unwrap();
+    plan.routes
+        .iter()
+        .any(|r| r.steps.first().is_some_and(|s| s.goal == Goal::Fracture))
+}
+
+/// The orb on the item read as a gamble.
+fn gamble(name: &str) -> Option<FractureGamble> {
+    engine(&[FRACTURE_FILE])
+        .fracture_gamble(&boots(name), &boot_targets(), &[])
+        .unwrap()
+}
+
+/// Baseline, then the target: the plan offers a fracture first only on an
+/// item with four modifiers the orb can fracture and none fractured, and
+/// the gamble reads the same items the same way.
+#[test]
+fn fracture_gamble_is_none_below_four_fracturable_baseline() {
+    // Control: four, two of them targets.
+    assert!(plans_a_fracture_first("boots-four"));
+    assert!(gamble("boots-four").is_some());
+    for name in ["boots-three", "boots-four-mark", "boots-fractured-target"] {
+        assert!(!plans_a_fracture_first(name), "{name}");
+        assert_eq!(gamble(name), None, "{name}");
+    }
+    // Four the orb can fracture, and no target among them.
+    let others = engine(&[FRACTURE_FILE])
+        .fracture_gamble(&boots("boots-four"), &targets(&[(EVASION, Some(3))]), &[])
+        .unwrap();
+    assert_eq!(others, None);
+}
+
+#[test]
+fn fracture_gamble_counts_each_target_one_in_the_pool() {
+    let g = gamble("boots-four").unwrap();
+    assert_eq!(g.pool, 4);
+    let ids: Vec<&str> = g.targets.iter().map(|t| t.mod_id.as_str()).collect();
+    assert_eq!(ids, [SPEED, FIRE]);
+    assert!(g.targets[0].text.contains("Movement Speed"), "{}", g.targets[0].text);
+    for t in &g.targets {
+        let (hits, total, percent, basis) = known(&Some(t.odds.clone()));
+        assert_eq!((hits, total, percent), (1, 4, 25.0), "{}", t.mod_id);
+        assert_eq!(basis, "1 of 4 modifiers the orb can fracture");
+    }
+    // What a miss fractures: the two that are no target.
+    assert_eq!(g.others.len(), 2);
+    assert!(g.others.iter().any(|o| o.contains("maximum Life")), "{:?}", g.others);
+    assert!(g.left_out.is_empty(), "{:?}", g.left_out);
+    // The same odds the route's own fracture step shows.
+    assert_eq!(known(&Some(g.odds)), fracture_odds("boots-four"));
+}
+
+#[test]
+fn fracture_gamble_leaves_out_desecrated_and_unrevealed() {
+    // A revealed desecrated suffix beside four the orb can fracture.
+    let g = gamble("boots-five-desecrated").unwrap();
+    assert_eq!(g.pool, 4);
+    assert_eq!(g.left_out.len(), 1, "{:?}", g.left_out);
+    assert!(g.left_out[0].contains("the desecrated modifier left out"));
+    assert!(g.left_out[0].contains("fracture-count-excludes-unfracturable"));
+    assert!(!g.others.iter().any(|o| o.contains("Chaos Resistance")), "{:?}", g.others);
+    let (hits, total, _, basis) = known(&Some(g.odds));
+    assert_eq!((hits, total), (2, 4));
+    assert!(basis.contains("the desecrated modifier left out"), "{basis}");
+
+    // An unrevealed desecrated prefix beside four the orb can fracture.
+    let g = gamble("boots-five-unrevealed").unwrap();
+    assert_eq!(g.pool, 4);
+    assert_eq!(g.targets.len(), 2);
+    assert_eq!(g.left_out.len(), 1, "{:?}", g.left_out);
+    for words in [
+        "the unrevealed modifier left out",
+        "simulator (Craft of Exile 2), not measured in game",
+        "unrevealed-unfracturable",
+    ] {
+        assert!(g.left_out[0].contains(words), "`{words}` missing: {}", g.left_out[0]);
+    }
+}
+
+#[test]
+fn fracture_gamble_is_unknown_beside_the_abyss_mark() {
+    // Four the orb can fracture and the mark: it fits, its odds unknown.
+    let g = gamble("boots-five-mark").unwrap();
+    assert_eq!(g.pool, 4);
+    match &g.odds {
+        Odds::Unknown { reason } => assert!(reason.contains("abyss-mark-unfracturable"), "{reason}"),
+        other => panic!("expected unknown odds, got {other:?}"),
+    }
+    // Each target's share is unknown for the same reason.
+    assert_eq!(g.targets.len(), 2);
+    for t in &g.targets {
+        assert!(matches!(t.odds, Odds::Unknown { .. }), "{:?}", t.odds);
+    }
+    assert!(g.left_out.iter().any(|w| w.contains("Mark of the Abyssal Lord")), "{:?}", g.left_out);
+    // Control: Life in the mark's place, the odds known.
+    let g = gamble("boots-five").unwrap();
+    assert_eq!(known(&Some(g.odds)).0, 2);
 }
 
 #[test]

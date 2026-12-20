@@ -25,7 +25,7 @@
 use ch_data::{low_high, Kind, Section, WeightSource};
 use ch_item::{Item, ModKind};
 
-use crate::context::{Ctx, Refusal, Target};
+use crate::context::{Ctx, Refusal, Target, TargetInfo};
 use crate::engine::Engine;
 use crate::route::Route;
 
@@ -214,6 +214,22 @@ fn harder(a: &FracturedBase, b: &FracturedBase) -> bool {
     }
 }
 
+/// A target's start weight at its floor in force, a 1-in-N add (higher is
+/// harder); `None` for a default or unknown weight, which is never harder.
+/// The rule [`hardest`] and the windfall ([`crate::Windfall`]) both read.
+pub(crate) fn known_weight(ctx: &Ctx, info: &TargetInfo) -> Option<f64> {
+    ch_data::start_weight(
+        ctx.data,
+        ctx.variant,
+        Some(ctx.item_level),
+        &info.mod_id,
+        Some(info.floor),
+    )
+    .ok()
+    .filter(|w| w.source != WeightSource::Default && w.weight.is_finite())
+    .map(|w| w.weight)
+}
+
 /// How a fractured base is built: [`fractured_base_item`]'s shape. A test
 /// hands [`Engine::fractured_bases_with`] another to see a base that cannot
 /// be built, or that the engine refuses, kept with its reason.
@@ -250,16 +266,7 @@ impl Engine {
             if info.section != Section::Normal {
                 continue;
             }
-            let weight = ch_data::start_weight(
-                ctx.data,
-                ctx.variant,
-                Some(ctx.item_level),
-                &info.mod_id,
-                Some(info.floor),
-            )
-            .ok()
-            .filter(|w| w.source != WeightSource::Default && w.weight.is_finite())
-            .map(|w| w.weight);
+            let weight = known_weight(&ctx, info);
             let (base, route, refusal) = match build(item, &info.mod_id, info.floor) {
                 Err(why) => (None, None, Some(why)),
                 Ok(base) => match self.plan(&base, targets, blocked) {
