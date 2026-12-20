@@ -1781,6 +1781,111 @@ Annulment 0.5 times.
 (simulator); its basis says so, as the swap's survival basis does. No fact
 is relabelled here.
 
+### A better route while guiding
+
+Added 2026-12-20 (the owner's rule, folded into 1.0.2). While the app
+guides a craft, an outcome can land a target its step was not planning
+on. This section is the app's rule for when it then puts other routes
+beside the current one. It is our rule over numbers the chain above
+already gives, not a mechanism of the game: it adds no fact to § "Facts"
+and relabels none, and the Python slot and cost models are not extended
+for it. Each claim says what it rests on.
+
+**The windfall** (our rule). After a hit or a miss, a target the outcome
+gained is a windfall when either holds:
+
+1. the step was not aiming at it; or
+2. the step aimed at it and at least one other target, and an aimed
+   target still missing after the change has a known start weight lower
+   than the gained one's: the outcome landed the harder of the two.
+
+"Harder" is the fractured-base note's comparison: each target's start
+weight at the floor in force, read from the modifier data with that
+data's own label, a higher known weight (a rarer 1 in N) harder, and a
+default or unknown weight never harder nor easier. A step that aimed at
+one target and gained it is an ordinary hit: no windfall. An unexpected
+change raises none: the guide is at re-plan already, and ending the craft
+plans from the item, where the fracture offer is shown
+([`ui-design.md`](../crafting-helper/ui-design.md) § "Mode planning").
+
+**The remainder** (our rule; its numbers are this section's chain).
+Finishing the current route is the guide's own blueprint planned from the
+item as it now is, with the blueprint's `[[start]]` conditions skipped: a
+route in progress often no longer meets its own start conditions (after
+its fracture, a fracture-first route's `fractured = false` fails). Every
+check about the item and the targets stays: the class, the targets
+fitting their side, a fractured non-target's slot for a reroll route. A
+state-ordered blueprint gets its projection, chance and expected uses
+from the same code a plan runs after its start check. A listed
+blueprint's chance stays unknown, for the reason every listed route's is.
+Positive control: at a guide's start, on the item it started on, the
+remainder's chance and expected uses equal the planned route's.
+
+**The alternatives** (our rule). With a windfall and the guide still
+active, the app plans the item as it now is with the guide's targets and
+blocked list, leaves the guide's own blueprint out, and takes at most
+two:
+
+- *fracture the gained target*: the best route whose first step is the
+  Fracturing Orb, only when the gained target is among the modifiers the
+  orb can fracture. The owner's "fracture it onto a new base" is read as
+  a Fracturing Orb on the item as it now is, which makes the item itself
+  the fractured base, as the "From a fractured base" note uses the word
+  (the default in force until the owner answers otherwise; the orb's own
+  rule is `fracture-four-mods`, documented);
+- *another route from this item*: the best of the other routes.
+
+"Best" within a kind is the fractured-base note's order: the lowest cost
+per finished item when the cost is on and every candidate of that kind
+has a full number, otherwise the highest known chance; ties go to plan
+order.
+
+**The gamble** (`fracture-equally-likely`, simulator). A fracture
+alternative carries the orb's odds: the gained target's own share, one
+over the modifiers the orb can fracture, and the chance it fractures any
+target, the targets among them over their number. Both rest on
+`fracture-equally-likely`, so wherever they are shown they carry
+`simulator (Craft of Exile 2), not measured in game` and are never called
+measured. What the pool leaves out is named with how that is known, as
+the `fracturing-orb` row of § "What each crafting item does to the slots"
+gives it (`unrevealed-unfracturable`, simulator;
+`fracture-count-excludes-unfracturable`, not established). While the Mark
+of the Abyssal Lord is on the item both are unknown
+(`abyss-mark-unfracturable`, not established).
+
+**Better** (our rule). An alternative is better than the remainder when
+either holds, and the app says which in words:
+
+- *more likely*: both chances are known, and the alternative's is higher
+  by more than the chain's tolerance (1e-9);
+- *cheaper*: the cost is on, both have a full cost per finished item, and
+  the alternative's is lower by more than the cost comparison's tie
+  tolerance (1e-9 of the larger, [`crafting-cost-spec.md`](crafting-cost-spec.md)
+  § "Comparing routes").
+
+With the remainder's chance unknown (a listed route, or a step whose odds
+are unknown) nothing can be called better, so nothing is proposed: in
+1.0.2 a craft on a listed route never gets a proposal.
+
+**The cost basis** (our rule; the prices are the cost spec's). The
+remainder and the alternatives are costed in the three units of
+[`crafting-cost-spec.md`](crafting-cost-spec.md) § "The cost in three
+units" with no base price for any of them: the item is already paid for,
+as the fractured-base note's costs also leave the base price out. Per
+finished item counts a failed attempt as starting again on a like item,
+the assumption § "Route chance and expected uses" states for the
+recommendation; the proposal states it beside its numbers.
+
+**The player chooses** (our rule). The proposal is shown only when at
+least one alternative is better, side by side with the remainder. The
+guide's route never changes unless the player chooses an alternative.
+Keeping the current route dismisses the proposal until the next windfall;
+the next kept outcome replaces or clears it, and ending the craft clears
+it. A chosen alternative starts on the item as it now is with the same
+targets, blocked list and base price, and the history is cleared, because
+a state-ordered route numbers its steps from it. The overlay shows
+nothing of the proposal.
+
 ## Representative crafts
 
 Each case is an abstract item (rarity; per side the modifiers, each with an

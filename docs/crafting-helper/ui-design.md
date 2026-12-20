@@ -409,6 +409,16 @@ window's foot above the status line, so the action is never scrolled away.
 Guiding reads Current step, Item now, History, with the End bar fixed the
 same way.
 
+While guiding shows **a better route** (since 1.0.2, § "Mode guiding"),
+that block sits above both columns and across them from 880 px, as mode
+none's prompt spans them, so its routes have room side by side. It can
+be taller than half the window, so while it is shown the craft area
+scrolls as one, as it does below 880 px: the block, then the two columns
+side by side under it, with the End bar fixed at the window's foot above
+the status line. When it goes, each column scrolls on its own again.
+Below 880 px it is the first block of the one column, above the Current
+step.
+
 **The window itself never scrolls**, at any size: only the columns (or the
 one column) do, and each scrolls no further than the bottom of its own
 content and padding (since 0.2.0). Before, a visually hidden element
@@ -655,7 +665,17 @@ part, top to bottom:
    `--color-text-secondary`; left out with the chance unknown, where the
    partial total says it. The cost workorder's lines go under it, only
    with *Show average cost* on (§ "Average cost" below).
-6. The route's Targets and its steps, as above.
+6. **The cost block**, only with *Show average cost* on: the label "Cost"
+   on a line of its own, the total on its own line, the basis under it
+   (since 1.0.2; the Cost line under "Short odds, the cost in three units
+   and the fractured base" below).
+7. **The fracture offer** (since 1.0.2), only when the plan holds a route
+   whose first step is the Fracturing Orb, then **From a fractured base**
+   when the view carries it, each ruled off by the steps' divider (both
+   under "Short odds, the cost in three units and the fractured base"
+   below). The item in hand comes before a base the player would have to
+   buy.
+8. The route's Targets and its steps, as above.
 
 Each **step** gains, under its odds (which stay the chance of one try, in
 the form they have today):
@@ -831,14 +851,38 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
   unknown", holding `chance_detail` (what 1.0.1's line said after the
   figure: the label of its weakest link, or the unknown step, its reason
   and the partial uses).
-- **The Cost line** carries `cost.amounts`, one per orb with an amount,
-  in the order Exalted, Chaos, Divine: Rust's qualifier (`about`, or `at
-  least` for a partial total) in 400 weight, then each amount as a
-  `.amount` span, value at 600 and the orb's name written out at 500
-  (singular for `1`), all `--color-text-primary`, a `·` separator riding
-  inside the amount after it so no wrapped line ends on it, then the
-  basis (`per finished item`, `per attempt`) at 400. Without amounts the
-  line carries `cost.text` as before. Under it a disclosure "Breakdown"
+- **The Cost line**: the total sits on its own line (since 1.0.2,
+  `crafting-helper-1-0-2-fracture`; before, the label, the total and the
+  basis shared one line, and the amounts could wrap onto a second one).
+  Three lines, which read in order say what `cost.text` says, word for
+  word:
+  - the label "Cost" (small caps, as Chance) on a line of its own, in
+    `--color-text-secondary`;
+  - the **total line**: Rust's qualifier (`about`, or `at least` for a
+    partial total) in 400 weight, then `cost.amounts`, one per orb with
+    an amount, in the order Exalted, Chaos, Divine, each a `.amount` span,
+    value at 600 and the orb's name written out at 500 (singular for
+    `1`), all `--color-text-primary` with tabular figures, a `·`
+    separator riding inside the amount after it. This line never wraps
+    and never overflows its pane, in both themes, at 960 × 680, 880 × 680
+    (the narrowest two-column layout) and 600 × 480. Where the cost block
+    is narrower than the written-out stress total (`at least 1,250,000
+    Exalted Orbs · 12,500,000 Chaos Orbs · 5,100 Divine Orbs`), each
+    amount on this line shows its orb's first word (`Exalted`, `Chaos`,
+    `Divine`): the rest of the name stays in the text, hidden from sight
+    only (`.visually-hidden`), so a screen reader and the words in order
+    are unchanged, and the Breakdown keeps the full names. The switch is
+    by the cost block's own width (a container query), at the width
+    `scripts/cost-line.mjs` measures for the stress total; never by the
+    window's width alone, which does not say how wide the pane is. An
+    orb icon instead of the short name is not built: it needs original
+    art (the owner's answer of 2026-12-20);
+  - the basis (`per finished item`, `per attempt`) at 400 in
+    `--color-text-secondary`, on the line under the total.
+
+  Without amounts (`cost.text` alone: why there is no number, or the hour
+  being asked for) the line under the label is prose and wraps as before.
+  Under the basis a disclosure "Breakdown"
   opens a table, headed Currency, Uses, Price and Share (the numeric
   headers right-aligned over their figures): each row the currency or
   omen in primary ink, its uses and price in `--color-text-secondary`,
@@ -859,6 +903,55 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
   counted: the fractured base's price, and the annulments to clear an
   item down to it.`) in `--color-text-secondary`. A group with
   `aria-labelledby` its label.
+- **The fracture offer** (since 1.0.2, `crafting-helper-1-0-2-fracture`),
+  a block drawn only when the view carries `fracture_offer`: in planning,
+  when the engine's plan for the item holds a route whose first step is
+  the Fracturing Orb (a rare with no fractured modifier, four modifiers
+  the orb can fracture and a target among them, the orb not blocked, the
+  targets fitting). The page never works that out itself. It sits under
+  the cost block (under the Chance and average uses with the cost off)
+  and above From a fractured base, ruled off by the steps' divider as
+  that note is. It is an offer of a gamble and reads as one, top to
+  bottom:
+  - the label "Fracture this item" (small caps, as Chance);
+  - the answer line: Rust's `odds` in the short form (`~50%`, `certain`,
+    `odds unknown`) in `--color-text-primary` at 600 with tabular
+    figures (400 for `odds unknown`), then Rust's `text` at 400 in the
+    same ink (`~50% that a Fracturing Orb fractures a target: 2 of the 4
+    modifiers it can fracture are targets, each as likely.`);
+  - the targets among them (`targets`), one inline run that wraps
+    between entries, never inside one: each entry its text in primary at
+    500 and its own share, Rust's short form, tabular, the next entry's
+    `·` riding with it as the cost amounts' does (`+#% to Fire
+    Resistance ~25% · +# to Armour ~25%`). One run rather than a row
+    each, because the Route part already scrolls before its steps at 960
+    × 680;
+  - Rust's `miss` (`On a miss: +10 to Dexterity or +#% to Cold Resistance
+    is fractured instead, for good, and holds its slot.`) in
+    `--color-warning`, as the Risk line is: a miss cannot be undone. The
+    words carry it; the colour only repeats them. Not drawn when every
+    modifier the orb can fracture is a target;
+  - the disclosure "How the odds are counted" ("Why the odds are
+    unknown" beside the Mark of the Abyssal Lord), closed by default, as
+    a step's: open, Rust's `detail` in `--color-text-muted`, which says
+    each pick is taken as equally likely and that this is `simulator
+    (Craft of Exile 2), not measured in game`, and what the orb's pool
+    leaves out and how that is known;
+  - one row per route in `routes` (the routes whose first step is the
+    fracture, in their route-number order): "Route <n> · <chance>", the
+    route select's own words, then a secondary button **Preview Route
+    <n>**, which sends the existing `choose_route { blueprint }`; the
+    route already previewed shows the muted word "previewed" in place of
+    the button. No new command. After the click focus moves to the
+    route select, which now holds that route, and the status line says
+    `Route chosen.` as it does for the select.
+
+  The offer changes nothing else: which route is previewed first, the
+  ranking, the recommendation, the fractured notice and the fractured-base
+  note are as without it. It takes no accent and no "recommended" mark,
+  because it is a gamble, not our recommendation. A group with
+  `aria-labelledby` its label; the keyboard reaches its disclosure, then
+  each Preview button, in reading order.
 - **The floor select's** "As high as possible" option carries Rust's
   label, which since 1.0.2 names a tier a guaranteed currency lowers it
   to: `As high as possible (T2, T3 accepted)`.
@@ -922,6 +1015,91 @@ active and stuck, a sunken card with:
 When stuck or replan, the reasons follow as a list under "Why:"; replan
 adds "End the craft to plan again from this item." Done replaces the card
 with "The craft is done." and the last summary.
+
+**A better route** (since 1.0.2, `crafting-helper-1-0-2-fracture`; the
+rule is [the slot spec](../models/crafting-slots-spec.md) § "A better
+route while guiding"). Drawn only when the view carries `proposal`: after
+a hit or a miss gained a target the step was not aiming at (or the harder
+of the targets it aimed at), and a route from the item as it now is would
+be more likely or cheaper than finishing this one. Rust decides all of
+it; the page keeps no state about it and judges nothing.
+
+- **Where.** Above the Current step and Item now, across both columns
+  from 880 px; below 880 px the first block of the one column (§
+  "Layout"). A group, `aria-labelledby` its heading, set off from the
+  columns by the steps' divider under it.
+- **Top.** The heading "A better route" (as the panel headings, at the
+  Current step heading's level; each column's heading one level below), then
+  Rust's `text` in primary (`+#% to Fire Resistance (T3) landed, and this
+  step was not aiming at it.`). The view's `gained` is not drawn on its
+  own: the sentence names it, and the Item now panel tags it "target".
+- **The columns**, side by side: the current route first, then each
+  alternative in Rust's order, two or three in all. Every column holds the
+  same rows in the same order, lined up across the columns (a grid whose
+  rows the columns share), so the eye compares along a row:
+  1. its `title` as the column's heading (`Finish this route`, `Fracture
+     +#% to Fire Resistance`, `Another route from this item`);
+  2. for an alternative, Rust's `better` in primary at 500 (`More likely:
+     ~62% against ~34% to finish this route.`): why it is better, in
+     words, never by colour or a mark alone. The current column leaves
+     the row empty;
+  3. "Chance" and the short `chance` in primary at 600, tabular, with the
+     disclosure "How the chance is counted" ("Why the chance is unknown")
+     holding `chance_detail`, as the route's Chance line;
+  4. with *Show average cost* on, "Cost" and the column's `cost` as
+     planning's Cost line: the total on its own line, which never wraps
+     and never overflows its column (the short orb names where the
+     column is narrower than the written-out total), the basis under it.
+     No Breakdown here: the note below says what is left out;
+  5. Rust's `uses`, the average uses of one attempt, under a disclosure
+     "Average uses", closed by default: the list runs to four lines and
+     would push the rows below it out of line with the other columns;
+  6. "First step" and Rust's `first_step`, the instruction the column
+     would take next, in primary at 400 (the 500 and 600 weights stay
+     with the `better` line, the chance and the amounts, the figures
+     compared);
+  7. in a fracture column, "Fracture" and the gamble: Rust's `odds` (the
+     chance the orb fractures the gained target) in primary at 600, then
+     its `text` (`~25% that a Fracturing Orb fractures +#% to Fire
+     Resistance; ~50% that it fractures a target.`), and the disclosure
+     "How the odds are counted" holding its `detail` (`simulator (Craft of
+     Exile 2), not measured in game`, what the orb's pool leaves out);
+  8. the column's control: in the current column the secondary button
+     **Keep this route**, which sends `keep_route {}`; in each
+     alternative the secondary button **Switch to this route**, which
+     sends `switch_route { blueprint }` with that column's blueprint.
+     Each button is described by its column's title. Neither is the
+     primary button and nothing in the block takes the accent: the app
+     proposes, the player chooses.
+- **Bottom.** Rust's `note` in `--color-text-secondary` (`Not counted:
+  the item's base price, already paid. A failed attempt counts as
+  starting again on a like item. The route changes only if you choose;
+  switching clears this craft's history.`).
+- **When the columns do not fit side by side.** A column is never
+  narrower than its own cost total on one line (with the short names);
+  when the block cannot hold the columns side by side they wrap onto
+  rows, in the same order, current first, each keeping its rows in the
+  same order. At 600 × 480 that is one column per row. Nothing scrolls
+  sideways.
+- **Announcement and focus.** The block does not take focus when it
+  appears: the player is usually in the game, and focus moving on a view
+  would take keys from whatever they were doing. The status line, the
+  one polite live region, announces it: Rust's status after such an
+  outcome ends with `A better route is proposed in the helper's
+  window.`, which also tells an overlay user, since the overlay shows
+  nothing of it. The keyboard order is the reading order, column by
+  column, current first: each column's disclosures, then its button.
+  **Keep this route** dismisses the block and moves focus to the Current
+  step's heading. **Switch to this route** starts that route on the item
+  as it now is, the history cleared (Rust's status: `Route switched:
+  <title>. This craft's history is cleared.`), and moves focus to the
+  Current step's heading, as a mode change does. A refused switch (`!
+  Can't switch route: <reason>.`) leaves the craft and the block as they
+  were, focus on the button.
+- **What clears it.** Keep this route; the next kept outcome, which
+  replaces it when it raises another and clears it otherwise; a switch;
+  End craft. The guide's route never changes any other way. The overlay
+  shows nothing of it.
 
 **The End bar** (fixed at the left column's foot): **End craft**, which
 sends `end_craft {}` in any status and returns to planning on the latest
@@ -1049,6 +1227,8 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Reached (since 1.0.1) | a step line's `reach`, on a swap inside an outcome of a split removal: `Reached on <p> of attempts.`, `<p>` the odds' percent form of the product of the shares on the way to it. Null on every other step |
 | Refused swap (since 1.0.1) | the reason in a Fallback line or a rejection: `<currency> is refused while <modifier> is on the item: they share a family. Remove that modifier first to use it. The refusal is a simulator reading (Craft of Exile 2), not measured in game.`; with the modifier fractured, `<currency> cannot be used on this item: <modifier> is fractured and shares a family with its modifier. The refusal is a simulator reading (Craft of Exile 2), not measured in game.` |
 | Average cost (`crafting-helper-1-0-cost`) | only with *Show average cost* on: `about <x> Exalted Orbs per attempt`, then `; about <y> Exalted Orbs per finished item with the base at <b> Exalted Orbs` (or `, the base not counted`) when the chance is known and below certain; a step's `about <x> Exalted Orbs on average`; a partial total `about <x> Exalted Orbs, not counting <names> (no price) and everything from step <n> (odds unknown)`; the stamp `Prices: <league>, the hour to <hh>:00 UTC, <date>.`, `(prices from <old league>; the next open asks for <new league>)` after a league change; `No prices: <reason>. They are asked for again the next time the helper opens.`. The numbers in the tries' form; the unit always written out. Since 1.0.2 the route's cost also carries `amounts` (Exalted, Chaos and Divine Orbs, each the Exalted total over that orb's price), its `basis`, `at_least`, the `breakdown` rows (name, uses, price, share) and `detail` lines; its `text` is the three amounts in one line (`about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs per finished item`). The fractured-base note's headline is `From a base with <modifier> fractured at T<n>`, its result that cost, the route's short chance or `no route`, and its note `Not counted: the fractured base's price, and the annulments to clear an item down to it.` |
+| Fracture offer (1.0.2) | the preview's `fracture_offer`, only when the plan holds a route whose first step is the Fracturing Orb: `odds` in the short form (`~50%`, `certain`, `odds unknown`); `text`, the rest of the answer line, `that a Fracturing Orb fractures a target: <t> of the <n> modifiers it can fracture <is a target or are targets>, each as likely.` (beside the Mark of the Abyssal Lord, `whether a Fracturing Orb fractures a target: whether it can pick the Mark of the Abyssal Lord is not established.`); `targets`, each target the orb can fracture as the item shows it, with its own share in the short form (one over their number); `miss`, `On a miss: <a>, <b> or <c> is fractured instead, for good, and holds its slot.`, none when every modifier the orb can fracture is a target; `detail`, one sentence each: `Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.`, then what the orb's pool leaves out in the words the route's fracture step already uses, or why the odds are unknown; `routes`, each route whose first step is the fracture, its `number` and short `chance` as in the route select, and whether it is the one `previewed` |
+| Better route proposal (1.0.2) | the guide's `proposal`, only after a windfall and with an alternative better than finishing the route ([the slot spec](../models/crafting-slots-spec.md) § "A better route while guiding"): `text`, `<modifier> (T<n>) landed, and this step was not aiming at it.`, or for the harder of two aims `<modifier> (T<n>) landed: the harder of the targets this step aimed at (1 in <a>, against 1 in <b> for <other modifier>).`; each column's `title`, `Finish this route`, `Fracture <modifier>` or `Another route from this item`; its `chance` in the short form with `chance_detail` as the route's Chance line has them; `uses` as the average uses line; `first_step` as a step instruction; `cost` as a route's cost with no base price (its `detail` says the base price is not counted); an alternative's `better`, `More likely: <p> against <q> to finish this route.`, `Cheaper: about <x> against about <y> Exalted Orbs per finished item.`, or `More likely and cheaper: …` with both; a fracture column's `odds` (the gained target's share), `text` `that a Fracturing Orb fractures <modifier>; <p> that it fractures a target.` and `detail` as the offer's; `note`, `Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.`. The status line: after an outcome that raised it, the outcome's line then `A better route is proposed in the helper's window.`; `switch_route`, `Route switched: <title>. This craft's history is cleared.`, or refused, `! Can't switch route: <reason>.` (no proposal shown, a route it does not propose, or the engine's refusal of the start); `keep_route`, `Kept the current route.`. Every `odds` and `chance` in either keeps the short forms; longer words go under `text`, `detail` and `better` |
 | Unknown odds | `odds unknown: <reason>`. Since 1.0.1 a side with a modifier that has no real weight reads `odds unknown: no real weight for <n> of the <m> tiers the add can roll, such as <modifier id> tier <t> (poe2db shows its placeholder 1)`. Since 1.0.2 a step's `odds` is the short form alone (`odds unknown`), and the reason is its `odds_detail` |
 | Fallback | `<used name> instead of <first alternative's name>: <names> blocked`, or `<used name> instead of <first alternative's name>: does not fit this item` when no passed-over alternative names a blocked id. None on a whittle-or-annul step the app named by the modifier levels: the whittle it passed over is not blocked. A state-ordered step's engine passes alternatives over by its own rules too (a whittle that is not certain, a Sinistral or Dextral omen with nothing on the other side to protect), and that is no fallback: the line shows only when a blocked id made it pass one over, which Rust tells by asking the engine for the same step with those ids unblocked, and reads `<used, with its omens> instead of <that alternative, with its omens>: <names> blocked` (`Orb of Annulment instead of Orb of Annulment with Omen of Sinistral Annulment: Omen of Sinistral Annulment blocked`). A state-ordered step taken in place of the last target's desecration (a rare with no desecrated modifier, an unrevealed one included, and exactly one target missing; since 0.1.2) reads `<used, with its omens> instead of a desecration: <reason>` (`Perfect Exalted Orb instead of a desecration: Omen of Sinistral Necromancy blocked`), the reason the engine's: `no desecrated <prefix or suffix> modifier on <class> at item level <n>` when the class has no desecrated modifier on that side at the item's level (`no desecrated prefix modifier on Body Armours at item level 82`), `<names> blocked` when the bone or the Necromancy omen is (`a`, `a and b`, `a, b and c`), otherwise the engine's own reason. With a passed-over alternative's line too, the desecration's comes first, joined by `; `. A reveal, Omen of Light or a removal that comes before the desecration clears the way for it and carries no such line |
 | Target choice disabled | `<Prefixes or Suffixes> full: <a> on the item + <b> chosen = <a+b> of <limit>` (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`): a choice's `disabled`, the row's tooltip and the checkbox's description. `<a>` counts the chosen targets already on the item and the item's unchosen modifiers on that side a route cannot take off (fractured, unrevealed — an unrevealed one only when no chosen target missing on its side takes its slot); `<b>` the chosen targets not on the item; `<limit>` the item's limit on that side as a rare, read from the item. None on a chosen choice, or on one whose ticking would not raise the count (an unticked fractured target) |
@@ -1074,7 +1254,12 @@ Headings: "Can't plan this item", "Grab another item:", "Grabbed text",
 "Blocked for this craft: <n>", "History", "Why:". Buttons: "Explore more
 crafting on Craft of Exile", "Settings", "Start crafting", "End craft",
 "Keep crafting", "Remove", "Clear targets", the relaxation's "Lower to
-T<n>" and "Keep T<n>" (their numbers the view's `to` and `from`).
+T<n>" and "Keep T<n>" (their numbers the view's `to` and `from`). Since
+1.0.2: the fracture offer's label "Fracture this item", its buttons
+"Preview Route <n>" (`<n>` Rust's route number) and the word "previewed";
+the better route's heading "A better route", its labels "First step" and
+"Fracture" (beside "Chance", "Cost" and the disclosures' existing
+summaries), its disclosure "Average uses", and its buttons "Keep this route" and "Switch to this route".
 Labels: "Filter modifiers",
 "Filter currencies", "Blocked only", "Floor for <modifier text>", "Route",
 the route select's options "Route <n>" (`<n>` Rust's route number) with " · " and Rust's short chance after it and " · recommended" after the recommended one, "Uses", "Targets" (a step's line), "Blocker", "Survival", "Fallback", since 1.0.1 "Recommended", "No recommendation", "Chance", "Risk" and "Note", and with *Show average cost* on "Cost", "Base price (Exalted Orbs)" and its help line "What you paid for the base. Counted once per finished item.", "Last:", "best T<n>", "Step <n>", "try <n>", the tags "fractured", "desecrated",
@@ -1717,7 +1902,12 @@ section, whose refresh button logs `refresh_trade_leagues` and requests
 nothing. The average cost's states are `?state=cost-priced` and the other
 `cost-*` names (the Base price field logs `set_base_price`), and the
 Settings window's `?state=cost-on` and `?state=cost-turned-on` show the
-Cost section. The
+Cost section. Since 1.0.2 the fracture offer shows in `?state=craft-reroll-choice`
+(cost off) and `?state=cost-compared` and `?state=cost-priced` (cost on),
+its Preview buttons logging `choose_route`; the better route shows in
+`?state=craft-better-route` (cost off) and `?state=cost-better-route`
+(cost on), its buttons logging `keep_route` and `switch_route` and the
+block staying as it is. The
 fixtures are reached only on the dev server, so the release bundle carries
 none.
 
@@ -1758,6 +1948,15 @@ none.
   its note line, a polite live region. The Base price field is a text field
   with `inputmode="decimal"`, labelled "Base price (Exalted Orbs)" and
   described by its help line.
+- The fracture offer (since 1.0.2) is a group labelled by "Fracture this
+  item"; its odds disclosure is a native `details`, and each Preview
+  Route button names its route. After a Preview, focus moves to the route
+  select, which then holds that route; the status line announces it.
+- The better route (since 1.0.2) is a group labelled by its heading, each
+  column's heading a real heading, and each Keep or Switch button
+  described by its column's title. It never takes focus when it appears;
+  the status line announces it. Keep and a switch move focus to the
+  Current step's heading; a refused switch leaves focus on its button.
 - A disabled Start crafting says why in text beside it.
 - End craft's in-place question is a group with its sentence as the label;
   focus moves to its Keep crafting button when it opens, so a second
@@ -1842,6 +2041,14 @@ A warning state on a row (a risk on the overlay's odds, a Miss) keeps
 `--color-warning`, which its words carry; the table checks the row's own
 rule, not those states. `npm run corner-safety` keeps its 12 px and 4.5:1
 floors as the rendered check.
+
+Since 1.0.2 the fracture offer's odds and target rows, and in the better
+route each column's `better` line, chance, cost amounts, uses and first
+step, are values under this rule: primary ink, 500 weight or more where
+the direction above says so. Their rows join the table with the
+components that draw them, because the test reads each row's selector in
+its component's styles; the offer's miss line keeps `--color-warning`, as
+the Risk line does.
 
 ### Spacing and alignment
 
