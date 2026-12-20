@@ -27,7 +27,9 @@ is; § "State-ordered blueprints" below.
   facts they rest on with their labels:
   [`docs/models/crafting-slots-spec.md`](../models/crafting-slots-spec.md);
   why routes are planned that way:
-  [ADR 0001](../adr/0001-crafting-helper-route-design.md)
+  [ADR 0001](../adr/0001-crafting-helper-route-design.md); which crafting
+  items reach which classes and routes, and the route order since 1.0.2:
+  [ADR 0005](../adr/0005-crafting-helper-no-limit-without-a-game-fact.md)
 - The guide, the crates and their tests: [`README.md`](README.md)
 
 ## A short example
@@ -876,7 +878,8 @@ source it names, never a sentence of it:
   `fractured-essence-swap`, which starts from a rare whose full side holds
   a fractured modifier;
 - since 0.2.0 (issue #40), one listed from the domistae PoE2 Crafting
-  Codex, `jewellery-catalyst-exalt`, for rings and amulets (its URL with
+  Codex, `jewellery-catalyst-exalt`, for rings and amulets (Jewels too
+  since 1.0.2, with the Refined catalysts) (its URL with
   `#tricks` and "fetched 2026-10-30" are in its `source`);
 - since 1.0, two state-ordered from the slot model's spec
   (docs/models/crafting-slots-spec.md, "Chaos reroll"), after the

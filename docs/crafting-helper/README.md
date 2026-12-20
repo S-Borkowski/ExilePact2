@@ -45,7 +45,10 @@ of them fractured, so a craft can start from a bought base.
   rests on with their labels:
   [`docs/models/crafting-slots-spec.md`](../models/crafting-slots-spec.md);
   why routes are planned that way:
-  [`docs/adr/0001-crafting-helper-route-design.md`](../adr/0001-crafting-helper-route-design.md)
+  [`docs/adr/0001-crafting-helper-route-design.md`](../adr/0001-crafting-helper-route-design.md);
+  which crafting items reach which classes and routes, and the route order
+  since 1.0.2:
+  [ADR 0005](../adr/0005-crafting-helper-no-limit-without-a-game-fact.md)
 - The item text parser the app uses:
   [`apps/crafting-helper/crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md)
 - How the app updates itself, shared with the quest tracker and the
@@ -70,7 +73,8 @@ of them fractured, so a craft can start from a bought base.
   Shields, Crest Shields and Targes take the place of the old single shield
   class; they, the swords, Daggers and Traps are new in 1.0. Since 1.0.1
   the two Chaos reroll routes name all 28 classes, the swords, Daggers and
-  Traps included (below).
+  Traps included (below); since 1.0.2 the six routes that desecrate with a
+  bone do too, and the catalyst route covers Jewels.
 - **Grabbing an item.** In the game, hover the item and press
   `Ctrl+Alt+C`, the game's own copy of the item's text. Then either:
   - press the app's **hotkey**, `Ctrl+Alt+X` by default, a global shortcut
@@ -2311,7 +2315,8 @@ release already exists, only its assets are replaced.
     may turn a target leaves the route's chance unknown, since what that
     miss leaves (a turned modifier at a tier not established) is not
     followed. A fractured resistance is never what the route's flux turns;
-    beside one the step's odds are unknown.
+    beside one the step's odds are unknown. Fractured essence swap plans no
+    flux (since 1.0.2; whether it should is the owner's open question).
   - **A reveal's chance is an estimate** (since 0.3.0). It rests on three
     facts that are not established, each named in the odds: that one
     option is always an exclusive modifier while the class has one on
@@ -3089,9 +3094,8 @@ essence's own modifier as a target.
   target off the item, rather than risk one. The Chaos
   reroll routes keep taking it where it is least likely to cost a target.
   Fractured essence swap has its own essence swap and gets none.
-- **Blazing, Chilling, Crackling and Void Flux on every route that can use
-  them.** Only the Amulets resistances route planned a flux, and Chilling
-  and Crackling Flux none at all. Now `Close the finished side`, `Clean a
+- **Blazing, Chilling, Crackling and Void Flux on more routes.** Only the
+  Amulets resistances route planned a flux, and Chilling and Crackling Flux none at all. Now `Close the finished side`, `Clean a
   rare`, `Essence, desecrate the hardest`, `Magic with two good
   modifiers`, the single-prefix body armour and the two Chaos reroll
   routes turn a resistance you do not want into a missing fire, cold,
@@ -3106,6 +3110,7 @@ essence's own modifier as a target.
   the route does not count. Where it may turn a target, the step
   names it like a removal does and the route's chance is unknown. The
   weapon routes get none: no weapon holds a resistance modifier.
+  Fractured essence swap gets none yet.
 - **Regal Orb, Orb of Alchemy and a plain Chaos Orb on the state-ordered
   routes.** Each is used only where the step it stands in for cannot be
   taken. On `Magic with two good modifiers`, the generic physical weapon

@@ -141,7 +141,8 @@ leaves such a target out and says why: the shipped stat list has no id for
 it. `fractured-essence-swap` widened to 27 classes to aim these essences,
 and `gloves-crit-melee`, retired with 1.0 because critical damage no longer
 rolls on gloves, ships again aimed at the modifier only Essence of Hysteria
-adds there. Routes are ordered by their blueprint's class count, so the
+adds there. Routes are ordered by their blueprint's class count
+(the order changed with [ADR 0005](0005-crafting-helper-no-limit-without-a-game-fact.md)), so the
 widened blueprint now ranks later in some route lists; the affected view
 fixtures are named in the change. On the 15 classes added in 1.0.2,
 `fractured-essence-swap` can also appear as a route that spends no essence:

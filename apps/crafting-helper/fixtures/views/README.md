@@ -123,7 +123,8 @@ Resistance as the targets:
 
 - `craft-relaxation`: all three at T2: no route, and the preview's
   `relaxation` proposes lowering fire to T3, the tier Greater Essence of
-  Insulation adds.
+  Insulation adds. The Regal Orbs are blocked for this craft: since 1.0.2 a
+  Regal Orb finishes this belt.
 - `craft-blocker`: the relaxation accepted (fire at T3) and
   `essence-desecrate-double-slam` chosen: the essence, the suffix
   desecration for cold, its reveal, then a Perfect Exalted Orb with Omen of
@@ -183,7 +184,10 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   Mana as staying, then the Perfect Chaos Orb with its average tries
   (`On average 23 tries.`); the route's chance (`certain that the craft
   finishes, misses and loops counted (weights from Craft of Exile 2 read
-  …; pre-1.0 weights from poe2db fetched …)`) and its average uses.
+  …; pre-1.0 weights from poe2db fetched …)`) and its average uses. The
+  four fluxes are blocked for this craft, so the route is the Chaos Orb
+  loop (since 1.0.2 a flux would turn the Cold Resistance into the missing
+  Fire one first).
 - `craft-reroll-choice`: the belt `rare-no-target` (no fractured modifier)
   with Flask Mana Recovery T5, Armour T4 and maximum Life T4, on the
   annul-down route: both reroll routes in the select with their short
@@ -345,6 +349,9 @@ the planning view `base_price`; every other view lacks the fields
   route, which always finishes: `about <x> Exalted Orbs per attempt`
   with the chance's label, each step's `about <x> Exalted Orbs on
   average`, and the Perfect Chaos Orb (4 traded) marked thinly traded.
+  The four fluxes are blocked for this craft, so the route is the Chaos
+  Orb loop (since 1.0.2 a flux would turn the Cold Resistance into the
+  missing Fire one first).
 - `cost-compared`: the ring with no target on the annul-down route: both
   reroll routes priced, so the recommendation compares cost per finished
   item (`by_cost`), the base not counted.
