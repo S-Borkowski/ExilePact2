@@ -390,7 +390,7 @@
           }
         ],
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
-        "text": "+#% to Fire Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating)."
+        "text": "+#% to Fire Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating; pre-1.0 weights from poe2db fetched 2026-12-17)."
       },
       "reasons": [],
       "route_name": "Annul down, then Chaos Orb the last one",

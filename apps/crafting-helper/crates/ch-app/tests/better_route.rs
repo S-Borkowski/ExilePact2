@@ -171,7 +171,12 @@ fn windfall_with_a_better_route_raises_the_proposal() {
         "{}",
         p.text
     );
-    assert!(p.text.contains("for #% increased Damage with Bow Skills)."), "{}", p.text);
+    assert!(
+        p.text.contains("for #% increased Damage with Bow Skills; pre-1.0 weights from poe2db fetched 20"),
+        "{}",
+        p.text
+    );
+    assert!(p.text.ends_with(")."), "{}", p.text);
     let gained: Vec<&str> = p.gained.iter().map(|x| x.mod_id.as_str()).collect();
     assert_eq!(gained, ["prefix-to-accuracy-rating"]);
     assert_eq!(p.current.blueprint, REROLL);

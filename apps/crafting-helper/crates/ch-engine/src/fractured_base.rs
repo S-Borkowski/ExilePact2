@@ -22,7 +22,7 @@
 //! item when every routed entry has a full cost, otherwise the highest
 //! known route chance; a tie goes to the hardest, then list order.
 
-use ch_data::{low_high, Kind, Section, WeightSource};
+use ch_data::{low_high, Kind, Section, WeightSource, WeightSources};
 use ch_item::{Item, ModKind};
 
 use crate::context::{Ctx, Refusal, Target, TargetInfo};
@@ -218,6 +218,12 @@ fn harder(a: &FracturedBase, b: &FracturedBase) -> bool {
 /// harder); `None` for a default or unknown weight, which is never harder.
 /// The rule [`hardest`] and the windfall ([`crate::Windfall`]) both read.
 pub(crate) fn known_weight(ctx: &Ctx, info: &TargetInfo) -> Option<f64> {
+    known_start(ctx, info).map(|(weight, _)| weight)
+}
+
+/// [`known_weight`] with the sources of the weights it counts (its odds'
+/// `WeightSources`), for a reader that names them.
+pub(crate) fn known_start(ctx: &Ctx, info: &TargetInfo) -> Option<(f64, WeightSources)> {
     ch_data::start_weight(
         ctx.data,
         ctx.variant,
@@ -227,7 +233,7 @@ pub(crate) fn known_weight(ctx: &Ctx, info: &TargetInfo) -> Option<f64> {
     )
     .ok()
     .filter(|w| w.source != WeightSource::Default && w.weight.is_finite())
-    .map(|w| w.weight)
+    .map(|w| (w.weight, w.odds.weights().cloned().unwrap_or_default()))
 }
 
 /// How a fractured base is built: [`fractured_base_item`]'s shape. A test

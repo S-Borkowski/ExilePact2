@@ -235,7 +235,8 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   `quiver-better-route` (`crates/ch-app/tests/items/`), its slam landing
   Accuracy, the harder of the two targets it aimed at: the guiding view's
   `proposal`, its text (`… landed: the harder of the targets this step
-  aimed at (1 in <a>, against 1 in <b> for <other>).`), the current
+  aimed at (1 in <a>, against 1 in <b> for <other>; pre-1.0 weights from
+  poe2db fetched <date>).`, the weights' source named), the current
   column (`Finish this route`, `~85%`) beside the one better alternative
   (`Another route from this item`, `More likely: certain against ~85% to
   finish this route.`), and the note; the status line ends `A better

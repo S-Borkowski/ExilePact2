@@ -2243,7 +2243,8 @@ fn proposal_view(
 
 /// What was gained, in a sentence: `<modifier> (T<n>) landed, and this step
 /// was not aiming at it.`, or `<modifier> (T<n>) landed: the harder of the
-/// targets this step aimed at (1 in <a>, against 1 in <b> for <other>).`.
+/// targets this step aimed at (1 in <a>, against 1 in <b> for <other>;
+/// <sources>).`, the sources of both weights named ([`windfall_sources`]).
 fn windfall_sentence(item: &Item, w: &Windfall) -> String {
     let name = mod_text_of(item, &w.mod_id);
     let tier = ch_data::join(item)
@@ -2255,12 +2256,39 @@ fn windfall_sentence(item: &Item, w: &Windfall) -> String {
         .unwrap_or_default();
     match &w.why {
         WindfallWhy::Unaimed => format!("{name}{tier} landed, and this step was not aiming at it."),
-        WindfallWhy::Harder { than, than_weight } => format!(
-            "{name}{tier} landed: the harder of the targets this step aimed at (1 in {:.1}, against 1 in {than_weight:.1} for {}).",
+        WindfallWhy::Harder {
+            than,
+            than_weight,
+            than_sources,
+        } => format!(
+            "{name}{tier} landed: the harder of the targets this step aimed at (1 in {:.1}, against 1 in {than_weight:.1} for {}{}).",
             w.weight.unwrap_or(0.0),
-            mod_text_of(item, than)
+            mod_text_of(item, than),
+            windfall_sources(&w.sources, than_sources)
         ),
     }
+}
+
+/// The sources of a harder windfall's two weights, as `; <sources>` for the
+/// end of its parenthesis: each source once, in order (`weight_sources`'
+/// words), with `, some of them an estimate` when either is flagged one.
+/// Empty when neither counts a weight.
+fn windfall_sources(own: &WeightSources, than: &WeightSources) -> String {
+    let mut sources: Vec<String> = Vec::new();
+    for source in weight_sources(own).into_iter().chain(weight_sources(than)) {
+        if !sources.contains(&source) {
+            sources.push(source);
+        }
+    }
+    if sources.is_empty() {
+        return String::new();
+    }
+    let estimate = if own.estimate || than.estimate {
+        ", some of them an estimate"
+    } else {
+        ""
+    };
+    format!("; {}{estimate}", sources.join("; "))
 }
 
 /// A route's cost per finished item in Exalted Orbs, with no base price,

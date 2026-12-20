@@ -19,21 +19,24 @@
 //! Neither moves the guide: what to propose, and whether to change route,
 //! is the app's and the player's.
 
+use ch_data::WeightSources;
 use ch_item::Item;
 use serde::Serialize;
 
 use crate::context::{Ctx, State};
 use crate::engine::Engine;
-use crate::fractured_base::known_weight;
+use crate::fractured_base::known_start;
 use crate::guide::{Guide, GuideError, Outcome, OutcomeKind};
 use crate::route::{remainder_for, Route};
 
 /// A target with its start weight at the floor in force: a 1-in-N add,
-/// `None` for a default or unknown weight.
+/// `None` for a default or unknown weight, and the sources of the weights
+/// it counts (empty with no weight).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Weighed {
     pub mod_id: String,
     pub weight: Option<f64>,
+    pub sources: WeightSources,
 }
 
 /// Why a gained target is a windfall.
@@ -44,7 +47,12 @@ pub enum WindfallWhy {
     Unaimed,
     /// The step aimed at it and at `than`, which is still missing and has a
     /// lower known start weight: the outcome landed the harder one.
-    Harder { than: String, than_weight: f64 },
+    /// `than_sources`: the sources of the weights `than_weight` counts.
+    Harder {
+        than: String,
+        than_weight: f64,
+        than_sources: WeightSources,
+    },
 }
 
 /// A gained target the step did not plan on ([`Engine::windfalls`]).
@@ -54,6 +62,8 @@ pub struct Windfall {
     /// Its start weight at the floor in force; `None` for a default or
     /// unknown one.
     pub weight: Option<f64>,
+    /// The sources of the weights `weight` counts (empty with no weight).
+    pub sources: WeightSources,
     pub why: WindfallWhy,
 }
 
@@ -81,6 +91,7 @@ pub fn windfalls_of(gained: &[Weighed], aims: &[String], missing: &[Weighed]) ->
             .map(|(t, tw)| WindfallWhy::Harder {
                 than: t.mod_id.clone(),
                 than_weight: tw,
+                than_sources: t.sources.clone(),
             })
     };
     gained
@@ -89,6 +100,7 @@ pub fn windfalls_of(gained: &[Weighed], aims: &[String], missing: &[Weighed]) ->
             why(g).map(|why| Windfall {
                 mod_id: g.mod_id.clone(),
                 weight: g.weight,
+                sources: g.sources.clone(),
                 why,
             })
         })
@@ -130,11 +142,15 @@ impl Engine {
         let ctx = Ctx::new(after, &guide.targets, &guide.blocked, self.conflicts())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st = State::new(after, &ctx.targets);
-        let weighed = |mod_id: &str| Weighed {
-            mod_id: mod_id.to_string(),
-            weight: ctx
+        let weighed = |mod_id: &str| {
+            let known = ctx
                 .target_index(mod_id)
-                .and_then(|t| known_weight(&ctx, &ctx.targets[t])),
+                .and_then(|t| known_start(&ctx, &ctx.targets[t]));
+            Weighed {
+                mod_id: mod_id.to_string(),
+                weight: known.as_ref().map(|(w, _)| *w),
+                sources: known.map(|(_, s)| s).unwrap_or_default(),
+            }
         };
         let gained: Vec<Weighed> = outcome.gained.iter().map(|g| weighed(&g.mod_id)).collect();
         let missing: Vec<Weighed> = aims

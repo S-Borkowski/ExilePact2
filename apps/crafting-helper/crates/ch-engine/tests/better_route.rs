@@ -65,6 +65,7 @@ fn weighed(mod_id: &str, weight: Option<f64>) -> Weighed {
     Weighed {
         mod_id: mod_id.to_string(),
         weight,
+        sources: Default::default(),
     }
 }
 
@@ -267,7 +268,7 @@ fn a_harder_gain_than_an_aim_still_missing_is_a_windfall() {
     assert_eq!(ids(&found), [COLD]);
     let cold = found[0].weight.unwrap();
     match &found[0].why {
-        WindfallWhy::Harder { than, than_weight } => {
+        WindfallWhy::Harder { than, than_weight, .. } => {
             assert_eq!(than, LIFE);
             assert!(*than_weight < cold, "{than_weight} vs {cold}");
         }
