@@ -661,7 +661,17 @@ two exalt draws and reroll, an exclusive target's one in the side's pool,
 three draws with no pool on the side or below its level, no reroll
 without Omen of Abyssal Echoes, a jewel's ordinary target and one beside a
 modifier with no real weight unknown, and a
-listed reveal before its desecration taking its aims' side. Two unit tests
+listed reveal before its desecration taking its aims' side. Since 1.0.2 it
+also holds `reveal_draw_level` to the parity file's `draw_levels`, with
+every catalogued bone required to have an entry
+(`reveal_draw_level_matches_the_model_cases`). An Ancient bone's level 40
+moves q on a ring, with a pool and without one, in listed and state order
+(`reveal_after_an_ancient_bone_draws_at_level_40` and its siblings). Below
+item level 40 that reveal is unknown
+(`reveal_after_an_ancient_bone_below_level_40_is_unknown`, over
+`ring-unrevealed-prefix-level-30.txt`). After a Preserved or Gnawed bone,
+and for an exclusive target, the estimate is unchanged (the `_baseline`
+tests). Two unit tests
 in `src/odds.rs` hold what the estimate says of its weights:
 `a_reveal_of_an_ordinary_target_says_where_its_weights_come_from` and
 `a_reveal_of_an_exclusive_target_names_no_weights`.
@@ -767,5 +777,6 @@ record Omen of the Liege, from the model's side. The model owns it
 expectation. A disagreement is settled by the spec, never by editing the
 case file from the engine's side. `tests/items/slots/reveal-odds.json`
 (0.3.0) is the same kind of contract for a reveal's estimate: each case's
-n, h, q and reroll and the chance the model gives, which
-`tests/reveal_odds.rs` checks against `reveal_chance`.
+n, h, q and reroll and the chance the model gives, and since 1.0.2 each
+bone's `draw_levels` entry, which `tests/reveal_odds.rs` checks against
+`reveal_chance` and `reveal_draw_level`.

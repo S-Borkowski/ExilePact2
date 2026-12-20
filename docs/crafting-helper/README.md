@@ -1815,7 +1815,16 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   one in the side's pool, three draws with no pool or below its level,
   no reroll without Omen of Abyssal Echoes, a jewel's ordinary target
   unknown, and a listed reveal before its desecration taking its aims'
-  side. `ch-data`'s `tests/data.rs` holds the estimate's ratio and basis
+  side. Since 1.0.2 the model's `reveal_draw_level` tests
+  (`test_reveal_draw_level_anchors`,
+  `test_reveal_draw_level_cases_match_the_model`,
+  `test_reveal_draw_level_check_reports_a_changed_expectation`,
+  `test_ancient_bone_reveal_level_is_not_established`) hold each bone's
+  draw level and the new fact's label, and the engine's level-40 tests
+  (`reveal_after_an_ancient_bone_draws_at_level_40` and its siblings, the
+  `_baseline` tests for Preserved, Gnawed and exclusive targets, and
+  `reveal_after_an_ancient_bone_below_level_40_is_unknown`) show the
+  Ancient bone's level moving q and nothing else. `ch-data`'s `tests/data.rs` holds the estimate's ratio and basis
   (`an_estimate_is_known_with_a_small_ratio_and_its_basis`). `ch-app`'s
   `tests/last_desecration.rs` shows the estimate in the craft window
   (`reveal_step_shows_an_estimate_that_names_its_facts`, beside
