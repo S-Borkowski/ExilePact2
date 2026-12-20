@@ -118,6 +118,7 @@ label to measured and names the session; it does not change the id.
 | `reveal-exclusive-row` | not established | While the item's class has an exclusive (desecrated-section) modifier on the revealed side at the item's level, at least one of the three offered options is such an exclusive modifier; sometimes two or three are (the wiki's observation; ExileDesk's count of 563 ring reveals found one in about 85%, two in about 14%, three in about 1%). | https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50); https://exiledesk.com/en/blog/desecration-weights/, fetched 2026-10-31 (the 563-ring count) |
 | `reveal-ordinary-exalt-weights` | not established | The offered options that are not exclusive are drawn the way an Exalted Orb draws, by spawn weight over the side's ordinary pool (the wiki's observation and a second tester's numbers in issue #50); whether the draws can repeat is not stated, and the estimate takes them as independent draws that leave exclusive modifiers out. | https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50); https://github.com/S-Borkowski/ExilePact2/issues/50, reviewed 2026-10-31 (the second tester's numbers) |
 | `exclusive-weights-unknown` | not established | The weights among a class's exclusive modifiers are not published and are uneven (ExileDesk's ring count ranges from about 19% to about 1% of offers; poe2db's weight of 1 for each is a placeholder); the estimate takes them as equal. | https://exiledesk.com/en/blog/desecration-weights/, fetched 2026-10-31; https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50) |
+| `ancient-bone-reveal-level` | not established | An Ancient bone's Minimum Modifier Level of 40 carries to the options the Well of Souls offers for the modifier that bone added: each ordinary option is drawn at level 40 or above, as a currency with that minimum draws (`currency-min-level`, its exception for a family whose every reachable tier is below it included). That the Ancient Jawbone, Rib and Collarbone carry the minimum of 40 is documented (poe2db's item text); what a minimum does to a draw is `currency-min-level`; that the bone's minimum reaches the reveal's options at all has no source and no in-game count. The estimate takes it on the owner's decision of 2026-12-20; the in-game check in `patch-1-0.md` § "Not established" settles it. | the owner's decision, 2026-12-20; https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28 |
 
 ### Which blueprint relies on which not-established fact
 
@@ -160,6 +161,7 @@ still names it then describes its retired file.
 | `reveal-exclusive-row` | none | No route decision rests on it: a reveal step's estimated odds (§ "Reveal odds") name it in their basis, always (added 2026-10-31, issue #49). |
 | `reveal-ordinary-exalt-weights` | none | No route decision rests on it: a reveal's estimate names it when an ordinary target counted (added 2026-10-31, issue #49). |
 | `exclusive-weights-unknown` | none | No route decision rests on it: a reveal's estimate names it when an exclusive target counted (added 2026-10-31, issue #49). |
+| `ancient-bone-reveal-level` | none | No route decision rests on it: a reveal's estimate names it when the bone the route names for the desecration is an Ancient one and an ordinary target counted (§ "Reveal odds", added 1.0.2). |
 
 ## Slot accounting
 
@@ -976,9 +978,37 @@ before the desecration, and the odds are unknown with that reason.
   with chance h/n.
 - q: the chance one Exalted Orb draw on S adds an aimed ordinary modifier,
   computed as an Exalted Orb's add odds are: spawn weights, families on the
-  item left out, no minimum modifier level. q is unknown where an Exalted
-  Orb's odds are (jewels, placeholder weights), and 0 when no ordinary
-  target is aimed on S.
+  item left out, at the reveal's draw level. The draw level is the
+  Minimum Modifier Level of the bone the reveal assumes (below, **Which
+  bone.**) when that bone is an Ancient one, level 40
+  (`ancient-bone-reveal-level`), and none otherwise: a Preserved or Gnawed
+  bone, the Altered Collarbone and the Preserved Cranium carry no minimum,
+  and with no bone resolved there is none either. At level 40 the draw
+  keeps only tiers of level 40 or above, a family whose every reachable
+  tier is below 40 keeping its best one, as `currency-min-level` says of a
+  currency; an item level below 40 makes q unknown, with the minimum
+  modifier level 40 as the reason. q is unknown where an Exalted Orb's odds
+  are (jewels, placeholder weights), and 0 when no ordinary target is aimed
+  on S.
+
+**Which bone.** The item text does not say which bone added an unrevealed
+modifier, so a reveal assumes the bone the route names for the
+desecration: the one the `desecrate` placeholder resolves to on the item
+as it stands, from the item's group, its item level and the player's
+blocked list (the first of Preserved, Ancient and Gnawed that fits and is
+not blocked; `bones_for` and the action resolver). The reveal reads it
+through the same resolver as the desecration, so the two never name
+different bones. With no bone resolved (no group, none fits, all blocked)
+the draw level is none. The rule is the same in listed and state order
+and on a projected item. So the level-40 draw shows only while the
+player blocks the class's Preserved bone and not its Ancient one; with
+nothing blocked every estimate is what it was before 1.0.2. Known gap,
+not fixed: a blueprint that names a bone outright in its desecration is
+not followed, the reveal still takes the placeholder's bone; no shipped
+blueprint names one. The exclusive options do not change: on the shipped
+data every equipment exclusive modifier is level 65, above 40, and no
+Ancient bone fits a jewel (jewels take only the Preserved Cranium), so n
+and h are the same after any bone.
 
 **One set of options** hits with chance
 
@@ -1001,7 +1031,12 @@ an estimate: it always contains `estimate` and `rests on`, and names
 ordinary target counted, `exclusive-weights-unknown` and the word `equal`
 when an exclusive target counted, `necromancy-without-pool` when the class
 has no exclusive modifier on S at any level, and `Abyssal Echoes` when the
-reroll counted. When an ordinary target counted, the basis also carries
+reroll counted. When an ordinary target counted at an Ancient bone's draw
+level, it names `ancient-bone-reveal-level` after
+`reveal-ordinary-exalt-weights`, and says which bone (its English name, for
+example `Ancient Collarbone`) and that the options are drawn at level 40 or
+above; with no ordinary target the level moved nothing, and the fact is
+not named. When an ordinary target counted, the basis also carries
 that Exalted Orb draw's own basis: its weight count and where the weights
 come from (poe2db's from before 1.0, or an override's source). With only an
 exclusive target it names no weights. The estimate as a whole is a formula,
@@ -1026,8 +1061,14 @@ rests on the fact named:
 - A lord's omen (Sovereign, Liege, Blackblooded) is not counted as
   narrowing the first option: n is the side's whole exclusive pool.
 - The 85/14/1 split of `reveal-exclusive-row` is not used by the formula,
-  so how a bone's kind or the item class changes it does not matter here;
-  nor does a bone's minimum modifier level.
+  so how a bone's kind or the item class changes it does not matter here.
+  A bone's minimum modifier level is no longer left out: an Ancient bone's
+  level 40 sets q's draw level (`ancient-bone-reveal-level`).
+- The reveal assumes the bone the route names for the desecration
+  (**Which bone.** above), the owner's choice of 2026-12-20, not the bone
+  the player actually used, which the item text does not show. Undo:
+  change where the engine's `reveal_odds` takes its bone, this section's
+  **Which bone.** paragraph and the engine's level-40 target tests.
 
 **The parity file.** The model's `reveal_chance(exclusive_pool,
 exclusive_hits, ordinary, echoes)` takes n, h, q (a fraction, or null for
@@ -1038,6 +1079,22 @@ records, from this section, cases of those four inputs and the chance
 it. Worked values: n 7, h 1, q 0 is 1/7, with the reroll 13/49; n 0, q 0.1
 is 0.271, with the reroll 0.468559; n 10, h 0, q 0.1 is 0.19; n 10, h 1,
 q 0.2 is 0.424; n 10, h 0, q 0 is 0; n 10, h 0, q unknown is unknown.
+
+The level is not an input of the formula: it moves q, and q is an input on
+both sides. What the model and the engine must agree on is which level a
+bone gives the ordinary draws, so the file also records `draw_levels`, and
+the model's `reveal_draw_level(bone)` is held to it: it takes a catalogue
+id, or none, and returns 40 for `ancient-jawbone`, `ancient-rib` and
+`ancient-collarbone` and none for every other bone (the Gnawed and
+Preserved ones, `altered-collarbone`, `preserved-cranium`), for no bone,
+and for an id that is not a bone, even one with a minimum modifier level
+of its own (`perfect-exalted-orb`). Each entry gives an `id`, an `about`,
+the `bone` (or null) and the `level` (or null); there is one for each
+catalogued bone, one with no bone, and that Perfect Exalted Orb control.
+The model has no spawn weights, so no case records a chance at level 40:
+that number would be copied from the engine. The engine's
+`reveal_draw_level` reads the level from the bone's catalogue entry, and
+its test fails when a catalogued bone has no entry here.
 
 ## Swap currency and modifier conflicts
 

@@ -821,7 +821,9 @@ are; Omen of Abyssal Echoes counts as one reroll. The odds are known, with
 a basis that says `an estimate` and names the not-established facts it
 `rests on` (`reveal-exclusive-row` always; `reveal-ordinary-exalt-weights`,
 `exclusive-weights-unknown` and `necromancy-without-pool` where they
-apply). They stay unknown where an ordinary aim's Exalted Orb odds are (a
+apply; since 1.0.2 `ancient-bone-reveal-level` when the bone the route
+names for the desecration is an Ancient one and an ordinary aim counted,
+its draws then at level 40 or above). They stay unknown where an ordinary aim's Exalted Orb odds are (a
 jewel, or a side with a modifier that has no real weight), and when the side is not known before the desecration. Routing
 does not use the estimate: `hardest` still counts a desecrated-pool target
 as unknown.
@@ -1007,9 +1009,11 @@ list). "The first four" are `close-a-side`,
 | `reveal-exclusive-row` | One option of a reveal is always an exclusive (desecrated-section) modifier while the class has one on that side at the item's level; more than one can be. | none (since 0.3.0, issue #49: every reveal's estimated odds name it) |
 | `reveal-ordinary-exalt-weights` | A reveal's other options are drawn like an Exalted Orb, by spawn weight over the side's ordinary pool; the estimate draws them independently and leaves exclusive modifiers out. | none (a reveal's estimate names it when an ordinary target counted) |
 | `exclusive-weights-unknown` | The exclusive modifiers' weights are unknown and uneven; the estimate takes them as equal. | none (a reveal's estimate names it when an exclusive target counted) |
+| `ancient-bone-reveal-level` | An Ancient bone's Minimum Modifier Level of 40 carries to the options the Well of Souls offers for its modifier, so each ordinary option is drawn at level 40 or above (the owner's decision of 2026-12-20; no source, no count). | none (since 1.0.2 a reveal's estimate names it when the route's desecration takes an Ancient bone and an ordinary target counted) |
 
-The last three are the facts a Well of Souls reveal's estimated odds rest
-on (since 0.3.0); no route decision rests on them, so no blueprint names
+The last four are the facts a Well of Souls reveal's estimated odds rest
+on (the first three since 0.3.0, `ancient-bone-reveal-level` since
+1.0.2); no route decision rests on them, so no blueprint names
 them in `relies_on`, and `hardest` still counts a desecrated-pool target's
 odds as unknown.
 

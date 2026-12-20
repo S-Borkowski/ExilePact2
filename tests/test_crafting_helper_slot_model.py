@@ -1461,15 +1461,96 @@ class RevealOdds(unittest.TestCase):
                 self.assertEqual(rows[fact_id]["label"], "not established")
                 for s in sources:
                     self.assertIn(s, rows[fact_id]["source"])
-        # the three new rows close the table, in this order
-        self.assertEqual([r["id"] for r in sm.spec_facts(text)][-3:],
-                         ["reveal-exclusive-row", "reveal-ordinary-exalt-weights", "exclusive-weights-unknown"])
+        # the three reveal rows and, since 1.0.2, the Ancient bone's draw
+        # level close the table, in this order
+        self.assertEqual([r["id"] for r in sm.spec_facts(text)][-4:],
+                         ["reveal-exclusive-row", "reveal-ordinary-exalt-weights", "exclusive-weights-unknown",
+                          "ancient-bone-reveal-level"])
         # no blueprint relies on them: the odds' basis names them instead
         table = sm.relied_on_table(text)
         for fact_id in list(REVEAL_FACTS)[:3]:
             with self.subTest(relied_on=fact_id):
                 self.assertEqual(table.get(fact_id), [])
         self.assertIn("\n## Reveal odds\n", text.replace("\r\n", "\n"))
+
+    def test_reveal_draw_level_anchors(self):
+        # written here from the spec's "Reveal odds", apart from the parity
+        # file: an Ancient bone's level 40 and nothing else
+        for bone in ("ancient-jawbone", "ancient-rib", "ancient-collarbone"):
+            with self.subTest(bone=bone):
+                self.assertEqual(sm.reveal_draw_level(bone), 40)
+        for bone in ("gnawed-jawbone", "gnawed-rib", "gnawed-collarbone", "preserved-jawbone", "preserved-rib",
+                     "preserved-collarbone", "altered-collarbone", "preserved-cranium",
+                     # controls: no bone, and a currency with a minimum
+                     # modifier level of its own that is not a bone
+                     None, "perfect-exalted-orb", "greater-exalted-orb"):
+            with self.subTest(bone=bone):
+                self.assertIsNone(sm.reveal_draw_level(bone))
+
+    def test_reveal_draw_level_cases_match_the_model(self):
+        data = json.loads(sm.REVEAL_ODDS.read_text(encoding="utf-8"))
+        levels = data["draw_levels"]
+        self.assertEqual(len({c["id"] for c in levels}), len(levels))
+        for c in levels:
+            with self.subTest(entry=c["id"]):
+                self.assertTrue(c["about"])
+                self.assertEqual(sm.reveal_draw_level(c["bone"]), c["level"])
+        # the coverage the spec asks for: every catalogued bone, no bone,
+        # and a currency with a minimum modifier level that is not a bone
+        bones = [g + "-" + k for g in ("gnawed", "preserved", "ancient") for k in ("jawbone", "rib", "collarbone")]
+        bones += ["altered-collarbone", "preserved-cranium"]
+        recorded = {c["bone"]: c["level"] for c in levels}
+        for bone in bones + [None, "perfect-exalted-orb"]:
+            with self.subTest(covered=bone):
+                self.assertIn(bone, recorded)
+        self.assertEqual(sorted(b for b, lv in recorded.items() if lv == 40),
+                         ["ancient-collarbone", "ancient-jawbone", "ancient-rib"])
+        self.assertIn("draw_levels", data["about"])
+        self.assertEqual(sm.reveal_problems(), [])
+
+    def test_reveal_draw_level_check_reports_a_changed_expectation(self):
+        import tempfile
+        data = json.loads(sm.REVEAL_ODDS.read_text(encoding="utf-8"))
+        mutations = []
+        for bone, level in (("ancient-rib", 50), ("ancient-collarbone", None), ("preserved-collarbone", 40)):
+            mutated = copy.deepcopy(data)
+            entry = next(c for c in mutated["draw_levels"] if c["bone"] == bone)
+            entry["level"] = level
+            mutations.append((entry["id"], mutated))
+        missing = copy.deepcopy(data)
+        del missing["draw_levels"]
+        mutations.append(("draw_levels", missing))
+        with tempfile.TemporaryDirectory() as tmp:
+            same = Path(tmp) / "same.json"
+            same.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(sm.reveal_problems(same), [])
+            self.assertEqual(sm.check(CASES, same), [])
+            for i, (entry_id, mutated) in enumerate(mutations):
+                with self.subTest(entry=entry_id):
+                    path = Path(tmp) / f"mutated-{i}.json"
+                    path.write_text(json.dumps(mutated), encoding="utf-8")
+                    problems = sm.reveal_problems(path)
+                    self.assertEqual(len(problems), 1, problems)
+                    self.assertIn(entry_id, problems[0])
+                    self.assertIn("reveal_draw_level", problems[0])
+                    self.assertTrue(sm.check(CASES, path))
+
+    def test_ancient_bone_reveal_level_is_not_established(self):
+        text = SPEC.read_text(encoding="utf-8")
+        rows = {r["id"]: r for r in sm.spec_facts(text)}
+        row = rows["ancient-bone-reveal-level"]
+        self.assertEqual(row["label"], "not established")
+        self.assertEqual(sm.fact_problems(row), [])
+        self.assertIn("40", row["fact"])
+        self.assertIn("Ancient", row["fact"])
+        self.assertIn("the owner's decision, 2026-12-20", row["source"])
+        self.assertIn("https://poe2db.tw/us/Stackable_Currency", row["source"])
+        self.assertEqual(sm.relied_on_table(text).get("ancient-bone-reveal-level"), [])
+        # no shipped blueprint relies on it: the estimate's basis names it
+        for path in sorted(BLUEPRINT_DIR.glob("*.toml")):
+            with self.subTest(shipped=path.name):
+                relies = tomllib.loads(path.read_text(encoding="utf-8")).get("relies_on", [])
+                self.assertNotIn("ancient-bone-reveal-level", relies)
 
 
 # --- the chaos reroll, conflicts and safe swaps (spec §§ "Chaos reroll",

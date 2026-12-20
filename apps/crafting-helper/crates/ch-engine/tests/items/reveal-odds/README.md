@@ -15,6 +15,7 @@ joins its data modifier.
 |---|---|
 | `ring-unrevealed-prefix.txt` | `../lord-omen/ring-2p1s.txt` with an unrevealed desecrated prefix: every ring prefix has a real weight, so an ordinary target's reveal has an estimate (a belt's has none: one belt prefix has only poe2db's placeholder). |
 | `ring-unrevealed-prefix-level-64.txt` | The same at item level 64: below every ring exclusive modifier's level 65, so its reveal is three exalt-like draws. |
+| `ring-unrevealed-prefix-level-30.txt` | The same ring at item level 30, its Mana, Life and Fire Resistance at tiers a level-30 ring rolls (Mana T9, Life T5, Fire Resistance T6): below an Ancient bone's level 40, so with the Preserved Collarbone blocked its reveal's odds are unknown (`ancient-bone-reveal-level`, added 1.0.2). |
 | `body-armour-unrevealed-prefix.txt` | `../slots/body-armour-prefix-no-pool.txt` with an unrevealed desecrated prefix: body armours have no exclusive prefix at any level (`necromancy-without-pool`). |
 | `jewel-unrevealed-prefix.txt` | `../engine/jewels-rare-sapphire.txt` with an unrevealed desecrated prefix: a jewel's ordinary target has no spawn weight, its exclusive one needs none. |
 

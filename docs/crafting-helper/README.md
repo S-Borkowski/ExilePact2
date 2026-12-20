@@ -2331,8 +2331,17 @@ release already exists, only its assets are replaced.
     (`exclusive-weights-unknown`: their real weights are unknown and
     uneven, poe2db's 1 being a placeholder). Omen of Abyssal Echoes counts
     as one reroll taken only when no target is offered; a lord omen's
-    narrowing of the exclusive option, a bone's minimum modifier level and
-    its effect on the number of exclusive options are not counted. The
+    narrowing of the exclusive option and a bone's effect on the number
+    of exclusive options are not counted. Since 1.0.2 an Ancient bone's
+    Minimum Modifier Level of 40 is counted on the ordinary options, a
+    fourth fact that is not established (`ancient-bone-reveal-level`),
+    named in the odds when it moves them. The item text does not say
+    which bone made an unrevealed modifier, so the estimate assumes the
+    bone the route names for the desecration: an Ancient one only while
+    you block the class's Preserved bone. If you desecrated with an
+    Ancient bone and nothing is blocked, the estimate is the Preserved
+    bone's; a blueprint that names a bone itself is not followed either
+    (none of the shipped ones does). The
     estimate looks like any other known chance in the craft window and
     the overlay, its basis saying it is an estimate; routes do not use it
     to choose a step.
@@ -3127,6 +3136,15 @@ essence's own modifier as a target.
   side with a free slot (`chaos-replacement-side`, not established), the
   target has room whichever goes. A Chaos Orb with Omen of Whittling is still a removal, and the
   Chaos reroll routes are unchanged. A Divine Orb has no rule here.
+- **A reveal after an Ancient bone counts its level 40.** When the bone
+  a route names for the desecration is an Ancient one (it is only while
+  you block the class's Preserved bone), the Well of Souls reveal's
+  estimate now draws its ordinary options at level 40 or above, the
+  Ancient bone's Minimum Modifier Level, and its odds say they rest on
+  `ancient-bone-reveal-level`. That the level reaches the reveal's
+  options is not established: no source says so, and an in-game check is
+  written down for it. After a Preserved or Gnawed bone, and for the
+  exclusive options, nothing changes.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
   modifier only Essence of Hysteria adds there can be a target.

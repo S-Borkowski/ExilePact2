@@ -1520,6 +1520,34 @@ pub(crate) fn try_alternative(
     )
 }
 
+/// Why the `desecrate` placeholder resolves to no bone on the item.
+pub(crate) enum BoneMiss {
+    /// No bone desecrates the item's class.
+    NoGroup,
+    /// None of the group's bones fits the item's level.
+    NoneFits,
+    /// Every bone that fits is blocked.
+    Blocked,
+}
+
+/// The bone the `desecrate` placeholder resolves to on the item: the first
+/// of its group's bones in [`bones_for`]'s order (Preserved, Ancient,
+/// Gnawed) that the player has not blocked. A desecration takes it, and a
+/// reveal's estimate assumes it (docs/models/crafting-slots-spec.md,
+/// "Reveal odds", **Which bone.**): one resolver, so the two never name
+/// different bones.
+pub(crate) fn desecration_bone(ctx: &Ctx) -> Result<&'static Entry, BoneMiss> {
+    let group = ItemGroup::of_class(ctx.data.class.as_str()).ok_or(BoneMiss::NoGroup)?;
+    let bones = bones_for(group, ctx.item_level);
+    if bones.is_empty() {
+        return Err(BoneMiss::NoneFits);
+    }
+    bones
+        .into_iter()
+        .find(|b| !ctx.is_blocked(b.id))
+        .ok_or(BoneMiss::Blocked)
+}
+
 /// [`try_alternative`] with `side-omen`'s side as [`OmenSide`]: when it
 /// waits for the last target, the alternative is taken with no omen id for
 /// it and `side_omen_waits` set, and is blocked when either of the
@@ -1626,17 +1654,17 @@ fn alternative_on(
             )
         }
         Currency::Desecrate => {
-            let Some(group) = group else {
-                return Err(AltProblem::Unfit(format!("no bone desecrates {class}")));
-            };
-            let bones = bones_for(group, ctx.item_level);
-            if bones.is_empty() {
-                return Err(AltProblem::Unfit(format!(
-                    "no bone fits {class} at this item level"
-                )));
-            }
-            let Some(bone) = bones.iter().find(|b| !ctx.is_blocked(b.id)) else {
-                return Err(AltProblem::Blocked);
+            let bone = match desecration_bone(ctx) {
+                Ok(bone) => bone,
+                Err(BoneMiss::NoGroup) => {
+                    return Err(AltProblem::Unfit(format!("no bone desecrates {class}")))
+                }
+                Err(BoneMiss::NoneFits) => {
+                    return Err(AltProblem::Unfit(format!(
+                        "no bone fits {class} at this item level"
+                    )))
+                }
+                Err(BoneMiss::Blocked) => return Err(AltProblem::Blocked),
             };
             (
                 bone.id.to_string(),

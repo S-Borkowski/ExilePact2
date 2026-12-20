@@ -55,7 +55,12 @@ What is here:
   (`REGAL_STEP`, `ALCHEMY_STEP`, `CHAOS_STEP`, the spec's "Regal, Alchemy
   and Chaos in state order"): `magic-augment-essence` regals after its
   essence and alchemises after its transmute, and `rare-clean-then-slam`
-  and `close-a-side` end with a Chaos Orb add.
+  and `close-a-side` end with a Chaos Orb add;
+- new in 1.0.2, the level a reveal's ordinary draws take after a bone
+  (`reveal_draw_level`, the spec's "Reveal odds": 40 after an Ancient
+  bone, `ancient-bone-reveal-level`), held to the engine through
+  `reveal-odds.json`'s `draw_levels`, which `reveal_problems` reads. The
+  level moves q, an input of `reveal_chance`; the formula is unchanged.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -2154,8 +2159,9 @@ def reveal_chance(exclusive_pool, exclusive_hits, ordinary, echoes):
     `exclusive_pool` is n, the exclusive modifiers that can be offered on
     the side; `exclusive_hits` is h, the aimed ones among them (a share of
     tiers may make it fractional); `ordinary` is q, the chance one Exalted
-    Orb draw on the side adds an aimed ordinary modifier (0 with none
-    aimed, None when unknown); `echoes` is whether Omen of Abyssal Echoes'
+    Orb draw on the side adds an aimed ordinary modifier, drawn at the
+    level `reveal_draw_level` gives the bone the reveal assumes (0 with
+    none aimed, None when unknown); `echoes` is whether Omen of Abyssal Echoes'
     reroll counts. Inputs no item can give raise ValueError.
     """
     if exclusive_pool < 0 or exclusive_hits < 0 or exclusive_hits > exclusive_pool:
@@ -2175,21 +2181,49 @@ def reveal_chance(exclusive_pool, exclusive_hits, ordinary, echoes):
     return 1 - miss
 
 
+# The bones whose Minimum Modifier Level carries to the reveal's ordinary
+# draws, and that level (`ancient-bone-reveal-level`, not established).
+ANCIENT_BONES = ("ancient-jawbone", "ancient-rib", "ancient-collarbone")
+ANCIENT_BONE_LEVEL = 40
+
+
+def reveal_draw_level(bone):
+    """The level a reveal's ordinary draws take after `bone`, a catalogue
+    id or None: 40 after an Ancient bone, None after any other bone, with
+    no bone, and for an id that is not a bone (spec § "Reveal odds", "The
+    parity file")."""
+    return ANCIENT_BONE_LEVEL if bone in ANCIENT_BONES else None
+
+
+def load_reveal_file(path=None):
+    return json.loads(Path(path or REVEAL_ODDS).read_text(encoding="utf-8"))
+
+
 def load_reveal_cases(path=None):
-    data = json.loads(Path(path or REVEAL_ODDS).read_text(encoding="utf-8"))
-    return data["cases"]
+    return load_reveal_file(path)["cases"]
 
 
 def reveal_problems(path=None):
-    """Each recorded reveal case whose chance departs from `reveal_chance`."""
+    """Each recorded reveal case whose chance departs from `reveal_chance`,
+    and each `draw_levels` entry whose level departs from
+    `reveal_draw_level`; a file without `draw_levels` is one problem."""
     problems = []
-    for c in load_reveal_cases(path):
+    data = load_reveal_file(path)
+    for c in data["cases"]:
         want = c["chance"]
         got = reveal_chance(c["exclusive_pool"], c["exclusive_hits"], c["ordinary"], c["echoes"])
         same = (got is None and want is None) or (
             got is not None and want is not None and abs(got - want) < REVEAL_TOLERANCE)
         if not same:
             problems.append(f"{c['id']} / reveal_chance: recorded {json.dumps(want)}, model {json.dumps(got)}")
+    levels = data.get("draw_levels")
+    if not levels:
+        problems.append("draw_levels / reveal_draw_level: the file records no draw level")
+    for c in levels or []:
+        want = c["level"]
+        got = reveal_draw_level(c["bone"])
+        if want != got:
+            problems.append(f"{c['id']} / reveal_draw_level: recorded {json.dumps(want)}, model {json.dumps(got)}")
     return problems
 
 
@@ -2496,6 +2530,8 @@ def main(argv=None):
         print(json.dumps({c.id: computed(c) for c in load_cases(args.cases)}, indent=2))
         print(json.dumps({c["id"]: reveal_chance(c["exclusive_pool"], c["exclusive_hits"], c["ordinary"],
                                                  c["echoes"]) for c in load_reveal_cases(args.reveal)}, indent=2))
+        print(json.dumps({c["id"]: reveal_draw_level(c["bone"])
+                          for c in load_reveal_file(args.reveal).get("draw_levels") or []}, indent=2))
         print(json.dumps({c.id: reroll_computed(c) for c in load_reroll_cases(args.reroll)}, indent=2))
         solved, recs = chance_computed(load_route_chance(args.chance))
         print(json.dumps({"chains": solved, "recommendations": recs}, indent=2))

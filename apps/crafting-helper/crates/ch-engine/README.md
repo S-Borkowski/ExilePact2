@@ -408,6 +408,20 @@ side. A desecration's own odds stay unknown (its reason: it only adds an
 unrevealed modifier), and `hardest` still counts a desecrated-pool target
 as unknown, so no route changes.
 
+Since 1.0.2 q is drawn at the reveal's draw level: the reveal assumes the
+bone the route's desecration takes (`desecration_bone` in `route.rs`, the
+one resolver both use: the first of Preserved, Ancient and Gnawed that
+fits and is not blocked), and `reveal_draw_level`, exported beside
+`reveal_chance` and the slot model's twin through `reveal-odds.json`'s
+`draw_levels`, reads that bone's Minimum Modifier Level from its catalogue
+entry: 40 for an Ancient bone, none for any other. At 40 `add_chance`
+keeps the tiers of level 40 or above (a family whose every tier is below
+keeps its best) and is unknown below item level 40. When the level counted
+on an ordinary aim, the basis names the bone and `level 40`, and
+`ancient-bone-reveal-level` after `reveal-ordinary-exalt-weights`; that
+the level reaches the reveal's options is not established. With nothing
+blocked the Preserved bone is taken, so no estimate changes.
+
 ## Tier relaxation in brief
 
 Since 0.2.0. An essence binds a target only at its floor or better, and a

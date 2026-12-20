@@ -871,6 +871,7 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "reveal-exclusive-row",
     "reveal-ordinary-exalt-weights",
     "exclusive-weights-unknown",
+    "ancient-bone-reveal-level",
 ];
 
 /// The catalogue entry for an id.

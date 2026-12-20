@@ -8,14 +8,15 @@
 
 mod common;
 
+use ch_engine::ch_blueprint::catalogue::{Kind as EntryKind, CATALOGUE};
 use ch_engine::ch_blueprint::Goal;
 use ch_engine::ch_data::{self, Kind};
 use ch_engine::{
-    reveal_chance, reveal_chance_with, Engine, Odds, Route, StepView, Target,
+    reveal_chance, reveal_chance_with, reveal_draw_level, Engine, Odds, Route, StepView, Target,
     EXCLUSIVE_EQUAL_WEIGHT,
 };
 use ch_item::Item;
-use common::{crate_dir, engine, item, shipped, start, targets};
+use common::{blocked, crate_dir, engine, item, shipped, start, targets};
 use serde_json::Value;
 
 const LIFE: &str = "prefix-to-maximum-life";
@@ -60,7 +61,18 @@ fn first_step(engine: &Engine, blueprint: &str, it: &Item, list: &[Target]) -> S
 }
 
 fn route(engine: &Engine, blueprint: &str, it: &Item, list: &[Target]) -> Route {
-    let plan = engine.plan(it, list, &[]).unwrap();
+    route_blocked(engine, blueprint, it, list, &[])
+}
+
+/// [`route`] with the player's blocked list.
+fn route_blocked(
+    engine: &Engine,
+    blueprint: &str,
+    it: &Item,
+    list: &[Target],
+    blocked_ids: &[&str],
+) -> Route {
+    let plan = engine.plan(it, list, &blocked(blocked_ids)).unwrap();
     if let Some(r) = plan.rejected.iter().find(|r| r.blueprint == blueprint) {
         panic!("{blueprint} is rejected: {}", r.reason);
     }
@@ -150,8 +162,14 @@ fn families(it: &Item) -> Vec<String> {
 /// or better, read from the data: the spawn weights, the item's families
 /// left out.
 fn exalt_chance(it: &Item, target: &str, floor: u32, side: Kind) -> f64 {
+    exalt_chance_at(it, target, floor, side, None)
+}
+
+/// [`exalt_chance`] with the draw at `min_level` or above (an Ancient
+/// bone's level 40, `ancient-bone-reveal-level`).
+fn exalt_chance_at(it: &Item, target: &str, floor: u32, side: Kind, min_level: Option<u32>) -> f64 {
     let (data, variant, level) = data_of(it);
-    let pool = data.add_pool(variant, level, &[side], &families(it), None);
+    let pool = data.add_pool(variant, level, &[side], &families(it), min_level);
     pool.odds(target, floor)
         .percent()
         .expect("known exalt odds")
@@ -586,4 +604,372 @@ fn listed_reveal_before_its_desecration_takes_the_aims_side() {
     let q = exalt_chance(&boots, COLD, 5, Kind::Suffix);
     let (percent, _) = estimate(&first.odds);
     close(percent / 100.0, 1.0 - (1.0 - q).powi(4));
+}
+
+// --- An Ancient bone's draw level (ancient-bone-reveal-level) ----------------
+//
+// The reveal assumes the bone the route names for the desecration: the
+// first of Preserved, Ancient and Gnawed that fits the item and is not
+// blocked (docs/models/crafting-slots-spec.md, "Reveal odds", **Which
+// bone.**). Only an Ancient bone gives its ordinary draws a level, 40.
+
+/// The not-established fact an Ancient bone's estimate names.
+const ANCIENT_LEVEL: &str = "ancient-bone-reveal-level";
+
+/// With nothing blocked a ring's desecration takes the Preserved
+/// Collarbone, which carries no minimum modifier level: the reveal's
+/// estimate is the one of before 1.0.2, two unfloored exalt draws after the
+/// exclusive option, and names no Ancient bone.
+#[test]
+fn reveal_after_a_preserved_bone_takes_no_level_baseline() {
+    let engine = test_engine();
+    let it = item("reveal-odds/ring-unrevealed-prefix.txt");
+    let q = exalt_chance(&it, ACCURACY, 3, Kind::Prefix);
+    close(
+        q,
+        exalt_chance(&item("lord-omen/ring-2p1s.txt"), ACCURACY, 3, Kind::Prefix),
+    );
+    let step = first_step(&engine, "test-reveal", &it, &ring_targets());
+    let (percent, basis) = estimate(&step.odds);
+    close(percent / 100.0, 1.0 - (1.0 - q).powi(2));
+    assert_words(
+        &basis,
+        &["reveal-ordinary-exalt-weights"],
+        &[ANCIENT_LEVEL, "Ancient", "level 40"],
+    );
+}
+
+/// The ring at item level 64 with its Preserved and Ancient Collarbones
+/// blocked: its desecration takes the Gnawed Collarbone (item level 64 at
+/// most), which carries no minimum modifier level, so the reveal's estimate
+/// and basis are the ones with nothing blocked.
+#[test]
+fn reveal_after_a_gnawed_bone_takes_no_level_baseline() {
+    let engine = test_engine();
+    let it = item("reveal-odds/ring-unrevealed-prefix-level-64.txt");
+    let list = ring_targets();
+    let free = route(&engine, "test-reveal", &it, &list).steps[0].clone();
+    let gnawed = route_blocked(
+        &engine,
+        "test-reveal",
+        &it,
+        &list,
+        &["preserved-collarbone", "ancient-collarbone"],
+    )
+    .steps[0]
+        .clone();
+    let (percent, basis) = estimate(&free.odds);
+    let q = exalt_chance(&it, ACCURACY, 3, Kind::Prefix);
+    close(percent / 100.0, 1.0 - (1.0 - q).powi(3));
+    assert_eq!(estimate(&gnawed.odds), (percent, basis.clone()));
+    assert_words(&basis, &[], &[ANCIENT_LEVEL, "Ancient"]);
+}
+
+/// The owner's belt with its unrevealed prefix and an exclusive target
+/// only, the Preserved Collarbone blocked so the route names the Ancient
+/// one: no ordinary target counts, so the level moves nothing; the percent
+/// and basis are the unblocked ones, and the new fact is not named.
+#[test]
+fn reveal_of_an_exclusive_target_after_an_ancient_bone_is_unchanged_baseline() {
+    let engine = test_engine();
+    let it = item("last-desecration/belt-unrevealed.txt");
+    let list = targets(&[
+        (LIFE, Some(2)),
+        (MANA, Some(2)),
+        (CHARMS, None),
+        (FIRE, Some(3)),
+    ]);
+    let free = route(&engine, "test-reveal", &it, &list).steps[0].clone();
+    let ancient = route_blocked(
+        &engine,
+        "test-reveal",
+        &it,
+        &list,
+        &["preserved-collarbone"],
+    )
+    .steps[0]
+        .clone();
+    assert_eq!(ancient.targets, [CHARMS]);
+    let (percent, basis) = estimate(&free.odds);
+    close(
+        percent / 100.0,
+        1.0 / exclusive_pool(&it, Kind::Prefix) as f64,
+    );
+    assert_eq!(estimate(&ancient.odds), (percent, basis.clone()));
+    assert_words(
+        &basis,
+        &["exclusive-weights-unknown"],
+        &[ANCIENT_LEVEL, "reveal-ordinary-exalt-weights", "Ancient"],
+    );
+}
+
+/// Each `draw_levels` entry whose recorded level departs from the
+/// engine's `reveal_draw_level`, in words.
+fn draw_level_problems(levels: &[Value]) -> Vec<String> {
+    levels
+        .iter()
+        .filter_map(|c| {
+            let want = c["level"].as_u64().map(|l| l as u32);
+            let got = reveal_draw_level(c["bone"].as_str());
+            (want != got).then(|| {
+                format!(
+                    "{} / reveal_draw_level: recorded {want:?}, engine {got:?}",
+                    c["id"]
+                )
+            })
+        })
+        .collect()
+}
+
+/// The engine's `reveal_draw_level` gives every level `reveal-odds.json`'s
+/// `draw_levels` records; every catalogued bone has an entry, so a new
+/// bone cannot be missed; a changed level is reported.
+#[test]
+fn reveal_draw_level_matches_the_model_cases() {
+    let path = crate_dir().join("tests/items/slots/reveal-odds.json");
+    let file: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let levels = file["draw_levels"].as_array().expect("a draw_levels list");
+    let problems = draw_level_problems(levels);
+    assert!(problems.is_empty(), "{problems:#?}");
+
+    let mut ids: Vec<&str> = levels.iter().map(|c| c["id"].as_str().unwrap()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), levels.len(), "an id twice");
+    let recorded: Vec<Option<&str>> = levels.iter().map(|c| c["bone"].as_str()).collect();
+    let bones: Vec<&str> = CATALOGUE
+        .iter()
+        .filter(|e| e.kind == EntryKind::Bone)
+        .map(|e| e.id)
+        .collect();
+    assert_eq!(bones.len(), 11, "{bones:?}");
+    for bone in &bones {
+        assert!(
+            recorded.contains(&Some(bone)),
+            "{bone} has no draw_levels entry"
+        );
+    }
+    assert!(recorded.contains(&None), "no entry without a bone");
+    assert!(
+        recorded.contains(&Some("perfect-exalted-orb")),
+        "no entry for a currency that is not a bone"
+    );
+
+    // Control: the Ancient level is there to be found, and two changed
+    // levels are reported.
+    assert_eq!(reveal_draw_level(Some("ancient-rib")), Some(40));
+    let mut changed = levels.clone();
+    for c in changed.iter_mut() {
+        match c["bone"].as_str() {
+            Some("ancient-collarbone") => c["level"] = Value::Null,
+            Some("preserved-collarbone") => c["level"] = Value::from(40),
+            _ => {}
+        }
+    }
+    let problems = draw_level_problems(&changed);
+    assert_eq!(problems.len(), 2, "{problems:#?}");
+}
+
+/// Prove the instrument: the level-40 draw differs from the unfloored one
+/// for this item and target, or the test below it would prove nothing.
+fn level_40_moves_q(it: &Item, target: &str, floor: u32, side: Kind) -> (f64, f64) {
+    let q = exalt_chance(it, target, floor, side);
+    let q40 = exalt_chance_at(it, target, floor, side, Some(40));
+    assert!(
+        (q40 - q).abs() > 1e-6,
+        "level 40 leaves q at {q}: choose another target"
+    );
+    (q, q40)
+}
+
+/// The ring with its unrevealed prefix and the Preserved Collarbone
+/// blocked: the route's desecration takes the Ancient Collarbone, so the
+/// two ordinary options after the exclusive one are drawn at level 40 or
+/// above, q read from the data's add pool at that level, and the basis
+/// names the fact, the bone and the level.
+#[test]
+fn reveal_after_an_ancient_bone_draws_at_level_40() {
+    let engine = test_engine();
+    let it = item("reveal-odds/ring-unrevealed-prefix.txt");
+    let (_, q40) = level_40_moves_q(&it, ACCURACY, 3, Kind::Prefix);
+    assert!(exclusive_pool(&it, Kind::Prefix) > 0);
+
+    let step = route_blocked(
+        &engine,
+        "test-reveal",
+        &it,
+        &ring_targets(),
+        &["preserved-collarbone"],
+    )
+    .steps[0]
+        .clone();
+    assert_eq!(step.targets, [ACCURACY]);
+    let (percent, basis) = estimate(&step.odds);
+    close(percent / 100.0, 1.0 - (1.0 - q40).powi(2));
+    assert_words(
+        &basis,
+        &[
+            "reveal-ordinary-exalt-weights, ancient-bone-reveal-level",
+            "Ancient Collarbone",
+            "level 40",
+        ],
+        &["necromancy-without-pool", "exclusive-weights-unknown"],
+    );
+}
+
+/// The body armour (no exclusive prefix) with the Preserved Rib blocked:
+/// the Ancient Rib's three ordinary options are each drawn at level 40.
+#[test]
+fn reveal_after_an_ancient_bone_without_a_pool_draws_three_at_level_40() {
+    let engine = test_engine();
+    let it = item("reveal-odds/body-armour-unrevealed-prefix.txt");
+    let list = targets(&[
+        (LIFE, Some(5)),
+        (ARMOUR_PERCENT, Some(2)),
+        (SPIRIT, Some(3)),
+        (FIRE, Some(3)),
+    ]);
+    let (_, q40) = level_40_moves_q(&it, SPIRIT, 3, Kind::Prefix);
+
+    let step =
+        route_blocked(&engine, "test-reveal", &it, &list, &["preserved-rib"]).steps[0].clone();
+    assert_eq!(step.targets, [SPIRIT]);
+    let (percent, basis) = estimate(&step.odds);
+    close(percent / 100.0, 1.0 - (1.0 - q40).powi(3));
+    assert_words(
+        &basis,
+        &[
+            "necromancy-without-pool",
+            ANCIENT_LEVEL,
+            "Ancient Rib",
+            "level 40",
+        ],
+        &["exclusive-weights-unknown"],
+    );
+}
+
+/// A ring of item level 30 (`tests/items/reveal-odds/ring-unrevealed-prefix-level-30.txt`)
+/// with the Preserved Collarbone blocked: the route still names the
+/// Ancient Collarbone, whose level-40 draws the item cannot roll, so the
+/// reveal's odds are unknown and say why. Control: with nothing blocked the
+/// Preserved Collarbone's estimate is known.
+#[test]
+fn reveal_after_an_ancient_bone_below_level_40_is_unknown() {
+    let engine = test_engine();
+    let it = item("reveal-odds/ring-unrevealed-prefix-level-30.txt");
+    let list = targets(&[
+        (MANA, Some(9)),
+        (LIFE, Some(5)),
+        (ACCURACY, Some(5)),
+        (FIRE, Some(6)),
+    ]);
+    let free = route(&engine, "test-reveal", &it, &list).steps[0].clone();
+    let q = exalt_chance(&it, ACCURACY, 5, Kind::Prefix);
+    let (percent, _) = estimate(&free.odds);
+    close(percent / 100.0, 1.0 - (1.0 - q).powi(3));
+
+    let step = route_blocked(
+        &engine,
+        "test-reveal",
+        &it,
+        &list,
+        &["preserved-collarbone"],
+    )
+    .steps[0]
+        .clone();
+    let reason = unknown(&step.odds);
+    assert!(reason.contains("minimum modifier level 40"), "{reason}");
+    assert!(reason.contains(ANCIENT_LEVEL), "{reason}");
+}
+
+/// A listed route evaluates its reveal before the desecration, on the
+/// starting boots: with the Preserved Rib blocked the desecration step
+/// takes the Ancient Rib, and the reveal's estimate names that same bone
+/// and draws its suffixes at level 40.
+#[test]
+fn listed_reveal_before_an_ancient_desecration_draws_at_level_40() {
+    let engine = test_engine();
+    let boots = item(BOOTS);
+    let list = targets(&[
+        (LIFE, Some(3)),
+        (DEXTERITY, Some(3)),
+        (COLD, Some(5)),
+        (CHAOS, Some(3)),
+    ]);
+    let (_, q40) = level_40_moves_q(&boots, CHAOS, 3, Kind::Suffix);
+
+    let r = route_blocked(&engine, "test-desecrate", &boots, &list, &["preserved-rib"]);
+    let desecration = r.steps[0].action.as_ref().expect("a desecration action");
+    assert_eq!(desecration.uses, "ancient-rib");
+    let reveal = &r.steps[1];
+    assert_eq!(reveal.goal, Goal::Reveal);
+    assert_eq!(reveal.target.as_deref(), Some(CHAOS));
+    let (percent, basis) = estimate(&reveal.odds);
+    close(percent / 100.0, 1.0 - (1.0 - q40).powi(4));
+    assert_words(
+        &basis,
+        &[
+            ANCIENT_LEVEL,
+            &desecration.name,
+            "level 40",
+            "Abyssal Echoes",
+        ],
+        &["exclusive-weights-unknown"],
+    );
+}
+
+/// A state-ordered route on a ring with no unrevealed modifier: it
+/// desecrates, then reveals on the projected item. With the Preserved
+/// Collarbone blocked both steps take the Ancient Collarbone: the
+/// desecration names it and the reveal's estimate draws at level 40.
+#[test]
+fn state_ordered_reveal_after_an_ancient_bone_draws_at_level_40() {
+    let engine = engine(&["engine/test-state-desecrate.toml"]);
+    let ring = item("lord-omen/ring-2p1s.txt");
+    let list = ring_targets();
+    let r = route_blocked(
+        &engine,
+        "test-state-desecrate",
+        &ring,
+        &list,
+        &["preserved-collarbone"],
+    );
+    let desecrate = r
+        .steps
+        .iter()
+        .position(|s| s.goal == Goal::Desecrate)
+        .expect("a desecration step");
+    let desecration = r.steps[desecrate].action.as_ref().unwrap();
+    assert_eq!(desecration.uses, "ancient-collarbone");
+    let reveal = r
+        .steps
+        .iter()
+        .skip(desecrate + 1)
+        .find(|s| s.goal == Goal::Reveal)
+        .expect("a reveal after the desecration");
+    let target = reveal.target.clone().expect("a bound reveal");
+    let floor = list
+        .iter()
+        .find(|t| t.mod_id == target)
+        .and_then(|t| t.floor)
+        .expect("a ring target with a floor");
+    let side = if target.starts_with("prefix-") {
+        Kind::Prefix
+    } else {
+        Kind::Suffix
+    };
+    let (_, q40) = level_40_moves_q(&ring, &target, floor, side);
+    let n = exclusive_pool(&ring, side);
+    let (percent, basis) = estimate(&reveal.odds);
+    let miss = if n > 0 {
+        (1.0 - q40).powi(2)
+    } else {
+        (1.0 - q40).powi(3)
+    };
+    close(percent / 100.0, 1.0 - miss * miss);
+    assert_words(
+        &basis,
+        &[ANCIENT_LEVEL, "Ancient Collarbone", "level 40"],
+        &[],
+    );
 }

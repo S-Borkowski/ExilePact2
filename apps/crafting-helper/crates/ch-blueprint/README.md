@@ -118,6 +118,8 @@ omen, the currency it modifies, its side and its change.
   `fractured-not-removed` and `desecrated-unfracturable` documented, so they
   left the list, and added `unrevealed-unfracturable` (labelled `simulator`,
   which `relies_on` may name too) and `fracture-count-excludes-unfracturable`.
+  Among 1.0.2's additions, `ancient-bone-reveal-level` comes last and no
+  blueprint names it: a reveal's estimate does.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers
   belong to for the bones and the Refined catalysts' spelling are this
   crate's readings. The new weapon classes of 1.0 are left out of

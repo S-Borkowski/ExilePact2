@@ -54,8 +54,10 @@
 //!   spec's model (docs/models/crafting-slots-spec.md, "Reveal odds"), with
 //!   a basis naming the not-established facts it rests on;
 //!   [`reveal_chance`] is its pure formula, the slot model's twin, and
-//!   [`EXCLUSIVE_EQUAL_WEIGHT`] its equal-weight switch. A desecration's own
-//!   odds stay unknown.
+//!   [`EXCLUSIVE_EQUAL_WEIGHT`] its equal-weight switch. Its ordinary draws
+//!   are at the [`reveal_draw_level`] of the bone the route's desecration
+//!   takes (40 for an Ancient bone, not established), also a twin of the
+//!   slot model's. A desecration's own odds stay unknown.
 //! - [`catalogue`]: every crafting item a blueprint or the blocked list may
 //!   name, static and data-backed.
 //! - Route chance (docs/models/crafting-slots-spec.md, "Route chance and
@@ -150,7 +152,9 @@ pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, Fr
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };
-pub use odds::{reveal_chance, reveal_chance_with, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT};
+pub use odds::{
+    reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,
+};
 pub use relax::Relaxation;
 pub use route::{
     ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,

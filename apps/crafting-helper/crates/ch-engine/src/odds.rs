@@ -5,7 +5,9 @@
 //! `flux.rs`. A reveal's are an
 //! estimate from the spec's model ("Reveal odds"), its basis naming the
 //! not-established facts it rests on and, with an ordinary target, where
-//! the weights behind it come from.
+//! the weights behind it come from; its ordinary draws are at an Ancient
+//! bone's level 40 when the route's desecration takes one
+//! (`ancient-bone-reveal-level`).
 
 use ch_blueprint::catalogue::{self, Effect, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
@@ -16,7 +18,7 @@ use crate::conflict;
 use crate::context::{item_rarity, kind_of, side_word, Ctx, ModInfo, Role, State};
 use crate::flux::flux_odds;
 use crate::fracture::fracture_odds;
-use crate::route::ChosenAction;
+use crate::route::{desecration_bone, ChosenAction};
 
 /// The odds basis note of a slam with Omen of Catalysing Exaltation.
 pub const CATALYST_NOTE: &str =
@@ -50,7 +52,8 @@ pub fn reveal_chance(
 /// is n, the exclusive modifiers that can be offered on the side;
 /// `exclusive_hits` h, the aimed ones among them (a tier share may make it
 /// fractional); `ordinary` q, one Exalted Orb draw's chance on the side of
-/// an aimed ordinary modifier (0 with none aimed, `None` unknown); `echoes`
+/// an aimed ordinary modifier, drawn at the [`reveal_draw_level`] of the
+/// bone the reveal assumes (0 with none aimed, `None` unknown); `echoes`
 /// whether Omen of Abyssal Echoes' reroll counts. One set of options
 /// misses with `(1 - h/n)(1 - q)^2` (n > 0) or `(1 - q)^3`; the reroll
 /// squares the miss. Panics on inputs no item can give.
@@ -85,16 +88,32 @@ pub fn reveal_chance_with(
     Some(1.0 - miss)
 }
 
+/// The level a reveal's ordinary draws take after `bone`, a catalogue id or
+/// `None`: the bone's own Minimum Modifier Level, read from its catalogue
+/// entry, so 40 after an Ancient bone (not established:
+/// `ancient-bone-reveal-level`), and `None` after any other bone, with no
+/// bone, and for an id that is not a bone. The slot model's
+/// `reveal_draw_level`, held to it by `reveal-odds.json`'s `draw_levels`
+/// (docs/models/crafting-slots-spec.md, "Reveal odds").
+pub fn reveal_draw_level(bone: Option<&str>) -> Option<u32> {
+    catalogue::entry(bone?)
+        .filter(|e| e.kind == catalogue::Kind::Bone)?
+        .min_modifier_level
+}
+
 /// The "rests on" list of a reveal's estimate: its not-established facts.
 const REVEAL_ROW: &str = "reveal-exclusive-row";
 const REVEAL_DRAWS: &str = "reveal-ordinary-exalt-weights";
 const EXCLUSIVE_WEIGHTS: &str = "exclusive-weights-unknown";
 const NO_POOL: &str = "necromancy-without-pool";
+const ANCIENT_LEVEL: &str = "ancient-bone-reveal-level";
 
 /// A reveal's estimated odds (docs/models/crafting-slots-spec.md, "Reveal
 /// odds"), the same in both orders. The side is the unrevealed modifier's
 /// on the item as the step finds it; with none (a listed route evaluates
-/// every step on the starting item), the one side every aim is on.
+/// every step on the starting item), the one side every aim is on. The
+/// bone is the one the route's desecration takes ([`desecration_bone`]),
+/// and its ordinary draws are at that bone's [`reveal_draw_level`].
 fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> Odds {
     if aims.is_empty() {
         return Odds::certain(false, "no remaining target");
@@ -156,12 +175,20 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
             Some(counting as f64 / m.tiers.len() as f64)
         })
         .sum();
-    // q: one Exalted Orb draw on the side, as an exalt's add odds, with
-    // that draw's basis and weights: they say where the weights come from.
+    // q: one Exalted Orb draw on the side, as an exalt's add odds at the
+    // draw level of the bone the desecration takes (an Ancient bone's 40),
+    // with that draw's basis and weights: they say where the weights come
+    // from. The level counts only when an ordinary target does.
+    let bone = desecration_bone(ctx).ok();
+    let level = reveal_draw_level(bone.map(|b| b.id));
+    let leveled = match (bone, level) {
+        (Some(bone), Some(level)) if !ordinary.is_empty() => Some((bone.name, level)),
+        _ => None,
+    };
     let (q, draw_basis, draw_weights) = if ordinary.is_empty() {
         (0.0, None, WeightSources::default())
     } else {
-        match add_chance(ctx, st, &ordinary, &[side], None) {
+        match add_chance(ctx, st, &ordinary, &[side], level) {
             Odds::Known {
                 percent,
                 basis,
@@ -169,10 +196,17 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
                 ..
             } => (percent / 100.0, Some(basis), weights),
             Odds::Unknown { reason } => {
-                return Odds::unknown(format!(
-                    "{reason}, and a reveal's ordinary options are drawn like an Exalted Orb's \
-                     (not established: {REVEAL_DRAWS})"
-                ))
+                return Odds::unknown(match leveled {
+                    Some((name, level)) => format!(
+                        "{reason}, and a reveal's ordinary options are drawn like an Exalted \
+                         Orb's, at level {level} or above after the {name} the desecration \
+                         takes (not established: {REVEAL_DRAWS}, {ANCIENT_LEVEL})"
+                    ),
+                    None => format!(
+                        "{reason}, and a reveal's ordinary options are drawn like an Exalted \
+                         Orb's (not established: {REVEAL_DRAWS})"
+                    ),
+                })
             }
         }
     };
@@ -186,10 +220,17 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
 
     let mut rests_on = vec![REVEAL_ROW];
     let mut said: Vec<String> = Vec::new();
+    let at_level = match leveled {
+        Some((name, level)) => format!(
+            " of level {level} or above (the {name} the desecration takes, its minimum \
+             modifier level taken to carry to the options)"
+        ),
+        None => String::new(),
+    };
     let exalt = |count: &str| match &draw_basis {
         Some(basis) => format!(
-            "{count} drawn like an Exalted Orb over the ordinary {word}es, each a target {:.2}% \
-             of the time ({basis})",
+            "{count} drawn like an Exalted Orb over the ordinary {word}es{at_level}, each a \
+             target {:.2}% of the time ({basis})",
             q * 100.0
         ),
         None => {
@@ -230,6 +271,9 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
     }
     if !ordinary.is_empty() {
         rests_on.insert(1, REVEAL_DRAWS);
+    }
+    if leveled.is_some() {
+        rests_on.insert(2, ANCIENT_LEVEL);
     }
     if echoes {
         said.push(
