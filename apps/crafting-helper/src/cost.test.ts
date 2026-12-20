@@ -14,6 +14,7 @@ import {
   type Rendered,
   fakeBridge,
   fixtureView,
+  readBytes,
   renderComponent,
   renderView,
   setValue,
@@ -374,5 +375,144 @@ describe('the average cost', () => {
     none.craft.planning!.preview!.fractured_base = null;
     const n = await render(none);
     expect(n.root.querySelector('.fractured-base')).toBeNull();
+  });
+});
+
+// Since 1.0.2 (`crafting-helper-1-0-2-fracture`, `ui-design.md` § "Short
+// odds, the cost in three units and the fractured base", the Cost line): the
+// label, the total and the basis each on a line of their own, the total
+// never wrapping. jsdom does no layout, so these pin the structure and the
+// styles that ship; `scripts/cost-line.mjs` measures the lines in Edge.
+
+/** The cost fixtures whose route cost has an amount to show. */
+const WITH_AMOUNTS = COST_FIXTURE_NAMES.filter((n) =>
+  (fixtureView(n).craft.planning?.preview?.route?.cost?.amounts ?? []).some((a) => a.amount !== null),
+);
+
+/** Whether `words` appear in `within`, in order, each a whole word. */
+function inOrder(within: string, words: string[]): boolean {
+  const have = within.split(' ');
+  let at = 0;
+  for (const word of words) {
+    while (at < have.length && have[at] !== word) at += 1;
+    if (at === have.length) return false;
+    at += 1;
+  }
+  return true;
+}
+
+/** The route's cost with no number: Rust's sentence alone, as `route_cost_shows_three_units_side_by_side` builds it. */
+function withoutAmounts(name: string): View {
+  const view = fixtureView(name);
+  const cost = view.craft.planning!.preview!.route!.cost!;
+  view.craft.planning!.preview!.route!.cost = {
+    ...cost,
+    text: 'No average cost: no price for Perfect Chaos Orb, and no route can be priced without it.',
+    basis: null,
+    amounts: [],
+    breakdown: [],
+    detail: [],
+    complete: false,
+    thin: null,
+  };
+  return view;
+}
+
+describe('the cost total on its own line', () => {
+  it('cost_line_reads_rusts_words_baseline', { timeout: 20_000 }, async () => {
+    // Read in order, the Cost block still says what Rust's line says, word
+    // for word, whatever lines its parts sit on: with amounts, with none,
+    // and with no prices at all.
+    expect(WITH_AMOUNTS.length).toBeGreaterThanOrEqual(6);
+    const cases: [string, View, string][] = [];
+    for (const name of COST_FIXTURE_NAMES) {
+      const view = fixtureView(name);
+      cases.push([name, view, view.craft.planning!.preview!.route!.cost?.text ?? view.prices!.line]);
+    }
+    const none = withoutAmounts('cost-priced');
+    cases.push(['no number', none, none.craft.planning!.preview!.route!.cost!.text]);
+    for (const [name, view, line] of cases) {
+      const { root } = await render(view);
+      const block = text(root.querySelector('.route .cost-line'));
+      expect(block.startsWith('Cost '), name).toBe(true);
+      expect(inOrder(block, line.split(' ')), `${name}: "${block}" reads "${line}"`).toBe(true);
+    }
+    // Negative control: the words out of order are caught.
+    expect(inOrder('Cost about 3 Exalted Orbs per attempt', ['per', 'attempt', 'about'])).toBe(false);
+  });
+
+  it('cost_total_sits_on_its_own_line', async () => {
+    const source = new TextDecoder().decode(await readBytes('./craft/RoutePreview.svelte'));
+    for (const name of WITH_AMOUNTS) {
+      const view = fixtureView(name);
+      const cost = view.craft.planning!.preview!.route!.cost!;
+      const { root } = await render(view);
+      const line = root.querySelector('.route .cost-line')!;
+      const totals = line.querySelectorAll('.cost-total');
+      expect(totals.length, name).toBe(1);
+      const total = totals[0];
+      // The qualifier and the amounts, nothing else: Rust's line without the basis.
+      expect(text(total), name).toBe(cost.text.slice(0, -` ${cost.basis}`.length));
+      expect(cost.text.endsWith(` ${cost.basis}`), name).toBe(true);
+      expect(text(total.querySelector('.qualifier')), name).toBe(cost.at_least ? 'at least' : 'about');
+      expect([...total.querySelectorAll('.amount')].map((el) => el.getAttribute('data-unit')), name).toEqual(
+        cost.amounts.filter((a) => a.amount !== null).map((a) => a.unit),
+      );
+      // A block of its own that never wraps.
+      const style = getComputedStyle(total);
+      expect(style.display, name).toBe('block');
+      expect(style.whiteSpace, name).toBe('nowrap');
+      // Each orb's first word shows; the rest of its name stays in the text
+      // for a screen reader, in an element of its own the narrow total hides
+      // from sight only.
+      for (const unit of total.querySelectorAll('.unit')) {
+        const [first, ...rest] = text(unit).split(' ');
+        expect(['Exalted', 'Chaos', 'Divine'], name).toContain(first);
+        expect(text(unit.querySelector('.unit-rest')), name).toBe(rest.join(' '));
+        expect(unit.firstChild?.textContent, name).toBe(first);
+      }
+    }
+
+    // The short names are switched by the cost block's own width, a
+    // container query that hides the rest of each name as `.visually-hidden`
+    // does (`app.css`), never by the window's width.
+    const style = source.slice(source.indexOf('<style>'));
+    expect(style).toMatch(/\.cost\s*\{[^}]*container:\s*cost\s*\/\s*inline-size;/);
+    const rule = style.match(/@container cost \(width < (\d+)px\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
+    expect(rule, 'the container query that shortens the names').not.toBeNull();
+    for (const declaration of ['position: absolute', 'top: 0', 'left: 0', 'width: 1px', 'height: 1px', 'overflow: hidden', 'clip: rect(0 0 0 0)']) {
+      expect(rule![2]).toContain(declaration);
+    }
+
+    // Negative control: a line with no amount is prose and may wrap.
+    const none = await render(withoutAmounts('cost-priced'));
+    const prose = none.root.querySelector('.route .cost-line')!;
+    expect(prose.querySelector('.cost-total')).toBeNull();
+    expect(getComputedStyle(prose.querySelector('.line')!).whiteSpace).not.toBe('nowrap');
+  });
+
+  it('cost_label_and_basis_stay_off_the_total_line', async () => {
+    for (const name of WITH_AMOUNTS) {
+      const view = fixtureView(name);
+      const cost = view.craft.planning!.preview!.route!.cost!;
+      const { root } = await render(view);
+      const line = root.querySelector('.route .cost-line')!;
+      const label = line.querySelector('.label')!;
+      const total = line.querySelector('.cost-total')!;
+      const basis = line.querySelector('.basis')!;
+      expect(text(label), name).toBe('Cost');
+      expect(text(basis), name).toBe(cost.basis);
+      // Neither is inside the total; each is a block of its own, the label
+      // above the total and the basis under it.
+      expect(total.contains(label) || total.contains(basis), name).toBe(false);
+      expect(getComputedStyle(label).display, name).toBe('block');
+      expect(getComputedStyle(basis).display, name).toBe('block');
+      expect(label.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING, name).toBeTruthy();
+      expect(total.compareDocumentPosition(basis) & Node.DOCUMENT_POSITION_FOLLOWING, name).toBeTruthy();
+    }
+    // With no number the label still sits on a line of its own above the prose.
+    const none = await render(withoutAmounts('cost-priced'));
+    expect(getComputedStyle(none.root.querySelector('.route .cost-line .label')!).display).toBe('block');
+    expect(none.root.querySelector('.route .cost-line .basis')).toBeNull();
   });
 });

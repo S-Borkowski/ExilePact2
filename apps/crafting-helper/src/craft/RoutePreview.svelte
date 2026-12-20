@@ -69,6 +69,10 @@
 
   /** An amount's orb, as Rust's headline writes it: singular for exactly `1`. */
   const unitWords = (a: CostAmountView): string => (a.amount === '1' ? a.unit.replace(/s$/, '') : a.unit);
+  /** The orb's first word, what a narrow total shows (`Exalted`, `Chaos`, `Divine`). */
+  const firstWord = (a: CostAmountView): string => unitWords(a).split(' ')[0];
+  /** The rest of the orb's name with its leading space, kept in the text for a screen reader. */
+  const restWords = (a: CostAmountView): string => unitWords(a).slice(firstWord(a).length);
 
   /** What the Base price field holds as a price: null when empty, undefined when it is no number from 0 up. */
   function parsePrice(raw: string): number | null | undefined {
@@ -158,15 +162,20 @@
           <span class="label caps">Cost</span>
           {#if cost && shown.length > 0}
             <!-- Rust's headline, its amounts side by side: the text reads as
-                 `cost.text` does, word for word. Each separator rides with
-                 the amount after it, so a wrapped line never ends on "·". -->
+                 `cost.text` does, word for word. The label, the total and
+                 the basis each on a line of their own, the total never
+                 wrapping (since 1.0.2); each separator rides with the amount
+                 after it. A narrow block shows each orb's first word, the
+                 rest of the name hidden from sight only. -->
             <span class="line"
-              ><span class="qualifier">{cost.at_least ? 'at least' : 'about'}</span>
-              {#each shown as amount, i (amount.unit)}{#if i > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
-                  >{#if i > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
-                  <span class="unit">{unitWords(amount)}</span></span
-                >{/each}
-              <span class="basis">{cost.basis}</span></span
+              ><span class="cost-total"
+                ><span class="qualifier">{cost.at_least ? 'at least' : 'about'}</span>
+                {#each shown as amount, i (amount.unit)}{#if i > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
+                    >{#if i > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
+                    <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
+                  >{/each}</span
+              >
+              {#if cost.basis !== null}<span class="basis">{cost.basis}</span>{/if}</span
             >
           {:else}
             <span class="line">{cost ? cost.text : prices.line}</span>
@@ -413,9 +422,11 @@
   /* The average cost, under the average uses: the line, the thin mark, the
      stamp in muted text, then the Base price field and its help. */
   .cost {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-unit);
+    container: cost / inline-size;
   }
 
   .cost-line,
@@ -446,6 +457,46 @@
   .cost-line .sep,
   .cost-line .basis {
     font-weight: 400;
+  }
+
+  /* Since 1.0.2 the label, the total and the basis each sit on a line of
+     their own, and the total never wraps (`scripts/cost-line.mjs` measures
+     it in both themes at 960 x 680, 880 x 680 and 600 x 480). A line with no
+     amount is prose and wraps as before. */
+  .cost-line .label,
+  .cost-line .line,
+  .cost-line .basis {
+    display: block;
+  }
+
+  .cost-line .cost-total {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .cost-line .basis {
+    color: var(--color-text-secondary);
+  }
+
+  /* A cost block narrower than the stress total written out (`at least
+     1,250,000 Exalted Orbs · 12,500,000 Chaos Orbs · 5,100 Divine Orbs`;
+     `scripts/cost-line.mjs` measured 401.8 px in both themes on 2026-12-20,
+     taken up to 408 px for font rasterising) shows each orb's first word;
+     the rest of the name is hidden from sight only, as `.visually-hidden`
+     hides (`app.css`), pinned to the block's top left corner. */
+  @container cost (width < 408px) {
+    .unit-rest {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   }
 
   /* A disclosure's control: a label's grey in the caption size, so the
