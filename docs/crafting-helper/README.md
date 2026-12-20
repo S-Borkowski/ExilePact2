@@ -3102,22 +3102,25 @@ essence's own modifier as a target.
   with a resistance of its own type on the item, since it cannot make a
   second. With one it can turn, or none of them a target, the route
   counts it as certain on that assumption and puts it before a certain
-  removal; where it may turn a target, the step
+  removal; a flux whose new resistance lands below your floor is a miss
+  the route does not count. Where it may turn a target, the step
   names it like a removal does and the route's chance is unknown. The
   weapon routes get none: no weapon holds a resistance modifier.
 - **Regal Orb, Orb of Alchemy and a plain Chaos Orb on the state-ordered
   routes.** Each is used only where the step it stands in for cannot be
   taken. On `Magic with two good modifiers`, the generic physical weapon
   and the single-prefix body armour, a Regal Orb (Perfect first) makes a
-  magic item rare with a missing target no essence adds, where the route
-  found no step before; and an Orb of Alchemy makes a normal
+  magic item rare and adds one random modifier, aiming at a missing
+  target no essence adds (the step shows its odds; a miss is not counted
+  in the route's chance), where the route found no step before; and an Orb of Alchemy makes a normal
   item rare where no Orb of Transmutation is to hand. The route plans its
   four modifiers as two prefixes and two suffixes, which is not
   established (`alchemy-two-two`), and its odds are unknown; it is not
   used on a magic item. `Close the finished side` and `Clean a rare` end
   with a Chaos Orb where no exalt fits, only when every modifier it may
-  remove is one you do not want and the target it adds has room whichever
-  goes. A Chaos Orb with Omen of Whittling is still a removal, and the
+  remove is one you do not want and, if its new modifier lands on either
+  side with a free slot (`chaos-replacement-side`, not established), the
+  target has room whichever goes. A Chaos Orb with Omen of Whittling is still a removal, and the
   Chaos reroll routes are unchanged. A Divine Orb has no rule here.
 - **"Gloves: critical damage" ships again.** Retired with 1.0 because
   critical damage no longer rolls on gloves, it is back now that the
