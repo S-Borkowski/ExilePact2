@@ -234,8 +234,8 @@ of them fractured, so a craft can start from a bought base.
     How they work: [`blueprints.md`](blueprints.md) § "The seed
     blueprints".
 
-    **Short odds, the flexible floor, the cost in three units and the
-    fractured base** (since 1.0.2). Why: [ADR 0004](../adr/0004-crafting-helper-short-chance-flexible-floor-three-units.md).
+    **Short odds, the flexible floor, the cost in three units, the
+    fractured base and the fracture offer** (since 1.0.2). Why: [ADR 0004](../adr/0004-crafting-helper-short-chance-flexible-floor-three-units.md).
     - **The odds and the chance are short.** A step's odds read as a
       percentage or a word alone (`~14%`, `~5.0%`, `under 1%`, `certain`,
       `no chance`, `odds unknown`; a removal that may take a target keeps
@@ -269,7 +269,13 @@ of them fractured, so a craft can start from a bought base.
       counted, what a partial total leaves out, the thinly traded mark and
       the chance's label. The conversion is
       [`crafting-cost-spec.md`](../models/crafting-cost-spec.md) § "The cost
-      in three units".
+      in three units". The total sits on its own line: the label "Cost"
+      above it, the basis (`per finished item`, `per attempt`) below it, and the amounts
+      on one line that never wraps and never runs out of its pane, at every
+      supported window size in both themes. Where the pane is too narrow
+      for the orbs' full names, the total shows their first word
+      (`Exalted`, `Chaos`, `Divine`); a screen reader still hears the full
+      names, and *Breakdown* keeps them.
     - **What a fractured base would cost.** Under the cost (or the chance,
       with the cost off), **From a fractured base** shows what the same
       targets would take from a rare base of this item with one target
@@ -286,6 +292,23 @@ of them fractured, so a craft can start from a bought base.
       clear an item down to it are not counted. It shows only in planning,
       with a route, on an item with no fractured modifier, and only for
       ordinary (not desecrated) targets.
+    - **Fracture this item.** When the plan for the grabbed rare holds a route whose first step is
+      the Fracturing Orb (no fractured modifier yet, four modifiers the orb
+      can fracture, a target among them, the orb not blocked), the Route
+      part offers the fracture as the gamble it is, under the cost (or the
+      chance) and above From a fractured base: its odds of fracturing a
+      target (`~25% that a Fracturing Orb fractures a target: 1 of the 4
+      modifiers it can fracture is a target, each as likely.`), each
+      target's own share, what a miss leaves (`On a miss: <a>, <b> or <c>
+      is fractured instead, for good, and holds its slot.`), *How the odds
+      are counted* (each modifier taken as equally likely, `simulator
+      (Craft of Exile 2), not measured in game`, and what the orb's pool
+      leaves out), and one row per route that begins with the fracture,
+      `Route <n> · <chance>` with a **Preview Route <n>** button that
+      previews it as the route select does. Beside the Mark of the Abyssal
+      Lord the odds are unknown, with why. The offer changes nothing else:
+      the route order, the recommendation and the notes are as without it,
+      and it is never marked recommended.
 
     **What 1.0 changed in the routes** (since 1.0.1). Each rule is GGG's or
     the game's own text, with its source in
@@ -615,6 +638,29 @@ of them fractured, so a craft can start from a bought base.
     says the next step is picked from the item after the miss.
     *End craft* goes back to planning on the latest item, keeping the
     targets.
+
+    **A better route** (since 1.0.2). When a hit or a miss gains a target
+    the step was not aiming at, or the harder of the targets it aimed at
+    (by start weight; a default or unknown weight is never harder), the
+    helper works out the rest of the current route from the item as it now
+    is and sets it beside at most two alternatives: fracturing the gained
+    target on this item with a Fracturing Orb (when the orb can fracture
+    it), and the best other route from this item. It proposes them only
+    when one is more likely or, with *Show average cost* on, cheaper, and
+    says which in words (`More likely: certain against ~85% to finish this
+    route.`). The block **A better route** then sits above the Current
+    step, its routes in columns side by side (current first), each with
+    its chance, its cost with the cost on, its average uses and its first
+    step; a fracture column adds the gamble's odds with *How the odds are
+    counted*. Its note says what the numbers leave out: the item's base
+    price (already paid), and that a failed attempt counts as starting
+    again on a like item. The route changes only when you choose: **Switch
+    to this route** starts that route on the item as it now is, with the
+    same targets, blocked list and base price, and clears this craft's
+    history; **Keep this route** dismisses the block. The next kept
+    outcome replaces or clears it, and *End craft* clears it. The block
+    takes no focus when it appears; the status line ends `A better route
+    is proposed in the helper's window.` The overlay shows nothing of it.
 
   Each grab's text, as copied, is under a *Grabbed text* disclosure with
   its line count and where it came from ("from the hotkey" or "from a
@@ -1073,7 +1119,14 @@ craft's whole blocked list, catalogue ids only; never saved),
 `set_base_price` (what the planning item's base cost, a number of Exalted
 Orbs from 0 up, or none to clear it; kept in memory for the craft until
 the next grab, never saved, and refused with *Show average cost* off),
-`choose_route` (a blueprint id the preview offers), `accept_craft`,
+`choose_route` (a blueprint id the preview offers; the fracture offer's
+*Preview Route <n>* sends it too), `accept_craft`, since 1.0.2
+`switch_route` (a blueprint id the better-route proposal shows: that route
+starts on the item as it is now, the history cleared; refused, with the
+craft and the proposal unchanged and the status line saying why, when no
+proposal is shown, it does not offer that route, or the engine refuses
+to start it) and `keep_route` (no
+argument: dismisses the proposal, the route kept),
 `end_craft` and `open_craft_of_exile`, which takes no argument: the
 address is the app's own; and the trade panel's `set_trade_search` (the
 panel's whole selection: whether it is open, the class, the base type,
@@ -1117,6 +1170,17 @@ Run from `apps/crafting-helper/` (or with `npm --prefix apps/crafting-helper`).
 | `npm run start` | The app under `tauri dev`. |
 | `npm run release` | `tauri build --no-bundle`: `target/release/Crafting Helper.exe` (Cargo builds `crafting-helper.exe`; Tauri names the result from `mainBinaryName`). |
 | `npm run corner-safety` | Renders the main, Settings and overlay previews in the installed Edge (headless, through `playwright-core`) across sizes, scales, text sizes, scroll positions and both themes, and fails when content paints over the Exile frame's art, the frame is not flush with the window, or text falls under the readability floors (12 px, contrast 4.5:1). `--self-check` runs its controls alone (synthetic pages, no app); `--legacy-base <tag>` compares the Claude theme with that tag's tree pixel for pixel; `--screenshots <dir>` also writes the review images (`docs/crafting-helper/design/frames/`). The options are in the script's header; [`ui-design.md`](ui-design.md) § "Theme". |
+
+Three page measurements have no npm name and run with `node` from the
+repository's root, each in the installed Edge, headless: `scroll-height.mjs`
+and `radio-focus.mjs` (§ "Working on the app"), and, since 1.0.2,
+`node apps/crafting-helper/scripts/cost-line.mjs`, which checks that every
+view fixture's cost total, and a stress total of seven-figure amounts,
+lays out as one line of its own inside its pane in both themes at 960 ×
+680, 880 × 680 and 600 × 480, and that the short orb names switch on below
+the width the full names need. `--self-check` runs its positive control
+alone; `--total=<selector>` measures another element as the total. It
+exits 1 on a failure and 2 when Edge or the page cannot start.
 
 The data extractor, `py -3 -m tools.crafting_helper.poe2db`, is described in
 the research note:
@@ -1377,7 +1441,8 @@ write a row by hand.
 | `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the exchange data's fetch for the prices and the league list (`ep_net::fetch_exchange_hour`) over the shared `ep-net`, and the restart into an installed update. |
 | `apps/crafting-helper/src/` | The main page (`App.svelte`; the shared parts under `components/`: the grab prompt, the grabbed text, the status line and `CurrencyPicker.svelte`; the craft area under `craft/`, one component per part, from `CraftArea.svelte`; the trade panel under `trade/`, `TradePanel.svelte` and `TradeModifiers.svelte`; the commands `bridge.ts`, the paste route `paste.ts`, the view's types `ipc.ts`), the Settings window's page under `src/settings/` (`settings.html`, one component per section, listed in `sections.ts`, the league's `TradeSection.svelte` among them) and the overlay's under `src/overlay/` (`overlay.html`, `Overlay.svelte`: the step panel). |
 | `apps/crafting-helper/theme/` | The quest tracker's theme files, copied byte for byte (`theme.test.ts`, `steel-kit.test.ts`): `tokens.css` and `fonts/` (the Claude theme) and `exile.css` (the Exile palette); the kit's two rasters in `materials/raster/`; and `materials/requested/`, where requested art is dropped in by name beside its `manifest.json` (it holds the owner's eight delivered files, stored byte for byte) ([`design/ASSET-REQUESTS.md`](design/ASSET-REQUESTS.md)). The Exile theme's own rules are `src/steel.css`, its frame `src/components/MaterialFrame.svelte`. |
-| `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible) and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
+| `apps/crafting-helper/PRODUCT.md` | Since 1.0.2: the app's own product brief, tracked, which the design skills (`impeccable`, `taste-skill`) load before a design pass; before it they found the repository root's untracked `PRODUCT.md`, which describes the Quest Tracker. Every fact in it is taken from [`ui-design.md`](ui-design.md), this guide and `theme/`, and `ui-design.md` wins where they disagree (there is no `DESIGN.md`). The app's `.gitignore` keeps it tracked (`!/PRODUCT.md`) where a local exclude ignores every `PRODUCT.md`. The design pass over 1.0.2's cost line, fracture offer and better route is [`design/review-1-0-2-fracture.md`](design/review-1-0-2-fracture.md). |
+| `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible), since 1.0.2 `cost-line.mjs` (every cost total on one line of its own inside its pane; § "Command reference") and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
 | `apps/crafting-helper/data/` | The modifier data the extractor writes ([research note](crafting-helper-research.md#data-files)), embedded by `ch-data` when the app is built. |
 | `apps/crafting-helper/data/catalogue-seen.json` | The item names poe2db's currency, omen, catalyst, essence and liquid emotion lists showed on the fetch day, with each list's URL and date; written by `poe2db.py extract`. A test holds the catalogue to it, so no route can name an item poe2db no longer lists. |
 | `apps/crafting-helper/data/weight-overrides.json` | Spawn weights from a source other than poe2db, one row per tier with the source, its URL, the date read, poe2db's placeholder beside the value used and, where flagged, `estimate`; written by `weight_overrides.py import` from research files, never by hand, checked by its `check`, embedded by `ch-data` ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md), "Overrides"). Since 1.0.1 it holds 1,485 rows from Craft of Exile 2 ([research note](crafting-helper-research.md#data-files)). |
@@ -1409,6 +1474,9 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test cost  # the average cost on the craft window, the base price, the old league's stamp
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test cost  # a step's and a route's cost against the cost model's cases
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test route_chance  # the chance, tries, recommendation, risk, split and refused-swap lines, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test fracture_offer  # the fracture offer in planning, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test better_route  # the better-route proposal, switch_route and keep_route, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test better_route  # a guide's remainder and the windfall rule
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked        # the locator, reader and matcher, synthetic images and lines
 CH_TOOLTIP_SHOTS="$USERPROFILE/crafting-helper-shots" cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --test shots -- --include-ignored  # reads images and OCR: the owner's screenshots
 cargo run --release --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --example shot_timings -- <image.png> [left top right bottom]  # reads an image and OCR: one shot's times
@@ -1444,6 +1512,7 @@ node apps/crafting-helper/scripts/scroll-height.mjs                             
 npm --prefix apps/crafting-helper run corner-safety                                     # headless Edge: nothing paints over the Exile frame, readability, flush
 npm --prefix apps/crafting-helper run corner-safety -- --legacy-base <tag>              # the Claude theme against <tag>, pixel for pixel
 node apps/crafting-helper/scripts/radio-focus.mjs                                      # headless Edge: keyboard focus keeps the Exile Match radio's selection
+node apps/crafting-helper/scripts/cost-line.mjs                                        # headless Edge: every cost total on one line of its own, inside its pane
 py -3 -m unittest tests.test_crafting_helper_guard                                      # the guard
 py -3 -m unittest tests.test_crafting_helper_release                                    # the release cutter and workflow
 py -3 -m unittest tests.test_crafting_helper_poe2db tests.test_crafting_helper_data     # the data extractor and the shipped data
@@ -1880,6 +1949,49 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   fixtures `craft-reroll-fractured`, `craft-reroll-choice`,
   `craft-reroll-split`, `craft-swap-refused` and `trade-fractured` show
   each in the browser preview.
+- **The cost line, the fracture offer and the better route (1.0.2).**
+  Each sits beside a `_baseline` test of the path it leaves alone.
+  `ch-engine`'s `tests/fracture.rs` reads the Fracturing Orb on an item as
+  a gamble (`Engine::fracture_gamble`): none below four fracturable
+  modifiers (`fracture_gamble_is_none_below_four_fracturable_baseline`),
+  each target one in the pool, desecrated and unrevealed modifiers left
+  out, and unknown odds beside the Mark of the Abyssal Lord.
+  `tests/better_route.rs` holds a guide's remainder (`Engine::remainder`)
+  equal to the planned route at its start
+  (`remainder_at_the_start_equals_the_planned_route_baseline`), its start
+  conditions skipped and a listed route's chance unknown, and the
+  windfall rule (`Engine::windfalls`): an aimed gain is none, an unaimed
+  one is, a harder gain than an aim still missing is, and a default
+  weight is never harder; over test blueprints and constructed rings in
+  `tests/items/better-route/` (its README lists them). `ch-app`'s
+  `tests/fracture_offer.rs` holds the preview's `fracture_offer`: absent
+  without four fracturable modifiers, on an item already fractured and
+  with the orb blocked; its odds, targets and simulator label; the routes
+  that fracture first, *Preview Route <n>* previewing one; and the route
+  order unchanged. `tests/better_route.rs` holds the guiding view's
+  `proposal`: none after an aimed hit, an unexpected change, an unknown
+  remainder or with nothing better; raised by a windfall from a grab or
+  the screen; never switching the route by itself
+  (`proposal_never_switches_by_itself`); `switch_route` starting the
+  chosen route on the item now and refused without a proposal or for a
+  route it does not offer; `keep_route` and the next outcome clearing it;
+  the costs leaving the base price out, and the cost off comparing by
+  chance alone. Its items are constructed (`tests/items/README.md`,
+  `quiver-better-route.txt`). The page's `src/app.test.ts` draws the
+  offer and the proposal from the fixtures and checks each button's
+  command, beside `no_fracture_offer_draws_nothing_baseline` and
+  `no_proposal_draws_nothing_baseline`; `src/cost.test.ts` holds the cost
+  total on its own line, the label and basis off it, the words Rust wrote
+  in order (`cost_line_reads_rusts_words_baseline`) and the proposal's
+  totals on their own lines. jsdom does no layout, so
+  `scripts/cost-line.mjs` measures the lines in headless Edge (§ "Command
+  reference"). The view fixtures `craft-better-route` and
+  `cost-better-route` show the proposal in the browser preview, and
+  `craft-reroll-choice`, `craft-swap-refused` and the `cost-*` views on
+  the same items gained `fracture_offer`. The design pass over the three
+  surfaces loads the app's own brief, `apps/crafting-helper/PRODUCT.md`
+  (above), and is recorded in
+  [`design/review-1-0-2-fracture.md`](design/review-1-0-2-fracture.md).
 - `tests.test_crafting_helper_mechanics_doc` reads
   [`crafting-mechanics.md`](crafting-mechanics.md): its headings, a
   source for every entry, and since 0.1.4 every guide fact labelled
@@ -2182,6 +2294,28 @@ release already exists, only its assets are replaced.
   modifier a missed reveal leaves). The chance counts no cost; the average
   cost is its own line (only with *Show average cost* on, off by default),
   and its limits are below.
+- **The fracture offer's odds are a simulator reading** (since 1.0.2).
+  That the Fracturing Orb picks each modifier it can fracture equally
+  (`fracture-equally-likely`) is Craft of Exile 2's, not measured in
+  game, so the offer's odds, each target's share and a fracture column's
+  gamble say so under *How the odds are counted*. Which modifiers the
+  orb's pool leaves out rests on the same readings as the route's
+  fracture step (an unrevealed modifier, simulator; the count leaving
+  unfracturable ones out, not established), and beside the Mark of the
+  Abyssal Lord the odds are unknown.
+- **A better route is proposed only where both chances are known**
+  (since 1.0.2). A craft on a listed route never gets a proposal: a
+  listed route's chance is unknown, so nothing can be called more likely
+  or cheaper than finishing it. Nor does a craft whose remainder can
+  reach a step with unknown odds, nor one after an unexpected change (the craft asks to
+  plan again instead, and ending it shows the fracture offer when it
+  fits). "Harder" is the start weight at the floor in force, so a target
+  with a default or unknown weight never makes an aimed gain a windfall.
+  The comparison counts a failed attempt as starting again on a like
+  item and leaves the item's base price out; both are our rules, not
+  facts about the game, and the proposal says so. The overlay shows
+  nothing of the proposal; the status line says one is waiting in the
+  helper's window.
 - **An item from before 1.0 may hold a modifier the data no longer has**, as
   1.0 reworded or removed some (a crossbow's flat critical hit chance, a
   jewel's critical spell damage). Such a modifier is shown as copied but
@@ -3019,8 +3153,10 @@ release already exists, only its assets are replaced.
 
 Shorter odds, a floor that takes what an essence gives, the cost in three
 currencies, what a fractured base would cost, a trade search filled from
-your craft, a miss on one side recovered on that side, and a Perfect
-essence's own modifier as a target.
+your craft, a miss on one side recovered on that side, a Perfect
+essence's own modifier as a target, the cost total on its own line, a
+Fracturing Orb offered as a gamble, and a better route proposed while
+guiding.
 
 - **Odds and chances are short.** A step's odds and the route's chance
   are a percentage or a word (`~14%`, `certain`, `odds unknown`); how they
@@ -3161,6 +3297,27 @@ essence's own modifier as a target.
   every tier both sites weigh agrees, and the tiers only Craft of Exile 2
   weighs are the ones the app already took from it. The comparison changed
   no weight.
+- **The cost total has its own line.** The Exalted, Chaos and Divine Orb
+  amounts no longer share a line with the label and the basis, and never
+  wrap or run out of the pane at any supported window size. In a narrow
+  pane each orb shows its first word (`Exalted`, `Chaos`, `Divine`);
+  *Breakdown* and a screen reader keep the full names.
+- **Fracture this item.** When the grabbed rare has four modifiers a
+  Fracturing Orb can fracture and a target among them, the Route part
+  offers the fracture as a gamble: its odds of fracturing a target, each
+  target's share, what a miss fractures instead, and the routes that
+  begin with it, each one click from its preview. The odds take every
+  modifier as equally likely, a simulator reading, and say so. The route
+  order and the recommendation are unchanged.
+- **A better route while guiding.** When a step lands a target it was
+  not aiming at, or the harder of two it aimed at, the helper compares
+  finishing the current route from the item as it now is with
+  fracturing the gained target and with another route from this item. It
+  proposes an alternative only when it is more likely or cheaper, says
+  which in words, and changes route only when you choose **Switch to this
+  route** (which clears the craft's history); **Keep this route**
+  dismisses it. A listed route gets no proposal, and the overlay shows
+  none.
 
 ### 1.0.1
 

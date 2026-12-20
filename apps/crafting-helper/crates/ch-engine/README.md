@@ -68,6 +68,36 @@ the data, the join and the add and removal odds are `ch-data`'s
   weight, a default weight never, ties to the first.
   `fractured_bases_with` takes the base builder as a parameter, so a test
   can make one refuse. See `src/fractured_base.rs`.
+- **`Engine::fracture_gamble(item, targets, blocked) ->
+  Result<Option<FractureGamble>, Refusal>`** (1.0.2): a Fracturing Orb on
+  the item as it stands, read as a gamble, when it fits (a rare with no
+  fractured modifier, at least four it can fracture and a target among
+  them; `None` otherwise): the pool's size, each target in it as a
+  `GambleTarget` (data modifier id, the modifier as the item shows it,
+  its own share of the pick), the other modifiers a miss would fracture,
+  the chance it fractures a target (certain when every one is a target,
+  unknown beside the Mark of the Abyssal Lord) and what the pool leaves
+  out, each with how that is known. Its odds rest on
+  `fracture-equally-likely`, a simulator reading. It reads the orb alone:
+  whether a route begins with it (the orb not blocked, the targets
+  fitting their side) is the plan's to say. See `src/fracture.rs`.
+- **`Engine::remainder(guide, item) -> Result<Route, GuideError>`**
+  (1.0.2): the rest of the guide's own blueprint from the item as it now
+  is, planned with its `[[start]]` conditions skipped (a route in progress
+  often no longer meets them) and every other check about the item and
+  the targets kept; a state-ordered route gets its projection, chance and
+  expected uses, a listed route's chance stays unknown. At a guide's
+  start it equals the planned route. **`Engine::windfalls(...)`** and its
+  pure rule **`windfalls_of(gained, aims, missing) -> Vec<Windfall>`**:
+  after a hit or a miss, each gained target the step was not aiming at
+  (`WindfallWhy::Unaimed`) or that it aimed at beside another target still
+  missing whose known start weight is lower (`WindfallWhy::Harder`); a
+  `Weighed` target's weight is its 1-in-N start weight at the floor in
+  force, `None` for a default or unknown weight, which is never harder
+  (the rule `hardest` reads). An unexpected change has no windfall.
+  Neither moves the guide: what to propose, and whether to change route,
+  is the app's and the player's (docs/models/crafting-slots-spec.md § "A
+  better route while guiding"). See `src/better_route.rs`.
 - **`cost::route_cost`, `cost::compare` and `cost::three_units`**: the
   average cost of `docs/models/crafting-cost-spec.md`. `three_units`
   (1.0.2) is the headline per finished item when the chance is known and
@@ -581,6 +611,26 @@ Fracturing Orb's 1.0 rules beside the rule before them
 target is a hit and another fractured modifier a miss, the counts take
 every explicit modifier, and a desecration on a full side shows its
 removal's odds (`a_desecration_on_a_full_side_shows_the_removal_odds`).
+Since 1.0.2 it also reads the orb as a gamble (`fracture_gamble`): none
+where the plan offers no fracture first
+(`fracture_gamble_is_none_below_four_fracturable_baseline`), each target
+one in the pool (`fracture_gamble_counts_each_target_one_in_the_pool`),
+desecrated and unrevealed modifiers left out of the pool
+(`fracture_gamble_leaves_out_desecrated_and_unrevealed`, with the
+constructed `boots-five-unrevealed.txt`) and unknown odds beside the Mark
+of the Abyssal Lord (`fracture_gamble_is_unknown_beside_the_abyss_mark`).
+`tests/better_route.rs` (1.0.2) covers a better route while guiding over
+the test blueprints and constructed rings in `tests/items/better-route/`
+(its README lists them) and `tests/items/engine/`: the remainder equals
+the planned route at a guide's start
+(`remainder_at_the_start_equals_the_planned_route_baseline`), skips the
+start conditions once the route is under way (and plans
+`chaos-reroll-fracture-first` past its fracture,
+`remainder_ignores_the_start_conditions`) and leaves a listed route's
+chance unknown (`a_listed_routes_remainder_has_no_chance`); the aimed gain
+is no windfall (`the_aimed_gain_is_no_windfall_baseline`), an unaimed one
+is, a harder gain than an aim still missing is, and a default weight is
+never harder (`a_default_weight_is_never_harder`).
 `tests/seeds_guides.rs` (0.1.4) walks the four blueprints from the guides,
 `fracture-first`, `full-rare-desecration-rescue`,
 `weapons-physical-generic` and `body-armours-single-prefix`, each through
