@@ -178,6 +178,14 @@ use crate::view::{
 /// How long after the last change the settings are written.
 pub const SAVE_DELAY: Duration = Duration::from_millis(500);
 
+/// How long [`App::tick_watch`] waits for its tick: a guard against a
+/// watch thread that never answers, not a budget. A tick that keeps an
+/// outcome works out the windfall and its proposal and emits the view, and
+/// with the cost on a debug build under a loaded test run has taken over
+/// 10 s for that; a shorter wait handed the test a view from before the
+/// tick, and let it move the watch's clock while the tick still ran.
+const TICK_WAIT: Duration = Duration::from_secs(120);
+
 /// Why a hotkey was not registered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HotkeyError {
@@ -808,10 +816,10 @@ impl App {
     // -- the overlay and the watch (see `crate::overlay`, `crate::screen`) ---
 
     /// With manual ticks ([`ScreenSetup::manual`]): one tick of the watch
-    /// thread now, waited for (up to 10 s) with no lock of the app held.
-    /// Does nothing on the thread's own clock, without a screen backend or
-    /// after the shutdown. For the tests and the fixtures; no IPC command
-    /// calls it.
+    /// thread now, waited for (up to [`TICK_WAIT`]) with no lock of the app
+    /// held. Does nothing on the thread's own clock, without a screen
+    /// backend or after the shutdown. For the tests and the fixtures; no IPC
+    /// command calls it.
     pub fn tick_watch(&self) {
         let tx = {
             let watch = self.watch.lock().unwrap_or_else(|p| p.into_inner());
@@ -822,7 +830,7 @@ impl App {
         };
         let (ack, done) = mpsc::channel();
         if tx.send(WatchMsg::Tick(ack)).is_ok() {
-            let _ = done.recv_timeout(Duration::from_secs(10));
+            let _ = done.recv_timeout(TICK_WAIT);
         }
     }
 
