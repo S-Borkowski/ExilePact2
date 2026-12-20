@@ -3110,7 +3110,7 @@ essence's own modifier as a target.
   routes.** Each is used only where the step it stands in for cannot be
   taken. On `Magic with two good modifiers`, the generic physical weapon
   and the single-prefix body armour, a Regal Orb (Perfect first) makes a
-  magic item rare and adds one random modifier, aiming at a missing
+  magic item rare and adds one random modifier (`regal-adds-one`), aiming at a missing
   target no essence adds (the step shows its odds; a miss is not counted
   in the route's chance), where the route found no step before; and an Orb of Alchemy makes a normal
   item rare where no Orb of Transmutation is to hand. The route plans its
