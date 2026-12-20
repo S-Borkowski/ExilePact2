@@ -29,7 +29,13 @@
 //! <reason>`. Since 1.0.2 an outcome, grabbed or read from the screen, that
 //! raised a better-route proposal ends its status line with
 //! [`crate::craft::PROPOSAL_POINTER`]; `switch_route` takes a route the
-//! proposal offers and `keep_route` dismisses it. `open_craft_of_exile`
+//! proposal offers and `keep_route` dismisses it. After the outcome's own
+//! line, a kept outcome whose windfall reading found a windfall, was
+//! refused, or could not run for want of the step's aims logs one more
+//! line (`craft: windfall ...`, `craft: windfalls refused: ...`, `craft:
+//! windfalls not read at <step id>: aims unknown`; see
+//! `Craft::windfall_line`), from a grab or the screen alike; an outcome
+//! with no windfall logs none. `open_craft_of_exile`
 //! asks the shell to open [`CRAFT_OF_EXILE_URL`] and nothing else. The
 //! shipped blueprints are loaded once, when the app is built.
 //!
@@ -936,6 +942,7 @@ impl App {
                                 "craft: {} at {step} (from the screen)",
                                 outcome_name(result)
                             ));
+                            lines.extend(windfall_line(st, self.engine.as_ref()));
                             let pointer = proposal_pointer(st, self.engine.as_ref());
                             st.status = Some(Status {
                                 line: StatusLine::info(format!(
@@ -2015,6 +2022,10 @@ impl App {
                         }
                     }
                 };
+                let windfall = match &effect {
+                    GrabEffect::Observed { .. } => windfall_line(&st, self.engine.as_ref()),
+                    _ => None,
+                };
                 st.grab = Some(g);
                 st.status = Some(Status {
                     line,
@@ -2024,6 +2035,9 @@ impl App {
                 match &effect {
                     GrabEffect::Observed { result, step, .. } => {
                         self.diag(&format!("craft: {} at {step}", outcome_name(*result)));
+                        if let Some(line) = windfall {
+                            self.diag(&line);
+                        }
                     }
                     GrabEffect::MatchesScreen => self.diag("craft: grab matches the screen"),
                     _ => {}
@@ -2203,6 +2217,14 @@ fn proposal_pointer(st: &State, engine: Option<&Engine>) -> String {
     } else {
         String::new()
     }
+}
+
+/// Right after an outcome was kept, from a grab or the screen alike: the
+/// `diag.log` line of its windfall reading, with the costs the view reads
+/// (`Craft::windfall_line`); `None` when it found no windfall.
+fn windfall_line(st: &State, engine: Option<&Engine>) -> Option<String> {
+    let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
+    st.craft.windfall_line(engine, costing.as_ref())
 }
 
 /// The view of `st`, with the newer version a check found; the craft's

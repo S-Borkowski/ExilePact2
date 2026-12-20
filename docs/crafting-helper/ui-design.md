@@ -1915,7 +1915,8 @@ Cost section. Since 1.0.2 the fracture offer shows in `?state=craft-reroll-choic
 out),
 its Preview buttons logging `choose_route`; the better route shows in
 `?state=craft-better-route` (cost off) and `?state=cost-better-route`
-(cost on), its buttons logging `keep_route` and `switch_route` and the
+(cost on), and `?state=cost-better-route-fracture` is the cost-on
+proposal with a fracture column (three columns), its buttons logging `keep_route` and `switch_route` and the
 block staying as it is. The
 fixtures are reached only on the dev server, so the release bundle carries
 none.

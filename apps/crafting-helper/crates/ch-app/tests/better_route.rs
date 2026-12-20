@@ -634,5 +634,94 @@ fn a_screen_read_windfall_raises_the_proposal() {
     assert_eq!(g.blueprint, REROLL, "never switched");
     let line = status(&view);
     assert!(line.ends_with(&format!("Read from the screen. {POINTER}")), "{line}");
+    // The screen read logs the windfall reading as a grab does.
+    let log = windfall_lines(&dir);
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].contains("suffix-to-fire-resistance"), "{}", log[0]);
+    assert!(log[0].contains("proposal: shown "), "{}", log[0]);
     app.shutdown();
+}
+
+/// The `diag.log` lines of `dir` that say what an outcome's windfall
+/// reading did (`craft: windfall ...`, `craft: windfalls ...`).
+fn windfall_lines(dir: &std::path::Path) -> Vec<String> {
+    diag_lines(dir)
+        .into_iter()
+        .filter(|l| l.starts_with("craft: windfall"))
+        .collect()
+}
+
+/// `diag.log` holds no item text: none of `text`'s lines past its header
+/// (the item's name, base and modifier lines).
+fn no_item_text(dir: &std::path::Path, text: &str) {
+    let log = std::fs::read_to_string(dir.join("diag.log")).unwrap();
+    for line in text.lines().skip(2).filter(|l| !l.starts_with('-') && !l.starts_with('{') && l.len() > 4) {
+        let words = line.split('(').next().unwrap().trim();
+        assert!(!log.contains(words), "diag.log holds the item's text: {words}");
+    }
+}
+
+/// The boots' slam landed Fire Resistance and the proposal is shown: after
+/// the outcome's own `craft: hit at` line, one line names the windfall by
+/// its modifier id and how many alternatives the proposal shows.
+#[test]
+fn windfall_diag_line_names_the_proposal_shown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = cost_boots_app(tmp.path());
+    assert_eq!(windfall_lines(tmp.path()), Vec::<String>::new(), "nothing kept yet");
+    let view = app.grab_text(Some(&boots_after()));
+    let shown = guiding(&view).proposal.as_ref().expect("the proposal").alternatives.len();
+    app.shutdown();
+    let log = diag_lines(tmp.path());
+    let at = log
+        .iter()
+        .position(|l| l.starts_with("craft: hit at ") || l.starts_with("craft: miss at "))
+        .expect("the outcome's line");
+    let lines = windfall_lines(tmp.path());
+    assert_eq!(lines.len(), 1, "{log:?}");
+    assert_eq!(log[at + 1], lines[0], "{log:?}");
+    let line = &lines[0];
+    assert!(line.starts_with("craft: windfall "), "{line}");
+    assert!(line.contains("suffix-to-fire-resistance"), "{line}");
+    assert!(line.contains(" unaimed") || line.contains(" harder"), "{line}");
+    assert!(line.contains(&format!("proposal: shown {shown}")), "{line}");
+    no_item_text(tmp.path(), &boots_after());
+}
+
+/// The same windfall with the cost off: every route from the boots now is
+/// as likely as finishing the Chaos reroll, so the line says none is
+/// better. Negative control: a hit on the target its step aimed at reads
+/// no windfall and writes no line.
+#[test]
+fn windfall_diag_line_says_none_better() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let dir = tmp.path().join("boots");
+    let app = start(&dir, &shell);
+    app.grab_text(Some(&boots_before()));
+    app.set_targets(&boots_targets());
+    app.choose_route(REROLL);
+    app.accept_craft();
+    let view = app.grab_text(Some(&boots_after()));
+    assert_eq!(guiding(&view).history.len(), 1);
+    assert_eq!(guiding(&view).proposal, None);
+    app.shutdown();
+    let lines = windfall_lines(&dir);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].starts_with("craft: windfall "), "{}", lines[0]);
+    assert!(lines[0].contains("suffix-to-fire-resistance"), "{}", lines[0]);
+    assert!(lines[0].contains("proposal: none better"), "{}", lines[0]);
+    no_item_text(&dir, &boots_after());
+
+    let dir = tmp.path().join("ring");
+    let app = start(&dir, &shell);
+    app.grab_text(Some(&ring("01-start")));
+    app.set_targets(&ring_targets());
+    app.choose_route(WHITTLE);
+    app.accept_craft();
+    let view = app.grab_text(Some(&ring("02-chaos-fire")));
+    assert_eq!(guiding(&view).history[0].result, OutcomeWord::Hit);
+    app.shutdown();
+    assert!(diag_lines(&dir).iter().any(|l| l.starts_with("craft: hit at ")));
+    assert_eq!(windfall_lines(&dir), Vec::<String>::new());
 }

@@ -76,6 +76,7 @@ describe('the TypeScript IPC types', () => {
       'cost-old-league': ['paste', true, 'info', false, 'planning', false],
       'cost-fractured-base': ['paste', true, 'info', false, 'planning', false],
       'cost-better-route': ['paste', true, 'info', false, 'guiding', false],
+      'cost-better-route-fracture': ['paste', true, 'info', false, 'guiding', false],
     });
     // The prices are there only in their own three states and the cost's, each its own.
     const pricesState: Record<string, string> = {
@@ -90,6 +91,7 @@ describe('the TypeScript IPC types', () => {
       'cost-old-league': 'ready',
       'cost-fractured-base': 'ready',
       'cost-better-route': 'ready',
+      'cost-better-route-fracture': 'ready',
     };
     expect(Object.fromEntries(FIXTURE_NAMES.map((n) => [n, fixtureView(n).prices?.state ?? null]))).toEqual(
       Object.fromEntries(FIXTURE_NAMES.map((n) => [n, pricesState[n as string] ?? null])),
@@ -133,7 +135,7 @@ describe('the TypeScript IPC types', () => {
     expect(offer('craft-reroll-choice')?.routes.map((r) => r.blueprint)).toEqual(['fracture-first', 'chaos-reroll-fracture-first']);
     expect(offer('craft-planning')).toBeUndefined();
     const proposal = (n: string) => fixtureView(n).craft.guiding?.proposal;
-    expect(FIXTURE_NAMES.filter((n) => proposal(n) !== undefined)).toEqual(['craft-better-route', 'cost-better-route']);
+    expect(FIXTURE_NAMES.filter((n) => proposal(n) !== undefined)).toEqual(['craft-better-route', 'cost-better-route', 'cost-better-route-fracture']);
     expect(proposal('craft-better-route')?.current.cost).toBeUndefined();
     expect(proposal('cost-better-route')?.current.cost).toBeDefined();
     const deepOffer = fixtureView('craft-reroll-choice');

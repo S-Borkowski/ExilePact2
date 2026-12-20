@@ -401,6 +401,16 @@ the planning view `base_price`; every other view lacks the fields
   on: each column of the proposal carries its cost with no base price
   (`current.cost`, every alternative's `cost`), and an alternative may be
   `Cheaper: …` or `More likely and cheaper: …` as well as more likely.
+- `cost-better-route-fracture` (since 1.0.2): the proposal with a fracture
+  column, the cost on. The Chaos reroll on `ch-engine`'s constructed
+  Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`,
+  with Fire Resistance taken off for the item before the slam; the boots
+  of `tests/better_route.rs` `a_cheaper_fracture_is_proposed_with_its_gamble`),
+  every modifier on them a target at its tier and increased Evasion Rating
+  missing: the slam landed Fire Resistance, the harder of its two aims.
+  The first alternative is `"kind": "fracture"` (fracture Fire
+  Resistance, with the gamble's `odds`, `text` and `detail`), the second
+  another route, both `Cheaper: …`: three columns.
 
 Since 1.0.2 every step's `odds` and every route's `chance` in these views
 is the short form (`~14%`, `certain`, `odds unknown`, `chance unknown`),

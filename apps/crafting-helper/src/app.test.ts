@@ -441,6 +441,7 @@ describe('the craft window', () => {
       'cost-old-league': 'Cord Snare',
       'cost-fractured-base': 'Cord Snare',
       'cost-better-route': 'Grim Flight',
+      'cost-better-route-fracture': 'Storm Trail',
     });
 
     // Refused: the reason as sent, how to grab another, the grabbed text open.

@@ -276,6 +276,59 @@ at 203 px in both, Cost at 251 px, First step at 343 px under Exile), so
 the eye compares along a row. Nothing in the three takes the accent;
 Keep and Switch are the same secondary button.
 
+The fracture column, photographed afterwards (2026-12-20, the `findings`
+item, on the launch-2 reviewer's finding that the run above never drew
+it). Until then no view fixture held a proposal with a fracture
+alternative, so the row-alignment sentence above covered two columns
+only. `cost-better-route-fracture` is that view: the Chaos reroll on
+constructed Cavalry Boots whose slam landed Fire Resistance, the cost on,
+three columns (finish this route; `Fracture +#% to Fire Resistance`,
+`Cheaper: about 144 against about 222 Exalted Orbs per finished item.`;
+another route from this item, also cheaper). The same throwaway script
+and method as above, the proposal scrolled to the top, at 960 × 680 and
+600 × 480 in both themes, 4 pictures, then the same four with the
+fracture column scrolled to the top, 4 more; all 8 were looked at, and
+with each the script read every cost total's width and line count, each
+column's box, the tops of each column's rows and the page's scroll width.
+
+- **The Fracture row and the grid's extra row.** The fracture column
+  carries one row the others do not: `Fracture ~20%` in bold, then Rust's
+  sentence (`that a Fracturing Orb fractures +#% to Fire Resistance;
+  certain that it fractures a target.`) and its "How the odds are
+  counted" detail, under First step and above the column's button. The
+  other two columns keep that grid row empty, so their buttons sit level
+  with the fracture column's.
+- **Alignment at 960 × 680.** The three columns do not sit in one row:
+  the current route and the fracture column sit side by side (440 px
+  wide each under Exile, 452 px under Claude), and the third column,
+  another route, wraps under the current route, the right half beside it
+  left empty. Across the first two the rows line up: Better, Chance,
+  Cost, Uses, First step, Fracture and the button at the same tops (166,
+  194, 242, 310, 334, 382 and 450 px under Exile; 156, 182, 228, 290,
+  314, 358 and 422 px under Claude). The third column's rows line up only
+  with themselves, and at 960 × 680 it starts below the fold (494 px
+  down under Exile, 462 px under Claude), reached by scrolling the guide.
+- **Stacking at 600 × 480.** One column each, in order: the current
+  route, the fracture column (starting 482 px down under Exile, 442 px
+  under Claude), then the other route (849 and 767 px). By the rows' tops
+  the Fracture row takes two lines under Exile (68 px down to the button)
+  and one under Claude (46 px; seen so in its picture), and its detail
+  stays closed until asked.
+- **Nothing wider than its window.** Every cost total in the three
+  columns is one line as wide as its box (440 and 452 px at 960 × 680,
+  536 and 560 px at 600 × 480); the page's scroll width is the window's
+  (960 and 600). The one inner box wider than itself is the grabbed
+  text's own scrolling box, which scrolls by design. The kept
+  instrument, `node apps/crafting-helper/scripts/cost-line.mjs`, now
+  measures the new view's totals with the others: 48 pages (8 states,
+  2 themes, 3 sizes), 132 totals, 0 failing.
+
+So the row-alignment claim above holds for a fracture column beside the
+current route; it does not hold across all three columns at 960 × 680,
+where the third wraps under the first. That is how the grid lays out
+three columns in this width today; it is recorded here for the owner's
+check, not changed (the `findings` item changes no layout).
+
 ### Design health (Nielsen, 0–4)
 
 | # | Heuristic | Score | Key issue |
@@ -333,8 +386,9 @@ pass. No other surface, token or existing copy was changed.
 ## Owner check
 
 Start the preview (`npm --prefix apps/crafting-helper run dev`) at
-`?state=cost-priced`, `?state=craft-reroll-choice` and
-`?state=cost-better-route`, each with `&theme=exile` and `&theme=claude`,
+`?state=cost-priced`, `?state=craft-reroll-choice`,
+`?state=cost-better-route` and `?state=cost-better-route-fracture` (the
+proposal with a fracture column, three columns), each with `&theme=exile` and `&theme=claude`,
 at the default size and at 600 × 480, and look at whether the cost total
 sits on one line, the fracture offer reads as a gamble with its odds, and
 the proposal's columns sit side by side with the better one said in

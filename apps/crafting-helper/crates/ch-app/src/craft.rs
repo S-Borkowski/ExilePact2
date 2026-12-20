@@ -132,6 +132,18 @@
 //!   switches by itself: [`Craft::switch_route`] starts the chosen route on
 //!   the item now, history cleared; [`Craft::keep_route`] dismisses it; the
 //!   next outcome replaces it, and a refusal leaves the craft unchanged.
+//!   A step's aims are the targets of the step shown, or of the guide's
+//!   next step, when its id is the outcome's step; when neither is, the
+//!   aims are unknown and no windfall is read (an empty list would call
+//!   every gain unaimed). Each kept outcome whose reading found a windfall
+//!   logs, after its `craft: <hit|miss> at <step>` line, `craft: windfall
+//!   <mod id> <unaimed|harder>[, ...]; ` and what the proposal came to
+//!   (`proposal: shown <n>`, `proposal: none better`, `remainder refused:
+//!   <why>`), with `; fracture gamble refused: <why>` when the orb's
+//!   reading was refused; `craft: windfalls refused: <why>` when the
+//!   engine refused the reading, and `craft: windfalls not read at
+//!   <step>: aims unknown` ([`Craft::windfall_line`]). Mod ids, step ids
+//!   and the engine's words only, never item text.
 //!
 //! The copy marked Rust's in `docs/crafting-helper/ui-design.md` §
 //! "Rust-produced copy" is made here: a step's instruction and target
@@ -203,6 +215,26 @@ pub(crate) struct Guiding {
     /// better route is built from ([`proposal_view`]). The next kept
     /// outcome replaces it, `keep_route` and a switch clear it.
     proposal: Option<Raised>,
+    /// What the last kept outcome's windfall reading came to, for its
+    /// `diag.log` line ([`Craft::windfall_line`]).
+    reading: Reading,
+}
+
+/// What a kept outcome's windfall reading came to ([`keep`]), for the line
+/// [`Craft::windfall_line`] writes to `diag.log`.
+#[derive(Debug, Clone, Default)]
+enum Reading {
+    /// No windfall found, or none read on a guide no longer active: no
+    /// line.
+    #[default]
+    Quiet,
+    /// Neither the step shown nor the guide's next step is the outcome's
+    /// step, so the targets it aimed at are unknown: nothing was read.
+    AimsUnknown { step: String },
+    /// `ch_engine::Engine::windfalls` refused, with its words.
+    Refused(String),
+    /// Windfalls found: [`Guiding::proposal`] holds them.
+    Found,
 }
 
 /// A hit or a miss that gained targets its step did not plan on
@@ -215,11 +247,16 @@ struct Raised {
     windfalls: Vec<Windfall>,
     /// The guide's own blueprint from the item now (`Engine::remainder`).
     rest: Option<Route>,
+    /// Why the engine refused the remainder, in its words.
+    rest_refused: Option<String>,
     /// The engine's routes for the item now, the guide's blueprint left
     /// out, in plan order.
     others: Vec<Route>,
     /// The Fracturing Orb on the item now, when it fits.
     gamble: Option<FractureGamble>,
+    /// Why the engine refused to read the Fracturing Orb on the item now,
+    /// in its words.
+    gamble_refused: Option<String>,
 }
 
 impl Raised {
@@ -227,9 +264,20 @@ impl Raised {
     /// blocked list.
     fn new(engine: &Engine, guide: &Guide, item: &Item, windfalls: Vec<Windfall>) -> Raised {
         let (targets, blocked) = (&guide.targets, &guide.blocked);
+        let (rest, rest_refused) = match engine.remainder(guide, item) {
+            Ok(route) => (Some(route), None),
+            Err(why) => (None, Some(why.to_string())),
+        };
+        let (gamble, gamble_refused) = match engine.fracture_gamble(item, targets, blocked) {
+            Ok(gamble) => (gamble, None),
+            Err(why) => (None, Some(why.to_string())),
+        };
         Raised {
             windfalls,
-            rest: engine.remainder(guide, item).ok(),
+            rest,
+            rest_refused,
+            gamble,
+            gamble_refused,
             others: engine
                 .plan(item, targets, blocked)
                 .map(|plan| {
@@ -239,7 +287,6 @@ impl Raised {
                         .collect()
                 })
                 .unwrap_or_default(),
-            gamble: engine.fracture_gamble(item, targets, blocked).ok().flatten(),
         }
     }
 }
@@ -949,6 +996,7 @@ impl Craft {
             next,
             history: Vec::new(),
             proposal: None,
+            reading: Reading::Quiet,
         }));
         Ok(Done {
             diag: format!("craft: accepted {id}"),
@@ -972,6 +1020,16 @@ impl Craft {
     /// cost* on, `costing`): the status line points at it after an outcome.
     pub(crate) fn proposal_shown(&self, engine: Option<&Engine>, costing: Option<&Costing>) -> bool {
         matches!(&self.mode, Mode::Guiding(g) if proposal_view(engine, g, costing).is_some())
+    }
+
+    /// While guiding, right after an outcome was kept: the `diag.log` line
+    /// of its windfall reading (with *Show average cost* on, `costing`), or
+    /// `None` when it found no windfall ([`reading_line`]).
+    pub(crate) fn windfall_line(&self, engine: Option<&Engine>, costing: Option<&Costing>) -> Option<String> {
+        match &self.mode {
+            Mode::Guiding(g) => reading_line(engine, g, costing),
+            _ => None,
+        }
     }
 
     /// `switch_route`: only while a proposal is shown, to one of its
@@ -1006,6 +1064,7 @@ impl Craft {
             // A state-ordered route numbers its steps from the history.
             history: Vec::new(),
             proposal: None,
+            reading: Reading::Quiet,
         };
         Ok(Done {
             diag: format!("craft: switched to {blueprint}"),
@@ -1377,25 +1436,26 @@ fn keep(
     }
     let summary = summary(&outcome, &after.item);
     let result = outcome_word(outcome.result);
-    // The step's aims: the targets of the step the change was for, as shown.
-    let aims: Vec<String> = shown
-        .filter(|s| s.step.id == outcome.step)
-        .map(|s| s.step.targets.clone())
-        .or_else(|| match &g.next {
-            Next::Step { step } if step.id == outcome.step => Some(step.targets.clone()),
-            _ => None,
-        })
-        .unwrap_or_default();
     // A windfall raises a proposal only while the guide is still active;
-    // an unexpected change has none. The next outcome replaces it.
-    let windfalls = if guide.status == Status::Active {
-        engine
-            .windfalls(&guide, &aims, &outcome, &after.item)
-            .unwrap_or_default()
-    } else {
-        Vec::new()
+    // an unexpected change has none. With the step's aims unknown nothing
+    // is read: an empty list would make every gain look unaimed. The next
+    // outcome replaces it.
+    let (windfalls, reading) = match step_aims(shown, &g.next, &outcome.step) {
+        None => (
+            Vec::new(),
+            Reading::AimsUnknown {
+                step: outcome.step.clone(),
+            },
+        ),
+        Some(_) if guide.status != Status::Active => (Vec::new(), Reading::Quiet),
+        Some(aims) => match engine.windfalls(&guide, &aims, &outcome, &after.item) {
+            Ok(found) if found.is_empty() => (found, Reading::Quiet),
+            Ok(found) => (found, Reading::Found),
+            Err(why) => (Vec::new(), Reading::Refused(why.to_string())),
+        },
     };
     g.proposal = (!windfalls.is_empty()).then(|| Raised::new(engine, &guide, &after.item, windfalls));
+    g.reading = reading;
     g.history.push(HistoryEntry {
         number,
         step: outcome.step.clone(),
@@ -1408,6 +1468,60 @@ fn keep(
     g.item = after;
     g.next = outcome.next;
     (result, outcome.step, summary)
+}
+
+/// The targets of the step `step` the change was for: the step as shown
+/// when it is that step, else the guide's next step when it is; `None`
+/// (aims unknown) when neither is.
+fn step_aims(shown: Option<&Shown>, next: &Next, step: &str) -> Option<Vec<String>> {
+    shown
+        .filter(|s| s.step.id == step)
+        .map(|s| s.step.targets.clone())
+        .or_else(|| match next {
+            Next::Step { step: next } if next.id == step => Some(next.targets.clone()),
+            _ => None,
+        })
+}
+
+/// The `diag.log` line of the last kept outcome's windfall reading on `g`
+/// (with *Show average cost* on, `costing`): `craft: windfall <mod id>
+/// <unaimed|harder>[, ...]; ` and what the proposal came to (`proposal:
+/// shown <n>`, `proposal: none better`, `remainder refused: <why>`), then
+/// `; fracture gamble refused: <why>` when the orb's reading was refused;
+/// `craft: windfalls refused: <why>` when the engine refused the reading;
+/// `craft: windfalls not read at <step>: aims unknown`. `None` when the
+/// reading found no windfall. Modifier ids, step ids and the engine's
+/// refusal words only: never item text.
+fn reading_line(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>) -> Option<String> {
+    match &g.reading {
+        Reading::Quiet => None,
+        Reading::AimsUnknown { step } => Some(format!("craft: windfalls not read at {step}: aims unknown")),
+        Reading::Refused(why) => Some(format!("craft: windfalls refused: {why}")),
+        Reading::Found => {
+            let raised = g.proposal.as_ref()?;
+            let found: Vec<String> = raised
+                .windfalls
+                .iter()
+                .map(|w| match w.why {
+                    WindfallWhy::Unaimed => format!("{} unaimed", w.mod_id),
+                    WindfallWhy::Harder { .. } => format!("{} harder", w.mod_id),
+                })
+                .collect();
+            let came_to = match (&raised.rest_refused, proposal_view(engine, g, costing)) {
+                (Some(why), _) => format!("remainder refused: {why}"),
+                (None, Some(p)) => format!("proposal: shown {}", p.alternatives.len()),
+                (None, None) if raised.rest.as_ref().is_some_and(|r| r.chance.chance.is_none()) => {
+                    "proposal: none better (the remainder's chance is unknown)".to_string()
+                }
+                (None, None) => "proposal: none better".to_string(),
+            };
+            let mut line = format!("craft: windfall {}; {came_to}", found.join(", "));
+            if let Some(why) = &raised.gamble_refused {
+                line.push_str(&format!("; fracture gamble refused: {why}"));
+            }
+            Some(line)
+        }
+    }
 }
 
 /// The route `chosen` names while it applies, or the engine's first.
@@ -5111,5 +5225,89 @@ mod tests {
             floor_options(2, 3, [4, 2, 3])[0].label,
             "As high as possible (T2, T3 accepted)"
         );
+    }
+
+    /// A constructed item text under `path` (from this crate's folder),
+    /// its line ends normalised.
+    fn item_at(path: &str) -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+            .replace("\r\n", "\n")
+    }
+
+    /// The step's aims are known only from the step shown or the guide's
+    /// next step with the outcome's id; with neither, no windfall is read,
+    /// no proposal raised, and the reading says the aims are unknown.
+    ///
+    /// The quiver of `tests/better_route.rs`: the Chaos reroll's slam
+    /// landed Accuracy, the harder of its two aims, which raises a proposal
+    /// when the aims are known (the positive control). Through the app's
+    /// commands the step shown and the guide's next step always carry the
+    /// outcome's step id, so the unknown case is built here: the outcome
+    /// classified as the app does, then kept with no step shown and the
+    /// guide's next step replaced by one of another id.
+    #[test]
+    fn no_windfall_is_raised_when_the_steps_aims_are_unknown() {
+        let engine = Engine::shipped().unwrap();
+        let before = item_at("tests/items/quiver-better-route.txt");
+        let after = item_at("../ch-engine/tests/items/essence-swap/quiver-swap.txt");
+        let targets: Vec<Target> = [
+            ("prefix-to-accuracy-rating", 4),
+            ("prefix-increased-damage-with-bow-skills", 6),
+            ("suffix-increased-attack-speed", 2),
+            ("suffix-to-dexterity", 3),
+        ]
+        .iter()
+        .map(|(id, floor)| Target::new(*id, Some(*floor)))
+        .collect();
+        // Guiding the Chaos reroll on the quiver before its slam, the slam's
+        // outcome kept with its aims `known` or not.
+        let kept = |known: bool| -> (Guiding, String) {
+            let mut craft = Craft::default();
+            craft.grab(Some(&engine), &before, true);
+            craft.set_targets(Some(&engine), &targets, &[]).unwrap();
+            craft.choose_route(Some(&engine), "chaos-reroll", &[]).unwrap();
+            craft.accept(Some(&engine), &[]).unwrap();
+            let Mode::Guiding(mut g) = craft.mode else {
+                panic!("not guiding")
+            };
+            let after = Grabbed {
+                text: Some(after.clone()),
+                item: ch_item::parse(&after).unwrap(),
+            };
+            let shown = shown_step(Some(&engine), &g);
+            let (outcome, guide) = classify(&engine, &g, &after, shown.as_ref()).unwrap();
+            assert_eq!(outcome.result, OutcomeKind::Hit);
+            let step = outcome.step.clone();
+            let shown = if known {
+                shown
+            } else {
+                let Next::Step { step: next } = &mut g.next else {
+                    panic!("no next step: {:?}", g.next)
+                };
+                next.id = format!("{step}-elsewhere");
+                None
+            };
+            keep(&engine, &mut g, outcome, guide, after, shown.as_ref(), OutcomeSource::Grab);
+            (*g, step)
+        };
+
+        let (g, _) = kept(true);
+        assert!(g.proposal.is_some(), "the control raises a proposal");
+        let line = reading_line(Some(&engine), &g, None).unwrap();
+        assert!(
+            line.starts_with("craft: windfall prefix-to-accuracy-rating harder; proposal: shown "),
+            "{line}"
+        );
+
+        let (g, step) = kept(false);
+        assert_eq!(g.history.len(), 1, "the outcome is kept");
+        assert!(g.proposal.is_none(), "no proposal with the aims unknown");
+        assert!(proposal_view(Some(&engine), &g, None).is_none());
+        let line = reading_line(Some(&engine), &g, None).unwrap();
+        assert!(line.contains("aims unknown"), "{line}");
+        assert!(line.contains(&step), "{line}");
+        assert_eq!(line, format!("craft: windfalls not read at {step}: aims unknown"));
     }
 }
