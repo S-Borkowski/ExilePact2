@@ -30,6 +30,30 @@
 //!   whose floor, lowered to the tier an unblocked essence (or alloy, or
 //!   liquid emotion) guarantees, then gives a route using that currency
 //!   ([`Relaxation`]); `None` when they route already or nothing does.
+//! - "As high as possible": a floor-less [`Target::flexible`] target's
+//!   floor in force is the best tier a usable guaranteed currency adds,
+//!   never better than the item reaches ([`flexible_floor`]); the floor
+//!   [`TargetInfo`] reports says so.
+//! - [`Engine::fractured_bases`]: for an item with no fractured modifier,
+//!   each normal-section target's hypothetical base (the item made Rare
+//!   with only that target, at its floor, fractured; [`fractured_base_item`])
+//!   and the route planned on it, or why the base could not be built or
+//!   planned, with its start weight; [`headline`] picks the entry with the
+//!   best route (ties to the rarest, [`hardest`]).
+//! - [`Engine::fracture_gamble`]: a Fracturing Orb on the item read as a
+//!   gamble, when it fits (a rare with no fractured modifier, four it can
+//!   fracture and a target among them): the pool, each target in it with
+//!   its share, what a miss would fracture, the chance it fractures a
+//!   target (unknown beside the Mark of the Abyssal Lord) and what the pool
+//!   leaves out ([`FractureGamble`]; `fracture-equally-likely`, a simulator
+//!   reading).
+//! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
+//!   better route while guiding"): [`Engine::remainder`], the guide's own
+//!   blueprint planned from the item now with its `[[start]]` conditions
+//!   skipped (a listed route's chance stays unknown), and
+//!   [`Engine::windfalls`], the targets an outcome gained that its step was
+//!   not aiming at or that are harder than an aim still missing
+//!   ([`Windfall`], the rule [`windfalls_of`]).
 //! - [`Engine::blocker_advice`]: for a state-ordered route whose reveal is
 //!   followed by an exalt on the same side, the desecrated modifiers to take
 //!   if the target is not offered, each with the exalt's chance of a target
@@ -44,8 +68,10 @@
 //!   spec's model (docs/models/crafting-slots-spec.md, "Reveal odds"), with
 //!   a basis naming the not-established facts it rests on;
 //!   [`reveal_chance`] is its pure formula, the slot model's twin, and
-//!   [`EXCLUSIVE_EQUAL_WEIGHT`] its equal-weight switch. A desecration's own
-//!   odds stay unknown.
+//!   [`EXCLUSIVE_EQUAL_WEIGHT`] its equal-weight switch. Its ordinary draws
+//!   are at the [`reveal_draw_level`] of the bone the route's desecration
+//!   takes (40 for an Ancient bone, not established), also a twin of the
+//!   slot model's. A desecration's own odds stay unknown.
 //! - [`catalogue`]: every crafting item a blueprint or the blocked list may
 //!   name, static and data-backed.
 //! - Route chance (docs/models/crafting-slots-spec.md, "Route chance and
@@ -61,8 +87,10 @@
 //!   cost"): pure, given prices by catalogue id ([`cost::PriceBook`]), a
 //!   step's and a route's average cost from their expected uses, the cost
 //!   per finished item with a typed base price, the partial total naming
-//!   what it leaves out, and the routes compared by cost only when every
-//!   currency of every compared route has a price, by uses otherwise.
+//!   what it leaves out, the headline in Exalted, Chaos and Divine Orbs
+//!   with its per-currency breakdown ([`cost::three_units`]), and the
+//!   routes compared by cost only when every currency of every compared
+//!   route has a price, by uses otherwise.
 //!
 //! Every type M5 renders derives `Serialize`; the guide's state ([`Guide`])
 //! derives `Deserialize` too. `ch_data`, `ch_blueprint` and `ch_item` are
@@ -107,6 +135,7 @@ pub use ch_blueprint;
 pub use ch_data;
 pub use ch_item;
 
+mod better_route;
 mod blocker;
 mod catalogue;
 pub mod chain;
@@ -117,6 +146,7 @@ pub mod cost;
 mod engine;
 mod flux;
 mod fracture;
+mod fractured_base;
 mod guide;
 mod odds;
 mod relax;
@@ -126,17 +156,22 @@ mod slots;
 mod state_order;
 mod swap;
 
+pub use better_route::{windfalls_of, Weighed, Windfall, WindfallWhy};
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};
 pub use conflict::SwapRefusal;
-pub use context::{Refusal, Target, TargetInfo};
+pub use context::{flexible_floor, Refusal, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
+pub use fracture::{FractureGamble, GambleTarget};
+pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, FracturedBase};
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };
-pub use odds::{reveal_chance, reveal_chance_with, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT};
+pub use odds::{
+    reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,
+};
 pub use relax::Relaxation;
 pub use route::{
     ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,

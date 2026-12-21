@@ -7,7 +7,10 @@
 //! Pure: no price is read here, none is typed but the base price, and an
 //! unknown never becomes a number. A currency with no price is left out of
 //! a total and named with its expected uses, never counted as zero; a route
-//! with an unknown step gives the total up to it and names it. Routes are
+//! with an unknown step gives the total up to it and names it. The headline
+//! ([`three_units`]) is that total per finished item (or per attempt) in
+//! Exalted Orbs and over the Chaos and Divine Orb's prices, with its
+//! per-currency breakdown; an orb without a price is left out. Routes are
 //! compared by cost per finished item only when every currency of every
 //! compared route has a price; otherwise by expected uses, as
 //! [`chain::recommend`] does, and the comparison says which.
@@ -15,8 +18,11 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use ch_blueprint::catalogue::Effect;
+use ch_blueprint::Goal;
+
 use crate::chain::{self, ChanceLabel, Recommendation, TOLERANCE};
-use crate::route::{RouteChance, UnknownStep};
+use crate::route::{RouteChance, StepView, UnknownStep};
 
 /// Uses that name no crafting item and spend nothing: the reveal at the
 /// Well of Souls (an omen used with it is counted).
@@ -157,6 +163,54 @@ pub fn step_cost(expected_uses: &BTreeMap<String, f64>, prices: &PriceBook) -> S
     }
 }
 
+/// The least one finished item can cost along `steps` (a route's
+/// projection, the steps it takes if each one hits): one pass down the hit
+/// path, every step landing on its first use, so each step's currency and
+/// omens once (what one use spends in the route chance's chain) and a
+/// manual step nothing. No miss, retry, fallback or restart is in it. At a
+/// split removal the pass goes on along the outcome whose own pass costs
+/// least (fewer currencies left out first, then the lower priced total);
+/// an outcome that cannot finish is never taken, and `None` when no
+/// outcome of a split can. Priced as [`spend`]: a currency with no price is
+/// named with its uses.
+pub fn least_spend(steps: &[StepView], prices: &PriceBook) -> Option<Spend> {
+    least_uses(steps, prices).map(|uses| spend(&uses, prices))
+}
+
+/// The uses of [`least_spend`]'s pass.
+fn least_uses(steps: &[StepView], prices: &PriceBook) -> Option<BTreeMap<String, f64>> {
+    let mut uses = BTreeMap::new();
+    for s in steps {
+        if let Some(a) = s.action.as_ref() {
+            if s.goal != Goal::Manual && a.effect != Effect::Manual {
+                for id in std::iter::once(&a.uses).chain(&a.omens) {
+                    *uses.entry(id.clone()).or_insert(0.0) += 1.0;
+                }
+            }
+        }
+        if !s.outcomes.is_empty() {
+            let best = s
+                .outcomes
+                .iter()
+                .filter(|o| o.rejected.is_none())
+                .filter_map(|o| least_uses(&o.steps, prices))
+                .min_by(|a, b| {
+                    let (x, y) = (spend(a, prices), spend(b, prices));
+                    x.missing
+                        .len()
+                        .cmp(&y.missing.len())
+                        .then(x.cost.unwrap_or(0.0).total_cmp(&y.cost.unwrap_or(0.0)))
+                })?;
+            for (id, n) in best {
+                *uses.entry(id).or_insert(0.0) += n;
+            }
+            // A split removal is the last step of its list.
+            break;
+        }
+    }
+    Some(uses)
+}
+
 /// What one attempt of a route costs, and a finished item.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RouteCost {
@@ -212,6 +266,98 @@ pub fn route_cost(chance: &RouteChance, prices: &PriceBook, base: Option<BasePri
         per_item,
         base_counted: base.is_some() && per_item.is_some(),
     }
+}
+
+/// The catalogue ids whose prices (their rates in Exalted Orbs) turn a
+/// cost into Chaos and Divine Orbs (spec § "The cost in three units").
+pub const CHAOS_ORB: &str = "chaos-orb";
+pub const DIVINE_ORB: &str = "divine-orb";
+
+/// What a headline cost is counted over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Per {
+    /// One finished item: the chance known, above 0 and below certain.
+    Item,
+    /// One attempt: a certain route, one that never finishes, or one whose
+    /// chance is unknown (then the partial total).
+    Attempt,
+}
+
+/// One currency or omen a headline counts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Share {
+    pub id: String,
+    /// Its average uses on the headline's basis.
+    pub uses: f64,
+    pub price: f64,
+    /// `uses` times `price`, in Exalted Orbs.
+    pub share: f64,
+}
+
+/// A route's headline cost in three units, with its breakdown ([`three_units`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Units {
+    pub per: Per,
+    /// In Exalted Orbs, always.
+    pub exalted: f64,
+    /// Over the Chaos Orb's price; `None` when it has none that hour.
+    pub chaos: Option<f64>,
+    /// Over the Divine Orb's price; `None` when it has none that hour.
+    pub divine: Option<f64>,
+    /// The total is not complete (a currency left out, an unknown step):
+    /// a lower bound.
+    pub at_least: bool,
+    /// Each priced currency with expected uses, by id; the reveal is not
+    /// one.
+    pub breakdown: Vec<Share>,
+    /// The typed base price's share, when one is typed.
+    pub base: Option<f64>,
+}
+
+/// The route's headline cost (spec § "The cost in three units"): per
+/// finished item when the chance is known, above 0 and below certain, else
+/// per attempt with a typed base counted once; in Exalted Orbs, and over
+/// the Chaos and Divine Orb's prices where they have one. The breakdown's
+/// shares and the base's sum to the Exalted amount. `None` when the
+/// attempt has no number.
+pub fn three_units(chance: &RouteChance, prices: &PriceBook, base: Option<BasePrice>) -> Option<Units> {
+    let cost = route_cost(chance, prices, base);
+    let attempt = cost.attempt?;
+    let per_item = cost.per_item.filter(|_| !cost.certain);
+    let (per, over, exalted) = match (per_item, cost.chance) {
+        (Some(x), Some(p)) => (Per::Item, p, x),
+        _ => (
+            Per::Attempt,
+            1.0,
+            attempt + base.map_or(0.0, BasePrice::value),
+        ),
+    };
+    let totals = chance.uses.as_ref().or(chance.partial.as_ref());
+    let breakdown = totals
+        .into_iter()
+        .flatten()
+        .filter(|(id, &n)| n > 0.0 && !NOT_ITEMS.contains(&id.as_str()))
+        .filter_map(|(id, &n)| {
+            let price = prices.get(id)?;
+            let uses = n / over;
+            Some(Share {
+                id: id.clone(),
+                uses,
+                price,
+                share: uses * price,
+            })
+        })
+        .collect();
+    let unit = |id: &str| prices.get(id).map(|p| exalted / p);
+    Some(Units {
+        per,
+        exalted,
+        chaos: unit(CHAOS_ORB),
+        divine: unit(DIVINE_ORB),
+        at_least: !cost.complete,
+        breakdown,
+        base: base.map(|b| b.value() / over),
+    })
 }
 
 /// What a comparison of routes rests on.

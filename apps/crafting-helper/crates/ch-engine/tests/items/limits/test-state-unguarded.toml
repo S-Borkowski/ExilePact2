@@ -1,0 +1,54 @@
+# A test blueprint (engine tests only): the three steps item currencies adds,
+# with no guard, so each rule's own refusal on the wrong rarity is what the
+# route reports (docs/models/crafting-slots-spec.md, "Regal, Alchemy and
+# Chaos in state order"), then a side slam.
+id = "test-state-unguarded"
+name = "Test: regal, alchemy and chaos with no guard"
+classes = ["Rings"]
+source = "the crafting-helper-1-0-2-limits workorder's currencies item, 2026-12-19"
+order = "state"
+relies_on = ["alchemy-two-two", "chaos-replacement-family", "chaos-replacement-side", "family-excludes"]
+
+[[start]]
+rarity = ["normal"]
+
+[[start]]
+rarity = ["magic"]
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "regal"
+say = "Regal the item"
+goal = "add-wanted"
+
+[[step.action]]
+currency = "regal-orb"
+
+[[step]]
+id = "alchemy"
+say = "Orb of Alchemy on the item"
+goal = "fill"
+
+[[step.action]]
+currency = "orb-of-alchemy"
+
+[[step]]
+id = "chaos"
+say = "Chaos Orb on the item"
+goal = "add-wanted"
+
+[[step.action]]
+currency = "chaos-orb"
+
+# The shipped side slam, so each route can finish.
+[[step]]
+id = "side-slam"
+say = "Exalt for a target on its side"
+goal = "add-wanted"
+side = "target"
+
+[[step.action]]
+currency = "exalted-orb"
+omens = ["greater-omen", "side-omen"]

@@ -133,10 +133,19 @@ fn grabbed_item_offers_valid_targets_by_side() {
         assert_eq!(c.best_tier, m.best_tier);
         assert_eq!(c.floors.len(), m.tiers.len() + 1, "{}", c.mod_id);
         assert_eq!(c.floors[0].floor, None);
-        assert_eq!(
-            c.floors[0].label,
+        // "As high as possible" names the tier a guaranteed currency lowers
+        // it to, when one does.
+        let accepted = if m.section == ch_app::ch_data::Section::Normal {
+            ch_app::ch_engine::flexible_floor(data, variant, 76, m.id, m.best_tier, &[])
+        } else {
+            m.best_tier
+        };
+        let label = if accepted > m.best_tier {
+            format!("As high as possible (T{}, T{accepted} accepted)", m.best_tier)
+        } else {
             format!("As high as possible (T{})", m.best_tier)
-        );
+        };
+        assert_eq!(c.floors[0].label, label, "{}", c.mod_id);
         assert_eq!(c.floors[1].floor, Some(m.best_tier));
         assert_eq!(c.floors[1].label, format!("At least T{}", m.best_tier));
     }
@@ -289,13 +298,37 @@ fn a_regrab_while_planning_adds_the_new_items_own_mods() {
     app.shutdown();
 }
 
+/// The ring's fire resistance on `02-chaos-fire` (T3) meets the target.
+fn fire_meets(p: &ch_app::PlanningView) -> bool {
+    p.item
+        .modifiers
+        .iter()
+        .find(|m| m.lines[0].contains("Fire Resistance"))
+        .unwrap()
+        .meets_target
+}
+
+/// The fire essences of rings: Lesser (T7), plain (T5), Greater (T3).
+const FIRE_ESSENCES: [&str; 3] = [
+    "lesser-essence-of-insulation",
+    "essence-of-insulation",
+    "greater-essence-of-insulation",
+];
+
+fn ids(list: &[&str]) -> Vec<String> {
+    list.iter().map(|s| s.to_string()).collect()
+}
+
+/// Baseline, kept: with no usable guaranteed currency, no floor is the best
+/// tier the item level reaches, held exactly, as before 1.0.2.
 #[test]
-fn no_floor_means_the_best_tier() {
+fn no_floor_means_the_best_tier_baseline() {
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = start(tmp.path(), &shell);
-    // Fire resistance at T3 on the ring.
+    // Fire resistance at T3 on the ring; every fire essence blocked.
     app.grab_text(Some(&ring("02-chaos-fire")));
+    app.set_craft_blocked(&ids(&FIRE_ESSENCES));
     let view = app.set_targets(&[Target::new(FIRE, None)]);
     let p = planning(&view);
     let best = p
@@ -311,15 +344,7 @@ fn no_floor_means_the_best_tier() {
     assert_eq!(p.targets[0].floor_in_force, best);
     assert_eq!(p.targets[0].best_tier, best);
     // T3 is below the best tier, so it does not meet the target...
-    let fire_mod = |p: &ch_app::PlanningView| {
-        p.item
-            .modifiers
-            .iter()
-            .find(|m| m.lines[0].contains("Fire Resistance"))
-            .unwrap()
-            .meets_target
-    };
-    assert!(!fire_mod(p));
+    assert!(!fire_meets(p));
     // ...and at least T3 it does.
     let view = app.set_targets(&[Target::new(FIRE, Some(3))]);
     let p = planning(&view);
@@ -327,7 +352,101 @@ fn no_floor_means_the_best_tier() {
         (p.targets[0].floor, p.targets[0].floor_in_force),
         (Some(3), 3)
     );
-    assert!(fire_mod(p));
+    assert!(fire_meets(p));
+    // The engine's own meaning of a floor-less target without the flag is
+    // unchanged: the best tier.
+    let item = ch_app::ch_item::parse(&ring("02-chaos-fire")).unwrap();
+    let plan = Engine::shipped()
+        .unwrap()
+        .plan(&item, &[Target::new(FIRE, None)], &[])
+        .unwrap();
+    assert_eq!(plan.targets[0].floor, best);
+    assert!(!plan.targets[0].flexible);
+    app.shutdown();
+}
+
+/// A target sent with no floor is "As high as possible": the flexible
+/// floor, the tier Greater Essence of Insulation adds (T3), so the ring's
+/// T3 fire resistance meets it and the essence routes open.
+#[test]
+fn set_targets_without_a_floor_is_flexible() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.grab_text(Some(&ring("02-chaos-fire")));
+    let view = app.set_targets(&[Target::new(FIRE, None)]);
+    let p = planning(&view);
+    let best = p.targets[0].best_tier;
+    assert!(best < 3);
+    assert_eq!(p.targets[0].floor, None, "as chosen: no floor");
+    assert_eq!(p.targets[0].floor_in_force, 3);
+    assert!(fire_meets(p));
+    // The plan is the engine's for the flagged target, with the same
+    // floor in force.
+    let item = ch_app::ch_item::parse(&ring("02-chaos-fire")).unwrap();
+    let plan = Engine::shipped()
+        .unwrap()
+        .plan(&item, &[Target::flexible(FIRE)], &[])
+        .unwrap();
+    assert_eq!(plan.targets[0].floor, 3);
+    assert!(plan.targets[0].flexible);
+    // An explicit floor at the best tier is never lowered.
+    let view = app.set_targets(&[Target::new(FIRE, Some(best))]);
+    let p = planning(&view);
+    assert_eq!(p.targets[0].floor_in_force, best);
+    assert!(!fire_meets(p));
+    // Greater Essence of Insulation blocked: the plain one's T5.
+    app.set_targets(&[Target::new(FIRE, None)]);
+    let view = app.set_craft_blocked(&ids(&["greater-essence-of-insulation"]));
+    assert_eq!(planning(&view).targets[0].floor_in_force, 5);
+    app.shutdown();
+}
+
+/// The floor option names the tier "As high as possible" accepts: `(T<best>,
+/// T<floor> accepted)` when an essence lowers it, `(T<best>)` when nothing
+/// does (no essence, or every one blocked).
+#[test]
+fn flexible_label_names_the_accepted_tier() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&ring("01-start")));
+    let label = |view: &View, id: &str| {
+        let p = planning(view);
+        p.choices
+            .prefixes
+            .iter()
+            .chain(&p.choices.suffixes)
+            .find(|c| c.mod_id == id)
+            .unwrap_or_else(|| panic!("no choice {id}"))
+            .floors[0]
+            .label
+            .clone()
+    };
+    let view = app.get_view();
+    let best = planning(&view)
+        .choices
+        .suffixes
+        .iter()
+        .find(|c| c.mod_id == FIRE)
+        .unwrap()
+        .best_tier;
+    assert_eq!(
+        label(&view, FIRE),
+        format!("As high as possible (T{best}, T3 accepted)")
+    );
+    // A modifier no currency adds: the best tier alone.
+    let armour = planning(&view)
+        .choices
+        .prefixes
+        .iter()
+        .find(|c| c.mod_id == "prefix-to-armour")
+        .map(|c| (c.mod_id.clone(), c.best_tier));
+    if let Some((id, b)) = armour {
+        assert_eq!(label(&view, &id), format!("As high as possible (T{b})"));
+    }
+    // Every fire essence blocked: nothing lowers it.
+    let view = app.set_craft_blocked(&ids(&FIRE_ESSENCES));
+    assert_eq!(label(&view, FIRE), format!("As high as possible (T{best})"));
     app.shutdown();
 }
 
@@ -466,14 +585,17 @@ fn targets_plan_a_route_with_odds_in_words() {
     assert_eq!(route.steps[0].instruction, CHAOS_STEP);
     assert_eq!(route.steps[0].uses, ["Chaos Orb"]);
     assert_eq!(route.steps[1].uses, ["Chaos Orb", "Omen of Whittling"]);
-    let first = route.steps[0].odds.as_deref().unwrap();
+    // The odds in short, their basis and sources in the detail.
+    assert!(route.steps[0].odds.as_deref().unwrap().starts_with('~'));
+    let first = route.steps[0].odds_detail.as_deref().unwrap();
     assert!(
         first.contains("pre-1.0 weights from poe2db fetched 20")
             && first.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
         "{first}"
     );
-    let desecrate = route.steps[2].odds.as_deref().unwrap();
-    assert!(desecrate.starts_with("odds unknown: "), "{desecrate}");
+    assert_eq!(route.steps[2].odds.as_deref(), Some("odds unknown"));
+    let desecrate = route.steps[2].odds_detail.as_deref().unwrap();
+    assert!(!desecrate.is_empty(), "the reason stays in the detail");
     assert!(route.steps.iter().all(|s| s.fallback.is_none()));
     assert!(preview.other_routes.iter().all(|r| r.blueprint != WHITTLE));
     // A route the item has not is refused.
@@ -788,9 +910,10 @@ fn known_odds_say_their_weights_are_pre_1_0() {
         .iter()
         .find(|s| s.uses[0] == "Perfect Exalted Orb")
         .unwrap_or_else(|| panic!("no exalt: {steps:?}"));
-    let odds = slam.odds.as_deref().unwrap();
+    assert!(slam.odds.as_deref().unwrap().starts_with('~'));
+    let odds = slam.odds_detail.as_deref().unwrap();
     assert!(
-        odds.starts_with('~') && odds.contains(" weight, pre-1.0 weights from poe2db fetched 20"),
+        odds.contains(" weight, pre-1.0 weights from poe2db fetched 20"),
         "{odds}"
     );
     app.shutdown();
@@ -1399,10 +1522,12 @@ fn no_route_shows_the_tier_relaxation() {
     // The magic belt with its three resistances at T2: no route, since the
     // belt's best fire essence (Greater Essence of Insulation) adds T3. The
     // planning view proposes lowering fire to T3, and nothing starts yet.
+    // The Regal Orbs are blocked: since 1.0.2 one finishes this belt.
     let tmp = tempfile::tempdir().unwrap();
     let shell = FakeShell::default();
     let app = start(tmp.path(), &shell);
     app.grab_text(Some(MAGIC_BELT));
+    app.set_craft_blocked(&ids(&["perfect-regal-orb", "greater-regal-orb", "regal-orb"]));
     let view = app.set_targets(&belt_resistances(2));
     let p = planning(&view);
     let preview = p.preview.as_ref().unwrap();
@@ -1935,6 +2060,58 @@ fn essence_swap_step_names_its_removal_and_survival() {
     app.shutdown();
 }
 
+/// The side-only recovery loop (1.0.2): on the recovery ring Essence of
+/// Hysteria's removal may take the revealed desecrated target, 1 in 2. The
+/// route follows that miss (the side's annulment, then the bone), so its
+/// chance is the engine's, not `chance unknown`, and the essence step says
+/// its risk. The control: the same targets on the swap ring, whose removal
+/// takes no target, keep a certain essence step with no risk line.
+#[test]
+fn side_recovery_route_shows_its_chance() {
+    let list = vec![
+        Target::new("suffix-to-fire-resistance", Some(5)),
+        Target::new(MANA_REGEN, Some(2)),
+        Target::new("desecrated-suffix-to-cold-and-chaos-resistances", None),
+    ];
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.grab_text(Some(&swap_ring("ring-side-recovery")));
+    app.set_targets(&list);
+    let view = app.choose_route(ESSENCE_SWAP);
+    app.shutdown();
+    let route = planning(&view)
+        .preview
+        .as_ref()
+        .and_then(|p| p.route.clone())
+        .unwrap_or_else(|| panic!("no route: {:?}", planning(&view).preview));
+    assert_eq!(route.blueprint, ESSENCE_SWAP);
+    assert_ne!(route.chance, "chance unknown", "{:?}", route.chance_detail);
+    let engine = Engine::shipped().unwrap();
+    let item = ch_app::ch_item::parse(&swap_ring("ring-side-recovery")).unwrap();
+    let started = engine.start(ESSENCE_SWAP, &item, &list, &[]).unwrap();
+    assert!(started.route.chance.chance.is_some());
+    assert_eq!(route.chance, ch_app::craft::chance_short(&started.route));
+    let essence = &route.steps[0];
+    assert_eq!(essence.id, "essence");
+    let risk = essence.risk.as_deref().expect("the swap's risk line");
+    assert!(risk.contains("1 in 2"), "{risk}");
+    assert!(risk.contains("Cold and Chaos"), "{risk}");
+
+    // The control: the swap ring's removal may take the unrevealed suffix
+    // or Dexterity, neither a target, so the essence step has no risk.
+    let steps = essence_swap_steps(
+        "ring-essence-swap",
+        &[
+            Target::new("prefix-to-maximum-mana", Some(5)),
+            Target::new(MANA_REGEN, Some(2)),
+            Target::new("desecrated-suffix-to-cold-and-chaos-resistances", None),
+        ],
+    );
+    assert_eq!(steps[0].id, "essence");
+    assert_eq!(steps[0].risk, None);
+}
+
 #[test]
 fn refused_item_says_why() {
     let tmp = tempfile::tempdir().unwrap();
@@ -1990,6 +2167,12 @@ fn accept_starts_the_guide_on_the_previewed_route() {
         .and_then(|p| p.route.as_ref())
         .map(|r| r.steps[0].odds.clone())
         .unwrap();
+    let planning_odds_detail = planning(&app.get_view())
+        .preview
+        .as_ref()
+        .and_then(|p| p.route.as_ref())
+        .map(|r| r.steps[0].odds_detail.clone())
+        .unwrap();
     let view = app.accept_craft();
     assert_eq!(
         status(&view),
@@ -2010,9 +2193,10 @@ fn accept_starts_the_guide_on_the_previewed_route() {
         planning_odds.as_deref(),
         "the guide says the previewed step's odds"
     );
+    assert_eq!(step.step.odds_detail, planning_odds_detail);
     assert!(step
         .step
-        .odds
+        .odds_detail
         .as_deref()
         .unwrap()
         .contains("tier weights from Craft of Exile 2 read"));
@@ -2330,4 +2514,138 @@ fn open_craft_of_exile_opens_only_the_fixed_address() {
     bare.shutdown();
     // Every catalogue item is a currency name, never an address.
     assert!(catalogue().iter().all(|c| !c.name.contains("://")));
+}
+
+// --- Essence-only targets (1.0.2) ---------------------------------------------
+
+const ICE: &str = "essence-prefix-perfect-essence-of-ice";
+const BATTLE: &str = "essence-suffix-perfect-essence-of-battle";
+const T_COLD: &str = "prefix-adds-to-cold-damage";
+
+/// The owner's Talisman (`tests/items/talisman-owner.txt`, `ch-engine`'s
+/// `side-recovery/talisman-owner.txt`).
+fn talisman() -> String {
+    belt("talisman-owner")
+}
+
+/// The owner's Talisman's targets, as `ch-engine`'s
+/// `the_owners_talisman_runs_the_perfect_essence_swap` sets them: the
+/// fractured Cold Damage, Perfect Essence of Ice's modifier, a desecrated
+/// prefix and the three suffixes.
+fn talisman_targets() -> Vec<Target> {
+    vec![
+        Target::new(T_COLD, Some(6)),
+        Target::new(ICE, None),
+        Target::new("desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance", None),
+        Target::new("suffix-warcries-empower-additional-attacks", Some(1)),
+        Target::new("suffix-to-intelligence", Some(1)),
+        Target::new("suffix-to-level-of-all-melee-skills", Some(2)),
+    ]
+}
+
+/// The essence group lists the modifiers only an essence adds, each naming
+/// its essence; no other group's choice names one, and a chosen essence-only
+/// target names it too.
+#[test]
+fn essence_only_choices_name_their_essence() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&talisman()));
+    let view = app.set_targets(&[Target::new(T_COLD, Some(6)), Target::new(ICE, None)]);
+    app.shutdown();
+    let p = planning(&view);
+    let ice = p
+        .choices
+        .essence
+        .iter()
+        .find(|c| c.mod_id == ICE)
+        .unwrap_or_else(|| panic!("no Ice choice: {:?}", p.choices.essence));
+    assert_eq!(ice.essence.as_deref(), Some("Perfect Essence of Ice"));
+    assert_eq!(ice.text, "Gain #% of Damage as Extra Cold Damage");
+    assert_eq!(ice.best_tier, 1);
+    assert!(p.choices.essence.len() >= 2, "{:?}", p.choices.essence);
+    assert!(p.choices.essence.iter().all(|c| c
+        .essence
+        .as_deref()
+        .is_some_and(|e| e.starts_with("Perfect Essence of"))));
+    // The control: no prefix, suffix or desecrated choice names an essence,
+    // and none of them is Ice's.
+    for c in p.choices.prefixes.iter().chain(&p.choices.suffixes).chain(&p.choices.desecrated) {
+        assert_eq!(c.essence, None, "{}", c.mod_id);
+        assert_ne!(c.mod_id, ICE);
+    }
+    let chosen: Vec<(&str, Option<&str>)> = p
+        .targets
+        .iter()
+        .map(|t| (t.mod_id.as_str(), t.essence.as_deref()))
+        .collect();
+    assert_eq!(chosen, [(T_COLD, None), (ICE, Some("Perfect Essence of Ice"))]);
+}
+
+/// A craft holds one essence-only target: with Ice's chosen, every other
+/// essence-only choice is disabled and says why; Ice's own and the ordinary
+/// choices are not. The control: with none chosen, none is disabled.
+#[test]
+fn a_second_essence_only_choice_is_disabled() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&talisman()));
+    let without = app.set_targets(&[Target::new(T_COLD, Some(6))]);
+    let with = app.set_targets(&[Target::new(T_COLD, Some(6)), Target::new(ICE, None)]);
+    app.shutdown();
+    let battle = |view: &View| {
+        planning(view)
+            .choices
+            .essence
+            .iter()
+            .find(|c| c.mod_id == BATTLE)
+            .cloned()
+            .unwrap()
+    };
+    assert_eq!(battle(&without).disabled, None);
+    assert!(planning(&without).choices.essence.iter().all(|c| c.disabled.is_none()));
+    let why = battle(&with).disabled.expect("Battle's choice disabled");
+    assert!(why.contains("one crafted modifier"), "{why}");
+    assert!(why.contains("Perfect Essence of Ice"), "{why}");
+    let p = planning(&with);
+    for c in &p.choices.essence {
+        assert_eq!(c.disabled.is_some(), c.mod_id != ICE, "{}: {:?}", c.mod_id, c.disabled);
+    }
+    let ordinary = p.choices.prefixes.iter().find(|c| c.mod_id == "prefix-adds-to-physical-damage").unwrap();
+    assert_eq!(ordinary.disabled, None);
+}
+
+/// The owner's Talisman planned with `fractured-essence-swap`: the essence
+/// step aims Perfect Essence of Ice at its modifier, and the route's chance
+/// is the engine's, never `chance unknown`.
+#[test]
+fn essence_target_route_shows_its_chance() {
+    let list = talisman_targets();
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&talisman()));
+    app.set_targets(&list);
+    let view = app.choose_route(ESSENCE_SWAP);
+    app.shutdown();
+    let route = planning(&view)
+        .preview
+        .as_ref()
+        .and_then(|p| p.route.clone())
+        .unwrap_or_else(|| panic!("no route: {:?}", planning(&view).preview));
+    assert_eq!(route.blueprint, ESSENCE_SWAP);
+    assert_ne!(route.chance, "chance unknown", "{:?}", route.chance_detail);
+    let mut flexible = list.clone();
+    for t in &mut flexible {
+        t.flexible = t.floor.is_none();
+    }
+    let engine = Engine::shipped().unwrap();
+    let item = ch_app::ch_item::parse(&talisman()).unwrap();
+    let started = engine.start(ESSENCE_SWAP, &item, &flexible, &[]).unwrap();
+    assert!(started.route.chance.chance.is_some());
+    assert_eq!(route.chance, ch_app::craft::chance_short(&started.route));
+    let essence = &route.steps[0];
+    assert_eq!(essence.id, "essence");
+    assert!(essence.instruction.contains("Perfect Essence of Ice"), "{}", essence.instruction);
+    let uses = route.uses.as_deref().unwrap_or_default();
+    assert!(uses.contains("Perfect Essence of Ice"), "{uses}");
 }

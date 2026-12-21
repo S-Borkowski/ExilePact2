@@ -1,0 +1,15 @@
+Item Class: Rings
+Rarity: Magic
+Blue Amethyst Ring of Magma
+--------
+Requires: Level 20
+--------
+Item Level: 76
+--------
+{ Implicit Modifier — Chaos, Resistance }
++7(7-13)% to Chaos Resistance
+--------
+{ Prefix Modifier "Blue" (Tier: 2) — Mana }
++155(150-164) to maximum Mana
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++38(36-40)% to Fire Resistance

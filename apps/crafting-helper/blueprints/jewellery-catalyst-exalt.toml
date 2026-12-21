@@ -1,11 +1,12 @@
-# Rings and amulets: catalysts before the exalt, then a slam with Omen of
+# Rings, amulets and (since 1.0.2, with the Refined catalysts) jewels:
+# catalysts before the exalt, then a slam with Omen of
 # Catalysing Exaltation on the hardest target's side. Paraphrased from the
 # domistae PoE2 Crafting Codex (its catalyst section, its workflow note and
 # its fourth trick); see docs/crafting-helper/blueprints.md § "The seed
 # blueprints".
 id = "jewellery-catalyst-exalt"
 name = "Rings and amulets: catalyst-biased exalt"
-classes = ["Amulets", "Rings"]
+classes = ["Amulets", "Rings", "Jewels"]
 source = "the domistae PoE2 Crafting Codex, the catalyst-biased exalt (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks), fetched 2026-10-30"
 notes = """
 Catalyst quality favours modifiers of the catalyst's kind, and Omen of \
@@ -17,11 +18,18 @@ missing target and ends when it lands; plan again for the next one. It \
 starts from a rare with no modifier that is not a target, so a missed slam \
 leaves the one unwanted modifier on the slam's side, and the annulment \
 on that side takes it. That Catalysing and a side Exaltation omen both \
-apply to one exalt is not established (catalysing-with-side-omen)."""
+apply to one exalt is not established (catalysing-with-side-omen). Since \
+1.0.2 it covers Jewels too: the Refined catalysts add quality to a jewel, \
+and the omen spends the item's catalyst quality whatever its class. The \
+helper offers a jewel no Perfect (Greater) orb, since a minimum modifier \
+level only adds cost there, so on a jewel the slam is the plain Exalted \
+Orb; that a rare jewel holds two prefixes and two suffixes is not established \
+(rare-jewel-two-two). Belts are left out."""
 relies_on = [
     "catalysing-with-side-omen",
     "omens-active-before-use",
     "open-side-landing",
+    "rare-jewel-two-two",
 ]
 
 [[start]]
@@ -29,11 +37,11 @@ rarity = ["rare"]
 unwanted_at_most = 0
 blocked_side = false
 
-# Manual: the catalysts of the kind the target is, up to the quality cap.
-# Left out once no target remains.
+# Manual: the catalysts of the kind the target is, up to the quality cap
+# (the Refined ones on a jewel). Left out once no target remains.
 [[step]]
 id = "catalyst"
-say = "Catalysts of the kind the target is, up to the quality cap"
+say = "Catalysts of the kind the target is (Refined catalysts on a jewel), up to the quality cap"
 goal = "manual"
 bind = "any-remaining"
 when = "bound"

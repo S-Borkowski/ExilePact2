@@ -19,6 +19,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -36,6 +37,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -53,6 +55,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -70,6 +73,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -87,6 +91,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -104,6 +109,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -121,6 +127,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -138,6 +145,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -155,6 +163,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -172,6 +181,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -189,6 +199,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -206,6 +217,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -223,6 +235,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -240,6 +253,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -257,6 +271,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -274,6 +289,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -291,6 +307,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -308,6 +325,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -325,6 +343,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -342,6 +361,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -359,6 +379,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -376,6 +397,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -391,10 +413,31 @@
             "text": "Remnants can be collected from #% further away"
           }
         ],
+        "essence": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Perfect Essence of the Mind",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-the-mind",
+            "side": "prefix",
+            "text": "#% increased maximum Mana"
+          }
+        ],
         "prefixes": [
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -432,6 +475,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -469,6 +513,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -506,6 +551,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -543,6 +589,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -568,6 +615,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -613,6 +661,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -662,10 +711,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -707,10 +757,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T5 accepted)"
               },
               {
                 "floor": 1,
@@ -768,6 +819,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -817,6 +869,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -866,6 +919,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -915,6 +969,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -966,6 +1021,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1007,6 +1063,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1040,6 +1097,7 @@
           {
             "best_tier": 2,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1073,6 +1131,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1098,6 +1157,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1123,6 +1183,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1152,10 +1213,11 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1197,10 +1259,11 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1242,10 +1305,11 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1287,6 +1351,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1320,10 +1385,11 @@
           {
             "best_tier": 2,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1353,10 +1419,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1394,10 +1461,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1435,10 +1503,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1476,6 +1545,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1513,6 +1583,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1550,6 +1621,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1571,6 +1643,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1624,6 +1697,29 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "suffix-to-fire-resistance",
+            "result": "chance unknown",
+            "route": "Rings: resistances by whittling",
+            "text": "From a base with +#% to Fire Resistance fractured at T3"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "suffix-to-cold-resistance",
+              "result": "chance unknown",
+              "route": "Rings: resistances by whittling",
+              "text": "From a base with +#% to Cold Resistance fractured at T3"
+            },
+            {
+              "mod_id": "suffix-to-lightning-resistance",
+              "result": "chance unknown",
+              "route": "Rings: resistances by whittling",
+              "text": "From a base with +#% to Lightning Resistance fractured at T3"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "close-a-side",
@@ -1659,7 +1755,9 @@
         "relaxation": null,
         "route": {
           "blueprint": "rings-resist-whittle",
-          "chance": "unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
+          "chance": "chance unknown",
+          "chance_detail": "A listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
+          "chance_words": "chance unknown",
           "name": "Rings: resistances by whittling",
           "source": "Discord post 10, owner's paste, 2026-10-28",
           "steps": [
@@ -1670,7 +1768,8 @@
               "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "note": null,
               "number": 1,
-              "odds": "~4.4% ((6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted))",
+              "odds": "~4.4%",
+              "odds_detail": "(6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted)",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1692,7 +1791,8 @@
               "instruction": "Perfect Exalted Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "note": null,
               "number": 2,
-              "odds": "~14% (6000 of 42200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 59 tier weights from Craft of Exile 2 read 2026-12-17)",
+              "odds": "~14%",
+              "odds_detail": "6000 of 42200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 59 tier weights from Craft of Exile 2 read 2026-12-17",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1714,7 +1814,8 @@
               "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Fire Resistance, +#% to Cold Resistance or +#% to Lightning Resistance",
               "note": null,
               "number": 3,
-              "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "odds": "odds unknown",
+              "odds_detail": "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1737,7 +1838,8 @@
               "instruction": "Reveal at the Well of Souls for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "note": null,
               "number": 4,
-              "odds": "~14% (an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.51% of the time (6000 of 79850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 90 tier weights from Craft of Exile 2 read 2026-12-17); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)",
+              "odds": "~14%",
+              "odds_detail": "an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.51% of the time (6000 of 79850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 90 tier weights from Craft of Exile 2 read 2026-12-17); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1798,6 +1900,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 3,
           "floor_in_force": 3,
           "mod_id": "suffix-to-fire-resistance",
@@ -1807,6 +1910,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 3,
           "floor_in_force": 3,
           "mod_id": "suffix-to-cold-resistance",
@@ -1816,6 +1920,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 3,
           "floor_in_force": 3,
           "mod_id": "suffix-to-lightning-resistance",
@@ -1849,6 +1954,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

@@ -73,6 +73,8 @@ ROUTE_FACTS = {
     "swap-family-refused": ("simulator", ["refused", "Infinite", "checks 4 and 5", SIMULATOR_WORDS]),
     "crafted-second-refused": ("simulator", ["200 of 200", "check 6", SIMULATOR_WORDS]),
     "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
+    "essence-takes-desecrated": ("not established", ["desecrated", "owner"]),
+    "crystallisation-special-essences": ("not established", ["Hysteria", "corrupted"]),
     "fracture-equally-likely": ("simulator", ["50, 51, 44 and 55", SIMULATOR_WORDS]),
     "fracture-any-class": ("simulator", ["jewel", SIMULATOR_WORDS]),
     "rare-jewel-two-two": ("not established", ["check 7"]),
@@ -124,6 +126,33 @@ SIDE_EXALT_FULL_CASES = [
     "rare-prefixes-full",
     "rare-prefixes-full-dextral-blocked",
     "rare-suffixes-full",
+]
+# The classes 1.0.2 adds to the bone routes: a sword (jawbone-new-weapons)
+# and a rare jewel at two and two (rare-jewel-two-two).
+NEW_CLASS_CASES = [
+    "sword-rare-clean-last-desecration",
+    "jewel-rare-clean-last-desecration",
+]
+# 1.0.2's safe swap on every state route (§ "Safe swaps", "Which blueprints
+# carry it"): a ring whose suffixes are full of non-targets.
+SWAP_CASES = [
+    "swap-rare-clean-safe",
+]
+# 1.0.2's flux in state order (§ "A flux in state order"): a ring with one
+# lightning resistance that is no target, and one whose suffixes are full
+# beside a certain removal.
+FLUX_CASES = [
+    "flux-state-certain",
+    "flux-state-before-removal",
+]
+# 1.0.2's Regal, Alchemy and plain Chaos Orb in state order (§ "Regal,
+# Alchemy and Chaos in state order"): a magic ring no essence finishes, a
+# normal ring with the transmutes blocked, and a rare ring of non-targets
+# with the exalts blocked.
+CURRENCY_CASES = [
+    "regal-magic-no-essence",
+    "alchemy-normal-start",
+    "chaos-state-add",
 ]
 
 GREATER ="omen-of-greater-exaltation"
@@ -292,6 +321,23 @@ MUST_HOLD = {
     ("rare-whittle-blocked", "close-a-side"): ([
         ("remove-unwanted", "prefix", "orb-of-annulment", [SIN_ANN], False),
     ], False),
+    # 1.0.2: the owner's craft on a sword and on a rare jewel (two and two):
+    # the class changes nothing but which classes the route names
+    **{(case_id, bp_id): (DESECRATE_PREFIX, True)
+       for case_id in NEW_CLASS_CASES
+       for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    **{(case_id, "magic-augment-essence"): "no-start-fits" for case_id in NEW_CLASS_CASES},
+    # 1.0.2: the safe swap, certain at the item as it stands (its full side
+    # holds only non-targets), so each rare route takes it and is done
+    **{("swap-rare-clean-safe", bp_id): ([("add-wanted", "suffix", "essence-of-hysteria", [], True)], True)
+       for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    ("swap-rare-clean-safe", "magic-augment-essence"): "no-start-fits",
+    # 1.0.2: a certain Blazing Flux, taken first (before a certain removal
+    # too), and the route is done
+    **{(case_id, bp_id): ([("convert", None, "blazing-flux", [], True)], True)
+       for case_id in FLUX_CASES
+       for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    **{(case_id, "magic-augment-essence"): "no-start-fits" for case_id in FLUX_CASES},
 }
 
 
@@ -342,7 +388,25 @@ def last_target_to_desecrate(state, acc):
         return None
     if {"desecrate", sm.SIDE_OMENS["desecrate"][t.side]} & state.blocked:
         return None
+    # since 1.0.2 a flux listed before it places a plain resistance target
+    # when one fits (§ "A flux in state order"): none of the target's type
+    # on the item, and a match it converts that is no target and not
+    # fractured
+    if t.resistance is not None and FLUX_FOR[t.resistance] not in state.blocked:
+        mods = [m for m in item.mods() if not m.unrevealed]
+        if not any(m.resistance == t.resistance for m in mods) and any(
+                m.resistance in FLUX_SOURCES[t.resistance] and not m.is_target and not m.fractured
+                for m in mods):
+            return None
     return t
+
+
+# Each plain resistance's flux and what that flux converts, from the spec's
+# flux row (§ "What each crafting item does to the slots").
+FLUX_FOR = {"fire": "blazing-flux", "cold": "chilling-flux", "lightning": "crackling-flux",
+            "chaos": "void-flux"}
+FLUX_SOURCES = {"fire": ("cold", "lightning"), "cold": ("fire", "lightning"),
+                "lightning": ("fire", "cold"), "chaos": ("fire", "cold", "lightning")}
 
 
 def BOUGHT_BASE():
@@ -396,19 +460,32 @@ class Baseline(unittest.TestCase):
 
     def test_baseline_no_reroll_route_for_a_two_modifier_fractured_rare(self):
         # A bought fractured base: a rare dagger with a fractured target and
-        # one other modifier. The four v2 blueprints alone give it no route
-        # (none names the class); the chaos reroll blueprints are left out
-        # of this baseline on purpose.
+        # one other modifier; the chaos reroll blueprints are left out of
+        # this baseline on purpose. Until 1.0.2 the four v2 blueprints gave
+        # it no route (none named the class). Re-pinned in 1.0.2: they name
+        # Daggers (jawbone-new-weapons), so the rare ones desecrate the
+        # missing suffix and reveal it, as on any class they name, and only
+        # the magic route's start refuses it.
         c = BOUGHT_BASE()
+        desecrate_suffix = {"complete": True, "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": [DEX_NEC]},
+            {"goal": "reveal", "side": None, "currency": "reveal", "omens": [ECHOES]},
+        ]}
         for bp_id in V2:
             with self.subTest(blueprint=bp_id):
                 got = sm.plan(sm.BLUEPRINTS[bp_id], c).record()
-                self.assertIn("rejected", got)
+                if bp_id == "magic-augment-essence":
+                    self.assertEqual(got, {"rejected": {"kind": "no-start-fits"}})
+                else:
+                    self.assertEqual(got, desecrate_suffix)
         listed = sm.read_listed(sm.listed_blueprint_path())
         self.assertEqual(sm.listed_first_step(listed, c), {"rejected": {"kind": "class-not-covered"}})
-        # control: the same item on a ring, a class they name, gets a route
-        ring = with_changes(c, cls="Rings")
-        self.assertTrue(any("rejected" not in sm.plan(sm.BLUEPRINTS[b], ring).record() for b in V2))
+        # control: under the 23 classes they named before 1.0.2, none plans
+        for bp_id in V2:
+            with self.subTest(narrow=bp_id):
+                narrow = copy.deepcopy(sm.BLUEPRINTS[bp_id])
+                narrow.classes = sm.EQUIPMENT_CLASSES
+                self.assertEqual(sm.plan(narrow, c).record(), {"rejected": {"kind": "class-not-covered"}})
 
 
 class Cases(unittest.TestCase):
@@ -428,7 +505,8 @@ class Cases(unittest.TestCase):
         cases = {c.id: c for c in load_cases()}
         self.assertEqual(sorted(cases), sorted(OWNERS_CRAFTS + WHITTLE_CONTROLS + LAST_TARGET_CASES
                                                + CERTAIN_FIRST_CASES + LIGHT_WAITS_CASES
-                                               + SIDE_EXALT_FULL_CASES))
+                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES + SWAP_CASES
+                                               + FLUX_CASES + CURRENCY_CASES))
         raw = json.loads(CASES.read_text(encoding="utf-8"))
         self.assertIn("crafting-slots-spec.md", raw.get("spec", ""))
 
@@ -782,7 +860,8 @@ class Invariants(unittest.TestCase):
     def test_no_unrestricted_exalt_while_a_reserved_side_shares_the_open_slots(self):
         for c, bp_id, route in every_route():
             for step in route.steps:
-                if sm.kind(step.record["currency"]) != "exalt":
+                # the choice's own kind: a swap records its target's currency
+                if step.choice.kind != "exalt":
                     continue
                 with self.subTest(case=c.id, blueprint=bp_id, step=step.record):
                     if sm.two_open_one_reserved(step.accounting):
@@ -1211,6 +1290,39 @@ class Spec(unittest.TestCase):
         for name in ("Tower Shields", "Crest Shields", "Targes", "Bucklers"):
             self.assertIn(name, sm.EQUIPMENT_CLASSES)
 
+    def test_v2_blueprints_cover_all_28_classes(self):
+        # 1.0.2: the bone routes name every class the data covers, the
+        # swords, Daggers, Traps (jawbone-new-weapons) and Jewels
+        # (rare-jewel-two-two) included; the model's lists follow the files
+        index = json.loads((ROOT / "apps" / "crafting-helper" / "data" / "index.json").read_text(encoding="utf-8"))
+        every = {c["class"] for c in index["classes"]}
+        self.assertEqual(len(every), 28)
+        self.assertEqual(set(sm.ALL_CLASSES), every)
+        new = {"One Hand Swords", "Two Hand Swords", "Daggers", "Traps", "Jewels"}
+        self.assertEqual(every - set(sm.EQUIPMENT_CLASSES), new)
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                bp = sm.BLUEPRINTS[bp_id]
+                self.assertEqual(set(bp.classes), every)
+                self.assertLessEqual({"jawbone-new-weapons", "rare-jewel-two-two"}, set(bp.relies_on))
+        for name in V2 + ["fracture-first", "full-rare-desecration-rescue"]:
+            with self.subTest(shipped=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                self.assertEqual(set(shipped["classes"]), every)
+                self.assertLessEqual({"jawbone-new-weapons", "rare-jewel-two-two"}, set(shipped["relies_on"]))
+        # the two cases on the new classes: no v2 blueprint refuses the class
+        for case_id in ("sword-rare-clean-last-desecration", "jewel-rare-clean-last-desecration"):
+            c = case(case_id)
+            for bp_id in V2:
+                with self.subTest(case=case_id, blueprint=bp_id):
+                    self.assertNotEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).kind, "class-not-covered")
+        # control: a blueprint that names only the 23 classes still refuses them
+        narrow = copy.deepcopy(sm.BLUEPRINTS["rare-clean-then-slam"])
+        narrow.classes = sm.EQUIPMENT_CLASSES
+        for case_id in ("sword-rare-clean-last-desecration", "jewel-rare-clean-last-desecration"):
+            with self.subTest(control=case_id):
+                self.assertEqual(sm.plan(narrow, case(case_id)).kind, "class-not-covered")
+
     def test_route_facts_carry_their_labels(self):
         text = SPEC.read_text(encoding="utf-8")
         rows = {r["id"]: r for r in sm.spec_facts(text)}
@@ -1223,7 +1335,8 @@ class Spec(unittest.TestCase):
         # the retired blueprints are gone from the relied-on table and from
         # the reason a wrong reveal waits (part 1's review notes 5 and 6)
         table = sm.relied_on_table(text)
-        for retired in ("gloves-crit-melee", "time-lost-jewel-radius"):
+        # (`gloves-crit-melee` ships again since 1.0.2: an essence-only target)
+        for retired in ("time-lost-jewel-radius",):
             with self.subTest(retired=retired):
                 self.assertFalse([f for f, bps in table.items() if retired in bps])
                 self.assertFalse((BLUEPRINT_DIR / f"{retired}.toml").exists())
@@ -1348,15 +1461,96 @@ class RevealOdds(unittest.TestCase):
                 self.assertEqual(rows[fact_id]["label"], "not established")
                 for s in sources:
                     self.assertIn(s, rows[fact_id]["source"])
-        # the three new rows close the table, in this order
-        self.assertEqual([r["id"] for r in sm.spec_facts(text)][-3:],
-                         ["reveal-exclusive-row", "reveal-ordinary-exalt-weights", "exclusive-weights-unknown"])
+        # the three reveal rows and, since 1.0.2, the Ancient bone's draw
+        # level close the table, in this order
+        self.assertEqual([r["id"] for r in sm.spec_facts(text)][-4:],
+                         ["reveal-exclusive-row", "reveal-ordinary-exalt-weights", "exclusive-weights-unknown",
+                          "ancient-bone-reveal-level"])
         # no blueprint relies on them: the odds' basis names them instead
         table = sm.relied_on_table(text)
         for fact_id in list(REVEAL_FACTS)[:3]:
             with self.subTest(relied_on=fact_id):
                 self.assertEqual(table.get(fact_id), [])
         self.assertIn("\n## Reveal odds\n", text.replace("\r\n", "\n"))
+
+    def test_reveal_draw_level_anchors(self):
+        # written here from the spec's "Reveal odds", apart from the parity
+        # file: an Ancient bone's level 40 and nothing else
+        for bone in ("ancient-jawbone", "ancient-rib", "ancient-collarbone"):
+            with self.subTest(bone=bone):
+                self.assertEqual(sm.reveal_draw_level(bone), 40)
+        for bone in ("gnawed-jawbone", "gnawed-rib", "gnawed-collarbone", "preserved-jawbone", "preserved-rib",
+                     "preserved-collarbone", "altered-collarbone", "preserved-cranium",
+                     # controls: no bone, and a currency with a minimum
+                     # modifier level of its own that is not a bone
+                     None, "perfect-exalted-orb", "greater-exalted-orb"):
+            with self.subTest(bone=bone):
+                self.assertIsNone(sm.reveal_draw_level(bone))
+
+    def test_reveal_draw_level_cases_match_the_model(self):
+        data = json.loads(sm.REVEAL_ODDS.read_text(encoding="utf-8"))
+        levels = data["draw_levels"]
+        self.assertEqual(len({c["id"] for c in levels}), len(levels))
+        for c in levels:
+            with self.subTest(entry=c["id"]):
+                self.assertTrue(c["about"])
+                self.assertEqual(sm.reveal_draw_level(c["bone"]), c["level"])
+        # the coverage the spec asks for: every catalogued bone, no bone,
+        # and a currency with a minimum modifier level that is not a bone
+        bones = [g + "-" + k for g in ("gnawed", "preserved", "ancient") for k in ("jawbone", "rib", "collarbone")]
+        bones += ["altered-collarbone", "preserved-cranium"]
+        recorded = {c["bone"]: c["level"] for c in levels}
+        for bone in bones + [None, "perfect-exalted-orb"]:
+            with self.subTest(covered=bone):
+                self.assertIn(bone, recorded)
+        self.assertEqual(sorted(b for b, lv in recorded.items() if lv == 40),
+                         ["ancient-collarbone", "ancient-jawbone", "ancient-rib"])
+        self.assertIn("draw_levels", data["about"])
+        self.assertEqual(sm.reveal_problems(), [])
+
+    def test_reveal_draw_level_check_reports_a_changed_expectation(self):
+        import tempfile
+        data = json.loads(sm.REVEAL_ODDS.read_text(encoding="utf-8"))
+        mutations = []
+        for bone, level in (("ancient-rib", 50), ("ancient-collarbone", None), ("preserved-collarbone", 40)):
+            mutated = copy.deepcopy(data)
+            entry = next(c for c in mutated["draw_levels"] if c["bone"] == bone)
+            entry["level"] = level
+            mutations.append((entry["id"], mutated))
+        missing = copy.deepcopy(data)
+        del missing["draw_levels"]
+        mutations.append(("draw_levels", missing))
+        with tempfile.TemporaryDirectory() as tmp:
+            same = Path(tmp) / "same.json"
+            same.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(sm.reveal_problems(same), [])
+            self.assertEqual(sm.check(CASES, same), [])
+            for i, (entry_id, mutated) in enumerate(mutations):
+                with self.subTest(entry=entry_id):
+                    path = Path(tmp) / f"mutated-{i}.json"
+                    path.write_text(json.dumps(mutated), encoding="utf-8")
+                    problems = sm.reveal_problems(path)
+                    self.assertEqual(len(problems), 1, problems)
+                    self.assertIn(entry_id, problems[0])
+                    self.assertIn("reveal_draw_level", problems[0])
+                    self.assertTrue(sm.check(CASES, path))
+
+    def test_ancient_bone_reveal_level_is_not_established(self):
+        text = SPEC.read_text(encoding="utf-8")
+        rows = {r["id"]: r for r in sm.spec_facts(text)}
+        row = rows["ancient-bone-reveal-level"]
+        self.assertEqual(row["label"], "not established")
+        self.assertEqual(sm.fact_problems(row), [])
+        self.assertIn("40", row["fact"])
+        self.assertIn("Ancient", row["fact"])
+        self.assertIn("the owner's decision, 2026-12-20", row["source"])
+        self.assertIn("https://poe2db.tw/us/Stackable_Currency", row["source"])
+        self.assertEqual(sm.relied_on_table(text).get("ancient-bone-reveal-level"), [])
+        # no shipped blueprint relies on it: the estimate's basis names it
+        for path in sorted(BLUEPRINT_DIR.glob("*.toml")):
+            with self.subTest(shipped=path.name):
+                relies = tomllib.loads(path.read_text(encoding="utf-8")).get("relies_on", [])
+                self.assertNotIn("ancient-bone-reveal-level", relies)
 
 
 # --- the chaos reroll, conflicts and safe swaps (spec §§ "Chaos reroll",
@@ -1728,6 +1922,434 @@ class Conflicts(unittest.TestCase):
         blocked = reroll_route("reroll-safe-swap", blocked=frozenset({HYSTERIA})).reroll_record()
         self.assertEqual([s["goal"] for s in blocked["steps"]], ["remove-down", "reroll"])
 
+    def test_v2_blueprints_carry_the_safe_swap(self):
+        # 1.0.2 (§ "Safe swaps", "Which blueprints carry it"): every
+        # state-ordered blueprint but fractured-essence-swap has one `swap`
+        # step, listed after its `remove` step (after `light-last` where it
+        # has none), with the facts the chaos reroll names for it
+        six = V2 + ["body-armours-single-prefix", "weapons-physical-generic"]
+        for bp_id in V2:
+            with self.subTest(model=bp_id):
+                ids = [s.id for s in sm.BLUEPRINTS[bp_id].steps]
+                self.assertEqual([s.id for s in sm.BLUEPRINTS[bp_id].steps if sm.is_swap_step(s)], ["swap"])
+                self.assertEqual(ids[ids.index("swap") - 1], "remove")
+                self.assertLessEqual(set(sm.SWAP_FACTS), set(sm.BLUEPRINTS[bp_id].relies_on))
+        for name in six:
+            with self.subTest(shipped=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                ids = [s["id"] for s in shipped["step"]]
+                swaps = [s["id"] for s in shipped["step"]
+                         if any(a["currency"] == sm.SWAP for a in s.get("action", []))]
+                self.assertEqual(swaps, ["swap"])
+                self.assertEqual(shipped.get("order"), "state")
+                before = "light-last" if name == "weapons-physical-generic" else "remove"
+                self.assertEqual(ids[ids.index("swap") - 1], before)
+                self.assertLessEqual(set(sm.SWAP_FACTS), set(shipped["relies_on"]))
+        essence_swap = tomllib.loads((BLUEPRINT_DIR / "fractured-essence-swap.toml").read_text(encoding="utf-8"))
+        self.assertFalse([s for s in essence_swap["step"]
+                          if any(a["currency"] == sm.SWAP for a in s.get("action", []))])
+        # the case: a full suffix side of non-targets makes the swap certain
+        # at the item as it stands, so each rare route takes it first
+        c = case("swap-rare-clean-safe")
+        for bp_id in V2:
+            with self.subTest(case=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        first = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], c).record()["steps"][0]
+        self.assertEqual((first["currency"], first["certain"], first["placed"]), (HYSTERIA, True, "certain"))
+        # control: the same blueprint without the step annuls and slams instead
+        bare = copy.deepcopy(sm.BLUEPRINTS["rare-clean-then-slam"])
+        bare.steps = [s for s in bare.steps if not sm.is_swap_step(s)]
+        self.assertNotIn(HYSTERIA, json.dumps(sm.plan(bare, c).record()))
+
+    def test_add_route_swap_only_when_certain(self):
+        # 1.0.2 (§ "Safe swaps", "Only where it is certain"): attempt 1's
+        # magic ring, Mana (prefix) and Fire Resistance (suffix) on it, Life
+        # by Essence of the Body and Mana Regeneration by Essence of
+        # Hysteria missing. Once the essence makes it rare, the route
+        # desecrates a suffix for the regeneration; the swap's removal there
+        # may take three targets in four, and an unrevealed modifier waits
+        # for its target, so it is no swap state, and no state is certain
+        def mod(alias, level):
+            return {"alias": alias, "role": "target", "fractured": False, "desecrated": False,
+                    "unrevealed": False, "level": level}
+        c = sm.case_from_dict({
+            "id": "magic-ring-hysteria", "class": "Rings", "rarity": "magic",
+            "prefixes": [mod("p1", 60)], "suffixes": [mod("s1", 45)],
+            "targets": [{"alias": "p1", "side": "prefix", "pool": "base", "essence": None},
+                        {"alias": "s1", "side": "suffix", "pool": "base", "essence": None},
+                        {"alias": "p2", "side": "prefix", "pool": "base", "essence": "essence-of-the-body"},
+                        {"alias": "s2", "side": "suffix", "pool": "base", "essence": None, "family": "f-s2",
+                         "swap": HYSTERIA, "swap_kind": "corrupted-essence"}],
+            "blocked": [], "hardest": "s2", "expect": {}})
+        bp = sm.BLUEPRINTS["magic-augment-essence"]
+        record = sm.plan(bp, c).record()
+        self.assertTrue(record["complete"])
+        self.assertEqual([s["currency"] for s in record["steps"]], ["essence-of-the-body", "desecrate", "reveal"])
+        self.assertNotIn(HYSTERIA, json.dumps(record))
+        # the swap fits at the desecrated state (three targets in four at
+        # risk), but is placed nowhere on this blueprint
+        st = sm.State.from_case(c)
+        for _ in range(2):
+            sm.ensure_bindings(st, bp)
+            choice, _ = sm.next_step(st, bp, sm.accounting(st))
+            st = sm.apply_hit(st, choice)
+        self.assertTrue(any(m.unrevealed and m.waits_for == "s2" for m in st.item.mods()))
+        got, _ = sm.swap_fit(st, sm.swap_target(st))
+        self.assertEqual(sm.swap_loss(got), (3, 4))
+        self.assertIsNone(sm.swap_spot(st, bp))
+        self.assertIn("certain removal", sm.safe_swap(st, bp, sm.accounting(st)))
+        # control: the same blueprint with a `reroll` step keeps the chaos
+        # reroll's lowest-loss fallback, and takes the swap at that state
+        rerolls = copy.deepcopy(bp)
+        rerolls.steps = list(rerolls.steps) + [sm.REROLL]
+        swap = json.loads(json.dumps(sm.plan(rerolls, c).record()))["steps"][-1]
+        self.assertEqual((swap["currency"], swap["certain"], swap["placed"]), (HYSTERIA, False, "lowest-loss"))
+
+
+# --- a flux in state order (spec § "A flux in state order") ------------------
+
+BLAZING, CHILLING, CRACKLING, VOID = "blazing-flux", "chilling-flux", "crackling-flux", "void-flux"
+
+
+def flux_ring(suffixes, targets):
+    """A rare ring, its one prefix a target, with these suffixes as
+    (alias, role, resistance, fractured), and these targets as (alias,
+    resistance) after the prefix one."""
+    def mod(alias, role, res=None, fractured=False, level=40):
+        return {"alias": alias, "role": role, "fractured": fractured, "desecrated": False,
+                "unrevealed": False, "level": level, "resistance": res}
+    return sm.case_from_dict({
+        "id": "flux-ring", "class": "Rings", "rarity": "rare",
+        "prefixes": [mod("p1", "target", level=60)],
+        "suffixes": [mod(a, r, res, f, 30 + i) for i, (a, r, res, f) in enumerate(suffixes)],
+        "targets": [{"alias": "p1", "side": "prefix", "pool": "base", "essence": None}]
+                   + [{"alias": a, "side": "suffix", "pool": "base", "essence": None, "resistance": res}
+                      for a, res in targets],
+        "blocked": [], "hardest": None, "expect": {}})
+
+
+class StateFlux(unittest.TestCase):
+    def test_state_flux_converts_the_one_matching_resistance(self):
+        # flux-state-certain: one lightning resistance, no target; the fire
+        # target missing. Blazing Flux fits, certain, aims at the fire
+        # target, and its hit turns the lightning one into it in place
+        c = case("flux-state-certain")
+        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam"):
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.action.currency, choice.side), ("flux", BLAZING, None))
+        self.assertTrue(sm.flux_certain(st, BLAZING))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([(m.alias, m.role, m.resistance) for m in after.item.suffix], [("s1", "target", "fire")])
+        self.assertEqual(len(after.item.mods()), len(st.item.mods()), "a convert changes no slot count")
+        self.assertFalse(sm.missing(after))
+        # each flux in turn: the target's type decides the flux taken, its
+        # sources what it may turn (Chilling and Crackling included)
+        for target, have, want in (("cold", "fire", CHILLING), ("lightning", "cold", CRACKLING),
+                                   ("chaos", "fire", VOID), ("fire", "cold", BLAZING)):
+            ring = flux_ring([("junk-s1", "junk", have, False)], [("s1", target)])
+            record = sm.plan(bp, ring).record()
+            with self.subTest(target=target):
+                self.assertEqual(record["steps"], [{"goal": "convert", "side": None, "currency": want,
+                                                    "omens": [], "certain": True}])
+        # two matches, one a target: one in two, not certain, and the miss
+        # would turn the target (`target-lost`)
+        two = flux_ring([("s2", "target", "cold", False), ("junk-s1", "junk", "lightning", False)],
+                        [("s1", "fire"), ("s2", "cold")])
+        first = sm.plan(sm.REROLL_BLUEPRINTS["chaos-reroll"], two).reroll_record()["steps"][0]
+        self.assertEqual((first["currency"], first["certain"], first["miss"]), (BLAZING, False, "target-lost"))
+        # a fractured match beside the one it alters: it fits, odds unknown,
+        # so not certain; the hit leaves the fractured one alone
+        fractured = flux_ring([("junk-s1", "junk", "cold", True), ("junk-s2", "junk", "lightning", False)],
+                              [("s1", "fire")])
+        st = sm.State.from_case(fractured)
+        sm.ensure_bindings(st, bp)
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual(choice.action.currency, BLAZING)
+        self.assertFalse(sm.flux_certain(st, BLAZING))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([(m.alias, m.fractured) for m in after.item.suffix], [("junk-s1", True), ("s1", False)])
+        # control: the blueprint without the step desecrates the last target
+        bare = copy.deepcopy(bp)
+        bare.steps = [s for s in bare.steps if s.goal != "convert"]
+        self.assertEqual([s["goal"] for s in sm.plan(bare, c).record()["steps"]], ["desecrate", "reveal"])
+
+    def test_state_flux_refused_beside_its_own_type(self):
+        # a fire resistance below the floor is on the ring (a non-target), so
+        # Blazing Flux cannot make the fire target: no alternative fits,
+        # and the route desecrates for it instead
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        ring = flux_ring([("junk-s1", "junk", "fire", False), ("junk-s2", "junk", "cold", False)],
+                         [("s1", "fire")])
+        st = sm.State.from_case(ring)
+        sm.ensure_bindings(st, bp)
+        got = sm.evaluate(st, sm.FLUX_STEP, sm.accounting(st))
+        self.assertIsInstance(got, str)
+        self.assertIn("cannot make a second", got)
+        record = sm.plan(bp, ring).record()
+        self.assertNotIn("convert", [s["goal"] for s in record["steps"]])
+        # a flux that could only turn a target does not fit either
+        only_target = flux_ring([("s2", "target", "cold", False)], [("s1", "fire"), ("s2", "cold")])
+        self.assertNotIn("convert", [s["goal"] for s in sm.plan(bp, only_target).record()["steps"]])
+        # nor one whose only match is fractured
+        fractured = flux_ring([("junk-s1", "junk", "cold", True)], [("s1", "fire")])
+        self.assertNotIn("convert", [s["goal"] for s in sm.plan(bp, fractured).record()["steps"]])
+        # nor a target that is no plain resistance: the goal is not open
+        plain = flux_ring([("junk-s1", "junk", "cold", False)], [("s1", None)])
+        st = sm.State.from_case(plain)
+        self.assertFalse(sm.goal_open(st, sm.FLUX_STEP, sm.accounting(st)))
+        # control: without the fire one the flux is taken
+        control = flux_ring([("junk-s2", "junk", "cold", False)], [("s1", "fire")])
+        self.assertEqual(sm.plan(bp, control).record()["steps"][0]["currency"], BLAZING)
+
+    def test_certain_flux_goes_before_a_certain_removal(self):
+        # flux-state-before-removal: the suffixes are full of non-targets,
+        # so `remove` is a certain removal; the certain flux is the first
+        # candidate and is not passed over for it
+        c = case("flux-state-before-removal")
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        st, listed = candidates(c, "rare-clean-then-slam")
+        cands = dict(listed)
+        self.assertEqual([i for i, _ in listed][:2], ["flux", "remove"])
+        self.assertTrue(sm.certain_removal(st, cands["remove"]))
+        self.assertTrue(sm.certain_convert(st, cands["flux"]))
+        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam"):
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        # the hit turns the first match in the item's order, the cold one
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([m.alias for m in after.item.suffix], ["s1", "junk-s2", "junk-s3"])
+        # control: an uncertain flux (one match a target) keeps its file
+        # place, and the certain removal moves ahead of it
+        uncertain = copy.deepcopy(c)
+        uncertain.targets = c.targets + (sm.Target("s2", "suffix", "base", None, resistance="cold"),)
+        uncertain.item.suffix[0].role = "target"
+        uncertain.item.suffix[0].alias = "s2"
+        first = sm.plan(bp, uncertain).record()["steps"][0]
+        self.assertEqual(first["goal"], "remove-unwanted")
+        # control: the rule moved it; without it the removal went first
+        old = copy.deepcopy(bp)
+        saved = sm.certain_convert
+        try:
+            sm.certain_convert = lambda state, choice: False
+            self.assertEqual(sm.plan(old, c).record()["steps"][0]["goal"], "remove-unwanted")
+        finally:
+            sm.certain_convert = saved
+
+    def test_v2_and_reroll_blueprints_carry_the_flux_step(self):
+        # one `convert` step, the four fluxes in order, listed before
+        # `remove` (`remove-down`), in the model and the shipped files
+        fluxes = [BLAZING, CHILLING, CRACKLING, VOID]
+        self.assertEqual(list(sm.FLUXES), fluxes)
+        for bp_id, bp in list(sm.BLUEPRINTS.items()) + list(sm.REROLL_BLUEPRINTS.items()):
+            with self.subTest(model=bp_id):
+                ids = [s.id for s in bp.steps]
+                self.assertEqual([s.id for s in bp.steps if s.goal == "convert"], ["flux"])
+                removal = "remove-down" if "remove-down" in ids else "remove"
+                self.assertLess(ids.index("flux"), ids.index(removal))
+                self.assertEqual([a.currency for a in sm.FLUX_STEP.actions], fluxes)
+        for name in V2 + ["body-armours-single-prefix", REROLL, FRACTURE_FIRST]:
+            with self.subTest(shipped=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                converts = [s for s in shipped["step"] if s["goal"] == "convert"]
+                self.assertEqual(len(converts), 1)
+                self.assertEqual([a["currency"] for a in converts[0]["action"]], fluxes)
+                self.assertEqual(converts[0].get("bind"), "any-remaining")
+                ids = [s["id"] for s in shipped["step"]]
+                removal = "remove-down" if "remove-down" in ids else "remove"
+                self.assertLess(ids.index(converts[0]["id"]), ids.index(removal))
+        for name in ("weapons-physical-generic", "fractured-essence-swap"):
+            with self.subTest(none=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                self.assertFalse([s for s in shipped["step"] if s["goal"] == "convert"])
+
+
+# --- Regal, Alchemy and a plain Chaos Orb in state order (spec § "Regal,
+# Alchemy and Chaos in state order") -----------------------------------------
+
+REGALS = ["perfect-regal-orb", "greater-regal-orb", "regal-orb"]
+CHAOS_ORBS = ["perfect-chaos-orb", "greater-chaos-orb", "chaos-orb"]
+MAGIC_ROUTES = ["magic-augment-essence", "body-armours-single-prefix", "weapons-physical-generic"]
+
+
+def shipped_steps(name):
+    return tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+
+
+class StateCurrencies(unittest.TestCase):
+    def test_state_regal_makes_a_magic_item_rare(self):
+        # regal-magic-no-essence: a full magic ring, its missing prefix
+        # target added by no essence; the Perfect Regal Orb makes it rare
+        # with that target, its two targets kept
+        c = case("regal-magic-no-essence")
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["magic-augment-essence"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, reasons = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.action.currency, choice.side), ("regal", REGALS[0], None))
+        self.assertEqual(reasons["essence"], "cannot bind")
+        after = sm.apply_hit(st, choice)
+        self.assertEqual(after.item.rarity, "rare")
+        self.assertEqual([m.alias for m in after.item.prefix], ["p1", "p2"])
+        self.assertEqual([m.alias for m in after.item.suffix], ["s1"])
+        # a miss leaves a non-target, as an add's does
+        route = sm.plan(bp, c)
+        self.assertEqual(sm.miss_kind(route.steps[0]), "filler")
+        # it needs a magic item: on the rare it made it does not fit
+        got = sm.fit(after, sm.REGAL_STEP, None, 0, sm.accounting(after))
+        self.assertEqual(got, (None, "needs a magic item"))
+        # control: an essence that adds the missing target is taken first
+        with_essence = copy.deepcopy(c)
+        with_essence.targets = c.targets[:2] + (sm.Target("p2", "prefix", "base", "lesser-essence-of-the-body"),)
+        first = sm.plan(bp, with_essence).record()["steps"][0]
+        self.assertEqual(first["currency"], "lesser-essence-of-the-body")
+        # control: the blueprint without the step has no candidate
+        bare = copy.deepcopy(bp)
+        bare.steps = [s for s in bare.steps if s.id != "regal"]
+        self.assertEqual(sm.plan(bare, c).kind, "route-cannot-finish")
+        # the shipped magic routes list it right after `essence`, guarded to
+        # a magic item, Perfect first, no omen
+        self.assertEqual([a.currency for a in sm.REGAL_STEP.actions], REGALS)
+        for name in MAGIC_ROUTES:
+            with self.subTest(shipped=name):
+                steps = shipped_steps(name)["step"]
+                ids = [s["id"] for s in steps]
+                regal = steps[ids.index("regal")]
+                self.assertEqual(ids.index("regal"), ids.index("essence") + 1)
+                self.assertEqual((regal["goal"], regal["guard"]), ("add-wanted", {"rarity": ["magic"]}))
+                self.assertEqual([a["currency"] for a in regal["action"]], REGALS)
+                self.assertFalse([a for a in regal["action"] if a.get("omens")])
+
+    def test_state_alchemy_projects_two_and_two(self):
+        # alchemy-normal-start: no transmutation fits, so the Orb of
+        # Alchemy makes the ring rare with two fillers on each side
+        # (`alchemy-two-two`); the side slam then has one prefix slot free
+        c = case("alchemy-normal-start")
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["magic-augment-essence"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, reasons = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.step.goal, choice.action.currency), ("alchemy", "fill", sm.ALCHEMY))
+        self.assertEqual(reasons["transmute"], "every alternative blocked")
+        after = sm.apply_hit(st, choice)
+        self.assertEqual(after.item.rarity, "rare")
+        self.assertEqual([[m.role for m in after.item.side(s)] for s in sm.SIDES],
+                         [["filler", "filler"], ["filler", "filler"]])
+        self.assertEqual(sm.missing(after), sm.missing(st), "an alchemy places no target")
+        self.assertEqual(sm.miss_kind(sm.plan(bp, c).steps[0]), "none")
+        # it does not fit a magic item: what it keeps there is not stated
+        magic = copy.deepcopy(st)
+        magic.item.rarity = "magic"
+        got = sm.fit(magic, sm.ALCHEMY_STEP, None, 0, sm.accounting(magic))
+        self.assertEqual(got, (None, "what it keeps on a magic item is not stated"))
+        # control: with the transmutes unblocked, the transmute is first
+        open_ = copy.deepcopy(c)
+        open_.blocked = frozenset()
+        self.assertEqual(sm.plan(bp, open_).record()["steps"][0]["currency"], "perfect-orb-of-transmutation")
+        # the shipped magic routes list it right after `transmute`, guarded
+        # to a normal item, and rely on `alchemy-two-two`
+        self.assertIn("alchemy-two-two", bp.relies_on)
+        for name in MAGIC_ROUTES:
+            with self.subTest(shipped=name):
+                shipped = shipped_steps(name)
+                steps = shipped["step"]
+                ids = [s["id"] for s in steps]
+                alchemy = steps[ids.index("alchemy")]
+                self.assertEqual(ids.index("alchemy"), ids.index("transmute") + 1)
+                self.assertEqual((alchemy["goal"], alchemy["guard"]), ("fill", {"rarity": ["normal"]}))
+                self.assertEqual([a["currency"] for a in alchemy["action"]], [sm.ALCHEMY])
+                self.assertIn("alchemy-two-two", shipped["relies_on"])
+
+    def test_state_chaos_needs_only_non_targets_at_risk(self):
+        # chaos-state-add: two non-targets, two targets missing, the
+        # exalts blocked; the plain Chaos Orb is the last candidate, takes
+        # the prefix (prefixes first) and places the prefix target
+        c = case("chaos-state-add")
+        for bp_id in V2:
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], c).record(), c.expect[bp_id])
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        st = sm.State.from_case(c)
+        sm.ensure_bindings(st, bp)
+        choice, reasons = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.action.currency, choice.side), ("chaos", CHAOS_ORBS[0], None))
+        self.assertEqual(reasons["side-slam"], "every alternative blocked")
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st)], ["p1", "s1"])
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([m.alias for m in after.item.prefix], ["p1"])
+        self.assertEqual([m.alias for m in after.item.suffix], ["junk-s1"])
+        self.assertEqual(sm.miss_kind(sm.plan(bp, c).steps[0]), "filler")
+        # a target its removal may take: it does not fit, so the route
+        # holding the prefix target has no candidate once the exalts are out
+        with_target = copy.deepcopy(c)
+        with_target.item.prefix[0].role, with_target.item.prefix[0].alias = "target", "p1"
+        with_target.targets = c.targets + (sm.Target("p2", "prefix", "base", None),)
+        st2 = sm.State.from_case(with_target)
+        got = sm.fit(st2, sm.CHAOS_STEP, None, 0, sm.accounting(st2))
+        self.assertEqual(got, (None, "its removal may take a target"))
+        self.assertEqual(sm.plan(bp, with_target).kind, "route-cannot-finish")
+        # a fractured target is out of the removal's reach: it still fits
+        fractured = copy.deepcopy(with_target)
+        fractured.item.prefix[0].fractured = True
+        st3 = sm.State.from_case(fractured)
+        self.assertEqual(sm.fit(st3, sm.CHAOS_STEP, None, 0, sm.accounting(st3)), ([], ""))
+        # a side with room only for some removals: the prefixes full of
+        # non-targets beside a non-target suffix, so a prefix target has a
+        # free slot only if the removal takes a prefix; the suffix target
+        # has one whichever it takes
+        full = copy.deepcopy(c)
+        junk = full.item.prefix[0]
+        full.item.prefix = [junk, sm.Mod("junk-p2", "junk", level=20), sm.Mod("junk-p3", "junk", level=30)]
+        st4 = sm.State.from_case(full)
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st4)], ["s1"])
+        # a family a staying modifier holds is left out; the removed one's
+        # may come back (`chaos-replacement-family`)
+        family = copy.deepcopy(c)
+        family.item.prefix[0].family = "life"
+        family.targets = (sm.Target("p1", "prefix", "base", None, family="life"), c.targets[1])
+        st5 = sm.State.from_case(family)
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st5)], ["s1"])
+        one = copy.deepcopy(family)
+        one.item.suffix = []
+        st6 = sm.State.from_case(one)
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st6)], ["p1", "s1"])
+        # control: a whittle stays a removal, and the reroll's Chaos Orb the
+        # reroll; with the exalts open the slam comes first
+        self.assertEqual(sm.REMOVE.goal, "remove-unwanted")
+        self.assertEqual(sm.REROLL.goal, "reroll")
+        open_ = copy.deepcopy(c)
+        open_.blocked = frozenset()
+        self.assertEqual(sm.plan(bp, open_).record()["steps"][0]["currency"], "perfect-exalted-orb")
+        # the shipped rare routes end with it, guarded to a rare item, and
+        # rely on the reroll's facts
+        self.assertEqual([a.currency for a in sm.CHAOS_STEP.actions], CHAOS_ORBS)
+        for name in ("rare-clean-then-slam", "close-a-side"):
+            with self.subTest(shipped=name):
+                shipped = shipped_steps(name)
+                last = shipped["step"][-1]
+                self.assertEqual((last["id"], last["goal"], last["guard"]),
+                                 ("chaos", "add-wanted", {"rarity": ["rare"]}))
+                self.assertEqual([a["currency"] for a in last["action"]], CHAOS_ORBS)
+                self.assertFalse([a for a in last["action"] if a.get("omens")])
+                self.assertLessEqual({"chaos-replacement-family", "chaos-replacement-side", "family-excludes"},
+                                     set(shipped["relies_on"]))
+                self.assertEqual(sm.BLUEPRINTS[name].steps[-1], sm.CHAOS_STEP)
+        # no new step has the goal `reroll`, which the route order reads
+        for name in MAGIC_ROUTES + ["rare-clean-then-slam", "close-a-side"]:
+            with self.subTest(no_reroll=name):
+                self.assertFalse([s for s in shipped_steps(name)["step"] if s["goal"] == "reroll"])
+
 
 # --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The
 # reroll cases") ---------------------------------------------------------------
@@ -2024,6 +2646,95 @@ class RouteChance(unittest.TestCase):
         for r in sm.load_route_chance()["recommendations"]:
             with self.subTest(recommendation=r["id"]):
                 self.assertTrue(sm._close(r["expect"], sm.recommend([(rid, solved[rid]) for rid in r["routes"]])))
+
+
+class SideRecovery(unittest.TestCase):
+    """The side-only recovery loop (spec "The side-only recovery loop"):
+    an essence swap's miss, and a full side the route frees before it
+    desecrates, both followed by the route chance."""
+
+    def test_side_recovery_chains_match_the_recorded_values(self):
+        recorded = chains()
+        for cid in ("swap-miss-side-recovery", "full-side-desecration-recovery", "recovery-without-readd"):
+            with self.subTest(chain=cid):
+                c = recorded[cid]
+                got = sm.solve_chain(c)
+                self.assertTrue(sm._close(c["expect"], got), (c["expect"], got))
+                self.assertEqual(sm.simulation_problems(c), [])
+        swap = sm.solve_chain(recorded["swap-miss-side-recovery"])
+        # the miss is followed: the route always finishes, the essence is
+        # used again on the half of the annulments that take its modifier
+        self.assertAlmostEqual(swap["chance"], 1.0, places=9)
+        self.assertAlmostEqual(swap["uses"]["essence-of-hysteria"], 1.5, places=9)
+        self.assertAlmostEqual(swap["uses"]["omen-of-dextral-annulment"], 1.0, places=9)
+        self.assertAlmostEqual(swap["tries"]["annul"], 2.0, places=9)
+        full = sm.solve_chain(recorded["full-side-desecration-recovery"])
+        self.assertAlmostEqual(full["chance"], 1.0, places=9)
+        self.assertAlmostEqual(full["uses"]["desecrate"], 2.0, places=9)
+        # no state of either loop desecrates a full side: the bone comes
+        # only after the side annulment freed the slot
+        for cid in ("swap-miss-side-recovery", "full-side-desecration-recovery"):
+            states = {s["id"]: s for s in recorded[cid]["states"]}
+            into = {o["to"]: s["step"] for s in states.values() for o in s.get("outcomes", [])}
+            self.assertIn(into["desecrate"], {"remove-unwanted", "remove-desecrated"}, cid)
+
+    def test_a_recovery_without_a_readd_step_fails(self):
+        none = sm.solve_chain(chains()["recovery-without-readd"])
+        self.assertAlmostEqual(none["chance"], 0.5, places=9)
+        self.assertAlmostEqual(none["uses"]["essence-of-hysteria"], 1.0, places=9)
+        # control: the same swap whose miss is followed by a re-add finishes
+        followed = copy.deepcopy(chains()["recovery-without-readd"])
+        followed["states"][0]["outcomes"][1]["to"] = "readd"
+        followed["states"].append({"id": "readd", "step": "desecrate", "uses": {"desecrate": 1},
+                                   "outcomes": [{"to": "done", "chance": 1.0}]})
+        self.assertAlmostEqual(sm.solve_chain(followed)["chance"], 1.0, places=9)
+
+    def test_essence_swap_desecrated_take_chain_matches_the_recorded_value(self):
+        # both takes of the essence swap (`essence-takes-desecrated`): the
+        # ordinary take goes on to Light and the bone; the desecrated one
+        # fills the side again, and when its side annulment takes the
+        # essence's modifier, the essence adds it back with Omen of
+        # Sinistral Crystallisation (`essence-crystallised`, Amendment 4)
+        c = chains()["essence-swap-desecrated-take"]
+        got = sm.solve_chain(c)
+        self.assertTrue(sm._close(c["expect"], got), (c["expect"], got))
+        self.assertEqual(sm.simulation_problems(c), [])
+        self.assertIn("desecrated", c["about"])
+        self.assertAlmostEqual(got["chance"], 1.0, places=9)
+        self.assertAlmostEqual(got["uses"]["perfect-essence-of-ice"], 1.25, places=9)
+        self.assertAlmostEqual(got["uses"]["omen-of-sinistral-crystallisation"], 0.25, places=9)
+        self.assertAlmostEqual(got["uses"]["omen-of-sinistral-annulment"], 0.5, places=9)
+        self.assertAlmostEqual(got["uses"]["orb-of-annulment"], 2.0, places=9)
+        self.assertAlmostEqual(got["uses"]["omen-of-light"], 1.5, places=9)
+        for bone in ("desecrate", "omen-of-sinistral-necromancy", "reveal", "omen-of-abyssal-echoes"):
+            self.assertAlmostEqual(got["uses"][bone], 2.0, places=9, msg=bone)
+        # any reveal chance gives the same route chance and the same essence
+        # uses: no branch fails
+        for r in (0.25, 0.9):
+            other = copy.deepcopy(c)
+            reveal = next(s for s in other["states"] if s["id"] == "reveal")
+            reveal["outcomes"] = [{"to": "done", "chance": r}, {"to": "light", "chance": 1 - r}]
+            solved = sm.solve_chain(other)
+            self.assertAlmostEqual(solved["chance"], 1.0, places=9, msg=r)
+            self.assertAlmostEqual(solved["uses"]["perfect-essence-of-ice"], 1.25, places=9, msg=r)
+        # control: with one take only (the ordinary one), the route always
+        # finishes and neither side omen is used
+        one = copy.deepcopy(c)
+        one["states"][0]["outcomes"] = [{"to": "light", "chance": 1.0}]
+        solved = sm.solve_chain(one)
+        self.assertAlmostEqual(solved["chance"], 1.0, places=9)
+        self.assertNotIn("omen-of-sinistral-annulment", solved["uses"])
+        self.assertNotIn("omen-of-sinistral-crystallisation", solved["uses"])
+
+    def test_essence_swap_chain_without_its_readd_ends_at_three_in_four(self):
+        # the control for the re-add: the same chain with `readd` sent to
+        # failed is replan 2's chain, whose lost branch ends the attempt
+        c = copy.deepcopy(chains()["essence-swap-desecrated-take"])
+        readd = next(s for s in c["states"] if s["id"] == "readd")
+        readd["outcomes"] = [{"to": "failed", "chance": 1.0}]
+        got = sm.solve_chain(c)
+        self.assertAlmostEqual(got["chance"], 0.75, places=9)
+        self.assertLess(got["chance"], sm.solve_chain(chains()["essence-swap-desecrated-take"])["chance"])
 
 
 if __name__ == "__main__":

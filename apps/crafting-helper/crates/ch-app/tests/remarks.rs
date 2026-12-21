@@ -109,7 +109,8 @@ fn a_missed_exalt_above_the_lowest_level_is_annulled() {
     // Annulment (the suffix side holds fire), with its odds.
     assert_eq!(s.uses, [ANNUL, SINISTRAL]);
     assert!(s.instruction.starts_with(ANNUL), "{}", s.instruction);
-    let odds = s.odds.as_deref().unwrap();
+    assert_eq!(s.odds.as_deref(), Some("~33%"));
+    let odds = s.odds_detail.as_deref().unwrap();
     assert!(odds.contains("1 of 3"), "{odds}");
     assert_eq!(s.fallback, None);
     assert_eq!(step(&view).try_number, 1);
@@ -150,9 +151,12 @@ fn a_removal_step_names_the_modifier_it_removes() {
     // Planning issue #28's ring on `rare-clean-then-slam`: the route's list
     // starts with the removal, a plain annulment (the suffix side holds no
     // target), naming the three unwanted modifiers and not mana, a target.
+    // The fluxes are blocked: with one, the route fluxes the Cold
+    // Resistance into Chaos Resistance first.
     let app = start(tmp.path(), &shell);
     app.grab_text(Some(&slots_item("rare-one-target")));
     app.set_targets(&one_target_targets());
+    app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("rare-clean-then-slam");
     let remove = &route(&view).steps[0];
     assert_eq!(remove.id, "remove");
@@ -170,9 +174,9 @@ fn a_removal_step_names_the_modifier_it_removes() {
         remove.instruction
     );
     assert!(
-        remove.odds.as_deref().unwrap().contains("3 of 4"),
+        remove.odds_detail.as_deref().unwrap().contains("3 of 4"),
         "{:?}",
-        remove.odds
+        remove.odds_detail
     );
     assert_eq!(remove.fallback, None);
     assert!(remove.targets.is_empty());
@@ -265,6 +269,9 @@ fn the_desecrate_step_names_the_hardest_target() {
     let app = start(tmp.path(), &shell);
     app.grab_text(Some(&slots_item("rare-one-target")));
     app.set_targets(&one_target_targets());
+    // With a flux the route makes Chaos Resistance out of the Cold one and
+    // desecrates nothing: the fluxes are blocked for this craft.
+    app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("essence-desecrate-double-slam");
     // The engine's `hardest` binding is chaos resistance (spawn weight
     // 250): the desecrate line names it, on its side, with its omen.

@@ -1,0 +1,15 @@
+Item Class: One Hand Swords
+Rarity: Rare
+Doom Edge
+Sabre
+--------
+Requires: Level 71
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Cruel" (Tier: 3) — Damage, Physical, Attack }
+140(135-154)% increased Physical Damage
+{ Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
+Adds 16(13-20) to 29(23-35) Physical Damage
+{ Suffix Modifier "of Fame" (Tier: 3) — Attack, Speed }
+21(20-22)% increased Attack Speed

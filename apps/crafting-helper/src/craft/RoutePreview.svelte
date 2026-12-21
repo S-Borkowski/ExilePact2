@@ -26,9 +26,22 @@
   // asked for), the thin mark, the stamp of where the prices are from, and
   // the Base price field, which sends `set_base_price` and shows the view's
   // value. The words are Rust's; the labels and the field's help are ours.
+  // Since 1.0.2: the chance is the short form alone (Rust's `chance_words`:
+  // a certain route says it always finishes), its detail on demand
+  // under it (§ "Short odds and their detail"); the cost is one line in
+  // Exalted, Chaos and Divine Orbs side by side, its breakdown, its detail
+  // and the thin mark on demand under it (§ "The cost in three units"); and
+  // under the cost (or under the chance with the cost off), the
+  // fractured-base note: the hardest target's base first, the others on
+  // demand, and what it does not count (§ "The fractured-base note").
+  // Above that note, when the view carries it, the fracture offer
+  // (`FractureOffer.svelte`): its Preview sends `choose_route`, as the select
+  // does, and moves focus to the select.
   import type { Send } from '../bridge';
   import type { ChosenTarget, PlanningView, PricesView, RelaxationView, StepLineView } from '../ipc';
+  import FractureOffer from './FractureOffer.svelte';
   import StepFacts from './StepFacts.svelte';
+  import { firstWord, restWords } from './words';
 
   let { planning, prices, send }: { planning: PlanningView; prices: PricesView | undefined; send: Send } = $props();
 
@@ -58,6 +71,15 @@
   function lower(r: RelaxationView): void {
     const targets = planning.targets.map((t) => ({ mod_id: t.mod_id, floor: t.mod_id === r.mod_id ? r.to : t.floor }));
     send('set_targets', { targets });
+  }
+
+  /** The route select, where focus goes after the fracture offer's Preview. */
+  let routeSelect = $state<HTMLSelectElement | null>(null);
+
+  /** The fracture offer's Preview: the select's own command, then focus on the select, which the next view sets to that route. */
+  function previewRoute(blueprint: string): void {
+    send('choose_route', { blueprint });
+    routeSelect?.focus();
   }
 
   /** What the Base price field holds as a price: null when empty, undefined when it is no number from 0 up. */
@@ -120,7 +142,13 @@
     {/if}
     {#if preview.routes.length > 1}
       <div class="head">
-        <select class="field" aria-label="Route" value={route.blueprint} onchange={(event) => chooseRoute(event, route.blueprint)}>
+        <select
+          class="field"
+          aria-label="Route"
+          value={route.blueprint}
+          bind:this={routeSelect}
+          onchange={(event) => chooseRoute(event, route.blueprint)}
+        >
           {#each preview.routes as choice (choice.blueprint)}
             <option value={choice.blueprint}>Route {choice.number} · {choice.chance}{choice.recommended ? ' · recommended' : ''}</option>
           {/each}
@@ -128,22 +156,78 @@
       </div>
     {/if}
     <p class="route-source">{route.source}</p>
-    <p class="chance" data-known={route.chance.startsWith('unknown') ? 'false' : 'true'}>
+    {@const chanceKnown = route.chance !== 'chance unknown'}
+    <p class="chance" data-known={chanceKnown ? 'true' : 'false'}>
       <span class="label caps">Chance</span>
-      <span class="line">{route.chance}</span>
+      <span class="line">{route.chance_words}</span>
     </p>
+    <details class="chance-detail">
+      <summary>{chanceKnown ? 'How the chance is counted' : 'Why the chance is unknown'}</summary>
+      <p class="detail">{route.chance_detail}</p>
+    </details>
     {#if route.uses !== null}
       <p class="average-uses">{route.uses}</p>
     {/if}
     {#if prices !== undefined}
+      {@const cost = route.cost}
+      {@const shown = cost ? cost.amounts.filter((a) => a.amount !== null) : []}
       <div class="cost">
-        <p class="cost-line" data-complete={route.cost?.complete ? 'true' : 'false'}>
+        <p class="cost-line" data-complete={cost?.complete ? 'true' : 'false'} data-at-least={cost?.at_least ? 'true' : 'false'}>
           <span class="label caps">Cost</span>
-          <span class="line">{route.cost ? route.cost.text : prices.line}</span>
+          {#if cost && shown.length > 0}
+            <!-- Rust's headline, its amounts side by side: the text reads as
+                 `cost.text` does, word for word. The label, the total and
+                 the basis each on a line of their own, the total never
+                 wrapping (since 1.0.2); each separator rides with the amount
+                 after it. A narrow block shows each orb's first word, the
+                 rest of the name hidden from sight only. -->
+            <span class="line"
+              ><span class="cost-total"
+                ><span class="qualifier">{cost.at_least ? 'at least' : 'about'}</span>
+                {#each shown as amount, i (amount.unit)}{#if i > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
+                    >{#if i > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
+                    <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
+                  >{/each}</span
+              >
+              {#if cost.basis !== null}<span class="basis">{cost.basis}</span>{/if}</span
+            >
+          {:else}
+            <span class="line">{cost ? cost.text : prices.line}</span>
+          {/if}
         </p>
-        {#if route.cost}
-          {#if route.cost.thin !== null}
-            <p class="cost-thin">{route.cost.thin}</p>
+        {#if cost}
+          {#if cost.breakdown.length > 0 || cost.detail.length > 0 || cost.thin !== null}
+            <details class="cost-breakdown">
+              <summary>Breakdown</summary>
+              {#if cost.breakdown.length > 0}
+                <table class="breakdown">
+                  <thead>
+                    <tr>
+                      <th scope="col">Currency</th><th scope="col" class="num">Uses</th><th scope="col" class="num">Price</th><th
+                        scope="col"
+                        class="num">Share</th
+                      >
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {#each cost.breakdown as share (share.name)}
+                      <tr>
+                        <th scope="row">{share.name}</th>
+                        <td>{share.uses ?? ''}</td>
+                        <td>{share.price}</td>
+                        <td class="share">{share.share}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              {/if}
+              {#each cost.detail as line, i (i)}
+                <p class="cost-detail">{line}</p>
+              {/each}
+              {#if cost.thin !== null}
+                <p class="cost-thin">{cost.thin}</p>
+              {/if}
+            </details>
           {/if}
           <p class="prices-line" data-state={prices.state} data-league-changed={String(prices.league_changed)}>{prices.line}</p>
         {/if}
@@ -164,6 +248,33 @@
             <p class="base-help" id="{uid}-base-help">What you paid for the base. Counted once per finished item.</p>
           </div>
         {/if}
+      </div>
+    {/if}
+    {#if preview.fracture_offer}
+      <FractureOffer offer={preview.fracture_offer} preview={previewRoute} />
+    {/if}
+    {#if preview.fractured_base !== null}
+      {@const fb = preview.fractured_base}
+      <div class="fractured-base" role="group" aria-labelledby="{uid}-fb">
+        <p class="fb-head"><span class="label caps" id="{uid}-fb">From a fractured base</span></p>
+        {#if fb.headline !== null}
+          <p class="fb-headline" data-mod={fb.headline.mod_id}>
+            <span class="fb-text">{fb.headline.text}</span><span class="fb-sep">{': '}</span><span class="fb-result">{fb.headline.result}</span>
+          </p>
+        {/if}
+        {#if fb.others.length > 0}
+          <details class="fb-others">
+            <summary>{fb.headline !== null ? 'The other targets' : 'Each target'}: {fb.others.length}</summary>
+            <ul>
+              {#each fb.others as entry (entry.mod_id)}
+                <li data-mod={entry.mod_id}>
+                  <span class="fb-text">{entry.text}</span><span class="fb-sep">{': '}</span><span class="fb-result">{entry.result}</span>
+                </li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+        <p class="fb-note">{fb.note}</p>
       </div>
     {/if}
     {#if planning.targets.length > 0}
@@ -293,7 +404,7 @@
   }
 
   .label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     font-size: var(--size-caption);
     letter-spacing: 0.03em;
   }
@@ -309,21 +420,30 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* An unknown chance is said in words; the muted colour only repeats it. */
+  /* The chance and the average uses are what the player compares between
+     routes (ui-design.md § "Emphasis"): the primary ink at 500. */
+  .chance .line,
+  .average-uses {
+    font-weight: 500;
+  }
+
+  /* An unknown chance is said in words; the plain weight sets it apart. */
   .chance[data-known='false'] .line {
-    color: var(--color-text-muted);
+    font-weight: 400;
   }
 
   .average-uses {
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
   }
 
   /* The average cost, under the average uses: the line, the thin mark, the
      stamp in muted text, then the Base price field and its help. */
   .cost {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-unit);
+    container: cost / inline-size;
   }
 
   .cost-line,
@@ -332,14 +452,147 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A partial total, or why there is none, is said in words, in the same
+     primary ink as a full one: the amount is what the player acts on. */
   .cost-line .line {
     color: var(--color-text-primary);
+    font-weight: 500;
   }
 
-  /* No number (a partial total, or why there is none) is said in words;
-     the secondary colour only repeats it. */
-  .cost-line[data-complete='false'] .line {
+  /* The three amounts side by side: the numbers at 600, so they lead the
+     line the way the chance's figure does. */
+  .cost-line .amount {
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  .cost-line .value {
+    font-weight: 600;
+  }
+
+  .cost-line .qualifier,
+  .cost-line .sep,
+  .cost-line .basis {
+    font-weight: 400;
+  }
+
+  /* Since 1.0.2 the label, the total and the basis each sit on a line of
+     their own, and the total never wraps (`scripts/cost-line.mjs` measures
+     it in both themes at 960 x 680, 880 x 680 and 600 x 480). A line with no
+     amount is prose and wraps as before. */
+  .cost-line .label,
+  .cost-line .line,
+  .cost-line .basis {
+    display: block;
+  }
+
+  .cost-line .cost-total {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .cost-line .basis {
     color: var(--color-text-secondary);
+  }
+
+  /* A cost block narrower than the stress total written out (`at least
+     1,250,000 Exalted Orbs · 12,500,000 Chaos Orbs · 5,100 Divine Orbs`;
+     `scripts/cost-line.mjs` measured 401.8 px in both themes on 2026-12-20,
+     taken up to 408 px for font rasterising) shows each orb's first word;
+     the rest of the name is hidden from sight only, as `.visually-hidden`
+     hides (`app.css`), pinned to the block's top left corner. The same
+     switch in the block's own em (16 px: 25.5em is 408 px) moves with the
+     text size, so at text 200 % the short names come in at twice the width
+     and the total still fits (`corner-safety`, 2026-12-21); the px form is
+     the one `cost-line.mjs` reads. */
+  @container cost (width < 408px) or (width < 25.5em) {
+    .unit-rest {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+
+  /* A disclosure's control: a label's grey in the caption size, so the
+     value above stays the line the eye lands on; its words, sources and
+     dates, are meta lines. */
+  .chance-detail summary,
+  .cost-breakdown summary,
+  .fb-others summary {
+    width: fit-content;
+    color: var(--color-text-secondary);
+    font-size: var(--size-caption);
+    line-height: var(--line-caption);
+    cursor: pointer;
+  }
+
+  .chance-detail .detail,
+  .cost-detail {
+    padding-top: 2px;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .chance-detail {
+    margin-top: calc(var(--space-unit) * -1);
+  }
+
+  .cost-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-unit);
+  }
+
+  /* Each currency the headline counts: its uses, price and share, figures
+     in tabular columns so the shares line up. */
+  .breakdown {
+    margin-top: var(--space-unit);
+    border-collapse: collapse;
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .breakdown th,
+  .breakdown td {
+    padding: 2px calc(var(--space-unit) * 3) 2px 0;
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  .breakdown thead th {
+    color: var(--color-text-secondary);
+    font-size: var(--size-caption);
+    font-weight: 400;
+  }
+
+  /* The figures' headers sit flush with their right-aligned figures. */
+  .breakdown th.num,
+  .breakdown td {
+    text-align: right;
+  }
+
+  .breakdown tbody th {
+    color: var(--color-text-primary);
+    font-weight: 400;
+  }
+
+  /* The share is the figure the breakdown answers with: the primary ink at
+     500. The uses and the price explain it, in a label's grey. */
+  .breakdown td {
+    color: var(--color-text-secondary);
+  }
+
+  .breakdown .share {
+    color: var(--color-text-primary);
+    font-weight: 500;
   }
 
   .cost-thin {
@@ -348,6 +601,47 @@
 
   .prices-line {
     color: var(--color-text-muted);
+  }
+
+  /* The fractured-base note: a section of its own under the cost, the
+     hardest target's base first in the primary ink, its result at 500, the
+     others on demand, then what it does not count. */
+  .fractured-base {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-unit);
+    padding-top: calc(var(--space-unit) * 2);
+    border-top: var(--border-width) solid var(--color-panel-divider);
+  }
+
+  .fb-text {
+    color: var(--color-text-primary);
+  }
+
+  .fb-sep {
+    color: var(--color-text-secondary);
+  }
+
+  .fb-result {
+    color: var(--color-text-primary);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fb-others ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-unit);
+    padding-top: var(--space-unit);
+  }
+
+  .fb-others li {
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+  }
+
+  .fb-note {
+    color: var(--color-text-secondary);
   }
 
   .base-price {

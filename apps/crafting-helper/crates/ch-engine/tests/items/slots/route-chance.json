@@ -129,6 +129,404 @@
         "unknown": null,
         "partial": null
       }
+    },
+    {
+      "id": "swap-miss-side-recovery",
+      "about": "The side-only recovery loop (spec 'The side-only recovery loop') with chances given by hand: an essence swap on a full side whose removal may take a throwaway or the revealed desecrated target, each 1 in 2. A miss takes the target and places the essence's modifier, crafted: the side is full again, so Omen of Dextral Annulment frees a slot first (the other side holds a target), taking the throwaway or the essence's own modifier, each 1 in 2. The latter is added again by the essence on the freed slot (certain here). Then the bone with Omen of Dextral Necromancy, the reveal that offers the target 1 time in 2, and a wrong reveal taken off with Omen of Light. The route always finishes (chance 1). Visits: the annulment A = 1/2 + A/2 = 1; the essence again A/2 = 1/2; the desecration D = 1/2 (from the annulment) + D/2 (after Light) = 1; the reveal 1; Light D/2 = 1/2. Uses: Essence of Hysteria 1 + 1/2 = 1.5; Orb of Annulment 1 + 1/2 = 1.5; the Dextral annulment omen 1; the bone, its omen, the reveal and Abyssal Echoes 1 each; Light 1/2. Tries (visits over the chance of reaching the state): the swap 1, the annulment 1 / (1/2) = 2, the essence again (1/2) / (1/4) = 2, the desecration and the reveal 1 / (1/2) = 2, Light (1/2) / (1/4) = 2. The weakest label is the reveal's estimate.",
+      "start": "swap",
+      "states": [
+        {
+          "id": "swap",
+          "step": "add-wanted",
+          "uses": {
+            "essence-of-hysteria": 1
+          },
+          "outcomes": [
+            {
+              "to": "done",
+              "chance": 0.5
+            },
+            {
+              "to": "annul",
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "id": "annul",
+          "step": "remove-unwanted",
+          "uses": {
+            "orb-of-annulment": 1,
+            "omen-of-dextral-annulment": 1
+          },
+          "outcomes": [
+            {
+              "to": "desecrate",
+              "chance": 0.5
+            },
+            {
+              "to": "essence-again",
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "id": "essence-again",
+          "step": "add-wanted",
+          "uses": {
+            "essence-of-hysteria": 1
+          },
+          "outcomes": [
+            {
+              "to": "annul",
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "id": "desecrate",
+          "step": "desecrate",
+          "uses": {
+            "desecrate": 1,
+            "omen-of-dextral-necromancy": 1
+          },
+          "outcomes": [
+            {
+              "to": "reveal",
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "id": "reveal",
+          "step": "reveal",
+          "uses": {
+            "reveal": 1,
+            "omen-of-abyssal-echoes": 1
+          },
+          "label": "estimate",
+          "outcomes": [
+            {
+              "to": "done",
+              "chance": 0.5
+            },
+            {
+              "to": "light",
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "id": "light",
+          "step": "remove-desecrated",
+          "uses": {
+            "orb-of-annulment": 1,
+            "omen-of-light": 1
+          },
+          "outcomes": [
+            {
+              "to": "desecrate",
+              "chance": 1.0
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "chance": 1.0,
+        "label": "estimate",
+        "uses": {
+          "essence-of-hysteria": 1.5,
+          "orb-of-annulment": 1.5,
+          "omen-of-dextral-annulment": 1.0,
+          "desecrate": 1.0,
+          "omen-of-dextral-necromancy": 1.0,
+          "reveal": 1.0,
+          "omen-of-abyssal-echoes": 1.0,
+          "omen-of-light": 0.5
+        },
+        "tries": {
+          "swap": 1.0,
+          "annul": 2.0,
+          "essence-again": 2.0,
+          "desecrate": 2.0,
+          "reveal": 2.0,
+          "light": 2.0
+        },
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "full-side-desecration-recovery",
+      "about": "The side-only recovery loop from a full side whose missing target is the desecrated one (spec 'The side-only recovery loop'), chances given by hand. State order never desecrates a full side: it frees the slot first. Omen of Dextral Annulment takes the side's throwaway or its other target (the essence's crafted modifier), each 1 in 2; the target taken is added again by the essence (certain here), which fills the side again. Then the bone on the freed slot with Omen of Dextral Necromancy, the reveal that offers the target 1 time in 2, a wrong reveal taken off with Omen of Light. No desecration on a full side is modelled. The route always finishes (chance 1). Visits: the annulment A = 1 + A/2 = 2; the essence A/2 = 1; the desecration D = 1 + D/2 = 2; the reveal 2; Light D/2 = 1. Uses: Orb of Annulment 2 + 1 = 3; the Dextral annulment omen 2; Essence of Hysteria 1; the bone, its omen, the reveal and Abyssal Echoes 2 each; Light 1. Tries: the annulment 2 / 1 = 2, the essence 1 / (1/2) = 2, the desecration and the reveal 2 / 1 = 2, Light 1 / (1/2) = 2.",
+      "start": "annul",
+      "states": [
+        {
+          "id": "annul",
+          "step": "remove-unwanted",
+          "uses": {
+            "orb-of-annulment": 1,
+            "omen-of-dextral-annulment": 1
+          },
+          "outcomes": [
+            {
+              "to": "desecrate",
+              "chance": 0.5
+            },
+            {
+              "to": "essence",
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "id": "essence",
+          "step": "add-wanted",
+          "uses": {
+            "essence-of-hysteria": 1
+          },
+          "outcomes": [
+            {
+              "to": "annul",
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "id": "desecrate",
+          "step": "desecrate",
+          "uses": {
+            "desecrate": 1,
+            "omen-of-dextral-necromancy": 1
+          },
+          "outcomes": [
+            {
+              "to": "reveal",
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "id": "reveal",
+          "step": "reveal",
+          "uses": {
+            "reveal": 1,
+            "omen-of-abyssal-echoes": 1
+          },
+          "label": "estimate",
+          "outcomes": [
+            {
+              "to": "done",
+              "chance": 0.5
+            },
+            {
+              "to": "light",
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "id": "light",
+          "step": "remove-desecrated",
+          "uses": {
+            "orb-of-annulment": 1,
+            "omen-of-light": 1
+          },
+          "outcomes": [
+            {
+              "to": "desecrate",
+              "chance": 1.0
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "chance": 1.0,
+        "label": "estimate",
+        "uses": {
+          "orb-of-annulment": 3.0,
+          "omen-of-dextral-annulment": 2.0,
+          "essence-of-hysteria": 1.0,
+          "desecrate": 2.0,
+          "omen-of-dextral-necromancy": 2.0,
+          "reveal": 2.0,
+          "omen-of-abyssal-echoes": 2.0,
+          "omen-of-light": 1.0
+        },
+        "tries": {
+          "annul": 2.0,
+          "essence": 2.0,
+          "desecrate": 2.0,
+          "reveal": 2.0,
+          "light": 2.0
+        },
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "recovery-without-readd",
+      "about": "The negative control of the side-only recovery loop (spec 'The side-only recovery loop'): an essence swap whose removal takes the desecrated target 1 time in 2, on a route with no step that adds that target again (no bone, no side exalt, no essence for it). The miss is a failed state, not a loop: the chance is 1/2, the essence is used once, its tries 1.",
+      "start": "swap",
+      "states": [
+        {
+          "id": "swap",
+          "step": "add-wanted",
+          "uses": {
+            "essence-of-hysteria": 1
+          },
+          "outcomes": [
+            {
+              "to": "done",
+              "chance": 0.5
+            },
+            {
+              "to": "failed",
+              "chance": 0.5
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "chance": 0.5,
+        "label": null,
+        "uses": {
+          "essence-of-hysteria": 1.0
+        },
+        "tries": {
+          "swap": 1.0
+        },
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "essence-swap-desecrated-take",
+      "about": "Both takes of an essence swap (spec 'The side-only recovery loop', fact essence-takes-desecrated, not established: the owner's account), on the owner's Talisman shape with chances given by hand: Perfect Essence of Ice swaps on the full prefix side, whose removal may take the ordinary throwaway (Gleaming) or the revealed desecrated non-target (Mercenary's), each 1 in 2 (removal-equally-likely); either way Ice's modifier is placed, crafted. After the ordinary take, Omen of Light takes the desecrated modifier off (certain) and the bone with Omen of Sinistral Necromancy fills the freed slot. After the desecrated take the prefix side is full again, so Omen of Sinistral Annulment frees a slot first, taking Gleaming or Ice's modifier, each 1 in 2; Gleaming's loss goes on to the bone, while Ice's loss leaves a free prefix slot, and the step essence-crystallised adds Ice's modifier back: Perfect Essence of Ice again with Omen of Sinistral Crystallisation, whose removal stays on the prefix side (side-crystallisation, documented) and takes Gleaming, the one prefix it may take besides the fractured one, so the re-add is certain and goes on to the bone. The reveal offers the target 1 time in 2 (r = 1/2; any r gives the same chance), a wrong reveal is taken off with Omen of Light and the bone comes again. Chance: 1 (no branch fails; without the re-add the lost branch fails and the chance is 1/2 + 1/2 x 1/2 = 3/4). Visits: the swap 1; the annulment 1/2; the re-add 1/4; Light L = 1/2 + R/2 and the desecration D = L + 1/4 + 1/4 with the reveal R = D, so D = 2, L = 3/2, R = 2. Uses: Perfect Essence of Ice 1 + 1/4 = 5/4; Omen of Sinistral Crystallisation 1/4; Omen of Sinistral Annulment 1/2; Orb of Annulment 1/2 + 3/2 = 2; Omen of Light 3/2; the bone, Sinistral Necromancy, the reveal and Abyssal Echoes 2 each. Tries (visits over the chance of reaching the state): the swap, the annulment and the re-add 1 each; the desecration and the reveal 2 / 1 = 2; Light reached 1/2 + 1/2 x 1/2 = 3/4, so (3/2) / (3/4) = 2. The weakest label is the reveal's estimate.",
+      "start": "swap",
+      "states": [
+        {
+          "id": "swap",
+          "step": "add-wanted",
+          "uses": {
+            "perfect-essence-of-ice": 1
+          },
+          "outcomes": [
+            {
+              "to": "light",
+              "chance": 0.5
+            },
+            {
+              "to": "annul",
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "id": "light",
+          "step": "remove-desecrated",
+          "uses": {
+            "orb-of-annulment": 1,
+            "omen-of-light": 1
+          },
+          "outcomes": [
+            {
+              "to": "desecrate",
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "id": "annul",
+          "step": "remove-unwanted",
+          "uses": {
+            "orb-of-annulment": 1,
+            "omen-of-sinistral-annulment": 1
+          },
+          "outcomes": [
+            {
+              "to": "desecrate",
+              "chance": 0.5
+            },
+            {
+              "to": "readd",
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "id": "readd",
+          "step": "add-wanted",
+          "uses": {
+            "perfect-essence-of-ice": 1,
+            "omen-of-sinistral-crystallisation": 1
+          },
+          "outcomes": [
+            {
+              "to": "desecrate",
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "id": "desecrate",
+          "step": "desecrate",
+          "uses": {
+            "desecrate": 1,
+            "omen-of-sinistral-necromancy": 1
+          },
+          "outcomes": [
+            {
+              "to": "reveal",
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "id": "reveal",
+          "step": "reveal",
+          "uses": {
+            "reveal": 1,
+            "omen-of-abyssal-echoes": 1
+          },
+          "label": "estimate",
+          "outcomes": [
+            {
+              "to": "done",
+              "chance": 0.5
+            },
+            {
+              "to": "light",
+              "chance": 0.5
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "chance": 1.0,
+        "label": "estimate",
+        "uses": {
+          "perfect-essence-of-ice": 1.25,
+          "omen-of-sinistral-crystallisation": 0.25,
+          "omen-of-sinistral-annulment": 0.5,
+          "orb-of-annulment": 2.0,
+          "omen-of-light": 1.5,
+          "desecrate": 2.0,
+          "omen-of-sinistral-necromancy": 2.0,
+          "reveal": 2.0,
+          "omen-of-abyssal-echoes": 2.0
+        },
+        "tries": {
+          "swap": 1.0,
+          "light": 2.0,
+          "annul": 1.0,
+          "readd": 1.0,
+          "desecrate": 2.0,
+          "reveal": 2.0
+        },
+        "unknown": null,
+        "partial": null
+      }
     }
   ],
   "recommendations": [

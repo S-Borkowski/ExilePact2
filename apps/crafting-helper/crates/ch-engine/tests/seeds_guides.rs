@@ -15,7 +15,7 @@ use std::path::PathBuf;
 
 use ch_engine::ch_blueprint::Side;
 use ch_engine::{
-    Engine, Next, Odds, Outcome, OutcomeKind, Rejection, Stall, Status, StepView, Target,
+    Engine, Next, Odds, Outcome, OutcomeKind, Rejection, Status, StepView, Target,
 };
 use ch_item::Item;
 use common::{crate_dir, item, next_step, observe, start, targets};
@@ -511,16 +511,22 @@ fn weapons_physical_generic_start_refuses() {
         other => panic!("expected weak-magic-start, got {other}"),
     }
 
-    // No flat Physical Damage among the targets: Abrasion adds nothing, so
-    // no step makes the weapon rare and the route cannot finish.
+    // No flat Physical Damage among the targets: Abrasion adds nothing.
+    // Before 1.0.2 no step made the weapon rare and the route could not
+    // finish; now the Regal Orb after the essence step does.
     let no_flat: Vec<Target> = weapon_targets()
         .into_iter()
         .filter(|t| t.mod_id != FLAT)
         .collect();
-    match rejection(&engine, &wp("magic"), &no_flat, WEAPON) {
-        Rejection::RouteCannotFinish { why, .. } => assert_eq!(why, Stall::NoCandidate),
-        other => panic!("expected route-cannot-finish, got {other}"),
-    }
+    let plan = engine.plan(&wp("magic"), &no_flat, &[]).unwrap();
+    let route = plan
+        .routes
+        .iter()
+        .find(|r| r.blueprint == WEAPON)
+        .unwrap_or_else(|| panic!("no {WEAPON} route: {:?}", plan.rejected));
+    let ids: Vec<&str> = route.steps.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["augment", "regal", "side-slam"]);
+    assert!(route.complete, "{ids:?}");
 }
 
 // --- body-armours-single-prefix ---------------------------------------------

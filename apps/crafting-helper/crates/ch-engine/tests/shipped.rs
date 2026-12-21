@@ -1,13 +1,15 @@
 //! The blueprints embedded from `apps/crafting-helper/blueprints/`: exactly
-//! the six seeds still shipped, the four state-ordered v2 blueprints, the
+//! the seven seeds still shipped, the four state-ordered v2 blueprints, the
 //! four from the maxroll and Mobalytics guides and, since 0.2.0, the
 //! owner's `fractured-essence-swap` (issue #35;
 //! `fill-desecrate-exalt` is retired: its file is a test blueprint under
 //! `tests/items/gear/fill-desecrate-exalt/`; `weapons-alloy-budget` is
 //! retired outright, its two alloys being two crafted modifiers where 0.5
-//! allows one; `gloves-crit-melee` and `time-lost-jewel-radius` are retired
-//! with 1.0, and `fracture-first` was reworked for it: the three old files
-//! are under `tests/items/retired-1-0/`), each passing the
+//! allows one; `time-lost-jewel-radius` is retired with 1.0, and
+//! `fracture-first` was reworked for it: the two old files are under
+//! `tests/items/retired-1-0/`; `gloves-crit-melee`, retired with 1.0, ships
+//! again in 1.0.2, its critical damage target now the modifier only Essence
+//! of Hysteria adds on Gloves), each passing the
 //! structural check (`ch-blueprint`) and the data-backed one (`ch-engine`),
 //! and together loading as the shipped engine. The walks of each seed are
 //! in `seeds_gear.rs` and `seeds_jewels_weapons.rs`, the v2 ones' in
@@ -23,7 +25,7 @@ use common::{item_text, items_path};
 
 /// The shipped blueprint ids, sorted (the embedded list is in file-name
 /// order).
-const SEEDS: [&str; 18] = [
+const SEEDS: [&str; 19] = [
     "amulets-resist-spirit",
     "body-armours-single-prefix",
     "boots-runic-ward",
@@ -35,6 +37,7 @@ const SEEDS: [&str; 18] = [
     "fracture-first",
     "fractured-essence-swap",
     "full-rare-desecration-rescue",
+    "gloves-crit-melee",
     "jewellery-catalyst-exalt",
     "jewels-three-one-side",
     "magic-augment-essence",
@@ -122,17 +125,13 @@ fn shipped_blueprints_name_only_1_0_classes() {
 }
 
 /// Each blueprint 1.0 retired, or replaced, with the words of its refusal.
-const RETIRED: [(&str, &[&str]); 3] = [
+const RETIRED: [(&str, &[&str]); 2] = [
     (
         "fracture-first",
         &[
             "unknown class `Shields`",
             "step `fracture`: `fracturing-orb` needs 4 fracturable modifiers since 1.0, and after step `abyss` at most 3 are left",
         ],
-    ),
-    (
-        "gloves-crit-melee",
-        &["step `hysteria`: `bind = \"essence\"` never binds: what Essence of Hysteria adds (#% increased Critical Damage Bonus) is no modifier a target can name on Gloves"],
     ),
     (
         "time-lost-jewel-radius",

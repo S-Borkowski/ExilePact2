@@ -271,6 +271,18 @@ fn main_views() -> Vec<(&'static str, View)> {
     let app = planned("planning");
     out.push(("craft-planning", app.get_view()));
     app.shutdown();
+    // "As high as possible" (since 1.0.2): the ring's three resistances
+    // sent with no floor, each held at the tier its best usable essence
+    // adds, the label naming it.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("flexible"), &shell);
+    app.grab_text(Some(&ring("01-start")));
+    let flexible: Vec<_> = RING_TARGETS
+        .iter()
+        .map(|id| ch_app::ch_engine::Target::new(*id, None))
+        .collect();
+    out.push(("craft-flexible", app.set_targets(&flexible)));
+    app.shutdown();
     // Right after the grab of the ring's start, before any target is
     // changed: its own two modifiers ticked, each at its tier.
     let shell = FakeShell::default();
@@ -291,10 +303,12 @@ fn main_views() -> Vec<(&'static str, View)> {
     app.shutdown();
     // No route for another reason: the magic belt's three resistances at
     // T2, one tier past its Greater essences, so the preview proposes
-    // lowering fire to T3.
+    // lowering fire to T3. The Regal Orbs are blocked: since 1.0.2 one
+    // finishes this belt.
     let shell = FakeShell::default();
     let app = start(&tmp.path().join("relaxation"), &shell);
     app.grab_text(Some(&relax_belt()));
+    app.set_craft_blocked(&lines(&["perfect-regal-orb", "greater-regal-orb", "regal-orb"]));
     let resistances: Vec<_> = RING_TARGETS
         .iter()
         .map(|id| ch_app::ch_engine::Target::new(*id, Some(2)))
@@ -331,11 +345,55 @@ fn main_views() -> Vec<(&'static str, View)> {
         app.choose_route("fractured-essence-swap"),
     ));
     app.shutdown();
+    // The side-only recovery loop (1.0.2) on `ch-engine`'s recovery ring
+    // (copied into `tests/items/`): its suffixes a fractured Fire
+    // Resistance target, a revealed desecrated target and Dexterity, its
+    // prefixes three throwaways. Essence of Hysteria's removal may take the
+    // desecrated target, 1 in 2; the route follows that miss, so its chance
+    // is known.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("side-recovery"), &shell);
+    app.grab_text(Some(&belt("ring-side-recovery")));
+    app.set_targets(&[
+        ch_app::ch_engine::Target::new("suffix-to-fire-resistance", Some(5)),
+        ch_app::ch_engine::Target::new("suffix-increased-mana-regeneration-rate", Some(2)),
+        ch_app::ch_engine::Target::new("desecrated-suffix-to-cold-and-chaos-resistances", None),
+    ]);
+    out.push((
+        "craft-side-recovery",
+        app.choose_route("fractured-essence-swap"),
+    ));
+    app.shutdown();
+    // An essence-only target (1.0.2) on the owner's Talisman (copied from
+    // `ch-engine`'s `side-recovery/` into `tests/items/`): Freezing
+    // fractured, Mercenary's (revealed desecrated) and Gleaming on the
+    // prefixes, three suffix targets. Perfect Essence of Ice aims at its own
+    // modifier, a target only an essence adds; the essence group names it.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("essence-target"), &shell);
+    app.grab_text(Some(&belt("talisman-owner")));
+    app.set_targets(&[
+        ch_app::ch_engine::Target::new("prefix-adds-to-cold-damage", Some(6)),
+        ch_app::ch_engine::Target::new("essence-prefix-perfect-essence-of-ice", None),
+        ch_app::ch_engine::Target::new(
+            "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
+            None,
+        ),
+        ch_app::ch_engine::Target::new("suffix-warcries-empower-additional-attacks", Some(1)),
+        ch_app::ch_engine::Target::new("suffix-to-intelligence", Some(1)),
+        ch_app::ch_engine::Target::new("suffix-to-level-of-all-melee-skills", Some(2)),
+    ]);
+    out.push((
+        "craft-essence-target",
+        app.choose_route("fractured-essence-swap"),
+    ));
+    app.shutdown();
 
     // The Chaos reroll routes (since 1.0.1), on `ch-engine`'s slot cases
     // (`crates/ch-engine/tests/items/slots/`, constructed): each previews
-    // the route that carries the new lines.
-    let reroll = |dir: &str, text: &str, targets: &[(&str, u32)], route: &str| {
+    // the route that carries the new lines. A non-empty `blocked` is
+    // blocked for the craft before the route is chosen.
+    let reroll = |dir: &str, text: &str, targets: &[(&str, u32)], route: &str, blocked: &[&str]| {
         let shell = FakeShell::default();
         let app = start(&tmp.path().join(dir), &shell);
         app.grab_text(Some(text));
@@ -344,12 +402,18 @@ fn main_views() -> Vec<(&'static str, View)> {
             .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
             .collect();
         app.set_targets(&list);
+        if !blocked.is_empty() {
+            app.set_craft_blocked(&lines(blocked));
+        }
         let view = app.choose_route(route);
         app.shutdown();
         view
     };
     // A fractured target: the annulments name it as staying, the Chaos Orb
-    // its average tries, the route its chance and average uses.
+    // its average tries, the route its chance and average uses. The fluxes
+    // are blocked: with one, the route fluxes the Cold Resistance into the
+    // missing Fire one first (since 1.0.2), and this view is the Chaos Orb
+    // loop's.
     out.push((
         "craft-reroll-fractured",
         reroll(
@@ -360,6 +424,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("suffix-to-fire-resistance", 4),
             ],
             "chaos-reroll",
+            &FLUXES,
         ),
     ));
     // No fractured modifier: both reroll routes, the recommendation, and on
@@ -375,6 +440,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("prefix-to-maximum-life", 4),
             ],
             "chaos-reroll",
+            &[],
         ),
     ));
     // A split removal: the annulment may take the lower Mana Regeneration
@@ -389,6 +455,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("suffix-increased-mana-regeneration-rate", 2),
             ],
             "chaos-reroll",
+            &[],
         ),
     ));
     // Essence of Hysteria refused while a Mana Regeneration Rate of its
@@ -405,6 +472,7 @@ fn main_views() -> Vec<(&'static str, View)> {
                 ("suffix-increased-mana-regeneration-rate", 2),
             ],
             "fractured-essence-swap",
+            &[],
         ),
     ));
 
@@ -440,6 +508,24 @@ fn main_views() -> Vec<(&'static str, View)> {
             ],
         ),
     ));
+    // A better route while guiding (since 1.0.2): the quiver's slam on the
+    // Chaos reroll landed Accuracy, the harder of its two aims, and a route
+    // from the quiver now is more likely than finishing the reroll.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("better-route"), &shell);
+    app.grab_text(Some(&better_route_quiver()));
+    let list: Vec<_> = BETTER_ROUTE_TARGETS
+        .iter()
+        .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
+        .collect();
+    app.set_targets(&list);
+    app.choose_route("chaos-reroll");
+    app.accept_craft();
+    out.push((
+        "craft-better-route",
+        app.grab_text(Some(&better_route_quiver_after())),
+    ));
+    app.shutdown();
 
     // The owner's 2P/1S belt on the state-ordered `close-a-side`: planned
     // (the suffix side closed first, with Greater and Dextral Exaltation);
@@ -552,9 +638,26 @@ fn main_views() -> Vec<(&'static str, View)> {
         watching("watch-unavailable", &screen, None, 1),
     ));
 
-    // The trade panel, opened over the planning ring craft.
+    // The trade panel opened over the planning ring craft fills from it
+    // (since 1.0.2): its class, base type and targets at their floors, the
+    // craft's targets a list of their own.
+    let app = planned("trade-from-craft");
+    out.push((
+        "trade-from-craft",
+        app.set_trade_search(&TradeSelection {
+            open: true,
+            ..TradeSelection::default()
+        }),
+    ));
+    app.shutdown();
+    // The other panel states, over the same craft: opened (and so filled)
+    // first, then each selection as the page sends it.
     let trade = |dir: &str, steps: &[TradeSelection]| {
         let app = planned(dir);
+        app.set_trade_search(&TradeSelection {
+            open: true,
+            ..TradeSelection::default()
+        });
         let mut view = app.get_view();
         for sel in steps {
             view = app.set_trade_search(sel);
@@ -665,25 +768,37 @@ fn main_views() -> Vec<(&'static str, View)> {
 
     // The average cost (`crafting-helper-1-0-cost`), with the switch on:
     // each from an app of its own whose open read `answer`, planning
-    // `text` with `targets` on `route`.
+    // `text` with `targets` on `route`; `costed_blocked` blocks a non-empty
+    // `blocked` for the craft before the route is chosen.
+    let costed_blocked = |dir: &str,
+                          answer: ch_app::Answer,
+                          text: &str,
+                          targets: &[(&str, u32)],
+                          route: &str,
+                          blocked: &[&str]| {
+        let shell = FakeShell::default();
+        shell.answer_feed(Ok(answer));
+        let app = cost_app(&tmp.path().join(dir), &shell);
+        wait_until("the prices", || {
+            app.get_view()
+                .prices
+                .is_some_and(|p| p.state != PricesState::Asking)
+        });
+        app.grab_text(Some(text));
+        let list: Vec<_> = targets
+            .iter()
+            .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
+            .collect();
+        app.set_targets(&list);
+        if !blocked.is_empty() {
+            app.set_craft_blocked(&lines(blocked));
+        }
+        app.choose_route(route);
+        app
+    };
     let costed =
         |dir: &str, answer: ch_app::Answer, text: &str, targets: &[(&str, u32)], route: &str| {
-            let shell = FakeShell::default();
-            shell.answer_feed(Ok(answer));
-            let app = cost_app(&tmp.path().join(dir), &shell);
-            wait_until("the prices", || {
-                app.get_view()
-                    .prices
-                    .is_some_and(|p| p.state != PricesState::Asking)
-            });
-            app.grab_text(Some(text));
-            let list: Vec<_> = targets
-                .iter()
-                .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
-                .collect();
-            app.set_targets(&list);
-            app.choose_route(route);
-            app
+            costed_blocked(dir, answer, text, targets, route, &[])
         };
     let no_target = slots_item("rare-no-target");
     let reroll_targets = [
@@ -693,8 +808,10 @@ fn main_views() -> Vec<(&'static str, View)> {
     ];
     let priced = || priced_hour(DEFAULT_TRADE_LEAGUE, &[], &[]);
     // A fully priced route that always finishes: its cost per attempt,
-    // each step's, and one thinly traded currency marked.
-    let app = costed(
+    // each step's, and one thinly traded currency marked. The fluxes are
+    // blocked, as in `craft-reroll-fractured`: this view prices the Chaos
+    // Orb loop.
+    let app = costed_blocked(
         "cost-priced",
         priced_hour(DEFAULT_TRADE_LEAGUE, &[], &["perfect-chaos-orb"]),
         &slots_item("reroll-fractured-start"),
@@ -703,6 +820,7 @@ fn main_views() -> Vec<(&'static str, View)> {
             ("suffix-to-fire-resistance", 4),
         ],
         "chaos-reroll",
+        &FLUXES,
     );
     out.push(("cost-priced", app.get_view()));
     app.shutdown();
@@ -763,7 +881,245 @@ fn main_views() -> Vec<(&'static str, View)> {
         .unwrap();
     out.push(("cost-old-league", app.get_view()));
     app.shutdown();
+    // The cost from a base with a target already fractured (since 1.0.2):
+    // the hardest target first, the others under it, each a cost in the
+    // three units.
+    let app = costed(
+        "cost-fractured-base",
+        priced(),
+        &no_target,
+        &reroll_targets,
+        "chaos-reroll-fracture-first",
+    );
+    out.push(("cost-fractured-base", app.get_view()));
+    app.shutdown();
+    // A better route while guiding (since 1.0.2), with the cost on: the
+    // quiver's slam on the Chaos reroll landed Accuracy, the harder of its
+    // two aims; each column with its cost, the base price left out.
+    let app = costed(
+        "cost-better-route",
+        priced(),
+        &better_route_quiver(),
+        &BETTER_ROUTE_TARGETS,
+        "chaos-reroll",
+    );
+    app.accept_craft();
+    out.push((
+        "cost-better-route",
+        app.grab_text(Some(&better_route_quiver_after())),
+    ));
+    app.shutdown();
+    // The same with a fracture column (since 1.0.2): the boots' slam on the
+    // Chaos reroll landed Fire Resistance, a target the Fracturing Orb can
+    // pick on them now, and fracturing first is cheaper per finished item
+    // than finishing the reroll (`tests/better_route.rs`
+    // `a_cheaper_fracture_is_proposed_with_its_gamble`).
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(priced()));
+    let app = cost_app(&tmp.path().join("cost-better-route-fracture"), &shell);
+    wait_until("the prices", || {
+        app.get_view()
+            .prices
+            .is_some_and(|p| p.state != PricesState::Asking)
+    });
+    app.grab_text(Some(&fracture_boots_before()));
+    app.set_targets(&fracture_boots_targets());
+    app.choose_route("chaos-reroll");
+    app.accept_craft();
+    out.push((
+        "cost-better-route-fracture",
+        app.grab_text(Some(&fracture_boots_after())),
+    ));
+    app.shutdown();
+    // A step whose miss ends the attempt (since 1.0.2): the boots guided on
+    // fracturing first, whose Chaos Orb took Life and added Cold
+    // Resistance. Finishing means the Fracturing Orb on boots that still
+    // hold Dexterity, a non-target whose fracture leaves the suffix targets
+    // no room, so the current column's chance is below certain and its two
+    // cost lines differ (`tests/better_route.rs`
+    // `a_fracture_that_can_miss_onto_a_non_target_never_always_finishes`).
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(priced()));
+    let app = cost_app(&tmp.path().join("cost-better-route-destructive"), &shell);
+    wait_until("the prices", || {
+        app.get_view()
+            .prices
+            .is_some_and(|p| p.state != PricesState::Asking)
+    });
+    app.grab_text(Some(&destructive_boots_before()));
+    app.set_targets(&destructive_boots_targets());
+    app.choose_route("chaos-reroll-fracture-first");
+    app.accept_craft();
+    out.push((
+        "cost-better-route-destructive",
+        app.grab_text(Some(&destructive_boots_after())),
+    ));
+    app.shutdown();
     out
+}
+
+/// The boots `cost-better-route-fracture` guides the Chaos reroll on after
+/// its slam: `ch-engine`'s `fracture/boots-five.txt` (constructed), Movement
+/// Speed T2 and Life T3; Fire, Cold Resistance and Dexterity T3.
+fn fracture_boots_after() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/fracture/boots-five.txt");
+    fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The boots before the slam: Fire Resistance not yet on them.
+fn fracture_boots_before() -> String {
+    without_mod(&fracture_boots_after(), "to Fire Resistance")
+}
+
+/// Each modifier on the boots after at its tier, then increased Evasion
+/// Rating as high as possible, missing (as `tests/better_route.rs`'s boots).
+fn fracture_boots_targets() -> Vec<ch_app::ch_engine::Target> {
+    let item = ch_app::ch_item::parse(&fracture_boots_after()).unwrap();
+    let mut list: Vec<_> = ch_app::ch_data::join(&item)
+        .mods
+        .iter()
+        .filter(|m| !m.fractured && !m.desecrated && !m.unrevealed)
+        .filter_map(|m| {
+            m.matched()
+                .map(|x| ch_app::ch_engine::Target::new(x.mod_id.as_str(), Some(x.tier)))
+        })
+        .collect();
+    list.push(ch_app::ch_engine::Target::flexible(
+        "prefix-increased-evasion-rating",
+    ));
+    list
+}
+
+/// The boots `cost-better-route-destructive` guides fracturing first on:
+/// `ch-engine`'s `fracture/boots-four.txt` (constructed), Movement Speed T2
+/// and Life T3; Fire Resistance and Dexterity T3.
+fn destructive_boots_before() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/fracture/boots-four.txt");
+    fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The boots after its Chaos Orb took Life and added Cold Resistance (its
+/// two lines as `boots-five.txt` has them): Dexterity the one non-target.
+fn destructive_boots_after() -> String {
+    let five = fracture_boots_after();
+    let rows: Vec<&str> = five.lines().collect();
+    let at = rows.iter().position(|r| r.contains("to Cold Resistance")).unwrap();
+    format!(
+        "{}{}\n{}\n",
+        without_mod(&destructive_boots_before(), "to maximum Life"),
+        rows[at - 1],
+        rows[at]
+    )
+}
+
+/// Movement Speed and Fire Resistance at their tiers, and increased Evasion
+/// Rating, maximum Mana, Cold and Lightning Resistance as high as possible:
+/// three targets a side (as `tests/better_route.rs`'s six).
+fn destructive_boots_targets() -> Vec<ch_app::ch_engine::Target> {
+    use ch_app::ch_engine::Target;
+    vec![
+        Target::new("prefix-increased-movement-speed", Some(2)),
+        Target::flexible("prefix-increased-evasion-rating"),
+        Target::flexible("prefix-to-maximum-mana"),
+        Target::new("suffix-to-fire-resistance", Some(3)),
+        Target::flexible("suffix-to-cold-resistance"),
+        Target::flexible("suffix-to-lightning-resistance"),
+    ]
+}
+
+/// The quiver the better-route views guide the Chaos reroll on
+/// (`tests/items/quiver-better-route.txt`, constructed): `ch-engine`'s
+/// `essence-swap/quiver-swap.txt` without its Accuracy.
+fn better_route_quiver() -> String {
+    belt("quiver-better-route")
+}
+
+/// The quiver after the Chaos reroll's slam landed Accuracy: `ch-engine`'s
+/// `essence-swap/quiver-swap.txt` (constructed).
+fn better_route_quiver_after() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/essence-swap/quiver-swap.txt");
+    fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The quiver's targets: Accuracy T4, Damage with Bow Skills T6 (missing),
+/// Attack Speed T2 and Dexterity T3.
+const BETTER_ROUTE_TARGETS: [(&str, u32); 4] = [
+    ("prefix-to-accuracy-rating", 4),
+    ("prefix-increased-damage-with-bow-skills", 6),
+    ("suffix-increased-attack-speed", 2),
+    ("suffix-to-dexterity", 3),
+];
+
+/// `s` is a percent as the short forms write it: `~<n>%` or `~<n.n>%`.
+fn is_percent(s: &str) -> bool {
+    s.strip_prefix('~')
+        .and_then(|p| p.strip_suffix('%'))
+        .is_some_and(|n| {
+            let (whole, frac) = n.split_once('.').unwrap_or((n, "0"));
+            !whole.is_empty()
+                && whole.chars().all(|c| c.is_ascii_digit())
+                && frac.len() == 1
+                && frac.chars().all(|c| c.is_ascii_digit())
+        })
+}
+
+/// The step odds' short form: `[takes a target N in M; ](~N% | ~N.N% |
+/// under 1% | certain | no chance | odds unknown)[, on average N tries]`.
+fn is_short_odds(s: &str) -> bool {
+    let digits = |t: &str| !t.is_empty() && t.chars().all(|c| c.is_ascii_digit());
+    let number = |t: &str| !t.is_empty() && t.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',');
+    let mut rest = s;
+    if let Some(r) = rest.strip_prefix("takes a target ") {
+        let Some((risk, after)) = r.split_once("; ") else {
+            return false;
+        };
+        let Some((n, m)) = risk.split_once(" in ") else {
+            return false;
+        };
+        if !digits(n) || !digits(m) {
+            return false;
+        }
+        rest = after;
+    }
+    if let Some((odds, tries)) = rest.split_once(", on average ") {
+        let ok = tries.strip_suffix(" tries").is_some_and(number);
+        if !ok {
+            return false;
+        }
+        rest = odds;
+    }
+    is_percent(rest) || ["under 1%", "certain", "no chance", "odds unknown"].contains(&rest)
+}
+
+/// Every `odds` key under `v` is the short odds, every `chance` key the
+/// route's short chance.
+fn short_forms(name: &str, v: &Value) {
+    match v {
+        Value::Object(map) => {
+            for (k, x) in map {
+                match (k.as_str(), x) {
+                    ("odds", Value::String(s)) => {
+                        assert!(is_short_odds(s), "{name}: odds {s:?}")
+                    }
+                    ("chance", Value::String(s)) => assert!(
+                        is_percent(s)
+                            || ["under 1%", "certain", "no chance", "chance unknown"]
+                                .contains(&s.as_str()),
+                        "{name}: chance {s:?}"
+                    ),
+                    _ => short_forms(name, x),
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|x| short_forms(name, x)),
+        _ => {}
+    }
 }
 
 fn json_files(dir: &Path) -> Vec<String> {
@@ -975,10 +1331,15 @@ fn fixtures_are_current() {
     };
     let priced = route_cost("cost-priced").unwrap();
     assert!(
-        priced.complete && priced.text.contains(" Exalted Orbs per attempt ("),
+        priced.complete
+            && priced.basis.as_deref() == Some("per attempt")
+            && priced.text.starts_with("about ")
+            && priced.text.ends_with(" per attempt"),
         "{}",
         priced.text
     );
+    assert_eq!(priced.amounts.len(), 3);
+    assert!(!priced.breakdown.is_empty());
     assert_eq!(
         priced.thin.as_deref(),
         Some("Thinly traded in the hour: Perfect Chaos Orb (4 traded).")
@@ -992,13 +1353,12 @@ fn fixtures_are_current() {
         rec.text
     );
     let based = route_cost("cost-base-price").unwrap();
-    assert!(
-        based
-            .text
-            .contains(" Exalted Orbs per finished item with the base at 5 Exalted Orbs"),
-        "{}",
-        based.text
+    assert_eq!(
+        based.detail[0],
+        "The base at 5 Exalted Orbs is counted once per attempt."
     );
+    assert!(based.text.ends_with(" per finished item"), "{}", based.text);
+    assert_eq!(based.breakdown.last().unwrap().name, "The base");
     assert_eq!(
         view("cost-base-price")
             .craft
@@ -1013,11 +1373,12 @@ fn fixtures_are_current() {
         .text
         .contains("the base at 5 Exalted Orbs counted in both"));
     let partial = route_cost("cost-partial").unwrap();
-    assert!(!partial.complete);
+    assert!(!partial.complete && partial.at_least);
+    assert!(partial.text.starts_with("at least "), "{}", partial.text);
     assert!(
-        partial.text.contains(", not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown)"),
-        "{}",
-        partial.text
+        partial.detail.iter().any(|d| d == "Not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown)."),
+        "{:?}",
+        partial.detail
     );
     assert_eq!(route_cost("cost-no-trades"), None);
     assert_eq!(
@@ -1040,10 +1401,30 @@ fn fixtures_are_current() {
     // The old league's prices still give the costs.
     let kept = route_cost("cost-old-league").unwrap();
     assert!(
-        kept.complete && kept.text.contains(", the base not counted"),
-        "{}",
-        kept.text
+        kept.complete && kept.detail[0] == "The base is not counted.",
+        "{:?}",
+        kept.detail
     );
+    // The fractured-base note: the hardest target first, the others under
+    // it, each priced in the three units; the words of what it leaves out.
+    let note = view("cost-fractured-base")
+        .craft
+        .planning
+        .as_ref()
+        .and_then(|p| p.preview.as_ref())
+        .and_then(|p| p.fractured_base.clone())
+        .expect("the fractured-base note");
+    let head = note.headline.as_ref().unwrap();
+    assert!(head.text.starts_with("From a base with "), "{}", head.text);
+    assert_eq!(note.others.len(), 2);
+    for e in note.headline.iter().chain(&note.others) {
+        assert!(
+            e.result == "no route" || e.result.contains(" Exalted Orbs"),
+            "{}",
+            e.result
+        );
+    }
+    assert_eq!(note.note, ch_app::craft::FRACTURED_BASE_NOTE);
     assert!(view("empty").grab.is_none() && view("empty").status.is_none());
     assert!(view("grabbed-item").grab.as_ref().unwrap().looks_like_item);
     assert!(
@@ -1099,17 +1480,18 @@ fn fixtures_are_current() {
     // Exile 2's stands in for it: the orbs' odds are known and name both
     // sources. The desecration's own odds stay unknown: this is the view
     // the pages read `odds unknown` from (fixtures README).
-    assert!(route.steps[0].odds.as_deref().is_some_and(
-        |o| o.starts_with('~') && o.contains("tier weights from Craft of Exile 2 read")
-    ));
+    assert!(route.steps[0]
+        .odds
+        .as_deref()
+        .is_some_and(|o| o.starts_with('~')));
+    assert!(route.steps[0]
+        .odds_detail
+        .as_deref()
+        .is_some_and(|o| o.contains("tier weights from Craft of Exile 2 read")));
     let unknown: Vec<&str> = route
         .steps
         .iter()
-        .filter(|s| {
-            s.odds
-                .as_deref()
-                .is_some_and(|o| o.starts_with("odds unknown: "))
-        })
+        .filter(|s| s.odds.as_deref() == Some("odds unknown"))
         .map(|s| s.id.as_str())
         .collect();
     assert_eq!(unknown, ["desecrate"]);
@@ -1117,6 +1499,32 @@ fn fixtures_are_current() {
     // No route carries the blueprint's notes; every step line carries its
     // target modifiers.
     assert!(route.steps.iter().all(|s| !s.targets.is_empty()));
+    // "As high as possible": no floor chosen, the essence's tier in force,
+    // and the label names it.
+    let flexible = plan("craft-flexible");
+    assert_eq!(flexible.targets.len(), 3);
+    assert!(flexible.targets.iter().all(|t| t.floor.is_none()));
+    let fire = flexible
+        .targets
+        .iter()
+        .find(|t| t.mod_id == "suffix-to-fire-resistance")
+        .unwrap();
+    assert!(fire.floor_in_force > fire.best_tier);
+    let label = &flexible
+        .choices
+        .suffixes
+        .iter()
+        .find(|c| c.mod_id == "suffix-to-fire-resistance")
+        .unwrap()
+        .floors[0]
+        .label;
+    assert_eq!(
+        label,
+        &format!(
+            "As high as possible (T{}, T{} accepted)",
+            fire.best_tier, fire.floor_in_force
+        )
+    );
     let prefilled = plan("craft-prefilled");
     assert_eq!(prefilled.targets.len(), 2);
     assert!(prefilled.item.modifiers.iter().all(|m| m.meets_target));
@@ -1146,13 +1554,12 @@ fn fixtures_are_current() {
     // Every belt suffix has a real weight: the exalt's odds, the reveal's
     // estimate and its blocker line are known, and all three say the weights
     // are from before 1.0.
-    let exalt = blocker.steps.last().unwrap().odds.as_deref().unwrap();
-    assert!(
-        exalt.starts_with('~') && exalt.contains("pre-1.0 weights from poe2db"),
-        "{exalt}"
-    );
+    let exalt = blocker.steps.last().unwrap();
+    assert!(exalt.odds.as_deref().unwrap().starts_with('~'));
+    let detail = exalt.odds_detail.as_deref().unwrap();
+    assert!(detail.contains("pre-1.0 weights from poe2db"), "{detail}");
     let reveal = &blocker.steps[2];
-    for said in [&reveal.odds, &reveal.blocker] {
+    for said in [&reveal.odds_detail, &reveal.blocker] {
         let said = said.as_deref().unwrap();
         assert!(said.contains("pre-1.0 weights from poe2db"), "{said}");
     }
@@ -1227,13 +1634,12 @@ fn fixtures_are_current() {
         .iter()
         .map(|s| s.odds.as_deref().unwrap_or_default())
         .collect();
-    assert!(odds[0].starts_with("odds unknown: "), "{}", odds[0]);
+    assert_eq!(odds[0], "odds unknown");
+    assert!(odds[1].starts_with('~'), "{}", odds[1]);
+    let detail = last.steps[1].odds_detail.as_deref().unwrap_or_default();
     assert!(
-        odds[1].starts_with('~')
-            && odds[1].contains("an estimate")
-            && odds[1].contains("tier weights from Craft of Exile 2 read"),
-        "{}",
-        odds[1]
+        detail.contains("an estimate") && detail.contains("tier weights from Craft of Exile 2 read"),
+        "{detail}"
     );
     for s in &last.steps {
         assert_eq!(s.fallback, None, "{}", s.id);
@@ -1287,6 +1693,114 @@ fn fixtures_are_current() {
         .starts_with("Screen reading is not available"));
     assert_eq!(guide("craft-replan").watch, None);
     assert_eq!(guide("craft-done").watch, None);
+    // A better route (since 1.0.2): in its four views alone, each with at
+    // least one better alternative, a cost in every column with the cost
+    // on and none with it off; the guide never switched by itself.
+    for (name, v) in &views {
+        let proposal = v.craft.guiding.as_ref().and_then(|g| g.proposal.as_ref());
+        let own = *name == "craft-better-route"
+            || *name == "cost-better-route"
+            || *name == "cost-better-route-fracture"
+            || *name == "cost-better-route-destructive";
+        assert_eq!(proposal.is_some(), own, "{name}");
+        if let Some(p) = proposal {
+            let guided = if *name == "cost-better-route-destructive" {
+                "chaos-reroll-fracture-first"
+            } else {
+                "chaos-reroll"
+            };
+            assert_eq!(guide(name).blueprint, guided, "{name}");
+            assert!(!p.alternatives.is_empty(), "{name}");
+            let costed = name.starts_with("cost-");
+            assert_eq!(p.current.cost.is_some(), costed, "{name}");
+            assert!(p.alternatives.iter().all(|a| a.cost.is_some() == costed), "{name}");
+            assert!(v
+                .status
+                .as_ref()
+                .is_some_and(|s| s.text.ends_with(ch_app::craft::PROPOSAL_POINTER)));
+        }
+    }
+    // The fracture column: second in `cost-better-route-fracture`, after
+    // the cheaper other route marked `Cheapest`, with its gamble; the
+    // quiver's views have none (its Projectile Speed is fractured).
+    let fracture = guide("cost-better-route-fracture").proposal.as_ref().unwrap();
+    assert_eq!(fracture.alternatives[0].kind, ch_app::ProposalKind::Route);
+    assert_eq!(fracture.alternatives[0].mark.as_deref(), Some("Cheapest"));
+    assert_eq!(fracture.alternatives[1].kind, ch_app::ProposalKind::Fracture);
+    assert_eq!(fracture.alternatives[1].mark, None);
+    assert!(fracture.alternatives[1].odds.is_some() && fracture.alternatives[1].detail.is_some());
+    assert!(fracture.lead.starts_with("Best: Another route from this item, about "), "{}", fracture.lead);
+    for name in ["craft-better-route", "cost-better-route", "cost-better-route-destructive"] {
+        let p = guide(name).proposal.as_ref().unwrap();
+        assert!(p.alternatives.iter().all(|a| a.kind == ch_app::ProposalKind::Route), "{name}");
+    }
+    // A Fracturing Orb ahead that can fracture a non-target: never `always
+    // finishes`; the chance is its percent, and the least it can cost is
+    // below the average to finish. Every column with the cost on has both
+    // lines in the three units, the least (one pass down the hit path) the
+    // lower wherever a step can miss, as in every column here.
+    let destructive = guide("cost-better-route-destructive").proposal.as_ref().unwrap();
+    let cur = &destructive.current;
+    assert!(cur.average_uses.iter().any(|u| u.name == "Fracturing Orb"));
+    assert_eq!(cur.chance_words, cur.chance);
+    assert!(cur.chance.starts_with('~'), "{}", cur.chance);
+    assert_ne!(
+        cur.least.as_ref().unwrap().amounts,
+        cur.to_finish.as_ref().unwrap().amounts
+    );
+    // The least is the plain sum along the hit path, every item priced 3
+    // Exalted Orbs here: finishing the Chaos reroll is one Perfect Exalted
+    // Orb that lands, the other route a Preserved Rib with Omen of
+    // Sinistral Necromancy then the reveal's Omen of Abyssal Echoes (the
+    // reveal itself spends nothing), the fracture the Fracturing Orb then
+    // the Perfect Exalted Orb.
+    let fracture = guide("cost-better-route-fracture").proposal.as_ref().unwrap();
+    let least: Vec<_> = std::iter::once(&fracture.current)
+        .map(|c| &c.least)
+        .chain(fracture.alternatives.iter().map(|a| &a.least))
+        .map(|l| l.as_ref().unwrap().amounts[0].amount.clone().unwrap())
+        .collect();
+    assert_eq!(least, ["3", "9", "6"]);
+    for name in ["cost-better-route", "cost-better-route-fracture", "cost-better-route-destructive"] {
+        let p = guide(name).proposal.as_ref().unwrap();
+        for c in std::iter::once(&p.current).map(|c| (&c.least, &c.to_finish)).chain(
+            p.alternatives.iter().map(|a| (&a.least, &a.to_finish)),
+        ) {
+            for line in [c.0, c.1] {
+                let line = line.as_ref().unwrap();
+                assert_eq!((line.amounts.len(), &line.words), (3, &None), "{name}: {}", line.text);
+            }
+            let ex = |l: &Option<ch_app::ProposalCostLineView>| -> f64 {
+                l.as_ref().unwrap().amounts[0].amount.as_deref().unwrap().replace(',', "").parse().unwrap()
+            };
+            assert!(ex(c.0) < ex(c.1), "{name}: {} / {}", c.0.as_ref().unwrap().text, c.1.as_ref().unwrap().text);
+        }
+    }
+    // The fracture offer (since 1.0.2): only in a planning view whose plan
+    // holds a route that begins with the Fracturing Orb.
+    for (name, v) in &views {
+        let Some(p) = v.craft.planning.as_ref().and_then(|p| p.preview.as_ref()) else {
+            continue;
+        };
+        let fracture_first = p
+            .routes
+            .iter()
+            .any(|r| r.blueprint == "fracture-first" || r.blueprint == "chaos-reroll-fracture-first");
+        if let Some(o) = &p.fracture_offer {
+            assert!(fracture_first, "{name}");
+            assert!(!o.routes.is_empty(), "{name}");
+            for r in &o.routes {
+                let choice = p.routes.iter().find(|c| c.number == r.number).unwrap();
+                assert_eq!((&choice.blueprint, &choice.chance), (&r.blueprint, &r.chance), "{name}");
+            }
+        }
+    }
+    assert!(view("craft-reroll-choice")
+        .craft
+        .planning
+        .as_ref()
+        .and_then(|p| p.preview.as_ref())
+        .is_some_and(|p| p.fracture_offer.is_some()));
     for (name, v) in &views {
         if let (Some(g), Some(o)) = (&v.craft.guiding, &v.overlay.guide) {
             assert_eq!(g.watch, o.watch, "{name}");
@@ -1323,6 +1837,7 @@ fn fixtures_are_current() {
     }
     let trade = |n: &str| &view(n).trade;
     for n in [
+        "trade-from-craft",
         "trade-empty",
         "trade-picking",
         "trade-one-side",
@@ -1332,6 +1847,36 @@ fn fixtures_are_current() {
         "trade-fractured",
     ] {
         assert_eq!(view(n).craft.mode, CraftMode::Planning, "{n}");
+    }
+    // Filled from the craft: the ring's class and base type, its three
+    // targets at their floors, its targets as their own list.
+    let filled = trade("trade-from-craft");
+    assert_eq!(filled.selection.class.as_deref(), Some("Rings"));
+    assert_eq!(filled.selection.base.as_deref(), Some("Amethyst Ring"));
+    let picks: Vec<(&str, Option<u32>)> = filled
+        .selection
+        .picks
+        .iter()
+        .map(|p| (p.mod_id.as_str(), p.floor))
+        .collect();
+    assert_eq!(
+        picks,
+        RING_TARGETS.iter().map(|id| (*id, Some(3))).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        view("trade-from-craft").status.as_ref().unwrap().text,
+        "Filled from the craft: 3 modifiers at their floors."
+    );
+    assert_eq!(filled.craft_mods.len(), 3);
+    assert!(filled
+        .prefixes
+        .iter()
+        .chain(&filled.suffixes)
+        .all(|r| !RING_TARGETS.contains(&r.mod_id.as_str())));
+    for (name, v) in &views {
+        if *name != "trade-from-craft" && v.trade.selection.class.as_deref() != Some("Rings") {
+            assert!(v.trade.craft_mods.is_empty(), "{name}");
+        }
     }
     assert_eq!(trade("trade-empty").selection.class, None);
     assert!(!trade("trade-empty").can_search);
@@ -1372,8 +1917,10 @@ fn fixtures_are_current() {
         floor_link.contains("%22ilvl%22%3A%7B%22min%22%3A65%7D"),
         "{floor_link}"
     );
+    // The fill picks every target at its floor, so it suggests a level too.
+    assert_eq!(trade("trade-from-craft").suggested_item_level, Some(60));
     for (name, v) in &views {
-        if *name != "trade-floor" {
+        if *name != "trade-floor" && *name != "trade-from-craft" {
             assert_eq!(v.trade.suggested_item_level, None, "{name}");
         }
     }
@@ -1408,6 +1955,12 @@ fn fixtures_are_current() {
         view("trade-refused").status.as_ref().unwrap().kind,
         StatusKind::Error
     );
+
+    // Every `odds` and `chance` is the short form (since 1.0.2); the basis
+    // is in the detail beside it.
+    for (name, v) in &views {
+        short_forms(name, &serde_json::to_value(v).unwrap());
+    }
 
     // Every view reads back into its type and writes the same JSON; the
     // main view refuses an added and a dropped field.
@@ -1455,7 +2008,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 48);
+    assert_eq!(views.len(), 57);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

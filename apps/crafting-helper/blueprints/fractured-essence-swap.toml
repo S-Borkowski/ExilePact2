@@ -1,6 +1,7 @@
 # A rare whose side is full and holds a fractured modifier, state-ordered:
-# Essence of Hysteria swaps one of that side's other modifiers for its own,
-# so its target is added for certain when none of them is a target. An
+# Essence of Hysteria, or a Perfect or special essence whose own modifier is
+# a target (1.0.2), swaps one of that side's other modifiers for its own, so
+# its target is added for certain when none of them is a target. An
 # unrevealed desecrated modifier there may go too; the route says what to do
 # on each outcome. Paraphrased from the owner's statement `source` names;
 # the rules are docs/models/crafting-slots-spec.md.
@@ -10,6 +11,9 @@ classes = [
     "Amulets", "Belts", "Body Armours", "Boots", "Bucklers", "Foci",
     "Helmets", "Quivers", "Rings",
     "Tower Shields", "Crest Shields", "Targes",
+    "Gloves", "Wands", "One Hand Maces", "One Hand Swords", "Daggers",
+    "Sceptres", "Spears", "Bows", "Staves", "Two Hand Maces",
+    "Two Hand Swords", "Quarterstaves", "Crossbows", "Talismans", "Traps",
 ]
 source = "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others"
 notes = """
@@ -25,20 +29,29 @@ established): with n non-fractured modifiers there, it survives (n-1) in \
 n. If it stays, reveal it with Omen of Abyssal Echoes and take a wrong \
 reveal off with Omen of Light. If it goes, the side is full again: an \
 Orb of Annulment confined to that side with Omen of Sinistral or Dextral \
-Annulment frees a slot first (it may take the essence's modifier, and the \
-route then plans again from the item), then the last target is \
+Annulment frees a slot first; when it takes the essence's modifier, the \
+same essence with Omen of Sinistral or Dextral Crystallisation, on the \
+target's side, adds it back, removing only from that side and never the \
+fractured modifier (that the omens act on Hysteria and the other special \
+essences is not established: crystallisation-special-essences). Then the last target is \
 desecrated on its side with Omen of Sinistral or Dextral Necromancy and \
 revealed. The essences whose modifier can be a target are Essence of \
-Hysteria's; no Perfect essence adds a class modifier. Gloves are left \
-out: what the essence adds to them is no longer a gloves modifier. The preview \
-assumes every step hits."""
+Hysteria's, and since 1.0.2 the modifiers only an essence adds: a Perfect \
+essence's own (Perfect Essence of Ice's on a Talisman), Essence of \
+Horror's, and Hysteria's on Gloves. A craft holds at most one of those, \
+since an item holds one crafted modifier. When the swap's removal may \
+take a target, the route follows that miss and recovers on the side \
+(the side-only recovery loop). The preview assumes every step hits."""
 order = "state"
 relies_on = [
     "essence-full-side-removal",
+    "essence-takes-desecrated",
+    "crystallisation-special-essences",
     "removal-equally-likely",
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",
+    "jawbone-new-weapons",
 ]
 
 [[start]]
@@ -78,13 +91,155 @@ omens = ["omen-of-light"]
 # removals, and the first certain one in file order is taken.
 [[step]]
 id = "essence"
-say = "Essence of Hysteria: it swaps one of the full side's modifiers, never the fractured one, for its own"
+say = "The essence that adds the target: it swaps one of the full side's modifiers, never the fractured one, for its own"
 goal = "add-wanted"
 bind = "essence"
 when = "bound"
 
 [[step.action]]
 currency = "essence-of-hysteria"
+
+[[step.action]]
+currency = "essence-of-horror"
+
+[[step.action]]
+currency = "perfect-essence-of-grounding"
+
+[[step.action]]
+currency = "perfect-essence-of-opulence"
+
+[[step.action]]
+currency = "perfect-essence-of-thawing"
+
+[[step.action]]
+currency = "perfect-essence-of-ruin"
+
+[[step.action]]
+currency = "perfect-essence-of-seeking"
+
+[[step.action]]
+currency = "perfect-essence-of-the-body"
+
+[[step.action]]
+currency = "perfect-essence-of-alacrity"
+
+[[step.action]]
+currency = "perfect-essence-of-abrasion"
+
+[[step.action]]
+currency = "perfect-essence-of-battle"
+
+[[step.action]]
+currency = "perfect-essence-of-electricity"
+
+[[step.action]]
+currency = "perfect-essence-of-flames"
+
+[[step.action]]
+currency = "perfect-essence-of-haste"
+
+[[step.action]]
+currency = "perfect-essence-of-ice"
+
+[[step.action]]
+currency = "perfect-essence-of-command"
+
+[[step.action]]
+currency = "perfect-essence-of-insulation"
+
+[[step.action]]
+currency = "perfect-essence-of-the-mind"
+
+# Picked when the essence's modifier is missing (lost to a side annulment,
+# or never placed), its side has a free slot, the plain essence swap above
+# is not certain and this one is: the same essence with the Crystallisation
+# omen of the target's side removes only from that side, never the
+# fractured modifier, so it is certain when every other modifier there is a
+# non-target. With another unfractured target on that side both swaps are
+# uncertain and the plain swap, first in file order, runs. Listed before
+# the removal below: the first
+# certain removal in file order is taken, and listed after it the certain
+# annulment of the throwaway would be picked first and leave the essence
+# nothing on its side to take.
+[[step]]
+id = "essence-crystallised"
+say = "The essence with Omen of Sinistral or Dextral Crystallisation on the target's side: its removal stays on that side"
+goal = "add-wanted"
+bind = "essence"
+when = "bound"
+side = "target"
+
+[[step.action]]
+currency = "essence-of-hysteria"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "essence-of-horror"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-grounding"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-opulence"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-thawing"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-ruin"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-seeking"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-the-body"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-alacrity"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-abrasion"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-battle"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-electricity"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-flames"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-haste"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-ice"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-command"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-insulation"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-essence-of-the-mind"
+omens = ["side-omen"]
 
 # After the swap took the unrevealed modifier the side is full again: free
 # a slot on it before the desecration. Listed before the desecration, so

@@ -25,7 +25,15 @@ the data, the join and the add and removal odds are `ch-data`'s
 - **`Engine::plan(item, targets, blocked) -> Result<Plan, Refusal>`**: every
   applicable `Route` and every `Rejected` blueprint with its `Rejection`.
   A `Target` is a data modifier id and an optional floor (1 is the best
-  tier; no floor means the best tier the item level reaches).
+  tier; no floor means the best tier the item level reaches). Since 1.0.2
+  a target made with `Target::flexible` ("As high as possible", the app's
+  target with no floor chosen) has a floor that accepts what a guaranteed
+  currency gives: `flexible_floor(data, variant, item_level, mod_id, best,
+  blocked)`, the best tier or, when lower, the best tier of the essences,
+  alloys and liquid emotions that add it at the item level and are not
+  blocked. An explicit floor is never lowered, and a desecrated target is
+  never flexible. The plan's `TargetInfo` says `flexible` and the floor in
+  force.
 - **`Engine::relax(item, targets, blocked) -> Result<Option<Relaxation>,
   Refusal>`** (0.2.0): the one-target tier relaxation, `None` when the
   targets already route or no single lowered floor makes a route. See
@@ -46,6 +54,63 @@ the data, the join and the add and removal odds are `ch-data`'s
 - **`Engine::observe(&mut guide, before, after) -> Outcome`**: the verdict on
   one change and the next step. **`Engine::current(guide, item)`**: the
   guide's step on an item.
+- **`Engine::fractured_bases(item, targets, blocked) ->
+  Result<Vec<FracturedBase>, Refusal>`** (1.0.2): for an item with no
+  fractured modifier, each normal-section target fractured alone at its
+  floor in force on the item's class, base, item level and implicits, made
+  Rare (`fractured_base_item`, built as item text and parsed), with the
+  route the engine plans for the same targets and blocked list (the
+  recommended one, or the first) and the target's start weight, or the
+  reason the base could not be built or planned (`refusal`);
+  `headline(bases, cost)` picks the entry with the best route (the lowest
+  cost when every routed entry has one, otherwise the highest chance; a
+  refused entry never), ties to `hardest(bases)`, the highest known
+  weight, a default weight never, ties to the first.
+  `fractured_bases_with` takes the base builder as a parameter, so a test
+  can make one refuse. See `src/fractured_base.rs`.
+- **`Engine::fracture_gamble(item, targets, blocked) ->
+  Result<Option<FractureGamble>, Refusal>`** (1.0.2): a Fracturing Orb on
+  the item as it stands, read as a gamble, when it fits (a rare with no
+  fractured modifier, at least four it can fracture and a target among
+  them; `None` otherwise): the pool's size, each target in it as a
+  `GambleTarget` (data modifier id, the modifier as the item shows it,
+  its own share of the pick), the other modifiers a miss would fracture,
+  the chance it fractures a target (certain when every one is a target,
+  unknown beside the Mark of the Abyssal Lord) and what the pool leaves
+  out, each with how that is known. Its odds rest on
+  `fracture-equally-likely`, a simulator reading. It reads the orb alone:
+  whether a route begins with it (the orb not blocked, the targets
+  fitting their side) is the plan's to say. See `src/fracture.rs`.
+- **`Engine::remainder(guide, item) -> Result<Route, GuideError>`**
+  (1.0.2): the rest of the guide's own blueprint from the item as it now
+  is, planned with its `[[start]]` conditions skipped (a route in progress
+  often no longer meets them) and every other check about the item and
+  the targets kept; a state-ordered route gets its projection, chance and
+  expected uses, a listed route's chance stays unknown. At a guide's
+  start it equals the planned route. **`Engine::windfalls(...)`** and its
+  pure rule **`windfalls_of(gained, aims, missing) -> Vec<Windfall>`**:
+  after a hit or a miss, each gained target the step was not aiming at
+  (`WindfallWhy::Unaimed`) or that it aimed at beside another target still
+  missing whose known start weight is lower (`WindfallWhy::Harder`); a
+  `Weighed` target's weight is its 1-in-N start weight at the floor in
+  force, `None` for a default or unknown weight, which is never harder
+  (the rule `hardest` reads). An unexpected change has no windfall.
+  Neither moves the guide: what to propose, and whether to change route,
+  is the app's and the player's (docs/models/crafting-slots-spec.md § "A
+  better route while guiding"). See `src/better_route.rs`.
+- **`cost::route_cost`, `cost::compare` and `cost::three_units`**: the
+  average cost of `docs/models/crafting-cost-spec.md`. `three_units`
+  (1.0.2) is the headline per finished item when the chance is known and
+  below certain, per attempt otherwise, in Exalted Orbs and converted to
+  Chaos and Divine Orbs by the hour's prices of `chaos-orb` and
+  `divine-orb` (a unit with no price is `None`), "at least" for a partial
+  total, with the per-currency breakdown and the base's share.
+- **`cost::least_spend(steps, prices)`** (1.0.2): the least one finished
+  item can cost along a route's projection: one pass down the hit path,
+  each step's currency and omens once, no miss, retry or restart counted;
+  at a split removal the outcome whose pass costs least. A currency with
+  no price is named with its uses (docs/models/crafting-slots-spec.md §
+  "A better route while guiding").
 - **`catalogue()`**: every crafting item the blocked list may name, the
   static part (`ch-blueprint`) then the data-backed essences, alloys and
   liquid emotions (one id per English name, with the classes it exists
@@ -131,10 +196,16 @@ unknown with the reason.
   modifier, its tier, the item level and the top two tiers. No item level,
   an unknown tier or one reachable tier (the top two are that one) never
   rejects. Engine-only: the slot model has no tiers.
-- **Order**: fewer classes first, then load order. No cost, no expected
-  number of tries. Since 0.2.0 the two-class `jewellery-catalyst-exalt`
-  (Amulets, Rings) is therefore offered before the many-class routes on a clean
-  rare ring or amulet, which renumbers their routes.
+- **Order**: a blueprint with a `reroll` step last; before those, a
+  blueprint whose every target-adding step binds the essence when no
+  essence step runs on this item; then fewer classes first, then load order
+  (since 1.0.2, when the six bone routes came to name all 28 classes as
+  the reroll routes do). So `fractured-essence-swap` comes before the
+  all-class routes only where its essence adds a target. No cost, no
+  expected number of tries. Since 0.2.0 `jewellery-catalyst-exalt`
+  (Amulets, Rings, and Jewels since 1.0.2) is offered before the
+  many-class routes on a clean rare ring or amulet, which renumbers their
+  routes.
 
 That is listed order, what a blueprint without `order` keeps. A
 state-ordered blueprint (`order = "state"`) is planned and guided by the
@@ -303,7 +374,14 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
   modifier of several resistances or a fractured one matches. With its own
-  resistance on the item the step is skipped.
+  resistance on the item the step is skipped. Since 1.0.2 a state-ordered
+  route plans one too (`src/state_order.rs`, the spec's "A flux in state
+  order"): a `convert` step listed before `remove` fits where a missing
+  target is a plain resistance of the flux's type, none of that type is on
+  the item and a match that is no target and not fractured is; its hit
+  turns that match into the target in place, a certain one is not passed
+  over for a certain removal, and one that may turn a target carries the
+  removal's risk form while the route chance does not follow its miss.
 - **The Breach and Contempt modifiers** arrive fractured and crafted: the
   guide accepts one from its own currency, no removal counts it, its step is
   done when it is on the item, and no other crafted currency is offered
@@ -311,6 +389,30 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   prefix slot.
 - **`resolve`** refuses an `essence` step none of whose essences adds, on any
   class of the blueprint, a modifier a target can name.
+
+Since 1.0.2 (`src/state_order.rs`, the spec's "Regal, Alchemy and Chaos in
+state order"), a state-ordered route plans three more currencies, each on
+the step listed after the one it stands in for:
+
+- **A Regal Orb** (`add-wanted`) fits a magic item where a missing target
+  lands under the rare caps on its side, like an exalt; its odds are the
+  add odds a listed route computes for it, and its hit makes the item rare
+  with that target (`regal-adds-one`).
+- **An Orb of Alchemy** (`fill`) fits a normal item only, since what it
+  keeps on a magic one is not stated. Its odds are unknown; its hit makes
+  the item rare with four non-target fillers, two on each side
+  (`alchemy-four-modifiers`; the split is `alchemy-two-two`, not
+  established).
+- **A plain Chaos Orb** (`add-wanted`, no omen) fits a rare item where
+  every modifier its removal may take is a non-target and a missing target
+  can be added whichever it takes, by the reroll's add rules
+  (`chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`,
+  the minimum modifier level). Its hit removes the first of those in the
+  safe swap's order and places the first target. A whittle stays a removal
+  and the reroll keeps its own arm. A Regal's or Chaos Orb's miss is not
+  followed by the route chance.
+- **A Divine Orb** has no state-ordered rule: it serves only a `manual`
+  step, which a state-ordered route refuses.
 
 Since 0.2.0: an exalt with Omen of Catalysing Exaltation has the plain
 slam's odds, its basis ending with `CATALYST_NOTE` ("the catalyst's favour
@@ -341,6 +443,20 @@ that side at any level. Unknown when q is and an ordinary aim is on the
 side. A desecration's own odds stay unknown (its reason: it only adds an
 unrevealed modifier), and `hardest` still counts a desecrated-pool target
 as unknown, so no route changes.
+
+Since 1.0.2 q is drawn at the reveal's draw level: the reveal assumes the
+bone the route's desecration takes (`desecration_bone` in `route.rs`, the
+one resolver both use: the first of Preserved, Ancient and Gnawed that
+fits and is not blocked), and `reveal_draw_level`, exported beside
+`reveal_chance` and the slot model's twin through `reveal-odds.json`'s
+`draw_levels`, reads that bone's Minimum Modifier Level from its catalogue
+entry: 40 for an Ancient bone, none for any other. At 40 `add_chance`
+keeps the tiers of level 40 or above (a family whose every tier is below
+keeps its best) and is unknown below item level 40. When the level counted
+on an ordinary aim, the basis names the bone and `level 40`, and
+`ancient-bone-reveal-level` after `reveal-ordinary-exalt-weights`; that
+the level reaches the reveal's options is not established. With nothing
+blocked the Preserved bone is taken, so no estimate changes.
 
 ## Tier relaxation in brief
 
@@ -408,10 +524,21 @@ ordinary suffixes, all three slots taken) the survival is 1 in 2; if it
 stays the reveal is next, and if it goes the suffixes are full again, so
 `remove` annuls with Omen of Dextral Annulment at 1 in 2 (it may take the
 essence's modifier), then `desecrate-last` with Dextral Necromancy and
-`reveal-last`. State order keeps no miss branch: an annulment that took the
-essence's modifier re-plans from the item when it is read again, and the
-essence step comes back bound to that modifier. The listed order sets no
-`swap`.
+`reveal-last`. Since 1.0.2 the chain also follows the swap's miss (the
+spec's "The side-only recovery loop"): a removal that takes a target leaves
+the item without it and with the essence's modifier, crafted, and the
+route's own next picks recover on that side (the side's annulment, Omen of
+Light for a wrong desecrated modifier, then the step that adds the target
+again), counted in the route's chance and expected uses; a lost target that
+no step adds again is a failed state. An annulment that took the essence's
+modifier brings the essence step back, bound to that modifier. A full side
+is never desecrated: the route frees the slot first. Since 1.0.2 the chain
+also follows both takes of the swap's removal (`essence-takes-desecrated`,
+not established): where its side holds a revealed desecrated non-target
+beside another non-target, the hit splits, 1 in k to that desecrated
+modifier and the rest to the projection's take; the preview, the Risk line
+and the next step keep the one take, and the step's basis names the fact.
+The listed order sets no `swap`.
 
 ## The CLI
 
@@ -440,6 +567,9 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test lord_omen
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test seeds_codex
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test reveal_odds
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test flexible_floor
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fractured_base
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test cost
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo clippy --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --all-targets -- -D warnings
 ```
@@ -487,6 +617,26 @@ Fracturing Orb's 1.0 rules beside the rule before them
 target is a hit and another fractured modifier a miss, the counts take
 every explicit modifier, and a desecration on a full side shows its
 removal's odds (`a_desecration_on_a_full_side_shows_the_removal_odds`).
+Since 1.0.2 it also reads the orb as a gamble (`fracture_gamble`): none
+where the plan offers no fracture first
+(`fracture_gamble_is_none_below_four_fracturable_baseline`), each target
+one in the pool (`fracture_gamble_counts_each_target_one_in_the_pool`),
+desecrated and unrevealed modifiers left out of the pool
+(`fracture_gamble_leaves_out_desecrated_and_unrevealed`, with the
+constructed `boots-five-unrevealed.txt`) and unknown odds beside the Mark
+of the Abyssal Lord (`fracture_gamble_is_unknown_beside_the_abyss_mark`).
+`tests/better_route.rs` (1.0.2) covers a better route while guiding over
+the test blueprints and constructed rings in `tests/items/better-route/`
+(its README lists them) and `tests/items/engine/`: the remainder equals
+the planned route at a guide's start
+(`remainder_at_the_start_equals_the_planned_route_baseline`), skips the
+start conditions once the route is under way (and plans
+`chaos-reroll-fracture-first` past its fracture,
+`remainder_ignores_the_start_conditions`) and leaves a listed route's
+chance unknown (`a_listed_routes_remainder_has_no_chance`); the aimed gain
+is no windfall (`the_aimed_gain_is_no_windfall_baseline`), an unaimed one
+is, a harder gain than an aim still missing is, and a default weight is
+never harder (`a_default_weight_is_never_harder`).
 `tests/seeds_guides.rs` (0.1.4) walks the four blueprints from the guides,
 `fracture-first`, `full-rare-desecration-rescue`,
 `weapons-physical-generic` and `body-armours-single-prefix`, each through
@@ -567,7 +717,17 @@ two exalt draws and reroll, an exclusive target's one in the side's pool,
 three draws with no pool on the side or below its level, no reroll
 without Omen of Abyssal Echoes, a jewel's ordinary target and one beside a
 modifier with no real weight unknown, and a
-listed reveal before its desecration taking its aims' side. Two unit tests
+listed reveal before its desecration taking its aims' side. Since 1.0.2 it
+also holds `reveal_draw_level` to the parity file's `draw_levels`, with
+every catalogued bone required to have an entry
+(`reveal_draw_level_matches_the_model_cases`). An Ancient bone's level 40
+moves q on a ring, with a pool and without one, in listed and state order
+(`reveal_after_an_ancient_bone_draws_at_level_40` and its siblings). Below
+item level 40 that reveal is unknown
+(`reveal_after_an_ancient_bone_below_level_40_is_unknown`, over
+`ring-unrevealed-prefix-level-30.txt`). After a Preserved or Gnawed bone,
+and for an exclusive target, the estimate is unchanged (the `_baseline`
+tests). Two unit tests
 in `src/odds.rs` hold what the estimate says of its weights:
 `a_reveal_of_an_ordinary_target_says_where_its_weights_come_from` and
 `a_reveal_of_an_exclusive_target_names_no_weights`.
@@ -576,6 +736,86 @@ resistances, the Breach and Contempt modifiers that nothing removes, and a
 Crystallisation omen with an alloy. `tests/shipped.rs` also holds the
 shipped class lists to the 28 classes and checks that the blueprints 1.0
 retired, kept in `tests/items/retired-1-0/`, are refused with their reason.
+`tests/flexible_floor.rs` (1.0.2) holds "As high as possible" on the
+magic belt of `tests/items/relax/`: the floor-less flexible target takes
+Greater Essence of Insulation's tier
+(`as_high_as_possible_takes_the_essence_tier`), the best essence tier wins
+(`the_best_essence_tier_wins`), a blocked essence does not lower it
+(`a_blocked_essence_does_not_lower_the_floor`), and the baselines: a
+modifier no essence adds keeps the best tier
+(`as_high_as_possible_without_an_essence_keeps_the_best_tier_baseline`)
+and an explicit floor is not lowered
+(`an_explicit_floor_is_not_lowered_baseline`).
+`tests/fractured_base.rs` (1.0.2) builds the fractured base of the
+`reroll-bought-fractured-base` dagger's two targets on a cleared base,
+plans a route for each, and skips an item already fractured; it builds
+every normal modifier's fractured base at every tier on every shipped
+class and variant and parses it back
+(`fractured_base_item_parses_back_for_every_shipped_class`), keeps a
+refusal's reason (`fractured_base_keeps_the_refusal_reason`) and leads with
+the better route (`fractured_base_headline_prefers_the_better_route`).
+`tests/side_recovery.rs` (1.0.2) covers the side-only recovery loop over
+the constructed items in `tests/items/side-recovery/` (its README lists
+them) and the test blueprints `test-swap-then-desecrate` and
+`test-swap-state`: the essence swap's miss followed by the side's
+annulment and the bone (`an_essence_swap_miss_is_recovered_on_its_side`),
+the annulment that frees a full side before the desecration
+(`a_full_side_desecration_miss_is_recovered`), the side omen it names, a
+lost target no step adds again as a failed state, the swap before the
+repeatable desecration, the loop counted in the expected uses, and the
+owner's Talisman rolling its desecration last, each beside its baselines.
+`tests/limits_classes.rs` (1.0.2) covers the bone routes on One Hand
+Swords, Two Hand Swords, Daggers, Traps and Jewels over the constructed
+items in `tests/items/limits/` (its README lists them): a jawbone on a
+sword, no lord omen on a dagger, the Cranium on a jewel, `fracture-first`
+on a two hand sword and, with a plain Exalted Orb, on a jewel, the
+catalyst route on a jewel but not on a belt, and the route order (the
+essence swap first on the owner's Talisman, after the bone routes on a
+belt where no essence adds a target, the ring's and the amulet's
+unchanged), each beside its baselines.
+`tests/limits_swap.rs` (1.0.2) covers the safe swap on every state-ordered
+route but `fractured-essence-swap`, over constructed rings in
+`tests/items/limits/` and two test copies of shipped blueprints with the
+`swap` step: a rare route takes Essence of Hysteria first where its
+removal is certain, an adding route (`rare-clean-then-slam`, and
+`magic-augment-essence` once the essence made the ring rare) takes no
+swap that may remove a target, the chaos reroll keeps its lowest-loss
+swap, and no swap is taken beside a crafted modifier, each beside its
+baselines.
+`tests/limits_flux.rs` (1.0.2) covers the fluxes in state order over
+constructed rings in `tests/items/limits/` and a test copy of
+`rare-clean-then-slam` with the `flux` step: a certain Blazing Flux on one
+match, one in two beside a cold resistance target (with its risk, and an
+unknown route chance), refused beside a fire resistance of its own type,
+unknown odds beside a fractured resistance, a certain flux before a
+certain removal, Chilling, Crackling and Void Flux on the shipped rare
+routes, a refusal that names a modifier the projection placed by its id,
+beside the listed `amulets-resist-spirit` and a route with no resistance
+target, both unchanged.
+`tests/limits_currencies.rs` (1.0.2) covers a Regal Orb, an Orb of
+Alchemy and a plain Chaos Orb in state order over constructed rings in
+`tests/items/limits/` and test copies of `magic-augment-essence` and
+`rare-clean-then-slam` with the new steps: a Regal Orb makes a magic ring
+rare with a target no essence adds and needs a magic item, an Orb of
+Alchemy makes a normal ring rare with two fillers a side and refuses a
+magic one, a plain Chaos Orb fits only where every modifier it may remove
+is a non-target and adds a target on a side with room, and the shipped
+routes regal, alchemise and chaos where the step before is no candidate,
+beside its baselines: the essence before the regal, the transmutation
+first, a whittling Chaos Orb still a removal, and a Divine Orb refused in
+state order.
+`tests/essence_target.rs` (1.0.2) covers essence-only targets over the
+items in `tests/items/essence-target/` (its README lists them): added by
+their essence alone, one tier, refused two at a time, no fractured-base
+entry, `gloves-crit-melee` shipped again, and the owner's Talisman running
+the Perfect essence swap at 3 in 4, its chance and uses half of each
+take's route (`the_talisman_after_the_ordinary_take_baseline`,
+`the_talisman_after_the_desecrated_take_baseline`,
+`an_essence_swap_may_take_the_revealed_desecrated_modifier`).
+`tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
+against `cost_model.py`'s expectations, the three units among them
+(`three_units_convert_the_exalted_total`,
+`a_unit_without_a_rate_is_left_out`).
 `tests/common/` holds the helpers every engine test file shares. A `-p` build does not need the npm
 build.
 
@@ -593,5 +833,6 @@ record Omen of the Liege, from the model's side. The model owns it
 expectation. A disagreement is settled by the spec, never by editing the
 case file from the engine's side. `tests/items/slots/reveal-odds.json`
 (0.3.0) is the same kind of contract for a reveal's estimate: each case's
-n, h, q and reroll and the chance the model gives, which
-`tests/reveal_odds.rs` checks against `reveal_chance`.
+n, h, q and reroll and the chance the model gives, and since 1.0.2 each
+bone's `draw_levels` entry, which `tests/reveal_odds.rs` checks against
+`reveal_chance` and `reveal_draw_level`.

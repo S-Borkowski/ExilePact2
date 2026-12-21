@@ -52,3 +52,5 @@ league written for the case.
 | `no-base-price` | The base price field empty: the cost per finished item leaves the base out and says so (`base_counted` false). |
 | `compare-by-cost` | Every currency of both routes priced: compared by cost per finished item; with a cheap Fracturing Orb, cost recommends the route uses do not, and a larger base tips it back; a route that never finishes is never recommended. |
 | `compare-falls-back-to-uses` | A missing price (named in `unpriced`), an unknown route, or the switch off (`prices` null): compared by expected uses exactly as before. |
+| `three-units` | A case with `units` true: the headline in Exalted Orbs (per finished item below certain, per attempt on a certain route), the same over the Chaos and Divine Orb's prices, and the breakdown by currency with the typed base's share; the shares sum to the headline. |
+| `unit-without-price` | The Chaos or Divine Orb with no price: its amount is null and the other units still show; a partial total (an unpriced omen, an unknown step) is "at least". |

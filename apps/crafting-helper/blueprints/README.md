@@ -15,13 +15,17 @@ The crafting helper's crafting techniques, one TOML file each, named
   Each error is one `<path>:<line>:<col>: <message>` line. Then run
   `cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test shipped`.
 
-The sixteen files here are paraphrases, in our own words, of the source
+The seventeen files here are paraphrases, in our own words, of the source
 each names in its `source` key; never paste a post's or a guide's text into
 one. Each places at most one crafted modifier (an essence, alloy or
 liquid emotion) on the item, as the game allows, and the check refuses one
 that places two with no removal between them, or a second one after a
 modifier nothing removes (Essence of the Breach's and the Contempt
-liquids', since 1.0).
+liquids', since 1.0). One exception (1.0.2): in state order, a step bound
+to `essence` after another step bound to `essence` aims at the same target
+and runs only while the first one's modifier is gone, so it is no second
+crafted modifier; `fractured-essence-swap`'s `essence-crystallised` is one
+(`docs/crafting-helper/blueprints.md` § "One crafted modifier").
 
 Seven of them are state-ordered (`order = "state"`): `close-a-side`,
 `essence-desecrate-double-slam`, `magic-augment-essence` and
@@ -34,9 +38,23 @@ hits. The first six paraphrase published 0.5 crafting guides (the URL and
 its fetch date are in each `source`); `fractured-essence-swap` paraphrases
 the owner's statement of 2026-10-30 (an essence that must remove from a
 full side never takes its fractured modifier, so with only throwaways
-beside it there, one of them goes). Each names in `relies_on` the facts its route leans on
-that no official source states. The other nine are listed:
-six from the owner's Discord paste of 2026-10-28, `fracture-first`
+beside it there, one of them goes). Since 1.0.2 the first six carry the
+`swap` placeholder step, as the two chaos reroll blueprints do, taken
+only where its removal is certain (`docs/crafting-helper/blueprints.md`
+§ "Placeholders"). Since 1.0.2 too, the first six but
+`weapons-physical-generic` (no weapon class holds a resistance) and the
+two chaos reroll blueprints carry one `flux` convert step with the four
+fluxes before their `remove` (`remove-down`) step
+(`docs/crafting-helper/blueprints.md` § "Fluxes in state order").
+`magic-augment-essence`, `weapons-physical-generic` and
+`body-armours-single-prefix` carry an `alchemy` step after `transmute`
+and a `regal` step after `essence`, and `close-a-side` and
+`rare-clean-then-slam` end with a plain `chaos` step, each taken only
+where the step before it is no candidate (since 1.0.2;
+`docs/crafting-helper/blueprints.md` § "State-ordered blueprints"). Each
+names in `relies_on` the facts its route leans on
+that no official source states. The other ten are listed:
+seven from the owner's Discord paste of 2026-10-28, `fracture-first`
 and `full-rare-desecration-rescue` from the guides (0.1.4), and
 `jewellery-catalyst-exalt` from the domistae PoE2 Crafting Codex (0.2.0,
 issue #40: catalysts before a slam with Omen of Catalysing Exaltation and
@@ -53,11 +71,12 @@ has no reveal of its own, all bound to `last-remaining`), where the class has a 
 at the item's level and neither the bone nor the Necromancy omen is
 blocked; otherwise the step taken instead says why.
 
-Two more of the owner's posts shipped until 1.0, `gloves-crit-melee` and
-`time-lost-jewel-radius`: the game no longer allows their crafts, and the
-files are kept as tests under
-`crates/ch-engine/tests/items/retired-1-0/` (its README says why each is
-refused).
+One more of the owner's posts shipped until 1.0, `time-lost-jewel-radius`:
+the game no longer allows its craft, and the file is kept as a test under
+`crates/ch-engine/tests/items/retired-1-0/` (its README says why it is
+refused). `gloves-crit-melee`, retired with 1.0 because critical damage no
+longer rolls on gloves, ships again since 1.0.2: the modifier only Essence
+of Hysteria adds there can now be a target (an essence-only target).
 
 The rules the files here follow and the facts table are
 [`docs/models/crafting-slots-spec.md`](../../../docs/models/crafting-slots-spec.md);

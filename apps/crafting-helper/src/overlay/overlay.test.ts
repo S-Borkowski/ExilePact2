@@ -205,13 +205,38 @@ describe('the overlay', () => {
     expect(plain.root.querySelector('.uses .odds')!.getAttribute('data-warning')).toBe('false');
 
     const risky = fixtureView('overlay-active');
-    const odds = 'takes a target 1 in 2; ~50%, on average 1.2 tries (1 of 2 removable modifiers are not wanted)';
+    const odds = 'takes a target 1 in 2; ~50%, on average 1.2 tries';
     risky.overlay.guide = { ...risky.overlay.guide!, odds, odds_warning: true };
     const r = await render(risky);
     const shown = r.root.querySelector('.uses .odds')!;
     expect(text(shown)).toBe(odds);
     expect(shown.getAttribute('data-warning')).toBe('true');
     expect(rows(r.root)).toEqual(['head', 'instruction', 'uses', 'branch', 'branch', 'last', 'watch']);
+  });
+
+  it('overlay_odds_are_short', async () => {
+    // Since 1.0.2 the overlay's odds are the short form with the average
+    // tries, the basis left in the craft window: no bracket, no source, and
+    // no disclosure on a click-through window.
+    const short = /^(takes a target \d+ in \d+; )?(~\d+(\.\d)?%|under 1%|certain|no chance|odds unknown)(, on average [\d.,]+ tries)?$/;
+    let seen = 0;
+    for (const name of FIXTURE_NAMES) {
+      const view = fixtureView(name);
+      const odds = view.overlay.guide?.odds ?? null;
+      if (odds === null) continue;
+      expect(odds, name).toMatch(short);
+      const { root } = await render(view);
+      expect(text(root.querySelector('.uses .odds')), name).toBe(odds);
+      expect(root.querySelector('details'), name).toBeNull();
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(5);
+    // The guide's own step keeps its detail for the craft window.
+    const active = fixtureView('overlay-active');
+    expect(active.craft.guiding!.step!.step.odds_detail).not.toBeNull();
+    expect(active.overlay.guide!.odds).not.toContain(active.craft.guiding!.step!.step.odds_detail!);
+    // Negative control: the 1.0.1 form fails the pattern.
+    expect('~12%, on average 8.3 tries (4000 of 138350 weight)').not.toMatch(short);
   });
 
   it('overlay_renders_stuck_replan_and_done', async () => {

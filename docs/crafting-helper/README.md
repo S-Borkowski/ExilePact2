@@ -45,7 +45,10 @@ of them fractured, so a craft can start from a bought base.
   rests on with their labels:
   [`docs/models/crafting-slots-spec.md`](../models/crafting-slots-spec.md);
   why routes are planned that way:
-  [`docs/adr/0001-crafting-helper-route-design.md`](../adr/0001-crafting-helper-route-design.md)
+  [`docs/adr/0001-crafting-helper-route-design.md`](../adr/0001-crafting-helper-route-design.md);
+  which crafting items reach which classes and routes, and the route order
+  since 1.0.2:
+  [ADR 0005](../adr/0005-crafting-helper-no-limit-without-a-game-fact.md)
 - The item text parser the app uses:
   [`apps/crafting-helper/crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md)
 - How the app updates itself, shared with the quest tracker and the
@@ -70,7 +73,8 @@ of them fractured, so a craft can start from a bought base.
   Shields, Crest Shields and Targes take the place of the old single shield
   class; they, the swords, Daggers and Traps are new in 1.0. Since 1.0.1
   the two Chaos reroll routes name all 28 classes, the swords, Daggers and
-  Traps included (below).
+  Traps included (below); since 1.0.2 the six routes that desecrate with a
+  bone do too, and the catalyst route covers Jewels.
 - **Grabbing an item.** In the game, hover the item and press
   `Ctrl+Alt+C`, the game's own copy of the item's text. Then either:
   - press the app's **hotkey**, `Ctrl+Alt+X` by default, a global shortcut
@@ -90,14 +94,17 @@ of them fractured, so a craft can start from a bought base.
     prefixes and suffixes with their tiers), the **targets** (the
     modifiers this base can roll at its item level, as prefixes, suffixes
     and desecrated, filterable by text; each chosen one with a floor, "As
-    high as possible" by default or "At least T<n>"; a choice that would
+    high as possible" by default or "At least T<n>", "As high as possible"
+    accepting since 1.0.2 the tier the best usable essence, alloy or liquid
+    emotion gives (below); a choice that would
     take its side past the item's limit is greyed out, below), **Blocked for this
     craft** (the Settings list, which this craft can add to or allow
     from, without changing Settings), and the **route** the engine chose:
     the blueprint's source, the chosen targets with their floors, then
     each step's instruction, the target modifiers a hit of it may place,
-    its currency and omens, its rough odds or "odds unknown" with the
-    reason, a fallback line where a blocked item made it take another,
+    its currency and omens, its rough odds or "odds unknown" (since 1.0.2
+    the short form alone, with the basis or the reason on demand under it),
+    a fallback line where a blocked item made it take another,
     and, when more than one route applies, a select listing every one as
     `Route 1`, `Route 2` and so on in the engine's order, the previewed one
     selected. A route keeps its number whichever is previewed, so choosing
@@ -141,7 +148,7 @@ of them fractured, so a craft can start from a bought base.
     why it does not apply, and above those lines the app may propose
     lowering one target's tier (below). *Start crafting* starts the guide.
 
-    Nine of the eighteen blueprints are **state-ordered** (four since
+    Nine of the nineteen blueprints are **state-ordered** (four since
     0.1.1, two more since 0.1.4, one since 0.2.0, two since 1.0.1): the
     engine plans them from each side's free slots rather than a fixed
     order, taking the first step whose condition holds on the item as it
@@ -226,6 +233,82 @@ of them fractured, so a craft can start from a bought base.
       costs more there: the plain orb is offered instead.
     How they work: [`blueprints.md`](blueprints.md) § "The seed
     blueprints".
+
+    **Short odds, the flexible floor, the cost in three units, the
+    fractured base and the fracture offer** (since 1.0.2). Why: [ADR 0004](../adr/0004-crafting-helper-short-chance-flexible-floor-three-units.md).
+    - **The odds and the chance are short.** A step's odds read as a
+      percentage or a word alone (`~14%`, `~5.0%`, `under 1%`, `certain`,
+      `no chance`, `odds unknown`; a removal that may take a target keeps
+      `takes a target 2 in 3;` before it), and the route's **Chance** line
+      reads as its route select does (`~75%`, `chance unknown`). What used
+      to follow in brackets, the basis, the weights' sources and dates,
+      `estimate`, the reason the odds are unknown and the uses up to an
+      unknown step, is under each line in a closed disclosure the keyboard
+      reaches (*How the odds are counted*, *Why the odds are unknown*, *How
+      the chance is counted*, *Why the chance is unknown*). The examples in
+      the paragraphs below show the detail's words. The overlay shows the
+      short odds with the average tries (`~12%, on average 8.3 tries`).
+    - **"As high as possible" accepts the tier a guaranteed currency
+      gives.** A target with no floor of its own is planned at the best
+      tier the item level reaches, or at the best tier an essence (Perfect
+      and corrupted ones included), alloy or liquid emotion adds to it,
+      when one fits the item, matches the modifier and is not blocked:
+      `As high as possible (T1, T3 accepted)`. So an essence route opens
+      for it, and an Exalted Orb's chance counts T1 to T3 alike. An
+      explicit "At least T<n>" is never lowered, and a desecrated target
+      is never flexible.
+    - **The cost in three units.** The **Cost** line gives one total in
+      Exalted, Chaos and Divine Orbs side by side (`about <x> Exalted Orbs
+      · <y> Chaos Orbs · <z> Divine Orbs per finished item`, each the
+      Exalted total divided by that orb's price in Exalted Orbs), per
+      finished item when the route's chance is known and below certain and
+      per attempt otherwise; `at least` starts a total that leaves
+      something out. An orb with no price that hour is left out, with why.
+      *Breakdown* under it opens each currency and omen it counts with its
+      average uses, price and share in Exalted Orbs, the base when it is
+      counted, what a partial total leaves out, the thinly traded mark and
+      the chance's label. The conversion is
+      [`crafting-cost-spec.md`](../models/crafting-cost-spec.md) § "The cost
+      in three units". The total sits on its own line: the label "Cost"
+      above it, the basis (`per finished item`, `per attempt`) below it, and the amounts
+      on one line that never wraps and never runs out of its pane, at every
+      supported window size in both themes. Where the pane is too narrow
+      for the orbs' full names, the total shows their first word
+      (`Exalted`, `Chaos`, `Divine`); a screen reader still hears the full
+      names, and *Breakdown* keeps them.
+    - **What a fractured base would cost.** Under the cost (or the chance,
+      with the cost off), **From a fractured base** shows what the same
+      targets would take from a rare base of this item with one target
+      already fractured at its floor: the best route first (the lowest
+      cost per finished item when every entry has one, otherwise the
+      highest chance; on a tie, the target hardest to roll, by its known
+      start weight at its floor), with its cost in the three units, or its
+      route's short chance with the cost off, `no route`, or `cannot be
+      planned:` and the reason when the base could not be built or
+      planned; the other targets on demand. A refused base never leads,
+      and each refusal is written once to `diag.log` with the modifier's
+      id and the reason.
+      It always says that the fractured base's price and the annulments to
+      clear an item down to it are not counted. It shows only in planning,
+      with a route, on an item with no fractured modifier, and only for
+      ordinary (not desecrated) targets.
+    - **Fracture this item.** When the plan for the grabbed rare holds a route whose first step is
+      the Fracturing Orb (no fractured modifier yet, four modifiers the orb
+      can fracture, a target among them, the orb not blocked), the Route
+      part offers the fracture as the gamble it is, under the cost (or the
+      chance) and above From a fractured base: its odds of fracturing a
+      target (`~25% that a Fracturing Orb fractures a target: 1 of the 4
+      modifiers it can fracture is a target, each as likely.`), each
+      target's own share, what a miss leaves (`On a miss: <a>, <b> or <c>
+      is fractured instead, for good, and holds its slot.`), *How the odds
+      are counted* (each modifier taken as equally likely, `simulator
+      (Craft of Exile 2), not measured in game`, and what the orb's pool
+      leaves out), and one row per route that begins with the fracture,
+      `Route <n> · <chance>` with a **Preview Route <n>** button that
+      previews it as the route select does. Beside the Mark of the Abyssal
+      Lord the odds are unknown, with why. The offer changes nothing else:
+      the route order, the recommendation and the notes are as without it,
+      and it is never marked recommended.
 
     **What 1.0 changed in the routes** (since 1.0.1). Each rule is GGG's or
     the game's own text, with its source in
@@ -364,7 +447,12 @@ of them fractured, so a craft can start from a bought base.
     chance of one try; a step the route repeats until it lands adds its
     average tries (`On average 8.3 tries.`), and an unknown never becomes a
     number. Under the route select, a **Chance** line gives the chance that
-    the craft finishes with misses and loops counted, and the weakest
+    the craft finishes with misses and loops counted (since 1.0.2 a route
+    that recovers from every miss says `always finishes (misses are
+    retried)` there, and `certain` in the route select; a route with a
+    step whose miss ends the attempt, such as a Fracturing Orb that can
+    fracture a modifier that leaves a target no room, shows its percent,
+    never `always finishes`, and `over 99%` rather than `~100%`), and the weakest
     source it counted (`~34% that the craft finishes, misses and loops
     counted (pre-1.0 weights from poe2db fetched 2026-12-17)`), or
     `unknown:` with the step that makes it so, its
@@ -514,6 +602,17 @@ of them fractured, so a craft can start from a bought base.
     three prefixes arrives with its prefix side full; untick one to pick
     another prefix.
 
+    **A modifier only an essence adds can be a target** (since 1.0.2).
+    Below Prefixes, Suffixes and Desecrated, the group *Added only by an
+    essence* lists the class's modifiers that a Perfect or special essence
+    adds and no pool rolls, each naming its essence (`Gain #% of Damage as
+    Extra Cold Damage · Perfect Essence of Ice`); the filter matches the
+    essence's name too. Its floor is its one tier. An item holds one
+    crafted modifier, so once one is chosen the others are greyed out and
+    say why (`Only one modifier an essence alone adds: …`), and a chosen
+    one shows its essence. The fractured essence swap aims that essence at
+    it; no other step places it.
+
     A grab that enters planning arrives with the item's own explicit
     prefixes and suffixes already ticked as targets, each with its floor
     at the tier it has, so you only add the modifier you want next; one
@@ -544,6 +643,43 @@ of them fractured, so a craft can start from a bought base.
     says the next step is picked from the item after the miss.
     *End craft* goes back to planning on the latest item, keeping the
     targets.
+
+    **A better route** (since 1.0.2). When a hit or a miss gains a target
+    the step was not aiming at, or the harder of the targets it aimed at
+    (by start weight; a default or unknown weight is never harder), the
+    helper works out the rest of the current route from the item as it now
+    is and sets it beside at most two alternatives: fracturing the gained
+    target on this item with a Fracturing Orb (when the orb can fracture
+    it), and the best other route from this item. It proposes them only
+    when one is more likely or, with *Show average cost* on, cheaper, and
+    says which in words (*More likely*, *Cheaper* or *More likely and
+    cheaper*). The block **A better route** then sits above the Current
+    step and opens by naming the best alternative (`Best: Another route
+    from this item, about 25 against about 222 Exalted Orbs per finished
+    item.`), its routes in columns side by side: the current route first,
+    then the best alternative, tagged *Cheapest* (or *Cheapest, less
+    likely*) when ranked by cost and *Most likely* when ranked by chance,
+    then the other. Each column has its chance (a route that recovers from
+    every miss says `always finishes (misses are retried)`; one that a
+    missed Fracturing Orb can end shows its percent), its cost (with
+    the cost off the row says so and that **Show average cost** in
+    Settings turns it on), its average uses and its first step; the
+    current route's column says *The route you are on.* where the others
+    say why they are better. The cost has two
+    lines in Exalted, Chaos and Divine Orbs: **If every step lands first
+    time:** the least the route can cost, one lucky pass with each step
+    used once, and **On average, to finish:** what it costs once misses,
+    retries and restarts are counted. **Average uses, to finish** opens to each currency and omen
+    on its own line (`11 Perfect Exalted Orb`), closed until you open it. A fracture column adds the gamble's
+    odds with *How the odds are counted*. Its note says what the numbers leave out: the item's base
+    price (already paid), and that a failed attempt counts as starting
+    again on a like item. The route changes only when you choose: **Switch
+    to this route** starts that route on the item as it now is, with the
+    same targets, blocked list and base price, and clears this craft's
+    history; **Keep this route** dismisses the block. The next kept
+    outcome replaces or clears it, and *End craft* clears it. The block
+    takes no focus when it appears; the status line ends `A better route
+    is proposed in the helper's window.` The overlay shows nothing of it.
 
   Each grab's text, as copied, is under a *Grabbed text* disclosure with
   its line count and where it came from ("from the hotkey" or "from a
@@ -596,9 +732,9 @@ of them fractured, so a craft can start from a bought base.
   picks are kept and the search is disabled (`! A fractured search takes
   one modifier: remove <n>.`). A modifier the trade site lists no
   fractured stat for (one, a jewel's `Recover #% of maximum Mana on
-  Kill`) is disabled with that reason. The mode carries the tag "not
-  verified on results": that the site's results honour it has not been
-  checked (Known limitations). **Match** chooses *Both
+  Kill`) is disabled with that reason. The owner checked on 2026-12-18
+  that the site's results honour this search (since 1.0.2; 1.0.1 tagged
+  the mode as not yet checked). **Match** chooses *Both
   slots* (the default: a prefix and a suffix from your picks, two in all,
   since a magic item holds one of each) or *At least one*; a line says
   what the search will ask for, and why when it is one. **Search on the
@@ -615,7 +751,26 @@ of them fractured, so a craft can start from a bought base.
   trade* with the reason. The panel never buys, whispers, copies to the
   clipboard or touches the game, and the craft goes on underneath: *Back
   to the craft* returns to it as it stands. The selection is kept in
-  memory for this run, never saved. How it looks:
+  memory for this run, never saved. **Filled from the craft** (since
+  1.0.2): opening the panel while a craft is planning or guiding with a
+  target fills it with the item's class, its base type (when the class's
+  list has it), and each target the base offers and the site can search,
+  at most 8, at its floor in force (`At least T3`); item level, *Search
+  for* and *Match* stay as they were, and the status line says how many
+  were filled and what was left out (`Filled from the craft: 3 modifiers
+  at their floors.`); a target only an essence adds is left out, counted
+  as `1 only an essence adds`, and listed under *Not searchable on trade*,
+  since the trade site's stat list has no id for it (1.0.2). An edited
+  selection survives a close and reopen
+  until the craft's class, base, targets or floors change. While the
+  panel's class is the craft item's, the craft's targets lead the
+  modifiers as their own group, **From the craft**, rarest first by the
+  start weight at the floor in force (a default weight last, target order
+  on a tie), and leave the Prefixes and Suffixes lists; in the fractured
+  search its help line says that the list leads with the rarest, and that
+  the craft window's fractured-base note names the fracture with the best
+  route. The two rank different things (how rare a modifier is, how well a
+  route runs from it fractured), so their first entries can differ. How it looks:
   [`ui-design.md`](ui-design.md) § "Find a base on trade".
 - **The trade league**: the search opens in the league chosen in
   Settings, *Trade* (`Conquerors of Wraeclast` by default since 1.0.1). The
@@ -983,7 +1138,14 @@ craft's whole blocked list, catalogue ids only; never saved),
 `set_base_price` (what the planning item's base cost, a number of Exalted
 Orbs from 0 up, or none to clear it; kept in memory for the craft until
 the next grab, never saved, and refused with *Show average cost* off),
-`choose_route` (a blueprint id the preview offers), `accept_craft`,
+`choose_route` (a blueprint id the preview offers; the fracture offer's
+*Preview Route <n>* sends it too), `accept_craft`, since 1.0.2
+`switch_route` (a blueprint id the better-route proposal shows: that route
+starts on the item as it is now, the history cleared; refused, with the
+craft and the proposal unchanged and the status line saying why, when no
+proposal is shown, it does not offer that route, or the engine refuses
+to start it) and `keep_route` (no
+argument: dismisses the proposal, the route kept),
 `end_craft` and `open_craft_of_exile`, which takes no argument: the
 address is the app's own; and the trade panel's `set_trade_search` (the
 panel's whole selection: whether it is open, the class, the base type,
@@ -1028,6 +1190,17 @@ Run from `apps/crafting-helper/` (or with `npm --prefix apps/crafting-helper`).
 | `npm run release` | `tauri build --no-bundle`: `target/release/Crafting Helper.exe` (Cargo builds `crafting-helper.exe`; Tauri names the result from `mainBinaryName`). |
 | `npm run corner-safety` | Renders the main, Settings and overlay previews in the installed Edge (headless, through `playwright-core`) across sizes, scales, text sizes, scroll positions and both themes, and fails when content paints over the Exile frame's art, the frame is not flush with the window, or text falls under the readability floors (12 px, contrast 4.5:1). `--self-check` runs its controls alone (synthetic pages, no app); `--legacy-base <tag>` compares the Claude theme with that tag's tree pixel for pixel; `--screenshots <dir>` also writes the review images (`docs/crafting-helper/design/frames/`). The options are in the script's header; [`ui-design.md`](ui-design.md) § "Theme". |
 
+Three page measurements have no npm name and run with `node` from the
+repository's root, each in the installed Edge, headless: `scroll-height.mjs`
+and `radio-focus.mjs` (§ "Working on the app"), and, since 1.0.2,
+`node apps/crafting-helper/scripts/cost-line.mjs`, which checks that every
+view fixture's cost total, and a stress total of seven-figure amounts,
+lays out as one line of its own inside its pane in both themes at 960 ×
+680, 880 × 680 and 600 × 480, and that the short orb names switch on below
+the width the full names need. `--self-check` runs its positive control
+alone; `--total=<selector>` measures another element as the total. It
+exits 1 on a failure and 2 when Edge or the page cannot start.
+
 The data extractor, `py -3 -m tools.crafting_helper.poe2db`, is described in
 the research note:
 [`crafting-helper-research.md#data-extractor`](crafting-helper-research.md#data-extractor).
@@ -1044,6 +1217,30 @@ another source for tiers poe2db shows only its placeholder for:
 The rules, the rows' keys and what backs the values: the research note's
 [Data files](crafting-helper-research.md#data-files) and
 [ADR 0002](../adr/0002-crafting-helper-weight-sources.md).
+
+The weight comparison (since 1.0.2), developer-only and offline: it makes
+no network request and imports no network module. It compares poe2db's
+spawn weights with Craft of Exile 2's tier by tier, writes the tracked
+report [`weight-comparison.md`](weight-comparison.md), and holds the
+shipped weights to it:
+
+| Command | What it does |
+|---|---|
+| `py -3 -m tools.crafting_helper.coe2_weights compare [--cache DIR] [--data DIR] [--report FILE] [--research-out FILE]` | Matches every ordinary tier of every pool of the data folder, jewels included, to the site's (class, side, affix name, required level; the value ranges decide between several) and sorts it: `equal`, `differ` (both real and different: a discrepancy, poe2db's weight stays), `poe2db-only`, `coe2-only` (poe2db shows its placeholder: the site's weight is taken), `neither`, `unmatched` or `ambiguous`. Desecrated tiers are counted, not compared. Writes the report (ids, class names and numbers only, never a modifier's text) and, outside the checkout, a research file in `weight_overrides import`'s format holding the `coe2-only` rows; writes neither the data folder nor `weight-overrides.json`, but its `pending` flags say whether either should change. |
+| `py -3 -m tools.crafting_helper.coe2_weights check [--data DIR] [--report FILE]` | Recomputes from the shipped data and `weight-overrides.json` the report's two digests and the counts they rest on, holds both `pending` flags to false, and exits 1 naming each difference: "the shipped weights came from the report" as a command. |
+
+**The one-time snapshot of Craft of Exile 2** is taken by hand, never by a
+tool or the app: four `curl` requests, at least 3 seconds apart, HTTP 200
+only, with a User-Agent naming this repository (robots.txt, the poe2 page
+to read the data patch from its two `json/poe2/<patch>/` script paths,
+then `data.json` and `localization/english.json` of that patch), saved
+into the snapshot folder `%LOCALAPPDATA%\ExilePact2\crafting-helper\coe2-cache\`
+(the `coe2-cache` folder, refused inside a git checkout) with a
+hand-written `index.json` (`patch`, and per request its `name`, `url`,
+`fetched` and `status`). The exact lines are the report's
+§ "How to rerun". The 2026-12-18 snapshot is data patch 1.0.0.5.2: 5,734
+tiers agree, none differ, and the 1,485 tiers only Craft of Exile 2 weighs
+are exactly the shipped `weight-overrides.json` rows.
 
 The price tools (since 1.0.1), developer-only; the app uses none of them at
 run time:
@@ -1220,7 +1417,12 @@ write a row by hand.
   adds only the price request above, with its switch off by default; the
   price ids are built into the exe and each price is worked out on this
   machine. The weight import and the cost model read only local files and
-  send nothing.
+  send nothing. 1.0.2's weight comparison (`coe2_weights.py`) reads only
+  local files and imports no network module: Craft of Exile 2's data was
+  saved once, by hand, by a developer (Command reference), and no tool
+  and nothing in the app fetches that site. 1.0.2's short odds, flexible
+  floor, cost in three units, fractured-base note and trade fill are
+  worked out on this machine and send nothing.
 - **What it writes**: `settings.json` and `diag.log` in its folder (Command
   reference). The log holds the hotkey, the grabs' line counts, refusals,
   the blocked list's length, the `craft:` lines, the `overlay:` and
@@ -1258,7 +1460,8 @@ write a row by hand.
 | `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the exchange data's fetch for the prices and the league list (`ep_net::fetch_exchange_hour`) over the shared `ep-net`, and the restart into an installed update. |
 | `apps/crafting-helper/src/` | The main page (`App.svelte`; the shared parts under `components/`: the grab prompt, the grabbed text, the status line and `CurrencyPicker.svelte`; the craft area under `craft/`, one component per part, from `CraftArea.svelte`; the trade panel under `trade/`, `TradePanel.svelte` and `TradeModifiers.svelte`; the commands `bridge.ts`, the paste route `paste.ts`, the view's types `ipc.ts`), the Settings window's page under `src/settings/` (`settings.html`, one component per section, listed in `sections.ts`, the league's `TradeSection.svelte` among them) and the overlay's under `src/overlay/` (`overlay.html`, `Overlay.svelte`: the step panel). |
 | `apps/crafting-helper/theme/` | The quest tracker's theme files, copied byte for byte (`theme.test.ts`, `steel-kit.test.ts`): `tokens.css` and `fonts/` (the Claude theme) and `exile.css` (the Exile palette); the kit's two rasters in `materials/raster/`; and `materials/requested/`, where requested art is dropped in by name beside its `manifest.json` (it holds the owner's eight delivered files, stored byte for byte) ([`design/ASSET-REQUESTS.md`](design/ASSET-REQUESTS.md)). The Exile theme's own rules are `src/steel.css`, its frame `src/components/MaterialFrame.svelte`. |
-| `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible) and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
+| `apps/crafting-helper/PRODUCT.md` | Since 1.0.2: the app's own product brief, tracked, which the design skills (`impeccable`, `taste-skill`) load before a design pass; before it they found the repository root's untracked `PRODUCT.md`, which describes the Quest Tracker. Every fact in it is taken from [`ui-design.md`](ui-design.md), this guide and `theme/`, and `ui-design.md` wins where they disagree (there is no `DESIGN.md`). The app's `.gitignore` keeps it tracked (`!/PRODUCT.md`) where a local exclude ignores every `PRODUCT.md`. The design pass over 1.0.2's cost line, fracture offer and better route is [`design/review-1-0-2-fracture.md`](design/review-1-0-2-fracture.md). |
+| `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible), since 1.0.2 `cost-line.mjs` (every cost total on one line of its own inside its pane; § "Command reference") and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
 | `apps/crafting-helper/data/` | The modifier data the extractor writes ([research note](crafting-helper-research.md#data-files)), embedded by `ch-data` when the app is built. |
 | `apps/crafting-helper/data/catalogue-seen.json` | The item names poe2db's currency, omen, catalyst, essence and liquid emotion lists showed on the fetch day, with each list's URL and date; written by `poe2db.py extract`. A test holds the catalogue to it, so no route can name an item poe2db no longer lists. |
 | `apps/crafting-helper/data/weight-overrides.json` | Spawn weights from a source other than poe2db, one row per tier with the source, its URL, the date read, poe2db's placeholder beside the value used and, where flagged, `estimate`; written by `weight_overrides.py import` from research files, never by hand, checked by its `check`, embedded by `ch-data` ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md), "Overrides"). Since 1.0.1 it holds 1,485 rows from Craft of Exile 2 ([research note](crafting-helper-research.md#data-files)). |
@@ -1266,7 +1469,7 @@ write a row by hand.
 | `apps/crafting-helper/data/price-ids.json` | Since 1.0.1: the base item id GGG's exchange data names each catalogue item by, one row per catalogue id, with the poe2db page it was read from and the date, whether it was seen trading in one recorded hour, and, for a row with no id, the reason; written by `price_ids.py extract`, checked by its `check`, embedded by `ch-app`'s `prices.rs` (Command reference). |
 | `apps/crafting-helper/fixtures/` | `views/`, one main window view per state (the craft window's included, [`views/README.md`](../../apps/crafting-helper/fixtures/views/README.md)), `app-settings/`, one Settings window view per update, install and settings state, and `catalogue.json`, the `get_catalogue` answer, shared by the page's tests and `ch-app`'s. |
 | `apps/shared/` | The update code the three apps share, its own Cargo workspace: `ep-net` (the only network code, the exchange data's fixed request included) and `ep-update`: [`docs/app-updates.md`](../app-updates.md). |
-| `tools/crafting_helper/` | The poe2db data extractor (`poe2db.py`: `fetch`, `extract`, `check`, and `diff`, which prints what changed between two data folders), the trade stat mapper (`trade_stats.py`: `fetch` the trade site's public stat list into a cache outside the checkout, `map` it to `trade-stats.json` and print every modifier whose stat ids changed, `check` the shipped file; developer-only), the release cutter (`release.py`), the slot model (`slot_model.py`, stdlib only, built from the spec alone: `py -3 -m tools.crafting_helper.slot_model check` plans every case of `cases.json` and names each difference) and, since 1.0.1, the price tools: the price id table's writer (`price_ids.py`), the one-request feed probe (`price_feed.py`) and the cost model (`cost_model.py`) (Command reference). |
+| `tools/crafting_helper/` | The poe2db data extractor (`poe2db.py`: `fetch`, `extract`, `check`, and `diff`, which prints what changed between two data folders), the trade stat mapper (`trade_stats.py`: `fetch` the trade site's public stat list into a cache outside the checkout, `map` it to `trade-stats.json` and print every modifier whose stat ids changed, `check` the shipped file; developer-only), the release cutter (`release.py`), the slot model (`slot_model.py`, stdlib only, built from the spec alone: `py -3 -m tools.crafting_helper.slot_model check` plans every case of `cases.json` and names each difference) and, since 1.0.1, the price tools: the price id table's writer (`price_ids.py`), the one-request feed probe (`price_feed.py`) and the cost model (`cost_model.py`), and, since 1.0.2, the weight comparison (`coe2_weights.py`: `compare` poe2db's weights with Craft of Exile 2's hand-saved snapshot, `check` the shipped weights against its report) (Command reference). |
 | `.github/workflows/crafting-helper-release.yml` | The release build: from a pushed tag to a draft release. |
 
 Tests (none opens a window, reads a real clipboard, copies the screen or
@@ -1290,6 +1493,9 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test cost  # the average cost on the craft window, the base price, the old league's stamp
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test cost  # a step's and a route's cost against the cost model's cases
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test route_chance  # the chance, tries, recommendation, risk, split and refused-swap lines, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test fracture_offer  # the fracture offer in planning, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test better_route  # the better-route proposal, switch_route and keep_route, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test better_route  # a guide's remainder and the windfall rule
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked        # the locator, reader and matcher, synthetic images and lines
 CH_TOOLTIP_SHOTS="$USERPROFILE/crafting-helper-shots" cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --test shots -- --include-ignored  # reads images and OCR: the owner's screenshots
 cargo run --release --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --example shot_timings -- <image.png> [left top right bottom]  # reads an image and OCR: one shot's times
@@ -1325,11 +1531,13 @@ node apps/crafting-helper/scripts/scroll-height.mjs                             
 npm --prefix apps/crafting-helper run corner-safety                                     # headless Edge: nothing paints over the Exile frame, readability, flush
 npm --prefix apps/crafting-helper run corner-safety -- --legacy-base <tag>              # the Claude theme against <tag>, pixel for pixel
 node apps/crafting-helper/scripts/radio-focus.mjs                                      # headless Edge: keyboard focus keeps the Exile Match radio's selection
+node apps/crafting-helper/scripts/cost-line.mjs                                        # headless Edge: every cost total on one line of its own, inside its pane
 py -3 -m unittest tests.test_crafting_helper_guard                                      # the guard
 py -3 -m unittest tests.test_crafting_helper_release                                    # the release cutter and workflow
 py -3 -m unittest tests.test_crafting_helper_poe2db tests.test_crafting_helper_data     # the data extractor and the shipped data
 py -3 -m unittest tests.test_crafting_helper_trade_stats                               # the trade stat mapper, offline
 py -3 -m unittest tests.test_crafting_helper_weight_overrides                          # the weight import and its check, on small made-up files
+py -3 -m unittest tests.test_crafting_helper_coe2_weights                             # the weight comparison: both sites' shapes, made up; no network
 py -3 -m unittest tests.test_crafting_helper_price_ids                                 # the price id table: fetch on a fake site, extract, check, the shipped file
 py -3 -m unittest tests.test_crafting_helper_price_feed                                # the feed probe on a fake sender; the app's and ep-net's margin equal the tool's
 py -3 -m unittest tests.test_crafting_helper_cost_model                                # the cost model: its baselines, the price and cost cases, the seeded simulation
@@ -1338,6 +1546,7 @@ py -3 -m tools.crafting_helper.cost_model check                                 
 py -3 -m tools.crafting_helper.poe2db check                                            # every shipped data file against its schema
 py -3 -m tools.crafting_helper.trade_stats check                                       # the shipped trade-stats.json against the class files
 py -3 -m tools.crafting_helper.weight_overrides check                                  # the shipped weight-overrides.json against the import's rules and the class files
+py -3 -m tools.crafting_helper.coe2_weights check                                     # the shipped weights against weight-comparison.md's digests and counts
 cargo test --manifest-path apps/shared/Cargo.toml --locked --workspace                   # the shared update crates, 127.0.0.1 only
 py -3 -m unittest tests.test_app_updates_guard                                          # the shared crates' guard
 ```
@@ -1694,7 +1903,16 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   one in the side's pool, three draws with no pool or below its level,
   no reroll without Omen of Abyssal Echoes, a jewel's ordinary target
   unknown, and a listed reveal before its desecration taking its aims'
-  side. `ch-data`'s `tests/data.rs` holds the estimate's ratio and basis
+  side. Since 1.0.2 the model's `reveal_draw_level` tests
+  (`test_reveal_draw_level_anchors`,
+  `test_reveal_draw_level_cases_match_the_model`,
+  `test_reveal_draw_level_check_reports_a_changed_expectation`,
+  `test_ancient_bone_reveal_level_is_not_established`) hold each bone's
+  draw level and the new fact's label, and the engine's level-40 tests
+  (`reveal_after_an_ancient_bone_draws_at_level_40` and its siblings, the
+  `_baseline` tests for Preserved, Gnawed and exclusive targets, and
+  `reveal_after_an_ancient_bone_below_level_40_is_unknown`) show the
+  Ancient bone's level moving q and nothing else. `ch-data`'s `tests/data.rs` holds the estimate's ratio and basis
   (`an_estimate_is_known_with_a_small_ratio_and_its_basis`). `ch-app`'s
   `tests/last_desecration.rs` shows the estimate in the craft window
   (`reveal_step_shows_an_estimate_that_names_its_facts`, beside
@@ -1750,6 +1968,49 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   fixtures `craft-reroll-fractured`, `craft-reroll-choice`,
   `craft-reroll-split`, `craft-swap-refused` and `trade-fractured` show
   each in the browser preview.
+- **The cost line, the fracture offer and the better route (1.0.2).**
+  Each sits beside a `_baseline` test of the path it leaves alone.
+  `ch-engine`'s `tests/fracture.rs` reads the Fracturing Orb on an item as
+  a gamble (`Engine::fracture_gamble`): none below four fracturable
+  modifiers (`fracture_gamble_is_none_below_four_fracturable_baseline`),
+  each target one in the pool, desecrated and unrevealed modifiers left
+  out, and unknown odds beside the Mark of the Abyssal Lord.
+  `tests/better_route.rs` holds a guide's remainder (`Engine::remainder`)
+  equal to the planned route at its start
+  (`remainder_at_the_start_equals_the_planned_route_baseline`), its start
+  conditions skipped and a listed route's chance unknown, and the
+  windfall rule (`Engine::windfalls`): an aimed gain is none, an unaimed
+  one is, a harder gain than an aim still missing is, and a default
+  weight is never harder; over test blueprints and constructed rings in
+  `tests/items/better-route/` (its README lists them). `ch-app`'s
+  `tests/fracture_offer.rs` holds the preview's `fracture_offer`: absent
+  without four fracturable modifiers, on an item already fractured and
+  with the orb blocked; its odds, targets and simulator label; the routes
+  that fracture first, *Preview Route <n>* previewing one; and the route
+  order unchanged. `tests/better_route.rs` holds the guiding view's
+  `proposal`: none after an aimed hit, an unexpected change, an unknown
+  remainder or with nothing better; raised by a windfall from a grab or
+  the screen; never switching the route by itself
+  (`proposal_never_switches_by_itself`); `switch_route` starting the
+  chosen route on the item now and refused without a proposal or for a
+  route it does not offer; `keep_route` and the next outcome clearing it;
+  the costs leaving the base price out, and the cost off comparing by
+  chance alone. Its items are constructed (`tests/items/README.md`,
+  `quiver-better-route.txt`). The page's `src/app.test.ts` draws the
+  offer and the proposal from the fixtures and checks each button's
+  command, beside `no_fracture_offer_draws_nothing_baseline` and
+  `no_proposal_draws_nothing_baseline`; `src/cost.test.ts` holds the cost
+  total on its own line, the label and basis off it, the words Rust wrote
+  in order (`cost_line_reads_rusts_words_baseline`) and the proposal's
+  totals on their own lines. jsdom does no layout, so
+  `scripts/cost-line.mjs` measures the lines in headless Edge (§ "Command
+  reference"). The view fixtures `craft-better-route` and
+  `cost-better-route` show the proposal in the browser preview, and
+  `craft-reroll-choice`, `craft-swap-refused` and the `cost-*` views on
+  the same items gained `fracture_offer`. The design pass over the three
+  surfaces loads the app's own brief, `apps/crafting-helper/PRODUCT.md`
+  (above), and is recorded in
+  [`design/review-1-0-2-fracture.md`](design/review-1-0-2-fracture.md).
 - `tests.test_crafting_helper_mechanics_doc` reads
   [`crafting-mechanics.md`](crafting-mechanics.md): its headings, a
   source for every entry, and since 0.1.4 every guide fact labelled
@@ -1986,15 +2247,23 @@ release already exists, only its assets are replaced.
   and its singular on the tooltip (`Tower Shield`). If the game writes
   another name, a grab of that class is refused as unknown until one string
   in `ch-item` is changed.
-- **Only the Chaos reroll routes cover One Hand Swords, Two Hand Swords,
-  Daggers and Traps** (since 1.0.1). The older weapon routes leave them
-  out: every one desecrates, and which bones and lord omens work on the new
-  weapons is not established, so a reroll route that reaches a last-target
-  desecration on one of them rests on that too. That a grab of these
-  classes is read at all rests on the class names above, which no copy
-  from the game has confirmed; the tests build their items from poe2db's
-  names. The three shield classes are in every route the old Shields class
-  was in.
+- **A jawbone on One Hand Swords, Two Hand Swords, Daggers and Traps is
+  not established** (`jawbone-new-weapons`). Since 1.0.2 the six bone
+  routes cover these four classes and Jewels, as the Chaos reroll routes
+  have since 1.0.1; before, they left them out. Every desecration there
+  resolves to a jawbone, on the owner's word of 2026-12-19: poe2db's text
+  says only that a jawbone desecrates a rare weapon or quiver, and no
+  desecration on these classes has been seen. Each route that desecrates
+  on them names the fact, and `patch-1-0.md` § "Not established" says how
+  to settle it. Their desecrations name no lord omen, since the lord omens
+  stay on the classes poe2db names (`lord-omen-classes`). That a grab of
+  these classes is read at all rests on the class names above, which no
+  copy from the game has confirmed; the tests build their items from
+  poe2db's names. The three shield classes are in every route the old
+  Shields class was in. The catalyst route covers Amulets, Rings and,
+  since 1.0.2, Jewels with the Refined catalysts, but not Belts: the
+  documented reading is that a plain catalyst adds quality to a ring or
+  amulet only, so a Belt would rest on a link it contradicts.
 - **The Chaos reroll routes rest on simulator readings and statements,
   not on crafts in the game** (since 1.0.1). That the Chaos Orb's new
   modifier may be of the removed one's family and never of a family that
@@ -2020,6 +2289,19 @@ release already exists, only its assets are replaced.
   in-game result changes one value ([`patch-1-0.md`](patch-1-0.md) § "Not
   established"). Perfect Essence of the Infinite, which the simulator did
   not refuse, is aimed by no route.
+- **Off the Chaos reroll, a swap currency waits for a certain removal**
+  (since 1.0.2). Every state-ordered route but Fractured essence swap
+  carries the safe swap; the six that do not reroll take it only where
+  its removal can take no target, and not where an unrevealed modifier
+  waits for the same target. That is our rule on craft order, not a game
+  fact: on most items these routes add their targets as before and never
+  reach such a state. Where they do, its certainty rests on the side its
+  removal comes from (`essence-full-side-removal`, the simulator's
+  reading); a removal before it is split into outcomes by
+  `removal-equally-likely` (not established); and the conflict and
+  crafted-modifier refusals (`swap-family-refused`,
+  `crafted-second-refused`) are the simulator's, as on the Chaos reroll
+  routes.
 - **The route's chance is a model of the route, not a simulation.** It
   follows the state-ordered route's next-step choice through every hit,
   miss and loop, with each step's rough chance, so it inherits every
@@ -2031,14 +2313,28 @@ release already exists, only its assets are replaced.
   modifier a missed reveal leaves). The chance counts no cost; the average
   cost is its own line (only with *Show average cost* on, off by default),
   and its limits are below.
-- **The fractured search is not verified on results** (since 1.0.1). The
-  search uses the trade site's fractured stat ids and its `fractured_item`
-  filter, read in the site's own lists on 2026-12-17; the site's bot check
-  stopped the research browser before a result was read. Whether its
-  results are all rare items with that modifier fractured, and whether a
-  fractured modifier would also match the ordinary search, are not
-  established. The panel tags the mode "not verified on results" until a
-  live check of a built link.
+- **The fracture offer's odds are a simulator reading** (since 1.0.2).
+  That the Fracturing Orb picks each modifier it can fracture equally
+  (`fracture-equally-likely`) is Craft of Exile 2's, not measured in
+  game, so the offer's odds, each target's share and a fracture column's
+  gamble say so under *How the odds are counted*. Which modifiers the
+  orb's pool leaves out rests on the same readings as the route's
+  fracture step (an unrevealed modifier, simulator; the count leaving
+  unfracturable ones out, not established), and beside the Mark of the
+  Abyssal Lord the odds are unknown.
+- **A better route is proposed only where both chances are known**
+  (since 1.0.2). A craft on a listed route never gets a proposal: a
+  listed route's chance is unknown, so nothing can be called more likely
+  or cheaper than finishing it. Nor does a craft whose remainder can
+  reach a step with unknown odds, nor one after an unexpected change (the craft asks to
+  plan again instead, and ending it shows the fracture offer when it
+  fits). "Harder" is the start weight at the floor in force, so a target
+  with a default or unknown weight never makes an aimed gain a windfall.
+  The comparison counts a failed attempt as starting again on a like
+  item and leaves the item's base price out; both are our rules, not
+  facts about the game, and the proposal says so. The overlay shows
+  nothing of the proposal; the status line says one is waiting in the
+  helper's window.
 - **An item from before 1.0 may hold a modifier the data no longer has**, as
   1.0 reworded or removed some (a crossbow's flat critical hit chance, a
   jewel's critical spell damage). Such a modifier is shown as copied but
@@ -2175,7 +2471,14 @@ release already exists, only its assets are replaced.
     converts a resistance you can spare. How it maps the old tier to the new
     one is not established, and neither is whether it counts a modifier of
     several resistances or can be spent on a fractured one: with either on
-    the item the odds are unknown.
+    the item the odds are unknown. Since 1.0.2 the state-ordered routes
+    flux too, and count a flux that lands below the target's floor as a
+    hit: the route assumes the new modifier reaches the floor. A flux that
+    may turn a target leaves the route's chance unknown, since what that
+    miss leaves (a turned modifier at a tier not established) is not
+    followed. A fractured resistance is never what the route's flux turns;
+    beside one the step's odds are unknown. Fractured essence swap plans no
+    flux (since 1.0.2; whether it should is the owner's open question).
   - **A reveal's chance is an estimate** (since 0.3.0). It rests on three
     facts that are not established, each named in the odds: that one
     option is always an exclusive modifier while the class has one on
@@ -2190,8 +2493,17 @@ release already exists, only its assets are replaced.
     (`exclusive-weights-unknown`: their real weights are unknown and
     uneven, poe2db's 1 being a placeholder). Omen of Abyssal Echoes counts
     as one reroll taken only when no target is offered; a lord omen's
-    narrowing of the exclusive option, a bone's minimum modifier level and
-    its effect on the number of exclusive options are not counted. The
+    narrowing of the exclusive option and a bone's effect on the number
+    of exclusive options are not counted. Since 1.0.2 an Ancient bone's
+    Minimum Modifier Level of 40 is counted on the ordinary options, a
+    fourth fact that is not established (`ancient-bone-reveal-level`),
+    named in the odds when it moves them. The item text does not say
+    which bone made an unrevealed modifier, so the estimate assumes the
+    bone the route names for the desecration: an Ancient one only while
+    you block the class's Preserved bone. If you desecrated with an
+    Ancient bone and nothing is blocked, the estimate is the Preserved
+    bone's; a blueprint that names a bone itself is not followed either
+    (none of the shipped ones does). The
     estimate looks like any other known chance in the craft window and
     the overlay, its basis saying it is an estimate; routes do not use it
     to choose a step.
@@ -2232,13 +2544,62 @@ release already exists, only its assets are replaced.
     1.0); that the
     removal may take an unrevealed desecrated modifier is the owner's
     statement alone. The Survival line's chance and the annulment's
-    chance of sparing the essence's modifier rest on them. No Perfect
-    essence's own modifier is in the class lists, so it cannot be a
-    target: the route uses Essence of Hysteria. What the route plans
+    chance of sparing the essence's modifier rest on them. Since 1.0.2
+    the route also aims a Perfect essence (or another essence) at its own
+    modifier, a target only that essence adds (below). What the route plans
     after an annulment that took the essence's modifier is the engine's
-    reading, pinned only as far as the essence step coming back; the
-    Python slot model has no `fractured-essence-swap` (since 1.0.1 it
-    models the reroll routes' safe swap, not this blueprint).
+    reading; the Python slot model has no `fractured-essence-swap` blueprint,
+    only abstract chains of its side-only recovery and of the essence's
+    desecrated take (1.0.2, below), worked by hand.
+  - **The side-only recovery rests on facts that are not established**
+    (since 1.0.2). On a state-ordered route, when an essence swap's
+    removal takes a target, or the side annulment that frees a full side
+    for the desecration does, the route annuls that side only (Omen of
+    Sinistral or Dextral Annulment where the other side holds a target, a
+    plain annulment otherwise, Omen of Light for a desecrated modifier)
+    and adds the lost target again; the chance, the uses and the cost
+    count that loop. It rests on `removal-equally-likely` (not
+    established), `essence-full-side-removal` (the simulator's),
+    `side-annulment`, `light-removes-desecrated`,
+    `one-crafted-one-desecrated` and `fractured-not-removed`; it does not
+    rest on `full-desecration-same-side`, since no state-ordered route
+    desecrates a full side. A lost target no step adds again ends the
+    attempt. Listed routes do not follow a miss: their chance stays
+    unknown. The preview still shows each step hitting and re-plans from
+    the item after a miss.
+  - **An essence swap may take the revealed desecrated modifier**
+    (`essence-takes-desecrated`, since 1.0.2). That a Perfect or special
+    essence's removal may take a revealed desecrated modifier, as likely as
+    any other non-target on its side, is the owner's account, not
+    established and not measured. The route chance and the uses follow
+    that take; the preview, the step's Risk line and the next step still
+    show the one take the projection picks. On the owner's Talisman
+    (Freezing fractured, Mercenary's revealed), the take leaves the
+    prefixes full, so the route annuls one with Omen of Sinistral
+    Annulment before it desecrates, and when that annulment takes the
+    essence's modifier the step `essence-crystallised` adds it back with
+    the same essence and Omen of Sinistral Crystallisation: the route is
+    certain, with Perfect Essence of Ice used 1.25 times on average. That
+    the Crystallisation omens act on a Perfect essence this way is
+    documented (`side-crystallisation`); on the special essences it is not
+    established (`crystallisation-special-essences`).
+  - **A target only an essence adds** (since 1.0.2). The modifiers a
+    Perfect or special essence adds that no class pool holds (80 over 20
+    classes, six on Talismans) can be chosen, one per craft, under *Added
+    only by an essence*; only that essence's swap places one. Not a target:
+    Essence of the Abyss (its mark is its own mechanism), Essence of the
+    Breach (its modifier arrives fractured), Perfect Essence of the Infinite
+    on Amulets (three outcomes, aimed by no route), and four entries whose
+    lines equal a pool modifier's, so an item line of theirs cannot be told
+    apart (Perfect Essence of Sorcery on Staves and on Wands, Perfect
+    Essence of Enhancement on Amulets, Perfect Essence of Alacrity on Foci).
+    The data carries no tier, weight or affix name for them: the tier is
+    one, named after the essence, and the affix name the item's header
+    shows for an essence modifier is not established, so a pasted item
+    joins such a line by its values. The screen watcher does not know these
+    lines and reads an item holding one as unreadable. There is no trade
+    search for one: the trade site's stat list, as shipped, has no id for
+    it, and the panel lists it under *Not searchable on trade*.
   - **The tier join is measured on five items.** The tier the engine
     derives from poe2db's levels equalled the game's `Tier:` on all 18
     modifiers of the owner's five real items, on the data of 2026-10-28. On
@@ -2262,12 +2623,17 @@ release already exists, only its assets are replaced.
     no lord omen (`lord-omen-classes`), and that a lord's omen and a
     Necromancy omen both apply to one desecration is a community guide's
     statement, not measured (`lord-with-side-omen`).
-  - **A Perfect essence with a Crystallisation omen is not routed.** The
-    Crafting Codex's third trick is left out: no Perfect essence's own
-    modifier can be a target, and whether Crystallisation works on
-    Essence of Hysteria is not established
+  - **A Crystallisation omen goes with an essence on two routes only.**
+    The Crafting Codex's third trick is otherwise left out
     ([`crafting-helper-research.md`](crafting-helper-research.md)
-    § "Crafting Codex review (issue #40)").
+    § "Crafting Codex review (issue #40)"). Since 1.0.2
+    `fractured-essence-swap` uses the target side's Crystallisation omen
+    with its essence only to add a lost essence modifier back (its
+    `essence-crystallised` step), and `gloves-crit-melee` uses Omen of
+    Dextral Crystallisation with Essence of Hysteria. That the omens act
+    on Essence of Hysteria and the other special essences as they do on a
+    Perfect essence is not established
+    (`crystallisation-special-essences`).
   - **One crafted modifier per item is checked on the blueprints, not
     on the item**, but for one left by Essence of the Breach or a Liquid
     Contempt (since 1.0.1 the app knows those by their line, and offers no
@@ -2303,7 +2669,9 @@ release already exists, only its assets are replaced.
     how the marks roll is not established.
   - **Two routes were retired with 1.0**: gloves with critical damage and
     the Time-Lost jewel with a larger radius
-    ([`blueprints.md`](blueprints.md), "Retired with 1.0"). The
+    ([`blueprints.md`](blueprints.md), "Retired with 1.0"). The gloves
+    route ships again since 1.0.2, aimed at the modifier only Essence of
+    Hysteria adds on gloves; the jewel's stays retired. The
     three-on-one-side jewel no longer takes its liquid off, so its other
     side has room for one target, and the flat attack damage ring has room
     for two flat damage prefixes, not three.
@@ -2351,7 +2719,7 @@ release already exists, only its assets are replaced.
     0.2.1, when the app stops naming a side Exaltation omen on an exalt
     whose other side is full, every blueprint with a side-omened exalt,
     listed ones included: `amulets-resist-spirit`, `boots-runic-ward`,
-    `caster-cast-speed`, `fracture-first`, `jewellery-catalyst-exalt` and
+    `caster-cast-speed`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt` and
     `rings-flat-attack`), Whittling taking the lowest modifier level
     (`whittling-mod-level`, the first four), the Necromancy and Abyssal
     Echoes omens needing to be active before use (`omens-active-before-use`,
@@ -2367,8 +2735,17 @@ release already exists, only its assets are replaced.
     `omens-active-before-use`, `necromancy-without-pool`,
     `removal-equally-likely` and `full-desecration-same-side`. The
     state-ordered `fractured-essence-swap` (0.2.0) relies on
-    `essence-full-side-removal`, `removal-equally-likely` and
-    `omens-active-before-use`. The two Chaos reroll routes (1.0.1) end as
+    `essence-full-side-removal`, `essence-takes-desecrated` (1.0.2),
+    `crystallisation-special-essences` (1.0.2, for its
+    `essence-crystallised` step), `removal-equally-likely` and
+    `omens-active-before-use`; the listed `gloves-crit-melee` names
+    `crystallisation-special-essences` too (1.0.2), for Essence of
+    Hysteria with Omen of Dextral Crystallisation. Since 1.0.2
+    `magic-augment-essence`, `weapons-physical-generic` and
+    `body-armours-single-prefix` name `alchemy-two-two` for their
+    `alchemy` step, and `close-a-side` and `rare-clean-then-slam`
+    `chaos-replacement-family` and `chaos-replacement-side` for their
+    `chaos` step. The two Chaos reroll routes (1.0.1) end as
     `rare-clean-then-slam` does and name its facts and the lord omens'
     (`lord-with-side-omen`, `lord-omen-classes`), and their own:
     `removal-equally-likely`, `essence-full-side-removal`,
@@ -2396,6 +2773,18 @@ release already exists, only its assets are replaced.
     counts every miss and loop. The odds of an
     uncertain removal assume each modifier it may take is equally likely
     to go (`removal-equally-likely`, not established).
+  - **An Orb of Alchemy's four modifiers are projected as two a side**
+    (since 1.0.2, `alchemy-two-two`, not established). The game picks them
+    by weight and no source states the split, so a three-and-one item is
+    possible; the step's odds are unknown, and the steps after it are
+    planned on the two-and-two item. The Orb of Alchemy is not used on a
+    magic item, where what it keeps is not stated. A Regal Orb's or a
+    plain Chaos Orb's miss, a modifier that is no target, is not followed
+    by the route's chance.
+  - **A Divine Orb has no state-ordered rule** (the owner's decision of
+    2026-12-19). It rerolls values and serves only a `manual` step, which a
+    state-ordered route refuses with "a state-ordered route has no rule
+    for a `manual` step", so no state-ordered route uses one.
 - **The "looks like an item" check is the first line only.** A text is
   taken for an item when its first line starts with `Item Class: `; every
   item text the owner copied for the parser (`ch-item`'s
@@ -2648,7 +3037,8 @@ release already exists, only its assets are replaced.
   of Exile 2's weights again for every tier poe2db shows only its
   placeholder for, once that site shows the patch, and importing them
   (`weight_overrides import`, which refuses research that no longer fits
-  the data), and mapping the trade stat ids again, which refreshes their
+  the data), then rerunning `coe2_weights compare` and `check` (since
+  1.0.2) against the refreshed data, and mapping the trade stat ids again, which refreshes their
   fractured ids too. A new item class also needs its one string in `ch-item`'s
   `model.rs`, its tooltip word in `ch-watch`'s `matcher.rs`, a row in
   `poe2db.py`'s class table and a place in one of `trade_stats.py`'s three
@@ -2672,6 +3062,16 @@ release already exists, only its assets are replaced.
   id that goes away is also dropped from saved blocked lists at the next
   start, and `fixtures/catalogue.json` and the craft window's fixtures
   change with it (`CH_FIXTURES=1`, Working on the app).
+- **A data refresh or a new weight import, and Craft of Exile 2's data
+  moving** (since 1.0.2): rerun `coe2_weights compare` after either, and
+  `coe2_weights check` before a release; `check` fails when the shipped
+  weights are no longer the ones `weight-comparison.md` describes. When
+  Craft of Exile 2 publishes a new data patch (the two `json/poe2/<patch>/`
+  script paths on its poe2 page change) or moves its data path, take the
+  one-time snapshot again by hand into a fresh `coe2-cache` folder, with
+  the requests of `weight-comparison.md` § "How to rerun" adjusted to the
+  new path, then compare; a `pending` flag that turns true means the data
+  or the overrides should change (step 4 there). No tool fetches the site.
 - **A patch that changes slots or omens** (how many prefixes and suffixes
   a magic or rare item holds, what an Exaltation, Annulment or Necromancy
   omen does, Omen of Greater Exaltation or Whittling, or a crafting item
@@ -2767,6 +3167,186 @@ release already exists, only its assets are replaced.
   built with the old key cannot install a release signed with the new one.
 
 ## Release notes
+
+### 1.0.2
+
+Shorter odds, a floor that takes what an essence gives, the cost in three
+currencies, what a fractured base would cost, a trade search filled from
+your craft, a miss on one side recovered on that side, a Perfect
+essence's own modifier as a target, the cost total on its own line, a
+Fracturing Orb offered as a gamble, and a better route proposed while
+guiding.
+
+- **Odds and chances are short.** A step's odds and the route's chance
+  are a percentage or a word (`~14%`, `certain`, `odds unknown`); how they
+  were counted, or why they are unknown, is one click away under each.
+  The overlay shows the short odds too.
+  Under the route select, a route that recovers from every miss now
+  says it always finishes (misses are retried) rather than `certain`,
+  and a chance just short of certain reads `over 99%`, never `~100%`.
+- **"As high as possible" accepts what an essence gives.** A target left
+  at "As high as possible" now also accepts the tier the best usable
+  essence, alloy or liquid emotion adds to it (`As high as possible (T1,
+  T3 accepted)`), so an essence route opens for it. "At least T<n>" is
+  never lowered.
+- **The cost in Exalted, Chaos and Divine Orbs.** With *Show average
+  cost* on, the Cost line gives one total in all three side by side, from
+  the hour's prices, and *Breakdown* opens what each currency adds.
+- **What a fractured base would cost.** Under the cost, the route shows
+  what the same targets would take from a rare base with one of them
+  already fractured, the fracture with the best route first (ties to the
+  hardest target), with the others on demand; the base's price and the
+  annulments to reach it are not counted. A base that cannot be planned
+  says why instead of `no route`.
+- **Find a base on trade, filled from your craft.** Opening the panel
+  during a craft fills it with the item's class, base and targets at their
+  floors, the targets leading as their own group, rarest first.
+- **The fractured search works.** It was checked on the trade site on
+  2026-12-18, so the panel's "not verified on results" tag is gone.
+- **A miss on one side of a full item is recovered on that side.** On a
+  state-ordered route, an essence swap whose removal takes a target, and
+  the side annulment that frees a full side for the desecration, no longer
+  end the attempt or make the chance unknown: the route annuls that side
+  only (Omen of Sinistral or Dextral Annulment, or Omen of Light for a
+  desecrated modifier) and adds the lost target again. The route's chance,
+  its average uses and its cost count that loop, and the repeatable step
+  (the desecration, or an exalt with its omen) takes the last slot.
+- **A Perfect essence's own modifier can be a target.** It, and the other
+  modifiers added only by an essence (80 over 20 classes, six of them on
+  Talismans), are a group of their own in Targets, each naming its
+  essence; a craft holds one, since an item holds one crafted modifier.
+  The fractured essence swap aims that essence at it. The trade search
+  leaves it out and says why: the trade site's stat list has no id for it.
+- **An essence swap's odds follow a removal that takes a revealed
+  desecrated modifier** as well as an ordinary one (the owner's account,
+  not established). On the owner's Talisman, with Freezing fractured,
+  the route is certain: when the essence takes the desecrated modifier,
+  the prefixes are full again and the route annuls one with Omen of
+  Sinistral Annulment before it desecrates, and when that annulment
+  takes the essence's modifier, the route adds it back with the same
+  essence and Omen of Sinistral Crystallisation, which removes only a
+  prefix and never the fractured one. Perfect Essence of Ice is used
+  1.25 times on average. The same step also opens a route whose essence
+  modifier was never placed, when the target side has a free slot, the
+  plain essence swap is not certain, and with the side's
+  Crystallisation omen the essence can take only a non-target there.
+  When that side holds another target that is not fractured, the plain
+  essence swap runs instead. On Essence of Hysteria and
+  Essence of Horror routes that step's certainty rests on
+  `crystallisation-special-essences` (that the Crystallisation omens
+  act on these essences), which is not established, and the route view
+  does not show it yet.
+- **The bone routes reach One Hand Swords, Two Hand Swords, Daggers,
+  Traps and Jewels.** The six routes that desecrate with a bone (`Close
+  the finished side`, `Clean a rare`, `Essence, desecrate the hardest`,
+  `Magic with two good modifiers`, `Fracture a target first` and `Rescue a
+  full rare`) now name all 28 classes, so these five are no longer left to
+  the Chaos reroll alone.
+  A jawbone desecrates the four weapon classes on the owner's word, not
+  established (`jawbone-new-weapons`), and a jewel desecrates with the
+  Cranium at two prefixes and two suffixes, also not established
+  (`rare-jewel-two-two`). On a jewel, Fracture a target first slams with a
+  plain Exalted Orb: the helper offers a jewel no Perfect one, since a
+  minimum modifier level only adds cost there, and the catalyst route
+  covers jewels with the Refined catalysts. Belts stay out of the catalyst route.
+- **The route order puts an essence route first only where its essence
+  adds a target.** With the bone routes naming every class, the route
+  order is: routes that reroll the item away last; before them, a route
+  whose only way to add a target is an essence when no essence adds one
+  on this item; otherwise the routes naming fewer classes first. So
+  Fractured essence swap comes before the routes that name every class
+  where its essence adds a target on the item (on the owner's Talisman it
+  is Route 1), and where none does it comes after every route that adds
+  targets its own way. The two Chaos reroll routes are still the last.
+- **A target's swap currency on every state-ordered route.** A Perfect or
+  corrupted essence, an alloy or a liquid emotion that adds a missing
+  target (Essence of Hysteria on a ring, say) was planned by the two
+  Chaos reroll routes alone. Now `Close the finished side`, `Clean a
+  rare`, `Essence, desecrate the hardest`, `Magic with two good
+  modifiers`, the generic physical weapon and the single-prefix body
+  armour use it too, but only where its removal can take no target: a
+  full side of modifiers you do not want, say. Where it could take one,
+  these routes go on as before (a slam, a desecration), which takes no
+  target off the item, rather than risk one. The Chaos
+  reroll routes keep taking it where it is least likely to cost a target.
+  Fractured essence swap has its own essence swap and gets none.
+- **Blazing, Chilling, Crackling and Void Flux on more routes.** Only the
+  Amulets resistances route planned a flux, and Chilling and Crackling Flux none at all. Now `Close the finished side`, `Clean a
+  rare`, `Essence, desecrate the hardest`, `Magic with two good
+  modifiers`, the single-prefix body armour and the two Chaos reroll
+  routes turn a resistance you do not want into a missing fire, cold,
+  lightning or chaos resistance target, before any removal, assuming the
+  new modifier reaches the target's floor (how a flux maps tiers is not
+  established). A flux is used
+  only where it can turn a resistance that is not a target, and never
+  with a resistance of its own type on the item, since it cannot make a
+  second. With one it can turn, or none of them a target, the route
+  counts it as certain on that assumption and puts it before a certain
+  removal; a flux whose new resistance lands below your floor is a miss
+  the route does not count. Where it may turn a target, the step
+  names it like a removal does and the route's chance is unknown. The
+  weapon routes get none: no weapon holds a resistance modifier.
+  Fractured essence swap gets none yet.
+- **Regal Orb, Orb of Alchemy and a plain Chaos Orb on the state-ordered
+  routes.** Each is used only where the step it stands in for cannot be
+  taken. On `Magic with two good modifiers`, the generic physical weapon
+  and the single-prefix body armour, a Regal Orb (Perfect first) makes a
+  magic item rare and adds one random modifier (`regal-adds-one`), aiming at a missing
+  target no essence adds (the step shows its odds; a miss is not counted
+  in the route's chance), where the route found no step before; and an Orb of Alchemy makes a normal
+  item rare where no Orb of Transmutation is to hand. The route plans its
+  four modifiers as two prefixes and two suffixes, which is not
+  established (`alchemy-two-two`), and its odds are unknown; it is not
+  used on a magic item. `Close the finished side` and `Clean a rare` end
+  with a Chaos Orb where no exalt fits, only when every modifier it may
+  remove is one you do not want and, if its new modifier lands on either
+  side with a free slot (`chaos-replacement-side`, not established), the
+  target has room whichever goes. A Chaos Orb with Omen of Whittling is still a removal, and the
+  Chaos reroll routes are unchanged. A Divine Orb has no rule here.
+- **A reveal after an Ancient bone counts its level 40.** When the bone
+  a route names for the desecration is an Ancient one (it is only while
+  you block the class's Preserved bone), the Well of Souls reveal's
+  estimate now draws its ordinary options at level 40 or above, the
+  Ancient bone's Minimum Modifier Level, and its odds say they rest on
+  `ancient-bone-reveal-level`. That the level reaches the reveal's
+  options is not established: no source says so, and an in-game check is
+  written down for it. After a Preserved or Gnawed bone, and for the
+  exclusive options, nothing changes.
+- **"Gloves: critical damage" ships again.** Retired with 1.0 because
+  critical damage no longer rolls on gloves, it is back now that the
+  modifier only Essence of Hysteria adds there can be a target.
+- **The weights were compared with Craft of Exile 2's**, tier by tier:
+  every tier both sites weigh agrees, and the tiers only Craft of Exile 2
+  weighs are the ones the app already took from it. The comparison changed
+  no weight.
+- **The cost total has its own line.** The Exalted, Chaos and Divine Orb
+  amounts no longer share a line with the label and the basis, and never
+  wrap or run out of the pane at any supported window size. In a narrow
+  pane each orb shows its first word (`Exalted`, `Chaos`, `Divine`);
+  *Breakdown* and a screen reader keep the full names.
+- **Fracture this item.** When the grabbed rare has four modifiers a
+  Fracturing Orb can fracture and a target among them, the Route part
+  offers the fracture as a gamble: its odds of fracturing a target, each
+  target's share, what a miss fractures instead, and the routes that
+  begin with it, each one click from its preview. The odds take every
+  modifier as equally likely, a simulator reading, and say so. The route
+  order and the recommendation are unchanged.
+- **A better route while guiding.** When a step lands a target it was
+  not aiming at, or the harder of two it aimed at, the helper compares
+  finishing the current route from the item as it now is with
+  fracturing the gained target and with another route from this item. It
+  proposes an alternative only when it is more likely or cheaper, says
+  which in words, puts the best alternative first, tags it (*Cheapest* or
+  *Most likely*) and names it in the block's first line, shows each route's
+  least cost (every step landing first time) and its average to finish
+  in Exalted, Chaos and Divine Orbs
+  and its average uses in a list you open, says of a route that recovers
+  from every miss that it always finishes (misses are retried) rather than
+  "certain", never says so of a route a missed Fracturing Orb can end
+  (its percent instead), and changes route only when you choose **Switch to this
+  route** (which clears the craft's history); **Keep this route**
+  dismisses it. A listed route gets no proposal, and the overlay shows
+  none.
 
 ### 1.0.1
 

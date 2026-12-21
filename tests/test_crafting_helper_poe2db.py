@@ -1152,6 +1152,22 @@ class Diff(Poe2dbTestCase):
         self.assertEqual(code, 1)
         self.assertIn("nowhere", err)
 
+    def test_changed_classes_sets_fetch_dates_aside(self):
+        # A re-read that changes no value changes no class, though diff's text
+        # still lists each pool's placeholder share; one changed weight does.
+        def wands(fetched, weight):
+            return {"class": "Wands", "pages": [{"variant": "all", "url": "u", "fetched": fetched}],
+                    "mods": [{"id": "prefix-a", "section": "normal", "kind": "prefix", "family": ["A"],
+                              "lines": ["# a"], "tiers": {"all": [{"tier": 1, "name": "N", "ilvl": 1,
+                                                                   "weight": weight, "values": [[1, 2]]}]}}],
+                    "bases": [], "essences": [], "liquid": []}
+
+        old = {"Wands": wands("2026-12-17", 1)}
+        self.assertEqual(poe2db.changed_classes(old, {"Wands": wands("2026-12-18", 1)}), [])
+        self.assertIn("placeholder rows", poe2db.diff_text(old, {"Wands": wands("2026-12-18", 1)}))
+        self.assertEqual(poe2db.changed_classes(old, {"Wands": wands("2026-12-18", 800)}), ["Wands"])
+        self.assertEqual(poe2db.changed_classes(old, {}), ["Wands"])
+
 
 # --------------------------------------------------------------------------
 # The real class table

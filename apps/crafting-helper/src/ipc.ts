@@ -64,9 +64,10 @@ export interface OverlayGuide {
   /** The currency's name, then each omen's, while active. */
   uses: string[];
   /**
-   * The odds in words, while active: since 1.0.1 with the average tries after
-   * the percent (`~12%, on average 8.3 tries (…)`) and, on a step that may
-   * take a target, the risk's short form before it (`takes a target 1 in 3; …`).
+   * The odds in short, while active: the percent or word with the average
+   * tries after it (`~12%, on average 8.3 tries`) and, on a step that may take
+   * a target, the risk's short form before it (`takes a target 1 in 3; ~33%`).
+   * The detail stays in the craft window.
    */
   odds: string | null;
   /** The odds row takes the warning colour: the step may take a target. */
@@ -201,8 +202,9 @@ export interface ItemModView {
 }
 
 export interface FloorOption {
-  /** What `set_targets` sends: null for "as high as possible". */
+  /** What `set_targets` sends: null for "as high as possible", which the app plans as a flexible floor. */
   floor: number | null;
+  /** `As high as possible (T<best>)`, `As high as possible (T<best>, T<floor> accepted)` when a guaranteed currency lowers it, or `At least T<n>`. */
   label: string;
 }
 
@@ -217,25 +219,36 @@ export interface TargetChoice {
   floors: FloorOption[];
   /**
    * Null when it can be chosen; otherwise why not, Rust's text and the
-   * row's tooltip (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`). A
-   * chosen choice is never disabled.
+   * row's tooltip (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`, or,
+   * for a second essence-only modifier while one is chosen, that an item
+   * holds one crafted modifier). A chosen choice is never disabled.
    */
   disabled: string | null;
+  /**
+   * The essence that alone adds it (`Perfect Essence of Ice`), for a choice
+   * in the essence group (1.0.2); null for every other.
+   */
+  essence: string | null;
 }
 
 export interface TargetChoices {
   prefixes: TargetChoice[];
   suffixes: TargetChoice[];
   desecrated: TargetChoice[];
+  /** Modifiers only an essence adds, either side, each naming its essence (1.0.2). A craft holds at most one. */
+  essence: TargetChoice[];
 }
 
 export interface ChosenTarget {
   mod_id: string;
   side: ModSide;
   desecrated: boolean;
+  /** In the essence group: the essence that alone adds it (1.0.2); null otherwise. */
+  essence: string | null;
   text: string;
   /** As chosen: null is "as high as possible". */
   floor: number | null;
+  /** The chosen floor; with none, the flexible floor (the best tier, or the tier a usable guaranteed currency adds). */
   floor_in_force: number;
   best_tier: number;
 }
@@ -269,8 +282,14 @@ export interface StepLineView {
   targets: string[];
   /** The currency's name, then each omen's; empty for a manual step. */
   uses: string[];
-  /** The odds in words; null for a manual step. */
+  /** The odds in short: `~14%`, `~5.0%`, `under 1%`, `certain`, `no chance` or `odds unknown`; null for a manual step. */
   odds: string | null;
+  /**
+   * What the short form leaves out, opened on demand: a known chance's basis
+   * (the weights it counts, their sources and dates, `an estimate`), or why
+   * the odds are unknown; null when `odds` is.
+   */
+  odds_detail: string | null;
   /** Set when an earlier alternative was passed over. */
   fallback: string | null;
   /**
@@ -335,20 +354,55 @@ export interface RecommendationView {
 /**
  * A route's average cost, in Rust's words, only with *Show average cost* on
  * and the hour's prices read; the stamp of where the prices are from is the
- * view's `prices`. The page does not draw it yet.
+ * view's `prices`.
  */
 export interface RouteCostView {
   /**
-   * `about <x> Exalted Orbs per attempt; about <y> Exalted Orbs per finished
-   * item with the base at <b> Exalted Orbs` (or `, the base not counted`), a
-   * partial total naming what it leaves out, or why there is no number; the
-   * chance's label in brackets when it has one.
+   * The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs · <z>
+   * Divine Orbs per finished item` (or `per attempt`), `at least …` for a
+   * partial total, an orb with no price left out; or why there is no number.
    */
   text: string;
+  /** `per finished item` or `per attempt`; null with no number. */
+  basis: string | null;
+  /** The headline's amounts, side by side: Exalted, Chaos and Divine Orbs, in that order; empty with no number. */
+  amounts: CostAmountView[];
+  /** The headline is a lower bound: something is left out. */
+  at_least: boolean;
+  /**
+   * The detail, opened on demand, one sentence each: whether the base price is
+   * counted, what a partial total leaves out, an orb with no amount and why,
+   * and the chance's label in brackets.
+   */
+  detail: string[];
+  /** The breakdown, opened on demand: each currency and omen the headline counts, then the base when it is counted. */
+  breakdown: CostShareView[];
   /** Nothing left out, no unknown step. */
   complete: boolean;
-  /** `Thinly traded in the hour: <name> (<n> traded), …`; null with none. */
+  /** Part of the detail: `Thinly traded in the hour: <name> (<n> traded), …`; null with none. */
   thin: string | null;
+}
+
+/** One unit of a route's headline cost. */
+export interface CostAmountView {
+  /** `Exalted Orbs`, `Chaos Orbs` or `Divine Orbs`. */
+  unit: string;
+  /** The amount in the tries' form (`1,240`, `5.1`); null when the orb has no price that hour. */
+  amount: string | null;
+  /** With no amount: `No <orb> amount: <why>.` */
+  missing: string | null;
+}
+
+/** One line of a route cost's breakdown. */
+export interface CostShareView {
+  /** The currency's or omen's English name, or `The base`. */
+  name: string;
+  /** Its average uses on the headline's basis; null for the base. */
+  uses: string | null;
+  /** Its price: `<p> Exalted Orbs`. */
+  price: string;
+  /** Its share of the headline: `<s> Exalted Orbs`. */
+  share: string;
 }
 
 /** The route the preview shows: what it targets and what to do, never the blueprint's notes. */
@@ -359,11 +413,16 @@ export interface RouteView {
   /** Where the technique came from (attribution). */
   source: string;
   steps: StepLineView[];
-  /**
-   * The chance that the craft finishes, misses and loops counted, with its
-   * label, or `unknown: …` naming the step that makes it so.
-   */
+  /** The chance that the craft finishes, misses and loops counted, in short: `~75%`, `certain`, `no chance` or `chance unknown`. */
   chance: string;
+  /** The Chance line's words: `chance`, but `always finishes` and why (`(misses are retried)`, `(a missed fracture still leaves room)`) for a certain route. */
+  chance_words: string;
+  /**
+   * What the short form leaves out, opened on demand: that misses and loops
+   * are counted and the weakest link's label with the weights' sources, or the
+   * step that makes the chance unknown, why, and the partial uses.
+   */
+  chance_detail: string;
   /** `On average per attempt: <n> <name>, …`; null with the chance unknown. */
   uses: string | null;
   /** The route's average cost; absent with *Show average cost* off or no prices read. */
@@ -403,6 +462,71 @@ export interface PreviewView {
   fractured: NoticeView | null;
   /** With both Chaos reroll routes of an unfractured item offered. */
   recommendation: RecommendationView | null;
+  /** With a route and no fractured modifier on the item: what the same targets take from a base with one target already fractured. */
+  fractured_base: FracturedBaseView | null;
+  /**
+   * Since 1.0.2: when the plan holds a route whose first step is the
+   * Fracturing Orb, the orb on this item as a gamble; absent otherwise.
+   */
+  fracture_offer?: FractureOfferView;
+}
+
+/** The fracture offer (1.0.2): a Fracturing Orb on the item in hand, read as a gamble. Every word is Rust's. */
+export interface FractureOfferView {
+  /** The chance the orb fractures a target, in the short odds form (`~50%`, `certain`, `odds unknown`). */
+  odds: string;
+  /** The rest of the answer line after `odds`: `that a Fracturing Orb fractures a target: …`, or why the odds are unknown. */
+  text: string;
+  /** Opened on demand: each pick taken as equally likely, labelled a simulator reading, and what the orb's pool leaves out. */
+  detail: string;
+  /** Each target the orb can fracture, in the item's order, with its own share. */
+  targets: FractureTargetView[];
+  /** `On a miss: <a> or <b> is fractured instead, for good, and holds its slot.`; null when every modifier it can fracture is a target. */
+  miss: string | null;
+  /** The routes whose first step is the fracture, in route-number order. */
+  routes: FractureRouteView[];
+}
+
+/** One target the Fracturing Orb can fracture, in the fracture offer. */
+export interface FractureTargetView {
+  mod_id: string;
+  /** The modifier as the item shows it. */
+  text: string;
+  /** Its own share of the pick, in the short odds form. */
+  odds: string;
+}
+
+/** A route that begins with the fracture, in the fracture offer. */
+export interface FractureRouteView {
+  /** Its number in the route select. */
+  number: number;
+  /** What `choose_route` sends to preview it. */
+  blueprint: string;
+  /** Its chance in short, as the route select writes it. */
+  chance: string;
+  /** It is the route previewed now. */
+  previewed: boolean;
+}
+
+/** The fractured-base note under the route's cost. */
+export interface FracturedBaseView {
+  /** The hardest target fractured (the highest start weight at its floor); null when no target has a known weight. */
+  headline: FracturedBaseEntry | null;
+  /** The other targets, in list order, opened on demand. */
+  others: FracturedBaseEntry[];
+  /** Always: what the note does not count. */
+  note: string;
+}
+
+/** One target fractured, in the fractured-base note. */
+export interface FracturedBaseEntry {
+  mod_id: string;
+  /** `From a base with <target text> fractured at T<floor>`. */
+  text: string;
+  /** The cost per finished item in the three units, or the route's chance in short, or `no route`. */
+  result: string;
+  /** The route planned on it; null with no route. */
+  route: string | null;
 }
 
 /** A tier relaxation: accepting it sends `set_targets` with `mod_id`'s floor changed to `to`. */
@@ -467,6 +591,111 @@ export interface GuidingView {
   history: HistoryEntry[];
   /** The screen watch's line, while active or stuck; null with replan and done. */
   watch: WatchLineView | null;
+  /**
+   * Since 1.0.2: after an outcome gained a target its step was not aiming at
+   * (or the harder of those it aimed at), with a route from the item now more
+   * likely or cheaper than finishing this one; absent otherwise.
+   */
+  proposal?: RouteProposalView;
+}
+
+export const PROPOSAL_KINDS = ['fracture', 'route'] as const;
+/** What an alternative in a proposal is: a route that fractures the gained target first, or another route. */
+export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+
+/** A better route while guiding (1.0.2): the rest of the current route beside each better alternative. */
+export interface RouteProposalView {
+  /**
+   * The best alternative named: `Best: <title>, about <x> against about <y>
+   * Exalted Orbs per finished item.` (ranked by cost) or `Best: <title>, <p>,
+   * against <q> to finish this route.` (ranked by chance; `always finishes`
+   * for a certain route).
+   */
+  lead: string;
+  /** What was gained and why it counts: `<modifier> (T<n>) landed, and this step was not aiming at it.` */
+  text: string;
+  /** The targets gained that the step did not plan on. */
+  gained: ProposalGainedView[];
+  /** Finishing the current route from the item now. */
+  current: ProposalColumnView;
+  /** The current column's line in the row where an alternative has `better`: `The route you are on.` */
+  current_line: string;
+  /** One or two alternatives, each better than `current`, the best first (Rust's order). */
+  alternatives: ProposalAlternativeView[];
+  /** What the numbers leave out and that the route changes only by choice. */
+  note: string;
+  /** With *Show average cost* off, every column's Cost row: `Off. Turn on Show average cost in Settings to see …`; absent with it on. */
+  cost_off?: string;
+}
+
+/** A target the outcome gained, in a proposal. */
+export interface ProposalGainedView {
+  mod_id: string;
+  /** The modifier's text, values as `#`. */
+  text: string;
+}
+
+/** The current route's column in a proposal. */
+export interface ProposalColumnView {
+  blueprint: string;
+  /** `Finish this route`. */
+  title: string;
+  /** The chance from the item now, in short. */
+  chance: string;
+  /** The Chance row's words, as the route's `chance_words`. */
+  chance_words: string;
+  /** What the short chance leaves out, as the route's. */
+  chance_detail: string;
+  /** The Average uses basis, its summary's `Average uses, <basis>`: `to finish`, or `per try` for a route that never finishes; null with nothing spent. */
+  uses_basis: string | null;
+  /** Every currency and omen it spends on that basis, in the route's order of first use. */
+  average_uses: ProposalUseView[];
+  /** The instruction it would take next. */
+  first_step: string;
+  /** With *Show average cost* on and the hour's prices read: the route's cost with no base price; absent otherwise. */
+  cost?: RouteCostView;
+  /** With `cost` a number: the Cost row's first line, `If every step lands first time`, the least it can cost (one pass down the hit path); absent otherwise. */
+  least?: ProposalCostLineView;
+  /** With `cost` a number: the Cost row's `On average, to finish` line; absent otherwise. */
+  to_finish?: ProposalCostLineView;
+}
+
+/** One labelled line of a proposal column's Cost row. */
+export interface ProposalCostLineView {
+  /** `If every step lands first time` or `On average, to finish`. */
+  label: string;
+  /** The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs`, or `<label>: <words>`. */
+  text: string;
+  /** The amounts, as a cost's; empty with `words`. */
+  amounts: CostAmountView[];
+  /** Something is left out: a lower bound. */
+  at_least: boolean;
+  /** In place of the amounts: `never, this route does not finish` (a route with no chance's average to finish); null otherwise. */
+  words: string | null;
+}
+
+/** One currency or omen in a proposal column's Average uses. */
+export interface ProposalUseView {
+  /** The catalogue name, singular. */
+  name: string;
+  /** The average count in the tries' form. */
+  count: string;
+}
+
+/** An alternative's column in a proposal: a column's fields, then what it is and why it is better. */
+export interface ProposalAlternativeView extends ProposalColumnView {
+  /** `Fracture <modifier>` or `Another route from this item`; `blueprint` is what `switch_route` sends. */
+  kind: ProposalKind;
+  /** Why it is better, the verdict alone: `More likely`, `Cheaper` or `More likely and cheaper`. */
+  better: string;
+  /** On the first alternative alone: `Cheapest`, `Cheapest, less likely` or `Most likely`; null on the others. */
+  mark: string | null;
+  /** For `fracture`: the chance the orb fractures the gained target, in the short odds form; null for `route`. */
+  odds: string | null;
+  /** For `fracture`: `that a Fracturing Orb fractures <modifier>; <p> that it fractures a target.`; null for `route`. */
+  text: string | null;
+  /** For `fracture`: the fracture offer's detail; null for `route`. */
+  detail: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -544,6 +773,14 @@ export interface TradeView {
   suffixes: TradeModView[];
   /** The base's modifiers the site cannot search for, prefixes first. */
   not_searchable: TradeUnsearchableView[];
+  /**
+   * While the panel's class is the craft item's and the craft has targets: the
+   * targets the base offers, rarest first, a default weight last, ties in
+   * target order. These rows are not in `prefixes` or `suffixes`. Empty otherwise.
+   */
+  craft_mods: TradeModView[];
+  /** The craft list's help line in the fractured search; null otherwise, or with no list. */
+  craft_mods_help: string | null;
   /** Another modifier may be picked. */
   can_pick: boolean;
   /** `At most 8 modifiers in one search.` once 8 are picked. */
@@ -677,11 +914,13 @@ const choice = record<TargetChoice>({
   best_tier: uint,
   floors: list(floorOption),
   disabled: nullable(str),
+  essence: nullable(str),
 });
 const chosen = record<ChosenTarget>({
   mod_id: str,
   side,
   desecrated: bool,
+  essence: nullable(str),
   text: str,
   floor: nullable(uint),
   floor_in_force: uint,
@@ -696,6 +935,7 @@ const stepLine = record<StepLineView>({
   targets: list(str),
   uses: list(str),
   odds: nullable(str),
+  odds_detail: nullable(str),
   fallback: nullable(str),
   blocker: nullable(str),
   survival: nullable(str),
@@ -707,10 +947,69 @@ const stepLine = record<StepLineView>({
   cost: optional(str),
 });
 const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
+const fracturedBaseEntry = record<FracturedBaseEntry>({ mod_id: str, text: str, result: str, route: nullable(str) });
 const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: str, chance: str, recommended: bool });
+const routeCost = record<RouteCostView>({
+  text: str,
+  basis: nullable(str),
+  amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+  at_least: bool,
+  detail: list(str),
+  breakdown: list(record<CostShareView>({ name: str, uses: nullable(str), price: str, share: str })),
+  complete: bool,
+  thin: nullable(str),
+});
+const fractureOffer = record<FractureOfferView>({
+  odds: str,
+  text: str,
+  detail: str,
+  targets: list(record<FractureTargetView>({ mod_id: str, text: str, odds: str })),
+  miss: nullable(str),
+  routes: list(record<FractureRouteView>({ number: uint, blueprint: str, chance: str, previewed: bool })),
+});
+const proposalCostLine = record<ProposalCostLineView>({
+  label: str,
+  text: str,
+  amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+  at_least: bool,
+  words: nullable(str),
+});
+const proposalColumn = {
+  blueprint: str,
+  title: str,
+  chance: str,
+  chance_words: str,
+  chance_detail: str,
+  uses_basis: nullable(str),
+  average_uses: list(record<ProposalUseView>({ name: str, count: str })),
+  first_step: str,
+  cost: optional(routeCost),
+  least: optional(proposalCostLine),
+  to_finish: optional(proposalCostLine),
+};
+const proposal = record<RouteProposalView>({
+  lead: str,
+  text: str,
+  gained: list(record<ProposalGainedView>({ mod_id: str, text: str })),
+  current: record<ProposalColumnView>(proposalColumn),
+  current_line: str,
+  alternatives: list(
+    record<ProposalAlternativeView>({
+      ...proposalColumn,
+      kind: oneOf(PROPOSAL_KINDS),
+      better: str,
+      mark: nullable(str),
+      odds: nullable(str),
+      text: nullable(str),
+      detail: nullable(str),
+    }),
+  ),
+  note: str,
+  cost_off: optional(str),
+});
 const planning = record<PlanningView>({
   item,
-  choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice) }),
+  choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice), essence: list(choice) }),
   targets: list(chosen),
   blocked: record<CraftBlockedView>({
     blocked: list(record<CraftBlockedEntry>({ id: str, name: str, from: oneOf(BLOCKED_FROM) })),
@@ -725,8 +1024,10 @@ const planning = record<PlanningView>({
           source: str,
           steps: list(stepLine),
           chance: str,
+          chance_words: str,
+          chance_detail: str,
           uses: nullable(str),
-          cost: optional(record<RouteCostView>({ text: str, complete: bool, thin: nullable(str) })),
+          cost: optional(routeCost),
         }),
       ),
       route_number: nullable(uint),
@@ -736,6 +1037,8 @@ const planning = record<PlanningView>({
       relaxation: nullable(record<RelaxationView>({ text: str, mod_id: str, from: uint, to: uint, currency: str })),
       fractured: nullable(record<NoticeView>({ text: str, warning: bool })),
       recommendation: nullable(record<RecommendationView>({ route: nullable(uint), text: str, by_cost: optional(bool) })),
+      fractured_base: nullable(record<FracturedBaseView>({ headline: nullable(fracturedBaseEntry), others: list(fracturedBaseEntry), note: str })),
+      fracture_offer: optional(fractureOffer),
     }),
   ),
   can_accept: bool,
@@ -759,6 +1062,7 @@ const guiding = record<GuidingView>({
   reasons: list(str),
   history: list(historyEntry),
   watch: nullable(watchLine),
+  proposal: optional(proposal),
 });
 const overlay = record<OverlayView>({
   visible: bool,
@@ -827,6 +1131,8 @@ const trade = record<TradeView>({
   prefixes: list(tradeMod),
   suffixes: list(tradeMod),
   not_searchable: list(record<TradeUnsearchableView>({ mod_id: str, side, text: str, reason: str })),
+  craft_mods: list(tradeMod),
+  craft_mods_help: nullable(str),
   can_pick: bool,
   pick_limit: nullable(str),
   count_line: nullable(str),

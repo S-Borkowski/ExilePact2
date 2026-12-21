@@ -1484,6 +1484,23 @@ def diff_text(old: dict[str, dict], new: dict[str, dict]) -> str:
     return "\n".join(out + details) + "\n"
 
 
+def changed_classes(old: dict[str, dict], new: dict[str, dict]) -> list[str]:
+    """The classes whose file a refresh from `new` would change, page fetch dates set aside.
+
+    The new folder's classes first, then those gone. `diff`'s text is no test of
+    this: it lists every pool's placeholder share, changed or not, and leaves
+    essences and liquid emotions out.
+    """
+    def undated(data):
+        if data is None:
+            return None
+        pages = [{k: v for k, v in page.items() if k != "fetched"} for page in data.get("pages") or []]
+        return dict(data, pages=pages)
+
+    return [name for name in list(new) + [n for n in old if n not in new]
+            if undated(old.get(name)) != undated(new.get(name))]
+
+
 def diff(old_dir: Path, new_dir: Path, out_file: Path | None = None, out=None) -> str:
     """Print what changed between two data folders, or write it to `out_file`. Returns the text."""
     out = out or sys.stdout

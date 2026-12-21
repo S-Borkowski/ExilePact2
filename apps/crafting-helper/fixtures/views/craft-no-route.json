@@ -24,6 +24,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -41,6 +42,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -58,6 +60,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -75,6 +78,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -92,6 +96,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -109,6 +114,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -126,6 +132,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -143,6 +150,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -160,6 +168,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -177,6 +186,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -194,6 +204,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -211,6 +222,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -228,6 +240,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -245,6 +258,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -262,6 +276,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -279,6 +294,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -296,6 +312,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -313,6 +330,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -330,6 +348,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -347,6 +366,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -364,6 +384,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -381,6 +402,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -396,10 +418,31 @@
             "text": "Remnants can be collected from #% further away"
           }
         ],
+        "essence": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Perfect Essence of the Mind",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-the-mind",
+            "side": "prefix",
+            "text": "#% increased maximum Mana"
+          }
+        ],
         "prefixes": [
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -437,6 +480,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -474,6 +518,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -511,6 +556,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -548,6 +594,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -573,6 +620,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -618,6 +666,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -667,10 +716,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -712,10 +762,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T5 accepted)"
               },
               {
                 "floor": 1,
@@ -773,6 +824,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -822,6 +874,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -871,6 +924,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -920,6 +974,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -971,6 +1026,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1012,6 +1068,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1045,6 +1102,7 @@
           {
             "best_tier": 2,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1078,6 +1136,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1103,6 +1162,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1128,6 +1188,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1157,10 +1218,11 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1202,10 +1264,11 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1247,10 +1310,11 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1292,6 +1356,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1325,10 +1390,11 @@
           {
             "best_tier": 2,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1358,10 +1424,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1399,10 +1466,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1440,10 +1508,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1481,6 +1550,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1518,6 +1588,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1555,6 +1626,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1576,6 +1648,7 @@
           {
             "best_tier": 1,
             "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1629,6 +1702,7 @@
       },
       "preview": {
         "fractured": null,
+        "fractured_base": null,
         "other_routes": [],
         "recommendation": null,
         "rejected": [
@@ -1660,17 +1734,17 @@
           {
             "blueprint": "chaos-reroll",
             "name": "Annul down, then Chaos Orb the last one",
-            "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `remove-down`: every alternative is blocked; `reroll`: the item holds no single unfractured modifier; `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `side-slam`: no open side has a target it can place; `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
+            "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `flux`: no alternative fits (`suffix-to-fire-resistance` is on the item, and a flux cannot make a second fire resistance modifier; `suffix-to-cold-resistance` is on the item, and a flux cannot make a second cold resistance modifier; `crackling-flux`: no resistance it converts is on the item but a target or a fractured one; `void-flux`: no missing target it can place is the resistance it makes); `remove-down`: every alternative is blocked; `reroll`: the item holds no single unfractured modifier; `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `side-slam`: no open side has a target it can place; `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
           },
           {
             "blueprint": "close-a-side",
             "name": "Close the finished side, then slam the open one",
-            "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `close`: no side is closable; `slam-open-side`: its guard does not hold (0 sides are open, not one); `side-slam`: no open side has a target it can place)"
+            "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `flux`: no alternative fits (`suffix-to-fire-resistance` is on the item, and a flux cannot make a second fire resistance modifier; `suffix-to-cold-resistance` is on the item, and a flux cannot make a second cold resistance modifier; `crackling-flux`: no resistance it converts is on the item but a target or a fractured one; `void-flux`: no missing target it can place is the resistance it makes); `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `close`: no side is closable; `slam-open-side`: its guard does not hold (0 sides are open, not one); `side-slam`: no open side has a target it can place; `chaos`: no alternative fits (`perfect-chaos-orb`: its removal may take a target (`suffix-to-fire-resistance`); `greater-chaos-orb`: its removal may take a target (`suffix-to-fire-resistance`)); `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
           },
           {
             "blueprint": "essence-desecrate-double-slam",
             "name": "Essence, desecrate the hardest, then side slams",
-            "reason": "no step can be taken while a target is missing (`essence`: its guard does not hold (the item is rare, not magic); `reveal`: no unrevealed modifier; `light`: its guard does not hold (no revealed desecrated modifier is unwanted); `remove`: every alternative is blocked; `desecrate`: a desecrated modifier is already on the item; `desecrate-last`: a desecrated modifier is already on the item; `side-slam`: no open side has a target it can place)"
+            "reason": "no step can be taken while a target is missing (`essence`: its guard does not hold (the item is rare, not magic); `reveal`: no unrevealed modifier; `light`: its guard does not hold (no revealed desecrated modifier is unwanted); `flux`: no alternative fits (`suffix-to-fire-resistance` is on the item, and a flux cannot make a second fire resistance modifier; `suffix-to-cold-resistance` is on the item, and a flux cannot make a second cold resistance modifier; `crackling-flux`: no resistance it converts is on the item but a target or a fractured one; `void-flux`: no missing target it can place is the resistance it makes); `remove`: every alternative is blocked; `desecrate`: a desecrated modifier is already on the item; `desecrate-last`: a desecrated modifier is already on the item; `side-slam`: no open side has a target it can place; `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
           },
           {
             "blueprint": "fracture-first",
@@ -1680,12 +1754,17 @@
           {
             "blueprint": "fractured-essence-swap",
             "name": "Fractured essence swap",
-            "reason": "no step can be taken while a target is missing (`reveal-last`: its binding is not made; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `essence`: its binding is not made; `remove`: every alternative is blocked; `desecrate-last`: its binding is not made)"
+            "reason": "no step can be taken while a target is missing (`reveal-last`: its binding is not made; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `essence`: its binding is not made; `essence-crystallised`: its binding is not made; `remove`: every alternative is blocked; `desecrate-last`: its binding is not made)"
           },
           {
             "blueprint": "full-rare-desecration-rescue",
             "name": "Rescue a full rare with one target missing by desecration",
             "reason": "no start fits the item (2 modifiers, at least 6 needed)"
+          },
+          {
+            "blueprint": "gloves-crit-melee",
+            "name": "Gloves: critical damage, melee levels and attack speed",
+            "reason": "not a blueprint for Rings"
           },
           {
             "blueprint": "jewellery-catalyst-exalt",
@@ -1705,7 +1784,7 @@
           {
             "blueprint": "rare-clean-then-slam",
             "name": "Clean a rare, then side slams",
-            "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `side-slam`: no open side has a target it can place)"
+            "reason": "no step can be taken while a target is missing (`reveal-last`: no unrevealed modifier; `light-last`: its guard does not hold (no revealed desecrated modifier is unwanted); `flux`: no alternative fits (`suffix-to-fire-resistance` is on the item, and a flux cannot make a second fire resistance modifier; `suffix-to-cold-resistance` is on the item, and a flux cannot make a second cold resistance modifier; `crackling-flux`: no resistance it converts is on the item but a target or a fractured one; `void-flux`: no missing target it can place is the resistance it makes); `remove`: every alternative is blocked; `desecrate-last`: no alternative fits (`desecrate`: no free slot on its side); `side-slam`: no open side has a target it can place; `chaos`: no alternative fits (`perfect-chaos-orb`: its removal may take a target (`suffix-to-fire-resistance`); `greater-chaos-orb`: its removal may take a target (`suffix-to-fire-resistance`)); `swap`: no missing target is added by a swap currency that aims at it and is not blocked)"
           },
           {
             "blueprint": "rings-flat-attack",
@@ -1732,6 +1811,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 3,
           "floor_in_force": 3,
           "mod_id": "suffix-to-fire-resistance",
@@ -1741,6 +1821,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 3,
           "floor_in_force": 3,
           "mod_id": "suffix-to-cold-resistance",
@@ -1750,6 +1831,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 3,
           "floor_in_force": 3,
           "mod_id": "suffix-to-lightning-resistance",
@@ -1783,6 +1865,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

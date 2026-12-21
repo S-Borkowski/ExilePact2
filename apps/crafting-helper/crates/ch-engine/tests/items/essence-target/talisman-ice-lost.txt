@@ -1,0 +1,22 @@
+Item Class: Talismans
+Rarity: Rare
+Ghoul Ruin
+Alpha Talisman
+--------
+Requires: Level 75
+--------
+Item Level: 80
+--------
+{ Implicit Modifier }
++16(14-18)% to Block chance
+--------
+{ Fractured Prefix Modifier "Freezing" (Tier: 6) — Damage, Elemental, Cold, Attack }
+Adds 25(23-28) to 39(35-43) Cold Damage (fractured)
+{ Prefix Modifier "Gleaming" (Tier: 5) — Damage, Physical, Attack }
+Adds 16(13-20) to 28(23-34) Physical Damage
+{ Suffix Modifier "of Roaring" (Tier: 1) }
+Warcries Empower 1 additional Attacks
+{ Suffix Modifier "of the Virtuoso" (Tier: 1) — Attribute }
++32(31-33) to Intelligence
+{ Suffix Modifier "of Battle" (Tier: 2) — Attack, Gem }
++4 to Level of all Melee Skills

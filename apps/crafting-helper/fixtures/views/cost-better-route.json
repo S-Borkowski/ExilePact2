@@ -1,0 +1,499 @@
+{
+  "craft": {
+    "guiding": {
+      "blueprint": "chaos-reroll",
+      "history": [
+        {
+          "instruction": "Perfect Exalted Orb with Omen of Sinistral Exaltation for +# to Accuracy Rating or #% increased Damage with Bow Skills",
+          "number": 1,
+          "result": "hit",
+          "source": "grab",
+          "step": "side-slam",
+          "summary": "gained +# to Accuracy Rating (T4)"
+        }
+      ],
+      "item": {
+        "base_type": "Broadhead Quiver",
+        "class": "Quivers",
+        "item_level": 76,
+        "modifiers": [
+          {
+            "desecrated": false,
+            "fractured": true,
+            "lines": [
+              "20(18-25)% increased Projectile Speed (fractured)"
+            ],
+            "meets_target": false,
+            "side": "prefix",
+            "tier": 4,
+            "unrevealed": false
+          },
+          {
+            "desecrated": true,
+            "fractured": false,
+            "lines": [],
+            "meets_target": false,
+            "side": "prefix",
+            "tier": null,
+            "unrevealed": true
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+200(168-236) to Accuracy Rating"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 4,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "12(11-13)% increased Attack Speed"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 2,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+26(25-27) to Dexterity"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 3,
+            "unrevealed": false
+          }
+        ],
+        "name": "Grim Flight",
+        "rarity": "Rare"
+      },
+      "proposal": {
+        "alternatives": [
+          {
+            "average_uses": [
+              {
+                "count": "2.6",
+                "name": "Omen of Abyssal Echoes"
+              },
+              {
+                "count": "1.6",
+                "name": "Omen of Light"
+              },
+              {
+                "count": "1.6",
+                "name": "Omen of Sinistral Necromancy"
+              },
+              {
+                "count": "1.6",
+                "name": "Orb of Annulment"
+              },
+              {
+                "count": "1.6",
+                "name": "Preserved Jawbone"
+              }
+            ],
+            "better": "More likely",
+            "blueprint": "close-a-side",
+            "chance": "certain",
+            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_words": "always finishes (misses are retried)",
+            "cost": {
+              "amounts": [
+                {
+                  "amount": "26",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "8.8",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "8.8",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "basis": "per attempt",
+              "breakdown": [
+                {
+                  "name": "Omen of Abyssal Echoes",
+                  "price": "3 Exalted Orbs",
+                  "share": "7.7 Exalted Orbs",
+                  "uses": "2.6"
+                },
+                {
+                  "name": "Omen of Light",
+                  "price": "3 Exalted Orbs",
+                  "share": "4.7 Exalted Orbs",
+                  "uses": "1.6"
+                },
+                {
+                  "name": "Omen of Sinistral Necromancy",
+                  "price": "3 Exalted Orbs",
+                  "share": "4.7 Exalted Orbs",
+                  "uses": "1.6"
+                },
+                {
+                  "name": "Orb of Annulment",
+                  "price": "3 Exalted Orbs",
+                  "share": "4.7 Exalted Orbs",
+                  "uses": "1.6"
+                },
+                {
+                  "name": "Preserved Jawbone",
+                  "price": "3 Exalted Orbs",
+                  "share": "4.7 Exalted Orbs",
+                  "uses": "1.6"
+                }
+              ],
+              "complete": true,
+              "detail": [
+                "The base is not counted.",
+                "(an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
+              ],
+              "text": "about 26 Exalted Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs per attempt",
+              "thin": null
+            },
+            "detail": null,
+            "first_step": "Reveal at the Well of Souls with Omen of Abyssal Echoes for #% increased Damage with Bow Skills (prefix)",
+            "kind": "route",
+            "least": {
+              "amounts": [
+                {
+                  "amount": "3",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "1",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "1",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "If every step lands first time",
+              "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
+              "words": null
+            },
+            "mark": "Most likely",
+            "odds": null,
+            "text": null,
+            "title": "Another route from this item",
+            "to_finish": {
+              "amounts": [
+                {
+                  "amount": "26",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "8.8",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "8.8",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "On average, to finish",
+              "text": "On average, to finish: about 26 Exalted Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs",
+              "words": null
+            },
+            "uses_basis": "to finish"
+          }
+        ],
+        "current": {
+          "average_uses": [
+            {
+              "count": "1.2",
+              "name": "Essence of Hysteria"
+            },
+            {
+              "count": "1.9",
+              "name": "Omen of Abyssal Echoes"
+            },
+            {
+              "count": "1.3",
+              "name": "Omen of Light"
+            },
+            {
+              "count": "1.3",
+              "name": "Omen of Sinistral Necromancy"
+            },
+            {
+              "count": "1.3",
+              "name": "Orb of Annulment"
+            },
+            {
+              "count": "1.3",
+              "name": "Preserved Jawbone"
+            }
+          ],
+          "blueprint": "chaos-reroll",
+          "chance": "~85%",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds).",
+          "chance_words": "~85%",
+          "cost": {
+            "amounts": [
+              {
+                "amount": "25",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "8.4",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "8.4",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "basis": "per finished item",
+            "breakdown": [
+              {
+                "name": "Essence of Hysteria",
+                "price": "3 Exalted Orbs",
+                "share": "3.5 Exalted Orbs",
+                "uses": "1.2"
+              },
+              {
+                "name": "Omen of Abyssal Echoes",
+                "price": "3 Exalted Orbs",
+                "share": "5.8 Exalted Orbs",
+                "uses": "1.9"
+              },
+              {
+                "name": "Omen of Light",
+                "price": "3 Exalted Orbs",
+                "share": "4 Exalted Orbs",
+                "uses": "1.3"
+              },
+              {
+                "name": "Omen of Sinistral Necromancy",
+                "price": "3 Exalted Orbs",
+                "share": "4 Exalted Orbs",
+                "uses": "1.3"
+              },
+              {
+                "name": "Orb of Annulment",
+                "price": "3 Exalted Orbs",
+                "share": "4 Exalted Orbs",
+                "uses": "1.3"
+              },
+              {
+                "name": "Preserved Jawbone",
+                "price": "3 Exalted Orbs",
+                "share": "4 Exalted Orbs",
+                "uses": "1.3"
+              }
+            ],
+            "complete": true,
+            "detail": [
+              "The base is not counted.",
+              "(an estimate: a step reached after a miss has estimated odds)"
+            ],
+            "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per finished item",
+            "thin": null
+          },
+          "first_step": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",
+          "least": {
+            "amounts": [
+              {
+                "amount": "3",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "1",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "1",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "label": "If every step lands first time",
+            "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
+            "words": null
+          },
+          "title": "Finish this route",
+          "to_finish": {
+            "amounts": [
+              {
+                "amount": "25",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "8.4",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "8.4",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "label": "On average, to finish",
+            "text": "On average, to finish: about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs",
+            "words": null
+          },
+          "uses_basis": "to finish"
+        },
+        "current_line": "The route you are on.",
+        "gained": [
+          {
+            "mod_id": "prefix-to-accuracy-rating",
+            "text": "+# to Accuracy Rating"
+          }
+        ],
+        "lead": "Best: Another route from this item, always finishes, against ~85% to finish this route.",
+        "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
+        "text": "+# to Accuracy Rating (T4) landed: the harder of the targets this step aimed at (1 in 14.4, against 1 in 12.6 for #% increased Damage with Bow Skills; pre-1.0 weights from poe2db fetched 2026-12-17)."
+      },
+      "reasons": [],
+      "route_name": "Annul down, then Chaos Orb the last one",
+      "status": "active",
+      "step": {
+        "on_hit": "On a hit: the craft is done",
+        "on_miss": "On a miss: the next step is picked from the item after the miss",
+        "step": {
+          "blocker": null,
+          "cost": "about 3 Exalted Orbs on average",
+          "fallback": null,
+          "id": "swap",
+          "instruction": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",
+          "note": null,
+          "number": 2,
+          "odds": "~50%",
+          "odds_detail": "(Essence of Hysteria adds prefix-increased-damage-with-bow-skills) times (1 of 2 removable modifiers are not wanted)",
+          "outcomes": [],
+          "reach": null,
+          "risk": "Takes a target 1 in 2: +# to Accuracy Rating. No point of the route leaves only non-targets for it to take; this one risks least.",
+          "survival": "The unrevealed desecrated prefix survives the swap 1 in 2 (each modifier it may take equally likely; owner-stated, not established). If it stays, read the item again for the next step. If it goes, read the item again for the next step.",
+          "targets": [
+            "#% increased Damage with Bow Skills"
+          ],
+          "tries": null,
+          "uses": [
+            "Essence of Hysteria"
+          ]
+        },
+        "try_number": 1
+      },
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      }
+    },
+    "mode": "guiding",
+    "planning": null,
+    "refusal": null
+  },
+  "grab": {
+    "line_count": 19,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Quivers\nRarity: Rare\nGrim Flight\nBroadhead Quiver\n--------\nItem Level: 76\n--------\n{ Implicit Modifier }\nAdds 1 to 3 Physical Damage to Attacks\n--------\n{ Fractured Prefix Modifier \"Brisk\" (Tier: 4) — Speed }\n20(18-25)% increased Projectile Speed (fractured)\n{ Unrevealed Desecrated Prefix Modifier }\n{ Prefix Modifier \"Steady\" (Tier: 4) — Attack }\n+200(168-236) to Accuracy Rating\n{ Suffix Modifier \"of Mastery\" (Tier: 2) — Attack, Speed }\n12(11-13)% increased Attack Speed\n{ Suffix Modifier \"of the Leopard\" (Tier: 3) — Attribute }\n+26(25-27) to Dexterity"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": {
+      "instruction": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",
+      "last": {
+        "instruction": "Perfect Exalted Orb with Omen of Sinistral Exaltation for +# to Accuracy Rating or #% increased Damage with Bow Skills",
+        "number": 1,
+        "result": "hit",
+        "source": "grab",
+        "step": "side-slam",
+        "summary": "gained +# to Accuracy Rating (T4)"
+      },
+      "odds": "takes a target 1 in 2; ~50%",
+      "odds_warning": true,
+      "on_hit": "On a hit: the craft is done",
+      "on_miss": "On a miss: the next step is picked from the item after the miss",
+      "route_name": "Annul down, then Chaos Orb the last one",
+      "status": "active",
+      "step_number": 2,
+      "try_number": 1,
+      "uses": [
+        "Essence of Hysteria"
+      ],
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      },
+      "why": null
+    },
+    "position": "top-center",
+    "visible": false
+  },
+  "prices": {
+    "hour": 1797526800,
+    "league": "Conquerors of Wraeclast",
+    "league_changed": false,
+    "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
+    "priced": 237,
+    "state": "ready"
+  },
+  "status": {
+    "kind": "info",
+    "text": "Hit: gained +# to Accuracy Rating (T4). A better route is proposed in the helper's window."
+  },
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

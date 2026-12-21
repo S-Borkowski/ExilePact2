@@ -23,6 +23,7 @@ use crate::conflict;
 use crate::context::{
     condition_failures, item_rarity, kind_of, side_of, Ctx, ModInfo, Role, State,
 };
+use crate::flux;
 use crate::odds::{
     add_sides, has_omen_change, is_essence_swap, step_odds, swap_removal_side, with_basis_note,
 };
@@ -138,8 +139,10 @@ pub(crate) fn ensure_bindings(
             .filter(|s| binding_of(s) == Some(Binding::Essence))
             .flat_map(|s| s.actions.iter().map(|a| a.get_ref()))
             .collect();
+        // A normal target an essence also adds, or an essence-only one
+        // (1.0.2), which nothing but its essence places.
         let found = missing.iter().copied().find(|&t| {
-            ctx.targets[t].section == Section::Normal
+            matches!(ctx.targets[t].section, Section::Normal | Section::Essence)
                 && actions.iter().any(|a| essence_action_adds(ctx, st, a, t))
         });
         if let Some(t) = found {
@@ -156,12 +159,19 @@ pub(crate) fn ensure_bindings(
         && !missing.is_empty()
     {
         let claimed = bound(ctx, steps, bindings, Binding::Essence);
-        let free: Vec<usize> = missing
+        // An essence-only target (1.0.2) is its essence's alone: no other
+        // binding claims it.
+        let own: Vec<usize> = missing
+            .iter()
+            .copied()
+            .filter(|&t| ctx.targets[t].section != Section::Essence)
+            .collect();
+        let free: Vec<usize> = own
             .iter()
             .copied()
             .filter(|&t| Some(t) != claimed)
             .collect();
-        let pool = if free.is_empty() { &missing } else { &free };
+        let pool = if free.is_empty() { &own } else { &free };
         let chosen = pool
             .iter()
             .copied()
@@ -182,7 +192,12 @@ pub(crate) fn ensure_bindings(
                 bindings.remove(s.id.get_ref());
             }
         }
+        // An essence-only target (1.0.2) is its essence's alone: the last
+        // target's desecration, reveal and Light never claim it.
         if let [last] = missing.as_slice() {
+            if ctx.targets[*last].section == Section::Essence {
+                return;
+            }
             bind_all(
                 steps,
                 bindings,
@@ -261,6 +276,17 @@ fn goal_open(
             "no target it can place is missing",
         ),
         Goal::Fill => (true, ""),
+        // A flux (the spec's "A flux in state order"): a missing target it
+        // can place is a plain resistance one of its fluxes makes.
+        Goal::Convert => {
+            let can = placeable(ctx, st, step, steps, bindings);
+            (
+                step.actions
+                    .iter()
+                    .any(|a| flux::aim(ctx, a.get_ref().currency.get_ref(), &can).is_some()),
+                "no missing target it can place is a resistance one of its fluxes makes",
+            )
+        }
         Goal::Desecrate if st.has_desecrated() => {
             (false, "a desecrated modifier is already on the item")
         }
@@ -525,6 +551,16 @@ fn is_whittle(action: &ChosenAction) -> bool {
     has_omen_change(action, OmenChange::RemoveLowestLevel)
 }
 
+/// Whether the alternative is a plain Chaos Orb's add on an `add-wanted`
+/// step (the spec's "Regal, Alchemy and Chaos in state order"): neither a
+/// whittle, the reroll nor a swap currency.
+fn is_chaos_add(step: &Step, action: &ChosenAction) -> bool {
+    action.effect == Effect::Swap
+        && !action.data_backed
+        && !is_whittle(action)
+        && *step.goal.get_ref() == Goal::AddWanted
+}
+
 /// Whether alternative `index` fits the item (the spec's "Fitting" rules on
 /// top of the blocked list and the placeholders).
 #[allow(clippy::too_many_arguments)]
@@ -605,6 +641,20 @@ fn fit(
             Ok(()) => Ok(chosen),
             Err(why) => unfit(&why),
         },
+        // A flux (the spec's "A flux in state order"): none of its own type
+        // on the item (`try_alternative` refused that), a missing target of
+        // its type, and a match it may turn that is no target.
+        Effect::Convert if goal == Goal::Convert => {
+            if flux::aim(ctx, &chosen.uses, can).is_none() {
+                return unfit("no missing target it can place is the resistance it makes");
+            }
+            if flux::turned(st, &chosen.uses).is_none() {
+                return unfit(
+                    "no resistance it converts is on the item but a target or a fractured one",
+                );
+            }
+            Ok(chosen)
+        }
         // A Perfect or special essence on a Rare item: it removes a
         // modifier, like a Chaos Orb, then adds its own (the spec's
         // "Certain removals first", engine-only).
@@ -625,10 +675,15 @@ fn fit(
             }
             Ok(chosen)
         }
-        Effect::Add | Effect::Augment | Effect::Transmute if !chosen.data_backed => {
+        // A Regal Orb lands like an exalt under the rare caps once the
+        // item turns rare (the spec's "Regal, Alchemy and Chaos in state
+        // order", `regal-adds-one`).
+        Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade
+            if !chosen.data_backed =>
+        {
             let needs = match chosen.effect {
                 Effect::Add => BpRarity::Rare,
-                Effect::Augment => BpRarity::Magic,
+                Effect::Augment | Effect::Upgrade => BpRarity::Magic,
                 _ => BpRarity::Normal,
             };
             if rarity != Some(needs) {
@@ -723,6 +778,51 @@ fn fit(
             }
             unfit("no annulment that fits could take a target")
         }
+        // An Orb of Alchemy makes a normal item rare with four modifiers
+        // (`alchemy-four-modifiers`); what it keeps on a magic one is not
+        // stated, so it is not used there (the spec's "Regal, Alchemy and
+        // Chaos in state order").
+        Effect::Alchemy => match rarity {
+            Some(BpRarity::Normal) => Ok(chosen),
+            Some(BpRarity::Magic) => unfit("what it keeps on a magic item is not stated"),
+            _ => unfit("it needs a normal item"),
+        },
+        // A plain Chaos Orb on an `add-wanted` step, the reroll's add
+        // generalised: every modifier its removal may take is a non-target,
+        // and a missing target can be added whichever it takes (the spec's
+        // "Regal, Alchemy and Chaos in state order"). The whittle and the
+        // reroll keep their own arms above.
+        Effect::Swap if !chosen.data_backed && goal == Goal::AddWanted => {
+            if rarity != Some(BpRarity::Rare) {
+                return unfit("it needs a rare item");
+            }
+            let risk = reroll::unfractured(st);
+            if risk.is_empty() {
+                return unfit("nothing its removal could take");
+            }
+            if let Some(t) = risk.iter().find_map(|&i| match st.mods[i].role {
+                Role::Wanted(t) => Some(t),
+                _ => None,
+            }) {
+                return unfit(&format!(
+                    "its removal may take a target (`{}`)",
+                    ctx.targets[t].mod_id
+                ));
+            }
+            let adds = reroll::chaos_add_placeable(ctx, st, can);
+            if adds.is_empty() {
+                return unfit("no missing target it can add whichever modifier its removal takes");
+            }
+            if !adds
+                .iter()
+                .any(|&t| reroll::grade_reaches(ctx, t, chosen.min_modifier_level))
+            {
+                return unfit(
+                    "its minimum modifier level is above every tier it could add a target at",
+                );
+            }
+            Ok(chosen)
+        }
         _ => unfit("a state-ordered route has no rule for it"),
     }
 }
@@ -780,6 +880,32 @@ pub(crate) fn evaluate(
                     .into_iter()
                     .filter(|&t| reroll::grade_reaches(ctx, t, action.min_modifier_level))
                     .collect();
+                return Ok(Pick {
+                    index,
+                    side,
+                    target,
+                    aims,
+                    action,
+                });
+            }
+            // A plain Chaos Orb's add aims at the targets it can add
+            // whichever modifier its removal takes, in target order.
+            Ok(action) if is_chaos_add(step, &action) => {
+                let aims = reroll::chaos_add_placeable(ctx, st, &can)
+                    .into_iter()
+                    .filter(|&t| reroll::grade_reaches(ctx, t, action.min_modifier_level))
+                    .collect();
+                return Ok(Pick {
+                    index,
+                    side,
+                    target,
+                    aims,
+                    action,
+                });
+            }
+            // A flux aims at the first missing target of its type.
+            Ok(action) if *step.goal.get_ref() == Goal::Convert => {
+                let aims = flux::aim(ctx, &action.uses, &can).into_iter().collect();
                 return Ok(Pick {
                     index,
                     side,
@@ -867,7 +993,8 @@ fn light_waits(
 }
 
 /// The next step, or every step's reason (`` `id`: why ``): the first
-/// candidate in file order, unless it is not a certain removal and a later
+/// candidate in file order, unless it is not a certain removal (nor a
+/// certain convert, the spec's "A flux in state order") and a later
 /// candidate is a `remove-unwanted` step (or an essence swap) that is; then
 /// the first such later one (the spec's "Certain removals first"). An Omen
 /// of Light step that waits for a same-side add is passed over. The safe
@@ -908,7 +1035,9 @@ fn next_step_with(
         });
         match candidate {
             Ok(pick) if first.is_none() => {
-                if certain_removal(ctx, st, goal, &pick) {
+                // A certain convert taken first is not passed over either
+                // (the spec's "A flux in state order").
+                if certain_removal(ctx, st, goal, &pick) || certain_convert(ctx, st, goal, &pick) {
                     picked = Some(pick);
                     break;
                 }
@@ -953,8 +1082,19 @@ fn safe_swap(
         Some(later) => Err(format!(
             "it waits for a later state of the route, {later} steps on, where its removal is safer"
         )),
+        None if !rerolls(steps) => {
+            Err("no state of the route has it fitting with a certain removal".to_string())
+        }
         None => Err("no state of the route has it fitting".to_string()),
     }
+}
+
+/// Whether the blueprint has a `reroll` step: a chaos reroll route, the one
+/// kind that takes the safe swap at its lowest loss.
+fn rerolls(steps: &[Spanned<Step>]) -> bool {
+    steps
+        .iter()
+        .any(|s| *s.get_ref().goal.get_ref() == Goal::Reroll)
 }
 
 /// Where the spec's "Safe swaps" places the swap at `index` on the route
@@ -964,7 +1104,10 @@ fn safe_swap(
 /// it the walk stops at the first state the swap aims at nothing. The
 /// earliest state, on any outcome, where the swap fits and its removal is
 /// certain; with none, the fitting state with the lowest chance of losing a
-/// target, the earliest on a tie; `None` when it fits nowhere.
+/// target, the earliest on a tie; `None` when it fits nowhere. On a
+/// blueprint with no `reroll` step (the spec's "Only where it is certain")
+/// there is no lowest-loss fallback, and a state where an unrevealed
+/// modifier waits for the swap's target is no swap state.
 fn swap_spot(
     ctx: &Ctx,
     st: &State,
@@ -972,6 +1115,7 @@ fn swap_spot(
     bindings: &Bindings,
     index: usize,
 ) -> Option<usize> {
+    let rerolls = rerolls(steps);
     let mut certain: Option<usize> = None;
     // The lowest chance of losing a target so far, as (lost, of), with its
     // state.
@@ -983,11 +1127,16 @@ fn swap_spot(
         }
         let slots = Slots::new(&st, &ctx.targets);
         if let Ok(pick) = evaluate(ctx, &st, &slots, steps, index, &bindings) {
-            if let Some(t) = pick.target {
+            let waits = |t: usize| {
+                st.mods
+                    .iter()
+                    .any(|m| m.unrevealed && m.waits_for == Some(t))
+            };
+            if let Some(t) = pick.target.filter(|&t| rerolls || !waits(t)) {
                 let (lost, of) = reroll::swap_loss(ctx, &st, &pick.action, t);
                 if lost == 0 {
                     certain = Some(certain.map_or(depth, |c| c.min(depth)));
-                } else if best.is_none_or(|((l, o), d)| {
+                } else if rerolls && best.is_none_or(|((l, o), d)| {
                     let (mine, theirs) = (lost * o, l * of);
                     mine < theirs || (mine == theirs && depth < d)
                 }) {
@@ -1137,12 +1286,19 @@ pub(crate) fn removal_risk(
 }
 
 /// The step's [`StepRisk`]: with `miss` a lost target, the targets among
-/// what its removal may take, out of how many it may take.
+/// what its removal may take, out of how many it may take; for a flux, the
+/// targets among the matches it may turn, out of how many it may turn.
 fn step_risk(ctx: &Ctx, st: &State, step: &Step, pick: &Pick, miss: StepMiss) -> Option<StepRisk> {
     if miss != StepMiss::TargetLost {
         return None;
     }
-    let (risk, _) = removal_risk(ctx, st, step, pick).ok()?;
+    let (risk, of) = if *step.goal.get_ref() == Goal::Convert {
+        flux::turn_risk(st, &pick.action.uses)?
+    } else {
+        let (risk, _) = removal_risk(ctx, st, step, pick).ok()?;
+        let of = risk.len();
+        (risk, of)
+    };
     let targets: Vec<String> = risk
         .iter()
         .filter_map(|&i| match st.mods[i].role {
@@ -1150,15 +1306,12 @@ fn step_risk(ctx: &Ctx, st: &State, step: &Step, pick: &Pick, miss: StepMiss) ->
             _ => None,
         })
         .collect();
-    (!targets.is_empty()).then_some(StepRisk {
-        targets,
-        of: risk.len(),
-    })
+    (!targets.is_empty()).then_some(StepRisk { targets, of })
 }
 
 /// Whether the step cannot miss: a removal that may take only non-targets
-/// (a whittle fits only when certain), a safe swap whose removal may, a
-/// fracture whose every pick is a target.
+/// (a whittle fits only when certain), a safe swap or an essence swap whose
+/// removal may, a fracture whose every pick is a target.
 fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
     let goal = *step.goal.get_ref();
     if is_swap_step(step) {
@@ -1170,20 +1323,32 @@ fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
         Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown => {
             certain_removal(ctx, st, goal, pick)
         }
+        Goal::AddWanted if is_essence_swap(&pick.action) => certain_removal(ctx, st, goal, pick),
         Goal::Fracture => crate::fracture::fracture_odds(ctx, st).percent() == Some(100.0),
+        Goal::Convert => certain_convert(ctx, st, goal, pick),
         _ => false,
     }
 }
 
+/// Whether the candidate is a convert whose flux odds are certain (the
+/// spec's "A flux in state order"): its one match, or matches none of
+/// which is a target.
+fn certain_convert(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
+    goal == Goal::Convert
+        && flux::flux_odds(ctx, st, &pick.aims, &pick.action).percent() == Some(100.0)
+}
+
 /// What a miss of the step leads to (docs/models/crafting-slots-spec.md,
-/// "Chaos reroll", the table of what a hit and a miss lead to).
+/// "Chaos reroll", the table of what a hit and a miss lead to, and "The
+/// side-only recovery loop"): an uncertain removal, safe swap or essence
+/// swap takes a target, and the route goes on without it.
 pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> StepMiss {
     let goal = *step.goal.get_ref();
     let removal = matches!(
         goal,
         Goal::RemoveUnwanted | Goal::RemoveDesecrated | Goal::RemoveDown
     );
-    if removal || is_swap_step(step) {
+    if removal || is_swap_step(step) || is_essence_swap(action) {
         return if certain {
             StepMiss::None
         } else {
@@ -1191,11 +1356,23 @@ pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> St
         };
     }
     match (goal, action.effect) {
+        // A flux that may turn a target (the spec's "A flux in state
+        // order"); the route chance does not follow it.
+        (Goal::Convert, _) if certain => StepMiss::None,
+        (Goal::Convert, _) => StepMiss::TargetLost,
         (Goal::Fracture, _) if certain => StepMiss::None,
         (Goal::Fracture, _) => StepMiss::FracturedNonTarget,
         (Goal::Reroll, _) => StepMiss::Repeat,
         (Goal::Fill, _) => StepMiss::None,
-        (_, Effect::Add | Effect::Augment | Effect::Transmute) if !action.data_backed => {
+        // A Regal Orb's or a plain Chaos Orb's add that misses leaves a
+        // non-target, as an exalt's does; the route chance does not follow
+        // it (the spec's "Regal, Alchemy and Chaos in state order").
+        (_, Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade)
+            if !action.data_backed =>
+        {
+            StepMiss::Filler
+        }
+        (Goal::AddWanted, Effect::Swap) if !action.data_backed && !is_whittle(action) => {
             StepMiss::Filler
         }
         (_, Effect::Reveal) => StepMiss::WrongReveal,
@@ -1284,6 +1461,38 @@ fn first_removable(st: &State, side: Option<Kind>) -> Option<usize> {
 fn swap_takes(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Option<usize> {
     conflict::forced_removal(ctx, st, &action.uses, Some(t))
         .or_else(|| first_removable(st, swap_removal_side(ctx, st, action, t)))
+}
+
+/// What an essence swap adding target `t` may take besides the
+/// projection's one take: the position in `st.mods` of the revealed
+/// desecrated non-target on its removal's side, and k, the non-targets its
+/// removal may take there (docs/models/crafting-slots-spec.md, "The
+/// side-only recovery loop", both takes of an essence swap;
+/// `essence-takes-desecrated`, not established: the owner's account).
+/// `Some` only when no `forced` conflict decides the removal and that side
+/// holds such a modifier beside at least one other non-target. The route
+/// chance follows that take 1 time in k (`removal-equally-likely`); the
+/// projection, the preview and the step view keep their one take. An item
+/// holds one desecrated modifier, so an unrevealed one never meets it.
+pub(crate) fn essence_desecrated_take(
+    ctx: &Ctx,
+    st: &State,
+    action: &ChosenAction,
+    t: usize,
+) -> Option<(usize, usize)> {
+    if !is_essence_swap(action) || conflict::forced_removal(ctx, st, &action.uses, Some(t)).is_some()
+    {
+        return None;
+    }
+    let others: Vec<usize> = at_risk(st, Takes::Any(swap_removal_side(ctx, st, action, t)))
+        .into_iter()
+        .filter(|&i| !matches!(st.mods[i].role, Role::Wanted(_)))
+        .collect();
+    let desecrated = others
+        .iter()
+        .copied()
+        .find(|&i| st.mods[i].desecrated && !st.mods[i].unrevealed)?;
+    (others.len() >= 2).then_some((desecrated, others.len()))
 }
 
 /// The position in `st.mods` of the modifier the safe swap's removal takes
@@ -1492,6 +1701,25 @@ pub(crate) fn apply_hit(
                 new.mods[i].fractured = true;
             }
         }
+        // A flux: the first match it may turn, in the item's order, becomes
+        // its target at the floor, in place (no slot changes; the spec's
+        // "A flux in state order").
+        Effect::Convert => {
+            if let (Some(&t), Some(i)) = (pick.aims.first(), flux::turned(st, &action.uses)) {
+                let target = &ctx.targets[t];
+                let m = &mut new.mods[i];
+                m.role = Role::Wanted(t);
+                m.mod_id = Some(target.mod_id.clone());
+                m.tier = Some(target.floor);
+                m.family = target.family.clone();
+                m.level = None;
+                m.crafted = false;
+                // No longer the item's modifier: its text is not this one's.
+                m.index = PROJECTED;
+                m.texts = Vec::new();
+                m.templates = Vec::new();
+            }
+        }
         Effect::Upgrade if action.data_backed => {
             set_rarity(ctx, &mut new, BpRarity::Rare);
             if let Some(t) = pick.target {
@@ -1511,9 +1739,37 @@ pub(crate) fn apply_hit(
                 }
             }
         }
-        Effect::Add | Effect::Augment | Effect::Transmute => {
+        // A plain Chaos Orb's add: its removal's first take in the safe
+        // swap's order goes, and its first aim is placed (the spec's
+        // "Regal, Alchemy and Chaos in state order").
+        Effect::Swap if is_chaos_add(step, action) => {
+            if let (Some(i), Some(&t)) = (reroll::chaos_add_take(st), pick.aims.first()) {
+                new.mods.remove(i);
+                place(ctx, &mut new, t);
+            }
+        }
+        // An Orb of Alchemy: rare, with four non-target fillers, two on
+        // each side as far as the rare caps allow (`alchemy-two-two`, not
+        // established).
+        Effect::Alchemy => {
+            set_rarity(ctx, &mut new, BpRarity::Rare);
+            for side in SIDES {
+                let room = new.limits.on(side).saturating_sub(new.count(side));
+                for _ in 0..room.min(2) {
+                    new.mods.push(ModInfo {
+                        filler: true,
+                        ..projected_mod(side, Role::Unwanted)
+                    });
+                }
+            }
+        }
+        Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade => {
             if action.effect == Effect::Transmute {
                 set_rarity(ctx, &mut new, BpRarity::Magic);
+            }
+            // A Regal Orb: rare, then one add under the rare caps.
+            if action.effect == Effect::Upgrade {
+                set_rarity(ctx, &mut new, BpRarity::Rare);
             }
             let lands = |st: &State| -> Vec<Kind> {
                 add_sides(ctx, st, action)

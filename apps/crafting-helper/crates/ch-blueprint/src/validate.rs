@@ -521,13 +521,25 @@ fn has_removal(step: &Step) -> bool {
 /// The one-crafted rules. Two steps that place a crafted modifier need a
 /// step that can remove one between them, in file order; that removal may
 /// still miss the first one, so this is a plausibility check, not a proof.
+/// One exception: in state order, a step bound to `essence` that follows
+/// another step bound to `essence` (`fractured-essence-swap`'s
+/// `essence-crystallised`, which adds the essence's modifier back after a
+/// removal took it) is not a second crafted modifier. Every `essence`-bound
+/// step shares the one essence binding, so both aim at the same target; a
+/// state-ordered step whose target is on the item is not a candidate, so
+/// the second runs only while the first one's modifier is gone. Listed
+/// order, which takes the steps as the file lists them, gets no exception,
+/// nor does any other binding, a missing one or a permanent crafted
+/// modifier.
 /// In listed order a crafted step that is not `manual` may not repeat:
 /// neither a miss that goes to `repeat` (written or by default) nor an
 /// `until`, since the second use finds the first one's modifier on the item.
 fn check_crafted(errors: &mut Errors<'_>, b: &Blueprint, order: Order) {
-    // The last crafted step, and whether its modifier never comes off: that
-    // one's error is `check_permanent_crafted`'s.
-    let mut previous: Option<(&str, bool)> = None;
+    let essence_bound = |s: &Step| s.bind.as_ref().is_some_and(|b| *b.get_ref() == Binding::Essence);
+    // The last crafted step, whether its modifier never comes off (that
+    // one's error is `check_permanent_crafted`'s) and whether it is bound to
+    // `essence`.
+    let mut previous: Option<(&str, bool, bool)> = None;
     let mut removal_since = false;
     for step in &b.steps {
         let s = step.get_ref();
@@ -537,7 +549,14 @@ fn check_crafted(errors: &mut Errors<'_>, b: &Blueprint, order: Order) {
             continue;
         };
         let currency = &crafted.get_ref().currency;
-        if let (Some((before, false)), false) = (previous, removal_since) {
+        let second = match (previous, removal_since) {
+            (Some((before, false, essence_before)), false) => {
+                let readd = order == Order::State && essence_before && essence_bound(s);
+                (!readd).then_some(before)
+            }
+            _ => None,
+        };
+        if let Some(before) = second {
             errors.push(
                 currency.span(),
                 format!(
@@ -546,7 +565,11 @@ fn check_crafted(errors: &mut Errors<'_>, b: &Blueprint, order: Order) {
                 ),
             );
         }
-        previous = Some((id.as_str(), PERMANENT_CRAFTED.contains(&currency.get_ref().as_str())));
+        previous = Some((
+            id.as_str(),
+            PERMANENT_CRAFTED.contains(&currency.get_ref().as_str()),
+            essence_bound(s),
+        ));
         removal_since = false;
 
         if order != Order::Listed || *s.goal.get_ref() == Goal::Manual {

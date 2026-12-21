@@ -1,0 +1,15 @@
+Item Class: Daggers
+Rarity: Rare
+Doom Fang
+Cinquedea
+--------
+Requires: Level 61
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Cruel" (Tier: 3) — Damage, Physical, Attack }
+140(135-154)% increased Physical Damage
+{ Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
+Adds 16(13-20) to 29(23-35) Physical Damage
+{ Suffix Modifier "of Calamity" (Tier: 3) — Attack, Critical }
+40(37-46)% increased Critical Hit Chance

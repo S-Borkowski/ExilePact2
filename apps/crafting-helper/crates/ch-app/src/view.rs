@@ -14,6 +14,14 @@
 //! where the prices are from or why there are none ([`PricesView`],
 //! `crate::prices`); otherwise the field is absent, not empty.
 //!
+//! Since 1.0.2 two more fields are absent, not empty, when there is nothing
+//! to show, so a view without them serialises as before: the planning
+//! preview's fracture offer ([`FractureOfferView`]), when the plan holds a
+//! route that begins with the Fracturing Orb, and the guide's better-route
+//! proposal ([`RouteProposalView`]), after an outcome that gained a target
+//! its step did not plan on, with a better alternative to finishing the
+//! route.
+//!
 //! Every type of the main view denies unknown fields, so a field either
 //! side adds, drops or renames fails the fixture test. [`SettingsView`]
 //! flattens `ep-update`'s [`AppSettingsView`] in, which serde cannot combine
@@ -196,9 +204,11 @@ pub struct OverlayGuide {
     pub instruction: String,
     /// The currency's name, then each omen's, while active.
     pub uses: Vec<String>,
-    /// The odds in words, while active: the guiding view's step's, with its
-    /// average tries after the percent and its risk's short form before it
-    /// (`crate::overlay::overlay_odds`).
+    /// The odds in short, while active: the guiding view's step's percent
+    /// or word, with its average tries after it and its risk's short form
+    /// before it (`~12%, on average 8.3 tries`, `takes a target 1 in 3;
+    /// ~33%`; `crate::craft::overlay_odds`). The detail stays in the
+    /// craft window.
     pub odds: Option<String>,
     /// Why it is stuck or must be planned again: the first reason.
     pub why: Option<String>,
@@ -368,9 +378,13 @@ pub struct ItemModView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FloorOption {
-    /// What `set_targets` sends: `None` for "as high as possible".
+    /// What `set_targets` sends: `None` for "as high as possible", which the
+    /// app plans as a flexible floor (`ch_engine::Target::flexible`).
     pub floor: Option<u32>,
-    /// `As high as possible (T<best>)` or `At least T<n>`.
+    /// `As high as possible (T<best>)`, `As high as possible (T<best>,
+    /// T<floor> accepted)` when a guaranteed currency (an essence, alloy or
+    /// liquid emotion) lowers the flexible floor to T<floor>, or `At least
+    /// T<n>`.
     pub label: String,
 }
 
@@ -389,8 +403,13 @@ pub struct TargetChoice {
     pub floors: Vec<FloorOption>,
     /// `None` when it can be chosen; otherwise why not, the row's tooltip:
     /// `<Prefixes|Suffixes> full: <a> on the item + <b> chosen = <a+b> of
-    /// <limit>`. A chosen choice is never disabled.
+    /// <limit>`, or, for a second essence-only modifier while one is
+    /// chosen, that an item holds one crafted modifier. A chosen choice is
+    /// never disabled.
     pub disabled: Option<String>,
+    /// The essence that alone adds it (`Perfect Essence of Ice`), for a
+    /// modifier in the `essence` group (1.0.2); `None` for every other.
+    pub essence: Option<String>,
 }
 
 /// The target choices for the item's base, in three groups.
@@ -401,6 +420,10 @@ pub struct TargetChoices {
     pub suffixes: Vec<TargetChoice>,
     /// Modifiers only desecration places, either side.
     pub desecrated: Vec<TargetChoice>,
+    /// Modifiers only an essence adds (a Perfect essence's own among them),
+    /// either side, each naming its essence (1.0.2). A craft holds at most
+    /// one: an item holds one crafted modifier.
+    pub essence: Vec<TargetChoice>,
 }
 
 /// A chosen target.
@@ -411,10 +434,14 @@ pub struct ChosenTarget {
     pub side: ModSide,
     /// In the desecrated group.
     pub desecrated: bool,
+    /// In the essence group: the essence that alone adds it (1.0.2);
+    /// `None` otherwise.
+    pub essence: Option<String>,
     pub text: String,
     /// As chosen: `None` is "as high as possible".
     pub floor: Option<u32>,
-    /// The floor in force: the chosen one, or the best tier.
+    /// The floor in force: the chosen one; with none, the flexible floor
+    /// (the best tier, or the tier a usable guaranteed currency adds).
     pub floor_in_force: u32,
     pub best_tier: u32,
 }
@@ -473,8 +500,15 @@ pub struct StepLineView {
     pub targets: Vec<String>,
     /// The currency's name, then each omen's; empty for a manual step.
     pub uses: Vec<String>,
-    /// The odds in words; `None` for a manual step.
+    /// The odds in short (`crate::craft::odds_percent`): `~14%`, `~5.0%`,
+    /// `under 1%`, `certain`, `no chance` or `odds unknown`; `None` for a
+    /// manual step.
     pub odds: Option<String>,
+    /// What the short form leaves out, for the page to open on demand
+    /// (`crate::craft::odds_detail`): a known chance's basis (the weights it
+    /// counts, their sources and dates, `an estimate`), or why the odds are
+    /// unknown. `None` when `odds` is.
+    pub odds_detail: Option<String>,
     /// Set when an earlier alternative was passed over (never on a step the
     /// app named by the modifier levels), or when a state-ordered step was
     /// taken in place of the last target's desecration, saying why; both
@@ -567,18 +601,63 @@ pub struct RecommendationView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RouteCostView {
-    /// `about <x> Exalted Orbs per attempt`, then `; about <y> Exalted Orbs
-    /// per finished item with the base at <b> Exalted Orbs` (or `, the base
-    /// not counted`) when the chance is known and below certain; a partial
-    /// total `about <x> Exalted Orbs, not counting <n> <name> (no price) and
-    /// everything from step <k> (odds unknown)`; or why there is no number.
-    /// A chance with a label carries it in brackets, in the chance's words.
+    /// The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs ·
+    /// <z> Divine Orbs per finished item` (per finished item when the
+    /// chance is known and below certain, `per attempt` otherwise), `at
+    /// least …` for a partial total, an orb with no price left out; or why
+    /// there is no number (`No number: not counting …`, `No average cost:
+    /// …`).
     pub text: String,
+    /// `per finished item` or `per attempt`; `None` with no number.
+    pub basis: Option<String>,
+    /// The headline's amounts, side by side: the Exalted, Chaos and Divine
+    /// Orbs, in that order; empty with no number.
+    pub amounts: Vec<CostAmountView>,
+    /// The headline is a lower bound: something is left out.
+    pub at_least: bool,
+    /// The detail, opened on demand, one sentence each: whether the base
+    /// price is counted, what a partial total leaves out (`Not counting <n>
+    /// <name> (no price) and everything from step <k> (odds unknown).`), an
+    /// orb with no amount and why, and the chance's label in brackets, in
+    /// the chance's own words.
+    pub detail: Vec<String>,
+    /// The breakdown, opened on demand: each currency and omen the headline
+    /// counts, by catalogue id, then the base when it is counted.
+    pub breakdown: Vec<CostShareView>,
     /// Nothing left out, no unknown step.
     pub complete: bool,
-    /// `Thinly traded in the hour: <name> (<n> traded), …`: the priced
-    /// items it counts with fewer than 10 traded; `None` with none.
+    /// Part of the detail: `Thinly traded in the hour: <name> (<n>
+    /// traded), …`, the priced items it counts with fewer than 10 traded;
+    /// `None` with none.
     pub thin: Option<String>,
+}
+
+/// One unit of a route's headline cost.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CostAmountView {
+    /// `Exalted Orbs`, `Chaos Orbs` or `Divine Orbs`.
+    pub unit: String,
+    /// The amount in the tries' form (`1,240`, `5.1`, `under 0.1`); `None`
+    /// when the orb has no price that hour.
+    pub amount: Option<String>,
+    /// With no amount: `No <orb> amount: <why>.`
+    pub missing: Option<String>,
+}
+
+/// One line of a route cost's breakdown.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CostShareView {
+    /// The currency's or omen's English name, or `The base`.
+    pub name: String,
+    /// Its average uses on the headline's basis, in the tries' form;
+    /// `None` for the base.
+    pub uses: Option<String>,
+    /// Its price: `<p> Exalted Orbs`.
+    pub price: String,
+    /// Its share of the headline: `<s> Exalted Orbs`.
+    pub share: String,
 }
 
 /// The route the preview shows: what it targets and what to do, never the
@@ -592,10 +671,21 @@ pub struct RouteView {
     /// Where the technique came from (attribution).
     pub source: String,
     pub steps: Vec<StepLineView>,
-    /// The chance that the craft finishes, misses and loops counted, with
-    /// its weakest link in brackets, or `unknown: …` naming the step that
-    /// makes it so and the partial total (`crate::craft::chance_line`).
+    /// The chance that the craft finishes, misses and loops counted, in
+    /// short (`crate::craft::chance_short`): `~75%`, `certain`, `no chance`
+    /// or `chance unknown`, as the route select writes it.
     pub chance: String,
+    /// The Chance line's words (`crate::craft::chance_words`): `chance`,
+    /// but for a certain route `always finishes` and why: `(misses are
+    /// retried)`, `(a missed fracture still leaves room)`, both, or nothing
+    /// when no step can miss its first try. A route whose miss can end the
+    /// attempt is below certain: its percent, `over 99%` at the top.
+    pub chance_words: String,
+    /// What the short form leaves out, opened on demand
+    /// (`crate::craft::chance_detail`): that misses and loops are counted
+    /// and the weakest link's label with the weights' sources and dates, or
+    /// the step that makes the chance unknown, why, and the partial uses.
+    pub chance_detail: String,
     /// `On average per attempt: <n> <name>, …` over every currency and omen
     /// one attempt spends; `None` with the chance unknown or nothing spent.
     pub uses: Option<String>,
@@ -655,6 +745,107 @@ pub struct PreviewView {
     pub fractured: Option<NoticeView>,
     /// With both Chaos reroll routes of an unfractured item offered.
     pub recommendation: Option<RecommendationView>,
+    /// With a route and no fractured modifier on the item: what the same
+    /// targets would take from a base with one target already fractured
+    /// (`crate::craft::fractured_base_view`); `None` otherwise.
+    pub fractured_base: Option<FracturedBaseView>,
+    /// Since 1.0.2: when the engine's plan holds a route whose first step is
+    /// the Fracturing Orb, the orb on this item as a gamble
+    /// (`crate::craft::fracture_offer_view`). Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fracture_offer: Option<FractureOfferView>,
+}
+
+/// The fracture offer (1.0.2): a Fracturing Orb on the item in hand, read as
+/// a gamble. Every word is Rust's; the page decides nothing about it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractureOfferView {
+    /// The chance the orb fractures a target, in the short odds form
+    /// (`~50%`, `certain`, `odds unknown`).
+    pub odds: String,
+    /// The rest of the answer line after `odds`: `that a Fracturing Orb
+    /// fractures a target: <t> of the <n> modifiers it can fracture are
+    /// targets, each as likely.`, or why the odds are unknown.
+    pub text: String,
+    /// Opened on demand: each pick taken as equally likely, labelled a
+    /// simulator reading, then what the orb's pool leaves out and how that
+    /// is known, or why the odds are unknown; one sentence each.
+    pub detail: String,
+    /// Each target the orb can fracture, in the item's order, with its own
+    /// share.
+    pub targets: Vec<FractureTargetView>,
+    /// What a miss leaves: `On a miss: <a> or <b> is fractured instead, for
+    /// good, and holds its slot.`; `None` when every modifier the orb can
+    /// fracture is a target.
+    pub miss: Option<String>,
+    /// The routes whose first step is the fracture, in route-number order.
+    pub routes: Vec<FractureRouteView>,
+}
+
+/// One target the Fracturing Orb can fracture, in the fracture offer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractureTargetView {
+    pub mod_id: String,
+    /// The modifier as the item shows it.
+    pub text: String,
+    /// Its own share of the pick, in the short odds form: one over the
+    /// modifiers the orb can fracture.
+    pub odds: String,
+}
+
+/// A route that begins with the fracture, in the fracture offer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractureRouteView {
+    /// Its number in the route select.
+    pub number: usize,
+    /// What `choose_route` sends to preview it.
+    pub blueprint: String,
+    /// Its chance in short, as the route select writes it.
+    pub chance: String,
+    /// It is the route previewed now.
+    pub previewed: bool,
+}
+
+/// The fractured-base note under the route's cost: each normal-section
+/// target's hypothetical base (the item made Rare with only that target, at
+/// its floor in force, fractured) and the route the engine plans on it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FracturedBaseView {
+    /// The target whose fracture gives the best route
+    /// (`ch_engine::headline`): the lowest cost per finished item when
+    /// every entry with a route has a full cost, otherwise the highest
+    /// known route chance; on a tie, the hardest (the highest start weight
+    /// at its floor, the trade panel's "1 in N"), then list order. An entry
+    /// with no route, or whose base could not be built or planned, never
+    /// leads. `None` when no entry has a route.
+    pub headline: Option<FracturedBaseEntry>,
+    /// The other targets, in list order, opened on demand.
+    pub others: Vec<FracturedBaseEntry>,
+    /// Always: what the note does not count.
+    pub note: String,
+}
+
+/// One target fractured, in the fractured-base note.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FracturedBaseEntry {
+    pub mod_id: String,
+    /// `From a base with <target text> fractured at T<floor>`.
+    pub text: String,
+    /// What that base takes: with *Show average cost* on and a number, the
+    /// cost per finished item in the three units (`about <x> Exalted Orbs ·
+    /// …`); otherwise the route's chance in short (`~75%`, `certain`,
+    /// `chance unknown`); `no route` when the engine plans none;
+    /// `cannot be planned: <reason>` when the base could not be built or
+    /// the engine refused it (`crate::craft::FRACTURED_BASE_REFUSED`).
+    pub result: String,
+    /// The route planned on it (the recommended one, or the first); `None`
+    /// with no route.
+    pub route: Option<String>,
 }
 
 /// A tier relaxation the preview proposes when no route reaches the targets
@@ -771,6 +962,182 @@ pub struct GuidingView {
     /// The screen watch's line, while active or stuck; `None` with replan
     /// and done.
     pub watch: Option<WatchLineView>,
+    /// Since 1.0.2: after a hit or a miss gained a target its step was not
+    /// aiming at (or the harder of those it aimed at), with a route from the
+    /// item now more likely or cheaper than finishing this one
+    /// (`crate::craft::proposal_view`). Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proposal: Option<RouteProposalView>,
+}
+
+/// A better route while guiding (1.0.2, docs/models/crafting-slots-spec.md
+/// § "A better route while guiding"): the rest of the current route from
+/// the item now beside each better alternative. Shown only with at least
+/// one; the guide's route changes only by `switch_route`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteProposalView {
+    /// The best alternative named, first: `Best: <title>, about <x> against
+    /// about <y> Exalted Orbs per finished item.` when the alternatives are
+    /// ranked by cost, `Best: <title>, <p>, against <q> to finish this
+    /// route.` when by chance, `always finishes` for a certain route's
+    /// chance (`crate::craft::proposal_view`).
+    pub lead: String,
+    /// What was gained and why it counts: `<modifier> (T<n>) landed, and
+    /// this step was not aiming at it.`, or the harder of two aims.
+    pub text: String,
+    /// The targets gained that the step did not plan on.
+    pub gained: Vec<ProposalGainedView>,
+    /// Finishing the current route from the item now.
+    pub current: ProposalColumnView,
+    /// The current column's line where an alternative has `better`:
+    /// `The route you are on.`, so no column's row is left empty.
+    pub current_line: String,
+    /// One or two alternatives, each better than `current`, the best first:
+    /// by cost per finished item when the cost is on, every alternative has
+    /// a full one and one of them is cheaper than `current`; otherwise by
+    /// chance, the higher first. Ties keep the engine's order.
+    pub alternatives: Vec<ProposalAlternativeView>,
+    /// What the numbers leave out and that the route changes only by choice.
+    pub note: String,
+    /// With *Show average cost* off, every column's Cost row in place of
+    /// the amounts: `Off. Turn on Show average cost in Settings to see the
+    /// least it can cost and the average to finish.` Absent (not `null`)
+    /// with it on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_off: Option<String>,
+}
+
+/// A target the outcome gained, in a proposal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalGainedView {
+    pub mod_id: String,
+    /// The modifier's text, values as `#`.
+    pub text: String,
+}
+
+/// The current route's column in a proposal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalColumnView {
+    pub blueprint: String,
+    /// `Finish this route`.
+    pub title: String,
+    /// The chance from the item now, in short.
+    pub chance: String,
+    /// The Chance row's words, as the route's `chance_words`.
+    pub chance_words: String,
+    /// What the short chance leaves out, as the route's.
+    pub chance_detail: String,
+    /// The Average uses row's basis, its summary's `Average uses, <basis>`:
+    /// `to finish` (one attempt's uses over the chance, a failed try
+    /// counted as starting again on a like item), or `per try` for a route
+    /// that never finishes; `None` with nothing spent.
+    pub uses_basis: Option<String>,
+    /// Every currency and omen it spends on that basis, one entry each, in
+    /// the route's order of first use; empty with nothing spent.
+    pub average_uses: Vec<ProposalUseView>,
+    /// The instruction it would take next.
+    pub first_step: String,
+    /// With *Show average cost* on and the hour's prices read: the route's
+    /// cost with no base price, as the route's Cost line has it (its text
+    /// with no number, its detail). Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<RouteCostView>,
+    /// With `cost` a number: the Cost row's first line, the least it can
+    /// cost, every step landing on its first use (one pass down the hit
+    /// path, `ch_engine::cost::least_spend`), in amounts; below `to_finish`
+    /// whenever a step can miss. Absent (not `null`) otherwise, or with
+    /// nothing on that path priced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub least: Option<ProposalCostLineView>,
+    /// With `cost` a number: the Cost row's second line, the average cost
+    /// to finish (one try's over the chance). Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_finish: Option<ProposalCostLineView>,
+}
+
+/// One labelled line of a proposal column's Cost row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalCostLineView {
+    /// `If every step lands first time` or `On average, to finish`.
+    pub label: String,
+    /// The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs ·
+    /// <z> Divine Orbs`, `at least …` for a partial total, or `<label>:
+    /// <words>`.
+    pub text: String,
+    /// The amounts, as [`RouteCostView::amounts`]; empty with `words`.
+    pub amounts: Vec<CostAmountView>,
+    /// Something is left out: a lower bound.
+    pub at_least: bool,
+    /// In place of the amounts: `never, this route does not finish`, the
+    /// average to finish of a route whose chance is none; `None` on every
+    /// other line.
+    pub words: Option<String>,
+}
+
+/// One currency or omen in a proposal column's Average uses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalUseView {
+    /// The catalogue name, singular (`Perfect Exalted Orb`).
+    pub name: String,
+    /// The average count in the tries' form (`8.2`, `11`).
+    pub count: String,
+}
+
+/// What an alternative in a proposal is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProposalKind {
+    /// A route from the item now whose first step fractures the gained
+    /// target, among others.
+    Fracture,
+    /// Another route from the item now.
+    Route,
+}
+
+/// An alternative's column in a proposal: a column's fields, then what it
+/// is and why it is better.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalAlternativeView {
+    /// What `switch_route` sends to take it.
+    pub blueprint: String,
+    /// `Fracture <modifier>` or `Another route from this item`.
+    pub title: String,
+    pub chance: String,
+    pub chance_words: String,
+    pub chance_detail: String,
+    pub uses_basis: Option<String>,
+    pub average_uses: Vec<ProposalUseView>,
+    pub first_step: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<RouteCostView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub least: Option<ProposalCostLineView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_finish: Option<ProposalCostLineView>,
+    pub kind: ProposalKind,
+    /// Why it is better, the verdict alone: `More likely`, `Cheaper` or
+    /// `More likely and cheaper` (the numbers are the Chance and Cost
+    /// rows').
+    pub better: String,
+    /// On the first alternative alone, what it is best at: `Cheapest`
+    /// (`Cheapest, less likely` when another column is more likely) when
+    /// the alternatives are ranked by cost, `Most likely` when by chance;
+    /// `None` on the others.
+    pub mark: Option<String>,
+    /// For `fracture`: the chance the orb fractures the gained target, in
+    /// the short odds form; `None` for `route`.
+    pub odds: Option<String>,
+    /// For `fracture`: `that a Fracturing Orb fractures <modifier>; <p>
+    /// that it fractures a target.`; `None` for `route`.
+    pub text: Option<String>,
+    /// For `fracture`: the fracture offer's detail; `None` for `route`.
+    pub detail: Option<String>,
 }
 
 /// Everything the Settings window shows: `ep-update`'s view of the update

@@ -1,0 +1,16 @@
+Item Class: Rings
+Rarity: Rare
+Doom Loop
+Amethyst Ring
+--------
+Requires: Level 20
+--------
+Item Level: 76
+--------
+{ Implicit Modifier — Chaos, Resistance }
++7(7-13)% to Chaos Resistance
+--------
+{ Prefix Modifier "Magpie's" (Tier: 3) — Drop }
+9(8-11)% increased Rarity of Items found
+{ Suffix Modifier "of the Panther" (Tier: 4) — Attribute }
++22(21-24) to Dexterity

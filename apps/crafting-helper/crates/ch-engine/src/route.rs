@@ -3,7 +3,9 @@
 //! chosen action and first-try odds, and the chance of the whole route
 //! with each step's average tries (`chance`). Not an optimiser: no cost;
 //! the one comparison is the recommendation between the two chaos reroll
-//! routes of an unfractured start.
+//! routes of an unfractured start. The same planning, with a blueprint's
+//! `[[start]]` conditions skipped, gives a guide's remainder (the rest of
+//! its route from the item as it now is; `crate::better_route`).
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -521,7 +523,11 @@ pub struct Plan {
     pub variant: String,
     pub item_level: u32,
     pub targets: Vec<TargetInfo>,
-    /// Class-specific blueprints first, then by load order.
+    /// In this order: a route with a `reroll` step (one that rerolls the
+    /// item away) last; before it, an essence-only route (every `add-wanted`
+    /// step bound to an essence) none of whose planned steps binds an
+    /// essence on this item; otherwise class-specific blueprints first
+    /// (fewest classes), then by load order.
     pub routes: Vec<Route>,
     pub rejected: Vec<Rejected>,
 }
@@ -537,19 +543,19 @@ impl Engine {
         blocked: &[String],
     ) -> Result<Plan, Refusal> {
         let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
-        let mut routes: Vec<(usize, usize, Route)> = Vec::new();
+        let mut routes: Vec<(RouteRank, Route)> = Vec::new();
         let mut rejected = Vec::new();
         for (order, resolved) in self.blueprints().iter().enumerate() {
             match route_for(&ctx, resolved) {
-                Ok(route) => routes.push((route.classes.len(), order, route)),
+                Ok(route) => routes.push((route_rank(resolved, &route, order), route)),
                 Err(reason) => rejected.push(Rejected {
                     blueprint: resolved.id().to_string(),
                     reason,
                 }),
             }
         }
-        routes.sort_by_key(|(classes, order, _)| (*classes, *order));
-        let mut routes: Vec<Route> = routes.into_iter().map(|(_, _, r)| r).collect();
+        routes.sort_by_key(|(rank, _)| *rank);
+        let mut routes: Vec<Route> = routes.into_iter().map(|(_, r)| r).collect();
         self.recommend(&mut routes);
         Ok(Plan {
             class: ctx.data.class.clone(),
@@ -604,10 +610,51 @@ impl Engine {
     }
 }
 
-/// Plans one blueprint on the item.
-pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejection> {
-    let b = resolved.blueprint();
-    let classes: Vec<String> = b
+/// A route's place in [`Plan::routes`], compared in field order.
+type RouteRank = (bool, bool, usize, usize);
+
+/// Where a planned route sorts (docs/models/crafting-slots-spec.md, "Chaos
+/// reroll"): (has a `reroll` step, essence-only with no essence step on
+/// this item, number of classes named, load order).
+///
+/// A route that rerolls the item away comes last. A route whose only way
+/// to add a target is an essence (it has `add-wanted` steps, each bound to
+/// an essence) ranks after every route that adds targets its own way when
+/// none of its planned steps binds an essence on this item. Both are read
+/// from the blueprint's step goals and bindings and the planned steps'
+/// `binding`, never from an id. Then fewer classes first, then load order.
+fn route_rank(resolved: &Resolved, route: &Route, order: usize) -> RouteRank {
+    let steps: Vec<&Step> = resolved
+        .blueprint()
+        .steps
+        .iter()
+        .map(|s| s.get_ref())
+        .collect();
+    let rerolls = steps.iter().any(|s| *s.goal.get_ref() == Goal::Reroll);
+    let adds: Vec<&&Step> = steps
+        .iter()
+        .filter(|s| *s.goal.get_ref() == Goal::AddWanted)
+        .collect();
+    let essence_only = !adds.is_empty()
+        && adds
+            .iter()
+            .all(|s| s.bind.as_ref().map(|b| *b.get_ref()) == Some(Binding::Essence));
+    let no_essence_here = !route
+        .steps
+        .iter()
+        .any(|s| s.binding == Some(Binding::Essence));
+    (
+        rerolls,
+        essence_only && no_essence_here,
+        route.classes.len(),
+        order,
+    )
+}
+
+/// The blueprint's classes; refused when they do not name the item's.
+fn covered_classes(ctx: &Ctx, resolved: &Resolved) -> Result<Vec<String>, Rejection> {
+    let classes: Vec<String> = resolved
+        .blueprint()
         .classes
         .get_ref()
         .iter()
@@ -618,20 +665,56 @@ pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejecti
             class: ctx.data.class.clone(),
         });
     }
-    let st = State::new(ctx.item, &ctx.targets);
+    Ok(classes)
+}
+
+/// The first `[[start]]` alternative the item meets, or what each one
+/// failed.
+fn start_met(ctx: &Ctx, resolved: &Resolved, st: &State) -> Result<usize, Vec<Vec<String>>> {
     let mut failed = Vec::new();
-    let mut start = None;
-    for (i, s) in b.starts.iter().enumerate() {
-        let f = condition_failures(s.get_ref(), ctx, &st);
+    for (i, s) in resolved.blueprint().starts.iter().enumerate() {
+        let f = condition_failures(s.get_ref(), ctx, st);
         if f.is_empty() {
-            start = Some(i);
-            break;
+            return Ok(i);
         }
         failed.push(f);
     }
-    let Some(start) = start else {
-        return Err(Rejection::NoStartFits { failed });
-    };
+    Err(failed)
+}
+
+/// Plans one blueprint on the item.
+pub(crate) fn route_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejection> {
+    let classes = covered_classes(ctx, resolved)?;
+    let st = State::new(ctx.item, &ctx.targets);
+    let start = start_met(ctx, resolved, &st).map_err(|failed| Rejection::NoStartFits { failed })?;
+    route_after_start(ctx, resolved, classes, &st, start)
+}
+
+/// The rest of one blueprint from the item as it now is: [`route_for`]
+/// with the `[[start]]` conditions skipped (docs/models/crafting-slots-spec.md,
+/// "A better route while guiding"). A route in progress often no longer
+/// meets its own start (after its fracture, a fracture-first route's
+/// `fractured = false` fails). Every check about the item and the targets
+/// stays: the class, the targets fitting their side, a fractured
+/// non-target's slot for a reroll route, a desecrated-section target with
+/// no step to place it, a weak Magic start. [`Route::start`] is the
+/// alternative the item meets now, else 0.
+pub(crate) fn remainder_for(ctx: &Ctx, resolved: &Resolved) -> Result<Route, Rejection> {
+    let classes = covered_classes(ctx, resolved)?;
+    let st = State::new(ctx.item, &ctx.targets);
+    let start = start_met(ctx, resolved, &st).unwrap_or(0);
+    route_after_start(ctx, resolved, classes, &st, start)
+}
+
+/// [`route_for`] after its start check, shared with [`remainder_for`].
+fn route_after_start(
+    ctx: &Ctx,
+    resolved: &Resolved,
+    classes: Vec<String>,
+    st: &State,
+    start: usize,
+) -> Result<Route, Rejection> {
+    let b = resolved.blueprint();
     let route = |steps, skipped, bindings| Route {
         blueprint: resolved.id().to_string(),
         name: b.name.get_ref().clone(),
@@ -812,7 +895,12 @@ pub(crate) fn pick_step(
     let id = step.id.get_ref().clone();
     let goal = *step.goal.get_ref();
     let binding = step.bind.as_ref().map(|b| *b.get_ref());
-    let eligible = eligible_missing(ctx, st, goal);
+    let mut eligible = eligible_missing(ctx, st, goal);
+    if binding == Some(Binding::Essence) {
+        // An essence-only target (1.0.2) is its essence's to place: the
+        // step that binds an essence may aim at it.
+        eligible = essence_eligible(ctx, st);
+    }
     let bound = bind(ctx, st, step, steps, binding, &eligible, bindings);
     if let (Err(why), Some(_)) = (&bound, &step.when) {
         return StepPick::Skip(format!("its binding did not resolve: {why}"));
@@ -907,13 +995,27 @@ pub(crate) fn fracturable_targets(st: &State) -> Vec<usize> {
         .collect()
 }
 
-/// The missing targets a step with this goal may place: every one for a
-/// desecrate or reveal step, the `normal`-section ones otherwise.
+/// The missing targets a step with this goal may place: every one but an
+/// essence-only target (1.0.2, its essence's alone) for a desecrate or
+/// reveal step, the `normal`-section ones otherwise.
 fn eligible_missing(ctx: &Ctx, st: &State, goal: Goal) -> Vec<usize> {
     let desecration = matches!(goal, Goal::Desecrate | Goal::Reveal);
     st.missing(ctx.targets.len())
         .into_iter()
-        .filter(|&t| desecration || ctx.targets[t].section == Section::Normal)
+        .filter(|&t| match ctx.targets[t].section {
+            Section::Normal => true,
+            Section::Desecrated => desecration,
+            Section::Essence => false,
+        })
+        .collect()
+}
+
+/// The missing targets an essence may place: the `normal`-section ones and
+/// the essence-only ones (1.0.2), which only an essence adds.
+fn essence_eligible(ctx: &Ctx, st: &State) -> Vec<usize> {
+    st.missing(ctx.targets.len())
+        .into_iter()
+        .filter(|&t| matches!(ctx.targets[t].section, Section::Normal | Section::Essence))
         .collect()
 }
 
@@ -1046,7 +1148,9 @@ pub(crate) fn essence_adds(
     t: usize,
 ) -> Option<u32> {
     let target = &ctx.targets[t];
-    if target.section != Section::Normal {
+    // A desecrated target is no essence's; an essence-only one (1.0.2) is
+    // only its essence's.
+    if !matches!(target.section, Section::Normal | Section::Essence) {
         return None;
     }
     if effect == Effect::Upgrade
@@ -1108,7 +1212,7 @@ pub(crate) fn essence_binds_any(ctx: &Ctx, st: &State, lenient: bool) -> bool {
     if fracture::permanent_crafted(ctx, st).is_some() {
         return false;
     }
-    let missing: Vec<usize> = eligible_missing(ctx, st, Goal::AddWanted);
+    let missing: Vec<usize> = essence_eligible(ctx, st);
     let all = ctx.data.essences.iter().chain(ctx.data.liquid.iter());
     for essence in all {
         let id = catalogue::id_from_name(&essence.name);
@@ -1454,6 +1558,34 @@ pub(crate) fn try_alternative(
     )
 }
 
+/// Why the `desecrate` placeholder resolves to no bone on the item.
+pub(crate) enum BoneMiss {
+    /// No bone desecrates the item's class.
+    NoGroup,
+    /// None of the group's bones fits the item's level.
+    NoneFits,
+    /// Every bone that fits is blocked.
+    Blocked,
+}
+
+/// The bone the `desecrate` placeholder resolves to on the item: the first
+/// of its group's bones in [`bones_for`]'s order (Preserved, Ancient,
+/// Gnawed) that the player has not blocked. A desecration takes it, and a
+/// reveal's estimate assumes it (docs/models/crafting-slots-spec.md,
+/// "Reveal odds", **Which bone.**): one resolver, so the two never name
+/// different bones.
+pub(crate) fn desecration_bone(ctx: &Ctx) -> Result<&'static Entry, BoneMiss> {
+    let group = ItemGroup::of_class(ctx.data.class.as_str()).ok_or(BoneMiss::NoGroup)?;
+    let bones = bones_for(group, ctx.item_level);
+    if bones.is_empty() {
+        return Err(BoneMiss::NoneFits);
+    }
+    bones
+        .into_iter()
+        .find(|b| !ctx.is_blocked(b.id))
+        .ok_or(BoneMiss::Blocked)
+}
+
 /// [`try_alternative`] with `side-omen`'s side as [`OmenSide`]: when it
 /// waits for the last target, the alternative is taken with no omen id for
 /// it and `side_omen_waits` set, and is blocked when either of the
@@ -1560,17 +1692,17 @@ fn alternative_on(
             )
         }
         Currency::Desecrate => {
-            let Some(group) = group else {
-                return Err(AltProblem::Unfit(format!("no bone desecrates {class}")));
-            };
-            let bones = bones_for(group, ctx.item_level);
-            if bones.is_empty() {
-                return Err(AltProblem::Unfit(format!(
-                    "no bone fits {class} at this item level"
-                )));
-            }
-            let Some(bone) = bones.iter().find(|b| !ctx.is_blocked(b.id)) else {
-                return Err(AltProblem::Blocked);
+            let bone = match desecration_bone(ctx) {
+                Ok(bone) => bone,
+                Err(BoneMiss::NoGroup) => {
+                    return Err(AltProblem::Unfit(format!("no bone desecrates {class}")))
+                }
+                Err(BoneMiss::NoneFits) => {
+                    return Err(AltProblem::Unfit(format!(
+                        "no bone fits {class} at this item level"
+                    )))
+                }
+                Err(BoneMiss::Blocked) => return Err(AltProblem::Blocked),
             };
             (
                 bone.id.to_string(),

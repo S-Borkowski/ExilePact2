@@ -24,6 +24,9 @@ What is here:
 - `spend`, `route_cost` and `step_costs`: expected uses times price (the
   spec's "What a step and a route cost"), the cost per finished item with
   the typed base price, and what a partial total leaves out and names;
+- `three_units`: the headline cost per finished item (or per attempt) in
+  Exalted, Chaos and Divine Orbs, an orb without a price left out, with
+  its per-currency breakdown (the spec's "The cost in three units");
 - `compare`: routes compared by cost per finished item when every currency
   of every route has a price, else by expected uses as the slot model's
   `recommend` does;
@@ -66,6 +69,11 @@ LEAGUE_NOT_TRADED = "league-not-traded"
 NO_MARKET = "no-market"
 NO_VOLUME = "no-volume"
 NO_RATE = "no-rate"
+
+# The catalogue ids whose prices (their rates) turn a cost in Exalted Orbs
+# into Chaos and Divine Orbs (the spec's "The cost in three units").
+CHAOS_ORB = "chaos-orb"
+DIVINE_ORB = "divine-orb"
 
 # Uses that name no crafting item and so spend nothing: the catalogue's
 # placeholder for the reveal at the Well of Souls.
@@ -231,6 +239,43 @@ def route_cost(solved, prices, base_price=None):
             "per_item": per_item, "base_counted": base is not None and per_item is not None}
 
 
+def three_units(solved, prices, base_price=None):
+    """The route's headline cost in three units (spec § "The cost in three
+    units"), or None when the attempt has no number.
+
+    `basis` is `per-item` when the chance is known, above 0 and below
+    certain, else `attempt`. `exalted` is the cost per finished item, or the
+    attempt's cost plus the typed base price once; `chaos` and `divine` are
+    that over the Chaos and Divine Orb's prices (`CHAOS_ORB`, `DIVINE_ORB`),
+    None for an orb without one. `at_least` says the total is not complete.
+    `breakdown` lists, by id, each priced currency with expected uses: its
+    uses on the basis, its price and its share; `base` is the base price's
+    share when one is typed. The shares and `base` sum to `exalted`."""
+    cost = route_cost(solved, prices, base_price)
+    if cost["attempt"] is None:
+        return None
+    base = _base(base_price)
+    per_item = cost["per_item"] is not None and not cost["certain"]
+    over = cost["chance"] if per_item else 1.0
+    exalted = cost["per_item"] if per_item else cost["attempt"] + (base or 0.0)
+    totals = solved["uses"] if solved["uses"] is not None else solved["partial"]
+    breakdown = []
+    for item_id in sorted(totals):
+        p = _price_of(prices, item_id)
+        if item_id in NOT_ITEMS or p is None or totals[item_id] <= 0:
+            continue
+        uses = totals[item_id] / over
+        breakdown.append({"id": item_id, "uses": uses, "price": p, "share": uses * p})
+
+    def unit(item_id):
+        p = _price_of(prices, item_id)
+        return None if p is None else exalted / p
+
+    return {"basis": "per-item" if per_item else "attempt", "exalted": exalted,
+            "chaos": unit(CHAOS_ORB), "divine": unit(DIVINE_ORB), "at_least": not cost["complete"],
+            "breakdown": breakdown, "base": None if base is None else base / over}
+
+
 def step_costs(chain, solved, prices):
     """Per state whose odds are known, what its step costs on an attempt
     that reaches it: its average tries times what one use spends. A step
@@ -369,13 +414,16 @@ def price_computed(data, case):
 
 
 def cost_computed(case, chains):
-    """What a cost case records: each of its routes' cost and steps, and,
-    for a case that compares, the comparison."""
+    """What a cost case records: each of its routes' cost and steps, its
+    headline in three units for a case with `units`, and, for a case that
+    compares, the comparison."""
     solved = [(rid, sm.solve_chain(chains[rid])) for rid in case["routes"]]
     prices, base = case["prices"], case.get("base_price")
     out = {"routes": {}}
     for rid, r in solved:
         out["routes"][rid] = dict(route_cost(r, prices, base), steps=step_costs(chains[rid], r, prices))
+        if case.get("units"):
+            out["routes"][rid]["units"] = three_units(r, prices, base)
     if case.get("compare"):
         out["comparison"] = compare(solved, prices, base)
     return out

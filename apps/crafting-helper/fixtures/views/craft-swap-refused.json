@@ -13,6 +13,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -30,6 +31,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -47,6 +49,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -64,6 +67,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -81,6 +85,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -98,6 +103,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -115,6 +121,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -132,6 +139,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -149,6 +157,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -166,6 +175,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -183,6 +193,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -200,6 +211,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -217,6 +229,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -234,6 +247,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -251,6 +265,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -268,6 +283,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -285,6 +301,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -302,6 +319,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -319,6 +337,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -336,6 +355,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -353,6 +373,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -370,6 +391,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -385,10 +407,31 @@
             "text": "Remnants can be collected from #% further away"
           }
         ],
+        "essence": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Perfect Essence of the Mind",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-the-mind",
+            "side": "prefix",
+            "text": "#% increased maximum Mana"
+          }
+        ],
         "prefixes": [
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -426,6 +469,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -463,6 +507,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -500,6 +545,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -537,6 +583,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -562,6 +609,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -607,6 +655,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -656,10 +705,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -701,10 +751,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T5 accepted)"
               },
               {
                 "floor": 1,
@@ -762,6 +813,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -811,6 +863,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -860,6 +913,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -909,6 +963,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -960,6 +1015,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1001,6 +1057,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1034,6 +1091,7 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1067,6 +1125,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1092,6 +1151,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1117,6 +1177,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1146,10 +1207,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1191,10 +1253,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1236,10 +1299,11 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T1)"
+                "label": "As high as possible (T1, T3 accepted)"
               },
               {
                 "floor": 1,
@@ -1281,6 +1345,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1314,10 +1379,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1347,10 +1413,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1388,10 +1455,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1429,10 +1497,11 @@
           {
             "best_tier": 2,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
-                "label": "As high as possible (T2)"
+                "label": "As high as possible (T2, T3 accepted)"
               },
               {
                 "floor": 2,
@@ -1470,6 +1539,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1507,6 +1577,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1544,6 +1615,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1565,6 +1637,7 @@
           {
             "best_tier": 1,
             "disabled": null,
+            "essence": null,
             "floors": [
               {
                 "floor": null,
@@ -1639,7 +1712,62 @@
         "rarity": "Rare"
       },
       "preview": {
+        "fracture_offer": {
+          "detail": "Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.",
+          "miss": "On a miss: +# to Accuracy Rating or #% increased Mana Regeneration Rate is fractured instead, for good, and holds its slot.",
+          "odds": "~50%",
+          "routes": [
+            {
+              "blueprint": "fracture-first",
+              "chance": "chance unknown",
+              "number": 5,
+              "previewed": false
+            },
+            {
+              "blueprint": "chaos-reroll-fracture-first",
+              "chance": "chance unknown",
+              "number": 8,
+              "previewed": false
+            }
+          ],
+          "targets": [
+            {
+              "mod_id": "prefix-to-maximum-mana",
+              "odds": "~25%",
+              "text": "+# to maximum Mana"
+            },
+            {
+              "mod_id": "suffix-to-cold-resistance",
+              "odds": "~25%",
+              "text": "+#% to Cold Resistance"
+            }
+          ],
+          "text": "that a Fracturing Orb fractures a target: 2 of the 4 modifiers it can fracture are targets, each as likely."
+        },
         "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "suffix-increased-mana-regeneration-rate",
+            "result": "chance unknown",
+            "route": "Rings: flat attack damage and resistances",
+            "text": "From a base with #% increased Mana Regeneration Rate fractured at T2"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "prefix-to-maximum-mana",
+              "result": "chance unknown",
+              "route": "Rings: flat attack damage and resistances",
+              "text": "From a base with +# to maximum Mana fractured at T5"
+            },
+            {
+              "mod_id": "suffix-to-cold-resistance",
+              "result": "chance unknown",
+              "route": "Rings: flat attack damage and resistances",
+              "text": "From a base with +#% to Cold Resistance fractured at T5"
+            }
+          ]
+        },
         "other_routes": [
           {
             "blueprint": "rings-flat-attack",
@@ -1659,28 +1787,28 @@
             "blueprint": "close-a-side",
             "chance": "chance unknown",
             "name": "Close the finished side, then slam the open one",
-            "number": 4,
+            "number": 3,
             "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
             "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 5,
+            "number": 4,
             "recommended": false
           },
           {
             "blueprint": "fracture-first",
             "chance": "chance unknown",
             "name": "Fracture a target first",
-            "number": 6,
+            "number": 5,
             "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
             "chance": "chance unknown",
             "name": "Clean a rare, then side slams",
-            "number": 7,
+            "number": 6,
             "recommended": false
           },
           {
@@ -1703,7 +1831,9 @@
         "relaxation": null,
         "route": {
           "blueprint": "fractured-essence-swap",
-          "chance": "unknown: the route can loop for ever at `desecrate-last`: it never reaches an end.",
+          "chance": "chance unknown",
+          "chance_detail": "The route can loop for ever at `desecrate-last`: it never reaches an end.",
+          "chance_words": "chance unknown",
           "name": "Fractured essence swap",
           "source": "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others",
           "steps": [
@@ -1714,7 +1844,8 @@
               "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for #% increased Mana Regeneration Rate",
               "note": null,
               "number": 1,
-              "odds": "odds unknown: a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "odds": "odds unknown",
+              "odds_detail": "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1735,7 +1866,8 @@
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for #% increased Mana Regeneration Rate (suffix)",
               "note": null,
               "number": 2,
-              "odds": "no chance (an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 0.00% of the time (0 of 75850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 86 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit)",
+              "odds": "no chance",
+              "odds_detail": "an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 0.00% of the time (0 of 75850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 86 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1752,7 +1884,7 @@
           ],
           "uses": null
         },
-        "route_number": 3,
+        "route_number": 7,
         "routes": [
           {
             "blueprint": "rings-flat-attack",
@@ -1769,37 +1901,37 @@
             "recommended": false
           },
           {
-            "blueprint": "fractured-essence-swap",
-            "chance": "chance unknown",
-            "name": "Fractured essence swap",
-            "number": 3,
-            "recommended": false
-          },
-          {
             "blueprint": "close-a-side",
             "chance": "chance unknown",
             "name": "Close the finished side, then slam the open one",
-            "number": 4,
+            "number": 3,
             "recommended": false
           },
           {
             "blueprint": "essence-desecrate-double-slam",
             "chance": "chance unknown",
             "name": "Essence, desecrate the hardest, then side slams",
-            "number": 5,
+            "number": 4,
             "recommended": false
           },
           {
             "blueprint": "fracture-first",
             "chance": "chance unknown",
             "name": "Fracture a target first",
-            "number": 6,
+            "number": 5,
             "recommended": false
           },
           {
             "blueprint": "rare-clean-then-slam",
             "chance": "chance unknown",
             "name": "Clean a rare, then side slams",
+            "number": 6,
+            "recommended": false
+          },
+          {
+            "blueprint": "fractured-essence-swap",
+            "chance": "chance unknown",
+            "name": "Fractured essence swap",
             "number": 7,
             "recommended": false
           },
@@ -1823,6 +1955,7 @@
         {
           "best_tier": 1,
           "desecrated": false,
+          "essence": null,
           "floor": 5,
           "floor_in_force": 5,
           "mod_id": "prefix-to-maximum-mana",
@@ -1832,6 +1965,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 5,
           "floor_in_force": 5,
           "mod_id": "suffix-to-cold-resistance",
@@ -1841,6 +1975,7 @@
         {
           "best_tier": 2,
           "desecrated": false,
+          "essence": null,
           "floor": 2,
           "floor_in_force": 2,
           "mod_id": "suffix-increased-mana-regeneration-rate",
@@ -1874,6 +2009,8 @@
     "can_search": false,
     "classes": [],
     "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
     "link": null,

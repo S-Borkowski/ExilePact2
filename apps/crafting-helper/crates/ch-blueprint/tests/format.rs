@@ -893,6 +893,53 @@ fn two_crafted_steps_without_a_removal_between_are_refused() {
     assert_eq!(two("exalted-orb"), Err(2));
 }
 
+/// Two crafted steps with nothing between them: a first `bind = "essence"`
+/// step, then `second` (its lines after `id`). `order` is the blueprint's
+/// `order` line, or none for listed order.
+fn crafted_pair(order: &str, first_tail: &str, second: &str) -> Result<(), Vec<String>> {
+    let text = format!(
+        "id = \"case\"\nname = \"Case\"\nclasses = [\"Rings\"]\nsource = \"roadmap\"\n{order}\n[[start]]\nrarity = [\"rare\"]\n\n[[step]]\nid = \"essence\"\nsay = \"Essence\"\ngoal = \"add-wanted\"\nbind = \"essence\"\n{first_tail}[[step.action]]\ncurrency = \"essence-of-hysteria\"\n[[step.action]]\ncurrency = \"perfect-essence-of-ice\"\n\n[[step]]\nid = \"again\"\n{second}"
+    );
+    check("case.toml", &text).map(|_| ()).map_err(|l| l.iter().map(|d| d.to_string()).collect())
+}
+
+const STATE: &str = "order = \"state\"\nrelies_on = []\n";
+const TWICE: &str = "places a second crafted modifier after step `essence`, with no annulment or Chaos Orb between them";
+
+#[test]
+fn a_crafted_step_with_another_binding_is_refused_in_state_order_baseline() {
+    // Bound to the last missing target: an alloy is a second crafted
+    // modifier whatever the first one aimed at.
+    let alloy = "say = \"Alloy\"\ngoal = \"add-wanted\"\nbind = \"last-remaining\"\nwhen = \"bound\"\n[[step.action]]\ncurrency = \"swift-alloy\"\n";
+    let list = crafted_pair(STATE, "when = \"bound\"\n", alloy).unwrap_err();
+    assert_eq!(list.len(), 1, "{list:?}");
+    assert!(list[0].contains("step `again`: `swift-alloy` ") && list[0].contains(TWICE), "{list:?}");
+    // Unbound: an essence that may aim anywhere.
+    let unbound = "say = \"Essence\"\ngoal = \"add-wanted\"\n[[step.action]]\ncurrency = \"perfect-essence-of-ice\"\n";
+    let list = crafted_pair(STATE, "when = \"bound\"\n", unbound).unwrap_err();
+    assert_eq!(list.len(), 1, "{list:?}");
+    assert!(list[0].contains("step `again`: `perfect-essence-of-ice` ") && list[0].contains(TWICE), "{list:?}");
+}
+
+#[test]
+fn an_essence_bound_readd_step_is_refused_in_listed_order_baseline() {
+    // Listed order follows the file: the second step runs after the first
+    // whether its modifier is on the item or not.
+    let readd = "say = \"Essence again\"\ngoal = \"add-wanted\"\nbind = \"essence\"\non_miss = \"abandon\"\n[[step.action]]\ncurrency = \"essence-of-hysteria\"\n[[step.action]]\ncurrency = \"perfect-essence-of-ice\"\n";
+    let list = crafted_pair("", "on_miss = \"next\"\n", readd).unwrap_err();
+    assert_eq!(list.len(), 1, "{list:?}");
+    assert!(list[0].contains("step `again`: `essence-of-hysteria` ") && list[0].contains(TWICE), "{list:?}");
+}
+
+#[test]
+fn an_essence_bound_readd_step_loads_in_state_order() {
+    // Both steps share the one essence binding, so they aim at one target,
+    // and a state-ordered step whose target is on the item is no candidate:
+    // the second runs only while the first one's modifier is gone.
+    let readd = "say = \"Essence again\"\ngoal = \"add-wanted\"\nbind = \"essence\"\nwhen = \"bound\"\nside = \"target\"\n[[step.action]]\ncurrency = \"essence-of-hysteria\"\nomens = [\"side-omen\"]\n[[step.action]]\ncurrency = \"perfect-essence-of-ice\"\nomens = [\"side-omen\"]\n";
+    assert_eq!(crafted_pair(STATE, "when = \"bound\"\n", readd), Ok(()));
+}
+
 #[test]
 fn a_crafted_step_that_repeats_on_a_miss_is_refused() {
     let (shown, list) = errors("invalid/crafted-repeat.toml");

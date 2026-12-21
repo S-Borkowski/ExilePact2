@@ -16,7 +16,7 @@
 mod common;
 
 use ch_app::ch_engine::{Engine, Target};
-use ch_app::craft::odds_words;
+use ch_app::craft::{odds_detail, odds_percent, odds_words};
 use ch_app::{CraftMode, View};
 use common::*;
 
@@ -40,8 +40,9 @@ fn route(view: &View) -> &ch_app::RouteView {
 
 /// The whittled ring's start on the listed whittling route (the fixture
 /// `craft-planning`): its steps read as they did before 1.0.1, with the
-/// engine's own odds in words, no fallback, blocker or survival line; the
-/// guide's first step on it the same. No Settings field names chance.
+/// engine's own odds (since 1.0.2 in short, their basis in the detail), no
+/// fallback, blocker or survival line; the guide's first step on it the
+/// same. No Settings field names chance.
 #[test]
 fn listed_route_and_guide_step_read_as_before_baseline() {
     let tmp = tempfile::tempdir().unwrap();
@@ -58,7 +59,8 @@ fn listed_route_and_guide_step_read_as_before_baseline() {
     let ids: Vec<&str> = shown.steps.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(ids, ["chaos", "whittle", "desecrate", "reveal"]);
     for (line, step) in shown.steps.iter().zip(&planned.steps) {
-        assert_eq!(line.odds, step.odds.as_ref().map(odds_words), "{}", line.id);
+        assert_eq!(line.odds, step.odds.as_ref().map(odds_percent), "{}", line.id);
+        assert_eq!(line.odds_detail, step.odds.as_ref().map(odds_detail), "{}", line.id);
         assert!(line.fallback.is_none() && line.blocker.is_none() && line.survival.is_none());
         // Nothing of 1.0.1's applies to a listed route's step.
         assert!(line.tries.is_none() && line.risk.is_none() && line.note.is_none());
@@ -117,6 +119,32 @@ fn plan(text: &str, list: &[Target]) -> ch_app::ch_engine::Plan {
     engine.plan(&item, list, &[]).unwrap()
 }
 
+/// `previewed`, the four fluxes blocked for the craft: since 1.0.2 the
+/// Chaos reroll fluxes `reroll-fractured-start`'s Cold Resistance into the
+/// missing Fire one before it annuls (`ch-engine/tests/limits_flux.rs`).
+/// The tests that use it are about the annul-down and the Chaos Orb loop.
+fn previewed_without_fluxes(
+    dir: &std::path::Path,
+    text: &str,
+    list: &[Target],
+    route: &str,
+) -> (std::sync::Arc<ch_app::App>, View) {
+    let shell = FakeShell::default();
+    let app = start(dir, &shell);
+    app.grab_text(Some(text));
+    app.set_targets(list);
+    app.set_craft_blocked(&lines(&FLUXES));
+    let view = app.choose_route(route);
+    (app, view)
+}
+
+/// `plan`, the four fluxes blocked, as `previewed_without_fluxes`.
+fn plan_without_fluxes(text: &str, list: &[Target]) -> ch_app::ch_engine::Plan {
+    let engine = Engine::shipped().unwrap();
+    let item = ch_app::ch_item::parse(text).unwrap();
+    engine.plan(&item, list, &lines(&FLUXES)).unwrap()
+}
+
 /// A count in the copy's form, for a number of 10 or more: whole.
 fn whole(x: f64) -> String {
     assert!((10.0..1000.0).contains(&x), "{x}");
@@ -152,25 +180,37 @@ fn chance_is_shown_without_any_setting() {
         ("prefix-to-maximum-mana", 4),
         ("suffix-to-fire-resistance", 4),
     ]);
-    let (app, view) = previewed(tmp.path(), &text, &list, REROLL);
+    let (app, view) = previewed_without_fluxes(tmp.path(), &text, &list, REROLL);
     let settings = serde_json::to_string(&app.get_app_settings()).unwrap();
     assert!(!settings.to_lowercase().contains("chance"), "{settings}");
 
-    let plan = plan(&text, &list);
+    let plan = plan_without_fluxes(&text, &list);
     let planned = plan.routes.iter().find(|r| r.blueprint == REROLL).unwrap();
     assert!(planned.chance.chance.unwrap() > 1.0 - 1e-9);
     let shown = route(&view);
+    assert_eq!(shown.chance, "certain");
+    // The Chance line says how a route is certain: its Chaos Orb can miss
+    // and the miss is retried. The short form stays the select's.
+    assert_eq!(shown.chance_words, "always finishes (misses are retried)");
     assert!(
         shown
-            .chance
-            .starts_with("certain that the craft finishes, misses and loops counted ("),
-        "{}",
-        shown.chance
+            .steps
+            .iter()
+            .any(|s| s.odds.as_deref().is_some_and(|o| o != "certain")),
+        "{:?}",
+        shown.steps
     );
     assert!(
-        shown.chance.contains("weights from Craft of Exile 2 read"),
+        shown
+            .chance_detail
+            .starts_with("That the craft finishes, misses and loops counted ("),
         "{}",
-        shown.chance
+        shown.chance_detail
+    );
+    assert!(
+        shown.chance_detail.contains("weights from Craft of Exile 2 read"),
+        "{}",
+        shown.chance_detail
     );
     let uses = planned.chance.uses.as_ref().unwrap();
     assert_eq!(
@@ -226,9 +266,11 @@ fn chance_is_shown_without_any_setting() {
     app.set_targets(&ring_targets());
     let listed = app.choose_route(WHITTLE);
     let r = route(&listed);
+    assert_eq!(r.chance, "chance unknown");
+    assert_eq!(r.chance_words, "chance unknown");
     assert_eq!(
-        r.chance,
-        "unknown: a listed route follows its blueprint's transitions, and the route chance is \
+        r.chance_detail,
+        "A listed route follows its blueprint's transitions, and the route chance is \
          worked only for a route that picks its next step from the item."
     );
     assert!(r.uses.is_none());
@@ -510,5 +552,167 @@ fn fractured_non_target_notice_says_whether_targets_fit() {
          slot for good, and it shares a family with +# to Accuracy Rating, which can no longer \
          be added."
     );
+    app.shutdown();
+}
+
+// --- 1.0.2: the short odds and chance, their detail on demand -------------
+
+/// Every step's odds and every route's chance in short, as the pages show
+/// them: the reroll ring of a fractured target (the fixture
+/// `craft-reroll-fractured`) and the whittled ring's listed route.
+fn short_views(dir: &std::path::Path) -> Vec<ch_app::RouteView> {
+    let text = slots_item("reroll-fractured-start");
+    let list = targets(&[
+        ("prefix-to-maximum-mana", 4),
+        ("suffix-to-fire-resistance", 4),
+    ]);
+    let (app, view) = previewed(dir, &text, &list, REROLL);
+    let mut out = vec![route(&view).clone()];
+    app.grab_text(Some(&ring("01-start")));
+    app.set_targets(&ring_targets());
+    out.push(route(&app.choose_route(WHITTLE)).clone());
+    app.shutdown();
+    out
+}
+
+/// The odds percent form alone: `~<n>%`, `~<n.n>%`, `under 1%`, `certain`,
+/// `no chance`, `odds unknown`.
+fn is_percent_or_word(s: &str) -> bool {
+    let percent = s
+        .strip_prefix('~')
+        .and_then(|p| p.strip_suffix('%'))
+        .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '.'));
+    percent || ["under 1%", "certain", "no chance", "odds unknown"].contains(&s)
+}
+
+#[test]
+fn step_odds_are_the_percent_or_word() {
+    let tmp = tempfile::tempdir().unwrap();
+    let routes = short_views(tmp.path());
+    let mut seen = 0;
+    for r in &routes {
+        for line in &r.steps {
+            let Some(odds) = line.odds.as_deref() else {
+                continue;
+            };
+            seen += 1;
+            assert!(is_percent_or_word(odds), "{}: {odds}", line.id);
+            assert!(!odds.contains('('), "{}: {odds}", line.id);
+        }
+    }
+    assert!(seen >= 5, "{seen}");
+    // The forms themselves, from the engine's odds.
+    let known = |h, t| ch_app::ch_data::Odds::known(h, t, "weight");
+    assert_eq!(odds_percent(&known(8000, 69500)), "~12%");
+    assert_eq!(odds_percent(&known(450, 10000)), "~4.5%");
+    assert_eq!(odds_percent(&known(5, 1000)), "under 1%");
+    assert_eq!(
+        odds_percent(&ch_app::ch_data::Odds::unknown("no weights")),
+        "odds unknown"
+    );
+    // The negative control: the words form is not short.
+    assert!(!is_percent_or_word(&odds_words(&known(8000, 69500))));
+}
+
+#[test]
+fn odds_detail_keeps_the_basis_and_sources() {
+    let tmp = tempfile::tempdir().unwrap();
+    let routes = short_views(tmp.path());
+    for r in &routes {
+        for line in &r.steps {
+            assert_eq!(line.odds.is_some(), line.odds_detail.is_some(), "{}", line.id);
+        }
+    }
+    // The whittling route's Chaos Orb: the weights and both sources, with
+    // their dates, are in the detail; the odds in words are the two joined.
+    let whittle = &routes[1];
+    let chaos = &whittle.steps[0];
+    let detail = chaos.odds_detail.as_deref().unwrap();
+    assert!(detail.contains(" weight"), "{detail}");
+    assert!(
+        detail.contains("pre-1.0 weights from poe2db fetched 20")
+            && detail.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
+        "{detail}"
+    );
+    let engine = Engine::shipped().unwrap();
+    let item = ch_app::ch_item::parse(&ring("01-start")).unwrap();
+    let plan = engine.plan(&item, &ring_targets(), &[]).unwrap();
+    let planned = plan.routes.iter().find(|r| r.blueprint == WHITTLE).unwrap();
+    assert_eq!(
+        odds_words(planned.steps[0].odds.as_ref().unwrap()),
+        format!("{} ({detail})", chaos.odds.as_deref().unwrap())
+    );
+    // An unknown step keeps its reason in the detail.
+    let desecrate = &whittle.steps[2];
+    assert_eq!(desecrate.odds.as_deref(), Some("odds unknown"));
+    assert_eq!(
+        format!("odds unknown: {}", desecrate.odds_detail.as_deref().unwrap()),
+        odds_words(planned.steps[2].odds.as_ref().unwrap())
+    );
+}
+
+#[test]
+fn route_chance_is_the_short_form() {
+    let tmp = tempfile::tempdir().unwrap();
+    let text = slots_item("reroll-fractured-start");
+    let list = targets(&[
+        ("prefix-to-maximum-mana", 4),
+        ("suffix-to-fire-resistance", 4),
+    ]);
+    let (app, view) = previewed(tmp.path(), &text, &list, REROLL);
+    let preview = planning(&view).preview.as_ref().unwrap();
+    let shown = preview.route.as_ref().unwrap();
+    // The route's chance is the route select's.
+    let option = preview
+        .routes
+        .iter()
+        .find(|c| c.blueprint == shown.blueprint)
+        .unwrap();
+    assert_eq!(shown.chance, option.chance);
+    for r in short_views(&tmp.path().join("more")) {
+        assert!(
+            ["certain", "no chance", "chance unknown"].contains(&r.chance.as_str())
+                || (r.chance.starts_with('~') && r.chance.ends_with('%')),
+            "{}",
+            r.chance
+        );
+        // The detail holds what followed.
+        assert!(!r.chance_detail.is_empty());
+        assert!(!r.chance_detail.starts_with(&r.chance), "{}", r.chance_detail);
+    }
+    assert!(shown.chance_detail.contains("misses and loops counted"));
+    app.shutdown();
+}
+
+#[test]
+fn overlay_odds_are_short() {
+    let tmp = tempfile::tempdir().unwrap();
+    let text = slots_item("reroll-fractured-start");
+    let list = targets(&[
+        ("prefix-to-maximum-mana", 4),
+        ("suffix-to-fire-resistance", 4),
+    ]);
+    let (app, view) = previewed_without_fluxes(tmp.path(), &text, &list, REROLL);
+    // The Chaos Orb repeats: its tries follow the percent, no basis.
+    let reroll = route(&view).steps[2].clone();
+    let tries = reroll
+        .tries
+        .as_deref()
+        .and_then(|t| t.strip_prefix("On average "))
+        .and_then(|t| t.strip_suffix(" tries."))
+        .unwrap()
+        .to_string();
+    let odds = ch_app::craft::overlay_odds(&reroll).unwrap();
+    assert_eq!(
+        odds,
+        format!("{}, on average {tries} tries", reroll.odds.as_deref().unwrap())
+    );
+    assert!(!odds.contains('('), "{odds}");
+    // The guide's overlay row on the first step: the short form.
+    let view = app.accept_craft();
+    let guide = view.overlay.guide.as_ref().expect("the overlay's guide");
+    let row = guide.odds.as_deref().unwrap();
+    assert!(is_percent_or_word(row.split(", on average").next().unwrap()), "{row}");
+    assert!(!row.contains('('), "{row}");
     app.shutdown();
 }

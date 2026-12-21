@@ -37,13 +37,15 @@ fn engine_is_reexported_with_the_shipped_blueprints() {
         let lines: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
         panic!("shipped blueprints do not load:\n{}", lines.join("\n"))
     });
-    // The six seeds still shipped (patch 1.0 retired `gloves-crit-melee` and
-    // `time-lost-jewel-radius`), the four state-ordered blueprints, the
-    // four from the guides (issue #35), the fractured essence swap
-    // (issue #37), the codex's catalyst-biased exalt (issue #40) and the
-    // two chaos reroll blueprints.
-    assert_eq!(engine.blueprints().len(), 18);
-    for retired in ["gloves-crit-melee", "time-lost-jewel-radius"] {
+    // The seven seeds still shipped (patch 1.0 retired
+    // `time-lost-jewel-radius`; `gloves-crit-melee`, retired with it, ships
+    // again since 1.0.2, its target an essence-only modifier), the four
+    // state-ordered blueprints, the four from the guides (issue #35), the
+    // fractured essence swap (issue #37), the codex's catalyst-biased exalt
+    // (issue #40) and the two chaos reroll blueprints.
+    assert_eq!(engine.blueprints().len(), 19);
+    assert!(engine.blueprint("gloves-crit-melee").is_some());
+    for retired in ["time-lost-jewel-radius"] {
         assert!(engine.blueprint(retired).is_none(), "{retired}");
     }
 

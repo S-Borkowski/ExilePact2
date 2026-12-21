@@ -26,6 +26,7 @@ desecration test adds Evasion Rating T3 as the missing prefix target.
 | `boots-five-mark.txt` | `boots-five` with the Mark of the Abyssal Lord in Life's place: four modifiers the orb can fracture beside the mark. |
 | `boots-four-desecrated.txt` | `boots-four` with a revealed desecrated Chaos Resistance T3 suffix in Dexterity's place: three the orb can fracture. |
 | `boots-five-desecrated.txt` | `boots-four` and that desecrated suffix: four the orb can fracture. |
+| `boots-five-unrevealed.txt` | `boots-four` and an unrevealed desecrated prefix: four the orb can fracture, the unrevealed one left out (`fracture_gamble_leaves_out_desecrated_and_unrevealed`). |
 
 The test blueprints beside them: `test-fracture.toml` (a rare with exactly
 four modifiers, fractured with a Fracturing Orb), `test-fracture-any.toml`

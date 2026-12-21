@@ -62,7 +62,7 @@
   }
 
   .instruction {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
   }
 
   .summary {

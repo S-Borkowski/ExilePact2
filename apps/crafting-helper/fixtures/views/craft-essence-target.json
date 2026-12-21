@@ -1,0 +1,1777 @@
+{
+  "craft": {
+    "guiding": null,
+    "mode": "planning",
+    "planning": {
+      "blocked": {
+        "allowed": [],
+        "blocked": []
+      },
+      "can_accept": true,
+      "choices": {
+        "desecrated": [
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-damage-while-you-have-a-totem",
+            "side": "prefix",
+            "text": "#% increased Damage while you have a Totem"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-to-maximum-number-of-summoned-totems-which-use-melee-attacks",
+            "side": "prefix",
+            "text": "+# to maximum number of Summoned Totems which use Melee Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-companions-deal-increased-damage",
+            "side": "prefix",
+            "text": "Companions deal #% increased Damage / #% increased Damage while your Companion is in your Presence"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-empowered-attacks-deal-increased-damage",
+            "side": "prefix",
+            "text": "Empowered Attacks deal #% increased Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
+            "side": "prefix",
+            "text": "Hits with this Weapon Penetrate #% Cold Resistance"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-hits-with-this-weapon-penetrate-fire-resistance",
+            "side": "prefix",
+            "text": "Hits with this Weapon Penetrate #% Fire Resistance"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-hits-with-this-weapon-penetrate-lightning-resistance",
+            "side": "prefix",
+            "text": "Hits with this Weapon Penetrate #% Lightning Resistance"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-minions-deal-increased-damage-if-you-ve-hit-recently",
+            "side": "prefix",
+            "text": "Minions deal #% increased Damage if you've Hit Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-warcries-empower-additional-attacks",
+            "side": "prefix",
+            "text": "Warcries Empower # additional Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-attack-speed",
+            "side": "suffix",
+            "text": "#% increased Attack Speed / Companions have #% increased Attack Speed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-cost-efficiency-of-attacks",
+            "side": "suffix",
+            "text": "#% increased Cost Efficiency of Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-critical-hit-chance-against-marked-enemies",
+            "side": "suffix",
+            "text": "#% increased Critical Hit Chance against Marked Enemies"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-spirit-reservation-efficiency-of-skills",
+            "side": "suffix",
+            "text": "#% increased Spirit Reservation Efficiency of Skills"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-totem-placement-speed",
+            "side": "suffix",
+            "text": "#% increased Totem Placement speed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-warcry-cooldown-recovery-rate",
+            "side": "suffix",
+            "text": "#% increased Warcry Cooldown Recovery Rate"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-of-skill-mana-costs-converted-to-life-costs",
+            "side": "suffix",
+            "text": "#% of Skill Mana Costs Converted to Life Costs"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-gain-rage-on-melee-hit",
+            "side": "suffix",
+            "text": "Gain # Rage on Melee Hit"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-skills-which-create-fissures-have-a-chance-to-create-an-additional-fissure",
+            "side": "suffix",
+            "text": "Skills which create Fissures have a #% chance to create an additional Fissure"
+          }
+        ],
+        "essence": [
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Perfect Essence of Abrasion",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-abrasion",
+            "side": "prefix",
+            "text": "Gain #% of Damage as Extra Physical Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Perfect Essence of Battle",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-perfect-essence-of-battle",
+            "side": "suffix",
+            "text": "+# to Level of all Attack Skills"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Perfect Essence of Electricity",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-electricity",
+            "side": "prefix",
+            "text": "Gain #% of Damage as Extra Lightning Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Perfect Essence of Flames",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-flames",
+            "side": "prefix",
+            "text": "Gain #% of Damage as Extra Fire Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Perfect Essence of Haste",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-perfect-essence-of-haste",
+            "side": "suffix",
+            "text": "#% chance to gain Onslaught on Killing Hits with this Weapon"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Perfect Essence of Ice",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-ice",
+            "side": "prefix",
+            "text": "Gain #% of Damage as Extra Cold Damage"
+          }
+        ],
+        "prefixes": [
+          {
+            "best_tier": 2,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-elemental-damage-with-attacks",
+            "side": "prefix",
+            "text": "#% increased Elemental Damage with Attacks"
+          },
+          {
+            "best_tier": 2,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "prefix-increased-physical-damage",
+            "side": "prefix",
+            "text": "#% increased Physical Damage"
+          },
+          {
+            "best_tier": 2,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "prefix-increased-physical-damage-2",
+            "side": "prefix",
+            "text": "#% increased Physical Damage / +# to Accuracy Rating"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-to-accuracy-rating",
+            "side": "prefix",
+            "text": "+# to Accuracy Rating"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2, T4 accepted)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              },
+              {
+                "floor": 10,
+                "label": "At least T10"
+              }
+            ],
+            "mod_id": "prefix-adds-to-cold-damage",
+            "side": "prefix",
+            "text": "Adds # to # Cold Damage"
+          },
+          {
+            "best_tier": 2,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2, T4 accepted)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              },
+              {
+                "floor": 10,
+                "label": "At least T10"
+              }
+            ],
+            "mod_id": "prefix-adds-to-fire-damage",
+            "side": "prefix",
+            "text": "Adds # to # Fire Damage"
+          },
+          {
+            "best_tier": 2,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2, T4 accepted)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              },
+              {
+                "floor": 10,
+                "label": "At least T10"
+              }
+            ],
+            "mod_id": "prefix-adds-to-lightning-damage",
+            "side": "prefix",
+            "text": "Adds # to # Lightning Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Prefixes full: 1 on the item + 2 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-physical-damage",
+            "side": "prefix",
+            "text": "Adds # to # Physical Damage"
+          }
+        ],
+        "suffixes": [
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "suffix-chance-when-you-gain-a-power-charge-to-gain-an-additional-power-charge",
+            "side": "suffix",
+            "text": "#% chance when you gain a Power Charge to gain an additional Power Charge"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "suffix-chance-when-you-gain-an-endurance-charge-to-gain-an-additional-endurance-charge",
+            "side": "suffix",
+            "text": "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T2 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-increased-attack-speed",
+            "side": "suffix",
+            "text": "#% increased Attack Speed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              }
+            ],
+            "mod_id": "suffix-increased-bonuses-gained-from-shapeshifting-forms",
+            "side": "suffix",
+            "text": "#% increased bonuses gained from Shapeshifting forms"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-increased-critical-hit-chance",
+            "side": "suffix",
+            "text": "#% increased Critical Hit Chance"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "suffix-reduced-attribute-requirements",
+            "side": "suffix",
+            "text": "#% reduced Attribute Requirements"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              }
+            ],
+            "mod_id": "suffix-to-accuracy-rating",
+            "side": "suffix",
+            "text": "+# to Accuracy Rating / #% increased Light Radius"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-intelligence",
+            "side": "suffix",
+            "text": "+# to Intelligence"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              }
+            ],
+            "mod_id": "suffix-to-level-of-all-melee-skills",
+            "side": "suffix",
+            "text": "+# to Level of all Melee Skills"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              }
+            ],
+            "mod_id": "suffix-to-maximum-rage",
+            "side": "suffix",
+            "text": "+# to Maximum Rage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-strength",
+            "side": "suffix",
+            "text": "+# to Strength"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-to-critical-damage-bonus",
+            "side": "suffix",
+            "text": "+#% to Critical Damage Bonus"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-causes-increased-stun-buildup",
+            "side": "suffix",
+            "text": "Causes #% increased Stun Buildup"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-gain-life-per-enemy-killed",
+            "side": "suffix",
+            "text": "Gain # Life per enemy killed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-gain-mana-per-enemy-killed",
+            "side": "suffix",
+            "text": "Gain # Mana per enemy killed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              }
+            ],
+            "mod_id": "suffix-generate-glory-when-you-kill-an-enemy",
+            "side": "suffix",
+            "text": "Generate # Glory when you kill an enemy"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              }
+            ],
+            "mod_id": "suffix-grants-life-per-enemy-hit",
+            "side": "suffix",
+            "text": "Grants # Life per Enemy Hit"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              }
+            ],
+            "mod_id": "suffix-leeches-of-physical-damage-as-life",
+            "side": "suffix",
+            "text": "Leeches #% of Physical Damage as Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 3 on the item + 0 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              }
+            ],
+            "mod_id": "suffix-leeches-of-physical-damage-as-mana",
+            "side": "suffix",
+            "text": "Leeches #% of Physical Damage as Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "suffix-warcries-empower-additional-attacks",
+            "side": "suffix",
+            "text": "Warcries Empower # additional Attacks"
+          }
+        ]
+      },
+      "item": {
+        "base_type": "Alpha Talisman",
+        "class": "Talismans",
+        "item_level": 80,
+        "modifiers": [
+          {
+            "desecrated": false,
+            "fractured": true,
+            "lines": [
+              "Adds 25(23-28) to 39(35-43) Cold Damage (fractured)"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 6,
+            "unrevealed": false
+          },
+          {
+            "desecrated": true,
+            "fractured": false,
+            "lines": [
+              "40(35-44)% increased Physical Damage",
+              "+85(73-97) to Accuracy Rating"
+            ],
+            "meets_target": false,
+            "side": "prefix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "Adds 16(13-20) to 28(23-34) Physical Damage"
+            ],
+            "meets_target": false,
+            "side": "prefix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "Warcries Empower 1 additional Attacks"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 1,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+32(31-33) to Intelligence"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 1,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+4 to Level of all Melee Skills"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 2,
+            "unrevealed": false
+          }
+        ],
+        "name": "Ghoul Ruin",
+        "rarity": "Rare"
+      },
+      "preview": {
+        "fractured": null,
+        "fractured_base": null,
+        "other_routes": [
+          {
+            "blueprint": "full-rare-desecration-rescue",
+            "chance": "chance unknown",
+            "name": "Rescue a full rare with one target missing by desecration",
+            "number": 2,
+            "recommended": false
+          }
+        ],
+        "recommendation": null,
+        "rejected": [],
+        "relaxation": null,
+        "route": {
+          "blueprint": "fractured-essence-swap",
+          "chance": "certain",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 8 exclusive prefix modifiers, 1 of them aimed, each taken as equally likely; the other two drawn like an Exalted Orb over the ordinary prefixes, none a target; rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, exclusive-weights-unknown, if the earlier steps hit).",
+          "chance_words": "always finishes (misses are retried)",
+          "name": "Fractured essence swap",
+          "source": "the owner's statement of 2026-10-30 (issue #37): a Perfect or special essence on an item whose side is full removes from that side, never a fractured modifier, so a fractured modifier narrows the removal to the side's others",
+          "steps": [
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "essence",
+              "instruction": "Perfect Essence of Ice for Gain #% of Damage as Extra Cold Damage (prefix); it removes 40(35-44)% increased Physical Damage / +85(73-97) to Accuracy Rating or Adds 16(13-20) to 28(23-34) Physical Damage, one at random; Adds 25(23-28) to 39(35-43) Cold Damage is fractured and stays",
+              "note": null,
+              "number": 1,
+              "odds": "certain",
+              "odds_detail": "(Perfect Essence of Ice adds essence-prefix-perfect-essence-of-ice at T1, the only way it is added (a Perfect or special essence works on a rare by replacing a modifier: essence-magic-to-rare, documented; its modifier is crafted, and an item holds one: one-crafted-one-desecrated, documented)) times (2 of 2 removable modifiers are not wanted, the revealed desecrated modifier it may take is followed by the route chance as one of the takes, each equally likely (essence-takes-desecrated, not established: the owner's account))",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [
+                "Gain #% of Damage as Extra Cold Damage"
+              ],
+              "tries": null,
+              "uses": [
+                "Perfect Essence of Ice"
+              ]
+            },
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "light-last",
+              "instruction": "Omen of Light with an Orb of Annulment: the wrong desecrated modifier goes",
+              "note": null,
+              "number": 2,
+              "odds": "certain",
+              "odds_detail": "the one desecrated modifier, if the earlier steps hit",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [],
+              "tries": null,
+              "uses": [
+                "Orb of Annulment",
+                "Omen of Light"
+              ]
+            },
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "desecrate-last",
+              "instruction": "Use Omen of Sinistral Necromancy and Omen of the Blackblooded, then apply the Preserved Jawbone; the desecrated modifier will be a prefix, for Hits with this Weapon Penetrate #% Cold Resistance",
+              "note": null,
+              "number": 3,
+              "odds": "odds unknown",
+              "odds_detail": "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [
+                "Hits with this Weapon Penetrate #% Cold Resistance"
+              ],
+              "tries": null,
+              "uses": [
+                "Preserved Jawbone",
+                "Omen of Sinistral Necromancy",
+                "Omen of the Blackblooded"
+              ]
+            },
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "reveal-last",
+              "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for Hits with this Weapon Penetrate #% Cold Resistance (prefix)",
+              "note": null,
+              "number": 4,
+              "odds": "~23%",
+              "odds_detail": "an estimate: the first option one of 8 exclusive prefix modifiers, 1 of them aimed, each taken as equally likely; the other two drawn like an Exalted Orb over the ordinary prefixes, none a target; rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, exclusive-weights-unknown, if the earlier steps hit",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [
+                "Hits with this Weapon Penetrate #% Cold Resistance"
+              ],
+              "tries": "On average 4.3 tries.",
+              "uses": [
+                "Reveal at the Well of Souls",
+                "Omen of Abyssal Echoes"
+              ]
+            }
+          ],
+          "uses": "On average per attempt: 1.2 Perfect Essence of Ice, 4.3 Orb of Annulment, 3.8 Omen of Light, 4.3 Preserved Jawbone, 4.3 Omen of Sinistral Necromancy, 4.3 Omen of the Blackblooded, 4.3 Omen of Abyssal Echoes, 0.5 Omen of Sinistral Annulment, 0.2 Omen of Sinistral Crystallisation."
+        },
+        "route_number": 1,
+        "routes": [
+          {
+            "blueprint": "fractured-essence-swap",
+            "chance": "certain",
+            "name": "Fractured essence swap",
+            "number": 1,
+            "recommended": false
+          },
+          {
+            "blueprint": "full-rare-desecration-rescue",
+            "chance": "chance unknown",
+            "name": "Rescue a full rare with one target missing by desecration",
+            "number": 2,
+            "recommended": false
+          }
+        ]
+      },
+      "targets": [
+        {
+          "best_tier": 2,
+          "desecrated": false,
+          "essence": null,
+          "floor": 6,
+          "floor_in_force": 6,
+          "mod_id": "prefix-adds-to-cold-damage",
+          "side": "prefix",
+          "text": "Adds # to # Cold Damage"
+        },
+        {
+          "best_tier": 1,
+          "desecrated": false,
+          "essence": "Perfect Essence of Ice",
+          "floor": null,
+          "floor_in_force": 1,
+          "mod_id": "essence-prefix-perfect-essence-of-ice",
+          "side": "prefix",
+          "text": "Gain #% of Damage as Extra Cold Damage"
+        },
+        {
+          "best_tier": 1,
+          "desecrated": true,
+          "essence": null,
+          "floor": null,
+          "floor_in_force": 1,
+          "mod_id": "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
+          "side": "prefix",
+          "text": "Hits with this Weapon Penetrate #% Cold Resistance"
+        },
+        {
+          "best_tier": 1,
+          "desecrated": false,
+          "essence": null,
+          "floor": 1,
+          "floor_in_force": 1,
+          "mod_id": "suffix-warcries-empower-additional-attacks",
+          "side": "suffix",
+          "text": "Warcries Empower # additional Attacks"
+        },
+        {
+          "best_tier": 1,
+          "desecrated": false,
+          "essence": null,
+          "floor": 1,
+          "floor_in_force": 1,
+          "mod_id": "suffix-to-intelligence",
+          "side": "suffix",
+          "text": "+# to Intelligence"
+        },
+        {
+          "best_tier": 2,
+          "desecrated": false,
+          "essence": null,
+          "floor": 2,
+          "floor_in_force": 2,
+          "mod_id": "suffix-to-level-of-all-melee-skills",
+          "side": "suffix",
+          "text": "+# to Level of all Melee Skills"
+        }
+      ]
+    },
+    "refusal": null
+  },
+  "grab": {
+    "line_count": 25,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Talismans\nRarity: Rare\nGhoul Ruin\nAlpha Talisman\n--------\nRequires: Level 75\n--------\nItem Level: 80\n--------\n{ Implicit Modifier }\n+16(14-18)% to Block chance\n--------\n{ Fractured Prefix Modifier \"Freezing\" (Tier: 6) — Damage, Elemental, Cold, Attack }\nAdds 25(23-28) to 39(35-43) Cold Damage (fractured)\n{ Desecrated Prefix Modifier \"Mercenary's\" (Tier: 5) — Damage, Physical, Attack }\n40(35-44)% increased Physical Damage\n+85(73-97) to Accuracy Rating\n{ Prefix Modifier \"Gleaming\" (Tier: 5) — Damage, Physical, Attack }\nAdds 16(13-20) to 28(23-34) Physical Damage\n{ Suffix Modifier \"of Roaring\" (Tier: 1) }\nWarcries Empower 1 additional Attacks\n{ Suffix Modifier \"of the Virtuoso\" (Tier: 1) — Attribute }\n+32(31-33) to Intelligence\n{ Suffix Modifier \"of Battle\" (Tier: 2) — Attack, Gem }\n+4 to Level of all Melee Skills"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": null,
+    "position": "top-center",
+    "visible": false
+  },
+  "status": {
+    "kind": "info",
+    "text": "Route chosen."
+  },
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

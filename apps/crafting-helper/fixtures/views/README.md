@@ -123,7 +123,8 @@ Resistance as the targets:
 
 - `craft-relaxation`: all three at T2: no route, and the preview's
   `relaxation` proposes lowering fire to T3, the tier Greater Essence of
-  Insulation adds.
+  Insulation adds. The Regal Orbs are blocked for this craft: since 1.0.2 a
+  Regal Orb finishes this belt.
 - `craft-blocker`: the relaxation accepted (fire at T3) and
   `essence-desecrate-double-slam` chosen: the essence, the suffix
   desecration for cold, its reveal, then a Perfect Exalted Orb with Omen of
@@ -183,7 +184,10 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   Mana as staying, then the Perfect Chaos Orb with its average tries
   (`On average 23 tries.`); the route's chance (`certain that the craft
   finishes, misses and loops counted (weights from Craft of Exile 2 read
-  …; pre-1.0 weights from poe2db fetched …)`) and its average uses.
+  …; pre-1.0 weights from poe2db fetched …)`) and its average uses. The
+  four fluxes are blocked for this craft, so the route is the Chaos Orb
+  loop (since 1.0.2 a flux would turn the Cold Resistance into the missing
+  Fire one first).
 - `craft-reroll-choice`: the belt `rare-no-target` (no fractured modifier)
   with Flask Mana Recovery T5, Armour T4 and maximum Life T4, on the
   annul-down route: both reroll routes in the select with their short
@@ -209,6 +213,52 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   modifier first to use it. The refusal is a simulator reading (Craft of
   Exile 2), not measured in game.`; the route's chance unknown, as the
   engine says why.
+- `craft-flexible` (since 1.0.2): the ring's start with its three
+  resistances sent with no floor ("As high as possible"): each target's
+  `floor` is `null`, its `best_tier` 2 and its `floor_in_force` 3, the
+  tier the best usable essence adds, and the floor option's label reads
+  `As high as possible (T2, T3 accepted)`.
+- `craft-side-recovery` (since 1.0.2): `fractured-essence-swap` on
+  `ch-engine`'s recovery ring: its suffixes a fractured Fire Resistance
+  target, a revealed desecrated target and Dexterity, its prefixes three
+  throwaways, Essence of Hysteria's Mana Regeneration Rate missing. The
+  swap's removal may take the desecrated target, 1 in 2: the essence step
+  carries its `risk`, and the route follows that miss (the side's
+  annulment, then the bone), so its chance is known.
+- `craft-essence-target` (since 1.0.2): `fractured-essence-swap` on the
+  owner's Talisman with Perfect Essence of Ice's own modifier, a target
+  only an essence adds, among its targets. The targets carry that
+  essence's name in their `essence` group and on the chosen target; the
+  route's first step uses Perfect Essence of Ice, and its chance follows
+  both takes of the swap's removal (`essence-takes-desecrated`).
+- `craft-better-route` (since 1.0.2): the Chaos reroll on the quiver
+  `quiver-better-route` (`crates/ch-app/tests/items/`), its slam landing
+  Accuracy, the harder of the two targets it aimed at: the guiding view's
+  `proposal`, its text (`… landed: the harder of the targets this step
+  aimed at (1 in <a>, against 1 in <b> for <other>; pre-1.0 weights from
+  poe2db fetched <date>).`, the weights' source named), the current
+  column (`Finish this route`, `~85%`) beside the one better alternative
+  (`Another route from this item`, `More likely`, marked `Most likely`,
+  its `chance_words`
+  `always finishes (misses are retried)`), the lead line `Best: Another
+  route from this item, always finishes, against ~85% to finish this
+  route.`, each
+  column's `average_uses` (`uses_basis` `to finish`), the current
+  column's `current_line` `The route you are on.`, `cost_off` (the cost
+  is off here: `Off. Turn on Show average cost in Settings to see the least it can cost and
+  the average to finish.`, every column's Cost row), and the note; the
+  status line ends `A better
+  route is proposed in the helper's window.` The guide stays on its
+  route. No fracture column: the quiver has a fractured modifier.
+
+Since 1.0.2 a planning view whose plan holds a route that begins with the
+Fracturing Orb carries the preview's `fracture_offer`: the orb on the item
+as a gamble (its odds of fracturing a target, each target's own share,
+what a miss fractures instead, the detail labelling the equal picks a
+simulator reading) and the routes that fracture first with their numbers
+and short chances. `craft-reroll-choice` and `craft-swap-refused` (and the
+`cost-*` views on the same items) carry one; no other view does, and a
+view without it serialises as before.
 
 `craft-planning` stays the view the pages' tests read a step's `odds
 unknown` from (above).
@@ -287,6 +337,13 @@ as the page sends it (the whole selection), with the default league
   `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-17`, with `; Craft
   of Exile 2 read 2026-12-17` for a pool holding its weights); a default's
   is `null`.
+- `trade-from-craft` (since 1.0.2): the panel opened over the planning
+  ring craft, filled from it: class Rings, base Amethyst Ring, the three
+  resistances picked at their floor in force (3), `craft_mods` holding
+  those three, rarest first, and out of the Prefixes and Suffixes lists,
+  `suggested_item_level` 60 (the floor tier's level), and the status line
+  saying how many were filled. In every other trade view the selection
+  was edited after the fill, so the fill's status line is gone (`null`).
 - `trade-refused`: after `trade-picking`, a `set_trade_search` naming a
   base type Rings does not have (Iron Mitts): the error status line, the
   selection and the link as they were.
@@ -320,6 +377,9 @@ the planning view `base_price`; every other view lacks the fields
   route, which always finishes: `about <x> Exalted Orbs per attempt`
   with the chance's label, each step's `about <x> Exalted Orbs on
   average`, and the Perfect Chaos Orb (4 traded) marked thinly traded.
+  The four fluxes are blocked for this craft, so the route is the Chaos
+  Orb loop (since 1.0.2 a flux would turn the Cold Resistance into the
+  missing Fire one first).
 - `cost-compared`: the ring with no target on the annul-down route: both
   reroll routes priced, so the recommendation compares cost per finished
   item (`by_cost`), the base not counted.
@@ -336,6 +396,77 @@ the planning view `base_price`; every other view lacks the fields
 - `cost-old-league`: the Settings league changed to Standard after the
   prices were read: the costs stay, and the stamp says `(prices from
   Conquerors of Wraeclast; the next open asks for Standard)`.
+- `cost-fractured-base` (since 1.0.2): the belt on the fracture-first
+  route, its cost in three units (`about <x> Exalted Orbs · <y> Chaos Orbs
+  · <z> Divine Orbs per finished item`: `amounts` one per orb, `basis`,
+  `at_least` false, and the `breakdown` rows with their uses, price and
+  share), and the planning preview's `fractured_base`: the headline target
+  (the hardest, by its trade weight) with its route and cost from a base
+  with it fractured at its floor, the other targets under `others`, and the
+  note on what is not counted. Most other planning views with a route on
+  an item with no fractured modifier carry a `fractured_base` too: its
+  results are costs in the `cost-*` views and the short chance elsewhere.
+- `cost-better-route` (since 1.0.2): `craft-better-route` with the cost
+  on: each column of the proposal carries its cost with no base price
+  (`current.cost`, every alternative's `cost`), and an alternative may be
+  `Cheaper` or `More likely and cheaper` as well as `More likely`.
+  Every column carries the Cost row's two lines, `least` and
+  `to_finish`: the current route (~85%) `If every step lands first time:
+  about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb` and `On average, to
+  finish: about 25 Exalted Orbs · …`; the alternative, which always
+  finishes, the same least and `On average, to finish: about 26 Exalted
+  Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs`, about one Exalted Orb dearer
+  to finish, so the alternatives are ranked by chance and it is marked
+  `Most likely`.
+- `cost-better-route-fracture` (since 1.0.2): the proposal with a fracture
+  column, the cost on. The Chaos reroll on `ch-engine`'s constructed
+  Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`,
+  with Fire Resistance taken off for the item before the slam; the boots
+  of `tests/better_route.rs` `a_cheaper_fracture_is_proposed_with_its_gamble`),
+  every modifier on them a target at its tier and increased Evasion Rating
+  missing: the slam landed Fire Resistance, the harder of its two aims.
+  Both alternatives are `Cheaper` and ranked by cost, the cheapest
+  first: another route (about 25 Exalted Orbs per finished item), marked
+  `Cheapest` and named by the lead line `Best: Another route from this
+  item, about 25 against about 222 Exalted Orbs per finished item.`, then
+  `"kind": "fracture"` (fracture Fire Resistance, about 144, with the
+  gamble's `odds`, `text` and `detail`): three columns, every one always
+  finishing (`chance` `certain`, `chance_words` `always finishes (misses
+  are retried)`; the Fracturing Orb cannot miss here, every modifier it
+  may pick being a target). Their least is about 3, 9 and 6 Exalted
+  Orbs, each below its average to finish (222, 25, 144): every route has
+  a step that can miss.
+- `cost-better-route-destructive` (since 1.0.2): a step whose miss ends
+  the attempt, the cost on. Fracturing first (`chaos-reroll-fracture-first`)
+  on `ch-engine`'s constructed `fracture/boots-four.txt` (Movement Speed,
+  Life; Fire Resistance, Dexterity), the targets Movement Speed and Fire
+  Resistance at their tiers and increased Evasion Rating, maximum Mana,
+  Cold and Lightning Resistance as high as possible, three a side. Its
+  Chaos Orb took Life and added Cold Resistance (`Hit`, the two lines as
+  `boots-five.txt` has them). Finishing the route now means another Chaos
+  Orb on Dexterity and then the Fracturing Orb, and a fractured Dexterity
+  leaves two suffix slots for three suffix targets: the current column's
+  `chance` and `chance_words` are both `~78%`, never `always finishes`, its
+  `average_uses` count the Fracturing Orb 1.3 times to finish, and its
+  `least` (`about 27 Exalted Orbs · …`) is below its `to_finish`
+  (`about 192 Exalted Orbs · …`). The one alternative, another route
+  from the item (`always finishes (misses are retried)`, at least
+  about 21 and about 181 Exalted Orbs to finish), is `More likely and
+  cheaper`, marked `Cheapest` (the
+  boots of `tests/better_route.rs`
+  `a_fracture_that_can_miss_onto_a_non_target_never_always_finishes`).
+
+Since 1.0.2 every planning preview's `route` carries `chance_words`
+beside its short `chance`: the same words, but `always finishes (misses
+are retried)` for a certain route (the Chance line shows it; the route
+select's options keep `certain`). Only a certain chance says `always
+finishes`; a chance short of certain that would round to `~100%` is
+`over 99%` (none of these views has one).
+
+Since 1.0.2 every step's `odds` and every route's `chance` in these views
+is the short form (`~14%`, `certain`, `odds unknown`, `chance unknown`),
+and what followed it is in the step's `odds_detail` and the route's
+`chance_detail`.
 
 Nothing else may be here: `fixtures_are_current` fails on any other JSON
 file. The views are made by `crates/ch-app/tests/fixtures.rs` by driving the

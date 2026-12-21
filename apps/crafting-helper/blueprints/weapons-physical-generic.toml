@@ -39,6 +39,12 @@ relies_on = [
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",
+    "removal-equally-likely",
+    "essence-full-side-removal",
+    "family-excludes",
+    "swap-family-refused",
+    "crafted-second-refused",
+    "alchemy-two-two",
 ]
 
 [[start]]
@@ -61,6 +67,20 @@ currency = "greater-orb-of-transmutation"
 
 [[step.action]]
 currency = "orb-of-transmutation"
+
+# No transmutation fits (every grade blocked): an Orb of Alchemy makes the
+# normal item rare with four modifiers, counted as two on each side, which
+# is not established (alchemy-two-two; docs/models/crafting-slots-spec.md,
+# "Regal, Alchemy and Chaos in state order"). Not on a magic item: what it
+# keeps there is not stated.
+[[step]]
+id = "alchemy"
+say = "Orb of Alchemy on the normal item where no transmutation fits"
+goal = "fill"
+guard = { rarity = ["normal"] }
+
+[[step.action]]
+currency = "orb-of-alchemy"
 
 # A magic item has one slot a side: a wrong modifier blocks it.
 [[step]]
@@ -105,6 +125,25 @@ guard = { rarity = ["magic"] }
 [[step.action]]
 currency = "greater-essence-of-abrasion"
 
+# No essence binds or fits: a Regal Orb makes the magic item rare and adds
+# one random modifier, on either side with a free slot
+# (docs/models/crafting-slots-spec.md, "Regal, Alchemy and Chaos in state
+# order").
+[[step]]
+id = "regal"
+say = "Regal the magic item where no essence adds a target"
+goal = "add-wanted"
+guard = { rarity = ["magic"] }
+
+[[step.action]]
+currency = "perfect-regal-orb"
+
+[[step.action]]
+currency = "greater-regal-orb"
+
+[[step.action]]
+currency = "regal-orb"
+
 # The rare phase. The last target's desecration (docs/models/
 # crafting-slots-spec.md, "The last-target desecration").
 [[step]]
@@ -132,6 +171,17 @@ guard = { desecrated_unwanted = true }
 [[step.action]]
 currency = "orb-of-annulment"
 omens = ["omen-of-light"]
+
+# A target's swap currency (a Perfect or corrupted essence, an alloy or a
+# liquid emotion), taken only where its removal can take no target, not
+# by file order (docs/models/crafting-slots-spec.md, "Safe swaps").
+[[step]]
+id = "swap"
+say = "Use the target's swap currency where its removal takes no target"
+goal = "add-wanted"
+
+[[step.action]]
+currency = "swap"
 
 [[step]]
 id = "desecrate-last"

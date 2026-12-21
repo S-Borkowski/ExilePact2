@@ -1,0 +1,784 @@
+{
+  "craft": {
+    "guiding": {
+      "blueprint": "chaos-reroll",
+      "history": [
+        {
+          "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Fire Resistance or #% increased Evasion Rating",
+          "number": 1,
+          "result": "hit",
+          "source": "grab",
+          "step": "side-slam",
+          "summary": "gained +#% to Fire Resistance (T3)"
+        }
+      ],
+      "item": {
+        "base_type": "Cavalry Boots",
+        "class": "Boots",
+        "item_level": 82,
+        "modifiers": [
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "30% increased Movement Speed"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 2,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+90(85-99) to maximum Life"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 3,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+33(31-35)% to Fire Resistance"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 3,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+26(25-27) to Dexterity"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 3,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+32(31-35)% to Cold Resistance"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 3,
+            "unrevealed": false
+          }
+        ],
+        "name": "Storm Trail",
+        "rarity": "Rare"
+      },
+      "proposal": {
+        "alternatives": [
+          {
+            "average_uses": [
+              {
+                "count": "2.1",
+                "name": "Preserved Rib"
+              },
+              {
+                "count": "2.1",
+                "name": "Omen of Sinistral Necromancy"
+              },
+              {
+                "count": "2.1",
+                "name": "Omen of Abyssal Echoes"
+              },
+              {
+                "count": "1.1",
+                "name": "Omen of Light"
+              },
+              {
+                "count": "1.1",
+                "name": "Orb of Annulment"
+              }
+            ],
+            "better": "Cheaper",
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
+            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_words": "always finishes (misses are retried)",
+            "cost": {
+              "amounts": [
+                {
+                  "amount": "25",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "basis": "per attempt",
+              "breakdown": [
+                {
+                  "name": "Omen of Abyssal Echoes",
+                  "price": "3 Exalted Orbs",
+                  "share": "6.2 Exalted Orbs",
+                  "uses": "2.1"
+                },
+                {
+                  "name": "Omen of Light",
+                  "price": "3 Exalted Orbs",
+                  "share": "3.2 Exalted Orbs",
+                  "uses": "1.1"
+                },
+                {
+                  "name": "Omen of Sinistral Necromancy",
+                  "price": "3 Exalted Orbs",
+                  "share": "6.2 Exalted Orbs",
+                  "uses": "2.1"
+                },
+                {
+                  "name": "Orb of Annulment",
+                  "price": "3 Exalted Orbs",
+                  "share": "3.2 Exalted Orbs",
+                  "uses": "1.1"
+                },
+                {
+                  "name": "Preserved Rib",
+                  "price": "3 Exalted Orbs",
+                  "share": "6.2 Exalted Orbs",
+                  "uses": "2.1"
+                }
+              ],
+              "complete": true,
+              "detail": [
+                "The base is not counted.",
+                "(an estimate: no exclusive prefix modifier on Boots: all three options drawn like an Exalted Orb over the ordinary prefixes, each a target 10.34% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
+              ],
+              "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per attempt",
+              "thin": null
+            },
+            "detail": null,
+            "first_step": "Use Omen of Sinistral Necromancy, then apply the Preserved Rib; the desecrated modifier will be a prefix, for #% increased Evasion Rating",
+            "kind": "route",
+            "least": {
+              "amounts": [
+                {
+                  "amount": "9",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "3",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "3",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "If every step lands first time",
+              "text": "If every step lands first time: about 9 Exalted Orbs · 3 Chaos Orbs · 3 Divine Orbs",
+              "words": null
+            },
+            "mark": "Cheapest",
+            "odds": null,
+            "text": null,
+            "title": "Another route from this item",
+            "to_finish": {
+              "amounts": [
+                {
+                  "amount": "25",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "On average, to finish",
+              "text": "On average, to finish: about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs",
+              "words": null
+            },
+            "uses_basis": "to finish"
+          },
+          {
+            "average_uses": [
+              {
+                "count": "1",
+                "name": "Fracturing Orb"
+              },
+              {
+                "count": "8.2",
+                "name": "Perfect Exalted Orb"
+              },
+              {
+                "count": "1.4",
+                "name": "Essence of Hysteria"
+              },
+              {
+                "count": "0.7",
+                "name": "Omen of Abyssal Echoes"
+              },
+              {
+                "count": "8",
+                "name": "Omen of Dextral Annulment"
+              },
+              {
+                "count": "4.6",
+                "name": "Omen of Dextral Exaltation"
+              },
+              {
+                "count": "0.7",
+                "name": "Omen of Dextral Necromancy"
+              },
+              {
+                "count": "5",
+                "name": "Omen of Greater Exaltation"
+              },
+              {
+                "count": "0.5",
+                "name": "Omen of Light"
+              },
+              {
+                "count": "3.6",
+                "name": "Omen of Sinistral Annulment"
+              },
+              {
+                "count": "0.8",
+                "name": "Omen of Sinistral Exaltation"
+              },
+              {
+                "count": "13",
+                "name": "Orb of Annulment"
+              },
+              {
+                "count": "0.7",
+                "name": "Preserved Rib"
+              }
+            ],
+            "better": "Cheaper",
+            "blueprint": "chaos-reroll-fracture-first",
+            "chance": "certain",
+            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_words": "always finishes (misses are retried)",
+            "cost": {
+              "amounts": [
+                {
+                  "amount": "144",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "basis": "per attempt",
+              "breakdown": [
+                {
+                  "name": "Essence of Hysteria",
+                  "price": "3 Exalted Orbs",
+                  "share": "4.3 Exalted Orbs",
+                  "uses": "1.4"
+                },
+                {
+                  "name": "Fracturing Orb",
+                  "price": "3 Exalted Orbs",
+                  "share": "3 Exalted Orbs",
+                  "uses": "1"
+                },
+                {
+                  "name": "Omen of Abyssal Echoes",
+                  "price": "3 Exalted Orbs",
+                  "share": "2.1 Exalted Orbs",
+                  "uses": "0.7"
+                },
+                {
+                  "name": "Omen of Dextral Annulment",
+                  "price": "3 Exalted Orbs",
+                  "share": "24 Exalted Orbs",
+                  "uses": "8"
+                },
+                {
+                  "name": "Omen of Dextral Exaltation",
+                  "price": "3 Exalted Orbs",
+                  "share": "14 Exalted Orbs",
+                  "uses": "4.6"
+                },
+                {
+                  "name": "Omen of Dextral Necromancy",
+                  "price": "3 Exalted Orbs",
+                  "share": "2.1 Exalted Orbs",
+                  "uses": "0.7"
+                },
+                {
+                  "name": "Omen of Greater Exaltation",
+                  "price": "3 Exalted Orbs",
+                  "share": "15 Exalted Orbs",
+                  "uses": "5"
+                },
+                {
+                  "name": "Omen of Light",
+                  "price": "3 Exalted Orbs",
+                  "share": "1.6 Exalted Orbs",
+                  "uses": "0.5"
+                },
+                {
+                  "name": "Omen of Sinistral Annulment",
+                  "price": "3 Exalted Orbs",
+                  "share": "11 Exalted Orbs",
+                  "uses": "3.6"
+                },
+                {
+                  "name": "Omen of Sinistral Exaltation",
+                  "price": "3 Exalted Orbs",
+                  "share": "2.4 Exalted Orbs",
+                  "uses": "0.8"
+                },
+                {
+                  "name": "Orb of Annulment",
+                  "price": "3 Exalted Orbs",
+                  "share": "39 Exalted Orbs",
+                  "uses": "13"
+                },
+                {
+                  "name": "Perfect Exalted Orb",
+                  "price": "3 Exalted Orbs",
+                  "share": "25 Exalted Orbs",
+                  "uses": "8.2"
+                },
+                {
+                  "name": "Preserved Rib",
+                  "price": "3 Exalted Orbs",
+                  "share": "2.1 Exalted Orbs",
+                  "uses": "0.7"
+                }
+              ],
+              "complete": true,
+              "detail": [
+                "The base is not counted.",
+                "(an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17)"
+              ],
+              "text": "about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs per attempt",
+              "thin": null
+            },
+            "detail": "Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.",
+            "first_step": "Fracturing Orb: one of the modifiers it can pick becomes fractured",
+            "kind": "fracture",
+            "least": {
+              "amounts": [
+                {
+                  "amount": "6",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "2",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "2",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "If every step lands first time",
+              "text": "If every step lands first time: about 6 Exalted Orbs · 2 Chaos Orbs · 2 Divine Orbs",
+              "words": null
+            },
+            "mark": null,
+            "odds": "~20%",
+            "text": "that a Fracturing Orb fractures +#% to Fire Resistance; certain that it fractures a target.",
+            "title": "Fracture +#% to Fire Resistance",
+            "to_finish": {
+              "amounts": [
+                {
+                  "amount": "144",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
+              "at_least": false,
+              "label": "On average, to finish",
+              "text": "On average, to finish: about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs",
+              "words": null
+            },
+            "uses_basis": "to finish"
+          }
+        ],
+        "current": {
+          "average_uses": [
+            {
+              "count": "11",
+              "name": "Perfect Exalted Orb"
+            },
+            {
+              "count": "2.1",
+              "name": "Essence of Hysteria"
+            },
+            {
+              "count": "1.2",
+              "name": "Omen of Abyssal Echoes"
+            },
+            {
+              "count": "14",
+              "name": "Omen of Dextral Annulment"
+            },
+            {
+              "count": "7.2",
+              "name": "Omen of Dextral Exaltation"
+            },
+            {
+              "count": "1.2",
+              "name": "Omen of Dextral Necromancy"
+            },
+            {
+              "count": "8.4",
+              "name": "Omen of Greater Exaltation"
+            },
+            {
+              "count": "1",
+              "name": "Omen of Light"
+            },
+            {
+              "count": "5",
+              "name": "Omen of Sinistral Annulment"
+            },
+            {
+              "count": "1.4",
+              "name": "Omen of Sinistral Exaltation"
+            },
+            {
+              "count": "20",
+              "name": "Orb of Annulment"
+            },
+            {
+              "count": "1.2",
+              "name": "Preserved Rib"
+            }
+          ],
+          "blueprint": "chaos-reroll",
+          "chance": "certain",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_words": "always finishes (misses are retried)",
+          "cost": {
+            "amounts": [
+              {
+                "amount": "222",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "basis": "per attempt",
+            "breakdown": [
+              {
+                "name": "Essence of Hysteria",
+                "price": "3 Exalted Orbs",
+                "share": "6.3 Exalted Orbs",
+                "uses": "2.1"
+              },
+              {
+                "name": "Omen of Abyssal Echoes",
+                "price": "3 Exalted Orbs",
+                "share": "3.7 Exalted Orbs",
+                "uses": "1.2"
+              },
+              {
+                "name": "Omen of Dextral Annulment",
+                "price": "3 Exalted Orbs",
+                "share": "41 Exalted Orbs",
+                "uses": "14"
+              },
+              {
+                "name": "Omen of Dextral Exaltation",
+                "price": "3 Exalted Orbs",
+                "share": "22 Exalted Orbs",
+                "uses": "7.2"
+              },
+              {
+                "name": "Omen of Dextral Necromancy",
+                "price": "3 Exalted Orbs",
+                "share": "3.7 Exalted Orbs",
+                "uses": "1.2"
+              },
+              {
+                "name": "Omen of Greater Exaltation",
+                "price": "3 Exalted Orbs",
+                "share": "25 Exalted Orbs",
+                "uses": "8.4"
+              },
+              {
+                "name": "Omen of Light",
+                "price": "3 Exalted Orbs",
+                "share": "3 Exalted Orbs",
+                "uses": "1"
+              },
+              {
+                "name": "Omen of Sinistral Annulment",
+                "price": "3 Exalted Orbs",
+                "share": "15 Exalted Orbs",
+                "uses": "5"
+              },
+              {
+                "name": "Omen of Sinistral Exaltation",
+                "price": "3 Exalted Orbs",
+                "share": "4.3 Exalted Orbs",
+                "uses": "1.4"
+              },
+              {
+                "name": "Orb of Annulment",
+                "price": "3 Exalted Orbs",
+                "share": "60 Exalted Orbs",
+                "uses": "20"
+              },
+              {
+                "name": "Perfect Exalted Orb",
+                "price": "3 Exalted Orbs",
+                "share": "34 Exalted Orbs",
+                "uses": "11"
+              },
+              {
+                "name": "Preserved Rib",
+                "price": "3 Exalted Orbs",
+                "share": "3.7 Exalted Orbs",
+                "uses": "1.2"
+              }
+            ],
+            "complete": true,
+            "detail": [
+              "The base is not counted.",
+              "(an estimate: a step reached after a miss has estimated odds; pre-1.0 weights from poe2db fetched 2026-12-17)"
+            ],
+            "text": "about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs per attempt",
+            "thin": null
+          },
+          "first_step": "Perfect Exalted Orb for #% increased Evasion Rating",
+          "least": {
+            "amounts": [
+              {
+                "amount": "3",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "1",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "1",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "label": "If every step lands first time",
+            "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
+            "words": null
+          },
+          "title": "Finish this route",
+          "to_finish": {
+            "amounts": [
+              {
+                "amount": "222",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
+            "at_least": false,
+            "label": "On average, to finish",
+            "text": "On average, to finish: about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs",
+            "words": null
+          },
+          "uses_basis": "to finish"
+        },
+        "current_line": "The route you are on.",
+        "gained": [
+          {
+            "mod_id": "suffix-to-fire-resistance",
+            "text": "+#% to Fire Resistance"
+          }
+        ],
+        "lead": "Best: Another route from this item, about 25 against about 222 Exalted Orbs per finished item.",
+        "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
+        "text": "+#% to Fire Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating; pre-1.0 weights from poe2db fetched 2026-12-17)."
+      },
+      "reasons": [],
+      "route_name": "Annul down, then Chaos Orb the last one",
+      "status": "active",
+      "step": {
+        "on_hit": "On a hit: the craft is done",
+        "on_miss": "On a miss: the next step is picked from the item after the miss",
+        "step": {
+          "blocker": null,
+          "cost": "about 3.8 Exalted Orbs on average",
+          "fallback": "Perfect Exalted Orb instead of a desecration: no desecrated prefix modifier on Boots at item level 82",
+          "id": "side-slam",
+          "instruction": "Perfect Exalted Orb for #% increased Evasion Rating",
+          "note": null,
+          "number": 1,
+          "odds": "~38%",
+          "odds_detail": "3000 of 8000 weight, pre-1.0 weights from poe2db fetched 2026-12-17",
+          "outcomes": [],
+          "reach": null,
+          "risk": null,
+          "survival": null,
+          "targets": [
+            "#% increased Evasion Rating"
+          ],
+          "tries": "On average 1.3 tries.",
+          "uses": [
+            "Perfect Exalted Orb"
+          ]
+        },
+        "try_number": 2
+      },
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      }
+    },
+    "mode": "guiding",
+    "planning": null,
+    "refusal": null
+  },
+  "grab": {
+    "line_count": 17,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Boots\nRarity: Rare\nStorm Trail\nCavalry Boots\n--------\nItem Level: 82\n--------\n{ Prefix Modifier \"Cheetah's\" (Tier: 2) — Speed }\n30% increased Movement Speed\n{ Prefix Modifier \"Rotund\" (Tier: 3) — Life }\n+90(85-99) to maximum Life\n{ Suffix Modifier \"of the Volcano\" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance\n{ Suffix Modifier \"of the Leopard\" (Tier: 3) — Attribute }\n+26(25-27) to Dexterity\n{ Suffix Modifier \"of the Polar Bear\" (Tier: 3) — Elemental, Cold, Resistance }\n+32(31-35)% to Cold Resistance"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": {
+      "instruction": "Perfect Exalted Orb for #% increased Evasion Rating",
+      "last": {
+        "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Fire Resistance or #% increased Evasion Rating",
+        "number": 1,
+        "result": "hit",
+        "source": "grab",
+        "step": "side-slam",
+        "summary": "gained +#% to Fire Resistance (T3)"
+      },
+      "odds": "~38%, on average 1.3 tries",
+      "odds_warning": false,
+      "on_hit": "On a hit: the craft is done",
+      "on_miss": "On a miss: the next step is picked from the item after the miss",
+      "route_name": "Annul down, then Chaos Orb the last one",
+      "status": "active",
+      "step_number": 1,
+      "try_number": 2,
+      "uses": [
+        "Perfect Exalted Orb"
+      ],
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      },
+      "why": null
+    },
+    "position": "top-center",
+    "visible": false
+  },
+  "prices": {
+    "hour": 1797526800,
+    "league": "Conquerors of Wraeclast",
+    "league_changed": false,
+    "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
+    "priced": 237,
+    "state": "ready"
+  },
+  "status": {
+    "kind": "info",
+    "text": "Hit: gained +#% to Fire Resistance (T3). A better route is proposed in the helper's window."
+  },
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

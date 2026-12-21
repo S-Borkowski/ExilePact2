@@ -27,9 +27,14 @@
 //!   the screen, both are compared with their explicit lines written from
 //!   template and values, since only a grab's lines carry ranges.
 //! - **The targets** (`set_targets`): the whole list, each a modifier the
-//!   base can roll at the item level with no floor ("as high as possible",
-//!   the best tier) or one of the tiers it reaches; anything else refuses
-//!   the list whole. Repeats are dropped.
+//!   base can roll at the item level with no floor ("as high as possible")
+//!   or one of the tiers it reaches; anything else refuses the list whole.
+//!   Repeats are dropped. Since 1.0.2 a target with no floor is flexible
+//!   (`ch_engine::Target::flexible`): its floor in force is the best tier,
+//!   or the lower tier the best usable essence, alloy or liquid emotion adds
+//!   with the craft's blocked list ([`resolved_targets`] writes it in for
+//!   the engine and every line), and its option says so
+//!   (`As high as possible (T1, T3 accepted)`, [`floor_options`]).
 //! - **A side's limit** ([`side_counts`]): the item's prefix and suffix
 //!   limits as a rare, read from the item (a Dusk or Gloam implicit, a
 //!   Contempt emotion). A side counts its chosen targets (a desecrated one
@@ -79,18 +84,82 @@
 //!   when the step was taken in place of the last target's desecration,
 //!   saying why ([`desecration_fallback_line`]).
 //!
+//! - **Odds and chance in short** (1.0.2): a step's odds are the percent or
+//!   word alone ([`odds_percent`]), the basis, sources and dates or the
+//!   unknown reason beside them ([`odds_detail`]); the route's chance is
+//!   the route select's form ([`chance_short`]), the rest of
+//!   [`chance_line`] beside it ([`chance_detail`]).
 //! - **The average cost** (`ui-design.md` § "Average cost"), only with *Show
 //!   average cost* on and the hour's prices read ([`Costing`]): each step's
-//!   cost ([`step_cost_line`]), the route's per attempt and per finished
-//!   item or its partial total naming what it leaves out
-//!   ([`route_cost_view`]), and the reroll routes compared by cost when
-//!   every currency of both has a price, all worked by `ch_engine::cost`.
+//!   cost ([`step_cost_line`]), the route's in one line in Exalted, Chaos
+//!   and Divine Orbs, per finished item or per attempt, `at least` for a
+//!   partial total, with what it counts and leaves out and a per-currency
+//!   breakdown beside it ([`route_cost_view`], `ch_engine::cost::three_units`),
+//!   and the reroll routes compared by cost when every currency of both has
+//!   a price, all worked by `ch_engine::cost`.
+//! - **From a fractured base** (1.0.2, [`fractured_base_view`]): in planning
+//!   with a route, for an item with no fractured modifier, the route and its
+//!   cost (or chance) from a base with each target already fractured, the
+//!   best route first (ties to the hardest target), a base that could not
+//!   be built or planned with its reason, and [`FRACTURED_BASE_NOTE`].
 //!   The base price (`set_base_price`) is the craft's, in memory only: a
 //!   grab outside guiding clears it, and it is never saved.
+//! - **The fracture offer** (1.0.2, [`fracture_offer_view`]): in planning,
+//!   when the engine's plan holds a route whose first step is the
+//!   Fracturing Orb (`fracture-first`, `chaos-reroll-fracture-first`), the
+//!   orb on the item in hand read as a gamble from
+//!   `ch_engine::Engine::fracture_gamble`: the odds it fractures a target,
+//!   each target's own share, what a miss fractures instead, and a detail
+//!   that labels the equal picks a simulator reading
+//!   ([`FRACTURE_EQUALLY_LIKELY`]); then those routes with their numbers and
+//!   short chances, `choose_route` previewing each. The route order and
+//!   the recommendation are untouched. Absent with the orb blocked or with
+//!   no such route. An offer that was due but withheld logs `craft:
+//!   fracture offer withheld: ` with the engine's refusal of the gamble,
+//!   or `gamble does not fit`.
+//! - **A better route while guiding** (1.0.2, [`proposal_view`],
+//!   docs/models/crafting-slots-spec.md § "A better route while guiding"):
+//!   a hit or a miss, from a grab or the screen alike, that gained a target
+//!   its step was not aiming at, or the harder of the targets it aimed at
+//!   (`ch_engine::Engine::windfalls`), raises a proposal while the guide is
+//!   still active; an unexpected change, replan and done raise none. Its
+//!   readings of the item now (the remainder of the guide's route, the
+//!   other routes, the Fracturing Orb) are worked out once, when it is
+//!   raised. It is shown only with at least one alternative better than
+//!   finishing the route from the item now: more likely (beyond the
+//!   engine's tolerance), or, with the cost on, cheaper per finished item,
+//!   no base price counted in either ([`PROPOSAL_NOTE`]). The best route
+//!   that fractures first (only when the orb can fracture a gained target)
+//!   and the best other route are the alternatives; the fracture column,
+//!   titled for the gained target, says its route is better `whichever
+//!   target the orb fractures`, since its chance and cost are the route's
+//!   over the whole pool. The guide never
+//!   switches by itself: [`Craft::switch_route`] starts the chosen route on
+//!   the item now, history cleared; [`Craft::keep_route`] dismisses it; the
+//!   next outcome replaces it, and a refusal leaves the craft unchanged.
+//!   A step's aims are the targets of the step shown, or of the guide's
+//!   next step, when its id is the outcome's step; when neither is, the
+//!   aims are unknown and no windfall is read (an empty list would call
+//!   every gain unaimed). Each kept outcome whose reading found a windfall
+//!   logs, after its `craft: <hit|miss> at <step>` line, `craft: windfall
+//!   <mod id> <unaimed|harder>[, ...]; ` and what the proposal came to
+//!   (`proposal: shown <n>`; `proposal: none better (compared <blueprint
+//!   id> by <cost|chance>[, ...])`, the candidate of each kind the
+//!   proposal compared, the fracture kind first, as [`best_route`] picked
+//!   and ranked it, or `(compared no route)`; `proposal: none better (the
+//!   remainder's chance is unknown)`; `remainder refused: <why>`), with
+//!   `; fracture gamble refused: <why>` when the orb's reading was
+//!   refused; `craft: windfalls refused: <why>` when the engine refused
+//!   the reading, and `craft: windfalls not read at <step>: aims unknown`
+//!   ([`Craft::windfall_line`]). Mod ids, step ids and the engine's words
+//!   only, never item text.
 //!
 //! The copy marked Rust's in `docs/crafting-helper/ui-design.md` §
 //! "Rust-produced copy" is made here: a step's instruction and target
-//! modifiers ([`step_instruction`], [`step_targets`]), [`odds_words`],
+//! modifiers ([`step_instruction`], [`step_targets`]), [`odds_words`]
+//! (shown split, [`odds_percent`] and [`odds_detail`]), [`chance_short`]
+//! and [`chance_detail`], the cost lines, the fracture offer's and the
+//! proposal's words ([`fracture_offer_view`], [`proposal_view`]),
 //! a reveal step's [`blocker_line`], an essence swap's [`survival_line`], [`fallback_line`], [`desecration_fallback_line`], [`floor_options`], the branch lines
 //! ([`branch_lines`], [`state_branch_lines`]) and the history summary
 //! ([`summary`]).
@@ -104,20 +173,24 @@ use ch_engine::ch_blueprint::catalogue::{
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
 use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources};
 use ch_engine::ch_item::{self, Item, Rarity};
-use ch_engine::cost::{self, BasePrice, Basis, PriceBook, Unpriced, NOT_ITEMS};
+use ch_engine::chain::TOLERANCE;
+use ch_engine::cost::{self, BasePrice, Basis, Per, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
-    catalogue_item, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
-    EssenceSwap, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
-    Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod,
+    catalogue_item, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
+    EssenceSwap, FractureGamble, GambleTarget, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
+    Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod, Windfall, WindfallWhy,
 };
 
-use crate::prices::Prices;
+use crate::prices::{NoPrice, Prices};
 use crate::settings::CatalogueEntry;
+use crate::trade::CraftTargets;
 use crate::view::{
-    BlockedFrom, ChosenTarget, CraftBlockedEntry, CraftBlockedView, CraftItemView, CraftMode,
-    CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
-    ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
-    PreviewView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView,
+    BlockedFrom, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry, CraftBlockedView,
+    CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
+    FractureOfferView, FractureRouteView, FractureTargetView,
+    FracturedBaseEntry, FracturedBaseView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
+    PreviewView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
+    ProposalCostLineView, ProposalUseView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteProposalView,
     RouteView, StepLineView, TargetChoice, TargetChoices,
 };
 
@@ -147,6 +220,84 @@ pub(crate) struct Guiding {
     /// What the engine said to do next, on `item`.
     next: Next,
     history: Vec<HistoryEntry>,
+    /// The windfalls of the last kept outcome (1.0.2): what a proposal of a
+    /// better route is built from ([`proposal_view`]). The next kept
+    /// outcome replaces it, `keep_route` and a switch clear it.
+    proposal: Option<Raised>,
+    /// What the last kept outcome's windfall reading came to, for its
+    /// `diag.log` line ([`Craft::windfall_line`]).
+    reading: Reading,
+}
+
+/// What a kept outcome's windfall reading came to ([`keep`]), for the line
+/// [`Craft::windfall_line`] writes to `diag.log`.
+#[derive(Debug, Clone, Default)]
+enum Reading {
+    /// No windfall found, or none read on a guide no longer active: no
+    /// line.
+    #[default]
+    Quiet,
+    /// Neither the step shown nor the guide's next step is the outcome's
+    /// step, so the targets it aimed at are unknown: nothing was read.
+    AimsUnknown { step: String },
+    /// `ch_engine::Engine::windfalls` refused, with its words.
+    Refused(String),
+    /// Windfalls found: [`Guiding::proposal`] holds them.
+    Found,
+}
+
+/// A hit or a miss that gained targets its step did not plan on
+/// (`ch_engine::Engine::windfalls`), kept until the next outcome, with the
+/// engine's readings of the item it left that a proposal compares: worked
+/// out once, as the item, the targets and the blocked list do not change
+/// until the next outcome. The prices are read when the view is built.
+#[derive(Debug, Clone)]
+struct Raised {
+    windfalls: Vec<Windfall>,
+    /// The guide's own blueprint from the item now (`Engine::remainder`).
+    rest: Option<Route>,
+    /// Why the engine refused the remainder, in its words.
+    rest_refused: Option<String>,
+    /// The engine's routes for the item now, the guide's blueprint left
+    /// out, in plan order.
+    others: Vec<Route>,
+    /// The Fracturing Orb on the item now, when it fits.
+    gamble: Option<FractureGamble>,
+    /// Why the engine refused to read the Fracturing Orb on the item now,
+    /// in its words.
+    gamble_refused: Option<String>,
+}
+
+impl Raised {
+    /// The readings for `windfalls` on `item`, with `guide`'s targets and
+    /// blocked list.
+    fn new(engine: &Engine, guide: &Guide, item: &Item, windfalls: Vec<Windfall>) -> Raised {
+        let (targets, blocked) = (&guide.targets, &guide.blocked);
+        let (rest, rest_refused) = match engine.remainder(guide, item) {
+            Ok(route) => (Some(route), None),
+            Err(why) => (None, Some(why.to_string())),
+        };
+        let (gamble, gamble_refused) = match engine.fracture_gamble(item, targets, blocked) {
+            Ok(gamble) => (gamble, None),
+            Err(why) => (None, Some(why.to_string())),
+        };
+        Raised {
+            windfalls,
+            rest,
+            rest_refused,
+            gamble,
+            gamble_refused,
+            others: engine
+                .plan(item, targets, blocked)
+                .map(|plan| {
+                    plan.routes
+                        .into_iter()
+                        .filter(|r| r.blueprint != guide.blueprint)
+                        .collect()
+                })
+                .unwrap_or_default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -173,6 +324,10 @@ pub(crate) struct Craft {
     /// The base price typed for this craft (`set_base_price`); cleared by
     /// a grab outside guiding, never saved.
     base_price: Option<BasePrice>,
+    /// How the fractured-base note builds its bases: a test's builder
+    /// (`crate::App::set_fractured_base_builder`), or `None` for
+    /// `ch_engine::fractured_base_item`.
+    pub(crate) base_builder: Option<BaseBuilder>,
 }
 
 /// What the costs read, with *Show average cost* on: the hour's prices by
@@ -182,6 +337,9 @@ pub(crate) struct Craft {
 pub(crate) struct Costing {
     book: Option<PriceBook>,
     thin: BTreeMap<String, u64>,
+    /// Why the Chaos or Divine Orb has no price, for the headline's left
+    /// out unit.
+    missing: BTreeMap<String, NoPrice>,
 }
 
 impl Costing {
@@ -202,6 +360,15 @@ impl Costing {
                 .iter()
                 .filter(|(_, ip)| ip.thin && ip.price.is_some())
                 .map(|(id, ip)| (id.clone(), ip.traded.unwrap_or(0)))
+                .collect(),
+            missing: [cost::CHAOS_ORB, cost::DIVINE_ORB]
+                .iter()
+                .filter_map(|id| {
+                    let reason = p.items.get(*id).map_or(Some(NoPrice::NoMarket), |ip| {
+                        ip.price.is_none().then_some(ip.reason).flatten()
+                    })?;
+                    Some((id.to_string(), reason))
+                })
                 .collect(),
         }
     }
@@ -278,14 +445,48 @@ fn plannable(engine: Option<&Engine>, text: &str) -> Result<Grabbed, String> {
     }
 }
 
-/// What the item's base can roll at its item level.
+/// What the item's base can roll at its item level, and the modifiers only
+/// an essence adds to it there (1.0.2).
 fn valid_mods(item: &Item) -> Vec<ValidMod<'static>> {
     let Ok((data, variant)) = ch_data::variant_of(item) else {
         return Vec::new();
     };
     let level = item.item_level.as_ref().map_or(0, |l| l.value);
     let valid = data.valid_mods(variant, level);
-    valid.normal.into_iter().chain(valid.desecrated).collect()
+    valid
+        .normal
+        .into_iter()
+        .chain(valid.desecrated)
+        .chain(valid.essence)
+        .collect()
+}
+
+/// The name of the essence that alone adds `m` on the item's variant, for a
+/// modifier of the `essence` section (1.0.2): the class's essence entry
+/// whose match the load wrote in. `None` for every other modifier.
+fn essence_only_name(item: &Item, m: &ValidMod<'_>) -> Option<String> {
+    if m.section != Section::Essence {
+        return None;
+    }
+    let (data, variant) = ch_data::variant_of(item).ok()?;
+    data.essences
+        .iter()
+        .find(|e| {
+            e.matches
+                .get(variant)
+                .and_then(Option::as_ref)
+                .is_some_and(|x| x.mod_id == m.id)
+        })
+        .map(|e| e.name.clone())
+}
+
+/// Why a second essence-only modifier cannot be chosen while `chosen` is:
+/// an essence's modifier is crafted, and an item holds one
+/// (`one-crafted-one-desecrated`, documented).
+fn second_essence_only(chosen: &str) -> String {
+    format!(
+        "Only one modifier an essence alone adds: an item holds one crafted modifier, and {chosen} is chosen"
+    )
 }
 
 /// Whether `target` is one the item can take: a modifier its base rolls at
@@ -304,6 +505,43 @@ fn target_problem(valid: &[ValidMod<'_>], target: &Target) -> Option<String> {
         )),
         _ => None,
     }
+}
+
+/// The floor "As high as possible" accepts for `m` with `blocked`: the best
+/// tier a usable guaranteed currency (essence, alloy, liquid emotion) adds,
+/// never better than the best tier ([`ch_engine::flexible_floor`]); a
+/// desecrated modifier's best tier.
+fn flexible_floor_of(item: &Item, m: &ValidMod<'_>, blocked: &[String]) -> u32 {
+    if m.section != Section::Normal {
+        return m.best_tier;
+    }
+    let Ok((data, variant)) = ch_data::variant_of(item) else {
+        return m.best_tier;
+    };
+    let level = item.item_level.as_ref().map_or(0, |l| l.value);
+    ch_engine::flexible_floor(data, variant, level, m.id, m.best_tier, blocked)
+}
+
+/// The targets as the engine and every line read them: each flexible
+/// floor-less target ("As high as possible", [`Target::flexible`]) with its
+/// floor in force written in over this craft's blocked list, the flag
+/// kept; every other target as chosen. The engine would work out the same
+/// floor; writing it in lets the lines that read a floor from the list
+/// agree with it.
+fn resolved_targets(item: &Item, targets: &[Target], blocked: &[String]) -> Vec<Target> {
+    let valid = valid_mods(item);
+    targets
+        .iter()
+        .map(|t| {
+            let mut t = t.clone();
+            if t.floor.is_none() && t.flexible {
+                if let Some(m) = valid.iter().find(|m| m.id == t.mod_id) {
+                    t.floor = Some(flexible_floor_of(item, m, blocked));
+                }
+            }
+            t
+        })
+        .collect()
 }
 
 /// One side's count against its limit, for the target choices.
@@ -536,6 +774,28 @@ impl Craft {
     }
 
     /// While guiding: the guide's status.
+    /// What the trade panel fills from (`crate::trade::CraftTargets`): the
+    /// planning or guiding item's class and base type and the targets with
+    /// their floors in force, in list order; `None` in none or refused, or
+    /// with no target.
+    pub(crate) fn trade_targets(&self, settings: &[String]) -> Option<CraftTargets> {
+        let (item, targets) = match &self.mode {
+            Mode::Planning(g) => (
+                &g.item,
+                resolved_targets(&g.item, &self.targets, &self.effective_blocked(settings)),
+            ),
+            Mode::Guiding(g) => (&g.item.item, g.guide.targets.clone()),
+            Mode::None | Mode::Refused(_) => return None,
+        };
+        let targets: Vec<(String, u32)> = target_floors(item, &targets);
+        (!targets.is_empty()).then(|| CraftTargets {
+            class: item.class.as_str().to_string(),
+            base: item.base_type.clone(),
+            targets,
+            item_level: item.item_level.as_ref().map(|l| l.value),
+        })
+    }
+
     pub(crate) fn guide_status(&self) -> Option<GuideStatusView> {
         match &self.mode {
             Mode::Guiding(g) => Some(status_view(&g.guide.status)),
@@ -602,7 +862,11 @@ impl Craft {
         let valid = valid_mods(&grabbed.item);
         let mut list: Vec<Target> = Vec::new();
         for t in targets {
-            let t = Target::new(t.mod_id.trim(), t.floor);
+            // No floor is "As high as possible": the flexible floor.
+            let t = match t.floor {
+                Some(floor) => Target::new(t.mod_id.trim(), Some(floor)),
+                None => Target::flexible(t.mod_id.trim()),
+            };
             if let Some(why) = target_problem(&valid, &t) {
                 return Err(why);
             }
@@ -698,12 +962,10 @@ impl Craft {
         if self.targets.is_empty() {
             return Err("no target is chosen, so there is no route".to_string());
         }
+        let blocked = self.effective_blocked(settings);
+        let targets = resolved_targets(&grabbed.item, &self.targets, &blocked);
         let plan = engine
-            .plan(
-                &grabbed.item,
-                &self.targets,
-                &self.effective_blocked(settings),
-            )
+            .plan(&grabbed.item, &targets, &blocked)
             .map_err(|why| why.to_string())?;
         if !plan.routes.iter().any(|r| r.blueprint == blueprint) {
             return Err(format!("`{blueprint}` is not a route for this item"));
@@ -725,15 +987,16 @@ impl Craft {
             return Err("no target is chosen".to_string());
         }
         let blocked = self.effective_blocked(settings);
+        let targets = resolved_targets(&grabbed.item, &self.targets, &blocked);
         let plan = engine
-            .plan(&grabbed.item, &self.targets, &blocked)
+            .plan(&grabbed.item, &targets, &blocked)
             .map_err(|why| why.to_string())?;
         let Some(route) = previewed(&plan.routes, self.chosen_route.as_deref()) else {
             return Err("no route reaches these targets".to_string());
         };
         let id = route.blueprint.clone();
         let Started { guide, route, next } = engine
-            .start(&id, &grabbed.item, &self.targets, &blocked)
+            .start(&id, &grabbed.item, &targets, &blocked)
             .map_err(|e| e.to_string())?;
         self.mode = Mode::Guiding(Box::new(Guiding {
             guide,
@@ -741,6 +1004,8 @@ impl Craft {
             item: grabbed,
             next,
             history: Vec::new(),
+            proposal: None,
+            reading: Reading::Quiet,
         }));
         Ok(Done {
             diag: format!("craft: accepted {id}"),
@@ -760,6 +1025,77 @@ impl Craft {
         })
     }
 
+    /// While guiding, a better route is proposed now (with *Show average
+    /// cost* on, `costing`): the status line points at it after an outcome.
+    pub(crate) fn proposal_shown(&self, engine: Option<&Engine>, costing: Option<&Costing>) -> bool {
+        matches!(&self.mode, Mode::Guiding(g) if proposal_view(engine, g, costing).is_some())
+    }
+
+    /// While guiding, right after an outcome was kept: the `diag.log` line
+    /// of its windfall reading (with *Show average cost* on, `costing`), or
+    /// `None` when it found no windfall ([`reading_line`]).
+    pub(crate) fn windfall_line(&self, engine: Option<&Engine>, costing: Option<&Costing>) -> Option<String> {
+        match &self.mode {
+            Mode::Guiding(g) => reading_line(engine, g, costing),
+            _ => None,
+        }
+    }
+
+    /// `switch_route`: only while a proposal is shown, to one of its
+    /// alternatives; starts that route on the item now with the guide's
+    /// targets and blocked list (the base price is the craft's, kept), the
+    /// history cleared. Refused, the craft unchanged, otherwise or when the
+    /// engine cannot start it.
+    pub(crate) fn switch_route(
+        &mut self,
+        engine: Option<&Engine>,
+        blueprint: &str,
+        costing: Option<&Costing>,
+    ) -> CommandResult {
+        let Mode::Guiding(g) = &mut self.mode else {
+            return Err("no craft is in progress".to_string());
+        };
+        let engine = engine.ok_or("the shipped blueprints did not load")?;
+        let proposal =
+            proposal_view(Some(engine), g, costing).ok_or("no better route is proposed")?;
+        let Some(alt) = proposal.alternatives.iter().find(|a| a.blueprint == blueprint) else {
+            return Err(format!("`{blueprint}` is not a route the proposal offers"));
+        };
+        let Started { guide, route, next } = engine
+            .start(blueprint, &g.item.item, &g.guide.targets, &g.guide.blocked)
+            .map_err(|e| e.to_string())?;
+        let title = alt.title.clone();
+        **g = Guiding {
+            guide,
+            route,
+            item: g.item.clone(),
+            next,
+            // A state-ordered route numbers its steps from the history.
+            history: Vec::new(),
+            proposal: None,
+            reading: Reading::Quiet,
+        };
+        Ok(Done {
+            diag: format!("craft: switched to {blueprint}"),
+            status: format!("Route switched: {title}. This craft's history is cleared."),
+        })
+    }
+
+    /// `keep_route`: dismisses the proposal shown, until the next windfall.
+    pub(crate) fn keep_route(&mut self, engine: Option<&Engine>, costing: Option<&Costing>) -> CommandResult {
+        let Mode::Guiding(g) = &mut self.mode else {
+            return Err("no craft is in progress".to_string());
+        };
+        if proposal_view(engine, g, costing).is_none() {
+            return Err("no better route is proposed".to_string());
+        }
+        g.proposal = None;
+        Ok(Done {
+            diag: "craft: kept the route".to_string(),
+            status: "Kept the current route.".to_string(),
+        })
+    }
+
     /// The planning item, or why a planning command cannot run now.
     fn planning_item(&self) -> Result<&Grabbed, String> {
         match &self.mode {
@@ -773,11 +1109,24 @@ impl Craft {
 
     /// The view of the craft, with the Settings blocked list now, and with
     /// *Show average cost* on what the costs read.
+    #[cfg(test)]
     pub(crate) fn view(
         &self,
         engine: Option<&Engine>,
         settings: &[String],
         costing: Option<&Costing>,
+    ) -> CraftView {
+        self.view_logged(engine, settings, costing, &mut Vec::new())
+    }
+
+    /// [`Craft::view`], with a `diag.log` line in `diag` for each target
+    /// the fractured-base note could not build or plan a base for.
+    pub(crate) fn view_logged(
+        &self,
+        engine: Option<&Engine>,
+        settings: &[String],
+        costing: Option<&Costing>,
+        diag: &mut Vec<String>,
     ) -> CraftView {
         let mut view = CraftView {
             mode: self.mode(),
@@ -789,7 +1138,7 @@ impl Craft {
             Mode::None => {}
             Mode::Refused(why) => view.refusal = Some(why.clone()),
             Mode::Planning(g) => {
-                view.planning = Some(self.planning_view(engine, g, settings, costing))
+                view.planning = Some(self.planning_view(engine, g, settings, costing, diag))
             }
             Mode::Guiding(g) => view.guiding = Some(guiding_view(engine, g, costing)),
         }
@@ -802,15 +1151,23 @@ impl Craft {
         grabbed: &Grabbed,
         settings: &[String],
         costing: Option<&Costing>,
+        diag: &mut Vec<String>,
     ) -> PlanningView {
         let item = &grabbed.item;
         let valid = valid_mods(item);
         let counts = side_counts(item, &valid, &self.targets);
+        let effective = self.effective_blocked(settings);
+        let resolved = resolved_targets(item, &self.targets, &effective);
         let mut choices = TargetChoices {
             prefixes: Vec::new(),
             suffixes: Vec::new(),
             desecrated: Vec::new(),
+            essence: Vec::new(),
         };
+        // The essence-only target chosen, if any: a craft holds one.
+        let essence_chosen = valid.iter().find(|m| {
+            m.section == Section::Essence && self.targets.iter().any(|t| t.mod_id == m.id)
+        });
         for m in &valid {
             let is_chosen = self.targets.iter().any(|t| t.mod_id == m.id);
             // Disabled only when ticking it would take a full side past
@@ -822,15 +1179,29 @@ impl Craft {
                 }),
                 _ => None,
             };
+            let disabled = match essence_chosen {
+                Some(other) if !is_chosen && m.section == Section::Essence => {
+                    let name = essence_only_name(item, other)
+                        .map_or_else(|| mod_text(other.lines), |e| format!("{e}'s modifier"));
+                    Some(second_essence_only(&name))
+                }
+                _ => disabled,
+            };
             let choice = TargetChoice {
                 mod_id: m.id.to_string(),
                 side: mod_side(m.kind),
                 text: mod_text(m.lines),
                 best_tier: m.best_tier,
-                floors: floor_options(m.best_tier, m.tiers.iter().map(|t| t.tier)),
+                floors: floor_options(
+                    m.best_tier,
+                    flexible_floor_of(item, m, &effective),
+                    m.tiers.iter().map(|t| t.tier),
+                ),
                 disabled,
+                essence: essence_only_name(item, m),
             };
             match (m.section, m.kind) {
+                (Section::Essence, _) => choices.essence.push(choice),
                 (Section::Desecrated, _) => choices.desecrated.push(choice),
                 (Section::Normal, Kind::Prefix) => choices.prefixes.push(choice),
                 (Section::Normal, Kind::Suffix) => choices.suffixes.push(choice),
@@ -839,15 +1210,17 @@ impl Craft {
         let targets: Vec<ChosenTarget> = self
             .targets
             .iter()
-            .filter_map(|t| {
+            .zip(&resolved)
+            .filter_map(|(t, r)| {
                 let m = valid.iter().find(|m| m.id == t.mod_id)?;
                 Some(ChosenTarget {
                     mod_id: t.mod_id.clone(),
                     side: mod_side(m.kind),
                     desecrated: m.section == Section::Desecrated,
+                    essence: essence_only_name(item, m),
                     text: mod_text(m.lines),
                     floor: t.floor,
-                    floor_in_force: t.floor.unwrap_or(m.best_tier),
+                    floor_in_force: r.floor.unwrap_or(m.best_tier),
                     best_tier: m.best_tier,
                 })
             })
@@ -857,7 +1230,6 @@ impl Craft {
             .map(|t| (t.mod_id.clone(), t.floor_in_force))
             .collect();
 
-        let effective = self.effective_blocked(settings);
         let blocked = CraftBlockedView {
             blocked: effective
                 .iter()
@@ -886,10 +1258,11 @@ impl Craft {
             Some(engine) if !self.targets.is_empty() => Some(preview(
                 engine,
                 item,
-                &self.targets,
+                &resolved,
                 &effective,
                 self.chosen_route.as_deref(),
                 costing.map(|c| (c, self.base_price)),
+                (self.base_builder, diag),
             )),
             _ => None,
         };
@@ -924,6 +1297,10 @@ fn observe(
         (Some(before), _) if before == text => return GrabEffect::Unchanged,
         (None, Ok(after)) if same_key(&g.item.item, &after.item) => {
             g.item = after.clone();
+            // A proposal is worked out again on the grabbed item.
+            if let Some(raised) = g.proposal.take() {
+                g.proposal = Some(Raised::new(engine, &g.guide, &g.item.item, raised.windfalls));
+            }
             return GrabEffect::MatchesScreen;
         }
         _ => {}
@@ -1068,6 +1445,26 @@ fn keep(
     }
     let summary = summary(&outcome, &after.item);
     let result = outcome_word(outcome.result);
+    // A windfall raises a proposal only while the guide is still active;
+    // an unexpected change has none. With the step's aims unknown nothing
+    // is read: an empty list would make every gain look unaimed. The next
+    // outcome replaces it.
+    let (windfalls, reading) = match step_aims(shown, &g.next, &outcome.step) {
+        None => (
+            Vec::new(),
+            Reading::AimsUnknown {
+                step: outcome.step.clone(),
+            },
+        ),
+        Some(_) if guide.status != Status::Active => (Vec::new(), Reading::Quiet),
+        Some(aims) => match engine.windfalls(&guide, &aims, &outcome, &after.item) {
+            Ok(found) if found.is_empty() => (found, Reading::Quiet),
+            Ok(found) => (found, Reading::Found),
+            Err(why) => (Vec::new(), Reading::Refused(why.to_string())),
+        },
+    };
+    g.proposal = (!windfalls.is_empty()).then(|| Raised::new(engine, &guide, &after.item, windfalls));
+    g.reading = reading;
     g.history.push(HistoryEntry {
         number,
         step: outcome.step.clone(),
@@ -1080,6 +1477,84 @@ fn keep(
     g.item = after;
     g.next = outcome.next;
     (result, outcome.step, summary)
+}
+
+/// The targets of the step `step` the change was for: the step as shown
+/// when it is that step, else the guide's next step when it is; `None`
+/// (aims unknown) when neither is.
+fn step_aims(shown: Option<&Shown>, next: &Next, step: &str) -> Option<Vec<String>> {
+    shown
+        .filter(|s| s.step.id == step)
+        .map(|s| s.step.targets.clone())
+        .or_else(|| match next {
+            Next::Step { step: next } if next.id == step => Some(next.targets.clone()),
+            _ => None,
+        })
+}
+
+/// The `diag.log` line of the last kept outcome's windfall reading on `g`
+/// (with *Show average cost* on, `costing`): `craft: windfall <mod id>
+/// <unaimed|harder>[, ...]; ` and what the proposal came to (`proposal:
+/// shown <n>`; `proposal: none better (compared <blueprint id> by
+/// <cost|chance>[, ...])`, the candidate of each kind [`proposal_picks`]
+/// compared, the fracture kind first, or `(compared no route)`; `proposal:
+/// none better (the remainder's chance is unknown)`; `remainder refused:
+/// <why>`), then
+/// `; fracture gamble refused: <why>` when the orb's reading was refused;
+/// `craft: windfalls refused: <why>` when the engine refused the reading;
+/// `craft: windfalls not read at <step>: aims unknown`. `None` when the
+/// reading found no windfall. Modifier ids, step ids and the engine's
+/// refusal words only: never item text.
+fn reading_line(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>) -> Option<String> {
+    match &g.reading {
+        Reading::Quiet => None,
+        Reading::AimsUnknown { step } => Some(format!("craft: windfalls not read at {step}: aims unknown")),
+        Reading::Refused(why) => Some(format!("craft: windfalls refused: {why}")),
+        Reading::Found => {
+            let raised = g.proposal.as_ref()?;
+            let found: Vec<String> = raised
+                .windfalls
+                .iter()
+                .map(|w| match w.why {
+                    WindfallWhy::Unaimed => format!("{} unaimed", w.mod_id),
+                    WindfallWhy::Harder { .. } => format!("{} harder", w.mod_id),
+                })
+                .collect();
+            let came_to = match (&raised.rest_refused, proposal_view(engine, g, costing)) {
+                (Some(why), _) => format!("remainder refused: {why}"),
+                (None, Some(p)) => format!("proposal: shown {}", p.alternatives.len()),
+                (None, None) if raised.rest.as_ref().is_some_and(|r| r.chance.chance.is_none()) => {
+                    "proposal: none better (the remainder's chance is unknown)".to_string()
+                }
+                (None, None) => {
+                    let picks = proposal_picks(engine, g, costing);
+                    format!("proposal: none better ({})", compared_words(picks.as_ref()))
+                }
+            };
+            let mut line = format!("craft: windfall {}; {came_to}", found.join(", "));
+            if let Some(why) = &raised.gamble_refused {
+                line.push_str(&format!("; fracture gamble refused: {why}"));
+            }
+            Some(line)
+        }
+    }
+}
+
+/// What a proposal that came to none better compared, for its `diag.log`
+/// line: `compared <blueprint id> by <cost|chance>[, ...]`, the fracture
+/// kind's candidate first, then the other route's, each as [`best_route`]
+/// picked and ranked it; `compared no route` when neither kind had one.
+fn compared_words(picks: Option<&Picks>) -> String {
+    let entries: Vec<String> = picks
+        .into_iter()
+        .flat_map(|p| p.fracture.map(|(_, route, ranked)| (route, ranked)).into_iter().chain(p.route))
+        .map(|(route, ranked)| format!("{} by {}", route.blueprint, ranked.word()))
+        .collect();
+    if entries.is_empty() {
+        "compared no route".to_string()
+    } else {
+        format!("compared {}", entries.join(", "))
+    }
 }
 
 /// The route `chosen` names while it applies, or the engine's first.
@@ -1096,6 +1571,7 @@ fn preview(
     blocked: &[String],
     chosen: Option<&str>,
     costing: Option<(&Costing, Option<BasePrice>)>,
+    (builder, diag): (Option<BaseBuilder>, &mut Vec<String>),
 ) -> PreviewView {
     let plan = match engine.plan(item, targets, blocked) {
         Ok(plan) => plan,
@@ -1113,6 +1589,8 @@ fn preview(
                 relaxation: None,
                 fractured: None,
                 recommendation: None,
+                fractured_base: None,
+                fracture_offer: None,
             }
         }
     };
@@ -1135,6 +1613,8 @@ fn preview(
             relaxation: relaxation(engine, item, targets, blocked),
             fractured,
             recommendation: None,
+            fractured_base: None,
+            fracture_offer: None,
         };
     };
     let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
@@ -1217,10 +1697,7 @@ fn preview(
             number: i + 1,
             blueprint: r.blueprint.clone(),
             name: r.name.clone(),
-            chance: r
-                .chance
-                .chance
-                .map_or_else(|| "chance unknown".to_string(), chance_percent),
+            chance: chance_short(r),
             recommended: recommended.as_deref() == Some(r.blueprint.as_str()),
         })
         .collect();
@@ -1239,7 +1716,9 @@ fn preview(
             blueprint: route.blueprint.clone(),
             name: route.name.clone(),
             source: source_line(&route.source),
-            chance: chance_line(blueprint, route, &steps),
+            chance: chance_short(route),
+            chance_words: chance_words(route),
+            chance_detail: chance_detail(blueprint, route, &steps),
             uses: route
                 .chance
                 .uses
@@ -1265,8 +1744,237 @@ fn preview(
         relaxation: None,
         fractured,
         recommendation,
+        fractured_base: fractured_base_view(
+            engine,
+            item,
+            targets,
+            blocked,
+            costing.map(|(c, _)| c),
+            builder.unwrap_or(ch_engine::fractured_base_item),
+            diag,
+        ),
+        fracture_offer: fracture_offer_view(
+            engine,
+            item,
+            targets,
+            blocked,
+            &plan,
+            &route.blueprint,
+            diag,
+        ),
     }
 }
+
+/// A route whose first planned step is the Fracturing Orb.
+fn fractures_first(route: &Route) -> bool {
+    route.steps.first().is_some_and(|s| s.goal == Goal::Fracture)
+}
+
+/// The sentence every fracture gamble's detail opens with: its odds rest on
+/// `fracture-equally-likely`.
+pub const FRACTURE_EQUALLY_LIKELY: &str =
+    "Each modifier it can fracture is taken as equally likely:";
+
+/// The fracture offer ([`FractureOfferView`]): only when the engine's plan
+/// holds a route whose first step is the Fracturing Orb (the engine's own
+/// reading of a rare with no fractured modifier, four it can fracture and a
+/// target among them, the orb not blocked and the targets fitting), the
+/// orb on the item as a gamble (`ch_engine::Engine::fracture_gamble`) and
+/// those routes, `previewed` the one shown. `None` otherwise: the condition
+/// is never worked out a second way here. An offer that was due (such a
+/// route planned) but withheld goes to `diag` as one `diag.log` line,
+/// `craft: fracture offer withheld: ` and the engine's refusal of the
+/// gamble, or `gamble does not fit` (never item text).
+fn fracture_offer_view(
+    engine: &Engine,
+    item: &Item,
+    targets: &[Target],
+    blocked: &[String],
+    plan: &Plan,
+    previewed: &str,
+    diag: &mut Vec<String>,
+) -> Option<FractureOfferView> {
+    let routes: Vec<FractureRouteView> = plan
+        .routes
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| fractures_first(r))
+        .map(|(i, r)| FractureRouteView {
+            number: i + 1,
+            blueprint: r.blueprint.clone(),
+            chance: chance_short(r),
+            previewed: r.blueprint == previewed,
+        })
+        .collect();
+    if routes.is_empty() {
+        return None;
+    }
+    let gamble = match engine.fracture_gamble(item, targets, blocked) {
+        Ok(Some(gamble)) => gamble,
+        Ok(None) => {
+            diag.push("craft: fracture offer withheld: gamble does not fit".to_string());
+            return None;
+        }
+        Err(why) => {
+            diag.push(format!("craft: fracture offer withheld: {why}"));
+            return None;
+        }
+    };
+    let (text, detail) = gamble_words(&gamble);
+    let others: Vec<String> = gamble.others.iter().map(|s| pool_text(item, s)).collect();
+    Some(FractureOfferView {
+        odds: odds_percent(&gamble.odds),
+        text,
+        detail,
+        targets: gamble
+            .targets
+            .iter()
+            .map(|t| FractureTargetView {
+                mod_id: t.mod_id.clone(),
+                text: mod_text_of(item, &t.mod_id),
+                odds: odds_percent(&t.odds),
+            })
+            .collect(),
+        miss: (!others.is_empty()).then(|| {
+            format!(
+                "On a miss: {} is fractured instead, for good, and holds its slot.",
+                word_list(&others, "or")
+            )
+        }),
+        routes,
+    })
+}
+
+/// A gamble's answer line after its odds, and its detail: `that a
+/// Fracturing Orb fractures a target: <t> of the <n> modifiers it can
+/// fracture are targets, each as likely.` (or why the odds are unknown),
+/// and [`FRACTURE_EQUALLY_LIKELY`] with the simulator's label, then what
+/// the pool leaves out, one sentence each.
+fn gamble_words(gamble: &FractureGamble) -> (String, String) {
+    let text = match &gamble.odds {
+        Odds::Unknown { .. } => "whether a Fracturing Orb fractures a target: whether it can pick the Mark of the Abyssal Lord is not established.".to_string(),
+        Odds::Known { .. } => {
+            let t = gamble.targets.len();
+            format!(
+                "that a Fracturing Orb fractures a target: {t} of the {} modifiers it can fracture {}, each as likely.",
+                gamble.pool,
+                if t == 1 { "is a target" } else { "are targets" }
+            )
+        }
+    };
+    let mut detail = vec![format!("{FRACTURE_EQUALLY_LIKELY} {SIMULATOR_LABEL}.")];
+    if let Odds::Unknown { reason } = &gamble.odds {
+        detail.push(sentence(&format!("the odds are unknown: {reason}")));
+    }
+    detail.extend(gamble.left_out.iter().map(|w| sentence(w)));
+    (text, detail.join(" "))
+}
+
+/// `words` as a sentence: its first letter upper case, a full stop after.
+fn sentence(words: &str) -> String {
+    let mut chars = words.chars();
+    let first: String = chars.next().map(|c| c.to_uppercase().collect()).unwrap_or_default();
+    format!("{first}{}.", chars.as_str())
+}
+
+/// A modifier of the orb's pool as the app writes a modifier: its data
+/// text (values as `#`) when it joins one, else its lines as the item
+/// shows them, without the `(fractured)` marker.
+fn pool_text(item: &Item, shown: &str) -> String {
+    ch_data::join(item)
+        .mods
+        .iter()
+        .find(|jm| {
+            item.modifiers.get(jm.index).is_some_and(|m| {
+                m.lines.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join(" / ") == shown
+            })
+        })
+        .and_then(|jm| jm.matched())
+        .map_or_else(|| unmarked(shown), |m| mod_text_of(item, &m.mod_id))
+}
+
+/// The words the fractured-base note always carries.
+pub const FRACTURED_BASE_NOTE: &str =
+    "Not counted: the fractured base's price, and the annulments to clear an item down to it.";
+
+/// The fractured-base note ([`FracturedBaseView`]): for an item with no
+/// fractured modifier, each normal-section target fractured alone on the
+/// item made Rare (`ch_engine::Engine::fractured_bases`, each base built by
+/// `build`), the best route first (`ch_engine::headline`: the lowest cost
+/// per finished item when every routed entry has one, else the highest
+/// known chance, a tie to the hardest target). Each entry shows its route's
+/// cost per finished item in the three units with *Show average cost* on
+/// and a number (the base not counted), else the route's chance in short,
+/// `no route` when the engine plans none, or [`FRACTURED_BASE_REFUSED`]
+/// with the reason when its base could not be built or planned; that
+/// reason also goes to `diag` as one `diag.log` line naming the target's
+/// modifier id (never item text). `None` with no such target.
+pub(crate) fn fractured_base_view(
+    engine: &Engine,
+    item: &Item,
+    targets: &[Target],
+    blocked: &[String],
+    costing: Option<&Costing>,
+    build: BaseBuilder,
+    diag: &mut Vec<String>,
+) -> Option<FracturedBaseView> {
+    let bases = engine
+        .fractured_bases_with(item, targets, blocked, build)
+        .ok()?;
+    if bases.is_empty() {
+        return None;
+    }
+    for b in &bases {
+        if let Some(why) = &b.refusal {
+            diag.push(format!("craft: fractured base for {} refused: {why}", b.mod_id));
+        }
+    }
+    let units = |route: &Route| {
+        let c = costing?;
+        let book = c.book.as_ref()?;
+        Some((cost::three_units(&route.chance, book, None)?, c))
+    };
+    // The cost per finished item, where it is a full number.
+    let per_item = |b: &ch_engine::FracturedBase| {
+        let route = b.route.as_ref()?;
+        let (u, _) = units(route)?;
+        (!u.at_least && route.chance.chance.is_some_and(|p| p > 0.0)).then_some(u.exalted)
+    };
+    let lead = ch_engine::headline(&bases, per_item);
+    let entry = |b: &ch_engine::FracturedBase| {
+        let result = match (&b.refusal, &b.route) {
+            (Some(why), _) => format!("{FRACTURED_BASE_REFUSED}{why}"),
+            (None, None) => "no route".to_string(),
+            (None, Some(route)) => units(route)
+                .map(|(u, c)| units_line(&u, &unit_amounts(&u, c)))
+                .unwrap_or_else(|| chance_short(route)),
+        };
+        FracturedBaseEntry {
+            mod_id: b.mod_id.clone(),
+            text: format!(
+                "From a base with {} fractured at T{}",
+                mod_text_of(item, &b.mod_id),
+                b.floor
+            ),
+            result,
+            route: b.route.as_ref().map(|r| r.name.clone()),
+        }
+    };
+    Some(FracturedBaseView {
+        headline: lead.map(|h| entry(&bases[h])),
+        others: bases
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| Some(*i) != lead)
+            .map(|(_, b)| entry(b))
+            .collect(),
+        note: FRACTURED_BASE_NOTE.to_string(),
+    })
+}
+
+/// What a fractured-base entry shows before the reason its base could not
+/// be built or planned.
+pub const FRACTURED_BASE_REFUSED: &str = "cannot be planned: ";
 
 /// With no route, the engine's one-target tier relaxation in words: which
 /// floor to lower, to what, and the currency that then adds it.
@@ -1374,6 +2082,7 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
                     targets,
                     uses: Vec::new(),
                     odds: None,
+                    odds_detail: None,
                     fallback: None,
                     blocker: None,
                     survival: None,
@@ -1398,6 +2107,554 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
         history: g.history.clone(),
         // The app's: the screen watch's state is not the craft's.
         watch: None,
+        proposal: proposal_view(engine, g, costing),
+    }
+}
+
+/// What a proposal's note always says.
+pub const PROPOSAL_NOTE: &str = "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.";
+
+/// The current column's line in the row where an alternative says why it
+/// is better: neutral, so the row is never an empty gap under the title.
+pub const PROPOSAL_CURRENT_LINE: &str = "The route you are on.";
+
+/// Every column's Cost row with *Show average cost* off (the setting's
+/// label as the Settings window shows it): the row stays, saying why it
+/// holds no amounts.
+pub const PROPOSAL_COST_OFF: &str =
+    "Off. Turn on Show average cost in Settings to see the least it can cost and the average to finish.";
+
+/// The sentence the status line ends with after an outcome that raised a
+/// proposal: the overlay shows nothing of it.
+pub const PROPOSAL_POINTER: &str = "A better route is proposed in the helper's window.";
+
+/// A better route while guiding ([`RouteProposalView`];
+/// docs/models/crafting-slots-spec.md § "A better route while guiding"),
+/// built from the last kept outcome's windfalls while the guide is active,
+/// on the item now with the guide's targets and blocked list. The remainder
+/// is the guide's own blueprint from here (`ch_engine::Engine::remainder`);
+/// the engine's plan for the item gives the alternatives, the guide's
+/// blueprint left out: the best route whose first step is the Fracturing
+/// Orb, only when a gained target is among the modifiers the orb can
+/// fracture, and the best other route ([`best_route`]). Each is kept only
+/// when it is better ([`better_words`]). `None` with no windfall, the
+/// remainder's chance unknown, or no alternative better. Every cost leaves
+/// the base price out: the item is already paid for.
+fn proposal_view(
+    engine: Option<&Engine>,
+    g: &Guiding,
+    costing: Option<&Costing>,
+) -> Option<RouteProposalView> {
+    let picks = proposal_picks(engine, g, costing)?;
+    let (raised, engine) = (g.proposal.as_ref()?, engine?);
+    let rest = raised.rest.as_ref()?;
+    let item = &g.item.item;
+    let targets = &g.guide.targets;
+    let column = |route: &Route| {
+        let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
+        let (cost, least, to_finish) = costing.map_or((None, None, None), |c| proposal_cost(route, c));
+        let (uses_basis, average_uses) = proposal_uses(route);
+        ProposalColumnView {
+            blueprint: route.blueprint.clone(),
+            title: String::new(),
+            chance: chance_short(route),
+            chance_words: chance_words(route),
+            chance_detail: chance_detail(blueprint, route, &[]),
+            uses_basis,
+            average_uses,
+            first_step: route
+                .steps
+                .first()
+                .map(|s| step_instruction(s, item, targets))
+                .unwrap_or_default(),
+            cost,
+            least,
+            to_finish,
+        }
+    };
+    let alternative = |route: &Route, title: String, kind: ProposalKind, better: String| {
+        let c = column(route);
+        ProposalAlternativeView {
+            blueprint: c.blueprint,
+            title,
+            chance: c.chance,
+            chance_words: c.chance_words,
+            chance_detail: c.chance_detail,
+            uses_basis: c.uses_basis,
+            average_uses: c.average_uses,
+            first_step: c.first_step,
+            cost: c.cost,
+            least: c.least,
+            to_finish: c.to_finish,
+            kind,
+            better,
+            mark: None,
+            odds: None,
+            text: None,
+            detail: None,
+        }
+    };
+
+    let mut alternatives = Vec::new();
+    // Fracture the gained target: the item itself becomes the fractured
+    // base. Only for a gained target the orb can pick.
+    if let Some(gamble) = &raised.gamble {
+        if let Some((target, route, _)) = picks.fracture {
+            if let Some(better) = better_words(route, rest, costing) {
+                let name = mod_text_of(item, &target.mod_id);
+                let (_, detail) = gamble_words(gamble);
+                let mut alt =
+                    alternative(route, format!("Fracture {name}"), ProposalKind::Fracture, better);
+                alt.odds = Some(odds_percent(&target.odds));
+                alt.text = Some(format!(
+                    "that a Fracturing Orb fractures {name}; {} that it fractures a target.",
+                    odds_percent(&gamble.odds)
+                ));
+                alt.detail = Some(detail);
+                alternatives.push((alt, route));
+            }
+        }
+    }
+    if let Some((route, _)) = picks.route {
+        if let Some(better) = better_words(route, rest, costing) {
+            alternatives.push((
+                alternative(
+                    route,
+                    "Another route from this item".to_string(),
+                    ProposalKind::Route,
+                    better,
+                ),
+                route,
+            ));
+        }
+    }
+    if alternatives.is_empty() {
+        return None;
+    }
+    // The best first, marked, and named in the lead line.
+    let costs: Vec<Option<f64>> = alternatives.iter().map(|(_, r)| per_item_cost(r, costing)).collect();
+    let chances: Vec<Option<f64>> = alternatives.iter().map(|(_, r)| r.chance.chance).collect();
+    let (order, ranked) = rank_alternatives(&costs, &chances, per_item_cost(rest, costing));
+    let best = order[0];
+    let others = order[1..].iter().map(|&k| chances[k]).chain([rest.chance.chance]);
+    let mark = rank_mark(ranked, chances[best], others);
+    let lead = lead_words(ranked, &alternatives[best].0.title, alternatives[best].1, rest, costing);
+    let mut slots: Vec<Option<ProposalAlternativeView>> =
+        alternatives.into_iter().map(|(alt, _)| Some(alt)).collect();
+    let mut alternatives: Vec<ProposalAlternativeView> =
+        order.iter().filter_map(|&k| slots[k].take()).collect();
+    alternatives[0].mark = Some(mark.to_string());
+    let text: Vec<String> = raised
+        .windfalls
+        .iter()
+        .map(|w| windfall_sentence(item, w))
+        .collect();
+    Some(RouteProposalView {
+        lead,
+        text: text.join(" "),
+        gained: raised
+            .windfalls
+            .iter()
+            .map(|w| ProposalGainedView {
+                mod_id: w.mod_id.clone(),
+                text: mod_text_of(item, &w.mod_id),
+            })
+            .collect(),
+        current: ProposalColumnView {
+            title: "Finish this route".to_string(),
+            ..column(rest)
+        },
+        current_line: PROPOSAL_CURRENT_LINE.to_string(),
+        alternatives,
+        note: PROPOSAL_NOTE.to_string(),
+        cost_off: costing.is_none().then(|| PROPOSAL_COST_OFF.to_string()),
+    })
+}
+
+/// What was gained, in a sentence: `<modifier> (T<n>) landed, and this step
+/// was not aiming at it.`, or `<modifier> (T<n>) landed: the harder of the
+/// targets this step aimed at (1 in <a>, against 1 in <b> for <other>;
+/// <sources>).`, the sources of both weights named ([`windfall_sources`]).
+fn windfall_sentence(item: &Item, w: &Windfall) -> String {
+    let name = mod_text_of(item, &w.mod_id);
+    let tier = ch_data::join(item)
+        .mods
+        .iter()
+        .filter_map(|jm| jm.matched())
+        .find(|m| m.mod_id == w.mod_id)
+        .map(|m| format!(" (T{})", m.tier))
+        .unwrap_or_default();
+    match &w.why {
+        WindfallWhy::Unaimed => format!("{name}{tier} landed, and this step was not aiming at it."),
+        WindfallWhy::Harder {
+            than,
+            than_weight,
+            than_sources,
+        } => format!(
+            "{name}{tier} landed: the harder of the targets this step aimed at (1 in {:.1}, against 1 in {than_weight:.1} for {}{}).",
+            w.weight.unwrap_or(0.0),
+            mod_text_of(item, than),
+            windfall_sources(&w.sources, than_sources)
+        ),
+    }
+}
+
+/// The sources of a harder windfall's two weights, as `; <sources>` for the
+/// end of its parenthesis: each source once, in order (`weight_sources`'
+/// words), with `, some of them an estimate` when either is flagged one.
+/// Empty when neither counts a weight.
+fn windfall_sources(own: &WeightSources, than: &WeightSources) -> String {
+    let mut sources: Vec<String> = Vec::new();
+    for source in weight_sources(own).into_iter().chain(weight_sources(than)) {
+        if !sources.contains(&source) {
+            sources.push(source);
+        }
+    }
+    if sources.is_empty() {
+        return String::new();
+    }
+    let estimate = if own.estimate || than.estimate {
+        ", some of them an estimate"
+    } else {
+        ""
+    };
+    format!("; {}{estimate}", sources.join("; "))
+}
+
+/// A route's cost per finished item in Exalted Orbs, with no base price,
+/// where it is a full number: nothing left out and a known chance above 0
+/// (as the fractured-base note counts it). `None` with the cost off.
+fn per_item_cost(route: &Route, costing: Option<&Costing>) -> Option<f64> {
+    let book = costing?.book.as_ref()?;
+    let u = cost::three_units(&route.chance, book, None)?;
+    (!u.at_least && route.chance.chance.is_some_and(|p| p > 0.0)).then_some(u.exalted)
+}
+
+/// What [`best_route`] ranked one kind of alternative by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ranked {
+    /// The cost per finished item: the cost on, every candidate with a
+    /// full number.
+    Cost,
+    /// The known chance.
+    Chance,
+}
+
+impl Ranked {
+    fn word(self) -> &'static str {
+        match self {
+            Ranked::Cost => "cost",
+            Ranked::Chance => "chance",
+        }
+    }
+}
+
+/// The candidate of each kind of alternative a proposal compares with
+/// finishing the route, as [`best_route`] picked it, with what it ranked by.
+struct Picks<'a> {
+    /// The best route whose first step is the Fracturing Orb, with the
+    /// gained target the orb can pick: only with the orb's reading and a
+    /// gained target in its pool.
+    fracture: Option<(&'a GambleTarget, &'a Route, Ranked)>,
+    /// The best other route.
+    route: Option<(&'a Route, Ranked)>,
+}
+
+/// The candidates [`proposal_view`] compares with finishing the route on
+/// `g`, and that the `diag.log` reading names ([`reading_line`]): one code
+/// path, so the line cannot drift from the choice. `None` when nothing is
+/// compared: no windfall, no engine, the guide no longer active, or the
+/// remainder refused or its chance unknown (nothing can be called better).
+fn proposal_picks<'a>(engine: Option<&Engine>, g: &'a Guiding, costing: Option<&Costing>) -> Option<Picks<'a>> {
+    let raised = g.proposal.as_ref()?;
+    engine?;
+    if g.guide.status != Status::Active {
+        return None;
+    }
+    raised.rest.as_ref()?.chance.chance?;
+    let fracture = raised.gamble.as_ref().and_then(|gamble| {
+        let gained = raised
+            .windfalls
+            .iter()
+            .find_map(|w| gamble.targets.iter().find(|t| t.mod_id == w.mod_id))?;
+        let kind: Vec<&Route> = raised.others.iter().filter(|r| fractures_first(r)).collect();
+        let (route, ranked) = best_route(&kind, costing)?;
+        Some((gained, route, ranked))
+    });
+    let kind: Vec<&Route> = raised.others.iter().filter(|r| !fractures_first(r)).collect();
+    Some(Picks {
+        fracture,
+        route: best_route(&kind, costing),
+    })
+}
+
+/// The best of one kind of alternative, in the fractured-base note's order
+/// (`ch_engine::headline`): the lowest cost per finished item when the cost
+/// is on and every candidate has a full number, otherwise the highest known
+/// chance; ties within the chain's tolerance go to plan order. With it,
+/// which of the two it ranked by. `None` with no candidate, or none with a
+/// number to compare.
+fn best_route<'a>(candidates: &[&'a Route], costing: Option<&Costing>) -> Option<(&'a Route, Ranked)> {
+    let costs: Vec<Option<f64>> = candidates.iter().map(|r| per_item_cost(r, costing)).collect();
+    let by_cost = !costs.is_empty() && costs.iter().all(Option::is_some);
+    // Lower is better: the cost, or the chance negated.
+    let score = |k: usize| {
+        if by_cost {
+            costs[k]
+        } else {
+            candidates[k].chance.chance.map(|c| -c)
+        }
+    };
+    let mut best: Option<(usize, f64)> = None;
+    for k in 0..candidates.len() {
+        let Some(x) = score(k) else {
+            continue;
+        };
+        if best.is_none_or(|(_, b)| x < b - TOLERANCE * b.abs().max(1.0)) {
+            best = Some((k, x));
+        }
+    }
+    let ranked = if by_cost { Ranked::Cost } else { Ranked::Chance };
+    best.map(|(k, _)| (candidates[k], ranked))
+}
+
+/// Why `alt` is better than finishing the route (`rest`), the verdict
+/// alone (`More likely`, `Cheaper` or `More likely and cheaper`; the
+/// owner, 2026-12-21: the numbers are the Chance and Cost rows'), or
+/// `None` when it is not: more likely, both chances known and `alt`'s
+/// higher by more than the chain's tolerance; cheaper, the cost on, both
+/// with a full cost per finished item and `alt`'s lower by more than the
+/// cost comparison's tolerance (`ch_engine::cost::compare`'s).
+fn better_words(alt: &Route, rest: &Route, costing: Option<&Costing>) -> Option<String> {
+    let likely = match (alt.chance.chance, rest.chance.chance) {
+        (Some(a), Some(r)) => a > r + TOLERANCE,
+        _ => false,
+    };
+    let costs = per_item_cost(alt, costing).zip(per_item_cost(rest, costing));
+    let cheaper = costs.is_some_and(|(a, r)| cheaper_than(a, r));
+    match (likely, cheaper) {
+        (true, false) => Some("More likely".to_string()),
+        (false, true) => Some("Cheaper".to_string()),
+        (true, true) => Some("More likely and cheaper".to_string()),
+        (false, false) => None,
+    }
+}
+
+/// A cost per finished item `a` is cheaper than `r`: lower by more than the
+/// cost comparison's tolerance (`ch_engine::cost::compare`'s).
+fn cheaper_than(a: f64, r: f64) -> bool {
+    r - a > TOLERANCE * r.max(a).max(1.0)
+}
+
+/// `<p>, against <q> to finish this route`: `alt`'s chance, then the
+/// current route's, each as [`said_chance`] says it; `<p>, against this
+/// route, which always finishes` when the current route does.
+fn chances_words(alt: &Route, rest: &Route) -> String {
+    let (a, r) = (said_chance(alt), said_chance(rest));
+    if r == ALWAYS_FINISHES {
+        format!("{a}, against this route, which always finishes")
+    } else {
+        format!("{a}, against {r} to finish this route")
+    }
+}
+
+/// A sentence's word for a certain route, the Chance row's without its
+/// brackets ([`chance_words`]).
+const ALWAYS_FINISHES: &str = "always finishes";
+
+/// A route's chance in a proposal sentence: its short chance, but
+/// `always finishes` for `certain`.
+fn said_chance(route: &Route) -> String {
+    let short = chance_short(route);
+    if short == "certain" {
+        ALWAYS_FINISHES.to_string()
+    } else {
+        short
+    }
+}
+
+/// `about <x> against about <y> Exalted Orbs per finished item`.
+fn totals_words(a: f64, r: f64) -> String {
+    format!(
+        "about {} against about {} Exalted Orbs per finished item",
+        amount_form(a),
+        amount_form(r)
+    )
+}
+
+/// The order [`proposal_view`] shows its alternatives in, best first, as
+/// indices into `costs` and `chances` (each alternative's cost per finished
+/// item and chance), with what it ranked by: by cost, the lower first, when
+/// every alternative has a full cost and one of them is cheaper than
+/// finishing the route (`rest_cost`); otherwise by chance, the higher first
+/// and an unknown one last. Every alternative is better than finishing the
+/// route, so with none cheaper each is more likely, and the chance is what
+/// sets them apart. A stable sort: ties keep the engine's order.
+fn rank_alternatives(costs: &[Option<f64>], chances: &[Option<f64>], rest_cost: Option<f64>) -> (Vec<usize>, Ranked) {
+    let by_cost = costs.iter().all(Option::is_some)
+        && rest_cost.is_some_and(|r| costs.iter().flatten().any(|&a| cheaper_than(a, r)));
+    let mut order: Vec<usize> = (0..costs.len()).collect();
+    if by_cost {
+        order.sort_by(|&a, &b| costs[a].unwrap_or(f64::INFINITY).total_cmp(&costs[b].unwrap_or(f64::INFINITY)));
+        return (order, Ranked::Cost);
+    }
+    order.sort_by(|&a, &b| match (chances[a], chances[b]) {
+        (Some(x), Some(y)) => y.total_cmp(&x),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    });
+    (order, Ranked::Chance)
+}
+
+/// The best alternative's mark: `Most likely` when ranked by chance;
+/// `Cheapest` when by cost, or `Cheapest, less likely` when another column
+/// (an alternative or the current route, `others`' chances) is more likely
+/// by more than the chain's tolerance, so the mark never claims it is the
+/// best at both.
+fn rank_mark(ranked: Ranked, best: Option<f64>, mut others: impl Iterator<Item = Option<f64>>) -> &'static str {
+    match ranked {
+        Ranked::Chance => "Most likely",
+        Ranked::Cost => {
+            if others.any(|o| o.is_some_and(|o| best.is_none_or(|b| o > b + TOLERANCE))) {
+                "Cheapest, less likely"
+            } else {
+                "Cheapest"
+            }
+        }
+    }
+}
+
+/// The proposal's lead line, naming the best alternative (`title`, its
+/// route `best`) against finishing the route: `Best: <title>, about <x>
+/// against about <y> Exalted Orbs per finished item.` when ranked by cost,
+/// `Best: <title>, <p>, against <q> to finish this route.` when by chance
+/// ([`chances_words`]).
+fn lead_words(ranked: Ranked, title: &str, best: &Route, rest: &Route, costing: Option<&Costing>) -> String {
+    match (ranked, per_item_cost(best, costing), per_item_cost(rest, costing)) {
+        (Ranked::Cost, Some(a), Some(r)) => format!("Best: {title}, {}.", totals_words(a, r)),
+        _ => format!("Best: {title}, {}.", chances_words(best, rest)),
+    }
+}
+
+/// The Cost row's first line in a proposal column: the least it can cost,
+/// one pass down the hit path (the owner, 2026-12-21: "whats the minimum
+/// he will have to pay").
+const LEAST_LABEL: &str = "If every step lands first time";
+
+/// The Cost row's second line in a proposal column.
+const TO_FINISH_LABEL: &str = "On average, to finish";
+
+/// A proposal column's Average uses ([`ProposalUseView`]): one attempt's
+/// expected uses over the chance, `to finish`, as the cost to finish counts
+/// them (`ch_engine::cost::three_units`' breakdown: a failed try counted as
+/// starting again on a like item); for a route that never finishes, one
+/// attempt's, `per try`. In [`uses_list`]'s order. No basis and no entry
+/// with nothing spent or the uses unknown.
+fn proposal_uses(route: &Route) -> (Option<String>, Vec<ProposalUseView>) {
+    let Some(uses) = route.chance.uses.as_ref() else {
+        return (None, Vec::new());
+    };
+    let (basis, over) = match route.chance.chance {
+        Some(c) if c > 0.0 => ("to finish", c),
+        _ => ("per try", 1.0),
+    };
+    let entries: Vec<ProposalUseView> = uses_entries(uses, &route.steps)
+        .into_iter()
+        .map(|(name, n)| ProposalUseView {
+            name,
+            count: count_form(n / over),
+        })
+        .collect();
+    if entries.is_empty() {
+        return (None, entries);
+    }
+    (Some(basis.to_string()), entries)
+}
+
+/// A proposal column's cost with no base price ([`route_cost_view`]) and,
+/// with a number, its Cost row's two lines, each in the three units: `If
+/// every step lands first time`, the least it can cost
+/// ([`cost::least_spend`]: one pass down the hit path, each step's
+/// currency and omens once, no miss, retry or restart), and `On average,
+/// to finish`, the route's own total per finished item (the attempt over
+/// the chance; for a route that always finishes, the attempt). The two
+/// differ whenever a step can miss. A route that never finishes: the
+/// average to finish says so in words. No per-attempt figure of its own:
+/// the comparisons use the average to finish ([`per_item_cost`]).
+#[allow(clippy::type_complexity)]
+fn proposal_cost(
+    route: &Route,
+    costing: &Costing,
+) -> (Option<RouteCostView>, Option<ProposalCostLineView>, Option<ProposalCostLineView>) {
+    let Some(cost) = route_cost_view(route, &[], costing, None) else {
+        return (None, None, None);
+    };
+    let Some(book) = costing.book.as_ref() else {
+        return (Some(cost), None, None);
+    };
+    if cost.amounts.is_empty() {
+        return (Some(cost), None, None);
+    }
+    let c = cost::route_cost(&route.chance, book, None);
+    // A currency with no price: the partial, `at least`, as the other
+    // totals; nothing priced on the path, no line.
+    let least = cost::least_spend(&route.steps, book).and_then(|s| {
+        let least = s.cost?;
+        let unit = |id: &str| book.get(id).map(|p| least / p);
+        let u = cost::Units {
+            per: Per::Attempt,
+            exalted: least,
+            chaos: unit(cost::CHAOS_ORB),
+            divine: unit(cost::DIVINE_ORB),
+            at_least: !s.missing.is_empty(),
+            breakdown: Vec::new(),
+            base: None,
+        };
+        Some(amounts_line(LEAST_LABEL, unit_amounts(&u, costing), u.at_least))
+    });
+    // The headline is per finished item below certain, and one attempt,
+    // the whole craft, for a route that always finishes: either way the
+    // average to finish. Otherwise the route never finishes.
+    let finishes = c.certain || cost.basis.as_deref() == Some(basis_words(Per::Item));
+    let to_finish = if finishes {
+        amounts_line(TO_FINISH_LABEL, cost.amounts.clone(), cost.at_least)
+    } else {
+        words_line(TO_FINISH_LABEL, "never, this route does not finish")
+    };
+    (Some(cost), least, Some(to_finish))
+}
+
+/// A proposal Cost line with amounts: `<label>: about <x> Exalted Orbs ·
+/// <y> Chaos Orbs · <z> Divine Orbs` (`at least …` for a partial total), an
+/// orb with no price left out as the headline leaves it.
+fn amounts_line(label: &str, amounts: Vec<CostAmountView>, at_least: bool) -> ProposalCostLineView {
+    let shown: Vec<String> = amounts
+        .iter()
+        .zip(COST_UNITS)
+        .filter_map(|(a, (_, orb))| a.amount.as_deref().map(|n| amount_words(n, orb)))
+        .collect();
+    ProposalCostLineView {
+        label: label.to_string(),
+        text: format!(
+            "{label}: {} {}",
+            if at_least { "at least" } else { "about" },
+            shown.join(" · ")
+        ),
+        amounts,
+        at_least,
+        words: None,
+    }
+}
+
+/// A proposal Cost line in words: `<label>: <words>`.
+fn words_line(label: &str, words: &str) -> ProposalCostLineView {
+    ProposalCostLineView {
+        label: label.to_string(),
+        text: format!("{label}: {words}"),
+        amounts: Vec::new(),
+        at_least: false,
+        words: Some(words.to_string()),
     }
 }
 
@@ -1646,7 +2903,8 @@ fn step_line(
         instruction: step_instruction(step, item, targets),
         targets: step_targets(step, item),
         uses,
-        odds: step.odds.as_ref().map(odds_words),
+        odds: step.odds.as_ref().map(odds_percent),
+        odds_detail: step.odds.as_ref().map(odds_detail),
         fallback: joined_fallback(
             desecration_fallback_line(step),
             blueprint
@@ -2375,6 +3633,16 @@ pub fn odds_words(odds: &Odds) -> String {
     }
 }
 
+/// The odds' detail, kept beside the short form ([`odds_percent`]) for the
+/// page to open on demand: a known chance's basis (its weights, their
+/// sources and dates, `an estimate`), or why the odds are unknown.
+pub fn odds_detail(odds: &Odds) -> String {
+    match odds {
+        Odds::Unknown { reason } => reason.clone(),
+        Odds::Known { basis, .. } => basis.clone(),
+    }
+}
+
 /// The odds' percent form, as [`odds_words`] writes it before the basis:
 /// `~12%`, `~5.0%`, `under 1%`, `certain`, `no chance`; `odds unknown`
 /// for unknown odds.
@@ -2483,16 +3751,24 @@ fn weight_sources(weights: &WeightSources) -> Vec<String> {
         .collect()
 }
 
-/// A target's floor options: `As high as possible (T<best>)`, then
-/// `At least T<n>` per tier the item level reaches, best first.
-pub fn floor_options(best: u32, tiers: impl IntoIterator<Item = u32>) -> Vec<FloorOption> {
+/// A target's floor options: `As high as possible (T<best>)`, or `As high
+/// as possible (T<best>, T<accepted> accepted)` when a guaranteed currency
+/// lowers the flexible floor to `accepted`, then `At least T<n>` per tier
+/// the item level reaches, best first.
+pub fn floor_options(
+    best: u32,
+    accepted: u32,
+    tiers: impl IntoIterator<Item = u32>,
+) -> Vec<FloorOption> {
     let mut tiers: Vec<u32> = tiers.into_iter().collect();
     tiers.sort_unstable();
     tiers.dedup();
-    std::iter::once(FloorOption {
-        floor: None,
-        label: format!("As high as possible (T{best})"),
-    })
+    let label = if accepted > best {
+        format!("As high as possible (T{best}, T{accepted} accepted)")
+    } else {
+        format!("As high as possible (T{best})")
+    };
+    std::iter::once(FloorOption { floor: None, label })
     .chain(tiers.into_iter().map(|t| FloorOption {
         floor: Some(t),
         label: format!("At least T{t}"),
@@ -3007,10 +4283,15 @@ pub fn outcome_title(word: OutcomeWord) -> &'static str {
 // the reroll routes", § "A split removal").
 
 /// A chance from 0 to 1 in the odds' percent forms: `certain` at 1 (within
-/// rounding), `no chance` at 0, else as [`odds_percent`] writes a percent.
+/// rounding), `no chance` at 0, else as [`odds_percent`] writes a percent,
+/// but `over 99%` for one short of certain that would round to `~100%`: a
+/// route whose tries can still end without the item (a fractured
+/// non-target that leaves a target no room) never reads as a sure thing.
 fn chance_percent(chance: f64) -> String {
     if chance >= 1.0 - 1e-9 {
         "certain".to_string()
+    } else if chance >= 0.995 {
+        "over 99%".to_string()
     } else {
         percent_words(chance * 100.0)
     }
@@ -3508,8 +4789,91 @@ fn add_costs(lines: &mut [StepLineView], steps: &[StepView], costing: &Costing) 
     }
 }
 
+/// The three units of a headline (`crafting-cost-spec.md` § "The cost in
+/// three units"): the catalogue id whose price converts it, and the orb's
+/// name.
+const COST_UNITS: [(&str, &str); 3] = [
+    (crate::prices::EXALTED_ORB, "Exalted Orb"),
+    (cost::CHAOS_ORB, "Chaos Orb"),
+    (cost::DIVINE_ORB, "Divine Orb"),
+];
+
+/// An amount of one orb in the tries' form; `under 0.1` for one the form
+/// would show as 0.
+fn amount_form(x: f64) -> String {
+    if x > 0.0 && x < 0.05 {
+        "under 0.1".to_string()
+    } else {
+        count_form(x)
+    }
+}
+
+/// `<amount> <orb>`, the orb's name plural unless the amount is `1`.
+fn amount_words(amount: &str, orb: &str) -> String {
+    format!("{amount} {orb}{}", if amount == "1" { "" } else { "s" })
+}
+
+/// Why an orb of the headline has no amount: its price's reason.
+fn unit_missing_words(orb: &str, why: Option<NoPrice>) -> String {
+    let reason = match why {
+        Some(NoPrice::NoMarket) => "no market against the Exalted Orb in the league that hour",
+        Some(NoPrice::NoVolume) => "its market against the Exalted Orb had no trades that hour",
+        Some(NoPrice::LeagueNotTraded) => "the league had no trades that hour",
+        Some(NoPrice::NoRate) | None => "no price that hour",
+    };
+    format!("No {orb} amount: {reason}.")
+}
+
+/// A headline's amounts in the three units, an orb with no price left out
+/// with why.
+fn unit_amounts(u: &cost::Units, costing: &Costing) -> Vec<CostAmountView> {
+    COST_UNITS
+        .iter()
+        .map(|(id, orb)| {
+            let x = match *id {
+                cost::CHAOS_ORB => u.chaos,
+                cost::DIVINE_ORB => u.divine,
+                _ => Some(u.exalted),
+            };
+            CostAmountView {
+                unit: format!("{orb}s"),
+                amount: x.map(amount_form),
+                missing: x
+                    .is_none()
+                    .then(|| unit_missing_words(orb, costing.missing.get(*id).copied())),
+            }
+        })
+        .collect()
+}
+
+fn basis_words(per: Per) -> &'static str {
+    match per {
+        Per::Item => "per finished item",
+        Per::Attempt => "per attempt",
+    }
+}
+
+/// The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs ·
+/// <z> Divine Orbs per finished item`, `at least …` for a partial total.
+fn units_line(u: &cost::Units, amounts: &[CostAmountView]) -> String {
+    let shown: Vec<String> = amounts
+        .iter()
+        .zip(COST_UNITS)
+        .filter_map(|(a, (_, orb))| a.amount.as_deref().map(|n| amount_words(n, orb)))
+        .collect();
+    format!(
+        "{} {} {}",
+        if u.at_least { "at least" } else { "about" },
+        shown.join(" · "),
+        basis_words(u.per)
+    )
+}
+
 /// The route's average cost (see [`RouteCostView`]): `None` with no
-/// prices.
+/// prices. The headline is `ch_engine::cost::three_units`'s: per finished
+/// item when the chance is known and below certain, per attempt otherwise,
+/// in Exalted, Chaos and Divine Orbs; the detail and the breakdown carry
+/// the rest.
 pub(crate) fn route_cost_view(
     route: &Route,
     lines: &[StepLineView],
@@ -3518,20 +4882,28 @@ pub(crate) fn route_cost_view(
 ) -> Option<RouteCostView> {
     let book = costing.book.as_ref()?;
     let chance = &route.chance;
+    let no_number = |text: String| RouteCostView {
+        text,
+        basis: None,
+        amounts: Vec::new(),
+        at_least: false,
+        detail: Vec::new(),
+        breakdown: Vec::new(),
+        complete: false,
+        thin: None,
+    };
     let Some(totals) = chance.uses.as_ref().or(chance.partial.as_ref()) else {
-        return Some(RouteCostView {
-            text: "No average cost: the route's average uses are unknown, as its chance is."
+        return Some(no_number(
+            "No average cost: the route's average uses are unknown, as its chance is."
                 .to_string(),
-            complete: false,
-            thin: None,
-        });
+        ));
     };
     if chance.unknown.is_none() && !spends(totals) {
         return None;
     }
     let c = cost::route_cost(chance, book, base);
     let mut left_out = unpriced_words(&c.missing);
-    let mut text = if let Some(unknown) = &c.unknown {
+    if let Some(unknown) = &c.unknown {
         let place = unknown
             .step
             .as_ref()
@@ -3540,34 +4912,56 @@ pub(crate) fn route_cost_view(
             Some(l) => format!("everything from step {} (odds unknown)", l.number),
             None => "everything from a step off this list (odds unknown)".to_string(),
         });
-        match c.attempt {
-            Some(a) => format!("{}, not counting {}", money(a), word_list(&left_out, "and")),
-            None => format!("No number: not counting {}", word_list(&left_out, "and")),
-        }
-    } else {
-        match c.attempt {
-            None => format!("No number: not counting {}", word_list(&left_out, "and")),
-            Some(a) => {
-                let mut t = format!("{} per attempt", money(a));
-                if !left_out.is_empty() {
-                    t.push_str(&format!(", not counting {}", word_list(&left_out, "and")));
-                }
-                if let (Some(p), false) = (c.per_item, c.certain) {
-                    t.push_str(&format!("; {} per finished item", money(p)));
-                    t.push_str(&match base {
-                        Some(b) => format!(" with the base at {}", orbs(b.value())),
-                        None => ", the base not counted".to_string(),
-                    });
-                }
-                t
-            }
-        }
+    }
+    let Some(u) = cost::three_units(chance, book, base) else {
+        return Some(no_number(format!(
+            "No number: not counting {}",
+            word_list(&left_out, "and")
+        )));
     };
+
+    let amounts = unit_amounts(&u, costing);
+    let basis = basis_words(u.per);
+    let text = units_line(&u, &amounts);
+
+    let mut detail = Vec::new();
+    detail.push(match (base, u.per) {
+        (Some(b), Per::Item) => format!(
+            "The base at {} is counted once per attempt.",
+            orbs(b.value())
+        ),
+        (Some(b), Per::Attempt) => format!("The base at {} is counted once.", orbs(b.value())),
+        (None, _) => "The base is not counted.".to_string(),
+    });
+    if !left_out.is_empty() {
+        detail.push(format!("Not counting {}.", word_list(&left_out, "and")));
+    }
+    detail.extend(amounts.iter().filter_map(|a| a.missing.clone()));
     // A total carries the chance's label, in the chance's own words.
     let label = chance_label(c.label, &route.steps);
     if !label.is_empty() {
-        text.push_str(&format!(" ({label})"));
+        detail.push(format!("({label})"));
     }
+
+    let mut breakdown: Vec<CostShareView> = u
+        .breakdown
+        .iter()
+        .map(|s| CostShareView {
+            name: item_name(&s.id),
+            uses: Some(count_form(s.uses)),
+            price: amount_words(&amount_form(s.price), "Exalted Orb"),
+            share: amount_words(&amount_form(s.share), "Exalted Orb"),
+        })
+        .collect();
+    if let (Some(b), Some(share)) = (base, u.base) {
+        breakdown.push(CostShareView {
+            name: "The base".to_string(),
+            uses: None,
+            price: orbs(b.value()),
+            share: amount_words(&amount_form(share), "Exalted Orb"),
+        });
+    }
+
     let thin: Vec<String> = totals
         .iter()
         .filter(|(id, &n)| n > 0.0 && book.get(id).is_some())
@@ -3578,6 +4972,11 @@ pub(crate) fn route_cost_view(
         .collect();
     Some(RouteCostView {
         text,
+        basis: Some(basis.to_string()),
+        amounts,
+        at_least: u.at_least,
+        detail,
+        breakdown,
         complete: c.complete,
         thin: (!thin.is_empty())
             .then(|| format!("Thinly traded in the hour: {}.", thin.join(", "))),
@@ -3726,6 +5125,16 @@ fn every_line(lines: &[StepLineView]) -> Vec<&StepLineView> {
 /// Uses as `<n> <name>, …`, in the route's order of first use (the
 /// currency, then its omens), any other after them by id.
 fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
+    let words: Vec<String> = uses_entries(uses, steps)
+        .into_iter()
+        .map(|(name, n)| format!("{} {name}", count_form(n)))
+        .collect();
+    words.join(", ")
+}
+
+/// Each catalogue item `uses` counts above 0, by name with its uses, in
+/// [`uses_list`]'s order.
+fn uses_entries(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> Vec<(String, f64)> {
     let mut order: Vec<&str> = Vec::new();
     for s in every_step(steps) {
         if let Some(a) = &s.action {
@@ -3741,21 +5150,95 @@ fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
             order.push(id);
         }
     }
-    let words: Vec<String> = order
+    order
         .iter()
         .filter_map(|id| {
             let n = *uses.get(*id)?;
             // A catalogue item: a reveal at the Well of Souls is no currency.
             let name = catalogue_item(id)?.name.clone();
-            (n > 0.0).then(|| format!("{} {name}", count_form(n)))
+            (n > 0.0).then_some((name, n))
         })
-        .collect();
-    words.join(", ")
+        .collect()
+}
+
+/// The route's chance in short, as the route select writes it: `~75%`,
+/// `certain`, `no chance` or `chance unknown`.
+pub fn chance_short(route: &Route) -> String {
+    route
+        .chance
+        .chance
+        .map_or_else(|| "chance unknown".to_string(), chance_percent)
+}
+
+/// The Chance line's words (the route's and a proposal column's Chance
+/// row): the short chance, but `always finishes` and why
+/// ([`always_words`]) for a route whose chance is certain. Only a certain
+/// chance says it: a route with a step whose miss ends the attempt (a
+/// Fracturing Orb that can fracture a non-target leaving a target no room)
+/// has a chance below certain, its percent (`over 99%` at the top, never
+/// `~100%`). The select keeps the short form (`certain`).
+pub fn chance_words(route: &Route) -> String {
+    match route.chance.chance {
+        Some(c) if chance_percent(c) == "certain" => {
+            let missable: Vec<bool> = every_step(&route.steps)
+                .into_iter()
+                .filter(|s| s.odds.as_ref().is_some_and(|o| odds_percent(o) != "certain"))
+                .map(|s| s.goal == Goal::Fracture)
+                .collect();
+            always_words(&missable).to_string()
+        }
+        _ => chance_short(route),
+    }
+}
+
+/// A certain route's Chance words, from `missable`: for each step that can
+/// miss its first try (its odds short of certain), whether it is a
+/// Fracturing Orb. `always finishes` when none can; `(misses are retried)`
+/// for a miss the chance counts retried until the craft finishes; `(a
+/// missed fracture still leaves room)` for a Fracturing Orb's, which is
+/// never retried (the fractured modifier stays) but which the chance
+/// follows to the end: certain, so on this item every modifier it may
+/// fracture leaves the targets room.
+fn always_words(missable: &[bool]) -> &'static str {
+    let fracture = missable.iter().any(|&f| f);
+    let other = missable.iter().any(|&f| !f);
+    match (fracture, other) {
+        (false, false) => "always finishes",
+        (false, true) => "always finishes (misses are retried)",
+        (true, false) => "always finishes (a missed fracture still leaves room)",
+        (true, true) => "always finishes (misses are retried; a missed fracture still leaves room)",
+    }
+}
+
+/// What the route's short chance leaves out ([`chance_line`] after its
+/// percent): `That the craft finishes, misses and loops counted
+/// (<label>).`, or the step that makes it unknown with why and the partial
+/// uses (`Step 4, …, has odds unknown: <reason>. Up to step 4, on average:
+/// …`).
+pub fn chance_detail(blueprint: Option<&Blueprint>, route: &Route, lines: &[StepLineView]) -> String {
+    let line = chance_line(blueprint, route, lines);
+    let rest = match route.chance.chance {
+        Some(c) => {
+            let rest = line
+                .strip_prefix(&chance_percent(c))
+                .unwrap_or(&line)
+                .trim_start();
+            format!("{rest}.")
+        }
+        None => line
+            .strip_prefix("unknown: ")
+            .map_or_else(|| "The route's chance is unknown.".to_string(), str::to_string),
+    };
+    let mut chars = rest.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect()
+    })
 }
 
 /// The route's chance: `~<p> that the craft finishes, misses and loops
 /// counted (<label>)`, or `unknown: …` naming the step that makes it so and
-/// the partial total.
+/// the partial total. The view shows it split: [`chance_short`], and
+/// [`chance_detail`] on demand.
 pub fn chance_line(blueprint: Option<&Blueprint>, route: &Route, lines: &[StepLineView]) -> String {
     let chance = &route.chance;
     if let Some(c) = chance.chance {
@@ -3922,9 +5405,11 @@ fn fractured_notice(item: &Item, targets: &[Target]) -> Option<NoticeView> {
     })
 }
 
-/// The overlay's odds row for a guiding step: the step's odds with its
-/// average tries after the percent (`~12%, on average 8.3 tries (<basis>)`)
-/// and its risk's short form before it (`takes a target 1 in 3; ~33% (…)`).
+/// The overlay's odds row for a guiding step: the step's short odds with
+/// its average tries after the percent (`~12%, on average 8.3 tries`) and
+/// its risk's short form before it (`takes a target 1 in 3; ~33%`). A
+/// basis still found after the percent (an odds line in words) stays
+/// after the tries.
 pub fn overlay_odds(step: &StepLineView) -> Option<String> {
     let odds = step.odds.clone()?;
     let mut odds = match step
@@ -4155,7 +5640,7 @@ mod tests {
 
     #[test]
     fn floor_option_forms() {
-        let labels: Vec<String> = floor_options(2, [4, 2, 3])
+        let labels: Vec<String> = floor_options(2, 2, [4, 2, 3])
             .into_iter()
             .map(|o| o.label)
             .collect();
@@ -4168,5 +5653,221 @@ mod tests {
                 "At least T4"
             ]
         );
+        // A guaranteed currency lowers the flexible floor: it is named.
+        assert_eq!(
+            floor_options(2, 3, [4, 2, 3])[0].label,
+            "As high as possible (T2, T3 accepted)"
+        );
+    }
+
+    /// A constructed item text under `path` (from this crate's folder),
+    /// its line ends normalised.
+    fn item_at(path: &str) -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+            .replace("\r\n", "\n")
+    }
+
+    /// The step's aims are known only from the step shown or the guide's
+    /// next step with the outcome's id; with neither, no windfall is read,
+    /// no proposal raised, and the reading says the aims are unknown.
+    ///
+    /// The quiver of `tests/better_route.rs`: the Chaos reroll's slam
+    /// landed Accuracy, the harder of its two aims, which raises a proposal
+    /// when the aims are known (the positive control). Through the app's
+    /// commands the step shown and the guide's next step always carry the
+    /// outcome's step id, so the unknown case is built here: the outcome
+    /// classified as the app does, then kept with no step shown and the
+    /// guide's next step replaced by one of another id.
+    #[test]
+    fn no_windfall_is_raised_when_the_steps_aims_are_unknown() {
+        let engine = Engine::shipped().unwrap();
+        let before = item_at("tests/items/quiver-better-route.txt");
+        let after = item_at("../ch-engine/tests/items/essence-swap/quiver-swap.txt");
+        let targets: Vec<Target> = [
+            ("prefix-to-accuracy-rating", 4),
+            ("prefix-increased-damage-with-bow-skills", 6),
+            ("suffix-increased-attack-speed", 2),
+            ("suffix-to-dexterity", 3),
+        ]
+        .iter()
+        .map(|(id, floor)| Target::new(*id, Some(*floor)))
+        .collect();
+        // Guiding the Chaos reroll on the quiver before its slam, the slam's
+        // outcome kept with its aims `known` or not.
+        let kept = |known: bool| -> (Guiding, String) {
+            let mut craft = Craft::default();
+            craft.grab(Some(&engine), &before, true);
+            craft.set_targets(Some(&engine), &targets, &[]).unwrap();
+            craft.choose_route(Some(&engine), "chaos-reroll", &[]).unwrap();
+            craft.accept(Some(&engine), &[]).unwrap();
+            let Mode::Guiding(mut g) = craft.mode else {
+                panic!("not guiding")
+            };
+            let after = Grabbed {
+                text: Some(after.clone()),
+                item: ch_item::parse(&after).unwrap(),
+            };
+            let shown = shown_step(Some(&engine), &g);
+            let (outcome, guide) = classify(&engine, &g, &after, shown.as_ref()).unwrap();
+            assert_eq!(outcome.result, OutcomeKind::Hit);
+            let step = outcome.step.clone();
+            let shown = if known {
+                shown
+            } else {
+                let Next::Step { step: next } = &mut g.next else {
+                    panic!("no next step: {:?}", g.next)
+                };
+                next.id = format!("{step}-elsewhere");
+                None
+            };
+            keep(&engine, &mut g, outcome, guide, after, shown.as_ref(), OutcomeSource::Grab);
+            (*g, step)
+        };
+
+        let (g, _) = kept(true);
+        assert!(g.proposal.is_some(), "the control raises a proposal");
+        let line = reading_line(Some(&engine), &g, None).unwrap();
+        assert!(
+            line.starts_with("craft: windfall prefix-to-accuracy-rating harder; proposal: shown "),
+            "{line}"
+        );
+
+        let (g, step) = kept(false);
+        assert_eq!(g.history.len(), 1, "the outcome is kept");
+        assert!(g.proposal.is_none(), "no proposal with the aims unknown");
+        assert!(proposal_view(Some(&engine), &g, None).is_none());
+        let line = reading_line(Some(&engine), &g, None).unwrap();
+        assert!(line.contains("aims unknown"), "{line}");
+        assert!(line.contains(&step), "{line}");
+        assert_eq!(line, format!("craft: windfalls not read at {step}: aims unknown"));
+    }
+
+    /// A fracture offer that was due (the plan holds a route that fractures
+    /// first) but is withheld says why in `diag.log`: the engine's refusal
+    /// of the gamble, or that the gamble does not fit the item. Through the
+    /// app's commands the plan and the gamble are read from the same item,
+    /// and the engine plans a fracture-first route only where the gamble
+    /// fits, so the withheld case is built here: the plan of `tests/
+    /// fracture_offer.rs`'s Heavy Belt (four modifiers, `fracture-first`
+    /// among its routes) given with another item.
+    #[test]
+    fn fracture_offer_withheld_is_logged() {
+        let engine = Engine::shipped().unwrap();
+        let item = |path: &str| ch_item::parse(&item_at(path)).unwrap();
+        let four = item("../ch-engine/tests/items/slots/rare-no-target.txt");
+        // The owner's belt: a Heavy Belt with three modifiers, one short of
+        // what the orb needs.
+        let three = item("tests/items/belt-2p1s.txt");
+        // A ring: the belt's targets are not a ring's modifiers.
+        let ring = item("../ch-engine/tests/items/slots/rare-fractured.txt");
+        let targets: Vec<Target> = [
+            ("prefix-increased-flask-mana-recovery-rate", 5),
+            ("prefix-to-armour", 4),
+            ("prefix-to-maximum-life", 4),
+        ]
+        .iter()
+        .map(|(id, floor)| Target::new(*id, Some(*floor)))
+        .collect();
+        let plan = engine.plan(&four, &targets, &[]).unwrap();
+        assert!(
+            plan.routes.iter().any(fractures_first),
+            "the belt's plan holds a route that fractures first"
+        );
+        let offer = |on: &Item, plan: &Plan| {
+            let mut diag = Vec::new();
+            let view = fracture_offer_view(&engine, on, &targets, &[], plan, "", &mut diag);
+            (view, diag)
+        };
+
+        // The positive control: on the belt itself the offer is shown and
+        // nothing is logged.
+        let (view, diag) = offer(&four, &plan);
+        assert!(view.is_some());
+        assert!(diag.is_empty(), "{diag:?}");
+
+        // The gamble does not fit an item with three modifiers.
+        let (view, diag) = offer(&three, &plan);
+        assert!(view.is_none());
+        assert_eq!(diag, vec!["craft: fracture offer withheld: gamble does not fit".to_string()]);
+
+        // The engine refuses the gamble on the ring: its refusal's words.
+        let (view, diag) = offer(&ring, &plan);
+        assert!(view.is_none());
+        let refusal = engine.fracture_gamble(&ring, &targets, &[]).unwrap_err();
+        assert_eq!(diag, vec![format!("craft: fracture offer withheld: {refusal}")]);
+
+        // The negative control: with no route that fractures first the
+        // offer was never due, and nothing is logged.
+        let none = engine.plan(&three, &targets, &[]).unwrap();
+        assert!(!none.routes.iter().any(fractures_first));
+        let (view, diag) = offer(&three, &none);
+        assert!(view.is_none());
+        assert!(diag.is_empty(), "{diag:?}");
+    }
+
+    /// A proposal's alternatives, best first: by cost when every one has a
+    /// cost per finished item and one is cheaper than finishing the route,
+    /// else by chance with an unknown one last; ties in the engine's order.
+    /// A route's chance short of certain is never `~100%`: `over 99%`
+    /// from where it would round there, the percent below.
+    #[test]
+    fn chance_percent_never_rounds_to_certain() {
+        assert_eq!(chance_percent(1.0), "certain");
+        assert_eq!(chance_percent(1.0 - 1e-10), "certain");
+        assert_eq!(chance_percent(0.9999), "over 99%");
+        assert_eq!(chance_percent(0.995), "over 99%");
+        assert_eq!(chance_percent(0.994), "~99%");
+        assert_eq!(chance_percent(0.78), "~78%");
+    }
+
+    /// A certain route's Chance words say why: no step can miss, a miss
+    /// retried, or a Fracturing Orb's miss that still leaves room; never
+    /// `misses are retried` for the orb alone.
+    #[test]
+    fn always_words_name_a_missed_fracture() {
+        assert_eq!(always_words(&[]), "always finishes");
+        assert_eq!(always_words(&[false, false]), "always finishes (misses are retried)");
+        assert_eq!(always_words(&[true]), "always finishes (a missed fracture still leaves room)");
+        assert_eq!(
+            always_words(&[false, true]),
+            "always finishes (misses are retried; a missed fracture still leaves room)"
+        );
+    }
+
+    #[test]
+    fn proposal_alternatives_rank_best_first() {
+        // By cost: the cheapest first, whatever the engine's order.
+        let (order, ranked) = rank_alternatives(&[Some(144.0), Some(25.0)], &[Some(1.0), Some(1.0)], Some(222.0));
+        assert_eq!((order, ranked), (vec![1, 0], Ranked::Cost));
+        // A cost missing: by chance, the higher first.
+        let (order, ranked) = rank_alternatives(&[None, Some(25.0)], &[Some(0.6), Some(0.9)], Some(222.0));
+        assert_eq!((order, ranked), (vec![1, 0], Ranked::Chance));
+        // The cost off: by chance, an unknown one last.
+        let (order, ranked) = rank_alternatives(&[None, None, None], &[None, Some(0.7), Some(0.9)], None);
+        assert_eq!((order, ranked), (vec![2, 1, 0], Ranked::Chance));
+        // Every cost known but none cheaper than finishing the route: each
+        // is there for being more likely, so by chance.
+        let (order, ranked) = rank_alternatives(&[Some(20.0), Some(30.0)], &[Some(0.9), Some(1.0)], Some(19.0));
+        assert_eq!((order, ranked), (vec![1, 0], Ranked::Chance));
+        // Ties keep the engine's order, by cost and by chance.
+        assert_eq!(rank_alternatives(&[Some(5.0), Some(5.0)], &[Some(1.0), Some(1.0)], Some(9.0)).0, [0, 1]);
+        assert_eq!(rank_alternatives(&[None, None], &[Some(1.0), Some(1.0)], None).0, [0, 1]);
+    }
+
+    /// The best alternative's mark never claims it is best at both: the
+    /// cheapest, less likely than another column, says so.
+    #[test]
+    fn proposal_mark_says_what_the_best_is_best_at() {
+        assert_eq!(rank_mark(Ranked::Chance, Some(1.0), [Some(0.9)].into_iter()), "Most likely");
+        assert_eq!(rank_mark(Ranked::Cost, Some(1.0), [Some(1.0), Some(0.85)].into_iter()), "Cheapest");
+        // Less likely than the other alternative, or than the current route.
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [Some(0.9), Some(0.5)].into_iter()), "Cheapest, less likely");
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [Some(0.5), Some(0.8)].into_iter()), "Cheapest, less likely");
+        // Within the chain's tolerance is as likely.
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [Some(0.6 + TOLERANCE / 2.0)].into_iter()), "Cheapest");
+        // An unknown chance elsewhere is no claim against it.
+        assert_eq!(rank_mark(Ranked::Cost, Some(0.6), [None].into_iter()), "Cheapest");
     }
 }

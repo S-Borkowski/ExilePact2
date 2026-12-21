@@ -826,6 +826,12 @@ pub fn lines(v: &[&str]) -> Vec<String> {
     v.iter().map(|s| s.to_string()).collect()
 }
 
+/// The four resistance fluxes. Since 1.0.2 a state-ordered route fluxes a
+/// resistance that is no target into a missing one before it annuls
+/// (`ch-engine/tests/limits_flux.rs`); a test whose subject is another
+/// step blocks them for its craft, and plans as a player with no flux.
+pub const FLUXES: [&str; 4] = ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"];
+
 // ---------------------------------------------------------------------------
 // The update harness.
 

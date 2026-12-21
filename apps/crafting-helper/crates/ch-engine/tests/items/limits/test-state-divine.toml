@@ -1,0 +1,29 @@
+# A test blueprint (engine tests only): a Divine Orb in state order, which
+# has no rule there (the owner, 2026-12-19: "No Divine rule"), before the
+# shipped side slam.
+id = "test-state-divine"
+name = "Test: a Divine Orb, then side slams"
+classes = ["Rings"]
+source = "the crafting-helper-1-0-2-limits workorder's currencies item, 2026-12-19"
+order = "state"
+relies_on = []
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "divine"
+say = "Divine the item"
+goal = "manual"
+
+[[step.action]]
+currency = "divine-orb"
+
+[[step]]
+id = "side-slam"
+say = "Exalt for a target on its side"
+goal = "add-wanted"
+side = "target"
+
+[[step.action]]
+currency = "exalted-orb"

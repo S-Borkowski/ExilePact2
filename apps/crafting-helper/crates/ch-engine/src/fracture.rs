@@ -6,13 +6,20 @@
 //! can fracture. A desecrated modifier is not one of them (documented);
 //! neither, as the routes count, is an unrevealed one or the Mark of the
 //! Abyssal Lord, and whether those count is not established.
+//!
+//! [`Engine::fracture_gamble`] reads the orb on an item as a gamble (the
+//! pool, the targets in it with their shares, the chance and what is left
+//! out) from these same functions; its odds rest on
+//! `fracture-equally-likely`, a simulator reading.
 
 use ch_blueprint::catalogue::{ESSENCE_OF_THE_ABYSS, PERMANENT_CRAFTED};
 use ch_data::{Kind, Odds};
-use ch_item::Rarity;
+use ch_item::{Item, Rarity};
+use serde::Serialize;
 
 use crate::catalogue::data_entries;
-use crate::context::{side_word, Ctx, ModInfo, Role, State};
+use crate::context::{side_word, Ctx, ModInfo, Refusal, Role, State, Target};
+use crate::engine::Engine;
 
 /// The fracturable modifiers a Fracturing Orb needs on the item.
 const NEEDED: usize = 4;
@@ -152,6 +159,96 @@ pub(crate) fn fracture_odds(ctx: &Ctx, st: &State) -> Odds {
         pool.len() as u64,
         &format!("modifiers the orb can fracture are targets{notes}"),
     )
+}
+
+/// One target among the modifiers a Fracturing Orb may pick
+/// ([`FractureGamble::targets`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GambleTarget {
+    /// The data modifier id of the target.
+    pub mod_id: String,
+    /// The modifier as the item shows it.
+    pub text: String,
+    /// Its own share of the pick: one over the pool, each modifier as
+    /// likely (`fracture-equally-likely`); unknown when [`FractureGamble::odds`]
+    /// is, beside the Mark of the Abyssal Lord.
+    pub odds: Odds,
+}
+
+/// A Fracturing Orb on the item as it stands, read as a gamble: what it may
+/// pick, which of those are targets, and the chance it fractures one
+/// ([`Engine::fracture_gamble`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct FractureGamble {
+    /// How many modifiers the orb may pick: the pool its odds are over.
+    pub pool: usize,
+    /// The targets in the pool, in the item's order, each with its share.
+    pub targets: Vec<GambleTarget>,
+    /// The modifiers in the pool that are no target, as the item shows
+    /// them: what a miss fractures for good.
+    pub others: Vec<String>,
+    /// The chance the orb fractures a target: the targets over the pool,
+    /// certain when every one is a target, unknown beside the Mark of the
+    /// Abyssal Lord.
+    pub odds: Odds,
+    /// What on the item the pool leaves out, in words, each with how that
+    /// is known; empty when every modifier counts.
+    pub left_out: Vec<String>,
+}
+
+impl Engine {
+    /// The Fracturing Orb on the item as a gamble, when it fits: a rare
+    /// item with no fractured modifier, at least four it can fracture and a
+    /// target among them (the chaos reroll's `fracture_fits`). `None`
+    /// otherwise. Refuses what [`Engine::plan`] refuses. Whether a route
+    /// begins with the orb is the plan's to say (a blocked orb, a target
+    /// that does not fit its side); this reads the orb alone.
+    pub fn fracture_gamble(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+    ) -> Result<Option<FractureGamble>, Refusal> {
+        let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
+        let st = State::new(item, &ctx.targets);
+        if fracture_fits(&ctx, &st).is_err() {
+            return Ok(None);
+        }
+        let pool = fracturable(&ctx, &st);
+        let odds = fracture_odds(&ctx, &st);
+        // Each modifier in the pool as likely: one over the pool, or unknown
+        // for the same reason as the whole.
+        let share = match &odds {
+            Odds::Unknown { reason } => Odds::unknown(reason.clone()),
+            _ => Odds::known(1, pool.len() as u64, "modifiers the orb can fracture"),
+        };
+        let targets = pool
+            .iter()
+            .filter_map(|m| match m.role {
+                Role::Wanted(t) => Some(GambleTarget {
+                    mod_id: ctx.targets[t].mod_id.clone(),
+                    text: m.shown(),
+                    odds: share.clone(),
+                }),
+                _ => None,
+            })
+            .collect();
+        let others = pool
+            .iter()
+            .filter(|m| !matches!(m.role, Role::Wanted(_)))
+            .map(|m| m.shown())
+            .collect();
+        Ok(Some(FractureGamble {
+            pool: pool.len(),
+            targets,
+            others,
+            odds,
+            left_out: left_out(&ctx, &st)
+                .into_iter()
+                .map(str::to_string)
+                .collect(),
+        }))
+    }
 }
 
 /// The item's crafted modifier that nothing removes: fractured, and marked

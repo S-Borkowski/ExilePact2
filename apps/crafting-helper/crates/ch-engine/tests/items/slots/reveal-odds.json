@@ -1,6 +1,6 @@
 {
   "spec": "docs/models/crafting-slots-spec.md",
-  "about": "The reveal's estimate (the spec's 'Reveal odds'), shared by the slot model's reveal_chance (tools/crafting_helper/slot_model.py) and the engine's twin. Each case gives n, the exclusive modifiers that can be offered on the revealed side (exclusive_pool); h, the aimed ones among them, a tier share possibly fractional (exclusive_hits); q, the chance one Exalted Orb draw on that side adds an aimed ordinary modifier, 0 with none aimed and null when unknown (ordinary); whether Omen of Abyssal Echoes' reroll counts (echoes); and the chance one reveal offers a target, null when unknown (chance), worked by hand from the spec with the equal-weight default on. A recorded chance is never edited to match the model or the engine: a difference is a spec or model defect.",
+  "about": "The reveal's estimate (the spec's 'Reveal odds'), shared by the slot model's reveal_chance (tools/crafting_helper/slot_model.py) and the engine's twin. Each case gives n, the exclusive modifiers that can be offered on the revealed side (exclusive_pool); h, the aimed ones among them, a tier share possibly fractional (exclusive_hits); q, the chance one Exalted Orb draw on that side adds an aimed ordinary modifier, 0 with none aimed and null when unknown (ordinary); whether Omen of Abyssal Echoes' reroll counts (echoes); and the chance one reveal offers a target, null when unknown (chance), worked by hand from the spec with the equal-weight default on. A recorded chance is never edited to match the model or the engine: a difference is a spec or model defect. Since 1.0.2, draw_levels records the level the reveal's ordinary draws take after each bone, shared by the slot model's reveal_draw_level and the engine's twin: the bone (a catalogue id, null for no bone) and the level (40 after an Ancient bone, ancient-bone-reveal-level, not established; null after any other bone, with no bone and for an id that is not a bone). One entry per catalogued bone, one with no bone, and a Perfect Exalted Orb control.",
   "cases": [
     {
       "id": "exclusive-only",
@@ -109,6 +109,86 @@
       "ordinary": 0.0,
       "echoes": false,
       "chance": 0.1
+    }
+  ],
+  "draw_levels": [
+    {
+      "id": "gnawed-jawbone",
+      "about": "A Gnawed bone carries a maximum item level, not a minimum modifier level: the ordinary options take no level.",
+      "bone": "gnawed-jawbone",
+      "level": null
+    },
+    {
+      "id": "preserved-jawbone",
+      "about": "A Preserved bone carries no minimum modifier level: no level.",
+      "bone": "preserved-jawbone",
+      "level": null
+    },
+    {
+      "id": "ancient-jawbone",
+      "about": "An Ancient bone's Minimum Modifier Level of 40 carries to the ordinary options (ancient-bone-reveal-level, not established).",
+      "bone": "ancient-jawbone",
+      "level": 40
+    },
+    {
+      "id": "gnawed-rib",
+      "about": "As gnawed-jawbone, for armour: no level.",
+      "bone": "gnawed-rib",
+      "level": null
+    },
+    {
+      "id": "preserved-rib",
+      "about": "As preserved-jawbone, for armour: no level.",
+      "bone": "preserved-rib",
+      "level": null
+    },
+    {
+      "id": "ancient-rib",
+      "about": "As ancient-jawbone, for armour: level 40.",
+      "bone": "ancient-rib",
+      "level": 40
+    },
+    {
+      "id": "gnawed-collarbone",
+      "about": "As gnawed-jawbone, for jewellery: no level.",
+      "bone": "gnawed-collarbone",
+      "level": null
+    },
+    {
+      "id": "preserved-collarbone",
+      "about": "As preserved-jawbone, for jewellery: no level.",
+      "bone": "preserved-collarbone",
+      "level": null
+    },
+    {
+      "id": "ancient-collarbone",
+      "about": "As ancient-jawbone, for jewellery: level 40.",
+      "bone": "ancient-collarbone",
+      "level": 40
+    },
+    {
+      "id": "altered-collarbone",
+      "about": "The Altered Collarbone carries no minimum modifier level: no level.",
+      "bone": "altered-collarbone",
+      "level": null
+    },
+    {
+      "id": "preserved-cranium",
+      "about": "The jewel bone carries no minimum modifier level: no level.",
+      "bone": "preserved-cranium",
+      "level": null
+    },
+    {
+      "id": "no-bone",
+      "about": "No bone resolved (no group, none fits, or all blocked): no level.",
+      "bone": null,
+      "level": null
+    },
+    {
+      "id": "not-a-bone",
+      "about": "Control: a Perfect Exalted Orb carries a Minimum Modifier Level of 50 but is not a bone, so a reveal takes no level from it.",
+      "bone": "perfect-exalted-orb",
+      "level": null
     }
   ]
 }

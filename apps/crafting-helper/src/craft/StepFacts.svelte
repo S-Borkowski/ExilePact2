@@ -19,23 +19,35 @@
   // rests on a simulator reading. Every line is Rust's; none has a setting.
   // With *Show average cost* on (`crafting-helper-1-0-cost`, § "Average
   // cost"), after the average tries, the step's average cost as Rust wrote
-  // it; a step Rust gave none draws nothing.
+  // it; a step Rust gave none draws nothing. Since 1.0.2 (§ "Short odds and
+  // their detail") the odds are the short form alone (`~14%`, `odds
+  // unknown`), and what Rust left out of it (the basis, the weights' sources
+  // and dates, or why the odds are unknown) opens on demand under them, in a
+  // disclosure the keyboard reaches.
   import type { StepLineView } from '../ipc';
 
   let { step }: { step: StepLineView } = $props();
+
+  const oddsKnown = $derived(step.odds !== null && !step.odds.endsWith('odds unknown'));
 </script>
 
 {#if step.targets.length > 0}
   <p class="step-targets">
     <span class="label">Targets</span>
-    {#each step.targets as target, i (i)}{#if i > 0}<span class="sep" aria-hidden="true"> · </span>{/if}<span class="target">{target}</span>{/each}
+    {#each step.targets as target, i (i)}{#if i > 0}<span class="sep" aria-hidden="true">{' · '}</span>{/if}<span class="target">{target}</span>{/each}
   </p>
 {/if}
 {#if step.uses.length > 0}
   <p class="uses"><span class="label">Uses</span> {step.uses.join(', ')}</p>
 {/if}
 {#if step.odds !== null}
-  <p class="odds" data-known={step.odds.startsWith('odds unknown') ? 'false' : 'true'}>{step.odds}</p>
+  <p class="odds" data-known={oddsKnown ? 'true' : 'false'}>{step.odds}</p>
+  {#if step.odds_detail !== null}
+    <details class="odds-detail">
+      <summary>{oddsKnown ? 'How the odds are counted' : 'Why the odds are unknown'}</summary>
+      <p class="detail">{step.odds_detail}</p>
+    </details>
+  {/if}
 {/if}
 {#if step.tries !== null}
   <p class="tries">{step.tries}</p>
@@ -71,7 +83,7 @@
   }
 
   .label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
   }
 
   .step-targets .target {
@@ -90,9 +102,35 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Unknown odds are said in words; the muted colour only repeats it. */
+  /* The numbers the player compares (ui-design.md § "Emphasis"): the
+     primary ink at 500, while Uses, the reach and the labels stay grey. */
+  .odds,
+  .tries,
+  .step-cost {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  /* Unknown odds are said in words; the plain weight sets them apart. */
   .odds[data-known='false'] {
+    font-weight: 400;
+  }
+
+  /* The detail on demand: the control a label's grey, the words a meta
+     line's (sources and dates), in the caption size so the short odds above
+     stay the line the eye lands on. */
+  .odds-detail summary {
+    width: fit-content;
+    color: var(--color-text-secondary);
+    font-size: var(--size-caption);
+    line-height: var(--line-caption);
+    cursor: pointer;
+  }
+
+  .odds-detail .detail {
+    padding-top: 2px;
     color: var(--color-text-muted);
+    overflow-wrap: anywhere;
   }
 
   .fallback .label,

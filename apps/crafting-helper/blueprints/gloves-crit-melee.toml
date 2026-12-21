@@ -17,8 +17,12 @@ afterwards. The perfect slams and the suffix desecrations repeat until \
 attack speed lands. When the slammed prefixes are poor and of a lower level \
 than the ones to keep, the poster clears them with the Omen of Whittling; \
 do that by hand and plan again. The poster warns that without a large \
-budget it is mostly luck."""
-relies_on = ["open-side-landing"]
+budget it is mostly luck. Since 1.0 critical damage no longer rolls on \
+gloves: the target is the modifier only Essence of Hysteria adds there, \
+an essence-only target (1.0.2). The essence goes with Omen of Dextral \
+Crystallisation; that the omen acts on Essence of Hysteria as it does on \
+a Perfect essence is not established (crystallisation-special-essences)."""
+relies_on = ["open-side-landing", "crystallisation-special-essences"]
 
 [[start]]
 rarity = ["rare"]

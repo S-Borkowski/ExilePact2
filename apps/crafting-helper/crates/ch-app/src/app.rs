@@ -23,9 +23,19 @@
 //! craft, where it becomes the planning item, is refused with the reason,
 //! or, while guiding, is the result of the current step (`craft: <hit|miss|
 //! unexpected> at <step id>` in `diag.log`). The commands `set_targets`,
-//! `set_craft_blocked`, `choose_route`, `accept_craft` and `end_craft` each
-//! return the [`View`]; a refused one changes nothing, says why in the
-//! status line and logs `craft: refused: <reason>`. `open_craft_of_exile`
+//! `set_craft_blocked`, `choose_route`, `accept_craft`, `switch_route`,
+//! `keep_route` and `end_craft` each return the [`View`]; a refused one
+//! changes nothing, says why in the status line and logs `craft: refused:
+//! <reason>`. Since 1.0.2 an outcome, grabbed or read from the screen, that
+//! raised a better-route proposal ends its status line with
+//! [`crate::craft::PROPOSAL_POINTER`]; `switch_route` takes a route the
+//! proposal offers and `keep_route` dismisses it. After the outcome's own
+//! line, a kept outcome whose windfall reading found a windfall, was
+//! refused, or could not run for want of the step's aims logs one more
+//! line (`craft: windfall ...`, `craft: windfalls refused: ...`, `craft:
+//! windfalls not read at <step id>: aims unknown`; see
+//! `Craft::windfall_line`), from a grab or the screen alike; an outcome
+//! with no windfall logs none. `open_craft_of_exile`
 //! asks the shell to open [`CRAFT_OF_EXILE_URL`] and nothing else. The
 //! shipped blueprints are loaded once, when the app is built.
 //!
@@ -138,6 +148,7 @@ use ch_watch::ItemKey;
 
 use crate::craft::{
     outcome_title, CommandResult, Costing, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
+    PROPOSAL_POINTER,
 };
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
@@ -166,6 +177,14 @@ use crate::view::{
 
 /// How long after the last change the settings are written.
 pub const SAVE_DELAY: Duration = Duration::from_millis(500);
+
+/// How long [`App::tick_watch`] waits for its tick: a guard against a
+/// watch thread that never answers, not a budget. A tick that keeps an
+/// outcome works out the windfall and its proposal and emits the view, and
+/// with the cost on a debug build under a loaded test run has taken over
+/// 10 s for that; a shorter wait handed the test a view from before the
+/// tick, and let it move the watch's clock while the tick still ran.
+const TICK_WAIT: Duration = Duration::from_secs(120);
 
 /// Why a hotkey was not registered.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -513,6 +532,10 @@ pub struct App {
     /// [`App::emit_app_settings`] sends the newest view last (as the
     /// updater's own number does for its part).
     settings_seq: AtomicU64,
+    /// The fractured-base refusals the last view carried, as their
+    /// `diag.log` lines: a view logs only those the one before it did not
+    /// carry, so each refusal is one line, not one per view.
+    base_refusals: Mutex<Vec<String>>,
 }
 
 impl App {
@@ -686,6 +709,7 @@ impl App {
             overlay_order: Mutex::new(()),
             stopped: AtomicBool::new(false),
             settings_seq: AtomicU64::new(0),
+            base_refusals: Mutex::new(Vec::new()),
         });
         for n in notes {
             app.diag(&format!("settings: {n}"));
@@ -735,11 +759,41 @@ impl App {
         self.tick_updates(self.clock.now_ms());
     }
 
-    /// The view now.
+    /// The view now. A target the fractured-base note could not build or
+    /// plan a base for writes one `diag.log` line, the first view that
+    /// carries it.
     pub fn get_view(&self) -> View {
         let newer = self.updater.newer().map(|v| v.to_string());
-        let st = self.lock();
-        view_of(&st, self.engine.as_ref(), newer)
+        let mut refusals = Vec::new();
+        let view = {
+            let st = self.lock();
+            view_of(&st, self.engine.as_ref(), newer, &mut refusals)
+        };
+        let new: Vec<String> = {
+            let mut last = self
+                .base_refusals
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            let new = refusals
+                .iter()
+                .filter(|line| !last.contains(line))
+                .cloned()
+                .collect();
+            *last = refusals;
+            new
+        };
+        for line in new {
+            self.diag(&line);
+        }
+        view
+    }
+
+    /// A test's builder for the fractured-base note's bases, in place of
+    /// `ch_engine::fractured_base_item`: how a test sees a base that cannot
+    /// be built, or that the engine refuses. Not for the shell.
+    #[doc(hidden)]
+    pub fn set_fractured_base_builder(&self, build: ch_engine::BaseBuilder) {
+        self.lock().craft.base_builder = Some(build);
     }
 
     /// The global hotkey was pressed: reads the clipboard once and grabs
@@ -762,10 +816,10 @@ impl App {
     // -- the overlay and the watch (see `crate::overlay`, `crate::screen`) ---
 
     /// With manual ticks ([`ScreenSetup::manual`]): one tick of the watch
-    /// thread now, waited for (up to 10 s) with no lock of the app held.
-    /// Does nothing on the thread's own clock, without a screen backend or
-    /// after the shutdown. For the tests and the fixtures; no IPC command
-    /// calls it.
+    /// thread now, waited for (up to [`TICK_WAIT`]) with no lock of the app
+    /// held. Does nothing on the thread's own clock, without a screen
+    /// backend or after the shutdown. For the tests and the fixtures; no IPC
+    /// command calls it.
     pub fn tick_watch(&self) {
         let tx = {
             let watch = self.watch.lock().unwrap_or_else(|p| p.into_inner());
@@ -776,7 +830,7 @@ impl App {
         };
         let (ack, done) = mpsc::channel();
         if tx.send(WatchMsg::Tick(ack)).is_ok() {
-            let _ = done.recv_timeout(Duration::from_secs(10));
+            let _ = done.recv_timeout(TICK_WAIT);
         }
     }
 
@@ -896,9 +950,11 @@ impl App {
                                 "craft: {} at {step} (from the screen)",
                                 outcome_name(result)
                             ));
+                            lines.extend(windfall_line(st, self.engine.as_ref()));
+                            let pointer = proposal_pointer(st, self.engine.as_ref());
                             st.status = Some(Status {
                                 line: StatusLine::info(format!(
-                                    "{}: {summary}. Read from the screen.",
+                                    "{}: {summary}. Read from the screen.{pointer}",
                                     outcome_title(result)
                                 )),
                                 about_hotkey: false,
@@ -1573,6 +1629,31 @@ impl App {
         self.craft_command("Craft not ended", |craft, _, _| craft.end())
     }
 
+    /// `switch_route`: while guiding with a better route proposed, starts
+    /// `blueprint`, one of its alternatives, on the item now; the history is
+    /// cleared. Refused, the craft unchanged, for anything else.
+    pub fn switch_route(&self, blueprint: &str) -> View {
+        let costing = self.costing();
+        self.craft_command("Can't switch route", |craft, engine, _| {
+            craft.switch_route(engine, blueprint, costing.as_ref())
+        })
+    }
+
+    /// `keep_route`: dismisses the better route proposed, until the next
+    /// windfall; the guide is unchanged.
+    pub fn keep_route(&self) -> View {
+        let costing = self.costing();
+        self.craft_command("Can't keep route", |craft, engine, _| {
+            craft.keep_route(engine, costing.as_ref())
+        })
+    }
+
+    /// What the costs read now, with *Show average cost* on.
+    fn costing(&self) -> Option<Costing> {
+        let st = self.lock();
+        st.show_cost.then(|| Costing::new(st.prices.read()))
+    }
+
     /// `open_craft_of_exile`: asks the shell to open the one fixed address,
     /// [`CRAFT_OF_EXILE_URL`], in the default browser. Takes no address.
     pub fn open_craft_of_exile(&self) -> View {
@@ -1600,11 +1681,15 @@ impl App {
     /// class, base type, minimum item level, picks with their floors and
     /// *Both slots*). A refusal changes nothing, says why in the status line
     /// and logs `trade: refused: <reason>`; something dropped says how many.
-    /// Never touches the craft, opens nothing and sends nothing.
+    /// Opening the closed panel while the craft plans or guides with a
+    /// target fills it from the craft (`crate::trade::Trade::set_with_craft`)
+    /// unless the craft is the one the last fill read. Never touches the
+    /// craft, opens nothing and sends nothing.
     pub fn set_trade_search(&self, selection: &TradeSelection) -> View {
         let refused = {
             let mut st = self.lock();
-            let line = match st.trade.set(selection) {
+            let craft = st.craft.trade_targets(&st.blocked_currencies);
+            let line = match st.trade.set_with_craft(selection, craft.as_ref()) {
                 Ok(note) => Ok(note.map(StatusLine::info)),
                 Err(r) => Err(r),
             };
@@ -1934,14 +2019,20 @@ impl App {
                         result, summary, ..
                     } => {
                         // The summary carries no word; the status line,
-                        // which shows it alone, says it.
-                        let line = format!("{}: {summary}.", outcome_title(*result));
+                        // which shows it alone, says it. After a windfall
+                        // that raised a proposal it points at the window.
+                        let pointer = proposal_pointer(&st, self.engine.as_ref());
+                        let line = format!("{}: {summary}.{pointer}", outcome_title(*result));
                         if *result == OutcomeWord::Unexpected {
                             StatusLine::error(line)
                         } else {
                             StatusLine::info(line)
                         }
                     }
+                };
+                let windfall = match &effect {
+                    GrabEffect::Observed { .. } => windfall_line(&st, self.engine.as_ref()),
+                    _ => None,
                 };
                 st.grab = Some(g);
                 st.status = Some(Status {
@@ -1952,6 +2043,9 @@ impl App {
                 match &effect {
                     GrabEffect::Observed { result, step, .. } => {
                         self.diag(&format!("craft: {} at {step}", outcome_name(*result)));
+                        if let Some(line) = windfall {
+                            self.diag(&line);
+                        }
                     }
                     GrabEffect::MatchesScreen => self.diag("craft: grab matches the screen"),
                     _ => {}
@@ -2121,12 +2215,40 @@ impl Drop for App {
     }
 }
 
-/// The view of `st`, with the newer version a check found.
-fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>) -> View {
+/// After an outcome: ` ` and [`PROPOSAL_POINTER`] when the craft now
+/// proposes a better route (with *Show average cost* on, by the prices
+/// read), else nothing.
+fn proposal_pointer(st: &State, engine: Option<&Engine>) -> String {
+    let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
+    if st.craft.proposal_shown(engine, costing.as_ref()) {
+        format!(" {PROPOSAL_POINTER}")
+    } else {
+        String::new()
+    }
+}
+
+/// Right after an outcome was kept, from a grab or the screen alike: the
+/// `diag.log` line of its windfall reading, with the costs the view reads
+/// (`Craft::windfall_line`); `None` when it found no windfall.
+fn windfall_line(st: &State, engine: Option<&Engine>) -> Option<String> {
+    let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
+    st.craft.windfall_line(engine, costing.as_ref())
+}
+
+/// The view of `st`, with the newer version a check found; the craft's
+/// `diag.log` lines for its fractured-base refusals go to `diag`.
+fn view_of(
+    st: &State,
+    engine: Option<&Engine>,
+    update_available: Option<String>,
+    diag: &mut Vec<String>,
+) -> View {
     // With *Show average cost* on, the costs read this open's prices (the
     // old league's after a league change, which the stamp says).
     let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
-    let mut craft = st.craft.view(engine, &st.blocked_currencies, costing.as_ref());
+    let mut craft = st
+        .craft
+        .view_logged(engine, &st.blocked_currencies, costing.as_ref(), diag);
     if let Some(g) = craft.guiding.as_mut() {
         g.watch = watch_line_view(st);
     }
@@ -2146,6 +2268,7 @@ fn view_of(st: &State, engine: Option<&Engine>, update_available: Option<String>
         trade: st.trade.view(
             &st.trade_league,
             league_ended(st).then(|| ENDED_LEAGUE_NOTE.to_string()),
+            st.craft.trade_targets(&st.blocked_currencies).as_ref(),
         ),
         prices: st.prices.view(st.show_cost, &st.trade_league),
     }

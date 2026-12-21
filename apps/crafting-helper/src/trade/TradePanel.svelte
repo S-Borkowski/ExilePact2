@@ -192,9 +192,7 @@
 
       <fieldset
         class="group search-for"
-        aria-describedby={[sel.fractured ? `${uid}-unverified` : '', sel.fractured && trade.count_line ? `${uid}-count` : '']
-          .filter(Boolean)
-          .join(' ') || undefined}
+        aria-describedby={sel.fractured && trade.count_line ? `${uid}-count` : undefined}
       >
         <legend class="section-title caps">Search for</legend>
         <label class="choice">
@@ -207,19 +205,12 @@
         <label class="choice">
           <input type="radio" data-art-placeholder="ch-radio" name="{uid}-search-for" value="fractured" checked={sel.fractured} onchange={(e) => setFractured(e, true)} />
           <span class="choice-text">
-            <!-- No white space before the tag's hidden comma: a screen reader
-                 hears "<name>, not verified on results". -->
-            <span class="choice-name">A rare base with a fractured modifier<span class="visually-hidden">{', '}</span><span class="tag">not verified on results</span></span>
+            <span class="choice-name">A rare base with a fractured modifier</span>
             <span class="hint">Has your one pick fractured, so a Chaos reroll keeps it.</span>
           </span>
         </label>
-        {#if sel.fractured}
-          <p class="help" id="{uid}-unverified">
-            Not verified on results yet: check that the items the trade site lists show this modifier as fractured.
-          </p>
-          {#if trade.count_line}
-            <p class="count-line" id="{uid}-count">{trade.count_line}</p>
-          {/if}
+        {#if sel.fractured && trade.count_line}
+          <p class="count-line" id="{uid}-count">{trade.count_line}</p>
         {/if}
       </fieldset>
 
@@ -448,13 +439,6 @@
     font-size: var(--size-label);
   }
 
-  /* The fractured choice's "not verified on results", after its name: the
-     outlined caption-size tag the Modifiers' "default" wears. */
-  .choice-name .tag {
-    margin-left: calc(var(--space-unit) * 2);
-    white-space: nowrap;
-  }
-
   .league {
     display: flex;
     flex-wrap: wrap;
@@ -464,7 +448,7 @@
   }
 
   .league-label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     font-size: var(--size-act);
     line-height: var(--line-caption);
     letter-spacing: 0.03em;
@@ -536,7 +520,13 @@
     line-height: var(--line-step);
   }
 
+  /* An error's words in the primary ink, its "!" in the error colour (ui-design.md § "Emphasis"). */
   .why[data-kind='error'] {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .why[data-kind='error'] .mark {
     color: var(--error);
   }
 

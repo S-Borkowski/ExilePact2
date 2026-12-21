@@ -343,6 +343,24 @@ where One Hand Swords' reads 125, 250, 500, possibly a slip on the site;
 it is imported as given, with a note in the file's `source_note`. The
 policy is [ADR 0002](../adr/0002-crafting-helper-weight-sources.md).
 
+**The whole comparison** (since 1.0.2). `py -3 -m
+tools.crafting_helper.coe2_weights compare` matches every ordinary tier of
+every shipped pool, jewels included, with Craft of Exile 2's data, read
+from a snapshot of the site's `data.json` and English labels saved once by
+hand on 2026-12-18 (data patch 1.0.0.5.2) into a `coe2-cache` folder
+outside the repository, and writes the tracked report
+[`weight-comparison.md`](weight-comparison.md): ids, class names and
+counts, no modifier text. Of the shipped data's ordinary tiers, 5,734 are
+weighed alike by both sites, none differ, none are weighed by poe2db
+alone, 1,485 by Craft of Exile 2 alone (exactly the rows above, key and
+weight), and 702 by neither; none was left unmatched or ambiguous (13
+were settled by their value ranges), and 868 desecrated tiers are
+counted, not compared. So the import above and the comparison agree, and
+neither the data nor the overrides changed. `coe2_weights check` holds the
+shipped weights to the report's digests; the rerun is the report's § "How
+to rerun". That the site's values are community-gathered rather than
+measured in the game is unchanged.
+
 `lines` are templates: every number or range is `#`, so no digit, `<`, `>`
 or `[` is left; `values` holds one `[min, max]` per `#` across the lines, in
 order (a lone number is `[n, n]`). Ids are kebab case, unique per file and
@@ -412,11 +430,13 @@ on the trade site`). Of the 923 searchable modifiers, 922 have one; the
 one without is the Jewels' `Recover #% of maximum Mana on Kill`. The
 search itself asks for a rare, uncorrupted item of the base with the
 misc filter `fractured_item` and the pick's fractured ids, as the site's
-own filter lists name them (read 2026-12-17). Not established: whether a
-fractured modifier also matches its `explicit.` id, and whether the
-search returns what it should. The site's bot check stopped the research
-browser before a result was read, so the panel labels the mode "not
-verified on results" until a live check of a built link.
+own filter lists name them (read 2026-12-17). The site's bot check
+stopped the research browser before a result was read, so 1.0.1 tagged
+the mode as unchecked. The owner then ran a built fractured search on the
+trade site on 2026-12-18 and reported that it works ("it does work, just
+tested it"): its results honour the search, and 1.0.2 drops the tag.
+Still not established: whether a fractured modifier also matches its
+`explicit.` id in the ordinary search.
 
 **Matching.** Only `normal` (ordinary-pool) modifiers are mapped; a magic
 base is bought for those, so desecrated modifiers are left out.

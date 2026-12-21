@@ -10,9 +10,10 @@ name = "Fracture a target first"
 classes = [
     "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
     "Crest Shields", "Targes", "Quivers", "Bucklers", "Foci", "Wands",
-    "One Hand Maces", "Sceptres", "Spears",
-    "Bows", "Staves", "Two Hand Maces", "Quarterstaves", "Crossbows",
-    "Talismans", "Belts", "Amulets", "Rings",
+    "One Hand Maces", "One Hand Swords", "Daggers", "Sceptres", "Spears",
+    "Bows", "Staves", "Two Hand Maces", "Two Hand Swords", "Quarterstaves",
+    "Crossbows", "Talismans", "Traps", "Belts", "Amulets", "Rings",
+    "Jewels",
 ]
 source = "Mobalytics, SSF crafting guide, its Fracturing Orb route less the Essence of the Abyss (https://mobalytics.gg/poe-2/guides/ssf-crafting), and Fracturing Orbs guide (https://mobalytics.gg/poe-2/guides/fracturing-orbs), fetched 2026-10-30"
 notes = """
@@ -33,10 +34,17 @@ The hardest remaining target is then desecrated on its side with Omen of \
 Sinistral or Dextral Necromancy and revealed with Omen of Abyssal \
 Echoes, both active before use (omens-active-before-use); a wrong reveal \
 is taken off with Omen of Light and the bone used again. Perfect Exalted \
-Orbs restricted to each remaining target's side finish it; a missed slam \
-moves on. The guides finish with a filler slam and a Perfect essence \
+Orbs restricted to each remaining target's side finish it (plain ones on a \
+jewel: the helper offers a jewel no Perfect (Greater) orb, since a minimum \
+modifier level only adds cost there); a missed slam moves on. The guides \
+finish with a filler slam and a Perfect essence \
 with Crystallisation instead: no Perfect essence can aim at a target \
-here, so that step is left out."""
+here, so that step is left out. Since 1.0.2 it names every class: that \
+the orb is offered on each (fracture-any-class) and picks each modifier it \
+can fracture equally (fracture-equally-likely) are the simulator's \
+readings, not measured in game; that the jawbone desecrates the swords, \
+Daggers and Traps, and that a rare jewel holds two prefixes and two \
+suffixes, are not established (jawbone-new-weapons, rare-jewel-two-two)."""
 relies_on = [
     "omens-active-before-use",
     "abyss-mark-unfracturable",
@@ -45,6 +53,10 @@ relies_on = [
     "lord-with-side-omen",
     "lord-omen-classes",
     "open-side-landing",
+    "fracture-any-class",
+    "fracture-equally-likely",
+    "jawbone-new-weapons",
+    "rare-jewel-two-two",
 ]
 
 [[start]]
@@ -123,10 +135,11 @@ currency = "orb-of-annulment"
 omens = ["omen-of-light"]
 
 # Each slam binds its own remaining target, so its side omen follows that
-# target's side; a slam with no target left is skipped.
+# target's side; a slam with no target left is skipped. A jewel is never
+# offered a Perfect orb, so there each slam takes its plain Exalted Orb.
 [[step]]
 id = "slam-1"
-say = "Perfect Exalted Orb on a target's side (Sinistral or Dextral Exaltation)"
+say = "Perfect Exalted Orb (a plain one on a jewel) on a target's side (Sinistral or Dextral Exaltation)"
 goal = "add-wanted"
 bind = "hardest"
 when = "bound"
@@ -134,11 +147,15 @@ on_miss = "next"
 
 [[step.action]]
 currency = "perfect-exalted-orb"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "exalted-orb"
 omens = ["side-omen"]
 
 [[step]]
 id = "slam-2"
-say = "Perfect Exalted Orb on a target's side (Sinistral or Dextral Exaltation)"
+say = "Perfect Exalted Orb (a plain one on a jewel) on a target's side (Sinistral or Dextral Exaltation)"
 goal = "add-wanted"
 bind = "hardest"
 when = "bound"
@@ -148,9 +165,13 @@ on_miss = "next"
 currency = "perfect-exalted-orb"
 omens = ["side-omen"]
 
+[[step.action]]
+currency = "exalted-orb"
+omens = ["side-omen"]
+
 [[step]]
 id = "slam-3"
-say = "Perfect Exalted Orb on a target's side (Sinistral or Dextral Exaltation)"
+say = "Perfect Exalted Orb (a plain one on a jewel) on a target's side (Sinistral or Dextral Exaltation)"
 goal = "add-wanted"
 bind = "hardest"
 when = "bound"
@@ -158,4 +179,8 @@ on_miss = "next"
 
 [[step.action]]
 currency = "perfect-exalted-orb"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "exalted-orb"
 omens = ["side-omen"]

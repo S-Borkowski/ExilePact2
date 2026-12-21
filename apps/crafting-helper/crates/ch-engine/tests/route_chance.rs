@@ -39,14 +39,22 @@ fn route_of<'a>(plan: &'a Plan, blueprint: &str) -> &'a Route {
         .unwrap_or_else(|| panic!("no {blueprint} route: {:?}", plan.rejected))
 }
 
+/// The four resistance fluxes. Since 1.0.2 the chaos reroll fluxes the
+/// ring's Cold Resistance into the missing Fire one before it annuls
+/// (`tests/limits_flux.rs`); these tests are about the annul-down and the
+/// Chaos Orb loop, so they plan as a player with no flux does.
+const FLUXES: [&str; 4] = ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"];
+
 /// The ring of `reroll-fractured-start` (a fractured Mana target, Life and
-/// Fire Resistance missing) under the shipped chaos reroll.
+/// Fire Resistance missing) under the shipped chaos reroll, the fluxes
+/// blocked.
 fn fractured_start() -> Plan {
+    let blocked: Vec<String> = FLUXES.iter().map(|f| f.to_string()).collect();
     shipped()
         .plan(
             &item("slots/reroll-fractured-start.txt"),
             &targets(&[(MANA, Some(4)), (LIFE, Some(4)), (FIRE, Some(4))]),
-            &[],
+            &blocked,
         )
         .unwrap()
 }
@@ -665,4 +673,39 @@ fn listed_route_chance_is_unknown() {
             assert!(route.chance.unknown.as_ref().unwrap().step.is_none());
         }
     }
+}
+
+/// A Fracturing Orb's miss is followed, never retried: the fractured
+/// non-target stays for good. On `fracture/boots-five.txt` (Movement Speed,
+/// Life; Fire, Cold Resistance, Dexterity) with Movement Speed, Fire, Cold
+/// and Lightning Resistance the targets, `chaos-reroll-fracture-first`'s
+/// orb picks one of five: a target three times in five; Life, whose
+/// fractured prefix leaves room for the prefix target, once; Dexterity,
+/// whose fractured suffix leaves two suffix slots for three suffix targets,
+/// once, and that ends the attempt (`fractured-slot-used`). So the chance is
+/// four in five, not the orb's three in five and not certain.
+#[test]
+fn a_fracture_miss_that_leaves_no_room_ends_the_attempt() {
+    let plan = shipped()
+        .plan(
+            &item("fracture/boots-five.txt"),
+            &targets(&[
+                ("prefix-increased-movement-speed", Some(2)),
+                (FIRE, Some(3)),
+                ("suffix-to-cold-resistance", Some(3)),
+                ("suffix-to-lightning-resistance", None),
+            ]),
+            &[],
+        )
+        .unwrap();
+    let route = route_of(&plan, "chaos-reroll-fracture-first");
+    let fracture = route
+        .steps
+        .iter()
+        .find(|s| s.goal == ch_engine::ch_blueprint::Goal::Fracture)
+        .expect("a fracture step");
+    let odds = fracture.odds.as_ref().and_then(Odds::percent).unwrap();
+    assert!((odds - 60.0).abs() < 1e-9, "{odds}");
+    let chance = route.chance.chance.expect("a known chance");
+    assert!((chance - 0.8).abs() < 1e-9, "{chance}");
 }

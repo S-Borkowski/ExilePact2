@@ -10,6 +10,8 @@
   // outcome's word is the page's; Rust's summary carries none. Since 1.0.1
   // the odds carry the step's average tries and, on a step that may take a
   // target, the risk's short form, in the warning colour (Rust's flag).
+  // Since 1.0.2 they are short (`~12%, on average 8.3 tries`): the basis
+  // stays in the craft window, behind its disclosure.
   // Every string is Rust's but the labels; a row Rust sends nothing for is
   // left out, which is how stuck, replan and done drop theirs. The panel is
   // anchored to the window's edge the view's position names. The window is
@@ -233,13 +235,14 @@
   }
 
   .instruction {
+    color: var(--color-text-primary);
     font-size: var(--size-title);
     line-height: var(--line-title);
     font-weight: var(--font-weight-title);
   }
 
   .label {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
   }
 
   .label.caps {
@@ -255,10 +258,15 @@
     color: var(--color-text-muted);
   }
 
-  .odds,
   .reason,
   .summary {
     color: var(--color-text-secondary);
+  }
+
+  /* The number glanced at over the game (ui-design.md § "Emphasis"). */
+  .odds {
+    color: var(--color-text-primary);
+    font-weight: 500;
   }
 
   /* The odds lead with `takes a target …`: the words say it, the colour repeats it. */

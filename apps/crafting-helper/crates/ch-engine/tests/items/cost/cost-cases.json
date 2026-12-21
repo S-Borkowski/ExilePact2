@@ -1,6 +1,6 @@
 {
   "spec": "docs/models/crafting-cost-spec.md",
-  "about": "Cost cases (spec 'What a step and a route cost' and 'Comparing routes'): each names chains of ../slots/route-chance.json by id, gives prices in Exalted Orbs written for the case by catalogue id (an id left out has no price; prices null is Show average cost off), an optional typed base price, and whether its routes are compared. No price here is a market price. 'expect' is what the model computes (py -3 -m tools.crafting_helper.cost_model show): per route the cost of one attempt (null when nothing spent has a price), whether it is complete, the currencies left out with their expected uses, the unknown step (else null), the chance's label, the chance, whether the route is certain, the cost per finished item (null when the chance is unknown or 0) and whether the base was counted; per state whose odds are known its step's cost (null when a currency it spends has no price) and the currencies it leaves out; and for a case that compares, the comparison: its basis (cost or uses), the route recommended, the cost per finished item or the uses per finished craft, whether the base was counted, the routes whose chance or uses are unknown and the currencies whose missing price kept it on uses. Values match within 1e-9. Never edit an expectation to match the model or the engine: a difference is a spec or model defect.",
+  "about": "Cost cases (spec 'What a step and a route cost', 'The cost in three units' and 'Comparing routes'): each names chains of ../slots/route-chance.json by id, gives prices in Exalted Orbs written for the case by catalogue id (an id left out has no price; prices null is Show average cost off), an optional typed base price, and whether its routes are compared. No price here is a market price. 'expect' is what the model computes (py -3 -m tools.crafting_helper.cost_model show): per route the cost of one attempt (null when nothing spent has a price), whether it is complete, the currencies left out with their expected uses, the unknown step (else null), the chance's label, the chance, whether the route is certain, the cost per finished item (null when the chance is unknown or 0) and whether the base was counted; per state whose odds are known its step's cost (null when a currency it spends has no price) and the currencies it leaves out; and for a case that compares, the comparison: its basis (cost or uses), the route recommended, the cost per finished item or the uses per finished craft, whether the base was counted, the routes whose chance or uses are unknown and the currencies whose missing price kept it on uses. A case with 'units' true also records per route its headline in three units: the basis (per-item or attempt), the amounts in Exalted, Chaos and Divine Orbs (null for an orb with no price), whether it is 'at least', the breakdown by currency (uses on the basis, price, share) and the base price's share (null when none is typed). Values match within 1e-9. Never edit an expectation to match the model or the engine: a difference is a spec or model defect.",
   "cases": [
     {
       "id": "uncertain-removal-priced",
@@ -1229,6 +1229,576 @@
           },
           "missing": [],
           "unpriced": []
+        }
+      }
+    },
+    {
+      "id": "three-units-per-item",
+      "kind": "three-units",
+      "about": "A route that finishes three attempts in four: the headline is per finished item, 196.75 / 0.75 Exalted Orbs, shown over the Chaos Orb's price of 10 and the Divine Orb's of 250; the breakdown lists each currency's uses per finished item (its uses per attempt over 0.75), its price and its share, the shares summing to the headline.",
+      "routes": [
+        "uncertain-removal"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "chaos-orb": 10.0,
+        "divine-orb": 250.0
+      },
+      "base_price": null,
+      "compare": false,
+      "units": true,
+      "expect": {
+        "routes": {
+          "uncertain-removal": {
+            "attempt": 196.75,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "simulator-weights",
+            "chance": 0.75,
+            "certain": false,
+            "per_item": 262.3333333333333,
+            "base_counted": false,
+            "steps": {
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "slam": {
+                "cost": 200.0,
+                "missing": []
+              },
+              "clean": {
+                "cost": 76.0,
+                "missing": []
+              }
+            },
+            "units": {
+              "basis": "per-item",
+              "exalted": 262.3333333333333,
+              "chaos": 26.23333333333333,
+              "divine": 1.0493333333333332,
+              "at_least": false,
+              "breakdown": [
+                {
+                  "id": "omen-of-sinistral-annulment",
+                  "uses": 3.0,
+                  "price": 15.0,
+                  "share": 45.0
+                },
+                {
+                  "id": "omen-of-sinistral-exaltation",
+                  "uses": 4.0,
+                  "price": 30.0,
+                  "share": 120.0
+                },
+                {
+                  "id": "orb-of-annulment",
+                  "uses": 4.333333333333333,
+                  "price": 4.0,
+                  "share": 17.333333333333332
+                },
+                {
+                  "id": "perfect-exalted-orb",
+                  "uses": 4.0,
+                  "price": 20.0,
+                  "share": 80.0
+                }
+              ],
+              "base": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "three-units-with-base",
+      "kind": "three-units",
+      "about": "One attempt in four finishes and a base of 10 is typed: the headline per finished item counts the base over the chance (40 Exalted Orbs of it), listed as its own share.",
+      "routes": [
+        "fracture-then-reroll"
+      ],
+      "prices": {
+        "fracturing-orb": 60.0,
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "chaos-orb": 10.0,
+        "divine-orb": 250.0
+      },
+      "base_price": 10.0,
+      "compare": false,
+      "units": true,
+      "expect": {
+        "routes": {
+          "fracture-then-reroll": {
+            "attempt": 70.99999999999999,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "pre-1.0-weights",
+            "chance": 0.24999999999999978,
+            "certain": false,
+            "per_item": 324.0000000000002,
+            "base_counted": true,
+            "steps": {
+              "fracture": {
+                "cost": 60.0,
+                "missing": []
+              },
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 39.999999999999964,
+                "missing": []
+              }
+            },
+            "units": {
+              "basis": "per-item",
+              "exalted": 324.0000000000002,
+              "chaos": 32.40000000000002,
+              "divine": 1.296000000000001,
+              "at_least": false,
+              "breakdown": [
+                {
+                  "id": "fracturing-orb",
+                  "uses": 4.0000000000000036,
+                  "price": 60.0,
+                  "share": 240.00000000000023
+                },
+                {
+                  "id": "orb-of-annulment",
+                  "uses": 1.0000000000000009,
+                  "price": 4.0,
+                  "share": 4.0000000000000036
+                },
+                {
+                  "id": "perfect-chaos-orb",
+                  "uses": 20.0,
+                  "price": 2.0,
+                  "share": 40.0
+                }
+              ],
+              "base": 40.000000000000036
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "three-units-certain",
+      "kind": "three-units",
+      "about": "A certain route: the headline is per attempt, the typed base of 5 counted once; the reveal at the Well of Souls is not in the breakdown, its omen is.",
+      "routes": [
+        "reroll-fractured-start"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "chaos-orb": 10.0,
+        "divine-orb": 250.0
+      },
+      "base_price": 5.0,
+      "compare": false,
+      "units": true,
+      "expect": {
+        "routes": {
+          "reroll-fractured-start": {
+            "attempt": 118.9999999999999,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "estimate",
+            "chance": 0.9999999999999991,
+            "certain": true,
+            "per_item": 124.00000000000001,
+            "base_counted": true,
+            "steps": {
+              "annul-suffix": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "annul-prefix": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "chaos": {
+                "cost": 49.99999999999996,
+                "missing": []
+              },
+              "desecrate": {
+                "cost": 20.0,
+                "missing": []
+              },
+              "reveal": {
+                "cost": 12.0,
+                "missing": []
+              },
+              "light": {
+                "cost": 58.0,
+                "missing": []
+              }
+            },
+            "units": {
+              "basis": "attempt",
+              "exalted": 123.9999999999999,
+              "chaos": 12.39999999999999,
+              "divine": 0.4959999999999996,
+              "at_least": false,
+              "breakdown": [
+                {
+                  "id": "desecrate",
+                  "uses": 1.9999999999999982,
+                  "price": 2.0,
+                  "share": 3.9999999999999964
+                },
+                {
+                  "id": "omen-of-abyssal-echoes",
+                  "uses": 1.9999999999999982,
+                  "price": 6.0,
+                  "share": 11.99999999999999
+                },
+                {
+                  "id": "omen-of-dextral-necromancy",
+                  "uses": 1.9999999999999982,
+                  "price": 8.0,
+                  "share": 15.999999999999986
+                },
+                {
+                  "id": "omen-of-light",
+                  "uses": 0.9999999999999991,
+                  "price": 25.0,
+                  "share": 24.99999999999998
+                },
+                {
+                  "id": "orb-of-annulment",
+                  "uses": 2.999999999999999,
+                  "price": 4.0,
+                  "share": 11.999999999999996
+                },
+                {
+                  "id": "perfect-chaos-orb",
+                  "uses": 24.99999999999998,
+                  "price": 2.0,
+                  "share": 49.99999999999996
+                }
+              ],
+              "base": 5.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "divine-without-price",
+      "kind": "unit-without-price",
+      "about": "The Divine Orb has no price that hour: its amount is null and left out, the Exalted and Chaos amounts still show.",
+      "routes": [
+        "uncertain-removal"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "chaos-orb": 10.0
+      },
+      "base_price": null,
+      "compare": false,
+      "units": true,
+      "expect": {
+        "routes": {
+          "uncertain-removal": {
+            "attempt": 196.75,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "simulator-weights",
+            "chance": 0.75,
+            "certain": false,
+            "per_item": 262.3333333333333,
+            "base_counted": false,
+            "steps": {
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "slam": {
+                "cost": 200.0,
+                "missing": []
+              },
+              "clean": {
+                "cost": 76.0,
+                "missing": []
+              }
+            },
+            "units": {
+              "basis": "per-item",
+              "exalted": 262.3333333333333,
+              "chaos": 26.23333333333333,
+              "divine": null,
+              "at_least": false,
+              "breakdown": [
+                {
+                  "id": "omen-of-sinistral-annulment",
+                  "uses": 3.0,
+                  "price": 15.0,
+                  "share": 45.0
+                },
+                {
+                  "id": "omen-of-sinistral-exaltation",
+                  "uses": 4.0,
+                  "price": 30.0,
+                  "share": 120.0
+                },
+                {
+                  "id": "orb-of-annulment",
+                  "uses": 4.333333333333333,
+                  "price": 4.0,
+                  "share": 17.333333333333332
+                },
+                {
+                  "id": "perfect-exalted-orb",
+                  "uses": 4.0,
+                  "price": 20.0,
+                  "share": 80.0
+                }
+              ],
+              "base": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "chaos-without-price-partial",
+      "kind": "unit-without-price",
+      "about": "No Chaos Orb price, and a route that reaches a reveal with unknown odds: the headline is per attempt, the partial total, 'at least'; the Chaos amount is null, the Divine one shows.",
+      "routes": [
+        "unknown-reveal"
+      ],
+      "prices": {
+        "perfect-chaos-orb": 2.0,
+        "desecrate": 2.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "divine-orb": 250.0
+      },
+      "base_price": null,
+      "compare": false,
+      "units": true,
+      "expect": {
+        "routes": {
+          "unknown-reveal": {
+            "attempt": 30.000000000000007,
+            "complete": false,
+            "missing": [],
+            "unknown": {
+              "state": "reveal",
+              "step": "reveal",
+              "reason": "an ordinary target is aimed and the side's pool has no weights"
+            },
+            "label": "unknown",
+            "chance": null,
+            "certain": false,
+            "per_item": null,
+            "base_counted": false,
+            "steps": {
+              "chaos": {
+                "cost": 20.000000000000004,
+                "missing": []
+              },
+              "desecrate": {
+                "cost": 10.0,
+                "missing": []
+              }
+            },
+            "units": {
+              "basis": "attempt",
+              "exalted": 30.000000000000007,
+              "chaos": null,
+              "divine": 0.12000000000000002,
+              "at_least": true,
+              "breakdown": [
+                {
+                  "id": "desecrate",
+                  "uses": 1.0000000000000002,
+                  "price": 2.0,
+                  "share": 2.0000000000000004
+                },
+                {
+                  "id": "omen-of-sinistral-necromancy",
+                  "uses": 1.0000000000000002,
+                  "price": 8.0,
+                  "share": 8.000000000000002
+                },
+                {
+                  "id": "perfect-chaos-orb",
+                  "uses": 10.000000000000002,
+                  "price": 2.0,
+                  "share": 20.000000000000004
+                }
+              ],
+              "base": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "no-unit-priced-missing-omen",
+      "kind": "unit-without-price",
+      "about": "Neither the Chaos nor the Divine Orb priced, and one omen without a price: only the Exalted amount, 'at least', and the omen is not in the breakdown.",
+      "routes": [
+        "uncertain-removal"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0
+      },
+      "base_price": null,
+      "compare": false,
+      "units": true,
+      "expect": {
+        "routes": {
+          "uncertain-removal": {
+            "attempt": 163.0,
+            "complete": false,
+            "missing": [
+              {
+                "id": "omen-of-sinistral-annulment",
+                "uses": 2.25
+              }
+            ],
+            "unknown": null,
+            "label": "simulator-weights",
+            "chance": 0.75,
+            "certain": false,
+            "per_item": 217.33333333333334,
+            "base_counted": false,
+            "steps": {
+              "annul": {
+                "cost": 4.0,
+                "missing": []
+              },
+              "slam": {
+                "cost": 200.0,
+                "missing": []
+              },
+              "clean": {
+                "cost": null,
+                "missing": [
+                  {
+                    "id": "omen-of-sinistral-annulment",
+                    "uses": 4.0
+                  }
+                ]
+              }
+            },
+            "units": {
+              "basis": "per-item",
+              "exalted": 217.33333333333334,
+              "chaos": null,
+              "divine": null,
+              "at_least": true,
+              "breakdown": [
+                {
+                  "id": "omen-of-sinistral-exaltation",
+                  "uses": 4.0,
+                  "price": 30.0,
+                  "share": 120.0
+                },
+                {
+                  "id": "orb-of-annulment",
+                  "uses": 4.333333333333333,
+                  "price": 4.0,
+                  "share": 17.333333333333332
+                },
+                {
+                  "id": "perfect-exalted-orb",
+                  "uses": 4.0,
+                  "price": 20.0,
+                  "share": 80.0
+                }
+              ],
+              "base": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "swap-miss-recovery-priced",
+      "kind": "all-priced",
+      "about": "The side-only recovery loop with every currency priced: one attempt spends Essence of Hysteria 1.5 x 50, Orb of Annulment 1.5 x 4, Omen of Dextral Annulment 1 x 15, the bone 1 x 2, Omen of Dextral Necromancy 1 x 8, Omen of Abyssal Echoes 1 x 6 and Omen of Light 0.5 x 25 = 75 + 6 + 15 + 2 + 8 + 6 + 12.5 = 124.5 Exalted Orbs (the reveal at the Well of Souls spends nothing). The route always finishes, so that is also the cost per finished item. Each state's step costs its tries times one use: the swap 1 x 50, the annulment 2 x 19, the essence again 2 x 50, the desecration 2 x 10, the reveal 2 x 6, Light 2 x 29.",
+      "routes": [
+        "swap-miss-side-recovery"
+      ],
+      "prices": {
+        "orb-of-annulment": 4.0,
+        "perfect-chaos-orb": 2.0,
+        "perfect-exalted-orb": 20.0,
+        "omen-of-sinistral-exaltation": 30.0,
+        "omen-of-sinistral-annulment": 15.0,
+        "omen-of-dextral-annulment": 15.0,
+        "fracturing-orb": 60.0,
+        "desecrate": 2.0,
+        "omen-of-dextral-necromancy": 8.0,
+        "omen-of-sinistral-necromancy": 8.0,
+        "omen-of-abyssal-echoes": 6.0,
+        "omen-of-light": 25.0,
+        "essence-of-hysteria": 50.0
+      },
+      "base_price": null,
+      "compare": false,
+      "expect": {
+        "routes": {
+          "swap-miss-side-recovery": {
+            "attempt": 124.5,
+            "complete": true,
+            "missing": [],
+            "unknown": null,
+            "label": "estimate",
+            "chance": 1.0,
+            "certain": true,
+            "per_item": 124.5,
+            "base_counted": false,
+            "steps": {
+              "swap": {
+                "cost": 50.0,
+                "missing": []
+              },
+              "annul": {
+                "cost": 38.0,
+                "missing": []
+              },
+              "essence-again": {
+                "cost": 100.0,
+                "missing": []
+              },
+              "desecrate": {
+                "cost": 20.0,
+                "missing": []
+              },
+              "reveal": {
+                "cost": 12.0,
+                "missing": []
+              },
+              "light": {
+                "cost": 58.0,
+                "missing": []
+              }
+            }
+          }
         }
       }
     }

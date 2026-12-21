@@ -11,7 +11,7 @@
 //! swap's removal, odds and hit ask [`forced_removal`].
 
 use ch_blueprint::catalogue::{conflict_value, Conflict, ConflictValue};
-use ch_data::Kind;
+use ch_data::{Kind, Section};
 use ch_item::Item;
 use serde::Serialize;
 
@@ -91,7 +91,12 @@ fn is_crafted(ctx: &Ctx, m: &ModInfo) -> bool {
         return false;
     }
     let data = ctx.data;
-    !data.mods.iter().any(|d| d.lines == m.templates)
+    // An essence-only modifier (1.0.2) is a class modifier only an essence
+    // adds: its lines still mark it crafted.
+    !data
+        .mods
+        .iter()
+        .any(|d| d.section != Section::Essence && d.lines == m.templates)
         && data
             .essences
             .iter()

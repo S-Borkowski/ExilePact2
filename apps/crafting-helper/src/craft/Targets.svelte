@@ -1,6 +1,8 @@
 <script lang="ts">
   // Targets (`ui-design.md` § "Mode planning"): the chosen targets with
-  // their floors, then the choices for this base in three groups, narrowed
+  // their floors, then the choices for this base in four groups (the
+  // fourth, since 1.0.2, the modifiers only an essence adds, each row naming
+  // its essence, Rust's words), narrowed
   // by the page's own filter. Every change (check, uncheck, a floor,
   // Remove, Clear targets) sends `set_targets` with the whole list; the
   // controls show the view's state until the next view says otherwise, so a
@@ -18,13 +20,17 @@
   const picks = $derived<TargetPick[]>(planning.targets.map((t) => ({ mod_id: t.mod_id, floor: t.floor })));
   const chosen = $derived(new Map(planning.targets.map((t) => [t.mod_id, t])));
   const needle = $derived(filter.trim().toLocaleLowerCase('en'));
-  const shows = (choice: TargetChoice): boolean => needle === '' || choice.text.toLocaleLowerCase('en').includes(needle);
+  const shows = (choice: TargetChoice): boolean =>
+    needle === '' ||
+    choice.text.toLocaleLowerCase('en').includes(needle) ||
+    (choice.essence ?? '').toLocaleLowerCase('en').includes(needle);
   const groups = $derived(
     (
       [
         { key: 'prefixes', label: 'Prefixes', choices: planning.choices.prefixes },
         { key: 'suffixes', label: 'Suffixes', choices: planning.choices.suffixes },
         { key: 'desecrated', label: 'Desecrated', choices: planning.choices.desecrated },
+        { key: 'essence', label: 'Added only by an essence', choices: planning.choices.essence },
       ] as const
     ).filter((group) => group.choices.length > 0),
   );
@@ -32,7 +38,9 @@
   /** The floor options of each target, from its choice (the view's). */
   const floorsOf = $derived(
     new Map(
-      [...planning.choices.prefixes, ...planning.choices.suffixes, ...planning.choices.desecrated].map((c) => [c.mod_id, c.floors]),
+      [...planning.choices.prefixes, ...planning.choices.suffixes, ...planning.choices.desecrated, ...planning.choices.essence].map(
+        (c) => [c.mod_id, c.floors],
+      ),
     ),
   );
 
@@ -87,7 +95,9 @@
       <ul aria-labelledby="{uid}-chosen">
         {#each planning.targets as target (target.mod_id)}
           <li>
-            <span class="target-text">{target.text}</span>
+            <span class="target-text"
+              >{target.text}{#if target.essence !== null}<span class="essence"> · {target.essence}</span>{/if}</span
+            >
             {@render floorSelect(target, floorsOf.get(target.mod_id) ?? [])}
             <button
               type="button"
@@ -122,6 +132,9 @@
                   onchange={(event) => toggle(event, choice)}
                 />
                 <span class="name">{choice.text}</span>
+                {#if choice.essence !== null}
+                  <span class="essence">{choice.essence}</span>
+                {/if}
                 <span class="best">best T{choice.best_tier}</span>
               </label>
               {#if why !== null}
@@ -280,8 +293,22 @@
   }
 
   .best {
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  .choices li.disabled .best {
+    color: var(--color-text-muted);
+  }
+
+  /* The essence that alone adds an essence-only modifier (1.0.2): a label
+     beside the modifier's text, as the tier is. */
+  .essence {
+    color: var(--color-text-secondary);
+  }
+
+  .choices li.disabled .essence {
+    color: var(--color-text-muted);
   }
 </style>

@@ -11,7 +11,7 @@ use ch_app::ch_data::{trade_query, TradePick, TradeSearch, MAX_TRADE_PICKS, NO_F
 use ch_app::{
     percent_encode, trade_link, App, CraftMode, GuideStatusView, StatusKind, TradeModView,
     TradePickChoice, TradeSelection, TradeWeightSource, View, DEFAULT_TRADE_LEAGUE,
-    MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
+    ESSENCE_ONLY_NO_SEARCH_ID, MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 use common::*;
 use serde_json::{json, Value};
@@ -1074,4 +1074,380 @@ fn trade_rows_say_where_their_weight_comes_from() {
         .chain(&view.trade.suffixes)
         .all(|r| r.weight_from.is_none() && r.default_reason.is_some()));
     app.shutdown();
+}
+
+// --- 1.0.2: filled from the craft, the craft's modifiers first -------------
+
+/// The whittled ring's base type (`01-start`).
+const AMETHYST_RING: &str = "Amethyst Ring";
+/// A desecrated prefix rings take: never searchable on the site.
+const DESECRATED: &str = "desecrated-prefix-increased-attack-damage-while-on-low-life";
+
+/// The closed panel's selection opened, as the page sends it.
+fn open_panel(app: &App) -> View {
+    let mut sel = app.get_view().trade.selection;
+    sel.open = true;
+    app.set_trade_search(&sel)
+}
+
+fn close_panel(app: &App) -> View {
+    let mut sel = app.get_view().trade.selection;
+    sel.open = false;
+    app.set_trade_search(&sel)
+}
+
+/// Baseline, kept: with no craft (nothing grabbed, or an item with no
+/// target) opening the panel stores what the page sent, as in 1.0.1, and
+/// no craft list exists.
+#[test]
+fn trade_fill_baseline_without_a_craft() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    let view = open_panel(&app);
+    let mut want = TradeSelection::default();
+    want.open = true;
+    assert_eq!(view.trade.selection, want);
+    assert!(view.trade.craft_mods.is_empty() && view.trade.craft_mods_help.is_none());
+    close_panel(&app);
+    // An item grabbed, its targets cleared: still nothing filled.
+    app.grab_text(Some(&ring("01-start")));
+    let set = app.set_targets(&[]);
+    assert!(set.craft.planning.as_ref().unwrap().targets.is_empty());
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection, want);
+    assert!(view.trade.craft_mods.is_empty());
+    // A selection made by hand reads as before.
+    let view = choose(&app, RINGS, SAPPHIRE_RING, Some(75), &ring_picks());
+    assert_eq!(view.trade.selection.picks, ring_picks());
+    assert_eq!(view.trade.selection.base.as_deref(), Some(SAPPHIRE_RING));
+    assert!(view.trade.craft_mods.is_empty());
+    app.shutdown();
+}
+
+/// Opening the closed panel while the craft plans with targets fills it:
+/// the item's class and base type, one pick per target the base offers at
+/// its floor in force, no item level, *Search for* and *Match* as sent;
+/// the status line counts what was filled and what was left out.
+#[test]
+fn trade_opens_filled_from_the_craft() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&ring("01-start")));
+    let mut targets = ring_targets();
+    targets.push(ch_app::ch_engine::Target::new(DESECRATED, None));
+    let set = app.set_targets(&targets);
+    assert_eq!(
+        set.craft.planning.as_ref().unwrap().targets.len(),
+        4,
+        "{:?}",
+        set.status
+    );
+    // Sent with the fractured search on and Both slots off: both kept.
+    let mut sel = app.get_view().trade.selection;
+    sel.open = true;
+    sel.both_slots = false;
+    sel.fractured = true;
+    sel.item_level = Some(80);
+    let view = app.set_trade_search(&sel);
+    let got = &view.trade.selection;
+    assert!(got.open);
+    assert_eq!(got.class.as_deref(), Some(RINGS));
+    assert_eq!(got.base.as_deref(), Some(AMETHYST_RING));
+    assert_eq!(got.item_level, None);
+    assert!(!got.both_slots && got.fractured);
+    let want: Vec<TradePickChoice> = RING_TARGETS.iter().map(|id| pick(id, Some(3))).collect();
+    assert_eq!(got.picks, want);
+    assert_eq!(
+        status(&view),
+        (
+            StatusKind::Info,
+            "Filled from the craft: 3 modifiers at their floors. Left out: 1 desecrated."
+                .to_string()
+        )
+    );
+    // The panel shows the craft's targets as their own list.
+    assert_eq!(view.trade.craft_mods.len(), 3);
+
+    // A flexible target is filled at its floor in force, not "any tier".
+    close_panel(&app);
+    let view = app.set_targets(&[ch_app::ch_engine::Target::new(FIRE, None)]);
+    let in_force = view.craft.planning.as_ref().unwrap().targets[0].floor_in_force;
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection.picks, [pick(FIRE, Some(in_force))]);
+    assert_eq!(
+        status(&view).1,
+        "Filled from the craft: 1 modifier at its floor."
+    );
+    app.shutdown();
+}
+
+/// After a fill the selection is the user's: edited, closed and reopened,
+/// it stays as edited while the craft is the same; a changed craft fills
+/// it again.
+#[test]
+fn trade_reopen_keeps_an_edited_selection() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&ring("01-start")));
+    app.set_targets(&ring_targets());
+    let filled = open_panel(&app).trade.selection;
+    assert_eq!(filled.picks.len(), 3);
+    // Edited: one pick removed, an item level typed.
+    let mut edited = filled.clone();
+    edited.picks.pop();
+    edited.item_level = Some(70);
+    app.set_trade_search(&edited);
+    close_panel(&app);
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection, edited, "the edit survives a reopen");
+    assert!(view
+        .status
+        .as_ref()
+        .is_none_or(|s| !s.text.starts_with("Filled from the craft")));
+    // While open, the craft changing does not touch the selection...
+    let mut lower = ring_targets();
+    lower[0].floor = Some(4);
+    app.set_targets(&lower);
+    assert_eq!(app.get_view().trade.selection, edited);
+    // ...and the next open fills from the changed craft.
+    close_panel(&app);
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection.picks[0], pick(RING_TARGETS[0], Some(4)));
+    assert_eq!(view.trade.selection.picks.len(), 3);
+    assert_eq!(view.trade.selection.item_level, None);
+    app.shutdown();
+}
+
+/// The start weight (1 in N) the craft list ranks `id` by: at its floor in
+/// force on the planning view, at the item level of `text`; `None` for a
+/// default weight.
+fn craft_rank(view: &View, text: &str, id: &str) -> Option<f64> {
+    let item = ch_app::ch_engine::ch_item::parse(text).unwrap();
+    let level = item.item_level.as_ref().map(|l| l.value);
+    let floor = view
+        .craft
+        .planning
+        .as_ref()
+        .unwrap()
+        .targets
+        .iter()
+        .find(|t| t.mod_id == id)
+        .map(|t| t.floor_in_force);
+    let data = ch_app::ch_data::class_data_by_name(RINGS).unwrap();
+    ch_app::ch_data::start_weight(data, "all", level, id, floor)
+        .ok()
+        .filter(|w| w.source != ch_app::ch_data::WeightSource::Default)
+        .map(|w| w.weight)
+}
+
+/// The craft's targets the base offers are a list of their own, rarest
+/// first (the highest 1-in-N start weight at the craft's floor in force),
+/// a default weight last; they leave the Prefixes and Suffixes lists, and
+/// keep their rows' fields. In the fractured search the list has its help
+/// line.
+#[test]
+fn trade_craft_mods_lead_by_weight() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&ring("01-start")));
+    // A prefix and the three resistances: both sides.
+    let mut targets = vec![ch_app::ch_engine::Target::new(LIFE, Some(3))];
+    targets.extend(ring_targets());
+    app.set_targets(&targets);
+    let view = open_panel(&app);
+    let t = &view.trade;
+    let ids: Vec<&str> = t.craft_mods.iter().map(|r| r.mod_id.as_str()).collect();
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    let mut want: Vec<&str> = targets.iter().map(|t| t.mod_id.as_str()).collect();
+    want.sort_unstable();
+    assert_eq!(sorted, want);
+    // Rarest first, a default weight last, ties in target order.
+    let text = ring("01-start");
+    let planned = app.get_view();
+    let key = |r: &TradeModView| {
+        let w = craft_rank(&planned, &text, &r.mod_id);
+        (w.is_none(), -w.unwrap_or(0.0))
+    };
+    for pair in t.craft_mods.windows(2) {
+        let (a, b) = (key(&pair[0]), key(&pair[1]));
+        assert!(a.0 < b.0 || (a.0 == b.0 && a.1 <= b.1), "{ids:?}");
+        if a == b {
+            let place = |id: &str| targets.iter().position(|t| t.mod_id == id).unwrap();
+            assert!(place(&pair[0].mod_id) < place(&pair[1].mod_id), "{ids:?}");
+        }
+    }
+    // Out of the side lists; the rows are the side lists' rows.
+    assert!(t
+        .prefixes
+        .iter()
+        .chain(&t.suffixes)
+        .all(|r| !ids.contains(&r.mod_id.as_str())));
+    let row = t.craft_mods.iter().find(|r| r.mod_id == LIFE).unwrap();
+    assert!(row.picked && !row.text.is_empty() && !row.floors.is_empty());
+    assert!(t.craft_mods_help.is_none(), "no help line in the magic search");
+    // The fractured search: the help line.
+    let mut sel = t.selection.clone();
+    sel.fractured = true;
+    sel.picks.truncate(1);
+    let view = app.set_trade_search(&sel);
+    assert_eq!(
+        view.trade.craft_mods_help.as_deref(),
+        Some(ch_app::CRAFT_MODS_FRACTURED_HELP)
+    );
+    // The control: another class has no craft list, and its rows are all
+    // in the side lists.
+    let mut other = view.trade.selection.clone();
+    other.class = Some("Belts".to_string());
+    other.base = None;
+    other.picks.clear();
+    let view = app.set_trade_search(&other);
+    assert!(view.trade.craft_mods.is_empty() && view.trade.craft_mods_help.is_none());
+    app.shutdown();
+}
+
+/// The craft list ranks by the start weight at the craft's floor in force,
+/// not by the row's shown weight: a pick edited to another floor (or
+/// unpicked) changes the shown weight and leaves the order alone, so the
+/// list cannot disagree with the craft window's measure.
+#[test]
+fn trade_craft_mods_rank_by_the_floor_in_force() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    let text = ring("01-start");
+    app.grab_text(Some(&text));
+    let mut targets = vec![ch_app::ch_engine::Target::new(LIFE, Some(3))];
+    targets.extend(ring_targets());
+    app.set_targets(&targets);
+    let view = open_panel(&app);
+    let order = |v: &View| -> Vec<String> {
+        v.trade.craft_mods.iter().map(|r| r.mod_id.clone()).collect()
+    };
+    let before = order(&view);
+    let planned = app.get_view();
+    let ranks: Vec<Option<f64>> = before.iter().map(|id| craft_rank(&planned, &text, id)).collect();
+    for pair in ranks.windows(2) {
+        let key = |w: Option<f64>| (w.is_none(), -w.unwrap_or(0.0));
+        let (a, b) = (key(pair[0]), key(pair[1]));
+        assert!(a.0 < b.0 || (a.0 == b.0 && a.1 <= b.1), "{before:?} {ranks:?}");
+    }
+    // The last row's pick edited to its best tier, the first unpicked: the
+    // shown weights move, the order does not.
+    let mut sel = view.trade.selection.clone();
+    let last = before.last().unwrap().clone();
+    let first = before[0].clone();
+    for p in sel.picks.iter_mut() {
+        if p.mod_id == last {
+            p.floor = Some(1);
+        }
+    }
+    sel.picks.retain(|p| p.mod_id != first);
+    let edited = app.set_trade_search(&sel);
+    let shown = |v: &View, id: &str| {
+        v.trade.craft_mods.iter().find(|r| r.mod_id == id).unwrap().weight.clone()
+    };
+    assert_ne!(shown(&edited, &last), shown(&view, &last), "the shown weight moved");
+    assert_eq!(order(&edited), before);
+    app.shutdown();
+}
+
+/// In the fractured search the craft list's help line no longer tells the
+/// player to fracture the rarest: it says the list leads with the rarest
+/// and points at the craft window's fractured-base note for the best route.
+#[test]
+fn trade_fractured_help_points_at_the_note() {
+    let help = ch_app::CRAFT_MODS_FRACTURED_HELP;
+    assert!(!help.contains("Fracture the rarest one"), "{help}");
+    assert!(help.contains("rarest"), "{help}");
+    assert!(help.contains("fractured-base note") && help.contains("best route"), "{help}");
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&ring("01-start")));
+    app.set_targets(&ring_targets());
+    let mut sel = open_panel(&app).trade.selection;
+    sel.fractured = true;
+    sel.picks.truncate(1);
+    let view = app.set_trade_search(&sel);
+    assert_eq!(view.trade.craft_mods_help.as_deref(), Some(help));
+    app.shutdown();
+}
+
+// --- Essence-only targets (1.0.2) ---------------------------------------------
+
+const TALISMANS: &str = "Talismans";
+const ICE: &str = "essence-prefix-perfect-essence-of-ice";
+const T_COLD: &str = "prefix-adds-to-cold-damage";
+const T_INT: &str = "suffix-to-intelligence";
+
+/// The owner's Talisman (`tests/items/talisman-owner.txt`), planned with the
+/// fractured Cold Damage, Intelligence and, with `ice`, Perfect Essence of
+/// Ice's essence-only modifier.
+fn talisman_craft(app: &App, ice: bool) {
+    app.grab_text(Some(&belt("talisman-owner")));
+    let mut list = vec![
+        ch_app::ch_engine::Target::new(T_COLD, Some(6)),
+        ch_app::ch_engine::Target::new(T_INT, None),
+    ];
+    if ice {
+        list.insert(1, ch_app::ch_engine::Target::new(ICE, None));
+    }
+    let set = app.set_targets(&list);
+    assert_eq!(set.craft.planning.as_ref().unwrap().targets.len(), list.len(), "{:?}", set.status);
+}
+
+/// A fill leaves an essence-only target out, as its own part of the "Left
+/// out:" line: no stat id searches for it. The control: without it the line
+/// has no such part.
+#[test]
+fn trade_fill_leaves_out_an_essence_only_target() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    talisman_craft(&app, true);
+    let view = open_panel(&app);
+    let got = &view.trade.selection;
+    assert_eq!(got.class.as_deref(), Some(TALISMANS));
+    let picked: Vec<&str> = got.picks.iter().map(|p| p.mod_id.as_str()).collect();
+    assert_eq!(picked, [T_COLD, T_INT]);
+    let (kind, line) = status(&view);
+    assert_eq!(kind, StatusKind::Info);
+    assert!(line.contains("Left out: 1 only an essence adds."), "{line}");
+    app.shutdown();
+
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    talisman_craft(&app, false);
+    let view = open_panel(&app);
+    let line = status(&view).1;
+    assert!(!line.contains("only an essence"), "{line}");
+    assert_eq!(line, "Filled from the craft: 2 modifiers at their floors.");
+    app.shutdown();
+}
+
+/// While the panel's class is the craft's, an essence-only target is a
+/// `not_searchable` row whose reason says the trade site's stat list has no
+/// id for it; it is no pick row and not in the craft's list. The control:
+/// the craft's ordinary targets are not in `not_searchable`.
+#[test]
+fn trade_essence_only_row_says_it_has_no_search_id() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    talisman_craft(&app, true);
+    let view = open_panel(&app);
+    app.shutdown();
+    let rows: Vec<_> = view.trade.not_searchable.iter().filter(|r| r.mod_id == ICE).collect();
+    assert_eq!(rows.len(), 1, "{:?}", view.trade.not_searchable);
+    assert_eq!(rows[0].reason, ESSENCE_ONLY_NO_SEARCH_ID);
+    assert!(ESSENCE_ONLY_NO_SEARCH_ID.to_lowercase().contains("essence"));
+    assert!(ESSENCE_ONLY_NO_SEARCH_ID.contains("no id"));
+    assert_eq!(rows[0].text, "Gain #% of Damage as Extra Cold Damage");
+    let everywhere = view
+        .trade
+        .prefixes
+        .iter()
+        .chain(&view.trade.suffixes)
+        .chain(&view.trade.craft_mods);
+    assert!(everywhere.clone().all(|r| r.mod_id != ICE));
+    assert!(view.trade.not_searchable.iter().all(|r| r.mod_id != T_COLD && r.mod_id != T_INT));
+    // The craft's two ordinary targets lead as the craft's list.
+    assert_eq!(view.trade.craft_mods.len(), 2, "{:?}", view.trade.craft_mods);
 }

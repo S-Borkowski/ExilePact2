@@ -17,9 +17,21 @@ fn resistances(fire: u32) -> Vec<Target> {
     targets(&[(FIRE, Some(fire)), (COLD, Some(2)), (LIGHTNING, Some(2))])
 }
 
+/// The three Regal Orbs. Since 1.0.2 a magic belt whose missing target no
+/// essence adds is finished by a Regal Orb, so the tests of the relaxation
+/// block them to keep their no-route premise.
+fn regals() -> Vec<String> {
+    ["perfect-regal-orb", "greater-regal-orb", "regal-orb"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
+}
+
 #[test]
 fn belt_t2_resistances_have_no_route_baseline() {
-    let plan = shipped().plan(&item(MAGIC), &resistances(2), &[]).unwrap();
+    let plan = shipped()
+        .plan(&item(MAGIC), &resistances(2), &regals())
+        .unwrap();
     assert!(
         plan.routes.is_empty(),
         "expected no route, got {:?}",
@@ -42,7 +54,7 @@ fn belt_t2_resistances_propose_greater_insulation() {
     let engine = shipped();
     let belt = item(MAGIC);
     let relax = engine
-        .relax(&belt, &resistances(2), &[])
+        .relax(&belt, &resistances(2), &regals())
         .unwrap()
         .expect("a relaxation");
     assert_eq!(relax.target, 0);
@@ -56,7 +68,7 @@ fn belt_t2_resistances_propose_greater_insulation() {
     assert!(!relax.routes.is_empty());
 
     // Re-planning with it routes, through the essence.
-    let plan = engine.plan(&belt, &relax.targets, &[]).unwrap();
+    let plan = engine.plan(&belt, &relax.targets, &regals()).unwrap();
     assert!(some_route_uses(&plan, "greater-essence-of-insulation"));
     for blueprint in &relax.routes {
         assert!(plan.routes.iter().any(|r| &r.blueprint == blueprint));
@@ -69,7 +81,8 @@ fn a_blocked_essence_moves_the_relaxation_to_the_next_target() {
     // Insulation blocked, fire has no tier-3 essence; cold, next in target
     // order, does.
     let engine = shipped();
-    let blocked = vec!["greater-essence-of-insulation".to_string()];
+    let mut blocked = vec!["greater-essence-of-insulation".to_string()];
+    blocked.extend(regals());
     let relax = engine
         .relax(&item(MAGIC), &resistances(2), &blocked)
         .unwrap()
@@ -84,16 +97,20 @@ const NORMAL: &str = "relax/belt-normal.txt";
 #[test]
 fn a_normal_belt_gets_no_relaxation() {
     // With every transmutation orb blocked a normal belt has no way to
-    // become magic, so no floor routes on it and nothing is proposed.
+    // become magic, so no floor routes on it and nothing is proposed. Since
+    // 1.0.2 an Orb of Alchemy makes a normal belt rare where no transmutation
+    // fits, so it is blocked too.
     let engine = shipped();
     let belt = item(NORMAL);
     let blocked: Vec<String> = [
         "orb-of-transmutation",
         "greater-orb-of-transmutation",
         "perfect-orb-of-transmutation",
+        "orb-of-alchemy",
     ]
     .iter()
     .map(|s| s.to_string())
+    .chain(regals())
     .collect();
     for (fire, cold, lightning) in [(2, 2, 2), (3, 2, 2), (2, 3, 2), (2, 2, 3)] {
         let list = targets(&[
@@ -121,17 +138,17 @@ fn a_normal_belt_proposes_greater_thawing() {
     let engine = shipped();
     let belt = item(NORMAL);
     assert!(engine
-        .plan(&belt, &resistances(2), &[])
+        .plan(&belt, &resistances(2), &regals())
         .unwrap()
         .routes
         .is_empty());
     assert!(engine
-        .plan(&belt, &resistances(3), &[])
+        .plan(&belt, &resistances(3), &regals())
         .unwrap()
         .routes
         .is_empty());
     let relax = engine
-        .relax(&belt, &resistances(2), &[])
+        .relax(&belt, &resistances(2), &regals())
         .unwrap()
         .expect("a relaxation");
     assert_eq!(relax.target, 1);
@@ -148,7 +165,7 @@ fn a_normal_belt_proposes_greater_thawing() {
         "routes: {:?}",
         relax.routes
     );
-    let plan = engine.plan(&belt, &relax.targets, &[]).unwrap();
+    let plan = engine.plan(&belt, &relax.targets, &regals()).unwrap();
     assert!(some_route_uses(&plan, "greater-essence-of-thawing"));
 }
 

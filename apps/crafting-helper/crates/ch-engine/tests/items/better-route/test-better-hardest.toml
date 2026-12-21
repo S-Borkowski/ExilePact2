@@ -1,0 +1,21 @@
+# A state-ordered test blueprint (engine tests only): a plain Exalted Orb
+# bound to the hardest missing target, so the step aims at that one alone
+# and an exalt that lands another target gains one it was not aiming at.
+id = "test-better-hardest"
+name = "Test: slam the hardest target"
+classes = ["Rings"]
+source = "ch-engine tests"
+order = "state"
+relies_on = []
+
+[[start]]
+rarity = ["rare"]
+
+[[step]]
+id = "slam"
+say = "Exalt for the hardest missing target"
+goal = "add-wanted"
+bind = "hardest"
+
+[[step.action]]
+currency = "exalted-orb"

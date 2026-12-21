@@ -1,0 +1,21 @@
+# A state-ordered test blueprint (engine tests only): a plain Exalted Orb
+# for any missing target, started only on a rare with two modifiers or
+# fewer, so its first hit leaves an item its own start no longer fits.
+id = "test-better-slam"
+name = "Test: slam any target from a two-modifier rare"
+classes = ["Rings"]
+source = "ch-engine tests"
+order = "state"
+relies_on = []
+
+[[start]]
+rarity = ["rare"]
+modifiers_at_most = 2
+
+[[step]]
+id = "slam"
+say = "Exalt for any missing target"
+goal = "add-wanted"
+
+[[step.action]]
+currency = "exalted-orb"
