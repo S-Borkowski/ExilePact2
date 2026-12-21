@@ -195,8 +195,8 @@ currency's own description, that currency's entry carries the source.
   currency (a Perfect essence; a corrupted essence: Hysteria, Delirium,
   Horror, Insanity, the Abyss, the Breach; an alloy; a liquid emotion)
   removes a random modifier and then adds its own; GGG's 1.0 notes and
-  poe2db's item texts say nothing of a group already on the item
-  (https://pathofexile2.com/community/post/683 and
+  poe2db's item texts say nothing of a group already on the item (label:
+  not established; https://pathofexile2.com/community/post/683 and
   https://poe2db.tw/us/Stackable_Currency, read 2026-12-17). Craft of
   Exile 2 refuses it every time and leaves the item unchanged, for every
   kind, at any tier of the group, when that modifier is fractured and when
@@ -433,8 +433,8 @@ https://beta.craftofexile.com/?game=poe2, both read 2026-12-17).
 
 The Mark of the Abyssal Lord that Essence of the Abyss adds was said never
 to be picked, so that a four-modifier rare carrying it would fracture the
-wanted modifier one time in three instead of one in four (label: community
-guide; https://mobalytics.gg/poe-2/guides/ssf-crafting and
+wanted modifier one time in three instead of one in four
+(label: community guide; https://mobalytics.gg/poe-2/guides/ssf-crafting and
 https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, read
 2026-10-30). The simulator refutes that: on a rare with the mark and three
 other modifiers the orb could be used and picked the mark 46 times in 200,
@@ -834,7 +834,8 @@ poe2db page says so; the two facts above agree with it (a desecration
 removes first when the item is full, and the omen fixes the side), and
 maxroll's rescue of a full rare relies on it: boots with no movement speed
 lose a prefix to a prefix-side desecration, and a later reveal can offer
-movement speed (https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2,
+movement speed (label: community guide;
+https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2,
 reviewed 2026-10-30 for issue #35). Craft of Exile 2's bone with Sinistral
 Necromancy removed a prefix in every try, on three prefixes and one suffix
 and on three and three (`full-desecration-same-side`; label: simulator
