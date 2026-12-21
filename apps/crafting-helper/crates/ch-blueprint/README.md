@@ -118,6 +118,9 @@ omen, the currency it modifies, its side and its change.
   `fractured-not-removed` and `desecrated-unfracturable` documented, so they
   left the list, and added `unrevealed-unfracturable` (labelled `simulator`,
   which `relies_on` may name too) and `fracture-count-excludes-unfracturable`.
+  1.0.3 made `abyss-mark-unfracturable` refuted (a `refuted` row is kept in
+  the table but is not in the list, so `relies_on` may not name it) and
+  added `abyss-mark-fracturable` (simulator) in its place.
   Among 1.0.2's additions, `ancient-bone-reveal-level` comes last and no
   blueprint names it: a reveal's estimate does.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers
@@ -177,9 +180,9 @@ next starts:
    refuses the class `Shields` with the three names that took its place,
    a Forgemark or Bloodmark currency in an action (`Effect::Mark`, in the
    catalogue and for no goal), anything crafted or a Fracturing Orb after
-   a Breach or Contempt step (`check_permanent_crafted`), and the orb
-   after Essence of the Abyss where every start allows four modifiers at
-   most (`check_fracture_count`).
+   a Breach or Contempt step (`check_permanent_crafted`). Since 1.0.3 the
+   orb after Essence of the Abyss is accepted on any start: the mark counts
+   towards its four (`abyss-mark-fracturable`).
 
 ```text
 tests/fixtures/invalid/unknown-currency.toml:15:12: step `slam`: unknown currency `exalted-orbb`

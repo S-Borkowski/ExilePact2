@@ -134,7 +134,7 @@ STEP_CAP = 16
 # Each source names the day it was read: fetched (a page) or reviewed (one
 # an issue records, maxroll's crafting guide in #35).
 FETCHED = re.compile(r"\b(?:fetched|reviewed) \d{4}-\d{2}-\d{2}\b")
-LABELS = ("measured", "documented", "simulator", "not established")
+LABELS = ("measured", "documented", "simulator", "not established", "refuted")
 
 EXALTS = ("exalted-orb", "greater-exalted-orb", "perfect-exalted-orb")
 AUGMENTS = ("orb-of-augmentation", "greater-orb-of-augmentation", "perfect-orb-of-augmentation")
@@ -762,7 +762,7 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "rare-jewel-two-two", "jawbone-new-weapons",
 )
 FRACTURE_FACTS = (
-    "abyss-mark-unfracturable", "unrevealed-unfracturable",
+    "abyss-mark-fracturable", "unrevealed-unfracturable",
     "fracture-count-excludes-unfracturable", "fracture-equally-likely", "fracture-any-class",
 )
 
@@ -798,7 +798,8 @@ def unfractured(state):
 def fracturable(state):
     """What a Fracturing Orb counts and may pick: a modifier that is not
     fractured, desecrated or unrevealed (`fracture-count-excludes-
-    unfracturable`; the Abyss mark is not in the model's cases)."""
+    unfracturable`). The Abyss mark counts and may be picked like any other
+    modifier (`abyss-mark-fracturable`); no model case holds it."""
     return [(s, m) for s, m in state.item.placed()
             if not m.fractured and not m.desecrated and not m.unrevealed]
 

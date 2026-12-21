@@ -612,8 +612,7 @@ impl Builder<'_, '_> {
 
     /// A Fracturing Orb: each modifier it may pick, as likely.
     fn fracture(&mut self, st: &State, bindings: &Bindings) -> Vec<(To, f64)> {
-        let ctx = self.ctx;
-        let picks: Vec<usize> = fracture::fracturable(ctx, st)
+        let picks: Vec<usize> = fracture::fracturable(st)
             .into_iter()
             .filter_map(|m| st.mods.iter().position(|x| std::ptr::eq(x, m)))
             .collect();

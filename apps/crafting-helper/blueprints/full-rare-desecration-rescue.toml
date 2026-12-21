@@ -19,7 +19,8 @@ one target, such as boots with everything but movement speed, is not \
 thrown away. A bone used with the Sinistral or Dextral Necromancy omen of \
 the missing target's side, active before use (omens-active-before-use), \
 takes one modifier off that full side and leaves an unrevealed one there \
-(full-desecration-same-side, not established); which one goes is assumed \
+(full-desecration-same-side, the simulator's reading, not measured in \
+game); which one goes is assumed \
 equally likely (removal-equally-likely), so the step's odds are the share \
 of that side's removable modifiers that are not targets, and do not \
 include the reveal's own chance. The reveal, with Omen of Abyssal \

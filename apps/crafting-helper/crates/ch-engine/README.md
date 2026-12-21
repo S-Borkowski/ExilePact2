@@ -75,9 +75,9 @@ the data, the join and the add and removal odds are `ch-data`'s
   them; `None` otherwise): the pool's size, each target in it as a
   `GambleTarget` (data modifier id, the modifier as the item shows it,
   its own share of the pick), the other modifiers a miss would fracture,
-  the chance it fractures a target (certain when every one is a target,
-  unknown beside the Mark of the Abyssal Lord) and what the pool leaves
-  out, each with how that is known. Its odds rest on
+  the chance it fractures a target (certain when every one is a target;
+  the Mark of the Abyssal Lord is in the pool like any other modifier) and
+  what the pool leaves out, each with how that is known. Its odds rest on
   `fracture-equally-likely`, a simulator reading. It reads the orb alone:
   whether a route begins with it (the orb not blocked, the targets
   fitting their side) is the plan's to say. See `src/fracture.rs`.
@@ -366,10 +366,11 @@ that side, not counting the reveal (`full-desecration-same-side`).
 Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
 
 - **A Fracturing Orb** fits an item with no fractured modifier and at least
-  four it can fracture: not desecrated, revealed or not, and not the Mark of
-  the Abyssal Lord. With fewer it is unfit and the reason names what was left
-  out and how that is known. Its odds are the targets' share of those
-  modifiers, and unknown beside the mark (`abyss-mark-unfracturable`).
+  four it can fracture: not desecrated, revealed or not. The Mark of the
+  Abyssal Lord counts and may be picked like any other modifier
+  (`abyss-mark-fracturable`, a simulator reading, since 1.0.3). With fewer
+  it is unfit and the reason names what was left out and how that is
+  known. Its odds are the targets' share of those modifiers.
 - **A flux** converts one matching resistance at random: certain where each
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
@@ -623,8 +624,9 @@ where the plan offers no fracture first
 one in the pool (`fracture_gamble_counts_each_target_one_in_the_pool`),
 desecrated and unrevealed modifiers left out of the pool
 (`fracture_gamble_leaves_out_desecrated_and_unrevealed`, with the
-constructed `boots-five-unrevealed.txt`) and unknown odds beside the Mark
-of the Abyssal Lord (`fracture_gamble_is_unknown_beside_the_abyss_mark`).
+constructed `boots-five-unrevealed.txt`) and, since 1.0.3, the Mark of the
+Abyssal Lord counted in the pool (`fracture_gamble_counts_the_abyss_mark`,
+and `fracture_counts_the_abyss_mark` for the step).
 `tests/better_route.rs` (1.0.2) covers a better route while guiding over
 the test blueprints and constructed rings in `tests/items/better-route/`
 (its README lists them) and `tests/items/engine/`: the remainder equals

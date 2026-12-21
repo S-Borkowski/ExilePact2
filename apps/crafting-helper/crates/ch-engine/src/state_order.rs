@@ -637,7 +637,7 @@ fn fit(
             }
             Ok(chosen)
         }
-        Effect::Fracture => match crate::fracture::fracture_fits(ctx, st) {
+        Effect::Fracture => match crate::fracture::fracture_fits(st) {
             Ok(()) => Ok(chosen),
             Err(why) => unfit(&why),
         },
@@ -1324,7 +1324,7 @@ fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
             certain_removal(ctx, st, goal, pick)
         }
         Goal::AddWanted if is_essence_swap(&pick.action) => certain_removal(ctx, st, goal, pick),
-        Goal::Fracture => crate::fracture::fracture_odds(ctx, st).percent() == Some(100.0),
+        Goal::Fracture => crate::fracture::fracture_odds(st).percent() == Some(100.0),
         Goal::Convert => certain_convert(ctx, st, goal, pick),
         _ => false,
     }
@@ -1697,7 +1697,7 @@ pub(crate) fn apply_hit(
         // The first target the orb may pick, in the item's order, becomes
         // fractured.
         Effect::Fracture => {
-            if let Some(i) = crate::fracture::first_target(ctx, st) {
+            if let Some(i) = crate::fracture::first_target(st) {
                 new.mods[i].fractured = true;
             }
         }

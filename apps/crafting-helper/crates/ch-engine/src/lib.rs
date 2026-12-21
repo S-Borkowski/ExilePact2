@@ -44,8 +44,8 @@
 //!   gamble, when it fits (a rare with no fractured modifier, four it can
 //!   fracture and a target among them): the pool, each target in it with
 //!   its share, what a miss would fracture, the chance it fractures a
-//!   target (unknown beside the Mark of the Abyssal Lord) and what the pool
-//!   leaves out ([`FractureGamble`]; `fracture-equally-likely`, a simulator
+//!   target (the Mark of the Abyssal Lord in the pool like any other
+//!   modifier, `abyss-mark-fracturable`) and what the pool leaves out ([`FractureGamble`]; `fracture-equally-likely`, a simulator
 //!   reading).
 //! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
 //!   better route while guiding"): [`Engine::remainder`], the guide's own

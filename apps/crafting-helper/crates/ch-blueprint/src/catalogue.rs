@@ -667,8 +667,6 @@ pub fn flux_spec(id: &str) -> Option<&'static FluxSpec> {
 /// The essence whose modifier arrives fractured as well as crafted
 /// (documented since 1.0, `breach-contempt-fractured-crafted`).
 pub const ESSENCE_OF_THE_BREACH: &str = "essence-of-the-breach";
-/// The essence that adds the Mark of the Abyssal Lord.
-pub const ESSENCE_OF_THE_ABYSS: &str = "essence-of-the-abyss";
 /// The crafting items whose modifier arrives fractured as well as crafted:
 /// nothing removes it, and it is the item's one crafted modifier, so no
 /// later crafted currency fits the item.
@@ -767,13 +765,14 @@ pub const SIMULATOR_LABEL: &str = "simulator (Craft of Exile 2), not measured in
 const COE2: &str = "Craft of Exile 2, beta.craftofexile.com/?game=poe2 (its 1.0.0.5.2 data)";
 
 /// The shipped conflict values, one per swap kind. Every one is `refused`:
-/// the simulator refused every conflict it was given, and its own code drops
-/// the candidate before any removal, so the tries confirm that path, not the
-/// game. GGG's 1.0 notes and poe2db's item texts say only that the
-/// currency removes a random modifier and adds one; what the game does is
-/// not established (in-game checks 4 and 5 of
-/// docs/crafting-helper/patch-1-0.md). A positive in-game result flips one
-/// value here and relabels the fact measured; nothing else changes. No
+/// the simulator refused every conflict it was given (its own code drops
+/// the candidate before any removal), and by the owner's rule of 2026-12-21
+/// a simulator result counts as confirmed game behaviour. GGG's 1.0 notes
+/// and poe2db's item texts say only that the currency removes a random
+/// modifier and adds one, which does not contradict it. In-game checks 4
+/// and 5 of docs/crafting-helper/patch-1-0.md would make the fact
+/// measured, and a contrary result would flip one value here; nothing else
+/// changes. No
 /// setting, blueprint key or command reaches these: `forced` is reached
 /// only through values a test hands the engine. Recorded, not routed:
 /// Perfect Essence of the Infinite, which has three outcomes, was not
@@ -848,7 +847,7 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "omens-active-before-use",
     "necromancy-without-pool",
     "removal-equally-likely",
-    "abyss-mark-unfracturable",
+    "abyss-mark-fracturable",
     "unrevealed-unfracturable",
     "fracture-count-excludes-unfracturable",
     "full-desecration-same-side",

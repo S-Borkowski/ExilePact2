@@ -53,7 +53,8 @@ FACTS_1_0 = {
     "desecrated-unfracturable": ("documented", ["desecrated"], [PATCH_1_0, KEYWORDS]),
     "unrevealed-unfracturable": ("simulator", ["200"], [SIMULATOR]),
     "fracture-count-excludes-unfracturable": ("not established", ["four"], [PATCH_1_0, SIMULATOR]),
-    "abyss-mark-unfracturable": ("not established", ["46", "200"], [SIMULATOR]),
+    "abyss-mark-unfracturable": ("refuted", ["46", "200"], [SIMULATOR]),
+    "abyss-mark-fracturable": ("simulator", ["46 of 200"], [SIMULATOR]),
     "side-crystallisation": ("documented", ["alloy"], [PATCH_1_0, "https://poe2db.tw/us/Omen"]),
     "breach-contempt-fractured-crafted": (
         "documented", ["Essence of the Breach", "Contempt"],
@@ -73,6 +74,7 @@ ROUTE_FACTS = {
     "swap-family-refused": ("simulator", ["refused", "Infinite", "checks 4 and 5", SIMULATOR_WORDS]),
     "crafted-second-refused": ("simulator", ["200 of 200", "check 6", SIMULATOR_WORDS]),
     "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
+    "full-desecration-same-side": ("simulator", ["72, 67 and 61 of 200", "58, 61 and 81 of 200", SIMULATOR_WORDS]),
     "essence-takes-desecrated": ("not established", ["desecrated", "owner"]),
     "crystallisation-special-essences": ("not established", ["Hysteria", "corrupted"]),
     "fracture-equally-likely": ("simulator", ["50, 51, 44 and 55", SIMULATOR_WORDS]),
@@ -1213,8 +1215,9 @@ class Spec(unittest.TestCase):
                 self.assertEqual(sm.fact_problems(row), [])
         not_established = {r["id"] for r in rows if r["label"] == "not established"}
         self.assertIn("greater-with-side-omen", not_established)
-        # A simulator result is no evidence about the game, so a blueprint
-        # names it as it names a not-established fact.
+        # A simulator result counts as confirmed game behaviour (the owner's
+        # rule, 2026-12-21) but was not observed in the game by this project,
+        # so a blueprint names it as it names a not-established fact.
         named = not_established | {r["id"] for r in rows if r["label"] == "simulator"}
 
         # each blueprint relies on exactly the facts the spec's table says,

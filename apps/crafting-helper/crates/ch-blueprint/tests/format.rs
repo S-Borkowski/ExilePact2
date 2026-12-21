@@ -792,7 +792,7 @@ fn facts_match_the_spec_table() {
         assert!(is_kebab(id), "{id}");
         assert!(all.insert(id), "{id} twice in the table");
         let label = row[1];
-        assert!(["measured", "documented", "simulator", "not established"].contains(&label), "{id}: label `{label}`");
+        assert!(["measured", "documented", "simulator", "not established", "refuted"].contains(&label), "{id}: label `{label}`");
         // Every source is a URL with the date it was read: fetched, or, for
         // a page only an issue records, reviewed.
         let source = row[3];
@@ -1085,8 +1085,11 @@ fn nothing_crafted_follows_a_modifier_that_arrives_fractured() {
     }
 }
 
+/// The Mark of the Abyssal Lord counts towards the orb's four
+/// (`abyss-mark-fracturable`), so a Fracturing Orb after Essence of the
+/// Abyss is accepted on any start, four modifiers at most included.
 #[test]
-fn an_orb_after_the_abyss_mark_needs_more_than_four_modifiers() {
+fn an_orb_after_the_abyss_mark_is_accepted() {
     let case = |most: &str, between: &str| {
         let text = format!(
             "id = \"case\"\nname = \"Case\"\nclasses = [\"Boots\"]\nsource = \"roadmap\"\n\n[[start]]\nrarity = [\"rare\"]\n{most}\n\n[[step]]\nid = \"abyss\"\nsay = \"Abyss\"\ngoal = \"fill\"\non_miss = \"abandon\"\n[[step.action]]\ncurrency = \"essence-of-the-abyss\"\n{between}\n[[step]]\nid = \"fracture\"\nsay = \"Fracture\"\ngoal = \"fracture\"\non_miss = \"abandon\"\n[[step.action]]\ncurrency = \"fracturing-orb\"\n"
@@ -1096,13 +1099,9 @@ fn an_orb_after_the_abyss_mark_needs_more_than_four_modifiers() {
             Err(list) => list.iter().map(|d| d.to_string()).collect::<Vec<_>>(),
         }
     };
-    let list = case("modifiers_at_most = 4", "");
-    assert_eq!(list.len(), 1, "{list:#?}");
-    assert!(
-        list[0].contains("needs 4 fracturable modifiers since 1.0, and after step `abyss` at most 3 are left"),
-        "{list:#?}"
-    );
-    // Five modifiers leave four beside the mark, and so does a slam between.
+    // Four at most: the mark is one of the four the orb counts.
+    assert_eq!(case("modifiers_at_most = 4", ""), Vec::<String>::new());
+    // Five, no limit, and a slam between: accepted as before.
     assert_eq!(case("modifiers_at_most = 5", ""), Vec::<String>::new());
     assert_eq!(case("", ""), Vec::<String>::new());
     let slam = "\n[[step]]\nid = \"slam\"\nsay = \"Exalt\"\ngoal = \"fill\"\n[[step.action]]\ncurrency = \"exalted-orb\"\n";

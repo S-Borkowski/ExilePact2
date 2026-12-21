@@ -351,7 +351,7 @@ pub(crate) fn step_odds(
             "{} does not desecrate, reveal or convert: no odds for this goal",
             action.name
         )),
-        Goal::Fracture => fracture_odds(ctx, st),
+        Goal::Fracture => fracture_odds(st),
         Goal::Manual => return None,
         Goal::RemoveDown => removal_chance(st, action),
         Goal::Reroll => crate::reroll::reroll_odds(ctx, st, aims, action),
@@ -359,8 +359,8 @@ pub(crate) fn step_odds(
 }
 
 /// A desecration with a Necromancy omen on an item whose omen side is full
-/// first removes a modifier, from that side (not established:
-/// `full-desecration-same-side`). Its odds are the removal's: the share of
+/// first removes a modifier, from that side (`full-desecration-same-side`:
+/// simulator (Craft of Exile 2), not measured in game). Its odds are the removal's: the share of
 /// non-targets among that side's modifiers a removal may take. The reveal's
 /// own chance is not in them. `None` when the side has a free slot.
 pub(crate) fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> Option<Odds> {
@@ -372,7 +372,7 @@ pub(crate) fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> O
     Some(with_basis_note(
         removal,
         "the desecration's removal on the full side only, the reveal's chance not included \
-         (not established: full-desecration-same-side)",
+         (full-desecration-same-side: simulator (Craft of Exile 2), not measured in game)",
     ))
 }
 
