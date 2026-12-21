@@ -410,3 +410,5 @@ sits on one line, the fracture offer reads as a gamble with its odds, and
 the proposal's columns sit side by side with the better one said in
 words and nothing switching until a button is pressed (and, at 600 × 480,
 whether finding 5's scroll to the better line is acceptable).
+
+Checked: the owner, 2026-12-21, in the browser preview of `cost-better-route-fracture`, `cost-better-route-destructive`, `cost-better-route` and `craft-better-route` (exile theme), after the follow-ups the check asked for (commits 4f3ea69e to 92de7c52: the best route first and marked, the chance as "always finishes", the least and the average to finish, the uses folded, the verdict alone): "Looks good, record it".
