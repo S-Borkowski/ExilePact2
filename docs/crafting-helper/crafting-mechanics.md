@@ -1361,6 +1361,19 @@ equivalent chaos resistance modifier. Players roll a high-tier elemental
 resistance and convert it, because chaos resistance rolls are rarer. How
 "equivalent" maps tiers and values is not stated (see Gaps).
 
+From a cold resistance, Craft of Exile 2 gave the chaos tier by the cold
+one's, 20 tries for each of the eight cold tiers: cold T8 becomes chaos T6,
+T7 T5, T6 T4, T5 and T4 T3, T3 and T2 T2, T1 T1 (`void-flux-cold-tiers`;
+label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17, its
+1.0.0.5.2 data). The site's tier index was read as its key's trailing
+number, higher is better, and its cold and chaos resistance tier rows (8
+and 6, with the levels and ranges of `apps/crafting-helper/data/`) were
+read on 2026-12-21, so the app's T1 is the site's best. Since 1.0.3 the
+helper counts that tier. Not recorded: where the value falls inside the new
+tier, any other flux, and a Void Flux on fire or lightning (one cold T5
+that became fire T5 has no recorded number of tries).
+
 Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 ### Perfect Flux
@@ -2060,7 +2073,9 @@ a better source or measures it in the game.
   whether 65% still holds is not established. Quality per catalyst,
   and how quality scales a modifier's values, are still open.
 - **Fluxes**: how a converted resistance's tier and value map onto the new
-  element, and whether a flux's pick can fall on a fractured resistance
+  element, except a Void Flux's tier on a cold resistance
+  (`void-flux-cold-tiers`, the simulator's reading, 2026-12-21), and whether
+  a flux's pick can fall on a fractured resistance
   beside one it can alter (a fractured one is left unchanged, the
   simulator's reading, 2026-12-21).
 - **Desecration levels.** Gnawed bones are limited to item level 64, yet

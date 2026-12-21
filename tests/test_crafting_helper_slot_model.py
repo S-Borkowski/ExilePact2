@@ -72,6 +72,7 @@ ROUTE_FACTS = {
     "chaos-replacement-family": ("simulator", ["200", SIMULATOR_WORDS]),
     "chaos-replacement-side": ("not established", ["not counted by side"]),
     "chaos-only-fractured-adds": ("simulator", ["200 of 200", "removes none", SIMULATOR_WORDS]),
+    "void-flux-cold-tiers": ("simulator", ["20 tries", "T8 becomes chaos T6", SIMULATOR_WORDS]),
     "swap-family-refused": ("simulator", ["refused", "Infinite", "checks 4 and 5", SIMULATOR_WORDS]),
     "crafted-second-refused": ("simulator", ["200 of 200", "check 6", SIMULATOR_WORDS]),
     "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
@@ -2157,9 +2158,12 @@ class StateFlux(unittest.TestCase):
                 removal = "remove-down" if "remove-down" in ids else "remove"
                 self.assertLess(ids.index("flux"), ids.index(removal))
                 self.assertEqual([a.currency for a in sm.FLUX_STEP.actions], fluxes)
+                # the Void Flux's tier mapping (simulator) since 1.0.3
+                self.assertIn("void-flux-cold-tiers", bp.relies_on)
         for name in V2 + ["body-armours-single-prefix", REROLL, FRACTURE_FIRST]:
             with self.subTest(shipped=name):
                 shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                self.assertIn("void-flux-cold-tiers", shipped["relies_on"])
                 converts = [s for s in shipped["step"] if s["goal"] == "convert"]
                 self.assertEqual(len(converts), 1)
                 self.assertEqual([a["currency"] for a in converts[0]["action"]], fluxes)

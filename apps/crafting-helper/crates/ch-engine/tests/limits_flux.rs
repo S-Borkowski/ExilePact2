@@ -5,8 +5,9 @@
 //! target into a missing resistance target on every state-ordered route
 //! whose classes hold resistances. A flux fits only where the item holds
 //! none of its own type and a match it may alter; its odds are
-//! `flux-one-random`'s, the tier left out; a certain one is not passed over
-//! for a certain removal. Items and the test blueprint:
+//! `flux-one-random`'s, the tier left out except a Void Flux's on a cold
+//! resistance (`void-flux-cold-tiers`, since 1.0.3); a certain one is not
+//! passed over for a certain removal. Items and the test blueprint:
 //! `tests/items/limits/` (see its README); the test copy carries the step on
 //! the engine as it was, so its targets are red before the rule.
 
@@ -40,6 +41,7 @@ const AMULET: &str = "gear/amulets-resist-spirit/03-chaos-cold.txt";
 const LIGHTNING_MOD: &str = "{ Suffix Modifier \"of the Thunderhead\" (Tier: 5) — Elemental, Lightning, Resistance }\n+23(21-25)% to Lightning Resistance";
 const COLD_MOD: &str = "{ Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+23(21-25)% to Cold Resistance";
 const FIRE_MOD: &str = "{ Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance";
+const COLD_LOW_MOD: &str = "{ Suffix Modifier \"of the Penguin\" (Tier: 7) — Elemental, Cold, Resistance }\n+13(11-15)% to Cold Resistance";
 const FIRE_LOW_MOD: &str = "{ Suffix Modifier \"of the Drake\" (Tier: 6) — Elemental, Fire, Resistance }\n+18(16-20)% to Fire Resistance";
 
 const TEST_FLUX: &str = "limits/test-rare-clean-flux.toml";
@@ -178,8 +180,13 @@ fn a_state_flux_on_two_matching_resistances_is_one_in_two() {
             hits, total, basis, ..
         }) => {
             assert_eq!((*hits, *total), (1, 2));
+            // Blazing Flux's tier mapping was not recorded: the tier is left
+            // out, and the basis says what is missing.
             assert!(
-                basis.contains("how a flux maps tiers is not established"),
+                basis.contains(
+                    "whether it lands at T4 or better is not counted: how Blazing Flux maps the \
+                     tier of a lightning resistance is not recorded"
+                ),
                 "{basis}"
             );
         }
@@ -408,6 +415,93 @@ fn the_rare_clean_route_fluxes_a_resistance() {
     assert!(!text.contains("goal = \"convert\""));
 }
 
+/// The Void Flux's mapping (`void-flux-cold-tiers`, simulator, 20 tries per
+/// tier): a cold resistance of T5 becomes chaos T3 and one of T7 chaos T5.
+/// With both on the ring and the chaos target's floor at T3, one match in
+/// two reaches it; at T5 both do, and one cold T5 alone at floor T3 is
+/// certain. Red before: the tier was never counted.
+#[test]
+fn a_void_flux_counts_the_cold_tier_it_maps() {
+    const TIERS: &str = "void-flux-cold-tiers: simulator (Craft of Exile 2), not measured in game";
+    let both = ring(&[COLD_LOW_MOD, COLD_MOD]);
+    let plan = plan_on(&engine(&[TEST_FLUX]), &both, &[(MANA, Some(4)), (CHAOS, Some(3))], &[]);
+    let flux = &route(&plan, "test-rare-clean-flux").steps[0];
+    assert_eq!(
+        (flux.id.as_str(), flux.action.as_ref().map(|a| a.currency.as_str())),
+        ("flux", Some("void-flux"))
+    );
+    match &flux.odds {
+        Some(Odds::Known {
+            hits, total, basis, ..
+        }) => {
+            assert_eq!((*hits, *total), (1, 2), "{basis}");
+            assert!(basis.contains(TIERS), "{basis}");
+            assert!(basis.contains("chaos T3") && basis.contains("chaos T5"), "{basis}");
+        }
+        other => panic!("expected known odds, got {other:?}"),
+    }
+    for (have, floor) in [(&both, 5), (&ring(&[COLD_MOD]), 3)] {
+        let plan = plan_on(&engine(&[TEST_FLUX]), have, &[(MANA, Some(4)), (CHAOS, Some(floor))], &[]);
+        let flux = &route(&plan, "test-rare-clean-flux").steps[0];
+        assert_eq!(percent(flux), Some(100.0), "floor T{floor}");
+        match &flux.odds {
+            Some(Odds::Known { basis, .. }) => assert!(basis.contains(TIERS), "{basis}"),
+            other => panic!("expected known odds, got {other:?}"),
+        }
+    }
+}
+
+/// A cold resistance of T7 becomes chaos T5, below a chaos floor of T3:
+/// the Void Flux does not fit, and the route says why, naming both tiers.
+/// Control: at floor T5 it fits and is certain. Red before: the flux was
+/// planned whatever the tier.
+#[test]
+fn a_void_flux_below_the_floor_does_not_fit() {
+    let low = ring(&[COLD_LOW_MOD]);
+    let plan = plan_on(&engine(&[TEST_FLUX]), &low, &[(MANA, Some(4)), (CHAOS, Some(3))], &[]);
+    let r = route(&plan, "test-rare-clean-flux");
+    assert!(steps_of(r).iter().all(|(id, _)| id != "flux"), "{:?}", steps_of(r));
+    let skipped = r
+        .skipped
+        .iter()
+        .find(|s| s.step == "flux")
+        .expect("the flux is skipped");
+    for words in ["chaos T5", "floor T3", "void-flux-cold-tiers"] {
+        assert!(skipped.why.contains(words), "`{words}` missing from: {}", skipped.why);
+    }
+    let plan = plan_on(&engine(&[TEST_FLUX]), &low, &[(MANA, Some(4)), (CHAOS, Some(5))], &[]);
+    let flux = &route(&plan, "test-rare-clean-flux").steps[0];
+    assert_eq!(flux.id, "flux");
+    assert_eq!(percent(flux), Some(100.0));
+}
+
+/// A flux whose tier mapping was not recorded (Blazing Flux on a lightning
+/// resistance, Void Flux on a fire one) keeps its odds with the tier left
+/// out, however high the floor (T2, the best this ring reaches): certain
+/// on the one match, and the basis says the tier is not counted. Green
+/// before and after.
+#[test]
+fn a_flux_tier_without_a_recorded_mapping_is_not_counted_baseline() {
+    for (have, wanted) in [(LIGHTNING_MOD, FIRE), (FIRE_MOD, CHAOS)] {
+        let plan = plan_on(
+            &engine(&[TEST_FLUX]),
+            &ring(&[have]),
+            &[(MANA, Some(4)), (wanted, Some(2))],
+            &[],
+        );
+        let flux = &route(&plan, "test-rare-clean-flux").steps[0];
+        assert_eq!(flux.id, "flux", "{wanted}");
+        assert_eq!(percent(flux), Some(100.0), "{wanted}");
+        match &flux.odds {
+            Some(Odds::Known { basis, .. }) => {
+                assert!(basis.contains("whether it lands at T2 or better is not counted"), "{basis}");
+                assert!(!basis.contains("void-flux-cold-tiers"), "{basis}");
+            }
+            other => panic!("expected known odds, got {other:?}"),
+        }
+    }
+}
+
 /// `amulets-resist-spirit` (listed) keeps its own Void Flux step: its
 /// preview on the amulet whose chaos resistance just landed is as before
 /// 1.0.2.
@@ -460,8 +554,9 @@ const LISTED_PREVIEW: [(&str, &str); 12] = [
     ("reveal-spirit", "reveal"),
 ];
 
-/// Its Void Flux step's odds there, as before item flux.
-const LISTED_VOID_ODDS: &str = "Some(Known { percent: 100.0, hits: 1, total: 1, basis: \"`+38(36-40)% to Cold Resistance` is the one resistance Void Flux converts; whether it lands at T2 or better is not counted: how a flux maps tiers is not established\", weights: WeightSources { poe2db: None, overrides: [], estimate: false } })";
+/// Its Void Flux step's odds there, as before item flux; since 1.0.3 the
+/// basis counts the tier (cold T2 becomes chaos T2, `void-flux-cold-tiers`).
+const LISTED_VOID_ODDS: &str = "Some(Known { percent: 100.0, hits: 1, total: 1, basis: \"`+38(36-40)% to Cold Resistance` is the one resistance Void Flux converts; cold T2 becomes chaos T2 (void-flux-cold-tiers: simulator (Craft of Exile 2), not measured in game); the target's floor is T2\", weights: WeightSources { poe2db: None, overrides: [], estimate: false } })";
 
 /// A flux refused on a state the route projected names the modifier the
 /// projection placed by its id, never by an empty name: the whittled ring

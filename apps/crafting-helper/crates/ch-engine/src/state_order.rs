@@ -645,10 +645,13 @@ fn fit(
         // on the item (`try_alternative` refused that), a missing target of
         // its type, and a match it may turn that is no target.
         Effect::Convert if goal == Goal::Convert => {
-            if flux::aim(ctx, &chosen.uses, can).is_none() {
+            let Some(aim) = flux::aim(ctx, &chosen.uses, can) else {
                 return unfit("no missing target it can place is the resistance it makes");
+            };
+            if let Some(why) = flux::below_floor(ctx, st, &chosen.uses, aim) {
+                return unfit(&why);
             }
-            if flux::turned(st, &chosen.uses).is_none() {
+            if flux::turned(ctx, st, &chosen.uses, aim).is_none() {
                 return unfit(
                     "no resistance it converts is on the item but a target or a fractured one",
                 );
@@ -1703,11 +1706,13 @@ pub(crate) fn apply_hit(
                 new.mods[i].fractured = true;
             }
         }
-        // A flux: the first match it may turn, in the item's order, becomes
-        // its target at the floor, in place (no slot changes; the spec's
-        // "A flux in state order").
+        // A flux: the first match it may turn, in the item's order (for a
+        // Void Flux whose tier is counted, the first that reaches the
+        // floor), becomes its target at the floor, in place (no slot
+        // changes; the spec's "A flux in state order").
         Effect::Convert => {
-            if let (Some(&t), Some(i)) = (pick.aims.first(), flux::turned(st, &action.uses)) {
+            let aim = pick.aims.first().copied();
+            if let (Some(t), Some(i)) = (aim, aim.and_then(|t| flux::turned(ctx, st, &action.uses, t))) {
                 let target = &ctx.targets[t];
                 let m = &mut new.mods[i];
                 m.role = Role::Wanted(t);

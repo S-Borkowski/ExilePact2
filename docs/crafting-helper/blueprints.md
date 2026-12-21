@@ -498,9 +498,14 @@ that type, and the item holds a plain resistance it converts that is not a
 target and not fractured (a fractured one is not altered). Its odds are the
 flux's (below): certain with one match or none of the matches a target,
 k in n otherwise, unknown beside a fractured match or a modifier of
-several resistances, the tier always left out. Its hit turns the first
-such match, in the item's order, into the target at its floor, in its own
-slot. A certain flux taken first is not passed over for a certain removal,
+several resistances. Since 1.0.3 a Void Flux whose spare matches are all
+cold resistances of a known tier counts the chaos tier each becomes
+(`void-flux-cold-tiers`, simulator): the hits are those at the target's
+floor or better, and with none the flux does not fit, the reason naming
+the tier it makes and the floor; for every other flux the tier is left
+out. Its hit turns the first such match (for that Void Flux, the first
+that reaches the floor), in the item's order, into the target at its
+floor, in its own slot. A certain flux taken first is not passed over for a certain removal,
 which could take the very modifier it would turn. One that may turn a
 target names it in the removal's risk form (`Takes a target 1 in 2`), and
 the route chance does not follow that miss: the route's chance is unknown,
@@ -809,8 +814,12 @@ too, each taken as equally likely (simulator (Craft of Exile 2), not measured
 in game). The step is skipped when the flux's own resistance is on the item,
 since it cannot make a second one. Unknown with a desecrated or other
 modifier of several resistances, or a fractured matching one, on the item:
-whether the flux counts those is not established. Every basis adds that the
-tier it lands at is not counted.
+whether the flux counts those is not established. Since 1.0.3 a Void Flux
+on cold resistances of a known tier counts the chaos tier each becomes
+(`void-flux-cold-tiers`, simulator (Craft of Exile 2), not measured in
+game): one below the target's floor is no hit, and the basis names each
+cold tier and the chaos tier it becomes. Every other basis says which
+mapping is not recorded, so the tier it lands at is not counted.
 
 Since 0.3.0 (issue #49) a reveal's odds are an **estimate**, from the
 spec's § "Reveal odds": on the side of the unrevealed modifier (in a
@@ -971,8 +980,9 @@ blueprints retired (both below).
 | `caster-cast-speed` | post 13 | Wands, Staves, Foci | Cast speed from the Transcendent Alloy, a desecration holding a slot while a Perfect Exalted Orb adds two, then the last desecration. |
 | `boots-runic-ward` | post 8 | Boots | From fractured movement speed: Runic Ward (the Sovereign Alloy over a filler prefix, manual), both attributes by Chaos Orb and desecration, the runes (manual). Since 0.1.4 without the post's Essence of Horror (augment effect) and its filler: the alloy is the item's one crafted modifier. |
 
-Steps that rest on a mechanic the docs mark not established (how a flux maps one resistance's tier to
-another's, catalyst quality, rune sockets, which side a Contempt modifier
+Steps that rest on a mechanic the docs mark not established (how a flux
+other than a Void Flux on a cold resistance maps a tier, catalyst quality,
+rune sockets, which side a Contempt modifier
 lands on) are kept, and their catalyst and rune steps are `manual`. Each
 blueprint's `notes` names what it rests on, but the craft window does not
 show `notes`: the caveats live in the blueprint file and in this guide.
@@ -1008,6 +1018,7 @@ list). "The first four" are `close-a-side`,
 | `rare-jewel-two-two` | A rare jewel holds at most two prefixes and two suffixes. | every route that names Jewels: the first four, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt` (since 1.0.2), and the two chaos reroll blueprints |
 | `jawbone-new-weapons` | A jawbone desecrates One Hand Swords, Two Hand Swords, Daggers and Traps (the owner's decision of 2026-12-19; no desecration on them seen). | every route that desecrates on them: the first four, `fracture-first`, `full-rare-desecration-rescue` (since 1.0.2), `fractured-essence-swap` and the two chaos reroll blueprints |
 | `alchemy-two-two` | An Orb of Alchemy's four modifiers on a normal item are two prefixes and two suffixes; the game picks them by weight and the split is not stated. | `magic-augment-essence`, `weapons-physical-generic` and `body-armours-single-prefix` (their `alchemy` step, since 1.0.2) |
+| `void-flux-cold-tiers` | A Void Flux makes of a cold resistance the chaos tier the simulator gave: cold T8 becomes chaos T6, T7 T5, T6 T4, T5 and T4 T3, T3 and T2 T2, T1 T1 (simulator (Craft of Exile 2), not measured in game, 20 tries per tier; since 1.0.3). | the eight blueprints with a flux step: the first four, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first` and `amulets-resist-spirit` |
 | `reveal-exclusive-row` | One option of a reveal is always an exclusive (desecrated-section) modifier while the class has one on that side at the item's level; more than one can be. | none (since 0.3.0, issue #49: every reveal's estimated odds name it) |
 | `reveal-ordinary-exalt-weights` | A reveal's other options are drawn like an Exalted Orb, by spawn weight over the side's ordinary pool; the estimate draws them independently and leaves exclusive modifiers out. | none (a reveal's estimate names it when an ordinary target counted) |
 | `exclusive-weights-unknown` | The exclusive modifiers' weights are unknown and uneven; the estimate takes them as equal. | none (a reveal's estimate names it when an exclusive target counted) |

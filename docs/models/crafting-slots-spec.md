@@ -85,6 +85,7 @@ label to measured and names the session; it does not change the id.
 | `fracture-four-mods` | documented | A Fracturing Orb needs a rare item with at least four fracturable modifiers and no fractured modifier, and fractures one, picked at random. Before 1.0 any four modifiers were enough. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17 |
 | `breach-contempt-fractured-crafted` | documented | The modifier added by Essence of the Breach, by Potent Liquid Contempt and by Ancient Potent Liquid Contempt is both fractured and crafted (since 1.0). So it never leaves the item, it is the item's one crafted modifier for good (`one-crafted-one-desecrated`), and a Fracturing Orb no longer works on that item (`fracture-four-mods`). GGG's notes call Potent Liquid Contempt "Ancient Liquid Contempt"; poe2db's name is used. | https://pathofexile2.com/community/post/683, https://poe2db.tw/us/Essence and https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17 |
 | `flux-one-random` | documented | A Blazing, Chilling, Crackling or Void Flux converts one random matching resistance modifier to its own type; before 1.0 it converted every matching one. It can also no longer make several modifiers of one type, which is read here as: an item that already holds a resistance modifier of the flux's own type has nothing it can convert, whatever else it holds. That the flux is then refused is simulator (Craft of Exile 2), not measured in game: Blazing on fire and cold in 100 of 100 tries, Chilling and Crackling on cold and lightning in 200 of 200 each (Void with a chaos resistance was not tried). The sources say only "random": that two matching resistances are equally likely is simulator (Craft of Exile 2), not measured in game (100 and 100 of 200 tries, https://beta.craftofexile.com/?game=poe2). A flux leaves a fractured resistance unchanged: on a fractured cold resistance the simulator changed nothing in 20 of 20 tries and reported the craft a success (simulator (Craft of Exile 2), not measured in game; which flux, and whether another matching resistance was on the item, were not recorded). | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
+| `void-flux-cold-tiers` | simulator | A Void Flux makes of a cold resistance a chaos resistance whose tier follows the cold one's: cold T8 becomes chaos T6, T7 chaos T5, T6 chaos T4, T5 and T4 chaos T3, T3 and T2 chaos T2, T1 chaos T1; 20 tries for each of the eight cold tiers, simulator (Craft of Exile 2), not measured in game. The tries were read by the site's tier index (its key's trailing number, higher is better: a static reading of the site), turned into the app's tiers (T1 best; cold resistance has eight tiers, T1 to T8 at levels 82, 71, 60, 50, 38, 26, 14 and 1, and chaos resistance six, T1 to T6 at levels 81, 68, 56, 44, 30 and 16, in every class that holds them, read in `apps/crafting-helper/data/classes/` 2026-12-21). That the two orders agree was read on the site on 2026-12-21: its cold rows are 8 and its chaos rows 6, with the app's levels and ranges, 0 mismatches in 66 lists. Not recorded: where the value falls inside the new tier, any other flux, and a Void Flux on fire or lightning (one cold T5 that became fire T5 has no recorded number of tries and is left out). | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data); its tier rows read 2026-12-21 |
 | `desecrate-adds-unrevealed` | documented | A bone adds one unrevealed desecrated modifier to a rare; the Well of Souls reveals it as one of three offered modifiers. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
 | `desecrate-no-free-slot` | documented | A desecration needs no free slot: on a full item it first removes a random modifier. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
 | `mark-desecration-removes-mark` | documented | Desecrating an item that holds the Mark of the Abyssal Lord always removes the mark, and the unrevealed desecrated modifier that replaces it is of a higher tier. | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
@@ -164,6 +165,7 @@ still names it then describes its retired file.
 | `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` does the same for each modifier its removal may take (§ "Regal, Alchemy and Chaos in state order"). |
 | `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target on either side with a free slot once the removal is made; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` counts one only where its side has that free slot whichever modifier the removal takes. |
 | `chaos-only-fractured-adds` | `close-a-side`, `rare-clean-then-slam` | Since 1.0.3 the plain Chaos Orb step fits a rare whose only modifier is fractured, adds a target on a side with a free slot and removes nothing, and its odds are the add's alone (§ "Regal, Alchemy and Chaos in state order"). |
+| `void-flux-cold-tiers` | `close-a-side`, `rare-clean-then-slam`, `essence-desecrate-double-slam`, `magic-augment-essence`, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first`, `amulets-resist-spirit` | Since 1.0.3 a Void Flux on cold resistances of a known tier counts the chaos tier each becomes: a match below the target's floor is no hit, and with none at the floor the state-ordered flux does not fit (§ "A flux in state order"); `amulets-resist-spirit`'s listed Void Flux step counts it the same way. |
 | `swap-family-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap whose modifier's family is on the item is not a candidate (§ "Swap currency and modifier conflicts"). Every swap the engine plans, in listed or state order, follows the same conflict value; the blueprints that name a swap need not name the fact for that. |
 | `crafted-second-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap is not a candidate on an item that holds a crafted modifier. |
 | `fracture-equally-likely` | `fracture-first`, `chaos-reroll-fracture-first` | The fracture step's odds are the targets' share of the modifiers it can fracture, in the listed `fracture-first` as in the reroll route. |
@@ -255,7 +257,7 @@ of the rarity the item has after the currency.
 | Perfect and special essences (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach): the essence swap (engine-only in state order) | A rare item, a modifier the removal may take, and room on the added modifier's side once the removal is made. | Like a Chaos Orb whose added modifier is chosen: one modifier goes, then the essence's modifier is added on its side. Essence of the Breach's modifier arrives fractured as well as crafted, so nothing removes it and no later crafted currency fits the item. The removal is taken from the Crystallisation omen's side; with no omen, from the side the essence's modifier belongs to when that side is full; otherwise from either side. It may take any modifier that is not fractured, the Abyss mark and desecrated ones included (they are exclusions of a Fracturing Orb only). Certain when every modifier it may take is a non-target. With a modifier of its modifier's family on the item, the conflict value decides (§ "Swap currency and modifier conflicts"): refused as shipped; forced, the removal is that modifier. With a crafted modifier on the item it is refused. | `essence-magic-to-rare`, `one-crafted-one-desecrated`, `side-crystallisation`, `crystallisation-special-essences`, `essence-full-side-removal`, `essence-takes-desecrated`, `fractured-not-removed`, `removal-equally-likely`, `breach-contempt-fractured-crafted`, `swap-family-refused`, `crafted-second-refused`, `family-excludes` |
 | An alloy (listed blueprints, and state order's safe swap) | A rare item with no crafted modifier and a modifier the removal may take. | Like the essence swap: one modifier goes, from the Crystallisation omen's side when one is active, else from its modifier's side when that side is full, then the alloy's crafted modifier is added on its side. A conflict is decided as for the essence swap. | `alloy-counts-as-crafted`, `side-crystallisation`, `fractured-not-removed`, `essence-full-side-removal`, `swap-family-refused`, `crafted-second-refused` |
 | A liquid emotion (listed blueprints, and state order's safe swap) | A rare jewel with no crafted modifier and a modifier the removal may take. | Like the alloy. Potent Liquid Contempt and Ancient Potent Liquid Contempt (a Time-Lost jewel for the Ancient one): the liquid's modifier is fractured, crafted, and allows one modifier more on the side it is not on. Nothing takes it off again, so the extra slot stays, the liquid's own slot stays used, and no later liquid emotion or other crafted currency fits the jewel. | `breach-contempt-fractured-crafted`, `one-crafted-one-desecrated`, `fractured-not-removed`, `swap-family-refused`, `crafted-second-refused` |
-| `blazing-flux`, `chilling-flux`, `crackling-flux`, `void-flux` | An item with a resistance modifier the flux converts and none of the flux's own type (fire for Blazing, cold for Chilling, lightning for Crackling, chaos for Void). With one of its own type on the item the flux is never planned and has no odds: it cannot make a second, and the simulator refused it in every try (Void was not tried). | No slot changes: one matching resistance modifier, picked at random, becomes the flux's type. When the item meets the condition and no matching modifier is fractured, one matching modifier is certain to be converted; with two, each is one chance in two, the equal chance being the simulator's. A fractured resistance is left unchanged, and a flux can be spent on an item holding one (simulator (Craft of Exile 2), not measured in game, 20 of 20); whether its pick can fall on the fractured one beside one it can alter is not established. | `flux-one-random`, `fractured-not-removed` |
+| `blazing-flux`, `chilling-flux`, `crackling-flux`, `void-flux` | An item with a resistance modifier the flux converts and none of the flux's own type (fire for Blazing, cold for Chilling, lightning for Crackling, chaos for Void). With one of its own type on the item the flux is never planned and has no odds: it cannot make a second, and the simulator refused it in every try (Void was not tried). | No slot changes: one matching resistance modifier, picked at random, becomes the flux's type. When the item meets the condition and no matching modifier is fractured, one matching modifier is certain to be converted; with two, each is one chance in two, the equal chance being the simulator's. A fractured resistance is left unchanged, and a flux can be spent on an item holding one (simulator (Craft of Exile 2), not measured in game, 20 of 20); whether its pick can fall on the fractured one beside one it can alter is not established. The new modifier's tier: since 1.0.3 a Void Flux on a cold resistance of a known tier makes the chaos tier `void-flux-cold-tiers` gives (cold T5 becomes chaos T3), and a match it makes below the target's floor is no hit; for every other flux and source the tier is not recorded and not counted. | `flux-one-random`, `fractured-not-removed`, `void-flux-cold-tiers` |
 
 **The essence swap and an unrevealed modifier** (since 0.2.0, the shipped
 `fractured-essence-swap`). The removal in the row above may take an
@@ -569,9 +571,10 @@ the next step.
 
 ### A flux in state order
 
-Added 2026-12-19 (1.0.2). Our rule, on `flux-one-random` (documented) and
-`fractured-not-removed` (documented); the model and the engine both
-implement it.
+Added 2026-12-19 (1.0.2). Our rule, on `flux-one-random` (documented),
+`fractured-not-removed` (documented) and, since 1.0.3,
+`void-flux-cold-tiers` (simulator); the model and the engine both
+implement it, the tier the engine alone.
 
 - **The step.** A `convert` step with `bind = "any-remaining"` (the
   validator asks a convert step for a binding); its alternatives are the
@@ -603,7 +606,12 @@ implement it.
      for Crackling, fire, cold or lightning for Void) that is not a
      target, not fractured and not unrevealed. A flux that could only turn
      a target does not fit, and a fractured resistance is not altered
-     (`fractured-not-removed`; the simulator left one unchanged, 20 of 20).
+     (`fractured-not-removed`; the simulator left one unchanged, 20 of 20);
+  4. since 1.0.3, for a Void Flux whose matches that are not targets are
+     all cold resistances of a known tier: at least one of them becomes a
+     chaos tier at the aimed target's floor or better
+     (`void-flux-cold-tiers`). Where none does, it does not fit, and the
+     reason names the best chaos tier it makes and the floor.
 
   The first alternative that fits is taken, and it aims at the first
   missing target of its type, in target order.
@@ -616,23 +624,32 @@ implement it.
   in game, 20 of 20; whether its pick can fall on the fractured one is not
   established), when a modifier
   of several resistances touches the flux, or when a resistance modifier
-  did not join the data. Whether the new modifier reaches the target's
-  floor is not counted: how a flux maps tiers is not established, so the
-  odds leave the tier out. A convert is **certain** when its odds are.
+  did not join the data. Since 1.0.3 a Void Flux whose matches that are
+  not targets are all cold resistances of a known tier counts the tier
+  (`void-flux-cold-tiers`, simulator): its hits are those matches whose
+  chaos tier is at the target's floor or better, k of n matches, and the
+  basis names each cold tier and the chaos tier it becomes. For every
+  other flux, a Void Flux with a fire or lightning match, or a cold match
+  of no known tier, whether the new modifier reaches the floor is not
+  counted, and the basis says which mapping is not recorded (or which
+  tier is not known). A convert is **certain** when its odds are.
 - **Risk.** When a match is a target, the step names those targets, out
   of its matches that are not fractured, in the form a removal that may
   take a target uses (`Takes a target 1 in 2: ...`).
 - **The hit** (§ "Projection"): the first match, in the item's order,
-  that is not a target, not fractured and not unrevealed becomes the
-  aimed target at its floor, in its own slot. Nothing else changes: a
+  that is not a target, not fractured and not unrevealed (for a Void Flux
+  whose tier is counted, the first of those that reaches the floor)
+  becomes the aimed target at its floor, in its own slot. Nothing else changes: a
   convert changes no slot count and adds no crafted modifier.
 - **The next step.** A certain convert taken as the first candidate is
   not passed over for a later certain removal (§ "Certain removals
   first"); listed before `remove`, it turns the modifier that removal
   might have taken.
 - **Its miss** (§ "Route chance and expected uses"): a certain convert
-  cannot miss. An uncertain one turns a target instead, with the share
-  its odds leave. What that leaves is not followed: the turned modifier
+  cannot miss. An uncertain one turns a target instead, or, for a Void
+  Flux whose tier is counted, a cold resistance into a chaos tier below
+  the floor, with the share its odds leave. What that leaves is not
+  followed: the turned modifier
   is of the aimed type at a tier not established, which is no state the
   chain has. A route that can reach an uncertain convert has an unknown
   route chance, naming that step.
@@ -640,7 +657,9 @@ implement it.
   (`fire`, `cold`, `lightning` or `chaos`): a plain resistance of that
   type. One that names none is no plain resistance. The model has no
   modifier of several resistances and no modifier that did not join, and
-  gives a convert's certainty only, as for a removal.
+  gives a convert's certainty only, as for a removal. It has no floors,
+  so it does not count a tier (`void-flux-cold-tiers` is the engine's
+  alone), and each model blueprint with the step names that fact.
 
 ### Regal, Alchemy and Chaos in state order
 

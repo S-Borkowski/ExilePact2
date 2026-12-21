@@ -58,6 +58,7 @@ relies_on = [
     "fracture-equally-likely",
     "fracture-any-class",
     "jawbone-new-weapons",
+    "void-flux-cold-tiers",
 ]
 
 [[start]]
@@ -108,7 +109,8 @@ omens = ["omen-of-light"]
 # A missing plain resistance target made out of a resistance that is no
 # target: the flux of the target's type, where it fits; a certain one is
 # not passed over for a certain removal (docs/models/crafting-slots-spec.md,
-# "A flux in state order"). How a flux maps tiers is not established.
+# "A flux in state order"). A Void Flux on a cold resistance counts the
+# chaos tier it makes (void-flux-cold-tiers); no other mapping is recorded.
 [[step]]
 id = "flux"
 say = "Flux a resistance that is no target into the missing one (Blazing, Chilling, Crackling or Void Flux)"

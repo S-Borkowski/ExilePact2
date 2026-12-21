@@ -599,8 +599,9 @@ fn relies_on_names_only_known_facts() {
     let (shown, list) = errors("invalid/relies-on.toml");
     assert_eq!(list.len(), 3, "{list:#?}");
     // A documented fact needs no naming; only the not-established ones are
-    // known.
-    let known = "is not a not-established fact (known: greater-with-side-omen, ";
+    // known, in the spec table's order (`void-flux-cold-tiers` follows the
+    // documented `flux-one-random`, its first row).
+    let known = "is not a not-established fact (known: void-flux-cold-tiers, greater-with-side-omen, ";
     assert!(list[0].starts_with(&format!("{shown}:6:40: `relies_on`: `magic-slots` {known}")), "{list:#?}");
     assert!(list[1].starts_with(&format!("{shown}:6:55: `relies_on`: `no-such-fact` {known}")), "{list:#?}");
     assert_eq!(list[2], format!("{shown}:6:71: `relies_on`: `greater-with-side-omen` is named twice"));

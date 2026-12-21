@@ -512,8 +512,9 @@ pub const CATALOGUE: &[Entry] = &[
     bone("ancient-collarbone", "Ancient Collarbone", JEWELLERY, Some(40), None),
     bone("altered-collarbone", "Altered Collarbone", JEWELLERY, None, None),
     bone("preserved-cranium", "Preserved Cranium", JEWELS, None, None),
-    // Fluxes (§ "Fluxes"): what each converts is in [`FLUXES`]. How a flux
-    // maps tiers is not established.
+    // Fluxes (§ "Fluxes"): what each converts is in [`FLUXES`]. How a Void
+    // Flux maps a cold resistance's tier is the simulator's
+    // (`void-flux-cold-tiers`); no other flux's mapping is recorded.
     flux("blazing-flux", "Blazing Flux", E::Convert),
     flux("chilling-flux", "Chilling Flux", E::Convert),
     flux("crackling-flux", "Crackling Flux", E::Convert),
@@ -840,6 +841,7 @@ pub fn conflict_value(overrides: &'static [ConflictValue], id: &str) -> Option<&
 /// differ; a live session that measures one of these relabels its row, and
 /// its id leaves this list.
 pub const NOT_ESTABLISHED: &[&str] = &[
+    "void-flux-cold-tiers",
     "greater-with-side-omen",
     "greater-needs-two-free",
     "open-side-landing",

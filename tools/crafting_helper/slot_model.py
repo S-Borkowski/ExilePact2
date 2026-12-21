@@ -642,10 +642,12 @@ SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
 SWAP_FACTS = ("removal-equally-likely", "essence-full-side-removal", "family-excludes",
               "swap-family-refused", "crafted-second-refused")
 # A flux in state order (spec § "A flux in state order"): one `convert` step,
-# the four fluxes, listed before the `remove` (`remove-down`) step. It rests
-# on documented facts only (`flux-one-random`, `fractured-not-removed`), so
-# it adds nothing to `relies_on`.
+# the four fluxes, listed before the `remove` (`remove-down`) step. Since
+# 1.0.3 a Void Flux on a cold resistance counts the chaos tier it makes
+# (`void-flux-cold-tiers`, simulator), so each blueprint with the step names
+# that fact; the model has no floors and gives a convert's certainty only.
 FLUX_STEP = Step("flux", "convert", bind="any-remaining", actions=_grades(tuple(FLUXES)))
+FLUX_FACTS = ("void-flux-cold-tiers",)
 # Regal, Alchemy and a plain Chaos Orb in state order (spec § "Regal,
 # Alchemy and Chaos in state order"): each listed after the step it stands
 # in for, so taken only where that step is no candidate. The alchemy rests
@@ -678,7 +680,7 @@ BLUEPRINTS = {
             SIDE_SLAM,
             CHAOS_STEP,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + (
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + (
             "open-side-landing", "omens-active-before-use"),
     ),
     "essence-desecrate-double-slam": Blueprint(
@@ -701,9 +703,8 @@ BLUEPRINTS = {
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
-                                                                       "omens-active-before-use",
-                                                                       "necromancy-without-pool"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + (
+            "open-side-landing", "omens-active-before-use", "necromancy-without-pool"),
     ),
     "magic-augment-essence": Blueprint(
         id="magic-augment-essence",
@@ -729,16 +730,15 @@ BLUEPRINTS = {
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
-                                                                       "omens-active-before-use",
-                                                                       "alchemy-two-two"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + (
+            "open-side-landing", "omens-active-before-use", "alchemy-two-two"),
     ),
     "rare-clean-then-slam": Blueprint(
         id="rare-clean-then-slam",
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
         steps=[REVEAL_LAST, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM, CHAOS_STEP],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + (
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + (
             "open-side-landing", "omens-active-before-use"),
     ),
 }
@@ -760,7 +760,7 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
     "chaos-replacement-side", "swap-family-refused", "crafted-second-refused",
     "rare-jewel-two-two", "jawbone-new-weapons",
-)
+) + FLUX_FACTS
 FRACTURE_FACTS = (
     "abyss-mark-fracturable", "unrevealed-unfracturable",
     "fracture-count-excludes-unfracturable", "fracture-equally-likely", "fracture-any-class",

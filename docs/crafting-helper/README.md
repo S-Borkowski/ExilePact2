@@ -331,7 +331,8 @@ of them fractured, so a craft can start from a bought base.
       shows a chance: certain where every resistance it can take gives your
       target, a share where a wanted one could be taken too (each equally
       likely: simulator (Craft of Exile 2), not measured in game). The tier
-      it lands on is not counted.
+      it lands on is not counted, except a Void Flux's on a cold
+      resistance (since 1.0.3, `void-flux-cold-tiers`).
     - A **Crystallisation omen** works with an alloy, so a route that uses
       the two together no longer rests on an open question.
     - Two routes are gone, because the game no longer allows their crafts:
@@ -2478,15 +2479,25 @@ release already exists, only its assets are replaced.
     an ordinary target, the route's chance, the Blocker line and the trade
     panel's weights all name the weights they count
     ([ADR 0002](../adr/0002-crafting-helper-weight-sources.md)).
-  - **A flux's chance leaves out the tier.** It is the chance that the flux
-    converts a resistance you can spare. How it maps the old tier to the new
-    one is not established, and neither is whether it counts a modifier of
-    several resistances, or whether its pick can fall on a fractured
-    resistance beside one it can alter: with either on the item the odds
-    are unknown. A flux leaves a fractured resistance unchanged (since
-    1.0.3, simulator (Craft of Exile 2), not measured in game: 20 of 20). Since 1.0.2 the state-ordered routes
-    flux too, and count a flux that lands below the target's floor as a
-    hit: the route assumes the new modifier reaches the floor. A flux that
+  - **A flux's chance leaves out the tier, but for a Void Flux on a cold
+    resistance.** It is the chance that the flux converts a resistance you
+    can spare. Since 1.0.3 a Void Flux whose spare resistances are all
+    cold of a known tier counts the chaos tier each becomes
+    (`void-flux-cold-tiers`, simulator (Craft of Exile 2), not measured in
+    game, 20 tries per tier: cold T8 becomes chaos T6, T7 T5, T6 T4, T5
+    and T4 T3, T3 and T2 T2, T1 T1). One that lands below the target's
+    floor is a miss, and where every one would, the state-ordered routes
+    do not plan the flux and say why. How the other fluxes, and a Void
+    Flux on fire or lightning, map a tier is not recorded, and where the
+    value falls inside the new tier was not checked. Whether a flux counts
+    a modifier of several resistances, or whether its pick can fall on a
+    fractured resistance beside one it can alter, is not established:
+    with either on the item the odds are unknown. A flux leaves a
+    fractured resistance unchanged (since 1.0.3, simulator (Craft of
+    Exile 2), not measured in game: 20 of 20). Since 1.0.2 the
+    state-ordered routes flux too, and, where the tier is not counted,
+    count a flux that lands below the target's floor as a hit: the route
+    assumes the new modifier reaches the floor. A flux that
     may turn a target leaves the route's chance unknown, since what that
     miss leaves (a turned modifier at a tier not established) is not
     followed. A fractured resistance is never what the route's flux turns;
@@ -2621,7 +2632,7 @@ release already exists, only its assets are replaced.
     other two. The items were copied before 1.0, and a class or modifier
     none of them carries has not been compared.
   - **A blueprint cannot branch into another**, and steps resting on a
-    mechanic not established (flux tier mapping, catalyst quality, rune
+    mechanic not established (most flux tier mappings, catalyst quality, rune
     sockets) are kept and said so in the blueprint file's `notes`, which the
     craft window does not show; catalyst and rune steps are manual.
   - **Catalyst quality and modifier tags are not read** (since 0.2.0).
@@ -2765,7 +2776,12 @@ release already exists, only its assets are replaced.
     `body-armours-single-prefix` name `alchemy-two-two` for their
     `alchemy` step, and `close-a-side` and `rare-clean-then-slam`
     `chaos-replacement-family` and `chaos-replacement-side` for their
-    `chaos` step, and since 1.0.3 `chaos-only-fractured-adds`. The two Chaos reroll routes (1.0.1) end as
+    `chaos` step, and since 1.0.3 `chaos-only-fractured-adds`. Since 1.0.3
+    the eight blueprints with a flux step (`close-a-side`,
+    `rare-clean-then-slam`, `essence-desecrate-double-slam`,
+    `magic-augment-essence`, `body-armours-single-prefix`, the two Chaos
+    reroll routes and the listed `amulets-resist-spirit`) name
+    `void-flux-cold-tiers`. The two Chaos reroll routes (1.0.1) end as
     `rare-clean-then-slam` does and name its facts and the lord omens'
     (`lord-with-side-omen`, `lord-omen-classes`), and their own:
     `removal-equally-likely`, `essence-full-side-removal`,
