@@ -26,7 +26,8 @@ side that holds only non-targets (Sinistral or Dextral Annulment when the \
 other side holds a target to keep). A Chaos Orb then rerolls that one \
 modifier until it is a target: the replaced modifier's family may come \
 back, and the new one lands on any side with a free slot \
-(chaos-replacement-family, chaos-replacement-side, simulator readings). A \
+(chaos-replacement-family, a simulator reading; \
+chaos-replacement-side, not established). A \
 target's swap currency (Essence of Hysteria on rings, say) is used at the \
 state where its removal can take no target, in place of the Chaos Orb loop \
 there; where an annulment may leave a modifier the swap conflicts with, \

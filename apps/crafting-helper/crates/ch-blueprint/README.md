@@ -108,7 +108,8 @@ omen, the currency it modifies, its side and its change.
   modifier on a `LORD_CLASSES` class and the omen is not blocked, and
   nothing otherwise (the spec's "`lord-omen`"; the engine resolves it).
 - **Fact ids**: `NOT_ESTABLISHED` lists exactly the ids of the rows
-  labelled not established in the spec's facts table, in its order; these
+  labelled not established or simulator in the spec's facts table, in its
+  order; these
   are what `relies_on` may name. `facts_match_the_spec_table` reads the
   table and fails when the two differ, so a relabelled or added row means
   editing this list. 0.1.4 added `abyss-mark-unfracturable`,
