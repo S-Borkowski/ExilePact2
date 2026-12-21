@@ -500,8 +500,12 @@
      `scripts/cost-line.mjs` measured 401.8 px in both themes on 2026-12-20,
      taken up to 408 px for font rasterising) shows each orb's first word;
      the rest of the name is hidden from sight only, as `.visually-hidden`
-     hides (`app.css`), pinned to the block's top left corner. */
-  @container cost (width < 408px) {
+     hides (`app.css`), pinned to the block's top left corner. The same
+     switch in the block's own em (16 px: 25.5em is 408 px) moves with the
+     text size, so at text 200 % the short names come in at twice the width
+     and the total still fits (`corner-safety`, 2026-12-21); the px form is
+     the one `cost-line.mjs` reads. */
+  @container cost (width < 408px) or (width < 25.5em) {
     .unit-rest {
       position: absolute;
       top: 0;

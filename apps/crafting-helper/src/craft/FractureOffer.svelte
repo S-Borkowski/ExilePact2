@@ -107,8 +107,13 @@
     color: var(--color-text-primary);
   }
 
+  /* Each entry is one box that keeps to one line while the pane holds it;
+     only an entry wider than the whole pane (a long modifier at text
+     200 %, `corner-safety`, 2026-12-21) wraps inside, its share never
+     split, rather than running out of the pane. */
   .offer-target {
-    white-space: nowrap;
+    display: inline-block;
+    max-width: 100%;
   }
 
   .offer-targets .target-text {
@@ -119,6 +124,7 @@
   .offer-targets .target-odds {
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .offer-targets .sep {

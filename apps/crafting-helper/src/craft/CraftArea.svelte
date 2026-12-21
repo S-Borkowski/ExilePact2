@@ -267,9 +267,15 @@
       grid-column: 1 / -1;
     }
 
+    /* Here the columns do not scroll on their own, so they lose the
+       `min-height: 0` that lets a scrolling column shrink: with it, the row
+       under the better route sized to the columns' padding alone, their
+       content spilled out of it and `.whole` scrolled past its rows
+       (`scripts/scroll-height.mjs`, 2026-12-21). */
     .craft[data-proposal='true'] .left,
     .craft[data-proposal='true'] .right {
       grid-area: auto;
+      min-height: auto;
       overflow-y: visible;
     }
   }

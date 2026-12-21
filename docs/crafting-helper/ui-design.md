@@ -886,7 +886,10 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
     only (`.visually-hidden`), so a screen reader and the words in order
     are unchanged, and the Breakdown keeps the full names. The switch is
     by the cost block's own width (a container query), at the width
-    `scripts/cost-line.mjs` measures for the stress total; never by the
+    `scripts/cost-line.mjs` measures for the stress total, and the same
+    width in the block's own em (408 px is 25.5em at 16 px), so the switch
+    moves with the text size and at text 200 % the short names come in at
+    twice the width (`corner-safety`); never by the
     window's width alone, which does not say how wide the pane is. An
     orb icon instead of the short name is not built: it needs original
     art (the owner's answer of 2026-12-20);
@@ -933,7 +936,9 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
     same ink (`~50% that a Fracturing Orb fractures a target: 2 of the 4
     modifiers it can fracture are targets, each as likely.`);
   - the targets among them (`targets`), one inline run that wraps
-    between entries, never inside one: each entry its text in primary at
+    between entries, never inside one while the pane is wide enough for
+    it (an entry wider than the whole pane, a long modifier at text 200 %,
+    wraps inside its own box, its share never split): each entry its text in primary at
     500 and its own share, Rust's short form, tabular, the next entry's
     `·` riding with it as the cost amounts' does (`+#% to Fire
     Resistance ~25% · +# to Armour ~25%`). One run rather than a row

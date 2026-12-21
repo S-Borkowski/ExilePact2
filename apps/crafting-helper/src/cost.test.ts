@@ -484,10 +484,13 @@ describe('the cost total on its own line', () => {
     // does (`app.css`), never by the window's width.
     const style = source.slice(source.indexOf('<style>'));
     expect(style).toMatch(/\.cost\s*\{[^}]*container:\s*cost\s*\/\s*inline-size;/);
-    const rule = style.match(/@container cost \(width < (\d+)px\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
+    // The same width in the block's own em (its 16 px), so the switch moves
+    // with the text size (text 200 %, `corner-safety`).
+    const rule = style.match(/@container cost \(width < (\d+)px\) or \(width < ([\d.]+)em\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
     expect(rule, 'the container query that shortens the names').not.toBeNull();
+    expect(Number(rule![2]) * 16).toBe(Number(rule![1]));
     for (const declaration of ['position: absolute', 'top: 0', 'left: 0', 'width: 1px', 'height: 1px', 'overflow: hidden', 'clip: rect(0 0 0 0)']) {
-      expect(rule![2]).toContain(declaration);
+      expect(rule![3]).toContain(declaration);
     }
 
     // Negative control: a line with no amount is prose and may wrap.
@@ -596,12 +599,15 @@ describe('the cost total on its own line', () => {
     const source = new TextDecoder().decode(await readBytes('./craft/BetterRoute.svelte'));
     const style = source.slice(source.indexOf('<style>'));
     expect(style).toMatch(/\.column-cost\s*\{[^}]*container:\s*column-cost\s*\/\s*inline-size;/);
-    const rule = style.match(/@container column-cost \(width < (\d+)px\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
+    const rule = style.match(/@container column-cost \(width < (\d+)px\) or \(width < ([\d.]+)em\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
     expect(rule, 'the container query that shortens the names').not.toBeNull();
-    const route = new TextDecoder().decode(await readBytes('./craft/RoutePreview.svelte')).match(/@container cost \(width < (\d+)px\)/);
+    const route = new TextDecoder()
+      .decode(await readBytes('./craft/RoutePreview.svelte'))
+      .match(/@container cost \(width < (\d+)px\) or \(width < ([\d.]+)em\)/);
     expect(rule![1]).toBe(route![1]);
+    expect(rule![2]).toBe(route![2]);
     for (const declaration of ['position: absolute', 'top: 0', 'left: 0', 'width: 1px', 'height: 1px', 'overflow: hidden', 'clip: rect(0 0 0 0)']) {
-      expect(rule![2]).toContain(declaration);
+      expect(rule![3]).toContain(declaration);
     }
 
     // Negative control: with the cost off (`craft-better-route`) the columns

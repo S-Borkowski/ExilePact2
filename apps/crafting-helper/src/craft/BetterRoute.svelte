@@ -378,8 +378,9 @@
 
   /* A column narrower than the written-out stress total shows each orb's
      first word, at the route's Cost block's own switch; the rest of the name
-     is hidden from sight only, pinned to the block's top left corner. */
-  @container column-cost (width < 408px) {
+     is hidden from sight only, pinned to the block's top left corner. Its em
+     form moves the switch with the text size, as there. */
+  @container column-cost (width < 408px) or (width < 25.5em) {
     .unit-rest {
       position: absolute;
       top: 0;
