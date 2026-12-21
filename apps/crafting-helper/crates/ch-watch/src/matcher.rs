@@ -317,6 +317,14 @@ fn classify_boxes(boxes: &[TooltipBox], item: &Item) -> Result<ReadKind, Unreada
 /// with the same values cannot hide a hybrid summed into either line, while
 /// the same ids and tiers with other values can (a sum that stays in the
 /// plain modifier's tier), and a reroll of a held pair is refused with it.
+///
+/// A pair one of whose carriers is held with the same values is read as it
+/// is too when no tier of the hybrid holds that carrier's values on its line
+/// and none of the hybrid's ranges on that line reaches zero: an unchanged
+/// line cannot hide the hybrid's non-zero value summed into it, nor be the
+/// hybrid's own line alone. So a desecration revealed as plain `+# to maximum
+/// Life` beside a held 105% `increased Armour` (the body-armour hybrid's
+/// Armour tops at 42%) reads, while a held 40% beside it does not.
 fn splits_a_hybrid(
     reads: &[ReadMod],
     known: &[Known],
@@ -343,20 +351,62 @@ fn splits_a_hybrid(
         .normal
         .iter()
         .chain(&valid.desecrated)
-        .filter_map(|v| data.find_mod(v.id))
-        .filter(|hybrid| hybrid.lines.len() > 1)
-        .any(|hybrid| {
+        .filter_map(|v| data.find_mod(v.id).map(|hybrid| (v, hybrid)))
+        .filter(|(_, hybrid)| hybrid.lines.len() > 1)
+        .any(|(v, hybrid)| {
+            // A held carrier of the hybrid's line `k` whose unchanged values
+            // neither a sum with the hybrid nor the hybrid alone can make.
+            let ruled_out = |n: usize, k: usize| {
+                let r = &reads[n];
+                let Some(at) = r.data.lines.iter().position(|l| *l == hybrid.lines[k]) else {
+                    return false;
+                };
+                let read = line_values(&r.data.lines, &r.values, at);
+                held(n)
+                    && !read.is_empty()
+                    && !v.tiers.is_empty()
+                    && v.tiers.iter().all(|t| {
+                        let ranges = line_values(&hybrid.lines, &t.values, k);
+                        let zero = vec![0.0; ranges.len()];
+                        ranges.len() == read.len()
+                            && !ranges_hold(ranges, read)
+                            && !ranges_hold(ranges, &zero)
+                    })
+            };
             let by_line: Vec<Vec<usize>> = hybrid
                 .lines
                 .iter()
                 .map(|line| carriers(hybrid, line))
                 .collect();
             by_line.iter().enumerate().any(|(i, a)| {
-                by_line[i + 1..].iter().any(|b| {
-                    a.iter()
-                        .any(|&x| b.iter().any(|&y| x != y && !(held(x) && held(y))))
+                by_line[i + 1..].iter().enumerate().any(|(j, b)| {
+                    let j = i + 1 + j;
+                    a.iter().any(|&x| {
+                        b.iter().any(|&y| {
+                            x != y && !(held(x) && held(y)) && !ruled_out(x, i) && !ruled_out(y, j)
+                        })
+                    })
                 })
             })
+        })
+}
+
+/// The part of a modifier's values (one per `#`, across its lines in order)
+/// that line `k` of `lines` carries; empty when the counts disagree.
+fn line_values<'a, T>(lines: &[String], values: &'a [T], k: usize) -> &'a [T] {
+    let count = |l: &String| l.matches('#').count();
+    let start: usize = lines[..k].iter().map(count).sum();
+    let end = start + count(&lines[k]);
+    values.get(start..end).unwrap_or(&[])
+}
+
+/// Every value lies within its range (either bound order).
+fn ranges_hold(ranges: &[[f64; 2]], values: &[f64]) -> bool {
+    const EPSILON: f64 = 1e-6;
+    ranges.len() == values.len()
+        && ranges.iter().zip(values).all(|([a, b], v)| {
+            let (lo, hi) = if a <= b { (*a, *b) } else { (*b, *a) };
+            *v >= lo - EPSILON && *v <= hi + EPSILON
         })
 }
 

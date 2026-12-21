@@ -2393,7 +2393,18 @@ release already exists, only its assets are replaced.
   read (unreadable, as for a value that fits two tiers) when two different
   modifiers on the read carry two lines of a hybrid the base can roll and
   at least one of them is not on the item before the step with the same
-  tier and values: only then can a summed line hide in it. It never reads
+  tier and values: only then can a summed line hide in it. Since
+  2026-12-21 a
+  pair one of whose modifiers is held unchanged reads too when no tier of
+  the hybrid holds that modifier's values and none of its ranges on that
+  line reaches zero: the unchanged line can neither hide a sum nor be the
+  hybrid's line alone. A desecration revealed as plain Life beside a held
+  105% increased Armour on a body armour (whose Armour and Life hybrid
+  tops at 42%) reads as the change; beside a held 40% it is still refused
+  (`a_revealed_desecrated_life_prefix_beside_a_held_armour_prefix_reads`,
+  `a_held_armour_prefix_inside_the_hybrids_range_still_refuses_a_new_life_line`,
+  over `ch-item`'s constructed `body-armours-rare-revealed-desecrated.txt`,
+  from the owner's item of 2026-12-21). It never reads
   one as another item. An item that already held such a plain pair, with
   the same values, (an attack weapon with increased Physical Damage and an
   Accuracy prefix, an armour with a defence and Life or Mana, a caster

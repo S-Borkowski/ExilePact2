@@ -478,3 +478,23 @@ fn jewel_fixture_has_a_description_and_no_requirements() {
         .text
         .starts_with("Place into an allocated Jewel Socket"));
 }
+
+#[test]
+fn a_revealed_desecrated_prefix_and_a_crafted_suffix_parse_as_such() {
+    // The owner's body armour after a revealed desecration (2026-12-21).
+    let item = parse_ok(&constructed("body-armours-rare-revealed-desecrated.txt"));
+    assert_eq!(item.form, Form::Advanced);
+    assert!(!item.has_unrevealed());
+    let named = |name: &str| {
+        item.modifiers
+            .iter()
+            .find(|m| m.affix_name.as_deref() == Some(name))
+            .unwrap_or_else(|| panic!("no {name}"))
+    };
+    let life = named("Athlete's");
+    assert_eq!((life.kind, life.tier), (ModKind::Prefix, Some(5)));
+    assert!(life.desecrated && !life.unrevealed && !life.crafted);
+    let cold = named("of the Polar Bear");
+    assert_eq!(cold.kind, ModKind::Suffix);
+    assert!(cold.crafted && !cold.desecrated);
+}

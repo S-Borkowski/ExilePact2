@@ -105,3 +105,34 @@ fn a_hybrid_prefix_takes_one_prefix_slot() {
         .count();
     assert_eq!(joined_prefixes, limits.on(Kind::Prefix));
 }
+
+#[test]
+fn a_revealed_desecrated_body_armour_joins_all_four_modifiers() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../ch-item/fixtures/constructed/body-armours-rare-revealed-desecrated.txt");
+    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let item = ch_item::parse(&text).unwrap_or_else(|e| panic!("parse: {e}"));
+    let joined = join(&item);
+    let mut found: Vec<(String, u32)> = joined
+        .mods
+        .iter()
+        .map(|m| {
+            let f = m.matched().unwrap_or_else(|| panic!("{:?}", m.result));
+            (f.mod_id.clone(), f.tier)
+        })
+        .collect();
+    found.sort();
+    assert_eq!(
+        found,
+        vec![
+            ("prefix-increased-armour".to_string(), 1),
+            ("prefix-to-maximum-life".to_string(), 5),
+            (
+                "suffix-of-armour-also-applies-to-elemental-damage".to_string(),
+                2
+            ),
+            ("suffix-to-cold-resistance".to_string(), 3),
+        ]
+    );
+    assert!(joined.mods.iter().any(|m| m.desecrated && !m.unrevealed));
+}

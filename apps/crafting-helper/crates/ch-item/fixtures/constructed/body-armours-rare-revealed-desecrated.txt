@@ -1,0 +1,22 @@
+Item Class: Body Armours
+Rarity: Rare
+Dire Shell
+Colosseum Plate
+--------
+Armour: 857 (augmented)
+--------
+Requires: Level 60, 86 Str
+--------
+Item Level: 79
+--------
+{ Implicit Modifier }
+Cannot be Light Stunned
+--------
+{ Prefix Modifier "Impenetrable" (Tier: 1) — Armour }
+105(101-110)% increased Armour
+{ Desecrated Prefix Modifier "Athlete's" (Tier: 5) — Life }
++153(140-159) to maximum Life
+{ Suffix Modifier "of Furring" (Tier: 2) — Armour, Elemental }
++40(38-43)% of Armour also applies to Elemental Damage
+{ Crafted Suffix Modifier "of the Polar Bear" (Tier: 3) — Elemental, Cold, Resistance }
++32(31-35)% to Cold Resistance
