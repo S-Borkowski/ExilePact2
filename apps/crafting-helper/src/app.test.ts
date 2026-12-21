@@ -2048,13 +2048,13 @@ describe('the fracture offer and the better route', () => {
 
     // Rust's other forms: the route already previewed says so in place of
     // its button; no miss line when every modifier it can fracture is a
-    // target; beside the Abyss mark, the odds unknown in words.
+    // target; where Rust gives the odds as unknown, its reason in words.
     const other = fixtureView('craft-reroll-choice');
     const o = other.craft.planning!.preview!.fracture_offer!;
     o.routes[1].previewed = true;
     o.miss = null;
     o.odds = 'odds unknown';
-    o.text = 'whether a Fracturing Orb fractures a target: whether it can pick the Mark of the Abyssal Lord is not established.';
+    o.text = 'whether a Fracturing Orb fractures a target: no modifier the orb can fracture.';
     const r = await render(other);
     const b = r.root.querySelector('.fracture-offer')!;
     const rows = [...b.querySelectorAll('.offer-route')];
