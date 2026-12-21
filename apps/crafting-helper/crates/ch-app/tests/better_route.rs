@@ -12,7 +12,7 @@ mod common;
 use std::sync::Arc;
 
 use ch_app::ch_engine::{Engine, Next, OutcomeKind, Target};
-use ch_app::craft::{PROPOSAL_NOTE, PROPOSAL_POINTER};
+use ch_app::craft::{PROPOSAL_COST_OFF, PROPOSAL_CURRENT_LINE, PROPOSAL_NOTE, PROPOSAL_POINTER};
 use ch_app::{App, GuidingView, OutcomeSource, OutcomeWord, PricesState, ProposalKind, StatusKind, View};
 use common::*;
 use serde_json::json;
@@ -201,6 +201,16 @@ fn windfall_with_a_better_route_raises_the_proposal() {
         assert_eq!((&alt.odds, &alt.text, &alt.detail), (&None, &None, &None));
     }
     assert_eq!(p.note, PROPOSAL_NOTE);
+    // The current column's `better` row holds a neutral line, never empty;
+    // with the cost off every column's Cost row says it is off and where
+    // to turn it on (the Settings label, *Show average cost*).
+    assert_eq!(p.current_line, PROPOSAL_CURRENT_LINE);
+    assert_eq!(p.current_line, "The route you are on.");
+    assert_eq!(p.cost_off.as_deref(), Some(PROPOSAL_COST_OFF));
+    assert_eq!(
+        PROPOSAL_COST_OFF,
+        "Off. Turn on Show average cost in Settings to see the price per try and on average."
+    );
     let line = view.status.as_ref().unwrap();
     assert_eq!(line.kind, StatusKind::Info);
     assert!(line.text.starts_with("Hit: "), "{}", line.text);
@@ -572,6 +582,10 @@ fn every_column_shows_the_cost_per_try_and_to_finish() {
     let p = guiding(&view).proposal.clone().expect("the proposal");
     assert_eq!(p.current.chance, "~85%");
     assert_eq!(p.current.chance_words, "~85%");
+    // With the cost on, no cost-off line, absent rather than `null`.
+    assert_eq!(p.cost_off, None);
+    assert!(serde_json::to_value(&p).unwrap().get("cost_off").is_none());
+    assert_eq!(p.current_line, PROPOSAL_CURRENT_LINE);
     let cost = p.current.cost.clone().expect("the current route's cost");
     let one = p.current.per_try.clone().expect("the cost per try");
     let all = p.current.to_finish.clone().expect("the cost to finish");

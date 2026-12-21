@@ -618,10 +618,14 @@ export interface RouteProposalView {
   gained: ProposalGainedView[];
   /** Finishing the current route from the item now. */
   current: ProposalColumnView;
+  /** The current column's line in the row where an alternative has `better`: `The route you are on.` */
+  current_line: string;
   /** One or two alternatives, each better than `current`, the best first (Rust's order). */
   alternatives: ProposalAlternativeView[];
   /** What the numbers leave out and that the route changes only by choice. */
   note: string;
+  /** With *Show average cost* off, every column's Cost row: `Off. Turn on Show average cost in Settings to see …`; absent with it on. */
+  cost_off?: string;
 }
 
 /** A target the outcome gained, in a proposal. */
@@ -988,6 +992,7 @@ const proposal = record<RouteProposalView>({
   text: str,
   gained: list(record<ProposalGainedView>({ mod_id: str, text: str })),
   current: record<ProposalColumnView>(proposalColumn),
+  current_line: str,
   alternatives: list(
     record<ProposalAlternativeView>({
       ...proposalColumn,
@@ -1000,6 +1005,7 @@ const proposal = record<RouteProposalView>({
     }),
   ),
   note: str,
+  cost_off: optional(str),
 });
 const planning = record<PlanningView>({
   item,

@@ -114,6 +114,7 @@
             "uses_basis": "to finish"
           }
         ],
+        "cost_off": "Off. Turn on Show average cost in Settings to see the price per try and on average.",
         "current": {
           "average_uses": [
             {
@@ -149,6 +150,7 @@
           "title": "Finish this route",
           "uses_basis": "to finish"
         },
+        "current_line": "The route you are on.",
         "gained": [
           {
             "mod_id": "prefix-to-accuracy-rating",

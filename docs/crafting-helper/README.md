@@ -661,8 +661,11 @@ of them fractured, so a craft can start from a bought base.
     likely*) when ranked by cost and *Most likely* when ranked by chance,
     then the other. Each column has its chance (a route that recovers from
     every miss says `always finishes (misses are retried)`; one that a
-    missed Fracturing Orb can end shows its percent), its cost with
-    the cost on, its average uses and its first step. The cost has two
+    missed Fracturing Orb can end shows its percent), its cost (with
+    the cost off the row says so and that **Show average cost** in
+    Settings turns it on), its average uses and its first step; the
+    current route's column says *The route you are on.* where the others
+    say why they are better. The cost has two
     lines in Exalted, Chaos and Divine Orbs: **Per try:** what one try
     costs, and **On average, to finish:** that over the chance; on a route
     that always finishes one try is the whole craft, so both show the same

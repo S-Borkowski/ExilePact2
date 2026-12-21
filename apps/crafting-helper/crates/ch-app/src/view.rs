@@ -990,6 +990,9 @@ pub struct RouteProposalView {
     pub gained: Vec<ProposalGainedView>,
     /// Finishing the current route from the item now.
     pub current: ProposalColumnView,
+    /// The current column's line where an alternative has `better`:
+    /// `The route you are on.`, so no column's row is left empty.
+    pub current_line: String,
     /// One or two alternatives, each better than `current`, the best first:
     /// by cost per finished item when the cost is on, every alternative has
     /// a full one and one of them is cheaper than `current`; otherwise by
@@ -997,6 +1000,11 @@ pub struct RouteProposalView {
     pub alternatives: Vec<ProposalAlternativeView>,
     /// What the numbers leave out and that the route changes only by choice.
     pub note: String,
+    /// With *Show average cost* off, every column's Cost row in place of
+    /// the amounts: `Off. Turn on Show average cost in Settings to see the
+    /// price per try and on average.` Absent (not `null`) with it on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_off: Option<String>,
 }
 
 /// A target the outcome gained, in a proposal.

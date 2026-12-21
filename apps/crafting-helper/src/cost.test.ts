@@ -606,11 +606,17 @@ describe('the cost total on its own line', () => {
     }
 
     // Negative control: with the cost off (`craft-better-route`) the columns
-    // draw no cost at all.
+    // draw no amount at all, only the Cost row saying it is off; with it on
+    // no column says that.
     const off = await render(fixtureView('craft-better-route'));
-    expect(off.root.querySelectorAll('.proposal-column').length).toBeGreaterThan(1);
-    const inProposal = [...COST_PARTS.split(', '), '.column-cost'].map((part) => `.proposal ${part}`).join(', ');
+    const offColumns = off.root.querySelectorAll('.proposal-column');
+    expect(offColumns.length).toBeGreaterThan(1);
+    const inProposal = COST_PARTS.split(', ').map((part) => `.proposal ${part}`).join(', ');
     expect(off.root.querySelectorAll(inProposal)).toHaveLength(0);
+    expect(off.root.querySelectorAll('.proposal .column-cost .cost-off')).toHaveLength(offColumns.length);
+    expect(text(off.root.querySelector('.proposal'))).not.toMatch(COST_WORDS);
+    expect(root.querySelectorAll('.proposal .cost-off')).toHaveLength(0);
+    expect(p.cost_off).toBeUndefined();
   });
 
   it('proposal_destructive_step_shows_its_chance_and_both_costs', async () => {

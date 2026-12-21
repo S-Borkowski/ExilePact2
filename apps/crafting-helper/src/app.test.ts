@@ -2162,7 +2162,8 @@ describe('the fracture offer and the better route', () => {
       const c = data[i];
       expect(column.querySelector('h3')!.id).toBeTruthy();
       expect(text(column.querySelector('h3'))).toBe(c.title);
-      expect(rowsOf(column)).toEqual(['column-title', 'column-better', 'column-chance', 'column-uses', 'column-first-step', 'column-action']);
+      // The cost off: the Cost row stays, saying so (Rust's `cost_off`).
+      expect(rowsOf(column)).toEqual(['column-title', 'column-better', 'column-chance', 'column-cost', 'column-uses', 'column-first-step', 'column-action']);
       expect(text(column.querySelector('.column-chance .label'))).toBe('Chance');
       // The Chance row in Rust's words: a certain route says it always
       // finishes; the short form stays the sentences'.
@@ -2182,8 +2183,13 @@ describe('the fracture offer and the better route', () => {
       expect(c.average_uses.length).toBeGreaterThan(1);
       expect(texts(uses, '.uses-list li')).toEqual(c.average_uses.map((u) => `${u.count} ${u.name}`));
       expect(text(column.querySelector('.column-first-step'))).toBe(`First step ${c.first_step}`);
-      // With the cost off, no cost row.
+      // With the cost off, no amounts: the label and Rust's line saying
+      // the cost is off and which setting turns it on.
       expect(column.querySelector('.cost-line')).toBeNull();
+      expect(p.cost_off).toBe('Off. Turn on Show average cost in Settings to see the price per try and on average.');
+      const off = column.querySelector('.column-cost .cost-off')!;
+      expect(text(off)).toBe(`Cost ${p.cost_off}`);
+      expect(text(off.querySelector('.label'))).toBe('Cost');
     }
 
     // Three columns, a fracture alternative among them: every column gains
@@ -2196,7 +2202,7 @@ describe('the fracture offer and the better route', () => {
     expect(cols).toHaveLength(3);
     expect(cols.map((c) => text(c.querySelector('h3')))).toEqual([q.current.title, ...q.alternatives.map((a) => a.title)]);
     const rowSets = new Set(cols.map((c) => rowsOf(c).join(' ')));
-    expect([...rowSets]).toEqual(['column-title column-better column-chance column-uses column-first-step column-fracture column-action']);
+    expect([...rowSets]).toEqual(['column-title column-better column-chance column-cost column-uses column-first-step column-fracture column-action']);
     const fracture = q.alternatives[0];
     expect(text(cols[1].querySelector('.column-fracture .label'))).toBe('Fracture');
     expect(text(cols[1].querySelector('.gamble-odds'))).toBe(fracture.odds);
@@ -2228,15 +2234,19 @@ describe('the fracture offer and the better route', () => {
 
   it('proposal_says_better_in_words', { timeout: 15_000 }, async () => {
     // Each alternative says why it is better in Rust's words, in the row
-    // under its title; the current column leaves the row empty. Nothing in
-    // the block takes the accent: the app proposes, the player chooses.
+    // under its title; the current column's row holds Rust's neutral
+    // `current_line` (the owner, 2026-12-21: an empty row read as a gap).
+    // Nothing in the block takes the accent: the app proposes, the player
+    // chooses.
     for (const name of ['craft-better-route', 'cost-better-route']) {
       const view = withFracture(name);
       const p = view.craft.guiding!.proposal!;
       const { root } = await render(view);
       const block = root.querySelector('.proposal')!;
       const columns = [...block.querySelectorAll('.proposal-column')];
-      expect(text(columns[0].querySelector('.column-better')), name).toBe('');
+      expect(p.current_line, name).toBe('The route you are on.');
+      expect(text(columns[0].querySelector('.column-better')), name).toBe(p.current_line);
+      expect(columns[0].querySelector('.column-better')!.getAttribute('data-current'), name).toBe('true');
       for (const [i, alt] of p.alternatives.entries()) {
         expect(alt.better, name).toMatch(/^(More likely|Cheaper|More likely and cheaper): /);
         expect(text(columns[i + 1].querySelector('.column-better')), name).toBe(alt.better);

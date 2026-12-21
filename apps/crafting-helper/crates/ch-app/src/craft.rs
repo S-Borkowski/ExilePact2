@@ -2114,6 +2114,16 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
 /// What a proposal's note always says.
 pub const PROPOSAL_NOTE: &str = "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.";
 
+/// The current column's line in the row where an alternative says why it
+/// is better: neutral, so the row is never an empty gap under the title.
+pub const PROPOSAL_CURRENT_LINE: &str = "The route you are on.";
+
+/// Every column's Cost row with *Show average cost* off (the setting's
+/// label as the Settings window shows it): the row stays, saying why it
+/// holds no amounts.
+pub const PROPOSAL_COST_OFF: &str =
+    "Off. Turn on Show average cost in Settings to see the price per try and on average.";
+
 /// The sentence the status line ends with after an outcome that raised a
 /// proposal: the overlay shows nothing of it.
 pub const PROPOSAL_POINTER: &str = "A better route is proposed in the helper's window.";
@@ -2260,8 +2270,10 @@ fn proposal_view(
             title: "Finish this route".to_string(),
             ..column(rest)
         },
+        current_line: PROPOSAL_CURRENT_LINE.to_string(),
         alternatives,
         note: PROPOSAL_NOTE.to_string(),
+        cost_off: costing.is_none().then(|| PROPOSAL_COST_OFF.to_string()),
     })
 }
 

@@ -12,9 +12,10 @@
   // every column the same rows in the same order (a grid whose rows the
   // columns share), so the eye compares along a row: the title (the best
   // one's with Rust's mark beside it, a word tag), why it is better (in
-  // words, never by colour), the chance in Rust's words and how it is
-  // counted, the cost with *Show average cost* on (two labelled lines, Per
-  // try then On average, to finish, each in the three units), the average
+  // words, never by colour; the current column Rust's neutral line), the
+  // chance in Rust's words and how it is counted, the cost (with *Show
+  // average cost* on two labelled lines, Per try then On average, to
+  // finish, each in the three units; off, Rust's line saying so), the average
   // uses folded (closed, its summary naming Rust's basis; opened, one
   // currency or omen a line), the first step, a fracture column's
   // gamble, then Keep this route or Switch to this route, each described by
@@ -34,9 +35,10 @@
   ]);
   /** Every column gains the Fracture row when one alternative fractures, so the rows stay in line. */
   const hasFracture = $derived(proposal.alternatives.some((alt) => alt.kind === 'fracture'));
-  const costOn = $derived(prices !== undefined);
+  /** The Cost row: the amounts with *Show average cost* on, else Rust's line saying it is off. */
+  const costRow = $derived(prices !== undefined || proposal.cost_off !== undefined);
   /** How many rows each column spans: title, better, chance, uses, first step, the button, and the optional two. */
-  const rows = $derived(6 + (costOn ? 1 : 0) + (hasFracture ? 1 : 0));
+  const rows = $derived(6 + (costRow ? 1 : 0) + (hasFracture ? 1 : 0));
 </script>
 
 <!-- One labelled line of the Cost row: Rust's label and a colon in the
@@ -71,7 +73,9 @@
           <h3 class="column-heading" id="{uid}-column-{i}">{column.title}</h3>
           {#if mark !== null}<span class="tag column-mark" id="{uid}-mark-{i}">{mark}</span>{/if}
         </div>
-        <p class="column-better">{alt ? alt.better : ''}</p>
+        <!-- An alternative's why-better; the current column's row holds
+             Rust's neutral line, so no gap opens under its title. -->
+        <p class="column-better" data-current={alt ? undefined : 'true'}>{alt ? alt.better : proposal.current_line}</p>
         <div class="column-chance">
           <p class="chance-line" data-known={chanceKnown ? 'true' : 'false'}>
             <span class="label caps">Chance</span>
@@ -94,6 +98,14 @@
               {:else}
                 <span class="line prose">{cost ? cost.text : prices.line}</span>
               {/if}
+            </p>
+          </div>
+        {:else if proposal.cost_off !== undefined}
+          <!-- The cost off: the row stays in every column, Rust's line in
+               the labels' style saying so and which setting turns it on. -->
+          <div class="column-cost">
+            <p class="cost-off">
+              <span class="label caps">Cost</span>{' '}<span class="off-line">{proposal.cost_off}</span>
             </p>
           </div>
         {/if}
@@ -235,6 +247,12 @@
     font-weight: 500;
   }
 
+  /* The current column's line: neutral, nothing to compare. */
+  .column-better[data-current] {
+    color: var(--color-text-secondary);
+    font-weight: 400;
+  }
+
   .label {
     color: var(--color-text-secondary);
     font-size: var(--size-caption);
@@ -286,8 +304,18 @@
 
   .cost-line .label,
   .cost-line .line,
-  .cost-line .cost-entry {
+  .cost-line .cost-entry,
+  .cost-off .label,
+  .cost-off .off-line {
     display: block;
+  }
+
+  /* With the cost off: a label's grey in the caption size, no figure to
+     compare. */
+  .cost-off .off-line {
+    color: var(--color-text-secondary);
+    font-size: var(--size-caption);
+    line-height: var(--line-caption);
   }
 
   .cost-line .line {

@@ -243,7 +243,10 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   `always finishes (misses are retried)`), the lead line `Best: Another
   route from this item, always finishes, against ~85% to finish this
   route.`, each
-  column's `average_uses` (`uses_basis` `to finish`), and the note; the
+  column's `average_uses` (`uses_basis` `to finish`), the current
+  column's `current_line` `The route you are on.`, `cost_off` (the cost
+  is off here: `Off. Turn on Show average cost in Settings to see the
+  price per try and on average.`, every column's Cost row), and the note; the
   status line ends `A better
   route is proposed in the helper's window.` The guide stays on its
   route. No fracture column: the quiver has a fractured modifier.

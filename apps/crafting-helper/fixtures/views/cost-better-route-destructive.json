@@ -498,6 +498,7 @@
           },
           "uses_basis": "to finish"
         },
+        "current_line": "The route you are on.",
         "gained": [
           {
             "mod_id": "suffix-to-cold-resistance",
