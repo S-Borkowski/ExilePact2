@@ -276,6 +276,34 @@ fn a_state_flux_beside_a_fractured_resistance_has_unknown_odds() {
     );
 }
 
+/// A flux leaves a fractured resistance unchanged (simulator, 20 of 20):
+/// beside an unfractured match the reason says so in the simulator's
+/// wording, and leaves open only whether the flux's pick can fall on the
+/// fractured one. Red before: the reason called whether a flux can be spent
+/// on it not established.
+#[test]
+fn a_flux_leaves_a_fractured_resistance_unchanged() {
+    let fractured = COLD_MOD
+        .replace("{ Suffix", "{ Fractured Suffix")
+        .replace("to Cold Resistance", "to Cold Resistance (fractured)");
+    let list = [(MANA, Some(4)), (FIRE, Some(4))];
+    let plan = plan_on(
+        &engine(&[TEST_FLUX]),
+        &ring(&[&fractured, LIGHTNING_MOD]),
+        &list,
+        &[],
+    );
+    let reason = unknown(&route(&plan, "test-rare-clean-flux").steps[0]);
+    for words in [
+        "is fractured: a flux leaves it unchanged",
+        "simulator (Craft of Exile 2), not measured in game",
+        "whether the flux's pick can fall on it is not established",
+    ] {
+        assert!(reason.contains(words), "`{words}` missing from: {reason}");
+    }
+    assert!(!reason.contains("can be spent on it"), "{reason}");
+}
+
 /// The suffixes full of non-targets, the fire target missing: `remove` is a
 /// certain removal, and the certain flux before it is taken first and
 /// finishes the item (slot case `flux-state-before-removal`).

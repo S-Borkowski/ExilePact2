@@ -33,6 +33,20 @@ pub(crate) fn unfractured(st: &State) -> Vec<usize> {
         .collect()
 }
 
+/// Whether the item's one modifier is fractured and it holds no other: a
+/// Chaos Orb then adds a modifier and removes none
+/// (`chaos-only-fractured-adds`, a simulator reading). Not with two or
+/// more modifiers all fractured: nothing was recorded for those.
+pub(crate) fn only_fractured(st: &State) -> bool {
+    matches!(st.mods.as_slice(), [one] if one.fractured)
+}
+
+/// The basis note of a Chaos Orb's add on an item whose only modifier is
+/// fractured.
+pub(crate) const ONLY_FRACTURED_ADDS: &str =
+    "it removes nothing beside a lone fractured modifier \
+     (chaos-only-fractured-adds: simulator (Craft of Exile 2), not measured in game)";
+
 /// The one unfractured modifier the reroll's Chaos Orb works on, when the
 /// item holds exactly one.
 pub(crate) fn reroll_one(st: &State) -> Option<usize> {
@@ -188,9 +202,23 @@ fn chaos_can_add(ctx: &Ctx, st: &State, removed: usize, t: usize) -> bool {
 /// Of `can`, those a plain Chaos Orb on an `add-wanted` step can add
 /// whichever modifier its removal takes (docs/models/crafting-slots-spec.md,
 /// "Regal, Alchemy and Chaos in state order"): the reroll's rules hold with
-/// each unfractured modifier removed in turn. None when the item holds no
-/// unfractured modifier.
+/// each unfractured modifier removed in turn. On an item whose only
+/// modifier is fractured it adds without removing
+/// (`chaos-only-fractured-adds`): a target sharing no family with that
+/// modifier, on a side with a free slot as the item stands. None when the
+/// item holds no unfractured modifier otherwise.
 pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<usize> {
+    if only_fractured(st) {
+        return can
+            .iter()
+            .copied()
+            .filter(|&t| {
+                let target = &ctx.targets[t];
+                st.limits.on(target.side) > st.count(target.side)
+                    && !st.mods.iter().any(|m| m.family.iter().any(|f| target.family.contains(f)))
+            })
+            .collect();
+    }
     let risk = unfractured(st);
     if risk.is_empty() {
         return Vec::new();
@@ -203,7 +231,8 @@ pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<u
 
 /// The position in `st.mods` of the modifier a plain Chaos Orb's removal
 /// takes in the projection: the first unfractured one in the order the
-/// safe swap's removal lists them (fillers last, prefixes first).
+/// safe swap's removal lists them (fillers last, prefixes first). None
+/// where it takes nothing ([`only_fractured`]).
 pub(crate) fn chaos_add_take(st: &State) -> Option<usize> {
     let risk = unfractured(st);
     [false, true].into_iter().find_map(|filler| {
@@ -239,7 +268,11 @@ pub(crate) fn grade_reaches(ctx: &Ctx, t: usize, mml: Option<u32>) -> bool {
 /// rollable (`chaos-replacement-family`); the families that stay do not.
 pub(crate) fn reroll_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> Odds {
     let Some(removed) = reroll_one(st) else {
-        return Odds::unknown("the item holds more than one unfractured modifier");
+        return Odds::unknown(if unfractured(st).is_empty() {
+            "the item holds no unfractured modifier"
+        } else {
+            "the item holds more than one unfractured modifier"
+        });
     };
     let sides = chaos_sides(st, removed);
     let mut after = st.clone();
@@ -247,8 +280,9 @@ pub(crate) fn reroll_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &Chosen
     let odds = add_chance(ctx, &after, aims, &sides, action.min_modifier_level);
     with_basis_note(
         odds,
-        "the replaced modifier's family counted as rollable (chaos-replacement-family and \
-         chaos-replacement-side: simulator (Craft of Exile 2), not measured in game)",
+        "the replaced modifier's family counted as rollable (chaos-replacement-family: \
+         simulator (Craft of Exile 2), not measured in game), on any side with a free slot \
+         (chaos-replacement-side: not established)",
     )
 }
 

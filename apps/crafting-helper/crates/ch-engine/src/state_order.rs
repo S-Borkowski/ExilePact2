@@ -796,8 +796,10 @@ fn fit(
             if rarity != Some(BpRarity::Rare) {
                 return unfit("it needs a rare item");
             }
+            // A lone fractured modifier: the orb adds and removes nothing
+            // (`chaos-only-fractured-adds`).
             let risk = reroll::unfractured(st);
-            if risk.is_empty() {
+            if risk.is_empty() && !reroll::only_fractured(st) {
                 return unfit("nothing its removal could take");
             }
             if let Some(t) = risk.iter().find_map(|&i| match st.mods[i].role {
@@ -1741,11 +1743,17 @@ pub(crate) fn apply_hit(
         }
         // A plain Chaos Orb's add: its removal's first take in the safe
         // swap's order goes, and its first aim is placed (the spec's
-        // "Regal, Alchemy and Chaos in state order").
+        // "Regal, Alchemy and Chaos in state order"); beside a lone
+        // fractured modifier nothing goes (`chaos-only-fractured-adds`).
         Effect::Swap if is_chaos_add(step, action) => {
-            if let (Some(i), Some(&t)) = (reroll::chaos_add_take(st), pick.aims.first()) {
-                new.mods.remove(i);
-                place(ctx, &mut new, t);
+            let take = reroll::chaos_add_take(st);
+            if let Some(&t) = pick.aims.first() {
+                if let Some(i) = take {
+                    new.mods.remove(i);
+                    place(ctx, &mut new, t);
+                } else if reroll::only_fractured(st) {
+                    place(ctx, &mut new, t);
+                }
             }
         }
         // An Orb of Alchemy: rare, with four non-target fillers, two on

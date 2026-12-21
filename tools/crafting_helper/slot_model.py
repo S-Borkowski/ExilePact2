@@ -655,7 +655,7 @@ REGAL_STEP = Step("regal", "add-wanted", guard=(("rarity", ("magic",)),),
 ALCHEMY_STEP = Step("alchemy", "fill", guard=(("rarity", ("normal",)),), actions=(Action(ALCHEMY),))
 CHAOS_STEP = Step("chaos", "add-wanted", guard=(("rarity", ("rare",)),),
                   actions=_grades(tuple(reversed(CHAOS_GRADES))))
-CHAOS_FACTS = ("chaos-replacement-family", "chaos-replacement-side")
+CHAOS_FACTS = ("chaos-replacement-family", "chaos-replacement-side", "chaos-only-fractured-adds")
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
@@ -851,16 +851,33 @@ def chaos_placeable(state):
     return out
 
 
+def only_fractured(state):
+    """Whether the item's one modifier is fractured and it holds no other: a
+    Chaos Orb then adds one and removes none (`chaos-only-fractured-adds`).
+    Not with two or more modifiers all fractured: nothing was recorded."""
+    mods = state.item.mods()
+    return len(mods) == 1 and mods[0].fractured
+
+
 def chaos_add_placeable(state):
     """The missing targets a plain Chaos Orb on an `add-wanted` step can add
     (spec § "Regal, Alchemy and Chaos in state order"): those the reroll's
     rules let it add whichever modifier that is not fractured its removal
-    takes. Base pool, not the essence binding's, in target order; none when
-    the item holds no such modifier."""
+    takes. Base pool, not the essence binding's, in target order. On an item
+    whose only modifier is fractured it adds and removes nothing
+    (`chaos-only-fractured-adds`): a target of another family on a side with
+    a free slot as the item stands. None when the item holds no modifier it
+    may take otherwise."""
+    claimed = state.bindings.get("essence")
+    if only_fractured(state):
+        staying = {m.family for m in state.item.mods() if m.family}
+        return [t for t in missing(state)
+                if t.pool == "base" and t.alias != claimed
+                and not (t.family is not None and t.family in staying)
+                and rare_cap(state, t.side) - len(state.item.side(t.side)) > 0]
     removable_by_chaos = unfractured(state)
     if not removable_by_chaos:
         return []
-    claimed = state.bindings.get("essence")
     out = []
     for t in missing(state):
         if t.pool != "base" or t.alias == claimed:
@@ -880,10 +897,11 @@ def chaos_add_placeable(state):
 def chaos_add_takes(state):
     """(side, modifier) the plain Chaos Orb's removal takes if it hits: the
     first it may take in the order a safe swap's removal lists them
-    (prefixes first, fillers last)."""
+    (prefixes first, fillers last). None where it takes nothing: the item's
+    only modifier is fractured (`chaos-only-fractured-adds`)."""
     risk = unfractured(state)
     ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
-    return ordered[0]
+    return ordered[0] if ordered else None
 
 
 def swap_target(state):
@@ -1332,7 +1350,7 @@ def fit(state, step, side, index, acc):
         if item.rarity != "rare":
             return None, "needs a rare item"
         risk = unfractured(state)
-        if not risk:
+        if not risk and not only_fractured(state):
             return None, "nothing its removal could take"
         if any(m.is_target for _, m in risk):
             return None, "its removal may take a target"
@@ -1630,10 +1648,13 @@ def apply_hit(state, choice):
         return new
     if k == "chaos" and step.goal == "add-wanted":
         # the plain Chaos Orb's add: its first take goes, its first aim is
-        # placed (spec § "Regal, Alchemy and Chaos in state order")
+        # placed (spec § "Regal, Alchemy and Chaos in state order"); beside
+        # a lone fractured modifier nothing goes (`chaos-only-fractured-adds`)
         target = chaos_add_placeable(state)[0]
-        s, removed = chaos_add_takes(state)
-        item.side(s).pop(state.item.side(s).index(removed))
+        take = chaos_add_takes(state)
+        if take is not None:
+            s, removed = take
+            item.side(s).pop(state.item.side(s).index(removed))
         _place(new, target_by_alias(new, target.alias))
         return new
     if k == "alchemy":

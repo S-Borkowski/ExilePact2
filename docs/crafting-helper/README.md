@@ -2481,8 +2481,10 @@ release already exists, only its assets are replaced.
   - **A flux's chance leaves out the tier.** It is the chance that the flux
     converts a resistance you can spare. How it maps the old tier to the new
     one is not established, and neither is whether it counts a modifier of
-    several resistances or can be spent on a fractured one: with either on
-    the item the odds are unknown. Since 1.0.2 the state-ordered routes
+    several resistances, or whether its pick can fall on a fractured
+    resistance beside one it can alter: with either on the item the odds
+    are unknown. A flux leaves a fractured resistance unchanged (since
+    1.0.3, simulator (Craft of Exile 2), not measured in game: 20 of 20). Since 1.0.2 the state-ordered routes
     flux too, and count a flux that lands below the target's floor as a
     hit: the route assumes the new modifier reaches the floor. A flux that
     may turn a target leaves the route's chance unknown, since what that
@@ -2763,7 +2765,7 @@ release already exists, only its assets are replaced.
     `body-armours-single-prefix` name `alchemy-two-two` for their
     `alchemy` step, and `close-a-side` and `rare-clean-then-slam`
     `chaos-replacement-family` and `chaos-replacement-side` for their
-    `chaos` step. The two Chaos reroll routes (1.0.1) end as
+    `chaos` step, and since 1.0.3 `chaos-only-fractured-adds`. The two Chaos reroll routes (1.0.1) end as
     `rare-clean-then-slam` does and name its facts and the lord omens'
     (`lord-with-side-omen`, `lord-omen-classes`), and their own:
     `removal-equally-likely`, `essence-full-side-removal`,
@@ -2799,6 +2801,15 @@ release already exists, only its assets are replaced.
     magic item, where what it keeps is not stated. A Regal Orb's or a
     plain Chaos Orb's miss, a modifier that is no target, is not followed
     by the route's chance.
+  - **A Chaos Orb beside a lone fractured modifier adds and removes
+    nothing** (since 1.0.3, `chaos-only-fractured-adds`, simulator (Craft
+    of Exile 2), not measured in game: 200 of 200 tries). On a rare whose
+    only modifier is fractured, the plain Chaos Orb step of
+    `rare-clean-then-slam` and `close-a-side` is counted as an add alone,
+    and so are a listed Chaos Orb's odds there. Where the add lands is
+    `chaos-replacement-side`'s, not established. With two or more
+    modifiers, all fractured, nothing was tried, and the step does not
+    fit.
   - **A Divine Orb has no state-ordered rule** (the owner's decision of
     2026-12-19). It rerolls values and serves only a `manual` step, which a
     state-ordered route refuses with "a state-ordered route has no rule

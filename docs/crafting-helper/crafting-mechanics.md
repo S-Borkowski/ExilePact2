@@ -382,6 +382,14 @@ a one-for-one swap, not a full reroll. Omen of Whittling makes it remove the
 lowest-level modifier; Sinistral and Dextral Erasure restrict the removal to
 prefixes or suffixes. Greater and Perfect versions exist.
 
+It never removes a fractured modifier (see Fractured). On a rare whose only
+modifier is fractured it adds one modifier and removes none: Craft of Exile 2
+did so in 200 of 200 tries on boots, and the helper counts a Chaos Orb there
+as an add alone (`chaos-only-fractured-adds`; label: simulator (Craft of
+Exile 2), not measured in game; https://beta.craftofexile.com/?game=poe2,
+reviewed 2026-12-17, its 1.0.0.5.2 data). An item with two or more
+modifiers, all fractured, was not tried.
+
 Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
 
 ### Orb of Annulment
@@ -1317,6 +1325,14 @@ resistances and none of its own type, Blazing on cold and lightning converted
 each in 100 of 200 tries (label: simulator (Craft of Exile 2), not measured in
 game; https://beta.craftofexile.com/?game=poe2, read 2026-12-17).
 
+A flux leaves a fractured resistance unchanged: on a fractured cold resistance
+the simulator changed nothing in 20 of 20 tries and reported the craft a
+success (label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, read 2026-12-17). Which flux, and
+whether another matching resistance was on the item, were not recorded, so
+whether a flux's pick can fall on a fractured resistance beside one it can
+alter is not established; the helper gives such a flux no odds.
+
 ### Blazing Flux
 
 Turns one random cold or lightning resistance modifier on the item into the
@@ -2044,7 +2060,9 @@ a better source or measures it in the game.
   whether 65% still holds is not established. Quality per catalyst,
   and how quality scales a modifier's values, are still open.
 - **Fluxes**: how a converted resistance's tier and value map onto the new
-  element, and whether a flux can be spent on a fractured resistance.
+  element, and whether a flux's pick can fall on a fractured resistance
+  beside one it can alter (a fractured one is left unchanged, the
+  simulator's reading, 2026-12-21).
 - **Desecration levels.** Gnawed bones are limited to item level 64, yet
   every equipment desecrated modifier on the page is level 65; whether the
   page lists only one tier per modifier is not established. The codex calls

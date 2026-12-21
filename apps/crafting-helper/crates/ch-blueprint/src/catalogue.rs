@@ -860,6 +860,7 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "family-excludes",
     "chaos-replacement-family",
     "chaos-replacement-side",
+    "chaos-only-fractured-adds",
     "swap-family-refused",
     "crafted-second-refused",
     "fracture-equally-likely",

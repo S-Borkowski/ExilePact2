@@ -648,10 +648,14 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
             } else {
                 add
             };
-            if action.effect == Effect::Swap {
-                add.times(&removal_chance(st, action))
-            } else {
+            if action.effect != Effect::Swap {
                 add
+            } else if crate::reroll::only_fractured(st) {
+                // A lone fractured modifier: the Chaos Orb adds and removes
+                // nothing, so its odds are the add's alone.
+                with_basis_note(add, crate::reroll::ONLY_FRACTURED_ADDS)
+            } else {
+                add.times(&removal_chance(st, action))
             }
         }
         Effect::Alchemy => Odds::unknown(ALCHEMY_UNKNOWN),

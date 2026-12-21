@@ -70,7 +70,8 @@ FACTS_1_0 = {
 ROUTE_FACTS = {
     "family-excludes": ("simulator", ["19 of 19", SIMULATOR_WORDS]),
     "chaos-replacement-family": ("simulator", ["200", SIMULATOR_WORDS]),
-    "chaos-replacement-side": ("not established", ["quirk"]),
+    "chaos-replacement-side": ("not established", ["not counted by side"]),
+    "chaos-only-fractured-adds": ("simulator", ["200 of 200", "removes none", SIMULATOR_WORDS]),
     "swap-family-refused": ("simulator", ["refused", "Infinite", "checks 4 and 5", SIMULATOR_WORDS]),
     "crafted-second-refused": ("simulator", ["200 of 200", "check 6", SIMULATOR_WORDS]),
     "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
@@ -2352,6 +2353,47 @@ class StateCurrencies(unittest.TestCase):
         for name in MAGIC_ROUTES + ["rare-clean-then-slam", "close-a-side"]:
             with self.subTest(no_reroll=name):
                 self.assertFalse([s for s in shipped_steps(name)["step"] if s["goal"] == "reroll"])
+
+    def test_chaos_add_on_an_only_fractured_modifier_removes_nothing(self):
+        # chaos-state-add with its two non-targets reduced to one fractured
+        # prefix: the plain Chaos Orb adds and removes nothing
+        # (`chaos-only-fractured-adds`, simulator), for each missing target
+        # of another family on a side with a free slot
+        c = case("chaos-state-add")
+        only = copy.deepcopy(c)
+        only.item.prefix[0].fractured = True
+        only.item.suffix = []
+        st = sm.State.from_case(only)
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        sm.ensure_bindings(st, bp)
+        self.assertEqual(sm.fit(st, sm.CHAOS_STEP, None, 0, sm.accounting(st)), ([], ""))
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st)], ["p1", "s1"])
+        self.assertIsNone(sm.chaos_add_takes(st))
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual((choice.step.id, choice.action.currency), ("chaos", CHAOS_ORBS[0]))
+        after = sm.apply_hit(st, choice)
+        # the fractured prefix stays, the prefix target joins it
+        self.assertEqual([(m.alias, m.fractured) for m in after.item.prefix],
+                         [(only.item.prefix[0].alias, True), ("p1", False)])
+        self.assertEqual(after.item.suffix, [])
+        # a target sharing the fractured modifier's family is left out
+        family = copy.deepcopy(only)
+        family.item.prefix[0].family = "life"
+        family.targets = (sm.Target("p1", "prefix", "base", None, family="life"), c.targets[1])
+        st2 = sm.State.from_case(family)
+        self.assertEqual([t.alias for t in sm.chaos_add_placeable(st2)], ["s1"])
+        # control: two fractured modifiers and nothing else keep the refusal
+        both = copy.deepcopy(c)
+        both.item.prefix[0].fractured = True
+        both.item.suffix[0].fractured = True
+        st3 = sm.State.from_case(both)
+        self.assertEqual(sm.fit(st3, sm.CHAOS_STEP, None, 0, sm.accounting(st3)),
+                         (None, "nothing its removal could take"))
+        self.assertEqual(sm.chaos_add_placeable(st3), [])
+        # the two shipped routes with the plain Chaos Orb name the fact
+        for name in ("rare-clean-then-slam", "close-a-side"):
+            with self.subTest(relies=name):
+                self.assertIn("chaos-only-fractured-adds", sm.BLUEPRINTS[name].relies_on)
 
 
 # --- a removal split by what it leaves behind (spec §§ "Safe swaps", "The

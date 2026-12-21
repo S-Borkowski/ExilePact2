@@ -113,8 +113,9 @@ fn unclear(spec: &FluxSpec, st: &State) -> Option<String> {
         }
         if m.fractured && plain(&m.family).is_some_and(|r| spec.from.contains(&r)) {
             return Some(format!(
-                "`{}` is fractured: a flux does not alter it, and whether one can be spent on it \
-                 is not established",
+                "`{}` is fractured: a flux leaves it unchanged (simulator (Craft of Exile 2), \
+                 not measured in game), and whether the flux's pick can fall on it is not \
+                 established",
                 m.shown()
             ));
         }
