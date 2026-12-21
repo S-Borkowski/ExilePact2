@@ -238,10 +238,11 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   aimed at (1 in <a>, against 1 in <b> for <other>; pre-1.0 weights from
   poe2db fetched <date>).`, the weights' source named), the current
   column (`Finish this route`, `~85%`) beside the one better alternative
-  (`Another route from this item`, `More likely: certain against ~85% to
-  finish this route.`, marked `Most likely`, its `chance_words` `always
-  finishes (misses are retried)`), the lead line `Best: Another route
-  from this item, certain against ~85% to finish this route.`, each
+  (`Another route from this item`, `More likely: always finishes, against
+  ~85% to finish this route.`, marked `Most likely`, its `chance_words`
+  `always finishes (misses are retried)`), the lead line `Best: Another
+  route from this item, always finishes, against ~85% to finish this
+  route.`, each
   column's `average_uses` (`uses_basis` `to finish`), and the note; the
   status line ends `A better
   route is proposed in the helper's window.` The guide stays on its
@@ -409,10 +410,11 @@ the planning view `base_price`; every other view lacks the fields
   Every column carries the Cost row's two lines, `per_try` and
   `to_finish`: the current route (~85%) `Per try: about 21 Exalted Orbs ·
   …` and `On average, to finish: about 25 Exalted Orbs · …`; the
-  alternative, which always finishes, `Per try: the whole craft, this
-  route always finishes` (`words`, no amounts) and `On average, to finish:
-  about 26 Exalted Orbs · …`, about one Exalted Orb dearer to finish, so
-  the alternatives are ranked by chance and it is marked `Most likely`.
+  alternative, which always finishes, `Per try: about 26 Exalted Orbs ·
+  8.8 Chaos Orbs · 8.8 Divine Orbs` and `On average, to finish:` the same
+  amounts (one try is the whole craft), about one Exalted Orb dearer to
+  finish, so the alternatives are ranked by chance and it is marked `Most
+  likely`.
 - `cost-better-route-fracture` (since 1.0.2): the proposal with a fracture
   column, the cost on. The Chaos reroll on `ch-engine`'s constructed
   Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`,
@@ -427,13 +429,36 @@ the planning view `base_price`; every other view lacks the fields
   `"kind": "fracture"` (fracture Fire Resistance, about 144, with the
   gamble's `odds`, `text` and `detail`): three columns, every one always
   finishing (`chance` `certain`, `chance_words` `always finishes (misses
-  are retried)`), so each `per_try` is the whole craft in words and each
-  `to_finish` its one total.
+  are retried)`; the Fracturing Orb cannot miss here, every modifier it
+  may pick being a target), so each `per_try` and `to_finish` show the
+  same amounts.
+- `cost-better-route-destructive` (since 1.0.2): a step whose miss ends
+  the attempt, the cost on. Fracturing first (`chaos-reroll-fracture-first`)
+  on `ch-engine`'s constructed `fracture/boots-four.txt` (Movement Speed,
+  Life; Fire Resistance, Dexterity), the targets Movement Speed and Fire
+  Resistance at their tiers and increased Evasion Rating, maximum Mana,
+  Cold and Lightning Resistance as high as possible, three a side. Its
+  Chaos Orb took Life and added Cold Resistance (`Hit`, the two lines as
+  `boots-five.txt` has them). Finishing the route now means another Chaos
+  Orb on Dexterity and then the Fracturing Orb, and a fractured Dexterity
+  leaves two suffix slots for three suffix targets: the current column's
+  `chance` and `chance_words` are both `~78%`, never `always finishes`, its
+  `average_uses` count the Fracturing Orb 1.3 times to finish, and its
+  `per_try` (`about 150 Exalted Orbs · …`) is below its `to_finish`
+  (`about 192 Exalted Orbs · …`). The one alternative, another route
+  from the item (`always finishes (misses are retried)`, about 181
+  Exalted Orbs on both lines), is `More likely and cheaper: always
+  finishes, against ~78% to finish this route, and about 181 against
+  about 192 Exalted Orbs per finished item.`, marked `Cheapest` (the
+  boots of `tests/better_route.rs`
+  `a_fracture_that_can_miss_onto_a_non_target_never_always_finishes`).
 
 Since 1.0.2 every planning preview's `route` carries `chance_words`
 beside its short `chance`: the same words, but `always finishes (misses
 are retried)` for a certain route (the Chance line shows it; the route
-select's options keep `certain`).
+select's options keep `certain`). Only a certain chance says `always
+finishes`; a chance short of certain that would round to `~100%` is
+`over 99%` (none of these views has one).
 
 Since 1.0.2 every step's `odds` and every route's `chance` in these views
 is the short form (`~14%`, `certain`, `odds unknown`, `chance unknown`),

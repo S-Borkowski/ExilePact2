@@ -14,9 +14,9 @@
   // one's with Rust's mark beside it, a word tag), why it is better (in
   // words, never by colour), the chance in Rust's words and how it is
   // counted, the cost with *Show average cost* on (two labelled lines, Per
-  // try then On average, to finish, each in the three units or in Rust's
-  // words), the average uses listed one currency or omen a line on Rust's
-  // basis, the first step, a fracture column's
+  // try then On average, to finish, each in the three units), the average
+  // uses folded (closed, its summary naming Rust's basis; opened, one
+  // currency or omen a line), the first step, a fracture column's
   // gamble, then Keep this route or Switch to this route, each described by
   // its column's title and mark. Neither is the primary button and nothing
   // takes the accent: the app proposes, the player chooses. Then Rust's note.
@@ -99,17 +99,17 @@
         {/if}
         <div class="column-uses">
           {#if column.average_uses.length > 0}
-            <!-- Each currency and omen on a line of its own, the count first,
-                 on the basis Rust names. -->
-            <p class="uses-head">
-              <span class="label caps">Average uses</span>
-              {#if column.uses_basis !== null}<span class="uses-basis">{column.uses_basis}</span>{/if}
-            </p>
-            <ul class="uses-list">
-              {#each column.average_uses as use (use.name)}
-                <li><span class="value">{use.count}</span> {use.name}</li>
-              {/each}
-            </ul>
+            <!-- Folded, closed until asked for (the list can run long): the
+                 summary names the basis Rust gives, and opened, each
+                 currency and omen is on a line of its own, the count first. -->
+            <details class="uses-detail">
+              <summary>Average uses{column.uses_basis !== null ? `, ${column.uses_basis}` : ''}</summary>
+              <ul class="uses-list">
+                {#each column.average_uses as use (use.name)}
+                  <li><span class="value">{use.count}</span> {use.name}</li>
+                {/each}
+              </ul>
+            </details>
           {/if}
         </div>
         <p class="column-first-step">
@@ -324,23 +324,16 @@
     font-weight: 400;
   }
 
-  /* The average uses: the label with its basis, then each currency or omen
-     on a line of its own, its count at the figures' weight. */
+  /* The average uses, folded: the summary with its basis, then, opened,
+     each currency or omen on a line of its own, its count at the figures'
+     weight. */
   .column-uses {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-unit);
     min-width: 0;
   }
 
-  .uses-basis {
-    color: var(--color-text-secondary);
-    font-size: var(--size-caption);
-  }
-
-  .uses-list {
+  .uses-detail .uses-list {
     margin: 0;
-    padding: 0;
+    padding: 2px 0 0;
     list-style: none;
     color: var(--color-text-primary);
     font-size: var(--size-step);

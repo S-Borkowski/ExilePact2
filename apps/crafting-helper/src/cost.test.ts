@@ -527,20 +527,21 @@ describe('the cost total on its own line', () => {
     // route): each column's Cost row is the label "Cost", then two labelled
     // lines, Per try and On average, to finish, each line's label (a row
     // label, with a colon) on a line of its own above its total, the total
-    // never wrapping, the short orb names by the column's own width; a line
-    // Rust words (a route that always finishes: per try is the whole craft)
-    // in its place. No trailing basis and no Breakdown there.
+    // never wrapping, the short orb names by the column's own width. Both
+    // lines always in amounts. No trailing basis and no Breakdown there.
     // `scripts/cost-line.mjs` measures these totals in Edge too.
     const view = fixtureView('cost-better-route');
     const p = view.craft.guiding!.proposal!;
     const data = [p.current, ...p.alternatives];
     expect(data.every((c) => c.cost !== undefined && c.cost.amounts.some((a) => a.amount !== null))).toBe(true);
-    // The current route (~85%): both lines in amounts; the certain
-    // alternative: Per try in words, its average to finish in amounts.
+    // The current route (~85%): per try less than the average to finish;
+    // the certain alternative: one try is the whole craft, so the same
+    // amounts on both lines.
     expect([p.current.per_try?.words, p.current.to_finish?.words]).toEqual([null, null]);
+    expect(p.current.per_try?.text).not.toBe(p.current.to_finish?.text.replace('On average, to finish', 'Per try'));
     for (const a of p.alternatives) {
-      expect(a.per_try?.text).toBe('Per try: the whole craft, this route always finishes');
-      expect(a.to_finish?.words).toBeNull();
+      expect([a.per_try?.words, a.to_finish?.words]).toEqual([null, null]);
+      expect(a.per_try?.text).toBe(a.to_finish?.text.replace('On average, to finish', 'Per try'));
     }
     const { root } = await render(view);
     const columns = [...root.querySelectorAll('.proposal .proposal-column')];
@@ -610,5 +611,25 @@ describe('the cost total on its own line', () => {
     expect(off.root.querySelectorAll('.proposal-column').length).toBeGreaterThan(1);
     const inProposal = [...COST_PARTS.split(', '), '.column-cost'].map((part) => `.proposal ${part}`).join(', ');
     expect(off.root.querySelectorAll(inProposal)).toHaveLength(0);
+  });
+
+  it('proposal_destructive_step_shows_its_chance_and_both_costs', async () => {
+    // `cost-better-route-destructive`: finishing the route still needs a
+    // Fracturing Orb that can fracture a non-target leaving the targets no
+    // room, so that column's Chance row is Rust's percent, never "always
+    // finishes", and its Per try total is below its average to finish.
+    const view = fixtureView('cost-better-route-destructive');
+    const p = view.craft.guiding!.proposal!;
+    expect(p.current.chance_words).toBe(p.current.chance);
+    expect(p.current.chance_words).toMatch(/^~\d+%$/);
+    const { root } = await render(view);
+    const column = root.querySelector('.proposal .proposal-column')!;
+    expect(text(column.querySelector('.column-chance .line'))).toBe(p.current.chance);
+    expect(text(column.querySelector('.column-chance'))).not.toContain('always finishes');
+    const totals = [...column.querySelectorAll('.cost-entry .cost-total')].map((t) => text(t));
+    expect(totals).toEqual([p.current.per_try!.text, p.current.to_finish!.text].map((t) => t.slice(t.indexOf(': ') + 2)));
+    expect(totals[0]).not.toBe(totals[1]);
+    const exalted = (line: { amounts: { amount: string | null }[] }) => Number(line.amounts[0].amount);
+    expect(exalted(p.current.per_try!)).toBeLessThan(exalted(p.current.to_finish!));
   });
 });

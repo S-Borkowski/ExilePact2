@@ -847,10 +847,19 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
   toggled by Enter or Space.
 - **The route's Chance line** is Rust's `chance_words`: the short form
   (`~75%`, `no chance`, `chance unknown`, as in the route select), but for
-  a certain route `always finishes (misses are retried)`, or `always
-  finishes` when no step can miss its first try (the owner, 2026-12-20:
-  "certain" read as if no step could fail; the route select's option and
-  the sentences that compare chances keep `certain`), with the same
+  a certain route `always finishes (misses are retried)`, `always finishes
+  (a missed fracture still leaves room)` when a Fracturing Orb that can
+  miss is followed to the end on every pick, both in one bracket (`misses
+  are retried; a missed fracture still leaves room`), or `always finishes`
+  when no step can miss its first try (the owner, 2026-12-20: "certain"
+  read as if no step could fail; the route select's option keeps
+  `certain`). Only a certain chance says `always finishes`: a route with
+  a step whose miss ends the attempt (a Fracturing Orb that can fracture
+  a non-target leaving a target no room, which the chance counts as the
+  try failing) is below certain and shows its percent, and a chance short
+  of certain that would round to `~100%` reads `over 99%` (the owner,
+  2026-12-21: "when one of the step is potentially destructive ... the
+  chance cant be it always finishes"). With the same
   disclosure under it: "How the chance is counted" or "Why the chance is
   unknown", holding `chance_detail` (what 1.0.1's line said after the
   figure: the label of its weakest link, or the unknown step, its reason
@@ -1043,8 +1052,9 @@ it; the page keeps no state about it and judges nothing.
   owner's 2026-12-20 "it's not obvious which route is the better one"):
   `Best: Another route from this item, about 25 against about 222 Exalted
   Orbs per finished item.` when the alternatives are ranked by cost,
-  `Best: <title>, certain against ~85% to finish this route.` when by
-  chance; then Rust's `text` in primary (`+#% to Fire Resistance (T3)
+  `Best: <title>, always finishes, against ~85% to finish this route.`
+  when by chance (`<p>, against this route, which always finishes` when
+  the current route does); then Rust's `text` in primary (`+#% to Fire Resistance (T3)
   landed, and this step was not aiming at it.`), why a proposal appeared.
   The view's `gained` is not drawn on its own: the sentence names it, and
   the Item now panel tags it "target".
@@ -1062,12 +1072,14 @@ it; the page keeps no state about it and judges nothing.
      never the accent), `Cheapest`, `Cheapest, less likely` or `Most
      likely`, outside the heading so the heading stays the title;
   2. for an alternative, Rust's `better` in primary at 500 (`More likely:
-     ~62% against ~34% to finish this route.`): why it is better, in
+     ~62%, against ~34% to finish this route.`, `always finishes` for a
+     certain chance): why it is better, in
      words, never by colour or a mark alone. The current column leaves
      the row empty;
   3. "Chance" and Rust's `chance_words` in primary at 600, tabular (the
-     short form, but `always finishes (misses are retried)` for a route
-     that always finishes, as the route's Chance line), with the
+     short form, but `always finishes` and why for a certain route, as
+     the route's Chance line; a route whose miss can end the attempt
+     shows its percent), with the
      disclosure "How the chance is counted" ("Why the chance is unknown")
      holding `chance_detail`;
   4. with *Show average cost* on, "Cost" and two labelled lines (the
@@ -1081,19 +1093,22 @@ it; the page keeps no state about it and judges nothing.
      the written-out total); no basis under it. Below certain: `Per try:
      about 21 Exalted Orbs · 7.1 Chaos Orbs · 7.1 Divine Orbs`, then `On
      average, to finish: about 25 Exalted Orbs · …` (the try over the
-     chance). A route that always finishes keeps both lines, so every
-     column has the same shape: `Per try:` says `the whole craft, this
-     route always finishes` in words (one try is the whole craft), and
-     `On average, to finish:` holds its one total. With no number, the
+     chance). Both lines are always amounts in the three orbs (the owner,
+     2026-12-21: "the cost in exalts chaos and divines should be per try
+     and on average to finish"): for a route that always finishes one try
+     is the whole craft, so the two lines show the same numbers. Only a
+     route that never finishes has words, `On average, to finish: never,
+     this route does not finish`. With no number, the
      column's `cost.text` in their place. No Breakdown here: the note
      below says what is left out;
-  5. "Average uses" in the row labels' style with Rust's `uses_basis`
-     after it in secondary (`to finish`: one attempt's uses over the
-     chance, as the cost to finish counts them), then each of Rust's
-     `average_uses` on a line of its own, its `count` at 600 then its
-     `name` (`11 Perfect Exalted Orb`), in primary, in sight (since the
-     owner's 2026-12-20 request; it was a closed disclosure). A longer
-     list makes the row taller in every column, the rows staying shared;
+  5. the average uses, folded: a disclosure closed by default (the
+     owner, 2026-12-21: "the list can get quite long"), its summary
+     `Average uses, <uses_basis>` (`Average uses, to finish`: one
+     attempt's uses over the chance, as the cost to finish counts them)
+     in the summaries' style; opened, each of Rust's `average_uses` on a
+     line of its own, its `count` at 600 then its `name` (`11 Perfect
+     Exalted Orb`), in primary. Opened, the row grows in that column and
+     the shared rows below it with it;
   6. "First step" and Rust's `first_step`, the instruction the column
      would take next, in primary at 400 (the 500 and 600 weights stay
      with the `better` line, the chance and the amounts, the figures
@@ -1269,7 +1284,7 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Refused swap (since 1.0.1) | the reason in a Fallback line or a rejection: `<currency> is refused while <modifier> is on the item: they share a family. Remove that modifier first to use it. The refusal is a simulator reading (Craft of Exile 2), not measured in game.`; with the modifier fractured, `<currency> cannot be used on this item: <modifier> is fractured and shares a family with its modifier. The refusal is a simulator reading (Craft of Exile 2), not measured in game.` |
 | Average cost (`crafting-helper-1-0-cost`) | only with *Show average cost* on: `about <x> Exalted Orbs per attempt`, then `; about <y> Exalted Orbs per finished item with the base at <b> Exalted Orbs` (or `, the base not counted`) when the chance is known and below certain; a step's `about <x> Exalted Orbs on average`; a partial total `about <x> Exalted Orbs, not counting <names> (no price) and everything from step <n> (odds unknown)`; the stamp `Prices: <league>, the hour to <hh>:00 UTC, <date>.`, `(prices from <old league>; the next open asks for <new league>)` after a league change; `No prices: <reason>. They are asked for again the next time the helper opens.`. The numbers in the tries' form; the unit always written out. Since 1.0.2 the route's cost also carries `amounts` (Exalted, Chaos and Divine Orbs, each the Exalted total over that orb's price), its `basis`, `at_least`, the `breakdown` rows (name, uses, price, share) and `detail` lines; its `text` is the three amounts in one line (`about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs per finished item`). The fractured-base note's headline is `From a base with <modifier> fractured at T<n>`, its result that cost, the route's short chance or `no route`, and its note `Not counted: the fractured base's price, and the annulments to clear an item down to it.` |
 | Fracture offer (1.0.2) | the preview's `fracture_offer`, only when the plan holds a route whose first step is the Fracturing Orb: `odds` in the short form (`~50%`, `certain`, `odds unknown`); `text`, the rest of the answer line, `that a Fracturing Orb fractures a target: <t> of the <n> modifiers it can fracture <is a target or are targets>, each as likely.` (beside the Mark of the Abyssal Lord, `whether a Fracturing Orb fractures a target: whether it can pick the Mark of the Abyssal Lord is not established.`); `targets`, each target the orb can fracture as the item shows it, with its own share in the short form (one over their number); `miss`, `On a miss: <a>, <b> or <c> is fractured instead, for good, and holds its slot.`, none when every modifier the orb can fracture is a target; `detail`, one sentence each: `Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.`, then what the orb's pool leaves out in the words the route's fracture step already uses, or why the odds are unknown; `routes`, each route whose first step is the fracture, its `number` and short `chance` as in the route select, and whether it is the one `previewed` |
-| Better route proposal (1.0.2) | the guide's `proposal`, only after a windfall and with an alternative better than finishing the route ([the slot spec](../models/crafting-slots-spec.md) § "A better route while guiding"): `lead`, naming the first alternative, `Best: <title>, about <x> against about <y> Exalted Orbs per finished item.` when the alternatives are ranked by cost, `Best: <title>, <p> against <q> to finish this route.` when by chance; `alternatives` best first (by cost per finished item when the cost is on, every alternative has one and one is cheaper than finishing the route; else by chance, an unknown one last; ties in plan order), the first alone with `mark` `Cheapest`, `Cheapest, less likely` (another column more likely) or `Most likely`, the others `null`; `text`, `<modifier> (T<n>) landed, and this step was not aiming at it.`, or for the harder of two aims `<modifier> (T<n>) landed: the harder of the targets this step aimed at (1 in <a>, against 1 in <b> for <other modifier>; <sources>).`, `<sources>` naming where both weights come from as the odds-advice line does (`pre-1.0 weights from poe2db fetched <date>`, `weights from <source> read <date>`, each once, joined by `; `, then `, some of them an estimate` when either weight is flagged one); each column's `title`, `Finish this route`, `Fracture <modifier>` or `Another route from this item`; its `chance` in the short form, `chance_words` and `chance_detail` as the route's Chance line has them; `uses_basis` (`to finish`: one attempt's expected uses over the chance; `per try` for a route that never finishes) and `average_uses`, each currency and omen it spends with its `name` and `count` in the tries' form, in the route's order of first use; `first_step` as a step instruction; `cost` as a route's cost with no base price (its `detail` says the base price is not counted; its `text` stands in the Cost row when it has no number); with a number, `per_try` and `to_finish`, the Cost row's two lines, each a `label` (`Per try`, `On average, to finish`), `amounts` (Exalted, Chaos and Divine Orbs), `at_least`, `words` and `text` (`Per try: about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs`, `On average, to finish: about …`, the second the first over the chance): for a route that always finishes, `Per try: the whole craft, this route always finishes` (words, no amounts) and to finish its one total; for one that never finishes, `On average, to finish: never, this route does not finish`; an alternative's `better`, `More likely: <p> against <q> to finish this route.`, `Cheaper: about <x> against about <y> Exalted Orbs per finished item.`, or `More likely and cheaper: …` with both, the fracture column's sentence ending `, whichever target the orb fractures.` in place of its full stop (its route is worked over the whole pool, not only the gained target its title names); a fracture column's `odds` (the gained target's share), `text` `that a Fracturing Orb fractures <modifier>; <p> that it fractures a target.` and `detail` as the offer's; `note`, `Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.`. The status line: after an outcome that raised it, the outcome's line then `A better route is proposed in the helper's window.`; `switch_route`, `Route switched: <title>. This craft's history is cleared.`, or refused, `! Can't switch route: <reason>.` (no proposal shown, a route it does not propose, or the engine's refusal of the start); `keep_route`, `Kept the current route.`. Every `odds` and `chance` in either keeps the short forms (the sentences in `lead` and `better` too: `certain against ~85%`); longer words go under `text`, `detail`, `better` and `chance_words` |
+| Better route proposal (1.0.2) | the guide's `proposal`, only after a windfall and with an alternative better than finishing the route ([the slot spec](../models/crafting-slots-spec.md) § "A better route while guiding"): `lead`, naming the first alternative, `Best: <title>, about <x> against about <y> Exalted Orbs per finished item.` when the alternatives are ranked by cost, `Best: <title>, <p>, against <q> to finish this route.` when by chance (`<p>, against this route, which always finishes` when the current route does); `alternatives` best first (by cost per finished item when the cost is on, every alternative has one and one is cheaper than finishing the route; else by chance, an unknown one last; ties in plan order), the first alone with `mark` `Cheapest`, `Cheapest, less likely` (another column more likely) or `Most likely`, the others `null`; `text`, `<modifier> (T<n>) landed, and this step was not aiming at it.`, or for the harder of two aims `<modifier> (T<n>) landed: the harder of the targets this step aimed at (1 in <a>, against 1 in <b> for <other modifier>; <sources>).`, `<sources>` naming where both weights come from as the odds-advice line does (`pre-1.0 weights from poe2db fetched <date>`, `weights from <source> read <date>`, each once, joined by `; `, then `, some of them an estimate` when either weight is flagged one); each column's `title`, `Finish this route`, `Fracture <modifier>` or `Another route from this item`; its `chance` in the short form, `chance_words` and `chance_detail` as the route's Chance line has them; `uses_basis` (`to finish`: one attempt's expected uses over the chance; `per try` for a route that never finishes; the page's summary `Average uses, <uses_basis>`) and `average_uses`, each currency and omen it spends with its `name` and `count` in the tries' form, in the route's order of first use; `first_step` as a step instruction; `cost` as a route's cost with no base price (its `detail` says the base price is not counted; its `text` stands in the Cost row when it has no number); with a number, `per_try` and `to_finish`, the Cost row's two lines, each a `label` (`Per try`, `On average, to finish`), `amounts` (Exalted, Chaos and Divine Orbs), `at_least`, `words` and `text` (`Per try: about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs`, `On average, to finish: about …`, the second the first over the chance): both always in amounts, the same numbers for a route that always finishes (one try is the whole craft); `words` only for one that never finishes, `On average, to finish: never, this route does not finish`; an alternative's `better`, `More likely: <p>, against <q> to finish this route.`, `Cheaper: about <x> against about <y> Exalted Orbs per finished item.`, or `More likely and cheaper: …` with both, the fracture column's sentence ending `, whichever target the orb fractures.` in place of its full stop (its route is worked over the whole pool, not only the gained target its title names); a fracture column's `odds` (the gained target's share), `text` `that a Fracturing Orb fractures <modifier>; <p> that it fractures a target.` and `detail` as the offer's; `note`, `Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.`. The status line: after an outcome that raised it, the outcome's line then `A better route is proposed in the helper's window.`; `switch_route`, `Route switched: <title>. This craft's history is cleared.`, or refused, `! Can't switch route: <reason>.` (no proposal shown, a route it does not propose, or the engine's refusal of the start); `keep_route`, `Kept the current route.`. Every `odds` and `chance` in either keeps the short forms; the sentences in `lead` and `better` say `always finishes` for a certain chance (`always finishes, against ~85%`), the Chance row's words without their bracket; longer words go under `text`, `detail`, `better` and `chance_words` |
 | Unknown odds | `odds unknown: <reason>`. Since 1.0.1 a side with a modifier that has no real weight reads `odds unknown: no real weight for <n> of the <m> tiers the add can roll, such as <modifier id> tier <t> (poe2db shows its placeholder 1)`. Since 1.0.2 a step's `odds` is the short form alone (`odds unknown`), and the reason is its `odds_detail` |
 | Fallback | `<used name> instead of <first alternative's name>: <names> blocked`, or `<used name> instead of <first alternative's name>: does not fit this item` when no passed-over alternative names a blocked id. None on a whittle-or-annul step the app named by the modifier levels: the whittle it passed over is not blocked. A state-ordered step's engine passes alternatives over by its own rules too (a whittle that is not certain, a Sinistral or Dextral omen with nothing on the other side to protect), and that is no fallback: the line shows only when a blocked id made it pass one over, which Rust tells by asking the engine for the same step with those ids unblocked, and reads `<used, with its omens> instead of <that alternative, with its omens>: <names> blocked` (`Orb of Annulment instead of Orb of Annulment with Omen of Sinistral Annulment: Omen of Sinistral Annulment blocked`). A state-ordered step taken in place of the last target's desecration (a rare with no desecrated modifier, an unrevealed one included, and exactly one target missing; since 0.1.2) reads `<used, with its omens> instead of a desecration: <reason>` (`Perfect Exalted Orb instead of a desecration: Omen of Sinistral Necromancy blocked`), the reason the engine's: `no desecrated <prefix or suffix> modifier on <class> at item level <n>` when the class has no desecrated modifier on that side at the item's level (`no desecrated prefix modifier on Body Armours at item level 82`), `<names> blocked` when the bone or the Necromancy omen is (`a`, `a and b`, `a, b and c`), otherwise the engine's own reason. With a passed-over alternative's line too, the desecration's comes first, joined by `; `. A reveal, Omen of Light or a removal that comes before the desecration clears the way for it and carries no such line |
 | Target choice disabled | `<Prefixes or Suffixes> full: <a> on the item + <b> chosen = <a+b> of <limit>` (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`): a choice's `disabled`, the row's tooltip and the checkbox's description. `<a>` counts the chosen targets already on the item and the item's unchosen modifiers on that side a route cannot take off (fractured, unrevealed — an unrevealed one only when no chosen target missing on its side takes its slot); `<b>` the chosen targets not on the item; `<limit>` the item's limit on that side as a rare, read from the item. None on a chosen choice, or on one whose ticking would not raise the count (an unticked fractured target) |
@@ -1300,7 +1315,7 @@ T<n>" and "Keep T<n>" (their numbers the view's `to` and `from`). Since
 "Preview Route <n>" (`<n>` Rust's route number) and the word "previewed";
 the better route's heading "A better route", its labels "First step" and
 "Fracture" (beside "Chance", "Cost" and the disclosures' existing
-summaries), its label "Average uses", and its buttons "Keep this route" and "Switch to this route"
+summaries), its disclosure "Average uses, <basis>" (the basis Rust's), and its buttons "Keep this route" and "Switch to this route"
 (the Cost lines' labels `Per try` and `On average, to finish` are Rust's).
 Labels: "Filter modifiers",
 "Filter currencies", "Blocked only", "Floor for <modifier text>", "Route",
@@ -1952,8 +1967,11 @@ Cost section. Since 1.0.2 the fracture offer shows in `?state=craft-reroll-choic
 out),
 its Preview buttons logging `choose_route`; the better route shows in
 `?state=craft-better-route` (cost off) and `?state=cost-better-route`
-(cost on), and `?state=cost-better-route-fracture` is the cost-on
-proposal with a fracture column (three columns), its buttons logging `keep_route` and `switch_route` and the
+(cost on), `?state=cost-better-route-fracture` is the cost-on
+proposal with a fracture column (three columns), and
+`?state=cost-better-route-destructive` the cost-on proposal whose current
+route still holds a Fracturing Orb that can end the attempt (its Chance
+row a percent, its two cost lines different), its buttons logging `keep_route` and `switch_route` and the
 block staying as it is. The
 fixtures are reached only on the dev server, so the release bundle carries
 none.
@@ -2070,7 +2088,7 @@ on, the Exile theme's well texture counted as its `--color-panel-bg`):
 | `craft/BetterRoute.svelte` | `.chance-line .line` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/BetterRoute.svelte` | `.cost-line .line` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/BetterRoute.svelte` | `.cost-line .amount` | `--color-text-primary` | `--color-panel-bg` |
-| `craft/BetterRoute.svelte` | `.uses-list` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/BetterRoute.svelte` | `.uses-detail .uses-list` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/BetterRoute.svelte` | `.column-first-step .line` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/BetterRoute.svelte` | `.gamble-odds` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/Targets.svelte` | `.target-text` | `--color-text-primary` | `--color-panel-raised` |

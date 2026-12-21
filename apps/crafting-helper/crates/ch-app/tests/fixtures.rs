@@ -931,6 +931,30 @@ fn main_views() -> Vec<(&'static str, View)> {
         app.grab_text(Some(&fracture_boots_after())),
     ));
     app.shutdown();
+    // A step whose miss ends the attempt (since 1.0.2): the boots guided on
+    // fracturing first, whose Chaos Orb took Life and added Cold
+    // Resistance. Finishing means the Fracturing Orb on boots that still
+    // hold Dexterity, a non-target whose fracture leaves the suffix targets
+    // no room, so the current column's chance is below certain and its two
+    // cost lines differ (`tests/better_route.rs`
+    // `a_fracture_that_can_miss_onto_a_non_target_never_always_finishes`).
+    let shell = FakeShell::default();
+    shell.answer_feed(Ok(priced()));
+    let app = cost_app(&tmp.path().join("cost-better-route-destructive"), &shell);
+    wait_until("the prices", || {
+        app.get_view()
+            .prices
+            .is_some_and(|p| p.state != PricesState::Asking)
+    });
+    app.grab_text(Some(&destructive_boots_before()));
+    app.set_targets(&destructive_boots_targets());
+    app.choose_route("chaos-reroll-fracture-first");
+    app.accept_craft();
+    out.push((
+        "cost-better-route-destructive",
+        app.grab_text(Some(&destructive_boots_after())),
+    ));
+    app.shutdown();
     out
 }
 
@@ -966,6 +990,45 @@ fn fracture_boots_targets() -> Vec<ch_app::ch_engine::Target> {
         "prefix-increased-evasion-rating",
     ));
     list
+}
+
+/// The boots `cost-better-route-destructive` guides fracturing first on:
+/// `ch-engine`'s `fracture/boots-four.txt` (constructed), Movement Speed T2
+/// and Life T3; Fire Resistance and Dexterity T3.
+fn destructive_boots_before() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/fracture/boots-four.txt");
+    fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The boots after its Chaos Orb took Life and added Cold Resistance (its
+/// two lines as `boots-five.txt` has them): Dexterity the one non-target.
+fn destructive_boots_after() -> String {
+    let five = fracture_boots_after();
+    let rows: Vec<&str> = five.lines().collect();
+    let at = rows.iter().position(|r| r.contains("to Cold Resistance")).unwrap();
+    format!(
+        "{}{}\n{}\n",
+        without_mod(&destructive_boots_before(), "to maximum Life"),
+        rows[at - 1],
+        rows[at]
+    )
+}
+
+/// Movement Speed and Fire Resistance at their tiers, and increased Evasion
+/// Rating, maximum Mana, Cold and Lightning Resistance as high as possible:
+/// three targets a side (as `tests/better_route.rs`'s six).
+fn destructive_boots_targets() -> Vec<ch_app::ch_engine::Target> {
+    use ch_app::ch_engine::Target;
+    vec![
+        Target::new("prefix-increased-movement-speed", Some(2)),
+        Target::flexible("prefix-increased-evasion-rating"),
+        Target::flexible("prefix-to-maximum-mana"),
+        Target::new("suffix-to-fire-resistance", Some(3)),
+        Target::flexible("suffix-to-cold-resistance"),
+        Target::flexible("suffix-to-lightning-resistance"),
+    ]
 }
 
 /// The quiver the better-route views guide the Chaos reroll on
@@ -1630,17 +1693,23 @@ fn fixtures_are_current() {
         .starts_with("Screen reading is not available"));
     assert_eq!(guide("craft-replan").watch, None);
     assert_eq!(guide("craft-done").watch, None);
-    // A better route (since 1.0.2): in its three views alone, each with at
+    // A better route (since 1.0.2): in its four views alone, each with at
     // least one better alternative, a cost in every column with the cost
     // on and none with it off; the guide never switched by itself.
     for (name, v) in &views {
         let proposal = v.craft.guiding.as_ref().and_then(|g| g.proposal.as_ref());
         let own = *name == "craft-better-route"
             || *name == "cost-better-route"
-            || *name == "cost-better-route-fracture";
+            || *name == "cost-better-route-fracture"
+            || *name == "cost-better-route-destructive";
         assert_eq!(proposal.is_some(), own, "{name}");
         if let Some(p) = proposal {
-            assert_eq!(guide(name).blueprint, "chaos-reroll", "{name}");
+            let guided = if *name == "cost-better-route-destructive" {
+                "chaos-reroll-fracture-first"
+            } else {
+                "chaos-reroll"
+            };
+            assert_eq!(guide(name).blueprint, guided, "{name}");
             assert!(!p.alternatives.is_empty(), "{name}");
             let costed = name.starts_with("cost-");
             assert_eq!(p.current.cost.is_some(), costed, "{name}");
@@ -1661,9 +1730,33 @@ fn fixtures_are_current() {
     assert_eq!(fracture.alternatives[1].mark, None);
     assert!(fracture.alternatives[1].odds.is_some() && fracture.alternatives[1].detail.is_some());
     assert!(fracture.lead.starts_with("Best: Another route from this item, about "), "{}", fracture.lead);
-    for name in ["craft-better-route", "cost-better-route"] {
+    for name in ["craft-better-route", "cost-better-route", "cost-better-route-destructive"] {
         let p = guide(name).proposal.as_ref().unwrap();
         assert!(p.alternatives.iter().all(|a| a.kind == ch_app::ProposalKind::Route), "{name}");
+    }
+    // A Fracturing Orb ahead that can fracture a non-target: never `always
+    // finishes`; the chance is its percent, and one try costs less than the
+    // average to finish. Every column with the cost on has both lines in
+    // the three units.
+    let destructive = guide("cost-better-route-destructive").proposal.as_ref().unwrap();
+    let cur = &destructive.current;
+    assert!(cur.average_uses.iter().any(|u| u.name == "Fracturing Orb"));
+    assert_eq!(cur.chance_words, cur.chance);
+    assert!(cur.chance.starts_with('~'), "{}", cur.chance);
+    assert_ne!(
+        cur.per_try.as_ref().unwrap().amounts,
+        cur.to_finish.as_ref().unwrap().amounts
+    );
+    for name in ["cost-better-route", "cost-better-route-fracture", "cost-better-route-destructive"] {
+        let p = guide(name).proposal.as_ref().unwrap();
+        for c in std::iter::once(&p.current).map(|c| (&c.per_try, &c.to_finish)).chain(
+            p.alternatives.iter().map(|a| (&a.per_try, &a.to_finish)),
+        ) {
+            for line in [c.0, c.1] {
+                let line = line.as_ref().unwrap();
+                assert_eq!((line.amounts.len(), &line.words), (3, &None), "{name}: {}", line.text);
+            }
+        }
     }
     // The fracture offer (since 1.0.2): only in a planning view whose plan
     // holds a route that begins with the Fracturing Orb.
@@ -1897,7 +1990,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 56);
+    assert_eq!(views.len(), 57);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

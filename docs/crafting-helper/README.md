@@ -449,7 +449,10 @@ of them fractured, so a craft can start from a bought base.
     number. Under the route select, a **Chance** line gives the chance that
     the craft finishes with misses and loops counted (since 1.0.2 a route
     that recovers from every miss says `always finishes (misses are
-    retried)` there, and `certain` in the route select), and the weakest
+    retried)` there, and `certain` in the route select; a route with a
+    step whose miss ends the attempt, such as a Fracturing Orb that can
+    fracture a modifier that leaves a target no room, shows its percent,
+    never `always finishes`, and `over 99%` rather than `~100%`), and the weakest
     source it counted (`~34% that the craft finishes, misses and loops
     counted (pre-1.0 weights from poe2db fetched 2026-12-17)`), or
     `unknown:` with the step that makes it so, its
@@ -649,21 +652,22 @@ of them fractured, so a craft can start from a bought base.
     target on this item with a Fracturing Orb (when the orb can fracture
     it), and the best other route from this item. It proposes them only
     when one is more likely or, with *Show average cost* on, cheaper, and
-    says which in words (`More likely: certain against ~85% to finish this
-    route.`). The block **A better route** then sits above the Current
+    says which in words (`More likely: always finishes, against ~85% to
+    finish this route.`). The block **A better route** then sits above the Current
     step and opens by naming the best alternative (`Best: Another route
     from this item, about 25 against about 222 Exalted Orbs per finished
     item.`), its routes in columns side by side: the current route first,
     then the best alternative, tagged *Cheapest* (or *Cheapest, less
     likely*) when ranked by cost and *Most likely* when ranked by chance,
     then the other. Each column has its chance (a route that recovers from
-    every miss says `always finishes (misses are retried)`), its cost with
+    every miss says `always finishes (misses are retried)`; one that a
+    missed Fracturing Orb can end shows its percent), its cost with
     the cost on, its average uses and its first step. The cost has two
     lines in Exalted, Chaos and Divine Orbs: **Per try:** what one try
     costs, and **On average, to finish:** that over the chance; on a route
-    that always finishes one try is the whole craft, and Per try says so.
-    **Average uses** lists each currency and omen on its own line, on
-    average to finish (`11 Perfect Exalted Orb`). A fracture column adds the gamble's
+    that always finishes one try is the whole craft, so both show the same
+    numbers. **Average uses, to finish** opens to each currency and omen
+    on its own line (`11 Perfect Exalted Orb`), closed until you open it. A fracture column adds the gamble's
     odds with *How the odds are counted*. Its note says what the numbers leave out: the item's base
     price (already paid), and that a failed attempt counts as starting
     again on a like item. The route changes only when you choose: **Switch
@@ -3328,9 +3332,11 @@ guiding.
   proposes an alternative only when it is more likely or cheaper, says
   which in words, puts the best alternative first, tags it (*Cheapest* or
   *Most likely*) and names it in the block's first line, shows each route's
-  cost per try and on average to finish and lists its average uses, says
-  of a route that recovers from every miss that it always finishes (misses
-  are retried) rather than "certain", and changes route only when you choose **Switch to this
+  cost per try and on average to finish in Exalted, Chaos and Divine Orbs
+  and its average uses in a list you open, says of a route that recovers
+  from every miss that it always finishes (misses are retried) rather than
+  "certain", never says so of a route a missed Fracturing Orb can end
+  (its percent instead), and changes route only when you choose **Switch to this
   route** (which clears the craft's history); **Keep this route**
   dismisses it. A listed route gets no proposal, and the overlay shows
   none.

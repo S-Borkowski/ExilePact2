@@ -196,7 +196,8 @@ fn windfall_with_a_better_route_raises_the_proposal() {
         assert_eq!(alt.chance, "certain");
         // The Chance row says why a route is certain; the short form stays.
         assert_eq!(alt.chance_words, "always finishes (misses are retried)");
-        assert_eq!(alt.better, "More likely: certain against ~85% to finish this route.");
+        // The sentence says what the Chance row says, without its brackets.
+        assert_eq!(alt.better, "More likely: always finishes, against ~85% to finish this route.");
         assert_eq!((&alt.odds, &alt.text, &alt.detail), (&None, &None, &None));
     }
     assert_eq!(p.note, PROPOSAL_NOTE);
@@ -527,11 +528,8 @@ fn cost_off_marks_the_most_likely_first() {
     let best = &p.alternatives[0];
     assert_eq!(best.mark.as_deref(), Some("Most likely"));
     assert!(p.alternatives.iter().skip(1).all(|a| a.mark.is_none()), "{:?}", p.alternatives);
-    assert_eq!(
-        p.lead,
-        format!("Best: {}, {} against {} to finish this route.", best.title, best.chance, p.current.chance)
-    );
-    assert_eq!(p.lead, "Best: Another route from this item, certain against ~85% to finish this route.");
+    assert_eq!(best.chance, "certain");
+    assert_eq!(p.lead, "Best: Another route from this item, always finishes, against ~85% to finish this route.");
     // No cost lines with the cost off; the average uses are there all the
     // same, to finish.
     assert_eq!((&p.current.per_try, &p.current.to_finish), (&None, &None));
@@ -558,8 +556,8 @@ fn exalted(amounts: &[ch_app::CostAmountView]) -> f64 {
 /// With the cost on, every column's Cost row has two labelled lines, each in
 /// the three units. A column whose chance is known and below certain (the
 /// quiver's remainder, ~85%): `Per try: …` and `On average, to finish: …`,
-/// the second the first over the chance. A certain column: `Per try:` says
-/// the whole craft in words, and the average is its one number. Its average
+/// the second the first over the chance. A certain column: one try is the
+/// whole craft, so both lines show the same amounts. Its average
 /// uses are listed on the same basis, to finish: each the try's over the
 /// chance. No alternative is cheaper than finishing the route (the certain
 /// one costs a little more to finish), so they are ranked by chance: `Cost`
@@ -606,16 +604,20 @@ fn every_column_shows_the_cost_per_try_and_to_finish() {
         assert_eq!(alt.chance_words, "always finishes (misses are retried)");
         let one = alt.per_try.as_ref().expect("an alternative's cost per try");
         let all = alt.to_finish.as_ref().expect("an alternative's cost to finish");
-        assert_eq!(one.words.as_deref(), Some("the whole craft, this route always finishes"));
-        assert_eq!(one.text, "Per try: the whole craft, this route always finishes");
-        assert!(one.amounts.is_empty());
+        // Both lines priced in the three orbs, the same numbers.
+        assert_eq!(one.words, None);
+        assert!(one.text.starts_with("Per try: about "), "{}", one.text);
+        assert!(one.text.ends_with(" Divine Orbs"), "{}", one.text);
+        assert_eq!(one.amounts.len(), 3);
+        assert_eq!(one.amounts, all.amounts);
+        assert_eq!(one.text.strip_prefix("Per try: "), all.text.strip_prefix("On average, to finish: "));
         assert_eq!(all.amounts, alt.cost.as_ref().unwrap().amounts);
         assert!(all.text.starts_with("On average, to finish: about "), "{}", all.text);
         assert!(alt.better.starts_with("More likely: "), "{}", alt.better);
         assert_eq!(alt.uses_basis.as_deref(), Some("to finish"));
     }
     assert_eq!(p.alternatives[0].mark.as_deref(), Some("Most likely"));
-    assert!(p.lead.ends_with(" against ~85% to finish this route."), "{}", p.lead);
+    assert!(p.lead.ends_with(", always finishes, against ~85% to finish this route."), "{}", p.lead);
     app.shutdown();
 }
 
@@ -656,14 +658,14 @@ fn the_cheapest_route_comes_first_and_is_marked() {
         "{}",
         p.lead
     );
-    // Every column here always finishes: per try the whole craft, in words,
-    // and the average to finish the route's one total.
+    // Every column here always finishes: one try is the whole craft, so
+    // per try and the average to finish show the same three amounts.
     let columns = std::iter::once((&p.current.chance_words, &p.current.per_try, &p.current.to_finish))
         .chain(p.alternatives.iter().map(|a| (&a.chance_words, &a.per_try, &a.to_finish)));
     for (words, one, all) in columns {
         assert_eq!(words, "always finishes (misses are retried)");
-        assert_eq!(one.as_ref().and_then(|l| l.words.as_deref()), Some("the whole craft, this route always finishes"));
         assert!(all.as_ref().is_some_and(|l| l.words.is_none() && l.amounts.len() == 3), "{all:?}");
+        assert_eq!(one.as_ref().map(|l| (&l.words, &l.amounts)), all.as_ref().map(|l| (&l.words, &l.amounts)));
     }
     let to_finish = |c: &Option<ch_app::ProposalCostLineView>| exalted(&c.as_ref().unwrap().amounts);
     assert!(to_finish(&best.to_finish) < to_finish(&p.alternatives[1].to_finish));
@@ -934,4 +936,85 @@ fn windfall_diag_line_says_compared_by_cost() {
     assert!(lines[0].contains("proposal: none better (compared "), "{}", lines[0]);
     assert!(lines[0].contains(" by cost"), "{}", lines[0]);
     no_item_text(tmp.path(), &after);
+}
+
+/// `ch-engine`'s constructed Cavalry Boots `fracture/boots-four.txt`:
+/// Movement Speed T2 and Life T3; Fire Resistance and Dexterity T3.
+fn boots_four() -> String {
+    let path = app_root().join("crates/ch-engine/tests/items/fracture/boots-four.txt");
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The boots after the fracture route's Chaos Orb took Life and added Cold
+/// Resistance (its two lines as `boots-five.txt` has them): Movement Speed;
+/// Fire, Cold Resistance and Dexterity, Dexterity the one non-target.
+fn boots_four_chaos_cold() -> String {
+    let five = boots_after();
+    let rows: Vec<&str> = five.lines().collect();
+    let at = rows.iter().position(|r| r.contains("to Cold Resistance")).unwrap();
+    format!("{}{}\n{}\n", without_mod(&boots_four(), "to maximum Life"), rows[at - 1], rows[at])
+}
+
+/// Movement Speed and Fire Resistance at their tiers, and increased Evasion
+/// Rating, maximum Mana, Cold and Lightning Resistance as high as possible:
+/// six targets, three a side, so a fractured Dexterity leaves the suffixes
+/// no room.
+fn boots_six_targets() -> Vec<Target> {
+    vec![
+        Target::new("prefix-increased-movement-speed", Some(2)),
+        Target::flexible("prefix-increased-evasion-rating"),
+        Target::flexible("prefix-to-maximum-mana"),
+        Target::new("suffix-to-fire-resistance", Some(3)),
+        Target::flexible("suffix-to-cold-resistance"),
+        Target::flexible("suffix-to-lightning-resistance"),
+    ]
+}
+
+/// A Fracturing Orb that can fracture a non-target is never `always
+/// finishes`: with the cost on, the boots guided on fracturing first had
+/// their Chaos Orb take Life and add Cold Resistance, a target. Finishing
+/// this route now means another Chaos Orb on Dexterity and then the orb,
+/// and a fractured Dexterity ends the attempt (two suffix slots left for
+/// three suffix targets): the engine's chance is ~78%, so the Chance row
+/// says ~78%, and one try costs less than the average to finish, which
+/// counts the tries that end that way. The other route always finishes.
+#[test]
+fn a_fracture_that_can_miss_onto_a_non_target_never_always_finishes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = cost_quiver_app(tmp.path());
+    app.grab_text(Some(&boots_four()));
+    app.set_targets(&boots_six_targets());
+    app.choose_route("chaos-reroll-fracture-first");
+    let view = app.accept_craft();
+    assert_eq!(guiding(&view).blueprint, "chaos-reroll-fracture-first", "{:?}", view.status);
+    let view = app.grab_text(Some(&boots_four_chaos_cold()));
+    assert!(status(&view).starts_with("Hit: gained +#% to Cold Resistance (T3)."), "{}", status(&view));
+    let p = guiding(&view).proposal.clone().expect("the proposal");
+    let cur = &p.current;
+    assert_eq!(cur.blueprint, "chaos-reroll-fracture-first");
+    // The orb is still ahead, and not every try of it is the last.
+    let orb = cur.average_uses.iter().find(|u| u.name == "Fracturing Orb").expect("a Fracturing Orb ahead");
+    assert!(orb.count.parse::<f64>().unwrap() > 1.0, "{orb:?}");
+    assert_eq!(cur.chance, "~78%");
+    assert_eq!(cur.chance_words, "~78%");
+    assert!(!cur.chance_words.contains("always finishes"));
+    let (one, all) = (cur.per_try.clone().unwrap(), cur.to_finish.clone().unwrap());
+    for line in [&one, &all] {
+        assert_eq!(line.amounts.len(), 3, "{}", line.text);
+        assert_eq!(line.words, None);
+    }
+    let (try_ex, all_ex) = (exalted(&one.amounts), exalted(&all.amounts));
+    assert!(try_ex < all_ex, "{try_ex} per try against {all_ex} to finish");
+    assert!((try_ex / 0.78 - all_ex).abs() <= all_ex * 0.05, "{try_ex} against {all_ex}");
+    // The other route always finishes, and its sentence says so.
+    let alt = &p.alternatives[0];
+    assert_eq!(alt.chance_words, "always finishes (misses are retried)");
+    assert!(
+        alt.better.starts_with("More likely and cheaper: always finishes, against ~78% to finish this route, and about "),
+        "{}",
+        alt.better
+    );
+    app.shutdown();
 }

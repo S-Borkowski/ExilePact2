@@ -99,7 +99,7 @@
                 "name": "Preserved Jawbone"
               }
             ],
-            "better": "More likely: certain against ~85% to finish this route.",
+            "better": "More likely: always finishes, against ~85% to finish this route.",
             "blueprint": "close-a-side",
             "chance": "certain",
             "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
@@ -155,7 +155,7 @@
             "text": "+# to Accuracy Rating"
           }
         ],
-        "lead": "Best: Another route from this item, certain against ~85% to finish this route.",
+        "lead": "Best: Another route from this item, always finishes, against ~85% to finish this route.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
         "text": "+# to Accuracy Rating (T4) landed: the harder of the targets this step aimed at (1 in 14.4, against 1 in 12.6 for #% increased Damage with Bow Skills; pre-1.0 weights from poe2db fetched 2026-12-17)."
       },

@@ -415,7 +415,7 @@ export interface RouteView {
   steps: StepLineView[];
   /** The chance that the craft finishes, misses and loops counted, in short: `~75%`, `certain`, `no chance` or `chance unknown`. */
   chance: string;
-  /** The Chance line's words: `chance`, but `always finishes (misses are retried)` (or `always finishes`) for a certain route. */
+  /** The Chance line's words: `chance`, but `always finishes` and why (`(misses are retried)`, `(a missed fracture still leaves room)`) for a certain route. */
   chance_words: string;
   /**
    * What the short form leaves out, opened on demand: that misses and loops
@@ -607,8 +607,9 @@ export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
 export interface RouteProposalView {
   /**
    * The best alternative named: `Best: <title>, about <x> against about <y>
-   * Exalted Orbs per finished item.` (ranked by cost) or `Best: <title>, <p>
-   * against <q> to finish this route.` (ranked by chance).
+   * Exalted Orbs per finished item.` (ranked by cost) or `Best: <title>, <p>,
+   * against <q> to finish this route.` (ranked by chance; `always finishes`
+   * for a certain route).
    */
   lead: string;
   /** What was gained and why it counts: `<modifier> (T<n>) landed, and this step was not aiming at it.` */
@@ -641,7 +642,7 @@ export interface ProposalColumnView {
   chance_words: string;
   /** What the short chance leaves out, as the route's. */
   chance_detail: string;
-  /** The Average uses row's basis: `to finish`, or `per try` for a route that never finishes; null with nothing spent. */
+  /** The Average uses basis, its summary's `Average uses, <basis>`: `to finish`, or `per try` for a route that never finishes; null with nothing spent. */
   uses_basis: string | null;
   /** Every currency and omen it spends on that basis, in the route's order of first use. */
   average_uses: ProposalUseView[];
@@ -665,7 +666,7 @@ export interface ProposalCostLineView {
   amounts: CostAmountView[];
   /** Something is left out: a lower bound. */
   at_least: boolean;
-  /** In place of the amounts: `the whole craft, this route always finishes` or `never, this route does not finish`. */
+  /** In place of the amounts: `never, this route does not finish` (a route with no chance's average to finish); null otherwise. */
   words: string | null;
 }
 

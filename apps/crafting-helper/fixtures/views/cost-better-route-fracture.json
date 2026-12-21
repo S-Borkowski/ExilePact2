@@ -172,11 +172,27 @@
             "mark": "Cheapest",
             "odds": null,
             "per_try": {
-              "amounts": [],
+              "amounts": [
+                {
+                  "amount": "25",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "8.4",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
               "at_least": false,
               "label": "Per try",
-              "text": "Per try: the whole craft, this route always finishes",
-              "words": "the whole craft, this route always finishes"
+              "text": "Per try: about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs",
+              "words": null
             },
             "text": null,
             "title": "Another route from this item",
@@ -379,11 +395,27 @@
             "mark": null,
             "odds": "~20%",
             "per_try": {
-              "amounts": [],
+              "amounts": [
+                {
+                  "amount": "144",
+                  "missing": null,
+                  "unit": "Exalted Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Chaos Orbs"
+                },
+                {
+                  "amount": "48",
+                  "missing": null,
+                  "unit": "Divine Orbs"
+                }
+              ],
               "at_least": false,
               "label": "Per try",
-              "text": "Per try: the whole craft, this route always finishes",
-              "words": "the whole craft, this route always finishes"
+              "text": "Per try: about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs",
+              "words": null
             },
             "text": "that a Fracturing Orb fractures +#% to Fire Resistance; certain that it fractures a target.",
             "title": "Fracture +#% to Fire Resistance",
@@ -572,11 +604,27 @@
           },
           "first_step": "Perfect Exalted Orb for #% increased Evasion Rating",
           "per_try": {
-            "amounts": [],
+            "amounts": [
+              {
+                "amount": "222",
+                "missing": null,
+                "unit": "Exalted Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Chaos Orbs"
+              },
+              {
+                "amount": "74",
+                "missing": null,
+                "unit": "Divine Orbs"
+              }
+            ],
             "at_least": false,
             "label": "Per try",
-            "text": "Per try: the whole craft, this route always finishes",
-            "words": "the whole craft, this route always finishes"
+            "text": "Per try: about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs",
+            "words": null
           },
           "title": "Finish this route",
           "to_finish": {

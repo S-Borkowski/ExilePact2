@@ -442,6 +442,7 @@ describe('the craft window', () => {
       'cost-fractured-base': 'Cord Snare',
       'cost-better-route': 'Grim Flight',
       'cost-better-route-fracture': 'Storm Trail',
+      'cost-better-route-destructive': 'Storm Trail',
     });
 
     // Refused: the reason as sent, how to grab another, the grabbed text open.
@@ -2113,14 +2114,14 @@ describe('the fracture offer and the better route', () => {
       kind: 'fracture',
       title: `Fracture ${gained}`,
       mark,
-      better: `More likely: certain against ${p.current.chance} to finish this route.`,
+      better: `More likely: always finishes, against ${p.current.chance} to finish this route.`,
       chance: 'certain',
       first_step: `Fracturing Orb: fracture ${gained}`,
       odds: '~25%',
       text: `that a Fracturing Orb fractures ${gained}; ~50% that it fractures a target.`,
       detail: 'Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.',
     });
-    p.lead = `Best: Fracture ${gained}, certain against ${p.current.chance} to finish this route.`;
+    p.lead = `Best: Fracture ${gained}, always finishes, against ${p.current.chance} to finish this route.`;
     return view;
   }
 
@@ -2171,13 +2172,13 @@ describe('the fracture offer and the better route', () => {
       expect(chance.open).toBe(false);
       expect(text(chance.querySelector('summary'))).toBe('How the chance is counted');
       expect(text(chance.querySelector('.detail'))).toBe(c.chance_detail);
-      // The average uses in sight, no disclosure: the label and Rust's
-      // basis, then one line a currency or omen, as Rust listed them.
-      const uses = column.querySelector('.column-uses')!;
-      expect(uses.querySelector('details')).toBeNull();
-      expect(text(uses.querySelector('.label'))).toBe('Average uses');
+      // The average uses folded, closed (the list can run long): the
+      // summary names Rust's basis; opened, one line a currency or omen,
+      // as Rust listed them.
+      const uses = column.querySelector<HTMLDetailsElement>('.column-uses details')!;
+      expect(uses.open).toBe(false);
       expect(c.uses_basis).toBe('to finish');
-      expect(text(uses.querySelector('.uses-basis'))).toBe(c.uses_basis);
+      expect(text(uses.querySelector('summary'))).toBe(`Average uses, ${c.uses_basis}`);
       expect(c.average_uses.length).toBeGreaterThan(1);
       expect(texts(uses, '.uses-list li')).toEqual(c.average_uses.map((u) => `${u.count} ${u.name}`));
       expect(text(column.querySelector('.column-first-step'))).toBe(`First step ${c.first_step}`);
@@ -2206,17 +2207,21 @@ describe('the fracture offer and the better route', () => {
     expect(text(gamble.querySelector('.detail'))).toBe(fracture.detail);
     for (const i of [0, 2]) expect(text(cols[i].querySelector('.column-fracture')), `column ${i}`).toBe('');
     // The keyboard order is the reading order, column by column, current
-    // first: each column's disclosures, then its button.
+    // first: each column's disclosures (the chance, the average uses, a
+    // fracture column's odds), then its button.
     const order = [...r.root.querySelectorAll('.proposal summary, .proposal button')].map(
-      (el) => `${cols.findIndex((c) => c.contains(el))} ${el.tagName === 'BUTTON' ? text(el) : 'summary'}`,
+      (el) => `${cols.findIndex((c) => c.contains(el))} ${text(el)}`,
     );
     expect(order).toEqual([
-      '0 summary',
+      '0 How the chance is counted',
+      '0 Average uses, to finish',
       '0 Keep this route',
-      '1 summary',
-      '1 summary',
+      '1 How the chance is counted',
+      '1 Average uses, to finish',
+      '1 How the odds are counted',
       '1 Switch to this route',
-      '2 summary',
+      '2 How the chance is counted',
+      '2 Average uses, to finish',
       '2 Switch to this route',
     ]);
   });

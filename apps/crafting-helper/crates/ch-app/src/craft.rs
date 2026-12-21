@@ -2447,10 +2447,31 @@ fn cheaper_than(a: f64, r: f64) -> bool {
     r - a > TOLERANCE * r.max(a).max(1.0)
 }
 
-/// `<p> against <q> to finish this route`: `alt`'s short chance, then the
-/// current route's.
+/// `<p>, against <q> to finish this route`: `alt`'s chance, then the
+/// current route's, each as [`said_chance`] says it; `<p>, against this
+/// route, which always finishes` when the current route does.
 fn chances_words(alt: &Route, rest: &Route) -> String {
-    format!("{} against {} to finish this route", chance_short(alt), chance_short(rest))
+    let (a, r) = (said_chance(alt), said_chance(rest));
+    if r == ALWAYS_FINISHES {
+        format!("{a}, against this route, which always finishes")
+    } else {
+        format!("{a}, against {r} to finish this route")
+    }
+}
+
+/// A sentence's word for a certain route, the Chance row's without its
+/// brackets ([`chance_words`]).
+const ALWAYS_FINISHES: &str = "always finishes";
+
+/// A route's chance in a proposal sentence: its short chance, but
+/// `always finishes` for `certain`.
+fn said_chance(route: &Route) -> String {
+    let short = chance_short(route);
+    if short == "certain" {
+        ALWAYS_FINISHES.to_string()
+    } else {
+        short
+    }
 }
 
 /// `about <x> against about <y> Exalted Orbs per finished item`.
@@ -2508,7 +2529,8 @@ fn rank_mark(ranked: Ranked, best: Option<f64>, mut others: impl Iterator<Item =
 /// The proposal's lead line, naming the best alternative (`title`, its
 /// route `best`) against finishing the route: `Best: <title>, about <x>
 /// against about <y> Exalted Orbs per finished item.` when ranked by cost,
-/// `Best: <title>, <p> against <q> to finish this route.` when by chance.
+/// `Best: <title>, <p>, against <q> to finish this route.` when by chance
+/// ([`chances_words`]).
 fn lead_words(ranked: Ranked, title: &str, best: &Route, rest: &Route, costing: Option<&Costing>) -> String {
     match (ranked, per_item_cost(best, costing), per_item_cost(rest, costing)) {
         (Ranked::Cost, Some(a), Some(r)) => format!("Best: {title}, {}.", totals_words(a, r)),
@@ -2553,9 +2575,9 @@ fn proposal_uses(route: &Route) -> (Option<String>, Vec<ProposalUseView>) {
 /// with a number, its Cost row's two lines, each in the three units: `Per
 /// try`, one attempt's spend, and `On average, to finish`, the attempt over
 /// the chance (the route's own total per finished item). A route that
-/// always finishes: one try is the whole craft, so `Per try` says so in
-/// words and the average to finish is its one total. A route that never
-/// finishes: the average to finish says so in words.
+/// always finishes: one try is the whole craft, so the two lines show the
+/// same amounts. A route that never finishes: the average to finish says
+/// so in words.
 #[allow(clippy::type_complexity)]
 fn proposal_cost(
     route: &Route,
@@ -2571,21 +2593,17 @@ fn proposal_cost(
     let (Some(attempt), false) = (c.attempt, cost.amounts.is_empty()) else {
         return (Some(cost), None, None);
     };
-    let per_try = if c.certain {
-        words_line(PER_TRY_LABEL, "the whole craft, this route always finishes")
-    } else {
-        let unit = |id: &str| book.get(id).map(|p| attempt / p);
-        let u = cost::Units {
-            per: Per::Attempt,
-            exalted: attempt,
-            chaos: unit(cost::CHAOS_ORB),
-            divine: unit(cost::DIVINE_ORB),
-            at_least: !c.complete,
-            breakdown: Vec::new(),
-            base: None,
-        };
-        amounts_line(PER_TRY_LABEL, unit_amounts(&u, costing), u.at_least)
+    let unit = |id: &str| book.get(id).map(|p| attempt / p);
+    let u = cost::Units {
+        per: Per::Attempt,
+        exalted: attempt,
+        chaos: unit(cost::CHAOS_ORB),
+        divine: unit(cost::DIVINE_ORB),
+        at_least: !c.complete,
+        breakdown: Vec::new(),
+        base: None,
     };
+    let per_try = amounts_line(PER_TRY_LABEL, unit_amounts(&u, costing), u.at_least);
     // The headline is per finished item below certain, and one attempt,
     // the whole craft, for a route that always finishes: either way the
     // average to finish. Otherwise the route never finishes.
@@ -4256,10 +4274,15 @@ pub fn outcome_title(word: OutcomeWord) -> &'static str {
 // the reroll routes", § "A split removal").
 
 /// A chance from 0 to 1 in the odds' percent forms: `certain` at 1 (within
-/// rounding), `no chance` at 0, else as [`odds_percent`] writes a percent.
+/// rounding), `no chance` at 0, else as [`odds_percent`] writes a percent,
+/// but `over 99%` for one short of certain that would round to `~100%`: a
+/// route whose tries can still end without the item (a fractured
+/// non-target that leaves a target no room) never reads as a sure thing.
 fn chance_percent(chance: f64) -> String {
     if chance >= 1.0 - 1e-9 {
         "certain".to_string()
+    } else if chance >= 0.995 {
+        "over 99%".to_string()
     } else {
         percent_words(chance * 100.0)
     }
@@ -5139,24 +5162,42 @@ pub fn chance_short(route: &Route) -> String {
 }
 
 /// The Chance line's words (the route's and a proposal column's Chance
-/// row): the short chance, but for a route that always finishes `always
-/// finishes (misses are retried)` when one of its steps can miss its first
-/// try (its odds short of certain: the chance counts that miss retried
-/// until the craft finishes), and `always finishes` when none can. The
-/// short form stays the select's and the sentences' (`certain`).
+/// row): the short chance, but `always finishes` and why
+/// ([`always_words`]) for a route whose chance is certain. Only a certain
+/// chance says it: a route with a step whose miss ends the attempt (a
+/// Fracturing Orb that can fracture a non-target leaving a target no room)
+/// has a chance below certain, its percent (`over 99%` at the top, never
+/// `~100%`). The select keeps the short form (`certain`).
 pub fn chance_words(route: &Route) -> String {
     match route.chance.chance {
         Some(c) if chance_percent(c) == "certain" => {
-            let can_miss = every_step(&route.steps)
+            let missable: Vec<bool> = every_step(&route.steps)
                 .into_iter()
-                .any(|s| s.odds.as_ref().is_some_and(|o| odds_percent(o) != "certain"));
-            if can_miss {
-                "always finishes (misses are retried)".to_string()
-            } else {
-                "always finishes".to_string()
-            }
+                .filter(|s| s.odds.as_ref().is_some_and(|o| odds_percent(o) != "certain"))
+                .map(|s| s.goal == Goal::Fracture)
+                .collect();
+            always_words(&missable).to_string()
         }
         _ => chance_short(route),
+    }
+}
+
+/// A certain route's Chance words, from `missable`: for each step that can
+/// miss its first try (its odds short of certain), whether it is a
+/// Fracturing Orb. `always finishes` when none can; `(misses are retried)`
+/// for a miss the chance counts retried until the craft finishes; `(a
+/// missed fracture still leaves room)` for a Fracturing Orb's, which is
+/// never retried (the fractured modifier stays) but which the chance
+/// follows to the end: certain, so on this item every modifier it may
+/// fracture leaves the targets room.
+fn always_words(missable: &[bool]) -> &'static str {
+    let fracture = missable.iter().any(|&f| f);
+    let other = missable.iter().any(|&f| !f);
+    match (fracture, other) {
+        (false, false) => "always finishes",
+        (false, true) => "always finishes (misses are retried)",
+        (true, false) => "always finishes (a missed fracture still leaves room)",
+        (true, true) => "always finishes (misses are retried; a missed fracture still leaves room)",
     }
 }
 
@@ -5760,6 +5801,32 @@ mod tests {
     /// A proposal's alternatives, best first: by cost when every one has a
     /// cost per finished item and one is cheaper than finishing the route,
     /// else by chance with an unknown one last; ties in the engine's order.
+    /// A route's chance short of certain is never `~100%`: `over 99%`
+    /// from where it would round there, the percent below.
+    #[test]
+    fn chance_percent_never_rounds_to_certain() {
+        assert_eq!(chance_percent(1.0), "certain");
+        assert_eq!(chance_percent(1.0 - 1e-10), "certain");
+        assert_eq!(chance_percent(0.9999), "over 99%");
+        assert_eq!(chance_percent(0.995), "over 99%");
+        assert_eq!(chance_percent(0.994), "~99%");
+        assert_eq!(chance_percent(0.78), "~78%");
+    }
+
+    /// A certain route's Chance words say why: no step can miss, a miss
+    /// retried, or a Fracturing Orb's miss that still leaves room; never
+    /// `misses are retried` for the orb alone.
+    #[test]
+    fn always_words_name_a_missed_fracture() {
+        assert_eq!(always_words(&[]), "always finishes");
+        assert_eq!(always_words(&[false, false]), "always finishes (misses are retried)");
+        assert_eq!(always_words(&[true]), "always finishes (a missed fracture still leaves room)");
+        assert_eq!(
+            always_words(&[false, true]),
+            "always finishes (misses are retried; a missed fracture still leaves room)"
+        );
+    }
+
     #[test]
     fn proposal_alternatives_rank_best_first() {
         // By cost: the cheapest first, whatever the engine's order.

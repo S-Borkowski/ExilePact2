@@ -676,9 +676,10 @@ pub struct RouteView {
     /// or `chance unknown`, as the route select writes it.
     pub chance: String,
     /// The Chance line's words (`crate::craft::chance_words`): `chance`,
-    /// but for a route that always finishes `always finishes (misses are
-    /// retried)` (or `always finishes` when no step can miss its first
-    /// try).
+    /// but for a certain route `always finishes` and why: `(misses are
+    /// retried)`, `(a missed fracture still leaves room)`, both, or nothing
+    /// when no step can miss its first try. A route whose miss can end the
+    /// attempt is below certain: its percent, `over 99%` at the top.
     pub chance_words: String,
     /// What the short form leaves out, opened on demand
     /// (`crate::craft::chance_detail`): that misses and loops are counted
@@ -978,8 +979,9 @@ pub struct GuidingView {
 pub struct RouteProposalView {
     /// The best alternative named, first: `Best: <title>, about <x> against
     /// about <y> Exalted Orbs per finished item.` when the alternatives are
-    /// ranked by cost, `Best: <title>, <p> against <q> to finish this
-    /// route.` when by chance (`crate::craft::proposal_view`).
+    /// ranked by cost, `Best: <title>, <p>, against <q> to finish this
+    /// route.` when by chance, `always finishes` for a certain route's
+    /// chance (`crate::craft::proposal_view`).
     pub lead: String,
     /// What was gained and why it counts: `<modifier> (T<n>) landed, and
     /// this step was not aiming at it.`, or the harder of two aims.
@@ -1019,10 +1021,10 @@ pub struct ProposalColumnView {
     pub chance_words: String,
     /// What the short chance leaves out, as the route's.
     pub chance_detail: String,
-    /// The Average uses row's basis: `to finish` (one attempt's uses over
-    /// the chance, a failed try counted as starting again on a like item),
-    /// or `per try` for a route that never finishes; `None` with nothing
-    /// spent.
+    /// The Average uses row's basis, its summary's `Average uses, <basis>`:
+    /// `to finish` (one attempt's uses over the chance, a failed try
+    /// counted as starting again on a like item), or `per try` for a route
+    /// that never finishes; `None` with nothing spent.
     pub uses_basis: Option<String>,
     /// Every currency and omen it spends on that basis, one entry each, in
     /// the route's order of first use; empty with nothing spent.
@@ -1035,8 +1037,9 @@ pub struct ProposalColumnView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<RouteCostView>,
     /// With `cost` a number: the Cost row's first line, what one try
-    /// costs; for a route that always finishes, words in place of the
-    /// amounts (one try is the whole craft). Absent (not `null`) otherwise.
+    /// costs, in amounts (for a route that always finishes, the same as
+    /// `to_finish`: one try is the whole craft). Absent (not `null`)
+    /// otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_try: Option<ProposalCostLineView>,
     /// With `cost` a number: the Cost row's second line, the average cost
@@ -1059,9 +1062,9 @@ pub struct ProposalCostLineView {
     pub amounts: Vec<CostAmountView>,
     /// Something is left out: a lower bound.
     pub at_least: bool,
-    /// In place of the amounts: `the whole craft, this route always
-    /// finishes` (per try) or `never, this route does not finish` (to
-    /// finish).
+    /// In place of the amounts: `never, this route does not finish`, the
+    /// average to finish of a route whose chance is none; `None` on every
+    /// other line.
     pub words: Option<String>,
 }
 

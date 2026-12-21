@@ -1589,7 +1589,9 @@ unknown (the step's odds are unknown).
   that item (§ "The side-only recovery loop" below).
 - A desecration is certain. A missed reveal leaves a wrong desecrated
   modifier, which Omen of Light removes before the bone is used again.
-- A missed fracture leaves a fractured non-target.
+- A missed fracture leaves a fractured non-target, never retried; on a
+  chaos reroll route one that leaves a target no room ends the attempt
+  (§ "A better route while guiding", A step whose miss ends the attempt).
 - A certain convert cannot miss; an uncertain one's miss is not followed,
   so the route's chance is unknown (added 2026-12-19, § "A flux in state
   order").
@@ -1891,11 +1893,27 @@ the assumption § "Route chance and expected uses" states for the
 recommendation; the proposal states it beside its numbers. Under that
 assumption a failed try can always be repeated, so every column shows
 what one try costs (the attempt's spend) and its average to finish (the
-try over the chance); for a route that always finishes one try is the
-whole craft, so the two are one number and the try is said in words. Its
-average uses are counted the same way, to finish: one attempt's expected
-uses over the chance. The comparisons (*cheaper*, the order, the lead
-line) use the averages to finish, the totals per finished item.
+try over the chance), both in the three units; for a route that always
+finishes one try is the whole craft, so the two show the same numbers.
+Its average uses are counted the same way, to finish: one attempt's
+expected uses over the chance. The comparisons (*cheaper*, the order, the
+lead line) use the averages to finish, the totals per finished item.
+
+**A step whose miss ends the attempt.** A Fracturing Orb's miss is never
+retried: the fractured modifier stays. The chain follows each modifier
+the orb may pick as equally likely, and the item it leaves goes on; for a
+chaos reroll route, a fractured non-target that leaves a target no room
+(§ "Chaos reroll", `fractured-slot-used`) is the attempt failing. So a
+route whose orb can fracture such a non-target has a chance below
+certain, and the proposal's Chance row shows that percent, never `always
+finishes`; a fractured non-target that leaves room is followed to the end
+and costs nothing in the chance (on `fracture/boots-five.txt` with
+Movement Speed, Fire, Cold and Lightning Resistance the targets, the orb
+hits three times in five, a fractured Life still finishes, a fractured
+Dexterity leaves two suffix slots for three suffix targets: four in five;
+`tests/route_chance.rs`
+`a_fracture_miss_that_leaves_no_room_ends_the_attempt`, the engine's own
+chain, not measured in game).
 
 **The player chooses** (our rule). The proposal is shown only when at
 least one alternative is better, side by side with the remainder. The

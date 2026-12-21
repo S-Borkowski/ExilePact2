@@ -85,6 +85,7 @@ export const COST_FIXTURE_NAMES = [
   'cost-fractured-base',
   'cost-better-route',
   'cost-better-route-fracture',
+  'cost-better-route-destructive',
 ] as const;
 
 /** Every main-view state, one file each: M3's, the overlay's two, the craft window's, the trade panel's, then the prices' and the cost's. */
