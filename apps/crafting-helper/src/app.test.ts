@@ -2114,7 +2114,7 @@ describe('the fracture offer and the better route', () => {
       kind: 'fracture',
       title: `Fracture ${gained}`,
       mark,
-      better: `More likely: always finishes, against ${p.current.chance} to finish this route.`,
+      better: 'More likely',
       chance: 'certain',
       first_step: `Fracturing Orb: fracture ${gained}`,
       odds: '~25%',
@@ -2248,7 +2248,8 @@ describe('the fracture offer and the better route', () => {
       expect(text(columns[0].querySelector('.column-better')), name).toBe(p.current_line);
       expect(columns[0].querySelector('.column-better')!.getAttribute('data-current'), name).toBe('true');
       for (const [i, alt] of p.alternatives.entries()) {
-        expect(alt.better, name).toMatch(/^(More likely|Cheaper|More likely and cheaper): /);
+        // The verdict alone, no colon, nothing after it.
+        expect(alt.better, name).toMatch(/^(More likely|Cheaper|More likely and cheaper)$/);
         expect(text(columns[i + 1].querySelector('.column-better')), name).toBe(alt.better);
       }
       expect(block.querySelectorAll('.btn.primary'), name).toHaveLength(0);
@@ -2257,9 +2258,9 @@ describe('the fracture offer and the better route', () => {
     // Negative control: Rust's better words, not the page's, so a changed
     // sentence shows as sent.
     const view = fixtureView('craft-better-route');
-    view.craft.guiding!.proposal!.alternatives[0].better = 'Cheaper: about 3 against about 5 Exalted Orbs per finished item.';
+    view.craft.guiding!.proposal!.alternatives[0].better = 'Cheaper';
     const { root } = await render(view);
-    expect(text(root.querySelectorAll('.proposal .column-better')[1])).toBe('Cheaper: about 3 against about 5 Exalted Orbs per finished item.');
+    expect(text(root.querySelectorAll('.proposal .column-better')[1])).toBe('Cheaper');
   });
 
   it('proposal_names_and_marks_the_best', { timeout: 15_000 }, async () => {

@@ -1856,7 +1856,9 @@ of the Abyssal Lord is on the item both are unknown
 (`abyss-mark-unfracturable`, not established).
 
 **Better** (our rule). An alternative is better than the remainder when
-either holds, and the app says which in words:
+either holds, and the app says which in words, the verdict alone (`More
+likely`, `Cheaper` or `More likely and cheaper`; the owner, 2026-12-21:
+not the whole sentence; the numbers are the Chance and Cost rows'):
 
 - *more likely*: both chances are known, and the alternative's is higher
   by more than the chain's tolerance (1e-9);

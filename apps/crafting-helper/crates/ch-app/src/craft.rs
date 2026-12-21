@@ -2201,12 +2201,6 @@ fn proposal_view(
     if let Some(gamble) = &raised.gamble {
         if let Some((target, route, _)) = picks.fracture {
             if let Some(better) = better_words(route, rest, costing) {
-                // The route is worked whichever target the orb fractures,
-                // not only the gained one the column's title names.
-                let better = format!(
-                    "{}, {FRACTURE_WHICHEVER}.",
-                    better.strip_suffix('.').unwrap_or(&better)
-                );
                 let name = mod_text_of(item, &target.mod_id);
                 let (_, detail) = gamble_words(gamble);
                 let mut alt =
@@ -2424,12 +2418,9 @@ fn best_route<'a>(candidates: &[&'a Route], costing: Option<&Costing>) -> Option
     best.map(|(k, _)| (candidates[k], ranked))
 }
 
-/// What the fracture column's `better` sentence ends with, before its full
-/// stop: its route's chance and cost are the route's from the item now,
-/// whichever modifier the orb picks, not the gained target's alone.
-const FRACTURE_WHICHEVER: &str = "whichever target the orb fractures";
-
-/// Why `alt` is better than finishing the route (`rest`), in words, or
+/// Why `alt` is better than finishing the route (`rest`), the verdict
+/// alone (`More likely`, `Cheaper` or `More likely and cheaper`; the
+/// owner, 2026-12-21: the numbers are the Chance and Cost rows'), or
 /// `None` when it is not: more likely, both chances known and `alt`'s
 /// higher by more than the chain's tolerance; cheaper, the cost on, both
 /// with a full cost per finished item and `alt`'s lower by more than the
@@ -2440,16 +2431,12 @@ fn better_words(alt: &Route, rest: &Route, costing: Option<&Costing>) -> Option<
         _ => false,
     };
     let costs = per_item_cost(alt, costing).zip(per_item_cost(rest, costing));
-    let cheaper = costs.filter(|&(a, r)| cheaper_than(a, r));
-    let chances = chances_words(alt, rest);
+    let cheaper = costs.is_some_and(|(a, r)| cheaper_than(a, r));
     match (likely, cheaper) {
-        (true, None) => Some(format!("More likely: {chances}.")),
-        (false, Some((a, r))) => Some(format!("Cheaper: {}.", totals_words(a, r))),
-        (true, Some((a, r))) => Some(format!(
-            "More likely and cheaper: {chances}, and {}.",
-            totals_words(a, r)
-        )),
-        (false, None) => None,
+        (true, false) => Some("More likely".to_string()),
+        (false, true) => Some("Cheaper".to_string()),
+        (true, true) => Some("More likely and cheaper".to_string()),
+        (false, false) => None,
     }
 }
 

@@ -652,8 +652,8 @@ of them fractured, so a craft can start from a bought base.
     target on this item with a Fracturing Orb (when the orb can fracture
     it), and the best other route from this item. It proposes them only
     when one is more likely or, with *Show average cost* on, cheaper, and
-    says which in words (`More likely: always finishes, against ~85% to
-    finish this route.`). The block **A better route** then sits above the Current
+    says which in words (*More likely*, *Cheaper* or *More likely and
+    cheaper*). The block **A better route** then sits above the Current
     step and opens by naming the best alternative (`Best: Another route
     from this item, about 25 against about 222 Exalted Orbs per finished
     item.`), its routes in columns side by side: the current route first,

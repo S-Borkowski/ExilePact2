@@ -686,7 +686,7 @@ export interface ProposalUseView {
 export interface ProposalAlternativeView extends ProposalColumnView {
   /** `Fracture <modifier>` or `Another route from this item`; `blueprint` is what `switch_route` sends. */
   kind: ProposalKind;
-  /** Why it is better: `More likely: …`, `Cheaper: …` or `More likely and cheaper: …`. */
+  /** Why it is better, the verdict alone: `More likely`, `Cheaper` or `More likely and cheaper`. */
   better: string;
   /** On the first alternative alone: `Cheapest`, `Cheapest, less likely` or `Most likely`; null on the others. */
   mark: string | null;

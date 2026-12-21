@@ -1121,8 +1121,9 @@ pub struct ProposalAlternativeView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_finish: Option<ProposalCostLineView>,
     pub kind: ProposalKind,
-    /// Why it is better, in words: `More likely: …`, `Cheaper: …` or `More
-    /// likely and cheaper: …`.
+    /// Why it is better, the verdict alone: `More likely`, `Cheaper` or
+    /// `More likely and cheaper` (the numbers are the Chance and Cost
+    /// rows').
     pub better: String,
     /// On the first alternative alone, what it is best at: `Cheapest`
     /// (`Cheapest, less likely` when another column is more likely) when

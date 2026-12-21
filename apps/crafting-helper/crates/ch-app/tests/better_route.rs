@@ -196,8 +196,9 @@ fn windfall_with_a_better_route_raises_the_proposal() {
         assert_eq!(alt.chance, "certain");
         // The Chance row says why a route is certain; the short form stays.
         assert_eq!(alt.chance_words, "always finishes (misses are retried)");
-        // The sentence says what the Chance row says, without its brackets.
-        assert_eq!(alt.better, "More likely: always finishes, against ~85% to finish this route.");
+        // The verdict alone (the owner, 2026-12-21): the numbers are the
+        // Chance and Cost rows'.
+        assert_eq!(alt.better, "More likely");
         assert_eq!((&alt.odds, &alt.text, &alt.detail), (&None, &None, &None));
     }
     assert_eq!(p.note, PROPOSAL_NOTE);
@@ -520,8 +521,7 @@ fn cost_off_compares_by_chance_alone() {
     assert!(json["current"].get("cost").is_none(), "{json}");
     for alt in &p.alternatives {
         assert_eq!(alt.cost, None);
-        assert!(alt.better.starts_with("More likely: "), "{}", alt.better);
-        assert!(!alt.better.contains("Exalted"), "{}", alt.better);
+        assert_eq!(alt.better, "More likely");
     }
     app.shutdown();
 }
@@ -628,7 +628,7 @@ fn every_column_shows_the_least_and_the_cost_to_finish() {
         assert!(exalted(&one.amounts) < exalted(&all.amounts), "{} / {}", one.text, all.text);
         assert_eq!(all.amounts, alt.cost.as_ref().unwrap().amounts);
         assert!(all.text.starts_with("On average, to finish: about "), "{}", all.text);
-        assert!(alt.better.starts_with("More likely: "), "{}", alt.better);
+        assert_eq!(alt.better, "More likely");
         assert_eq!(alt.uses_basis.as_deref(), Some("to finish"));
     }
     assert_eq!(p.alternatives[0].mark.as_deref(), Some("Most likely"));
@@ -654,19 +654,15 @@ fn the_cheapest_route_comes_first_and_is_marked() {
     assert_eq!(best.title, "Another route from this item");
     assert_eq!(best.mark.as_deref(), Some("Cheapest"));
     assert_eq!(p.alternatives[1].mark, None);
-    // The totals per finished item, as each column's `better` says them.
-    let total = |better: &str| -> f64 {
-        better
-            .split("about ")
-            .nth(1)
-            .and_then(|s| s.split(' ').next())
-            .and_then(|n| n.parse().ok())
-            .unwrap_or_else(|| panic!("no total in {better}"))
-    };
-    let totals: Vec<f64> = p.alternatives.iter().map(|a| total(&a.better)).collect();
+    // The totals per finished item, as each column's average to finish
+    // shows them; `better` is the verdict alone.
+    let totals: Vec<f64> =
+        p.alternatives.iter().map(|a| exalted(&a.to_finish.as_ref().unwrap().amounts)).collect();
     assert!(totals[0] < totals[1], "{totals:?}");
-    let cheaper = best.better.strip_prefix("Cheaper: ").expect(&best.better);
-    assert_eq!(p.lead, format!("Best: {}, {cheaper}", best.title));
+    for alt in &p.alternatives {
+        assert_eq!(alt.better, "Cheaper");
+    }
+    // The lead line keeps its numbers.
     assert!(
         p.lead.starts_with("Best: Another route from this item, about ")
             && p.lead.ends_with(" Exalted Orbs per finished item."),
@@ -744,20 +740,8 @@ fn a_cheaper_fracture_is_proposed_with_its_gamble() {
         .expect("a fracture column");
     assert_eq!(fracture.blueprint, "chaos-reroll-fracture-first");
     assert_eq!(fracture.title, "Fracture +#% to Fire Resistance");
-    assert!(fracture.better.starts_with("Cheaper: about "), "{}", fracture.better);
-    // The column's route is worked whichever target the orb fractures, not
-    // only the one its title names.
-    assert!(
-        fracture
-            .better
-            .ends_with(" Exalted Orbs per finished item, whichever target the orb fractures."),
-        "{}",
-        fracture.better
-    );
-    // A route column's sentence keeps its own ending.
-    for alt in p.alternatives.iter().filter(|a| a.kind == ProposalKind::Route) {
-        assert!(!alt.better.contains("whichever target"), "{}", alt.better);
-    }
+    // The verdict alone: the Fracture row says what the orb can fracture.
+    assert_eq!(fracture.better, "Cheaper");
     // Five modifiers the orb can fracture, every one a target.
     assert_eq!(fracture.odds.as_deref(), Some("~20%"));
     assert_eq!(
@@ -1024,13 +1008,10 @@ fn a_fracture_that_can_miss_onto_a_non_target_never_always_finishes() {
     }
     let (least_ex, all_ex) = (exalted(&one.amounts), exalted(&all.amounts));
     assert!(least_ex < all_ex, "{least_ex} at least against {all_ex} to finish");
-    // The other route always finishes, and its sentence says so.
+    // The other route always finishes, its Chance row says so, and its
+    // better line is the verdict alone.
     let alt = &p.alternatives[0];
     assert_eq!(alt.chance_words, "always finishes (misses are retried)");
-    assert!(
-        alt.better.starts_with("More likely and cheaper: always finishes, against ~78% to finish this route, and about "),
-        "{}",
-        alt.better
-    );
+    assert_eq!(alt.better, "More likely and cheaper");
     app.shutdown();
 }

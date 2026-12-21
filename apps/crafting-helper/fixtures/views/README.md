@@ -238,8 +238,8 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   aimed at (1 in <a>, against 1 in <b> for <other>; pre-1.0 weights from
   poe2db fetched <date>).`, the weights' source named), the current
   column (`Finish this route`, `~85%`) beside the one better alternative
-  (`Another route from this item`, `More likely: always finishes, against
-  ~85% to finish this route.`, marked `Most likely`, its `chance_words`
+  (`Another route from this item`, `More likely`, marked `Most likely`,
+  its `chance_words`
   `always finishes (misses are retried)`), the lead line `Best: Another
   route from this item, always finishes, against ~85% to finish this
   route.`, each
@@ -409,7 +409,7 @@ the planning view `base_price`; every other view lacks the fields
 - `cost-better-route` (since 1.0.2): `craft-better-route` with the cost
   on: each column of the proposal carries its cost with no base price
   (`current.cost`, every alternative's `cost`), and an alternative may be
-  `Cheaper: …` or `More likely and cheaper: …` as well as more likely.
+  `Cheaper` or `More likely and cheaper` as well as `More likely`.
   Every column carries the Cost row's two lines, `least` and
   `to_finish`: the current route (~85%) `If every step lands first time:
   about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb` and `On average, to
@@ -425,7 +425,7 @@ the planning view `base_price`; every other view lacks the fields
   of `tests/better_route.rs` `a_cheaper_fracture_is_proposed_with_its_gamble`),
   every modifier on them a target at its tier and increased Evasion Rating
   missing: the slam landed Fire Resistance, the harder of its two aims.
-  Both alternatives are `Cheaper: …` and ranked by cost, the cheapest
+  Both alternatives are `Cheaper` and ranked by cost, the cheapest
   first: another route (about 25 Exalted Orbs per finished item), marked
   `Cheapest` and named by the lead line `Best: Another route from this
   item, about 25 against about 222 Exalted Orbs per finished item.`, then
@@ -451,9 +451,8 @@ the planning view `base_price`; every other view lacks the fields
   `least` (`about 27 Exalted Orbs · …`) is below its `to_finish`
   (`about 192 Exalted Orbs · …`). The one alternative, another route
   from the item (`always finishes (misses are retried)`, at least
-  about 21 and about 181 Exalted Orbs to finish), is `More likely and cheaper: always
-  finishes, against ~78% to finish this route, and about 181 against
-  about 192 Exalted Orbs per finished item.`, marked `Cheapest` (the
+  about 21 and about 181 Exalted Orbs to finish), is `More likely and
+  cheaper`, marked `Cheapest` (the
   boots of `tests/better_route.rs`
   `a_fracture_that_can_miss_onto_a_non_target_never_always_finishes`).
 
