@@ -3213,6 +3213,55 @@ release already exists, only its assets are replaced.
 
 ## Release notes
 
+### 1.0.3
+
+The Fracturing Orb counts the Mark of the Abyssal Lord, a Chaos Orb beside
+a lone fractured modifier adds without removing, a Void Flux on a cold
+resistance counts the tier it lands at, and what Craft of Exile 2 shows is
+taken as how the game behaves.
+
+- **The Fracturing Orb counts the Mark of the Abyssal Lord.** The mark
+  Essence of the Abyss leaves is one of the four modifiers the orb needs,
+  and one it may pick. So *Fracture this item* is offered on a rare whose
+  four modifiers include the mark, and shows its odds there (one target
+  among the mark and three others is 1 in 4) instead of `odds unknown`.
+  That is what Craft of Exile 2 does: it fractured the mark in 46 of 200
+  tries (`abyss-mark-fracturable`). Not measured in game.
+- **`fracture-first` still leaves Essence of the Abyss out.** The essence
+  would only add a modifier the orb may pick in place of a target, so the
+  route gains nothing from it.
+- **Craft of Exile 2's results count as the game's.** By the owner's rule,
+  what the simulator shows is taken as confirmed game behaviour, and GGG's
+  own text still wins over it; such a step still says `simulator (Craft
+  of Exile 2), not measured in game`. The full-side desecration of
+  `full-rare-desecration-rescue` (`full-desecration-same-side`) is now a
+  simulator reading, and the refusals the routes already followed (a swap
+  currency on its own family, a second crafted modifier) are no longer
+  called unproven.
+- **A Chaos Orb never removes a fractured modifier.** On a rare whose only
+  modifier is fractured, it is counted as adding one modifier and removing
+  none (`chaos-only-fractured-adds`, Craft of Exile 2: 200 of 200), so
+  `Clean a rare` and `Close the finished side` can take a Chaos Orb there
+  and show the add's odds alone.
+- **A flux leaves a fractured resistance unchanged** (Craft of Exile 2: 20
+  of 20). Whether its pick can fall on the fractured one beside one it can
+  turn is still open, so such a flux keeps `odds unknown`.
+- **A Void Flux on a cold resistance counts the chaos tier it lands at**
+  (`void-flux-cold-tiers`, Craft of Exile 2, 20 tries per tier: cold T8
+  becomes chaos T6, T5 and T4 become T3, T2 stays T2). It is no longer
+  planned where it would land below your target's tier, and its odds count
+  only the resistances that reach it. The other fluxes, and a Void Flux on
+  fire or lightning, still leave the tier out.
+- **The Chaos reroll's odds name the side as not established.** The side
+  its new modifier lands on (`chaos-replacement-side`) was called a
+  simulator reading; no try counted it, so it now reads `not established`.
+- **For blueprint authors.** A Fracturing Orb after Essence of the Abyss
+  on a four-modifier start is no longer refused, and `relies_on` takes
+  `abyss-mark-fracturable` where it took `abyss-mark-unfracturable`, which
+  is now refused. The blueprints with a flux step name
+  `void-flux-cold-tiers`, and `close-a-side` and `rare-clean-then-slam`
+  name `chaos-only-fractured-adds`.
+
 ### 1.0.2
 
 Shorter odds, a floor that takes what an essence gives, the cost in three
