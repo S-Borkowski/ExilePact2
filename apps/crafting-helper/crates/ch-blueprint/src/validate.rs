@@ -31,7 +31,7 @@ use serde::Deserialize;
 use toml::de::{DeTable, DeValue};
 
 use crate::catalogue::{
-    self, Currency, Effect, Kind, ANNULMENT, CHAOS_ORBS, CLASSES, ESSENCE_OF_THE_ABYSS, EXALTED_ORBS,
+    self, Currency, Effect, Kind, ANNULMENT, CHAOS_ORBS, CLASSES, EXALTED_ORBS,
     GREATER_EXALTATION, GREATER_OMEN, LORD_OMEN, LORD_OMENS, NOT_ESTABLISHED, PERMANENT_CRAFTED, SIDE_OMEN,
 };
 use crate::model::{
@@ -464,7 +464,6 @@ fn meaning(errors: &mut Errors<'_>, b: &Blueprint) {
     }
     check_crafted(errors, b, order);
     check_permanent_crafted(errors, b);
-    check_fracture_count(errors, b);
     check_jewel_grades(errors, b);
 }
 
@@ -684,51 +683,6 @@ fn fracture_action(step: &Step) -> Option<&Spanned<Action>> {
     step.actions
         .iter()
         .find(|a| Currency::of(a.get_ref().currency.get_ref()).map(Currency::effect) == Some(Effect::Fracture))
-}
-
-/// The modifiers a Fracturing Orb needs that it could fracture (documented
-/// since 1.0, the spec's `fracture-four-mods`).
-const FRACTURABLE_NEEDED: u32 = 4;
-
-/// An Essence of the Abyss swaps a modifier for its mark, and the mark is
-/// not counted towards the orb's four fracturable modifiers
-/// (`abyss-mark-unfracturable`). So when every start allows four modifiers at
-/// most and nothing between the essence and the orb adds one, the orb never
-/// has its four.
-fn check_fracture_count(errors: &mut Errors<'_>, b: &Blueprint) {
-    let few = |start: &Spanned<crate::model::Condition>| {
-        start.get_ref().modifiers_at_most.as_ref().is_some_and(|n| *n.get_ref() <= FRACTURABLE_NEEDED)
-    };
-    if b.starts.is_empty() || !b.starts.iter().all(few) {
-        return;
-    }
-    let mut marked: Option<&str> = None;
-    for step in &b.steps {
-        let s = step.get_ref();
-        let id = s.id.get_ref();
-        if let (Some(abyss), Some(orb)) = (marked, fracture_action(s)) {
-            errors.push(
-                orb.get_ref().currency.span(),
-                format!(
-                    "step `{id}`: `{}` needs {FRACTURABLE_NEEDED} fracturable modifiers since 1.0, and after step `{abyss}` at most {} are left: the start allows {FRACTURABLE_NEEDED} at most, and the Mark of the Abyssal Lord is not counted (`abyss-mark-unfracturable`)",
-                    orb.get_ref().currency.get_ref(),
-                    FRACTURABLE_NEEDED - 1
-                ),
-            );
-            return;
-        }
-        for action in &s.actions {
-            let currency = action.get_ref().currency.get_ref().as_str();
-            if currency == ESSENCE_OF_THE_ABYSS {
-                marked = Some(id.as_str());
-            } else if matches!(
-                Currency::of(currency).map(Currency::effect),
-                Some(Effect::Add | Effect::Upgrade | Effect::Alchemy | Effect::Augment)
-            ) {
-                marked = None;
-            }
-        }
-    }
 }
 
 /// On a blueprint for jewels alone, no currency with a Minimum Modifier

@@ -21,7 +21,8 @@ side that holds only non-targets (Sinistral or Dextral Annulment when the \
 other side holds a target to keep). A Chaos Orb then rerolls that one \
 modifier until it is a target: the replaced modifier's family may come \
 back, and the new one lands on any side with a free slot \
-(chaos-replacement-family, chaos-replacement-side, simulator readings). A \
+(chaos-replacement-family, a simulator reading; \
+chaos-replacement-side, not established). A \
 target's swap currency (Essence of Hysteria on rings, say) is used at the \
 state where its removal can take no target, in place of the Chaos Orb loop \
 there; where an annulment may leave a modifier the swap conflicts with, \
@@ -48,6 +49,7 @@ relies_on = [
     "crafted-second-refused",
     "rare-jewel-two-two",
     "jawbone-new-weapons",
+    "void-flux-cold-tiers",
 ]
 
 [[start]]
@@ -86,7 +88,8 @@ omens = ["omen-of-light"]
 # A missing plain resistance target made out of a resistance that is no
 # target: the flux of the target's type, where it fits; a certain one is
 # not passed over for a certain removal (docs/models/crafting-slots-spec.md,
-# "A flux in state order"). How a flux maps tiers is not established.
+# "A flux in state order"). A Void Flux on a cold resistance counts the
+# chaos tier it makes (void-flux-cold-tiers); no other mapping is recorded.
 [[step]]
 id = "flux"
 say = "Flux a resistance that is no target into the missing one (Blazing, Chilling, Crackling or Void Flux)"

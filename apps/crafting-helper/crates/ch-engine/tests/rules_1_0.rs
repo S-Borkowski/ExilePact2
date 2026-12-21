@@ -78,8 +78,10 @@ fn flux_on_two_resistances_is_one_in_two() {
     let (hits, total, percent, basis) = known(&flux(&[COLD_MOD, LIGHTNING_MOD], true).odds);
     assert_eq!((hits, total, percent), (1, 2, 50.0));
     assert!(basis.contains(SIMULATOR), "{basis}");
+    // Blazing Flux's tier mapping was not recorded (only a Void Flux's on a
+    // cold resistance is, `void-flux-cold-tiers`): the tier is left out.
     assert!(
-        basis.contains("how a flux maps tiers is not established"),
+        basis.contains("is not counted: how Blazing Flux maps the tier of a lightning resistance is not recorded"),
         "{basis}"
     );
 
@@ -87,7 +89,7 @@ fn flux_on_two_resistances_is_one_in_two() {
     let (_, _, percent, basis) = known(&flux(&[LIGHTNING_MOD], false).odds);
     assert_eq!(percent, 100.0);
     assert!(basis.contains("is the one resistance"), "{basis}");
-    assert!(basis.contains("not established"), "{basis}");
+    assert!(basis.contains("is not recorded"), "{basis}");
 
     // Two, neither wanted: either gives the target.
     let (_, _, percent, _) = known(&flux(&[COLD_MOD, LIGHTNING_MOD], false).odds);

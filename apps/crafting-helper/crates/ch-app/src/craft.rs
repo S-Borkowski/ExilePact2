@@ -1852,7 +1852,7 @@ fn fracture_offer_view(
 /// the pool leaves out, one sentence each.
 fn gamble_words(gamble: &FractureGamble) -> (String, String) {
     let text = match &gamble.odds {
-        Odds::Unknown { .. } => "whether a Fracturing Orb fractures a target: whether it can pick the Mark of the Abyssal Lord is not established.".to_string(),
+        Odds::Unknown { reason } => format!("whether a Fracturing Orb fractures a target: {reason}."),
         Odds::Known { .. } => {
             let t = gamble.targets.len();
             format!(

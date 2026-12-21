@@ -574,7 +574,7 @@ pub(crate) fn condition_failures(cond: &Condition, ctx: &Ctx, st: &State) -> Vec
         _ => {}
     }
     if let Some(want) = flag(&cond.fracture_fits) {
-        match (crate::fracture::fracture_fits(ctx, st), want) {
+        match (crate::fracture::fracture_fits(st), want) {
             (Err(why), true) => failed.push(why),
             (Ok(()), false) => failed.push("a Fracturing Orb fits the item".to_string()),
             _ => {}

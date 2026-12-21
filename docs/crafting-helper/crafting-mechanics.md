@@ -28,8 +28,11 @@ disagreement is noted beside the fact and the recorded value stays.
 This doc describes Path of Exile 2 1.0.0c. What 1.0 changed was read on
 2026-12-17 and is tagged where it stands, with that date and one more label:
 **simulator (Craft of Exile 2), not measured in game** (what Craft of
-Exile 2's simulator did when tried repeatedly; a site's own behaviour is not
-evidence about the game). An entry without such a tag was read before 1.0,
+Exile 2's simulator did when tried repeatedly). Since 2026-12-21, by the
+owner's rule, a simulator result counts as confirmed game behaviour: it wins
+over a community guide, and GGG's own text still wins over it. The label
+stays, because this project did not observe it in the game. An entry
+without such a tag was read before 1.0,
 and the 1.0 patch notes name no change to it. Since 1.0 a new fact is taken
 only from GGG's own sites, poe2db and Craft of Exile 2. The full list of
 changes, each with its source, is in [`patch-1-0.md`](patch-1-0.md).
@@ -198,8 +201,9 @@ currency's own description, that currency's entry carries the source.
   Exile 2 refuses it every time and leaves the item unchanged, for every
   kind, at any tier of the group, when that modifier is fractured and when
   it is on the side a Crystallisation omen excludes; its own code drops
-  the currency before any removal, so its tries confirm that code, not the
-  game (label: simulator (Craft of Exile 2), not measured in game;
+  the currency before any removal, and by the owner's rule of 2026-12-21
+  that refusal counts as the game's behaviour (label: simulator (Craft of
+  Exile 2), not measured in game;
   https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17, its
   1.0.0.5.2 data). The helper keeps one value per kind (Perfect essence,
   corrupted essence, alloy, liquid emotion) in `ch-blueprint`'s
@@ -207,7 +211,8 @@ currency's own description, that currency's entry carries the source.
   the currency is not planned, in listed and in state order, and the route
   says to remove that modifier first; with that modifier fractured the
   currency is never usable on the item. In-game checks 4 and 5
-  (`patch-1-0.md` § "Not established") can turn a kind to `forced`, where
+  (`patch-1-0.md` § "Not established") would make the fact measured, and a
+  contrary result would turn a kind to `forced`, where
   the removal takes that modifier for certain; that behaviour is built and
   tested behind the value, which no setting reaches. Perfect Essence of the
   Infinite, which has three outcomes, was not refused by the simulator; no
@@ -377,6 +382,14 @@ a one-for-one swap, not a full reroll. Omen of Whittling makes it remove the
 lowest-level modifier; Sinistral and Dextral Erasure restrict the removal to
 prefixes or suffixes. Greater and Perfect versions exist.
 
+It never removes a fractured modifier (see Fractured). On a rare whose only
+modifier is fractured it adds one modifier and removes none: Craft of Exile 2
+did so in 200 of 200 tries on boots, and the helper counts a Chaos Orb there
+as an add alone (`chaos-only-fractured-adds`; label: simulator (Craft of
+Exile 2), not measured in game; https://beta.craftofexile.com/?game=poe2,
+reviewed 2026-12-17, its 1.0.0.5.2 data). An item with two or more
+modifiers, all fractured, was not tried.
+
 Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28
 
 ### Orb of Annulment
@@ -418,17 +431,20 @@ counts any four modifiers (label: not established;
 https://pathofexile2.com/community/post/683 against
 https://beta.craftofexile.com/?game=poe2, both read 2026-12-17).
 
-The Mark of the Abyssal Lord that Essence of the Abyss adds is said never to
-be picked, so that a four-modifier rare carrying it fractures the wanted
-modifier one time in three instead of one in four (label: community guide;
-https://mobalytics.gg/poe-2/guides/ssf-crafting and
+The Mark of the Abyssal Lord that Essence of the Abyss adds was said never
+to be picked, so that a four-modifier rare carrying it would fracture the
+wanted modifier one time in three instead of one in four
+(label: community guide; https://mobalytics.gg/poe-2/guides/ssf-crafting and
 https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, read
-2026-10-30). The simulator did pick it, 46 times in 200 (label:
-simulator (Craft of Exile 2), not measured in game;
-https://beta.craftofexile.com/?game=poe2, read 2026-12-17), and a mark that
-cannot be fractured would not count towards the four either. So the trick is
-not established for 1.0: the helper does not count the mark, and gives no
-odds for the orb while the mark is on the item.
+2026-10-30). The simulator refutes that: on a rare with the mark and three
+other modifiers the orb could be used and picked the mark 46 times in 200,
+about one in four (label: simulator (Craft of Exile 2), not measured in
+game; https://beta.craftofexile.com/?game=poe2, read 2026-12-17). GGG and
+poe2db do not say, so by the owner's rule of 2026-12-21 the helper counts
+the mark towards the four and as one of the modifiers the orb may pick
+(`abyss-mark-fracturable`): the orb is offered where the mark makes the
+fourth, its odds are the targets over the pool, mark included, and the
+trick gains nothing.
 
 The guides fracture early, on a good base with exactly four
 modifiers of which one is excellent, and build the rest of the item around
@@ -750,8 +766,8 @@ The guides also say the mark cannot be fractured, which would turn a
 four-modifier fracture into a one-in-three pick (label: community guide;
 https://mobalytics.gg/poe-2/guides/ssf-crafting and
 https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, read
-2026-10-30). The simulator disagrees, and no accepted source settles it (see
-Fracturing Orb).
+2026-10-30). The simulator refutes that, and since 2026-12-21 the helper
+counts the mark as one the orb may pick (see Fracturing Orb).
 
 Source: https://poe2db.tw/us/Essence, fetched 2026-10-28;
 https://poe2db.tw/us/Essence_of_the_Abyss and https://poe2db.tw/us/Essence,
@@ -813,14 +829,19 @@ no fracturing of a desecrated modifier (label: documented;
 https://poe2db.tw/us/Keywords, fetched 2026-12-17).
 
 When the side a Necromancy omen picks is already full, the modifier the
-desecration removes to make room comes from that same side. No page says so;
-it is inferred from the two facts above (a desecration removes first when
-the item is full, and the omen fixes the side), and maxroll's rescue of a
-full rare relies on it: boots with no movement speed lose a prefix to a
-prefix-side desecration, and a later reveal can offer movement speed
-(label: not established; inferred, used by the community guide
-https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2, reviewed
-2026-10-30 for issue #35).
+desecration removes to make room comes from that same side. No GGG or
+poe2db page says so; the two facts above agree with it (a desecration
+removes first when the item is full, and the omen fixes the side), and
+maxroll's rescue of a full rare relies on it: boots with no movement speed
+lose a prefix to a prefix-side desecration, and a later reveal can offer
+movement speed (label: community guide;
+https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2,
+reviewed 2026-10-30 for issue #35). Craft of Exile 2's bone with Sinistral
+Necromancy removed a prefix in every try, on three prefixes and one suffix
+and on three and three (`full-desecration-same-side`; label: simulator
+(Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17, its
+1.0.0.5.2 data).
 
 Source: https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-28 and 2026-10-29;
 https://www.pathofexile.com/forum/view-thread/3932540, fetched 2026-10-29
@@ -1305,6 +1326,14 @@ resistances and none of its own type, Blazing on cold and lightning converted
 each in 100 of 200 tries (label: simulator (Craft of Exile 2), not measured in
 game; https://beta.craftofexile.com/?game=poe2, read 2026-12-17).
 
+A flux leaves a fractured resistance unchanged: on a fractured cold resistance
+the simulator changed nothing in 20 of 20 tries and reported the craft a
+success (label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, read 2026-12-17). Which flux, and
+whether another matching resistance was on the item, were not recorded, so
+whether a flux's pick can fall on a fractured resistance beside one it can
+alter is not established; the helper gives such a flux no odds.
+
 ### Blazing Flux
 
 Turns one random cold or lightning resistance modifier on the item into the
@@ -1332,6 +1361,19 @@ Turns one random fire, cold or lightning resistance modifier into the
 equivalent chaos resistance modifier. Players roll a high-tier elemental
 resistance and convert it, because chaos resistance rolls are rarer. How
 "equivalent" maps tiers and values is not stated (see Gaps).
+
+From a cold resistance, Craft of Exile 2 gave the chaos tier by the cold
+one's, 20 tries for each of the eight cold tiers: cold T8 becomes chaos T6,
+T7 T5, T6 T4, T5 and T4 T3, T3 and T2 T2, T1 T1 (`void-flux-cold-tiers`;
+label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17, its
+1.0.0.5.2 data). The site's tier index was read as its key's trailing
+number, higher is better, and its cold and chaos resistance tier rows (8
+and 6, with the levels and ranges of `apps/crafting-helper/data/`) were
+read on 2026-12-21, so the app's T1 is the site's best. Since 1.0.3 the
+helper counts that tier. Not recorded: where the value falls inside the new
+tier, any other flux, and a Void Flux on fire or lightning (one cold T5
+that became fire T5 has no recorded number of tries).
 
 Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
@@ -1988,13 +2030,13 @@ a better source or measures it in the game.
   Essence of the Abyss page, fetched 2026-10-30, gives its type).
   Hysteria, Delirium, Horror, Insanity and the Breach, the other single-tier
   ones, are the likely rest of the set, not checked.
-- **Essence of the Abyss**: what the Mark of the Abyssal Lord enables,
-  answered 2026-12-17 but for one point. The next desecration always
-  replaces the mark with an unrevealed modifier of a higher tier
-  (https://poe2db.tw/us/Keywords). Still open is whether a Fracturing Orb
-  can pick the mark and whether the mark counts towards the orb's four
-  modifiers: community guides say it is never picked, the simulator
-  picked it.
+- **Essence of the Abyss** (answered 2026-12-21). The next desecration
+  always replaces the mark with an unrevealed modifier of a higher tier
+  (https://poe2db.tw/us/Keywords, 2026-12-17). The last open point, whether
+  a Fracturing Orb can pick the mark and whether it counts towards the
+  orb's four, is settled by the owner's simulator rule of 2026-12-21: the
+  simulator picked it 46 times in 200, so it counts and may be picked
+  (`abyss-mark-fracturable`; see Fracturing Orb).
   (Whether an alloy's modifier is the item's crafted one left this list on
   2026-10-30: the 0.5.0 patch notes settle it; see Alloys.)
 - **Omen of Sanctification** (answered 2026-12-17). The game's keyword text
@@ -2032,7 +2074,11 @@ a better source or measures it in the game.
   whether 65% still holds is not established. Quality per catalyst,
   and how quality scales a modifier's values, are still open.
 - **Fluxes**: how a converted resistance's tier and value map onto the new
-  element, and whether a flux can be spent on a fractured resistance.
+  element, except a Void Flux's tier on a cold resistance
+  (`void-flux-cold-tiers`, the simulator's reading, 2026-12-21), and whether
+  a flux's pick can fall on a fractured resistance
+  beside one it can alter (a fractured one is left unchanged, the
+  simulator's reading, 2026-12-21).
 - **Desecration levels.** Gnawed bones are limited to item level 64, yet
   every equipment desecrated modifier on the page is level 65; whether the
   page lists only one tier per modifier is not established. The codex calls

@@ -351,7 +351,7 @@ pub(crate) fn step_odds(
             "{} does not desecrate, reveal or convert: no odds for this goal",
             action.name
         )),
-        Goal::Fracture => fracture_odds(ctx, st),
+        Goal::Fracture => fracture_odds(st),
         Goal::Manual => return None,
         Goal::RemoveDown => removal_chance(st, action),
         Goal::Reroll => crate::reroll::reroll_odds(ctx, st, aims, action),
@@ -359,8 +359,8 @@ pub(crate) fn step_odds(
 }
 
 /// A desecration with a Necromancy omen on an item whose omen side is full
-/// first removes a modifier, from that side (not established:
-/// `full-desecration-same-side`). Its odds are the removal's: the share of
+/// first removes a modifier, from that side (`full-desecration-same-side`:
+/// simulator (Craft of Exile 2), not measured in game). Its odds are the removal's: the share of
 /// non-targets among that side's modifiers a removal may take. The reveal's
 /// own chance is not in them. `None` when the side has a free slot.
 pub(crate) fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> Option<Odds> {
@@ -372,7 +372,7 @@ pub(crate) fn full_side_desecration_odds(st: &State, action: &ChosenAction) -> O
     Some(with_basis_note(
         removal,
         "the desecration's removal on the full side only, the reveal's chance not included \
-         (not established: full-desecration-same-side)",
+         (full-desecration-same-side: simulator (Craft of Exile 2), not measured in game)",
     ))
 }
 
@@ -648,10 +648,14 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
             } else {
                 add
             };
-            if action.effect == Effect::Swap {
-                add.times(&removal_chance(st, action))
-            } else {
+            if action.effect != Effect::Swap {
                 add
+            } else if crate::reroll::only_fractured(st) {
+                // A lone fractured modifier: the Chaos Orb adds and removes
+                // nothing, so its odds are the add's alone.
+                with_basis_note(add, crate::reroll::ONLY_FRACTURED_ADDS)
+            } else {
+                add.times(&removal_chance(st, action))
             }
         }
         Effect::Alchemy => Odds::unknown(ALCHEMY_UNKNOWN),

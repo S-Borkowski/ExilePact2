@@ -16,14 +16,14 @@ desecration test adds Evasion Rating T3 as the missing prefix target.
 |---|---|
 | `boots-three.txt` | Movement Speed T2, Life T3; Fire Resistance T3. Three modifiers. |
 | `boots-four.txt` | `boots-three` and a Dexterity T3 suffix: four modifiers, two of them targets. |
-| `boots-four-mark.txt` | `boots-four` with the Mark of the Abyssal Lord in Life's place: three the orb can fracture. |
-| `boots-four-mark-desecrated.txt` | `boots-four-mark` with an unrevealed desecrated suffix in Dexterity's place: two the orb can fracture, both targets. |
+| `boots-four-mark.txt` | `boots-four` with the Mark of the Abyssal Lord in Life's place: four the orb can fracture, the mark one of them (`abyss-mark-fracturable`). |
+| `boots-four-mark-desecrated.txt` | `boots-four-mark` with an unrevealed desecrated suffix in Dexterity's place: three the orb can fracture, the mark and both targets. |
 | `boots-fractured-target.txt` | `boots-four` after a Fracturing Orb fractured Movement Speed: the hit. |
 | `boots-fractured-other.txt` | `boots-four` after a Fracturing Orb fractured Life: the miss. |
 | `boots-five.txt` | `boots-four` and a Cold Resistance T3 suffix: one prefix slot free. |
 | `boots-six.txt` | `boots-five` and a Mana T3 prefix: every slot full. |
 | `boots-prefixes-full.txt` | `boots-six` without its Dexterity and Cold Resistance: the prefixes full, two suffix slots free (`tests/full_side_omen.rs`). |
-| `boots-five-mark.txt` | `boots-five` with the Mark of the Abyssal Lord in Life's place: four modifiers the orb can fracture beside the mark. |
+| `boots-five-mark.txt` | `boots-five` with the Mark of the Abyssal Lord in Life's place: five the orb can fracture, the mark one of them. |
 | `boots-four-desecrated.txt` | `boots-four` with a revealed desecrated Chaos Resistance T3 suffix in Dexterity's place: three the orb can fracture. |
 | `boots-five-desecrated.txt` | `boots-four` and that desecrated suffix: four the orb can fracture. |
 | `boots-five-unrevealed.txt` | `boots-four` and an unrevealed desecrated prefix: four the orb can fracture, the unrevealed one left out (`fracture_gamble_leaves_out_desecrated_and_unrevealed`). |

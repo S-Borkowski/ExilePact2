@@ -21,11 +21,13 @@ A paraphrase of the guides. Since 1.0 a Fracturing Orb needs a rare with \
 no fractured modifier and at least four it can fracture, and fixes one of \
 them at random, so one target among four is one chance in four. A \
 desecrated modifier cannot be fractured (documented); this route does not \
-count one towards the four, revealed or not, nor the Mark of the Abyssal \
-Lord (unrevealed-unfracturable, fracture-count-excludes-unfracturable and \
-abyss-mark-unfracturable). The guides first used Essence of the Abyss, so \
-that its mark took one of the four places and was never picked; under the \
-1.0 rule that leaves three, so the essence is left out. With the target \
+count one towards the four, revealed or not (unrevealed-unfracturable and \
+fracture-count-excludes-unfracturable). The guides first used Essence of \
+the Abyss, so that its mark took one of the four places and was never \
+picked. The Mark of the Abyssal Lord counts and is picked like any other \
+modifier, the simulator's reading (abyss-mark-fracturable), so the \
+essence gains nothing: one target among four is one chance in four with \
+or without it, and it is left out. With the target \
 fractured, Orbs of \
 Annulment bring the item down to it and one more modifier, and Chaos \
 Orbs reroll that one until a second target is on; the annulments and \
@@ -47,7 +49,7 @@ Daggers and Traps, and that a rare jewel holds two prefixes and two \
 suffixes, are not established (jawbone-new-weapons, rare-jewel-two-two)."""
 relies_on = [
     "omens-active-before-use",
-    "abyss-mark-unfracturable",
+    "abyss-mark-fracturable",
     "unrevealed-unfracturable",
     "fracture-count-excludes-unfracturable",
     "lord-with-side-omen",

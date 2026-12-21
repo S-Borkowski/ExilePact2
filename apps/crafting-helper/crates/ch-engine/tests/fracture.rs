@@ -6,9 +6,11 @@
 //! condition counts every explicit modifier, and a desecration whose side
 //! is full shows its removal's odds. The orb read as a gamble
 //! ([`ch_engine::Engine::fracture_gamble`]): only where it fits, each
-//! target one in the pool, what the pool leaves out, unknown beside the
-//! Mark of the Abyssal Lord. Over the test blueprints and the constructed
-//! boots in `tests/items/fracture/` (see its README).
+//! target one in the pool, what the pool leaves out. The Mark of the
+//! Abyssal Lord counts towards the four and is in the pool like any other
+//! modifier (`abyss-mark-fracturable`, a simulator reading). Over the test
+//! blueprints and the constructed boots in `tests/items/fracture/` (see its
+//! README).
 
 mod common;
 
@@ -86,9 +88,11 @@ fn orb_refused(blueprint: &str, name: &str) -> String {
     }
 }
 
-/// The modifiers of an item, as the rule before 1.0 saw them: how many there
-/// are, of any kind, and how many the orb could pick, the Mark of the
-/// Abyssal Lord and what is desecrated left out.
+/// The modifiers of an item, as the guides before 1.0 read the rule: how
+/// many there are, of any kind, and how many they said the orb could pick,
+/// the Mark of the Abyssal Lord and what is desecrated left out. That the
+/// pick left the mark out is the guides' claim, which the simulator refutes
+/// (`abyss-mark-unfracturable`, refuted); this helper only counts by it.
 fn before_1_0(it: &Item) -> (usize, usize) {
     let explicit: Vec<_> = it
         .modifiers
@@ -106,8 +110,9 @@ fn before_1_0(it: &Item) -> (usize, usize) {
 }
 
 /// Baseline, the rule before 1.0: a rare with four modifiers of any kind
-/// took a Fracturing Orb, and the pick left the Mark of the Abyssal Lord
-/// out. The retired `fracture-first` is written on it: exactly four
+/// took a Fracturing Orb, and the guides of the time said its pick left the
+/// Mark of the Abyssal Lord out (a claim since refuted by the simulator,
+/// not the game's rule). The retired `fracture-first` is written on it: exactly four
 /// modifiers, Essence of the Abyss, then the orb. What 1.0 makes of the same
 /// items is in the tests after this one.
 #[test]
@@ -125,7 +130,7 @@ fn fracture_four_modifiers_of_any_kind_baseline() {
     assert!(condition.contains("modifiers_at_most = 4"));
 
     // Four of any kind each time, so the old rule let the orb be used; the
-    // targets among what it could pick were its odds.
+    // targets among what the guides said it could pick were its odds.
     assert_eq!(before_1_0(&boots("boots-four")), (4, 4));
     assert_eq!(before_1_0(&boots("boots-four-mark")), (4, 3));
     assert_eq!(before_1_0(&boots("boots-four-mark-desecrated")), (4, 2));
@@ -137,26 +142,50 @@ fn fracture_needs_four_fracturable_modifiers() {
     let (hits, total, percent, basis) = fracture_odds("boots-four");
     assert_eq!((hits, total, percent), (2, 4, 50.0));
     assert_eq!(basis, "2 of 4 modifiers the orb can fracture are targets");
+}
 
-    // Four modifiers still, and the mark is one of them.
-    let why = orb_refused(FRACTURE, "boots-four-mark");
+/// The Mark of the Abyssal Lord is one of the orb's four and in its pool
+/// (`abyss-mark-fracturable`): the step fits where the mark makes the
+/// fourth, its odds count the mark, and a refusal never names it.
+#[test]
+fn fracture_counts_the_abyss_mark() {
+    // The mark in Life's place: four the orb can fracture, two targets.
+    let (hits, total, percent, basis) = fracture_odds("boots-four-mark");
+    assert_eq!((hits, total, percent), (2, 4, 50.0));
+    assert_eq!(basis, "2 of 4 modifiers the orb can fracture are targets");
+    assert!(!basis.contains("Abyssal Lord"), "{basis}");
+
+    // Movement Speed the only target: one among the mark and three others.
+    let engine = engine(&[FRACTURE_FILE]);
+    let only_speed = targets(&[(SPEED, Some(2))]);
+    let (_, step) = start(&engine, FRACTURE, &boots("boots-four-mark"), &only_speed, &[]);
+    assert_eq!(step.id, "fracture");
+    let (hits, total, percent, _) = known(&step.odds);
+    assert_eq!((hits, total, percent), (1, 4, 25.0));
+
+    // The mark and an unrevealed suffix: three count, the unrevealed one is
+    // named with its label, and the mark is not.
+    let why = orb_refused(FRACTURE, "boots-four-mark-desecrated");
     assert!(
         why.contains("at least 4 modifiers it can fracture, and the item has 3"),
         "{why}"
     );
-    assert!(why.contains("abyss-mark-unfracturable"), "{why}");
-
-    // The mark and an unrevealed one: both named, each with its label.
-    let why = orb_refused(FRACTURE, "boots-four-mark-desecrated");
-    assert!(why.contains("the item has 2"), "{why}");
     for words in [
-        "abyss-mark-unfracturable",
         "unrevealed-unfracturable",
         "simulator (Craft of Exile 2), not measured in game",
-        "not established",
     ] {
         assert!(why.contains(words), "`{words}` missing from: {why}");
     }
+    assert!(!why.contains("Abyssal Lord"), "{why}");
+    assert!(!why.contains("abyss-mark"), "{why}");
+
+    // The mark and four others: five in the pool.
+    let (hits, total, _, basis) = fracture_odds_any("boots-five-mark");
+    assert_eq!((hits, total), (2, 5));
+    assert_eq!(basis, "2 of 5 modifiers the orb can fracture are targets");
+    // Control: the same boots with Life in the mark's place.
+    let (hits, total, _, _) = fracture_odds_any("boots-five");
+    assert_eq!((hits, total), (2, 5));
 }
 
 #[test]
@@ -186,30 +215,6 @@ fn fracture_does_not_count_a_desecrated_modifier() {
         basis.contains("fracture-count-excludes-unfracturable"),
         "{basis}"
     );
-}
-
-#[test]
-fn fracture_odds_unknown_beside_the_abyss_mark() {
-    // Four modifiers the orb can fracture and the mark: it fits, and
-    // whether it can pick the mark is not established.
-    let engine = engine(&[FRACTURE_ANY_FILE]);
-    let (_, step) = start(
-        &engine,
-        FRACTURE_ANY,
-        &boots("boots-five-mark"),
-        &boot_targets(),
-        &[],
-    );
-    match &step.odds {
-        Some(Odds::Unknown { reason }) => {
-            assert!(reason.contains("abyss-mark-unfracturable"), "{reason}");
-            assert!(reason.contains("patch-1-0.md"), "{reason}");
-        }
-        other => panic!("expected unknown odds, got {other:?}"),
-    }
-    // Control: the same boots with Life in the mark's place.
-    let (hits, total, _, _) = fracture_odds_any("boots-five");
-    assert_eq!((hits, total), (2, 5));
 }
 
 #[test]
@@ -316,7 +321,7 @@ fn fracture_gamble_is_none_below_four_fracturable_baseline() {
     // Control: four, two of them targets.
     assert!(plans_a_fracture_first("boots-four"));
     assert!(gamble("boots-four").is_some());
-    for name in ["boots-three", "boots-four-mark", "boots-fractured-target"] {
+    for name in ["boots-three", "boots-fractured-target"] {
         assert!(!plans_a_fracture_first(name), "{name}");
         assert_eq!(gamble(name), None, "{name}");
     }
@@ -375,21 +380,38 @@ fn fracture_gamble_leaves_out_desecrated_and_unrevealed() {
 }
 
 #[test]
-fn fracture_gamble_is_unknown_beside_the_abyss_mark() {
-    // Four the orb can fracture and the mark: it fits, its odds unknown.
-    let g = gamble("boots-five-mark").unwrap();
+fn fracture_gamble_counts_the_abyss_mark() {
+    // The mark in Life's place: the plan offers the fracture first, and the
+    // gamble's pool of four holds the mark among the two that are no target.
+    assert!(plans_a_fracture_first("boots-four-mark"));
+    let g = gamble("boots-four-mark").unwrap();
     assert_eq!(g.pool, 4);
-    match &g.odds {
-        Odds::Unknown { reason } => assert!(reason.contains("abyss-mark-unfracturable"), "{reason}"),
-        other => panic!("expected unknown odds, got {other:?}"),
-    }
-    // Each target's share is unknown for the same reason.
     assert_eq!(g.targets.len(), 2);
     for t in &g.targets {
-        assert!(matches!(t.odds, Odds::Unknown { .. }), "{:?}", t.odds);
+        let (hits, total, percent, _) = known(&Some(t.odds.clone()));
+        assert_eq!((hits, total, percent), (1, 4, 25.0), "{}", t.mod_id);
     }
-    assert!(g.left_out.iter().any(|w| w.contains("Mark of the Abyssal Lord")), "{:?}", g.left_out);
-    // Control: Life in the mark's place, the odds known.
+    assert_eq!(g.others.len(), 2, "{:?}", g.others);
+    assert!(g.others.iter().any(|o| o.contains("Mark of the Abyssal Lord")), "{:?}", g.others);
+    assert!(g.left_out.is_empty(), "{:?}", g.left_out);
+    assert_eq!(known(&Some(g.odds)), fracture_odds("boots-four-mark"));
+
+    // The mark and four others: a pool of five, each target one in five,
+    // three others one of which is the mark, nothing left out.
+    let g = gamble("boots-five-mark").unwrap();
+    assert_eq!(g.pool, 5);
+    assert_eq!(g.targets.len(), 2);
+    for t in &g.targets {
+        let (hits, total, _, basis) = known(&Some(t.odds.clone()));
+        assert_eq!((hits, total), (1, 5), "{}", t.mod_id);
+        assert_eq!(basis, "1 of 5 modifiers the orb can fracture");
+    }
+    assert_eq!(g.others.len(), 3, "{:?}", g.others);
+    assert!(g.others.iter().any(|o| o.contains("Mark of the Abyssal Lord")), "{:?}", g.others);
+    assert!(g.left_out.is_empty(), "{:?}", g.left_out);
+    let (hits, total, _, _) = known(&Some(g.odds));
+    assert_eq!((hits, total), (2, 5));
+    // Control: Life in the mark's place, the same odds.
     let g = gamble("boots-five").unwrap();
     assert_eq!(known(&Some(g.odds)).0, 2);
 }
@@ -428,4 +450,8 @@ fn a_desecration_on_a_full_side_shows_the_removal_odds() {
         "{basis}"
     );
     assert!(basis.contains("full-desecration-same-side"), "{basis}");
+    assert!(
+        basis.contains("full-desecration-same-side: simulator (Craft of Exile 2), not measured in game"),
+        "{basis}"
+    );
 }

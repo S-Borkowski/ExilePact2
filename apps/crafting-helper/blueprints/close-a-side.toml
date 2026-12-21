@@ -54,6 +54,8 @@ relies_on = [
     "crafted-second-refused",
     "chaos-replacement-family",
     "chaos-replacement-side",
+    "chaos-only-fractured-adds",
+    "void-flux-cold-tiers",
 ]
 
 [[start]]
@@ -97,7 +99,8 @@ omens = ["omen-of-light"]
 # A missing plain resistance target made out of a resistance that is no
 # target: the flux of the target's type, where it fits; a certain one is
 # not passed over for a certain removal (docs/models/crafting-slots-spec.md,
-# "A flux in state order"). How a flux maps tiers is not established.
+# "A flux in state order"). A Void Flux on a cold resistance counts the
+# chaos tier it makes (void-flux-cold-tiers); no other mapping is recorded.
 [[step]]
 id = "flux"
 say = "Flux a resistance that is no target into the missing one (Blazing, Chilling, Crackling or Void Flux)"
@@ -222,7 +225,8 @@ omens = ["greater-omen", "side-omen"]
 # Nothing earlier fits (no exalt, say): a Chaos Orb where every modifier it
 # may remove is a non-target, for a target it can add whichever it removes
 # (docs/models/crafting-slots-spec.md, "Regal, Alchemy and Chaos in state
-# order"; chaos-replacement-family and chaos-replacement-side).
+# order"; chaos-replacement-family and chaos-replacement-side). Beside a lone
+# fractured modifier it removes nothing (chaos-only-fractured-adds).
 [[step]]
 id = "chaos"
 say = "Chaos Orb where it can only replace a modifier that is no target"

@@ -637,7 +637,7 @@ fn fit(
             }
             Ok(chosen)
         }
-        Effect::Fracture => match crate::fracture::fracture_fits(ctx, st) {
+        Effect::Fracture => match crate::fracture::fracture_fits(st) {
             Ok(()) => Ok(chosen),
             Err(why) => unfit(&why),
         },
@@ -645,10 +645,13 @@ fn fit(
         // on the item (`try_alternative` refused that), a missing target of
         // its type, and a match it may turn that is no target.
         Effect::Convert if goal == Goal::Convert => {
-            if flux::aim(ctx, &chosen.uses, can).is_none() {
+            let Some(aim) = flux::aim(ctx, &chosen.uses, can) else {
                 return unfit("no missing target it can place is the resistance it makes");
+            };
+            if let Some(why) = flux::below_floor(ctx, st, &chosen.uses, aim) {
+                return unfit(&why);
             }
-            if flux::turned(st, &chosen.uses).is_none() {
+            if flux::turned(ctx, st, &chosen.uses, aim).is_none() {
                 return unfit(
                     "no resistance it converts is on the item but a target or a fractured one",
                 );
@@ -796,8 +799,10 @@ fn fit(
             if rarity != Some(BpRarity::Rare) {
                 return unfit("it needs a rare item");
             }
+            // A lone fractured modifier: the orb adds and removes nothing
+            // (`chaos-only-fractured-adds`).
             let risk = reroll::unfractured(st);
-            if risk.is_empty() {
+            if risk.is_empty() && !reroll::only_fractured(st) {
                 return unfit("nothing its removal could take");
             }
             if let Some(t) = risk.iter().find_map(|&i| match st.mods[i].role {
@@ -1324,7 +1329,7 @@ fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
             certain_removal(ctx, st, goal, pick)
         }
         Goal::AddWanted if is_essence_swap(&pick.action) => certain_removal(ctx, st, goal, pick),
-        Goal::Fracture => crate::fracture::fracture_odds(ctx, st).percent() == Some(100.0),
+        Goal::Fracture => crate::fracture::fracture_odds(st).percent() == Some(100.0),
         Goal::Convert => certain_convert(ctx, st, goal, pick),
         _ => false,
     }
@@ -1697,15 +1702,17 @@ pub(crate) fn apply_hit(
         // The first target the orb may pick, in the item's order, becomes
         // fractured.
         Effect::Fracture => {
-            if let Some(i) = crate::fracture::first_target(ctx, st) {
+            if let Some(i) = crate::fracture::first_target(st) {
                 new.mods[i].fractured = true;
             }
         }
-        // A flux: the first match it may turn, in the item's order, becomes
-        // its target at the floor, in place (no slot changes; the spec's
-        // "A flux in state order").
+        // A flux: the first match it may turn, in the item's order (for a
+        // Void Flux whose tier is counted, the first that reaches the
+        // floor), becomes its target at the floor, in place (no slot
+        // changes; the spec's "A flux in state order").
         Effect::Convert => {
-            if let (Some(&t), Some(i)) = (pick.aims.first(), flux::turned(st, &action.uses)) {
+            let aim = pick.aims.first().copied();
+            if let (Some(t), Some(i)) = (aim, aim.and_then(|t| flux::turned(ctx, st, &action.uses, t))) {
                 let target = &ctx.targets[t];
                 let m = &mut new.mods[i];
                 m.role = Role::Wanted(t);
@@ -1741,11 +1748,17 @@ pub(crate) fn apply_hit(
         }
         // A plain Chaos Orb's add: its removal's first take in the safe
         // swap's order goes, and its first aim is placed (the spec's
-        // "Regal, Alchemy and Chaos in state order").
+        // "Regal, Alchemy and Chaos in state order"); beside a lone
+        // fractured modifier nothing goes (`chaos-only-fractured-adds`).
         Effect::Swap if is_chaos_add(step, action) => {
-            if let (Some(i), Some(&t)) = (reroll::chaos_add_take(st), pick.aims.first()) {
-                new.mods.remove(i);
-                place(ctx, &mut new, t);
+            let take = reroll::chaos_add_take(st);
+            if let Some(&t) = pick.aims.first() {
+                if let Some(i) = take {
+                    new.mods.remove(i);
+                    place(ctx, &mut new, t);
+                } else if reroll::only_fractured(st) {
+                    place(ctx, &mut new, t);
+                }
             }
         }
         // An Orb of Alchemy: rare, with four non-target fillers, two on

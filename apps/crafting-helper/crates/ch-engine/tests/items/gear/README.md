@@ -7,9 +7,11 @@ id. **Every file here is constructed**, not copied from the game:
 it is written in the measured advanced layout (docs/RUNTIME_DATA_MODELS.md
 § "Item text"), with affix names, tiers and value ranges taken from
 `apps/crafting-helper/data/` so each modifier joins its data modifier.
-How a flux maps tiers and what a reveal offers are not established; the
-flux and reveal results below are picked to exercise the guide, not
-measured.
+What a reveal offers is not established, and of the flux tier mappings
+only the Void Flux's on a cold resistance is recorded
+(`void-flux-cold-tiers`, simulator: `03-chaos-cold.txt`'s cold T2 becomes
+chaos T2); the flux and reveal results below are picked to exercise the
+guide, not measured.
 
 The ring files copy the base, item level 76 and chaos resistance implicit of
 `crates/ch-item/fixtures/real/rings-normal-implicit-advanced.txt`, the

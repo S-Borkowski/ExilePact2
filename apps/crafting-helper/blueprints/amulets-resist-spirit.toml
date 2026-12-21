@@ -12,9 +12,12 @@ The post does not name the item; an amulet fits its modifiers (inferred). \
 Since 1.0 a flux converts one matching resistance, picked at random \
 (documented): with one on the amulet that one is certain, so each flux is \
 used while only one can match. It cannot make a second modifier of its own \
-type. How a flux maps one resistance's tier to the other's is not \
-established, so the odds leave the tier out, and a flux that lands below \
-the floor counts as a miss. Each Chaos Orb and slam for "any top-tier resistance" is \
+type. Since 1.0.3 the Void Flux's odds count the chaos tier a cold \
+resistance becomes (void-flux-cold-tiers: simulator (Craft of Exile 2), \
+not measured in game; cold T2 becomes chaos T2): one that lands below the \
+floor is a miss. How the other fluxes, and a Void Flux on fire or \
+lightning, map a tier is not recorded, so their odds leave the tier out. \
+Each Chaos Orb and slam for "any top-tier resistance" is \
 a manual step: the helper cannot tell which resistance the flux will want. \
 The desecrated suffix is a blocker (top-tier Intelligence or a resistance): \
 with the suffixes full, a Perfect Exalted Orb can only land a prefix. Only \
@@ -23,7 +26,7 @@ blocker off before the desecration for Spirit; with the blocker gone, one \
 suffix is left open."""
 # Each desecration names the target lord's omen beside the Necromancy omen
 # (docs/models/crafting-slots-spec.md, "`lord-omen`").
-relies_on = ["lord-with-side-omen", "lord-omen-classes", "open-side-landing"]
+relies_on = ["lord-with-side-omen", "lord-omen-classes", "open-side-landing", "void-flux-cold-tiers"]
 
 [[start]]
 rarity = ["rare"]

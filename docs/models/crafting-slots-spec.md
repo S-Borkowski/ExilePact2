@@ -35,14 +35,22 @@ recorded with the one used and why. No news site, wiki or community guide
 is a source for a new fact; a fact that rests only on one keeps its label
 until an accepted source or an in-game check confirms it.
 
+Since 2026-12-21 (the owner's rule), Craft of Exile 2 simulates the game's
+behaviour closely enough that what it does is taken as confirmed game
+behaviour: a simulator result wins over a community guide, and the routes
+may act on it as on any other confirmed fact. GGG's own text still wins
+over the simulator where the two disagree. A simulator fact keeps its own
+label, because this project did not observe it in the game.
+
 Each fact carries one label:
 
 | Label | Means | From the research's label |
 |---|---|---|
 | measured | Observed in the game by this project, with the session named. | (none yet; no crafting rule has been measured) |
 | documented | Stated by GGG's patch notes or poe2db's item and keyword text (before 1.0, the wiki's copy of patch notes too). | `documented` |
-| simulator | What Craft of Exile 2's simulator did, tried repeatedly with the number of tries given. Its full wording, in a fact, a document or the app, is exactly `simulator (Craft of Exile 2), not measured in game`. A site's hard-coded behaviour is not evidence about the game, so this label never becomes documented or measured without another source. | `simulator` |
+| simulator | What Craft of Exile 2's simulator did, tried repeatedly with the number of tries given. Its full wording, in a fact, a document or the app, is exactly `simulator (Craft of Exile 2), not measured in game`. By the owner's rule of 2026-12-21 it counts as confirmed game behaviour; it still never becomes documented or measured without another source (measured means observed in the game by this project). | `simulator` |
 | not established | Stated only by a community guide (named in the fact), inferred from other facts, or answered by no source. | `community` and `not established` |
+| refuted | A claim an accepted source contradicts. The row is kept so its id and its history stay findable; no route relies on it, and no blueprint may name it in `relies_on`. | (none) |
 
 A route may rely on a not-established or a simulator fact; when it does,
 its blueprint names the fact's id in `relies_on`. `ch-blueprint` knows
@@ -76,7 +84,8 @@ label to measured and names the session; it does not change the id.
 | `hybrid-one-slot` | documented | A hybrid modifier, one modifier with two stat lines, takes one slot on its side like any other. A community guide adds that the plain tooltip folds its value into a matching single-stat line, so one shown line may be two modifiers summed (not measured here). | https://poe2db.tw/us/Boots_dex, fetched 2026-10-28 (a hybrid is listed as one modifier); https://mobalytics.gg/poe-2/guides/crafting-basics-part-1, fetched 2026-10-30 |
 | `fracture-four-mods` | documented | A Fracturing Orb needs a rare item with at least four fracturable modifiers and no fractured modifier, and fractures one, picked at random. Before 1.0 any four modifiers were enough. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17 |
 | `breach-contempt-fractured-crafted` | documented | The modifier added by Essence of the Breach, by Potent Liquid Contempt and by Ancient Potent Liquid Contempt is both fractured and crafted (since 1.0). So it never leaves the item, it is the item's one crafted modifier for good (`one-crafted-one-desecrated`), and a Fracturing Orb no longer works on that item (`fracture-four-mods`). GGG's notes call Potent Liquid Contempt "Ancient Liquid Contempt"; poe2db's name is used. | https://pathofexile2.com/community/post/683, https://poe2db.tw/us/Essence and https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17 |
-| `flux-one-random` | documented | A Blazing, Chilling, Crackling or Void Flux converts one random matching resistance modifier to its own type; before 1.0 it converted every matching one. It can also no longer make several modifiers of one type, which is read here as: an item that already holds a resistance modifier of the flux's own type has nothing it can convert, whatever else it holds. That the flux is then refused is simulator (Craft of Exile 2), not measured in game: Blazing on fire and cold in 100 of 100 tries, Chilling and Crackling on cold and lightning in 200 of 200 each (Void with a chaos resistance was not tried). The sources say only "random": that two matching resistances are equally likely is simulator (Craft of Exile 2), not measured in game (100 and 100 of 200 tries, https://beta.craftofexile.com/?game=poe2). | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
+| `flux-one-random` | documented | A Blazing, Chilling, Crackling or Void Flux converts one random matching resistance modifier to its own type; before 1.0 it converted every matching one. It can also no longer make several modifiers of one type, which is read here as: an item that already holds a resistance modifier of the flux's own type has nothing it can convert, whatever else it holds. That the flux is then refused is simulator (Craft of Exile 2), not measured in game: Blazing on fire and cold in 100 of 100 tries, Chilling and Crackling on cold and lightning in 200 of 200 each (Void with a chaos resistance was not tried). The sources say only "random": that two matching resistances are equally likely is simulator (Craft of Exile 2), not measured in game (100 and 100 of 200 tries, https://beta.craftofexile.com/?game=poe2). A flux leaves a fractured resistance unchanged: on a fractured cold resistance the simulator changed nothing in 20 of 20 tries and reported the craft a success (simulator (Craft of Exile 2), not measured in game; which flux, and whether another matching resistance was on the item, were not recorded). | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
+| `void-flux-cold-tiers` | simulator | A Void Flux makes of a cold resistance a chaos resistance whose tier follows the cold one's: cold T8 becomes chaos T6, T7 chaos T5, T6 chaos T4, T5 and T4 chaos T3, T3 and T2 chaos T2, T1 chaos T1; 20 tries for each of the eight cold tiers, simulator (Craft of Exile 2), not measured in game. The tries were read by the site's tier index (its key's trailing number, higher is better: a static reading of the site), turned into the app's tiers (T1 best; cold resistance has eight tiers, T1 to T8 at levels 82, 71, 60, 50, 38, 26, 14 and 1, and chaos resistance six, T1 to T6 at levels 81, 68, 56, 44, 30 and 16, in every class that holds them, read in `apps/crafting-helper/data/classes/` 2026-12-21). That the two orders agree was read on the site on 2026-12-21: its cold rows are 8 and its chaos rows 6, with the app's levels and ranges, 0 mismatches in 66 lists. Not recorded: where the value falls inside the new tier, any other flux, and a Void Flux on fire or lightning (one cold T5 that became fire T5 has no recorded number of tries and is left out). | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data); its tier rows read 2026-12-21 |
 | `desecrate-adds-unrevealed` | documented | A bone adds one unrevealed desecrated modifier to a rare; the Well of Souls reveals it as one of three offered modifiers. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
 | `desecrate-no-free-slot` | documented | A desecration needs no free slot: on a full item it first removes a random modifier. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29 |
 | `mark-desecration-removes-mark` | documented | Desecrating an item that holds the Mark of the Abyssal Lord always removes the mark, and the unrevealed desecrated modifier that replaces it is of a higher tier. | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
@@ -94,12 +103,13 @@ label to measured and names the session; it does not change the id.
 | `omens-active-before-use` | not established | A Necromancy omen must be active before the bone is used and Abyssal Echoes before the reveal (maxroll's Abyss and crafting guides). | https://maxroll.gg/poe2/resources/abyss, fetched 2026-10-29 |
 | `necromancy-without-pool` | not established | What Sinistral Necromancy does on a class with no desecrated prefixes (body armour, gloves, boots, helmets): a reveal of ordinary prefixes, by the wiki's observation; no test of it by this project or a named tester is known. | https://poe2db.tw/us/Desecrated_Modifiers, fetched 2026-10-29; https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50) |
 | `removal-equally-likely` | not established | Each modifier an Orb of Annulment may take is equally likely to go (poe2db says only "random"). | https://poe2db.tw/us/Orb_of_Annulment, fetched 2026-10-29 |
-| `abyss-mark-unfracturable` | not established | The Mark of the Abyssal Lord, the modifier Essence of the Abyss adds, is never the one a Fracturing Orb picks (Mobalytics' SSF and Lightning Arrow crafting guides, before 1.0). The simulator contradicts them: it picked the mark in 46 of 200 tries on a rare with three other modifiers (simulator (Craft of Exile 2), not measured in game). GGG and poe2db do not say whether the mark is fracturable. So the routes do not count the mark towards the orb's four modifiers, and give the orb's odds as unknown while the mark is on the item. | https://mobalytics.gg/poe-2/guides/ssf-crafting and https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, fetched 2026-10-30; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `abyss-mark-unfracturable` | refuted | The claim was that the Mark of the Abyssal Lord, the modifier Essence of the Abyss adds, is never the one a Fracturing Orb picks (Mobalytics' SSF and Lightning Arrow crafting guides, before 1.0). The simulator contradicts it: it picked the mark in 46 of 200 tries on a rare with three other modifiers (simulator (Craft of Exile 2), not measured in game). GGG and poe2db do not say whether the mark is fracturable, so no GGG text outweighs the simulator here. By the owner's rule of 2026-12-21 the routes count the mark like any other modifier; see `abyss-mark-fracturable`. | https://mobalytics.gg/poe-2/guides/ssf-crafting and https://mobalytics.gg/poe-2/guides/lightning-arrow-crafting, fetched 2026-10-30; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `abyss-mark-fracturable` | simulator | The Mark of the Abyssal Lord is one of the modifiers a Fracturing Orb counts towards its four and may pick: on a rare with the mark and three other modifiers the orb could be used and fractured the mark in 46 of 200 tries, about one in four, each modifier as likely (simulator (Craft of Exile 2), not measured in game). So where the item holds the mark, the orb's odds are the targets over every modifier it may pick, the mark included. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `desecrated-unfracturable` | documented | A revealed desecrated modifier cannot be fractured, so a Fracturing Orb never picks it. GGG wins over the simulator here, which picked one in 52 of 200 tries. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Keywords, fetched 2026-12-17; https://mobalytics.gg/poe-2/guides/ssf-crafting, fetched 2026-10-30 |
 | `unrevealed-unfracturable` | simulator | A Fracturing Orb never picks an unrevealed desecrated modifier: on a rare with three other modifiers it took one of those in all 200 tries (simulator (Craft of Exile 2), not measured in game). The documented rule names desecrated modifiers without saying whether an unrevealed one is meant. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `fracture-count-excludes-unfracturable` | not established | A modifier that cannot be fractured (a desecrated one, revealed or not) does not count towards the four a Fracturing Orb needs. That is GGG's "four fracturable modifiers" read literally. The simulator counts any four explicit modifiers instead, which contradicts that text, so it is not followed. | https://pathofexile2.com/community/post/683, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
-| `full-desecration-same-side` | not established | On an item whose side is full, a desecration with that side's Necromancy omen removes its random modifier from that side (inferred from `desecrate-no-free-slot` and `side-necromancy`; maxroll's rescue of a full rare relies on it). | https://poe2db.tw/us/Desecrated_Modifiers and https://poe2db.tw/us/Omen, fetched 2026-10-29; https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2, reviewed 2026-10-30 (issue #35) |
-| `essence-full-side-removal` | simulator | With no Crystallisation omen, when the side a swap currency's modifier belongs to is full, the modifier it removes comes from that side; when every modifier on that side is fractured, the currency is refused. Before 1.0 only Mobalytics' essences guide said so (the owner states it too, 2026-10-30). On 2026-12-17 the simulator removed only from the added modifier's side in every try: a prefix essence on three prefixes and one suffix (65, 64 and 71 of 200 over the three prefixes), on three and three (77, 60 and 63 of 200), a suffix essence on three and three (suffixes only); with the added side's three modifiers fractured it refused 200 of 200. simulator (Craft of Exile 2), not measured in game; GGG and poe2db say nothing of the side. In-game check 8 settles it. | https://mobalytics.gg/poe-2/guides/essences, fetched 2026-10-30; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `full-desecration-same-side` | simulator | On an item whose side is full, a desecration with that side's Necromancy omen removes its random modifier from that side. On 2026-12-17 a bone with Sinistral Necromancy removed a prefix in every try: on three prefixes and one suffix (72, 67 and 61 of 200 over the three prefixes) and on three and three (58, 61 and 81 of 200). simulator (Craft of Exile 2), not measured in game. GGG and poe2db do not name the side; `desecrate-no-free-slot` and `side-necromancy` agree with it, and maxroll's rescue of a full rare relies on it. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data); https://poe2db.tw/us/Desecrated_Modifiers and https://poe2db.tw/us/Omen, fetched 2026-10-29; https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2, reviewed 2026-10-30 (issue #35) |
+| `essence-full-side-removal` | simulator | With no Crystallisation omen, when the side a swap currency's modifier belongs to is full, the modifier it removes comes from that side; when every modifier on that side is fractured, the currency is refused. Before 1.0 only Mobalytics' essences guide said so (the owner states it too, 2026-10-30). On 2026-12-17 the simulator removed only from the added modifier's side in every try: a prefix essence on three prefixes and one suffix (65, 64 and 71 of 200 over the three prefixes), on three and three (77, 60 and 63 of 200), a suffix essence on three and three (suffixes only); with the added side's three modifiers fractured it refused 200 of 200. simulator (Craft of Exile 2), not measured in game; GGG and poe2db say nothing of the side. In-game check 8 would make it measured. | https://mobalytics.gg/poe-2/guides/essences, fetched 2026-10-30; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `essence-takes-desecrated` | not established | An essence swap's removal (a Perfect or corrupted essence used on a rare) may take a revealed desecrated modifier on its side, as it may take an ordinary one; each modifier it may take is then equally likely (`removal-equally-likely`). This is the owner's account of 2026-12-18, of a Talisman whose prefixes were a fractured one, a revealed desecrated one and an ordinary one. No accepted source says either way: GGG's 1.0 notes and poe2db's item texts say only that the removal is random, and the simulator was not tried on it. The route chance follows both takes; the preview shows one (§ "The side-only recovery loop"). | the owner's account, 2026-12-18; https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
 | `crystallisation-special-essences` | not established | Omen of Sinistral (Dextral) Crystallisation acts on Essence of Hysteria, Delirium, Horror, Insanity and the Breach as it does on a Perfect essence: the essence's removal is taken only from the omen's side. The omens name "corrupted" essences, and these single-tier essences are taken to be corrupted ones; only Essence of the Abyss's type was read as corrupted (`side-crystallisation`), and the essence page labels none. No source was read for the other five. | https://poe2db.tw/us/Omen, fetched 2026-12-17; https://poe2db.tw/us/Essence, fetched 2026-10-30 |
 | `lord-with-side-omen` | not established | A lord's omen (Omen of the Sovereign for Ulaman, the Liege for Amanamu, the Blackblooded for Kurgal) and a Sinistral or Dextral Necromancy omen used on one desecration both apply: the desecrated modifier is that lord's, on that side (the domistae codex; poe2db documents each omen alone, a lord's omen guaranteeing that lord's modifier on a weapon or jewellery desecration). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks and https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#abyss, fetched 2026-10-30; https://poe2db.tw/us/Omen, fetched 2026-10-28 |
@@ -107,9 +117,10 @@ label to measured and names the session; it does not change the id.
 | `catalysing-with-side-omen` | not established | Omen of Catalysing Exaltation and a Sinistral or Dextral Exaltation omen used on one Exalted Orb both apply: the catalyst's favour and the side restriction (the domistae codex says omens of different kinds stack; no source tests these two together). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens, fetched 2026-10-30 |
 | `family-excludes` | simulator | Two explicit modifiers that share any family name exclude each other, a prefix and a suffix included: a random add never brings a modifier sharing a family with one on the item. The family lists are poe2db's, used unchanged; the simulator's own lists matched them on 19 of 19 spot-checked modifiers across eight classes (one difference outside the check, a jewel liquid emotion), and its code applies the same any-shared-name rule. simulator (Craft of Exile 2), not measured in game. | https://poe2db.tw/us/Boots_dex, fetched 2026-10-28; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `chaos-replacement-family` | simulator | The modifier a Chaos Orb adds may be of the family of the modifier it removed, and is never of a family still on the item after the removal. On boots with four modifiers the removal varied over all four and the new modifier avoided the families that stayed; on a rare with one fractured and one other modifier the other was removed in 200 of 200 tries, and in 2 of them the same modifier came back. simulator (Craft of Exile 2), not measured in game. GGG and poe2db say only that it removes a random modifier and adds a random one. | https://poe2db.tw/us/Chaos_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
-| `chaos-replacement-side` | not established | The modifier a Chaos Orb adds may land on either side that has a free slot once the removal is made, like an Exalted Orb's add. No source states the side; the simulator's tries were not counted by side, so this is inferred from `exalt-adds-one` and `open-side-landing`. On a rare with only a fractured modifier the simulator adds without removing anything, which its own tester called a quirk of the site; no route uses it. | https://poe2db.tw/us/Chaos_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
-| `swap-family-refused` | simulator | A swap currency (a Perfect or corrupted essence, an alloy or a liquid emotion: it removes a random modifier and adds a known one) is refused while the item holds a modifier sharing a family with the one it adds, at any tier, and the item stays unchanged; nothing is removed to make room. Tried over thirty such cases on 2026-12-17: Essence of Hysteria on eight classes, five Perfect essences, Delirium, Horror, Insanity, the Abyss (its mark on either side), the Breach, seven alloys and a liquid emotion, 100 to 400 tries each, refused in every try, with controls without the family where the removal varied over every modifier. The same when the conflicting modifier is fractured, and when it is on the side a Crystallisation omen excludes. The site's own code drops the candidate before any removal, so the tries confirm that path rather than the game. Perfect Essence of the Infinite, which has three outcomes, was not refused. simulator (Craft of Exile 2), not measured in game. GGG's 1.0 notes and poe2db's item texts say only "remove a random modifier, then add one", so what the game does stays not established; in-game checks 4 and 5 settle it. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
-| `crafted-second-refused` | simulator | A second crafted currency (a Perfect or corrupted essence, an alloy, a liquid emotion) on an item that already has a crafted modifier is refused, and the first crafted modifier stays, even when it is fractured: 200 of 200 tries each for Essence of Hysteria and Mystic Alloy after Essence of Horror. The limit of one is documented (`one-crafted-one-desecrated`); refusal rather than replacement is simulator (Craft of Exile 2), not measured in game. In-game check 6 settles it. | https://poe2db.tw/us/Keywords, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `chaos-replacement-side` | not established | The modifier a Chaos Orb adds may land on either side that has a free slot once the removal is made, like an Exalted Orb's add. No source states the side; the simulator's tries were not counted by side, so this is inferred from `exalt-adds-one` and `open-side-landing`. | https://poe2db.tw/us/Chaos_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `chaos-only-fractured-adds` | simulator | On a rare whose only modifier is fractured, a Chaos Orb adds one modifier and removes none: on boots it did so in 200 of 200 tries (simulator (Craft of Exile 2), not measured in game). It never removes the fractured one (`fractured-not-removed`), and where the add lands is `chaos-replacement-side`'s. The tester then took it for something the site alone does; by the owner's rule of 2026-12-21 the simulator's answer stands. Not tried: an item with two or more modifiers, all fractured; any class but boots; and which Chaos Orb grade the tries used is not recorded. The helper applies the rule to every class and to every grade (a Greater or Perfect Chaos Orb still keeps its Minimum Modifier Level), on this one record. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `swap-family-refused` | simulator | A swap currency (a Perfect or corrupted essence, an alloy or a liquid emotion: it removes a random modifier and adds a known one) is refused while the item holds a modifier sharing a family with the one it adds, at any tier, and the item stays unchanged; nothing is removed to make room. Tried over thirty such cases on 2026-12-17: Essence of Hysteria on eight classes, five Perfect essences, Delirium, Horror, Insanity, the Abyss (its mark on either side), the Breach, seven alloys and a liquid emotion, 100 to 400 tries each, refused in every try, with controls without the family where the removal varied over every modifier. The same when the conflicting modifier is fractured, and when it is on the side a Crystallisation omen excludes. The site's own code drops the candidate before any removal. Perfect Essence of the Infinite, which has three outcomes, was not refused. simulator (Craft of Exile 2), not measured in game. GGG's 1.0 notes and poe2db's item texts say only "remove a random modifier, then add one", which does not contradict the refusal, so by the owner's rule of 2026-12-21 the simulator's answer stands; in-game checks 4 and 5 would make it measured. | https://pathofexile2.com/community/post/683 and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `crafted-second-refused` | simulator | A second crafted currency (a Perfect or corrupted essence, an alloy, a liquid emotion) on an item that already has a crafted modifier is refused, and the first crafted modifier stays, even when it is fractured: 200 of 200 tries each for Essence of Hysteria and Mystic Alloy after Essence of Horror. The limit of one is documented (`one-crafted-one-desecrated`); refusal rather than replacement is simulator (Craft of Exile 2), not measured in game. In-game check 6 would make it measured. | https://poe2db.tw/us/Keywords, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `fracture-equally-likely` | simulator | A Fracturing Orb picks each modifier it can fracture with equal chance: on a rare with four modifiers its 200 tries fell 50, 51, 44 and 55. simulator (Craft of Exile 2), not measured in game; GGG and poe2db say "random". | https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `fracture-any-class` | simulator | No item class the helper covers is unfracturable: the simulator offers the Fracturing Orb on every equipment class and every jewel (it does not offer it on charms, flasks, relics or strongboxes, which the helper does not cover). simulator (Craft of Exile 2), not measured in game; no GGG or poe2db text names an exception. | https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `rare-jewel-two-two` | not established | A rare jewel holds at most two prefixes and two suffixes (the owner's default of 2026-10-29, which `ch-data`'s affix limits carry). poe2db's 1.0 keyword text gives three and three for a rare and names no exception. In-game check 7 settles it. | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
@@ -122,8 +133,10 @@ label to measured and names the session; it does not change the id.
 
 ### Which blueprint relies on which not-established fact
 
-The simulator rows are listed here too: a simulator result is no evidence
-about the game. A documented fact needs no naming, so `fractured-not-removed`
+The simulator rows are listed here too: a simulator result counts as
+confirmed game behaviour by the owner's rule of 2026-12-21, but this
+project has not observed it in the game, so a route that rests on one
+names it. A documented fact needs no naming, so `fractured-not-removed`
 and `desecrated-unfracturable` left this table with 1.0. A blueprint that 1.0
 made impossible is retired from the app
 ([`blueprints.md`](../crafting-helper/blueprints.md) says which); a row that
@@ -138,7 +151,7 @@ still names it then describes its retired file.
 | `omens-active-before-use` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `weapons-physical-generic`, `body-armours-single-prefix`, `full-rare-desecration-rescue`, `fractured-essence-swap`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | The desecrations' Necromancy omen and the reveals' Abyssal Echoes; the last-target desecration (§ "The last-target desecration") brings them to the three blueprints that had none, and to the two chaos reroll blueprints. `jewellery-catalyst-exalt`'s Catalysing and side omens are active before each slam. |
 | `necromancy-without-pool` | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` | Desecrating for an ordinary prefix target on an armour class. |
 | `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives, and the route chance that follows the swap's take of a target (§ "The side-only recovery loop"). The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it, and a removal whose possible takes leave different things behind splits into outcomes by it, which decides how often the safe swap is reached (§ "Safe swaps"). Since 1.0.2 every state-ordered blueprint but `fractured-essence-swap` carries the safe swap, and the six others split the removals before it into outcomes by the same fact, though they take it only where its removal is certain (§ "Safe swaps"). |
-| `abyss-mark-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The mark does not count towards the Fracturing Orb's four modifiers, and the orb's odds are unknown while it is on the item. |
+| `abyss-mark-fracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The mark counts towards the Fracturing Orb's four modifiers and is in the pool the orb's odds are over. |
 | `unrevealed-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's odds leave an unrevealed desecrated modifier out. |
 | `fracture-count-excludes-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's step asks four modifiers that can be fractured: a desecrated one, revealed or not, is not counted. |
 | `full-desecration-same-side` | `full-rare-desecration-rescue` | The rescue desecrates a full side; its random removal is taken from that side. |
@@ -151,6 +164,8 @@ still names it then describes its retired file.
 | `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict, and since 1.0.2 `rare-clean-then-slam` and `close-a-side` for their plain Chaos Orb's add as well (§ "Regal, Alchemy and Chaos in state order"). |
 | `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` does the same for each modifier its removal may take (§ "Regal, Alchemy and Chaos in state order"). |
 | `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target on either side with a free slot once the removal is made; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` counts one only where its side has that free slot whichever modifier the removal takes. |
+| `chaos-only-fractured-adds` | `close-a-side`, `rare-clean-then-slam` | Since 1.0.3 the plain Chaos Orb step fits a rare whose only modifier is fractured, adds a target on a side with a free slot and removes nothing, and its odds are the add's alone (§ "Regal, Alchemy and Chaos in state order"). |
+| `void-flux-cold-tiers` | `close-a-side`, `rare-clean-then-slam`, `essence-desecrate-double-slam`, `magic-augment-essence`, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first`, `amulets-resist-spirit` | Since 1.0.3 a Void Flux on cold resistances of a known tier counts the chaos tier each becomes: a match below the target's floor is no hit, and with none at the floor the state-ordered flux does not fit (§ "A flux in state order"); `amulets-resist-spirit`'s listed Void Flux step counts it the same way. |
 | `swap-family-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap whose modifier's family is on the item is not a candidate (§ "Swap currency and modifier conflicts"). Every swap the engine plans, in listed or state order, follows the same conflict value; the blueprints that name a swap need not name the fact for that. |
 | `crafted-second-refused` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap is not a candidate on an item that holds a crafted modifier. |
 | `fracture-equally-likely` | `fracture-first`, `chaos-reroll-fracture-first` | The fracture step's odds are the targets' share of the modifiers it can fracture, in the listed `fracture-first` as in the reroll route. |
@@ -237,12 +252,12 @@ of the rarity the item has after the currency.
 | + `omen-of-light` | A desecrated modifier. | The desecrated modifier goes. | `light-removes-desecrated` |
 | `chaos-orb` + `omen-of-whittling` | A rare item. | The lowest-level modifier goes, then one random modifier is added, on a side not established. | `whittling-lowest`, `whittling-mod-level` |
 | `chaos-orb`, Greater, Perfect (the reroll, § "Chaos reroll") | A rare item whose one unfractured modifier is a non-target, and a missing target the orb can add. | That modifier goes, then one random modifier is added: never of a family that stays, possibly of the removed one's family, on a side with a free slot once the removal is made. | `chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
-| `chaos-orb`, Greater, Perfect (a state-ordered add since 1.0.2, § "Regal, Alchemy and Chaos in state order") | A rare item whose every modifier that is not fractured is a non-target, and a missing target the orb can add whichever of them it removes. | One of those modifiers goes, then one random modifier is added by the reroll's rules. | `chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
-| `fracturing-orb` (listed blueprints and `chaos-reroll-fracture-first`) | A rare item with no fractured modifier and at least four explicit modifiers that are not desecrated, not unrevealed and not the Mark of the Abyssal Lord. | No slot changes: one of those modifiers, picked at random, becomes fractured. Its odds for a target are the targets among them over their number (equal chance each is how "random" is read here; the simulator's 200 tries fell 50, 51, 44 and 55). With the mark on the item the odds are unknown, because whether the orb can pick it is not established; the in-game check that settles it is in `patch-1-0.md` § "Not established". | `fracture-four-mods`, `desecrated-unfracturable`, `unrevealed-unfracturable`, `fracture-count-excludes-unfracturable`, `abyss-mark-unfracturable`, `fracture-equally-likely`, `fracture-any-class` |
+| `chaos-orb`, Greater, Perfect (a state-ordered add since 1.0.2, § "Regal, Alchemy and Chaos in state order") | A rare item whose every modifier that is not fractured is a non-target, and a missing target the orb can add whichever of them it removes; or, since 1.0.3, a rare item whose only modifier is fractured, and a missing target of another family on a side with a free slot. | One of those modifiers goes, then one random modifier is added by the reroll's rules. Beside a lone fractured modifier nothing goes: one random modifier is added on a side with a free slot (`chaos-only-fractured-adds`), and a listed Chaos Orb's odds there are the add's alone. | `chaos-replacement-family`, `chaos-replacement-side`, `chaos-only-fractured-adds`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
+| `fracturing-orb` (listed blueprints and `chaos-reroll-fracture-first`) | A rare item with no fractured modifier and at least four explicit modifiers that are not desecrated and not unrevealed (the Mark of the Abyssal Lord counts among them). | No slot changes: one of those modifiers, picked at random, becomes fractured. Its odds for a target are the targets among them over their number (equal chance each is how "random" is read here; the simulator's 200 tries fell 50, 51, 44 and 55). The mark is one of the modifiers it may pick, so where the item holds it the odds are still the targets over the pool: one target among the mark and three others is 1 in 4. | `fracture-four-mods`, `desecrated-unfracturable`, `unrevealed-unfracturable`, `fracture-count-excludes-unfracturable`, `abyss-mark-fracturable`, `fracture-equally-likely`, `fracture-any-class` |
 | Perfect and special essences (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach): the essence swap (engine-only in state order) | A rare item, a modifier the removal may take, and room on the added modifier's side once the removal is made. | Like a Chaos Orb whose added modifier is chosen: one modifier goes, then the essence's modifier is added on its side. Essence of the Breach's modifier arrives fractured as well as crafted, so nothing removes it and no later crafted currency fits the item. The removal is taken from the Crystallisation omen's side; with no omen, from the side the essence's modifier belongs to when that side is full; otherwise from either side. It may take any modifier that is not fractured, the Abyss mark and desecrated ones included (they are exclusions of a Fracturing Orb only). Certain when every modifier it may take is a non-target. With a modifier of its modifier's family on the item, the conflict value decides (§ "Swap currency and modifier conflicts"): refused as shipped; forced, the removal is that modifier. With a crafted modifier on the item it is refused. | `essence-magic-to-rare`, `one-crafted-one-desecrated`, `side-crystallisation`, `crystallisation-special-essences`, `essence-full-side-removal`, `essence-takes-desecrated`, `fractured-not-removed`, `removal-equally-likely`, `breach-contempt-fractured-crafted`, `swap-family-refused`, `crafted-second-refused`, `family-excludes` |
 | An alloy (listed blueprints, and state order's safe swap) | A rare item with no crafted modifier and a modifier the removal may take. | Like the essence swap: one modifier goes, from the Crystallisation omen's side when one is active, else from its modifier's side when that side is full, then the alloy's crafted modifier is added on its side. A conflict is decided as for the essence swap. | `alloy-counts-as-crafted`, `side-crystallisation`, `fractured-not-removed`, `essence-full-side-removal`, `swap-family-refused`, `crafted-second-refused` |
 | A liquid emotion (listed blueprints, and state order's safe swap) | A rare jewel with no crafted modifier and a modifier the removal may take. | Like the alloy. Potent Liquid Contempt and Ancient Potent Liquid Contempt (a Time-Lost jewel for the Ancient one): the liquid's modifier is fractured, crafted, and allows one modifier more on the side it is not on. Nothing takes it off again, so the extra slot stays, the liquid's own slot stays used, and no later liquid emotion or other crafted currency fits the jewel. | `breach-contempt-fractured-crafted`, `one-crafted-one-desecrated`, `fractured-not-removed`, `swap-family-refused`, `crafted-second-refused` |
-| `blazing-flux`, `chilling-flux`, `crackling-flux`, `void-flux` | An item with a resistance modifier the flux converts and none of the flux's own type (fire for Blazing, cold for Chilling, lightning for Crackling, chaos for Void). With one of its own type on the item the flux is never planned and has no odds: it cannot make a second, and the simulator refused it in every try (Void was not tried). | No slot changes: one matching resistance modifier, picked at random, becomes the flux's type. When the item meets the condition and no matching modifier is fractured, one matching modifier is certain to be converted; with two, each is one chance in two, the equal chance being the simulator's. A fractured resistance is not altered; whether a flux can be spent on it is not established. | `flux-one-random`, `fractured-not-removed` |
+| `blazing-flux`, `chilling-flux`, `crackling-flux`, `void-flux` | An item with a resistance modifier the flux converts and none of the flux's own type (fire for Blazing, cold for Chilling, lightning for Crackling, chaos for Void). With one of its own type on the item the flux is never planned and has no odds: it cannot make a second, and the simulator refused it in every try (Void was not tried). | No slot changes: one matching resistance modifier, picked at random, becomes the flux's type. When the item meets the condition and no matching modifier is fractured, one matching modifier is certain to be converted; with two, each is one chance in two, the equal chance being the simulator's. A fractured resistance is left unchanged, and a flux can be spent on an item holding one (simulator (Craft of Exile 2), not measured in game, 20 of 20); whether its pick can fall on the fractured one beside one it can alter is not established. The new modifier's tier: since 1.0.3 a Void Flux on a cold resistance of a known tier makes the chaos tier `void-flux-cold-tiers` gives (cold T5 becomes chaos T3), and a match it makes below the target's floor is no hit; for every other flux and source the tier is not recorded and not counted. | `flux-one-random`, `fractured-not-removed`, `void-flux-cold-tiers` |
 
 **The essence swap and an unrevealed modifier** (since 0.2.0, the shipped
 `fractured-essence-swap`). The removal in the row above may take an
@@ -556,9 +571,10 @@ the next step.
 
 ### A flux in state order
 
-Added 2026-12-19 (1.0.2). Our rule, on `flux-one-random` (documented) and
-`fractured-not-removed` (documented); the model and the engine both
-implement it.
+Added 2026-12-19 (1.0.2). Our rule, on `flux-one-random` (documented),
+`fractured-not-removed` (documented) and, since 1.0.3,
+`void-flux-cold-tiers` (simulator); the model and the engine both
+implement it, the tier the engine alone.
 
 - **The step.** A `convert` step with `bind = "any-remaining"` (the
   validator asks a convert step for a binding); its alternatives are the
@@ -590,7 +606,12 @@ implement it.
      for Crackling, fire, cold or lightning for Void) that is not a
      target, not fractured and not unrevealed. A flux that could only turn
      a target does not fit, and a fractured resistance is not altered
-     (`fractured-not-removed`).
+     (`fractured-not-removed`; the simulator left one unchanged, 20 of 20);
+  4. since 1.0.3, for a Void Flux whose matches that are not targets are
+     all cold resistances of a known tier: at least one of them becomes a
+     chaos tier at the aimed target's floor or better
+     (`void-flux-cold-tiers`). Where none does, it does not fit, and the
+     reason names the best chaos tier it makes and the floor.
 
   The first alternative that fits is taken, and it aims at the first
   missing target of its type, in target order.
@@ -599,25 +620,36 @@ implement it.
   the item (its matches): certain with one match, or when no match is a
   target; with k of n matches no target, k in n, the equal chance being
   the simulator's. Unknown, with the reason, when a match is fractured
-  (whether a flux can be spent on it is not established), when a modifier
+  (a flux leaves it unchanged, simulator (Craft of Exile 2), not measured
+  in game, 20 of 20; whether its pick can fall on the fractured one is not
+  established), when a modifier
   of several resistances touches the flux, or when a resistance modifier
-  did not join the data. Whether the new modifier reaches the target's
-  floor is not counted: how a flux maps tiers is not established, so the
-  odds leave the tier out. A convert is **certain** when its odds are.
+  did not join the data. Since 1.0.3 a Void Flux whose matches that are
+  not targets are all cold resistances of a known tier counts the tier
+  (`void-flux-cold-tiers`, simulator): its hits are those matches whose
+  chaos tier is at the target's floor or better, k of n matches, and the
+  basis names each cold tier and the chaos tier it becomes. For every
+  other flux, a Void Flux with a fire or lightning match, or a cold match
+  of no known tier, whether the new modifier reaches the floor is not
+  counted, and the basis says which mapping is not recorded (or which
+  tier is not known). A convert is **certain** when its odds are.
 - **Risk.** When a match is a target, the step names those targets, out
   of its matches that are not fractured, in the form a removal that may
   take a target uses (`Takes a target 1 in 2: ...`).
 - **The hit** (§ "Projection"): the first match, in the item's order,
-  that is not a target, not fractured and not unrevealed becomes the
-  aimed target at its floor, in its own slot. Nothing else changes: a
+  that is not a target, not fractured and not unrevealed (for a Void Flux
+  whose tier is counted, the first of those that reaches the floor)
+  becomes the aimed target at its floor, in its own slot. Nothing else changes: a
   convert changes no slot count and adds no crafted modifier.
 - **The next step.** A certain convert taken as the first candidate is
   not passed over for a later certain removal (§ "Certain removals
   first"); listed before `remove`, it turns the modifier that removal
   might have taken.
 - **Its miss** (§ "Route chance and expected uses"): a certain convert
-  cannot miss. An uncertain one turns a target instead, with the share
-  its odds leave. What that leaves is not followed: the turned modifier
+  cannot miss. An uncertain one turns a target instead, or, for a Void
+  Flux whose tier is counted, a cold resistance into a chaos tier below
+  the floor, with the share its odds leave. What that leaves is not
+  followed: the turned modifier
   is of the aimed type at a tier not established, which is no state the
   chain has. A route that can reach an uncertain convert has an unknown
   route chance, naming that step.
@@ -625,7 +657,9 @@ implement it.
   (`fire`, `cold`, `lightning` or `chaos`): a plain resistance of that
   type. One that names none is no plain resistance. The model has no
   modifier of several resistances and no modifier that did not join, and
-  gives a convert's certainty only, as for a removal.
+  gives a convert's certainty only, as for a removal. It has no floors,
+  so it does not count a tier (`void-flux-cold-tiers` is the engine's
+  alone), and each model blueprint with the step names that fact.
 
 ### Regal, Alchemy and Chaos in state order
 
@@ -675,24 +709,32 @@ implement them.
   Orb, no omen): the add of § "Chaos reroll" on an item with more than one
   modifier its removal may take. Its removal may take any modifier that is
   not fractured (`fractured-not-removed`), a desecrated or unrevealed one
-  included.
+  included. Since 1.0.3, on a rare whose only modifier is fractured it
+  adds one and removes none (`chaos-only-fractured-adds`, simulator (Craft
+  of Exile 2), not measured in game); with two or more modifiers, all
+  fractured, nothing was recorded and it does not fit.
   - An alternative fits a rare item when every modifier its removal may
     take is a non-target, there is at least one, and a missing target the
     step can place can be added whichever of them it takes: on a side
     with a free slot once that one is gone (`chaos-replacement-side`),
     sharing no family with a modifier that stays (`family-excludes`; the
-    removed one's may come back, `chaos-replacement-family`). In the
-    engine, as for the reroll, a tier at or above the target's floor must
+    removed one's may come back, `chaos-replacement-family`). On a rare
+    whose only modifier is fractured it fits for each missing target the
+    step can place whose family is not that modifier's and whose side has
+    a free slot as the item stands. In the engine, as for the reroll, a tier at or above the target's floor must
     also be at or above the orb's minimum modifier level
     (`currency-min-level`); the model has no floors.
   - It aims at those targets, in target order.
   - Its odds are those a listed route computes for a Chaos Orb's add:
     one random add on the item as it stands, onto the sides with a free
     slot or a modifier the removal may take, times the chance its removal
-    takes a non-target, which is certain here.
+    takes a non-target, which is certain here. Beside a lone fractured
+    modifier there is no removal: the odds are the add's alone, naming
+    `chaos-only-fractured-adds`, and so are a listed Chaos Orb's there.
   - The hit removes the first modifier its removal may take, in the order
     a safe swap's removal lists them (prefixes first, fillers last), and
-    places its first aim.
+    places its first aim; beside a lone fractured modifier it removes
+    nothing and places its first aim.
   - A miss leaves a non-target in that modifier's place; the route chance
     does not follow it.
   - A Chaos Orb with Omen of Whittling stays a removal (§ "Removals"), and
@@ -1109,12 +1151,12 @@ item that shares a family with the modifier the currency adds
 currency must then remove the conflicting modifier, which would make the
 swap certain. GGG's 1.0 notes and poe2db's item texts say only that it
 removes a random modifier and adds one; neither mentions a family already
-on the item, so what the game does is not established. The simulator
-refuses every time and leaves the item unchanged (`swap-family-refused`).
-Its own code drops the candidate before any removal, so its tries confirm
-that code path, not the game. By the owner's rule the refusal is what
-ships, labelled `simulator (Craft of Exile 2), not measured in game`, and
-in-game checks 4 and 5 (`patch-1-0.md` § "Not established") can change it.
+on the item. The simulator refuses every time and leaves the item
+unchanged (`swap-family-refused`); its own code drops the candidate before
+any removal. By the owner's rule of 2026-12-21 a simulator result counts
+as confirmed game behaviour, so the refusal is what ships, labelled `simulator (Craft of Exile 2), not measured in game`, and
+in-game checks 4 and 5 (`patch-1-0.md` § "Not established") would make it
+measured.
 
 **The conflict value.** There is one value per currency kind:
 `perfect-essence`, `corrupted-essence`, `alloy` and `liquid-emotion`. A
@@ -1235,11 +1277,11 @@ annulled without that chance shown.
 
 - **`fracture`**: open while the item holds no fractured modifier. Its one
   alternative is `fracturing-orb`. It fits on a rare with no fractured
-  modifier, at least four modifiers it can fracture (not desecrated, not
-  unrevealed, not the Abyss mark: `fracture-count-excludes-unfracturable`,
-  `abyss-mark-unfracturable`) and a target among them. Its odds are the
-  targets' share of those modifiers (`fracture-equally-likely`). They are
-  unknown while the mark is on the item. The step is certain when every
+  modifier, at least four modifiers it can fracture (not desecrated and
+  not unrevealed: `fracture-count-excludes-unfracturable`; the Abyss mark
+  counts and may be picked: `abyss-mark-fracturable`) and a target among
+  them. Its odds are the targets' share of those modifiers, the mark
+  included (`fracture-equally-likely`). The step is certain when every
   modifier it can pick is a target. No class is known to be unfracturable
   (`fracture-any-class`, a simulator reading the route names). Hit: the
   first target among them, in the item's order, becomes fractured.
@@ -1267,8 +1309,11 @@ annulled without that chance shown.
 
 **With only the fractured modifier left**, the reroll is not open. The
 side slam adds first, and a filler from a missed slam is what the reroll
-then takes. On such an item the simulator adds without removing; its own
-tester called that a quirk of the site, and no route uses it.
+then takes. A Chaos Orb on such an item adds a modifier and removes none
+(`chaos-only-fractured-adds`, simulator (Craft of Exile 2), not measured
+in game): the plain Chaos Orb step of `rare-clean-then-slam` and
+`close-a-side` counts it so (§ "Regal, Alchemy and Chaos in state
+order"), and the reroll's own step stays closed there.
 
 **Side rule `unwanted`** (for `remove-down`): a side that holds a
 removable non-target. A side whose unfractured modifiers are all
@@ -1684,7 +1729,7 @@ When the side holding the missing desecrated target is full, the route
 frees a slot first with the blueprint's `remove` step, whose miss (a
 target taken) the chain already follows as an uncertain removal. So the
 loop's recovery before a desecration is that annulment's miss, not a
-desecration's. `full-desecration-same-side` (not established) is the fact
+desecration's. `full-desecration-same-side` (simulator) is the fact
 a full-side desecration would need; the chain does not need it, because no
 state-ordered route reaches one, and no blueprint relies on it for this
 loop.
@@ -1851,9 +1896,9 @@ target, the targets among them over their number. Both rest on
 measured. What the pool leaves out is named with how that is known, as
 the `fracturing-orb` row of § "What each crafting item does to the slots"
 gives it (`unrevealed-unfracturable`, simulator;
-`fracture-count-excludes-unfracturable`, not established). While the Mark
-of the Abyssal Lord is on the item both are unknown
-(`abyss-mark-unfracturable`, not established).
+`fracture-count-excludes-unfracturable`, not established). The Mark of
+the Abyssal Lord is in the pool like any other modifier, so both stay known
+beside it (`abyss-mark-fracturable`, simulator).
 
 **Better** (our rule). An alternative is better than the remainder when
 either holds, and the app says which in words, the verdict alone (`More

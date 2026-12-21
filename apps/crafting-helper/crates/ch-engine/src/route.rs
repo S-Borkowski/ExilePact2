@@ -1636,7 +1636,7 @@ fn alternative_on(
                 )));
             }
             let unfit = match e.effect {
-                Effect::Fracture => fracture::orb_unfit(ctx, st),
+                Effect::Fracture => fracture::orb_unfit(st),
                 Effect::Convert => flux::own_type_on(st, e.id),
                 _ => None,
             };

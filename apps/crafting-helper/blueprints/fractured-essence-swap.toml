@@ -20,7 +20,8 @@ notes = """
 For a rare whose side is full, one of its modifiers fractured: Essence of \
 Hysteria adds its modifier to that side, and with no Crystallisation omen \
 it removes one of the side's modifiers first, never the fractured one \
-(essence-full-side-removal, not established; a fractured modifier is \
+(essence-full-side-removal, simulator (Craft of Exile 2), not measured in \
+game; a fractured modifier is \
 permanent, documented since 1.0). With only throwaways left to take, the essence's target is \
 certain; a Dusk or Gloam Ring, which holds one fewer modifier on a side, \
 needs only one throwaway beside the fractured one. An unrevealed \

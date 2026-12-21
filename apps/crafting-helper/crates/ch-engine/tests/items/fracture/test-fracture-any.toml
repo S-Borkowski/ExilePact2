@@ -4,7 +4,7 @@ id = "test-fracture-any"
 name = "Test: fracture a target on a fuller rare"
 classes = ["Boots"]
 source = "ch-engine tests"
-relies_on = ["abyss-mark-unfracturable", "unrevealed-unfracturable", "fracture-count-excludes-unfracturable"]
+relies_on = ["abyss-mark-fracturable", "unrevealed-unfracturable", "fracture-count-excludes-unfracturable"]
 
 [[start]]
 rarity = ["rare"]

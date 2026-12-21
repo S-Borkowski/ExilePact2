@@ -4,15 +4,17 @@
 //!
 //! The orb works on an item with no fractured modifier and at least four it
 //! can fracture. A desecrated modifier is not one of them (documented);
-//! neither, as the routes count, is an unrevealed one or the Mark of the
-//! Abyssal Lord, and whether those count is not established.
+//! neither, as the routes count, is an unrevealed one, and whether those
+//! count is not established. The Mark of the Abyssal Lord is an ordinary
+//! modifier to the orb: it counts and may be picked
+//! (`abyss-mark-fracturable`, a simulator reading).
 //!
 //! [`Engine::fracture_gamble`] reads the orb on an item as a gamble (the
 //! pool, the targets in it with their shares, the chance and what is left
 //! out) from these same functions; its odds rest on
 //! `fracture-equally-likely`, a simulator reading.
 
-use ch_blueprint::catalogue::{ESSENCE_OF_THE_ABYSS, PERMANENT_CRAFTED};
+use ch_blueprint::catalogue::PERMANENT_CRAFTED;
 use ch_data::{Kind, Odds};
 use ch_item::{Item, Rarity};
 use serde::Serialize;
@@ -34,22 +36,21 @@ fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
             .any(|e| e.essence.lines == m.templates)
 }
 
-/// The Mark of the Abyssal Lord, the modifier Essence of the Abyss adds.
-fn is_mark(ctx: &Ctx, m: &ModInfo) -> bool {
-    added_by(ctx, &[ESSENCE_OF_THE_ABYSS], m)
+/// Whether the orb counts this modifier towards its four and may pick it:
+/// not fractured, desecrated or unrevealed. The Mark of the Abyssal Lord is
+/// one it may pick (`abyss-mark-fracturable`).
+fn can_fracture(m: &ModInfo) -> bool {
+    !m.fractured && !m.desecrated && !m.unrevealed
 }
 
 /// The modifiers that count towards the orb's four and that it may pick.
-pub(crate) fn fracturable<'a>(ctx: &Ctx, st: &'a State) -> Vec<&'a ModInfo> {
-    st.mods
-        .iter()
-        .filter(|m| !m.fractured && !m.desecrated && !m.unrevealed && !is_mark(ctx, m))
-        .collect()
+pub(crate) fn fracturable(st: &State) -> Vec<&ModInfo> {
+    st.mods.iter().filter(|m| can_fracture(m)).collect()
 }
 
 /// What on the item the orb leaves out, in words, each with how that is
 /// known; empty when every modifier counts.
-fn left_out(ctx: &Ctx, st: &State) -> Vec<&'static str> {
+fn left_out(st: &State) -> Vec<&'static str> {
     let has = |f: &dyn Fn(&ModInfo) -> bool| st.mods.iter().any(f);
     let mut words = Vec::new();
     if has(&|m| m.desecrated && !m.unrevealed) {
@@ -65,31 +66,25 @@ fn left_out(ctx: &Ctx, st: &State) -> Vec<&'static str> {
              (fracture-count-excludes-unfracturable)",
         );
     }
-    if has(&|m| is_mark(ctx, m)) {
-        words.push(
-            "the Mark of the Abyssal Lord left out: whether it counts is not established \
-             (abyss-mark-unfracturable)",
-        );
-    }
     words
 }
 
 /// Why a Fracturing Orb cannot be used on the item, if it cannot.
-pub(crate) fn orb_unfit(ctx: &Ctx, st: &State) -> Option<String> {
+pub(crate) fn orb_unfit(st: &State) -> Option<String> {
     if let Some(m) = st.mods.iter().find(|m| m.fractured) {
         return Some(format!(
             "a Fracturing Orb needs an item with no fractured modifier, and `{}` is fractured",
             m.shown()
         ));
     }
-    let count = fracturable(ctx, st).len();
+    let count = fracturable(st).len();
     if count >= NEEDED {
         return None;
     }
     let mut why = format!(
         "a Fracturing Orb needs at least {NEEDED} modifiers it can fracture, and the item has {count}"
     );
-    for words in left_out(ctx, st) {
+    for words in left_out(st) {
         why.push_str("; ");
         why.push_str(words);
     }
@@ -99,14 +94,14 @@ pub(crate) fn orb_unfit(ctx: &Ctx, st: &State) -> Option<String> {
 /// The chaos reroll's `fracture_fits` (docs/models/crafting-slots-spec.md,
 /// "Chaos reroll"): the orb fits a rare item ([`orb_unfit`]) and a target is
 /// among the modifiers it may pick. `Err` with why otherwise.
-pub(crate) fn fracture_fits(ctx: &Ctx, st: &State) -> Result<(), String> {
+pub(crate) fn fracture_fits(st: &State) -> Result<(), String> {
     if st.rarity != Some(ch_blueprint::Rarity::Rare) {
         return Err("a Fracturing Orb needs a rare item".to_string());
     }
-    if let Some(why) = orb_unfit(ctx, st) {
+    if let Some(why) = orb_unfit(st) {
         return Err(why);
     }
-    if first_target(ctx, st).is_none() {
+    if first_target(st).is_none() {
         return Err("no target among the modifiers a Fracturing Orb can fracture".to_string());
     }
     Ok(())
@@ -115,28 +110,17 @@ pub(crate) fn fracture_fits(ctx: &Ctx, st: &State) -> Result<(), String> {
 /// The position in `st.mods` of the first target, in the item's order,
 /// among the modifiers the orb may pick: what its hit fractures in a
 /// route's projection.
-pub(crate) fn first_target(ctx: &Ctx, st: &State) -> Option<usize> {
-    st.mods.iter().position(|m| {
-        !m.fractured
-            && !m.desecrated
-            && !m.unrevealed
-            && !is_mark(ctx, m)
-            && matches!(m.role, Role::Wanted(_))
-    })
+pub(crate) fn first_target(st: &State) -> Option<usize> {
+    st.mods
+        .iter()
+        .position(|m| can_fracture(m) && matches!(m.role, Role::Wanted(_)))
 }
 
 /// The orb's odds: the targets among the modifiers it may pick, each as
-/// likely ("random" in the documented text). Unknown beside the Mark of the
-/// Abyssal Lord, which the orb may or may not pick.
-pub(crate) fn fracture_odds(ctx: &Ctx, st: &State) -> Odds {
-    if st.mods.iter().any(|m| is_mark(ctx, m)) {
-        return Odds::unknown(
-            "whether a Fracturing Orb can pick the Mark of the Abyssal Lord is not established \
-             (abyss-mark-unfracturable); the in-game check that settles it is in \
-             docs/crafting-helper/patch-1-0.md, \"Not established\"",
-        );
-    }
-    let pool = fracturable(ctx, st);
+/// likely ("random" in the documented text), the Mark of the Abyssal Lord
+/// among them where the item holds it.
+pub(crate) fn fracture_odds(st: &State) -> Odds {
+    let pool = fracturable(st);
     if pool.is_empty() {
         return Odds::unknown("no modifier the orb can fracture");
     }
@@ -144,7 +128,7 @@ pub(crate) fn fracture_odds(ctx: &Ctx, st: &State) -> Odds {
         .iter()
         .filter(|m| matches!(m.role, Role::Wanted(_)))
         .count();
-    let notes: String = left_out(ctx, st)
+    let notes: String = left_out(st)
         .iter()
         .map(|words| format!(", {words}"))
         .collect();
@@ -171,7 +155,7 @@ pub struct GambleTarget {
     pub text: String,
     /// Its own share of the pick: one over the pool, each modifier as
     /// likely (`fracture-equally-likely`); unknown when [`FractureGamble::odds`]
-    /// is, beside the Mark of the Abyssal Lord.
+    /// is.
     pub odds: Odds,
 }
 
@@ -188,8 +172,8 @@ pub struct FractureGamble {
     /// them: what a miss fractures for good.
     pub others: Vec<String>,
     /// The chance the orb fractures a target: the targets over the pool,
-    /// certain when every one is a target, unknown beside the Mark of the
-    /// Abyssal Lord.
+    /// certain when every one is a target; unknown only when the pool is
+    /// empty, which an item the orb fits never has.
     pub odds: Odds,
     /// What on the item the pool leaves out, in words, each with how that
     /// is known; empty when every modifier counts.
@@ -211,11 +195,11 @@ impl Engine {
     ) -> Result<Option<FractureGamble>, Refusal> {
         let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
         let st = State::new(item, &ctx.targets);
-        if fracture_fits(&ctx, &st).is_err() {
+        if fracture_fits(&st).is_err() {
             return Ok(None);
         }
-        let pool = fracturable(&ctx, &st);
-        let odds = fracture_odds(&ctx, &st);
+        let pool = fracturable(&st);
+        let odds = fracture_odds(&st);
         // Each modifier in the pool as likely: one over the pool, or unknown
         // for the same reason as the whole.
         let share = match &odds {
@@ -243,7 +227,7 @@ impl Engine {
             targets,
             others,
             odds,
-            left_out: left_out(&ctx, &st)
+            left_out: left_out(&st)
                 .into_iter()
                 .map(str::to_string)
                 .collect(),

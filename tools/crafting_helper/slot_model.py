@@ -134,7 +134,7 @@ STEP_CAP = 16
 # Each source names the day it was read: fetched (a page) or reviewed (one
 # an issue records, maxroll's crafting guide in #35).
 FETCHED = re.compile(r"\b(?:fetched|reviewed) \d{4}-\d{2}-\d{2}\b")
-LABELS = ("measured", "documented", "simulator", "not established")
+LABELS = ("measured", "documented", "simulator", "not established", "refuted")
 
 EXALTS = ("exalted-orb", "greater-exalted-orb", "perfect-exalted-orb")
 AUGMENTS = ("orb-of-augmentation", "greater-orb-of-augmentation", "perfect-orb-of-augmentation")
@@ -642,10 +642,12 @@ SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
 SWAP_FACTS = ("removal-equally-likely", "essence-full-side-removal", "family-excludes",
               "swap-family-refused", "crafted-second-refused")
 # A flux in state order (spec § "A flux in state order"): one `convert` step,
-# the four fluxes, listed before the `remove` (`remove-down`) step. It rests
-# on documented facts only (`flux-one-random`, `fractured-not-removed`), so
-# it adds nothing to `relies_on`.
+# the four fluxes, listed before the `remove` (`remove-down`) step. Since
+# 1.0.3 a Void Flux on a cold resistance counts the chaos tier it makes
+# (`void-flux-cold-tiers`, simulator), so each blueprint with the step names
+# that fact; the model has no floors and gives a convert's certainty only.
 FLUX_STEP = Step("flux", "convert", bind="any-remaining", actions=_grades(tuple(FLUXES)))
+FLUX_FACTS = ("void-flux-cold-tiers",)
 # Regal, Alchemy and a plain Chaos Orb in state order (spec § "Regal,
 # Alchemy and Chaos in state order"): each listed after the step it stands
 # in for, so taken only where that step is no candidate. The alchemy rests
@@ -655,7 +657,7 @@ REGAL_STEP = Step("regal", "add-wanted", guard=(("rarity", ("magic",)),),
 ALCHEMY_STEP = Step("alchemy", "fill", guard=(("rarity", ("normal",)),), actions=(Action(ALCHEMY),))
 CHAOS_STEP = Step("chaos", "add-wanted", guard=(("rarity", ("rare",)),),
                   actions=_grades(tuple(reversed(CHAOS_GRADES))))
-CHAOS_FACTS = ("chaos-replacement-family", "chaos-replacement-side")
+CHAOS_FACTS = ("chaos-replacement-family", "chaos-replacement-side", "chaos-only-fractured-adds")
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
@@ -678,7 +680,7 @@ BLUEPRINTS = {
             SIDE_SLAM,
             CHAOS_STEP,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + (
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + (
             "open-side-landing", "omens-active-before-use"),
     ),
     "essence-desecrate-double-slam": Blueprint(
@@ -701,9 +703,8 @@ BLUEPRINTS = {
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
-                                                                       "omens-active-before-use",
-                                                                       "necromancy-without-pool"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + (
+            "open-side-landing", "omens-active-before-use", "necromancy-without-pool"),
     ),
     "magic-augment-essence": Blueprint(
         id="magic-augment-essence",
@@ -729,16 +730,15 @@ BLUEPRINTS = {
             DESECRATE_LAST,
             SIDE_SLAM,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + ("open-side-landing",
-                                                                       "omens-active-before-use",
-                                                                       "alchemy-two-two"),
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + (
+            "open-side-landing", "omens-active-before-use", "alchemy-two-two"),
     ),
     "rare-clean-then-slam": Blueprint(
         id="rare-clean-then-slam",
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
         steps=[REVEAL_LAST, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM, CHAOS_STEP],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + (
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + (
             "open-side-landing", "omens-active-before-use"),
     ),
 }
@@ -760,9 +760,9 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
     "chaos-replacement-side", "swap-family-refused", "crafted-second-refused",
     "rare-jewel-two-two", "jawbone-new-weapons",
-)
+) + FLUX_FACTS
 FRACTURE_FACTS = (
-    "abyss-mark-unfracturable", "unrevealed-unfracturable",
+    "abyss-mark-fracturable", "unrevealed-unfracturable",
     "fracture-count-excludes-unfracturable", "fracture-equally-likely", "fracture-any-class",
 )
 
@@ -798,7 +798,8 @@ def unfractured(state):
 def fracturable(state):
     """What a Fracturing Orb counts and may pick: a modifier that is not
     fractured, desecrated or unrevealed (`fracture-count-excludes-
-    unfracturable`; the Abyss mark is not in the model's cases)."""
+    unfracturable`). The Abyss mark counts and may be picked like any other
+    modifier (`abyss-mark-fracturable`); no model case holds it."""
     return [(s, m) for s, m in state.item.placed()
             if not m.fractured and not m.desecrated and not m.unrevealed]
 
@@ -850,16 +851,33 @@ def chaos_placeable(state):
     return out
 
 
+def only_fractured(state):
+    """Whether the item's one modifier is fractured and it holds no other: a
+    Chaos Orb then adds one and removes none (`chaos-only-fractured-adds`).
+    Not with two or more modifiers all fractured: nothing was recorded."""
+    mods = state.item.mods()
+    return len(mods) == 1 and mods[0].fractured
+
+
 def chaos_add_placeable(state):
     """The missing targets a plain Chaos Orb on an `add-wanted` step can add
     (spec § "Regal, Alchemy and Chaos in state order"): those the reroll's
     rules let it add whichever modifier that is not fractured its removal
-    takes. Base pool, not the essence binding's, in target order; none when
-    the item holds no such modifier."""
+    takes. Base pool, not the essence binding's, in target order. On an item
+    whose only modifier is fractured it adds and removes nothing
+    (`chaos-only-fractured-adds`): a target of another family on a side with
+    a free slot as the item stands. None when the item holds no modifier it
+    may take otherwise."""
+    claimed = state.bindings.get("essence")
+    if only_fractured(state):
+        staying = {m.family for m in state.item.mods() if m.family}
+        return [t for t in missing(state)
+                if t.pool == "base" and t.alias != claimed
+                and not (t.family is not None and t.family in staying)
+                and rare_cap(state, t.side) - len(state.item.side(t.side)) > 0]
     removable_by_chaos = unfractured(state)
     if not removable_by_chaos:
         return []
-    claimed = state.bindings.get("essence")
     out = []
     for t in missing(state):
         if t.pool != "base" or t.alias == claimed:
@@ -879,10 +897,11 @@ def chaos_add_placeable(state):
 def chaos_add_takes(state):
     """(side, modifier) the plain Chaos Orb's removal takes if it hits: the
     first it may take in the order a safe swap's removal lists them
-    (prefixes first, fillers last)."""
+    (prefixes first, fillers last). None where it takes nothing: the item's
+    only modifier is fractured (`chaos-only-fractured-adds`)."""
     risk = unfractured(state)
     ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
-    return ordered[0]
+    return ordered[0] if ordered else None
 
 
 def swap_target(state):
@@ -1331,7 +1350,7 @@ def fit(state, step, side, index, acc):
         if item.rarity != "rare":
             return None, "needs a rare item"
         risk = unfractured(state)
-        if not risk:
+        if not risk and not only_fractured(state):
             return None, "nothing its removal could take"
         if any(m.is_target for _, m in risk):
             return None, "its removal may take a target"
@@ -1629,10 +1648,13 @@ def apply_hit(state, choice):
         return new
     if k == "chaos" and step.goal == "add-wanted":
         # the plain Chaos Orb's add: its first take goes, its first aim is
-        # placed (spec § "Regal, Alchemy and Chaos in state order")
+        # placed (spec § "Regal, Alchemy and Chaos in state order"); beside
+        # a lone fractured modifier nothing goes (`chaos-only-fractured-adds`)
         target = chaos_add_placeable(state)[0]
-        s, removed = chaos_add_takes(state)
-        item.side(s).pop(state.item.side(s).index(removed))
+        take = chaos_add_takes(state)
+        if take is not None:
+            s, removed = take
+            item.side(s).pop(state.item.side(s).index(removed))
         _place(new, target_by_alias(new, target.alias))
         return new
     if k == "alchemy":

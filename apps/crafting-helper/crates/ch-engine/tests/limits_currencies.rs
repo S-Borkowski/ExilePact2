@@ -356,6 +356,132 @@ fn a_state_chaos_adds_a_target_on_a_side_with_room() {
     assert_eq!(route(&plan, "test-rare-clean-chaos").steps[0].id, "side-slam");
 }
 
+const FRACTURED_RARITY: &str = "{ Fractured Prefix Modifier \"Magpie's\" (Tier: 3) — Drop }\n9(8-11)% increased Rarity of Items found (fractured)";
+const DEXTERITY_MOD: &str = "{ Suffix Modifier \"of the Panther\" (Tier: 4) — Attribute }\n+22(21-24) to Dexterity";
+const FRACTURED_DEXTERITY: &str =
+    "{ Fractured Suffix Modifier \"of the Panther\" (Tier: 4) — Attribute }\n+22(21-24) to Dexterity (fractured)";
+const ONLY_FRACTURED_WORDS: &str =
+    "chaos-only-fractured-adds: simulator (Craft of Exile 2), not measured in game";
+
+/// `RING_RARE` with its rarity prefix fractured and its Dexterity suffix
+/// replaced by `dexterity` (empty: gone).
+fn fractured_ring(dexterity: &str) -> ch_engine::ch_item::Item {
+    let text = item_text(RING_RARE);
+    assert!(text.contains(DEXTERITY_MOD), "{text}");
+    let text = text.replace(RARITY_MOD, FRACTURED_RARITY).replace(DEXTERITY_MOD, dexterity);
+    parse(text.trim_end())
+}
+
+/// Baseline: a rare whose two modifiers are a fractured non-target and
+/// another non-target. The plain Chaos Orb fits, its removal can take only
+/// the other one (no risk named, the fractured one kept), and the chaos
+/// reroll's Chaos Orb works on that other one. What the owner describes and
+/// what the engine did before 1.0.3.
+#[test]
+fn a_state_chaos_beside_a_fractured_modifier_takes_only_the_other_baseline() {
+    let it = fractured_ring(DEXTERITY_MOD);
+    let plan = plan_on(&engine(&[TEST_RARE]), &it, &TWO_MISSING, &EXALTS);
+    let r = route(&plan, "test-rare-clean-chaos");
+    let chaos = &r.steps[0];
+    assert_eq!(chaos.id, "chaos");
+    assert_eq!(chaos.targets, [MANA, CHAOS]);
+    assert!(chaos.risk.is_none(), "{:?}", chaos.risk);
+    let basis = match &chaos.odds {
+        Some(Odds::Known { basis, percent, .. }) => {
+            assert!(*percent > 0.0 && *percent < 100.0, "{percent}");
+            basis.clone()
+        }
+        other => panic!("expected known odds, got {other:?}"),
+    };
+    // The removal is certain to take a non-target: only Dexterity is in reach.
+    assert!(basis.contains("1 of 1"), "{basis}");
+    assert!(!basis.contains("chaos-only-fractured-adds"), "{basis}");
+    // The projection keeps the fractured prefix and places Mana beside it:
+    // the last target is desecrated on the suffixes.
+    assert_eq!(r.steps[1].id, "desecrate-last");
+    assert_eq!(r.steps[1].side.map(|s| format!("{s:?}")), Some("Suffix".to_string()));
+    // The reroll's Chaos Orb works on the one unfractured modifier.
+    let plan = plan_on(&shipped(), &it, &[(ACCURACY, Some(4))], &[]);
+    let r = route(&plan, "chaos-reroll");
+    let reroll = r
+        .steps
+        .iter()
+        .find(|s| s.goal == Goal::Reroll)
+        .unwrap_or_else(|| panic!("no reroll step: {:?}", steps_of(r)));
+    let p = percent(reroll).expect("the reroll's odds are known");
+    assert!(p > 0.0 && p < 100.0, "{p}");
+}
+
+/// Target: a rare whose only modifier is fractured. The plain Chaos Orb adds
+/// one and removes none (`chaos-only-fractured-adds`, simulator): it fits
+/// for each missing target of another family on a side with a free slot,
+/// its odds are the add's alone on the item as it stands, and a miss leaves
+/// a filler. Control: two fractured modifiers and nothing else keep the
+/// refusal. Red before: the step said there was nothing its removal could
+/// take.
+#[test]
+fn a_state_chaos_on_an_only_fractured_modifier_adds_without_removing() {
+    let it = fractured_ring("");
+    let plan = plan_on(&engine(&[TEST_RARE]), &it, &TWO_MISSING, &EXALTS);
+    let r = route(&plan, "test-rare-clean-chaos");
+    assert_eq!(
+        steps_of(r),
+        pairs(&[
+            ("chaos", "perfect-chaos-orb"),
+            ("desecrate-last", "desecrate"),
+            ("reveal-last", "reveal"),
+        ])
+    );
+    let chaos = &r.steps[0];
+    assert_eq!(chaos.goal, Goal::AddWanted);
+    assert_eq!(chaos.targets, [MANA, CHAOS]);
+    assert_eq!(chaos.miss, Some(StepMiss::Filler));
+    assert!(chaos.risk.is_none(), "{:?}", chaos.risk);
+    match &chaos.odds {
+        Some(Odds::Known { basis, percent, .. }) => {
+            assert!(*percent > 0.0 && *percent < 100.0, "{percent}");
+            assert!(basis.contains(ONLY_FRACTURED_WORDS), "{basis}");
+            assert!(!basis.contains("removable"), "{basis}");
+        }
+        other => panic!("expected known odds, got {other:?}"),
+    }
+    // Nothing removed: Mana joins the fractured prefix, and the last target
+    // is desecrated on the suffixes.
+    assert_eq!(r.steps[1].side.map(|s| format!("{s:?}")), Some("Suffix".to_string()));
+    assert!(r.complete);
+    // Control: two fractured modifiers and nothing else.
+    let both = fractured_ring(FRACTURED_DEXTERITY);
+    let plan = plan_on(&engine(&[TEST_RARE]), &both, &TWO_MISSING, &EXALTS);
+    let why = rejections(&plan, "test-rare-clean-chaos");
+    assert_eq!(why.len(), 1, "{:?}", plan.routes.iter().map(steps_of).collect::<Vec<_>>());
+    assert!(why[0].contains("nothing its removal could take"), "{}", why[0]);
+}
+
+/// A listed Chaos Orb step on a rare whose only modifier is fractured: its
+/// odds are the add's, with the fact named, never unknown for want of a
+/// removable modifier.
+#[test]
+fn a_listed_chaos_orb_on_an_only_fractured_modifier_counts_the_add_alone() {
+    let it = fractured_ring("");
+    let plan = plan_on(&engine(&["reroll/test-chaos-add.toml"]), &it, &TWO_MISSING, &[]);
+    let r = route(&plan, "test-chaos-add");
+    let chaos = &r.steps[0];
+    assert_eq!(chaos.id, "chaos");
+    match &chaos.odds {
+        Some(Odds::Known { basis, percent, .. }) => {
+            assert!(*percent > 0.0 && *percent < 100.0, "{percent}");
+            assert!(basis.contains(ONLY_FRACTURED_WORDS), "{basis}");
+        }
+        other => panic!("expected known odds, got {other:?}"),
+    }
+    // Control: beside an unfractured Dexterity the removal's odds stay in.
+    let plan = plan_on(&engine(&["reroll/test-chaos-add.toml"]), &fractured_ring(DEXTERITY_MOD), &TWO_MISSING, &[]);
+    match &route(&plan, "test-chaos-add").steps[0].odds {
+        Some(Odds::Known { basis, .. }) => assert!(!basis.contains("chaos-only-fractured-adds"), "{basis}"),
+        other => panic!("expected known odds, got {other:?}"),
+    }
+}
+
 /// The shipped rare-clean route with every exalt blocked ends in the
 /// Chaos Orb.
 #[test]

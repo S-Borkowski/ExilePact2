@@ -16,16 +16,18 @@ source = "docs/models/crafting-slots-spec.md, \"Chaos reroll\" and \"Safe swaps\
 notes = """
 For a rare with no fractured modifier and four a Fracturing Orb can pick, \
 a target among them: the orb fractures one of the four at random \
-(fracture-equally-likely; the desecrated and unrevealed modifiers and the \
-Mark of the Abyssal Lord left out of the four, \
-fracture-count-excludes-unfracturable). Then \
+(fracture-equally-likely; the desecrated and unrevealed modifiers left out \
+of the four, fracture-count-excludes-unfracturable; the Mark of the \
+Abyssal Lord counted and picked like any other, abyss-mark-fracturable). \
+Then \
 the Orb of Annulment brings the item down to one unfractured \
 modifier, beside the fractured one when it has one, taking first from the \
 side that holds only non-targets (Sinistral or Dextral Annulment when the \
 other side holds a target to keep). A Chaos Orb then rerolls that one \
 modifier until it is a target: the replaced modifier's family may come \
 back, and the new one lands on any side with a free slot \
-(chaos-replacement-family, chaos-replacement-side, simulator readings). A \
+(chaos-replacement-family, a simulator reading; \
+chaos-replacement-side, not established). A \
 target's swap currency (Essence of Hysteria on rings, say) is used at the \
 state where its removal can take no target, in place of the Chaos Orb loop \
 there; where an annulment may leave a modifier the swap conflicts with, \
@@ -51,12 +53,13 @@ relies_on = [
     "swap-family-refused",
     "crafted-second-refused",
     "rare-jewel-two-two",
-    "abyss-mark-unfracturable",
+    "abyss-mark-fracturable",
     "unrevealed-unfracturable",
     "fracture-count-excludes-unfracturable",
     "fracture-equally-likely",
     "fracture-any-class",
     "jawbone-new-weapons",
+    "void-flux-cold-tiers",
 ]
 
 [[start]]
@@ -107,7 +110,8 @@ omens = ["omen-of-light"]
 # A missing plain resistance target made out of a resistance that is no
 # target: the flux of the target's type, where it fits; a certain one is
 # not passed over for a certain removal (docs/models/crafting-slots-spec.md,
-# "A flux in state order"). How a flux maps tiers is not established.
+# "A flux in state order"). A Void Flux on a cold resistance counts the
+# chaos tier it makes (void-flux-cold-tiers); no other mapping is recorded.
 [[step]]
 id = "flux"
 say = "Flux a resistance that is no target into the missing one (Blazing, Chilling, Crackling or Void Flux)"

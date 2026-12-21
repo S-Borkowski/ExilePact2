@@ -108,7 +108,8 @@ omen, the currency it modifies, its side and its change.
   modifier on a `LORD_CLASSES` class and the omen is not blocked, and
   nothing otherwise (the spec's "`lord-omen`"; the engine resolves it).
 - **Fact ids**: `NOT_ESTABLISHED` lists exactly the ids of the rows
-  labelled not established in the spec's facts table, in its order; these
+  labelled not established or simulator in the spec's facts table, in its
+  order; these
   are what `relies_on` may name. `facts_match_the_spec_table` reads the
   table and fails when the two differ, so a relabelled or added row means
   editing this list. 0.1.4 added `abyss-mark-unfracturable`,
@@ -118,6 +119,13 @@ omen, the currency it modifies, its side and its change.
   `fractured-not-removed` and `desecrated-unfracturable` documented, so they
   left the list, and added `unrevealed-unfracturable` (labelled `simulator`,
   which `relies_on` may name too) and `fracture-count-excludes-unfracturable`.
+  1.0.3 made `abyss-mark-unfracturable` refuted (a `refuted` row is kept in
+  the table but is not in the list, so `relies_on` may not name it) and
+  added `abyss-mark-fracturable` (simulator) in its place, with
+  `void-flux-cold-tiers` (simulator) first, since its row follows the
+  documented flux row near the top of the table, and
+  `chaos-only-fractured-adds` (simulator) after `chaos-replacement-side`;
+  `full-desecration-same-side` became a simulator row and stays.
   Among 1.0.2's additions, `ancient-bone-reveal-level` comes last and no
   blueprint names it: a reveal's estimate does.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers
@@ -177,9 +185,9 @@ next starts:
    refuses the class `Shields` with the three names that took its place,
    a Forgemark or Bloodmark currency in an action (`Effect::Mark`, in the
    catalogue and for no goal), anything crafted or a Fracturing Orb after
-   a Breach or Contempt step (`check_permanent_crafted`), and the orb
-   after Essence of the Abyss where every start allows four modifiers at
-   most (`check_fracture_count`).
+   a Breach or Contempt step (`check_permanent_crafted`). Since 1.0.3 the
+   orb after Essence of the Abyss is accepted on any start: the mark counts
+   towards its four (`abyss-mark-fracturable`).
 
 ```text
 tests/fixtures/invalid/unknown-currency.toml:15:12: step `slam`: unknown currency `exalted-orbb`

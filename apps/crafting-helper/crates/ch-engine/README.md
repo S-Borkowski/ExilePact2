@@ -75,9 +75,9 @@ the data, the join and the add and removal odds are `ch-data`'s
   them; `None` otherwise): the pool's size, each target in it as a
   `GambleTarget` (data modifier id, the modifier as the item shows it,
   its own share of the pick), the other modifiers a miss would fracture,
-  the chance it fractures a target (certain when every one is a target,
-  unknown beside the Mark of the Abyssal Lord) and what the pool leaves
-  out, each with how that is known. Its odds rest on
+  the chance it fractures a target (certain when every one is a target;
+  the Mark of the Abyssal Lord is in the pool like any other modifier) and
+  what the pool leaves out, each with how that is known. Its odds rest on
   `fracture-equally-likely`, a simulator reading. It reads the orb alone:
   whether a route begins with it (the orb not blocked, the targets
   fitting their side) is the plan's to say. See `src/fracture.rs`.
@@ -366,15 +366,23 @@ that side, not counting the reveal (`full-desecration-same-side`).
 Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
 
 - **A Fracturing Orb** fits an item with no fractured modifier and at least
-  four it can fracture: not desecrated, revealed or not, and not the Mark of
-  the Abyssal Lord. With fewer it is unfit and the reason names what was left
-  out and how that is known. Its odds are the targets' share of those
-  modifiers, and unknown beside the mark (`abyss-mark-unfracturable`).
+  four it can fracture: not desecrated, revealed or not. The Mark of the
+  Abyssal Lord counts and may be picked like any other modifier
+  (`abyss-mark-fracturable`, a simulator reading, since 1.0.3). With fewer
+  it is unfit and the reason names what was left out and how that is
+  known. Its odds are the targets' share of those modifiers.
 - **A flux** converts one matching resistance at random: certain where each
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
-  modifier of several resistances or a fractured one matches. With its own
-  resistance on the item the step is skipped. Since 1.0.2 a state-ordered
+  modifier of several resistances or a fractured one matches (a flux leaves
+  a fractured resistance unchanged, a simulator reading; whether its pick
+  can fall there is not established). With its own resistance on the item
+  the step is skipped. Since 1.0.3 a Void Flux whose matches are all cold
+  resistances of a known tier counts the chaos tier each becomes
+  (`void-flux-cold-tiers`, a simulator reading): a match landing below the
+  target's floor is no hit, and with no hit the flux does not fit. Every
+  other flux and source keeps its odds, with a basis saying the tier is not
+  counted. Since 1.0.2 a state-ordered
   route plans one too (`src/state_order.rs`, the spec's "A flux in state
   order"): a `convert` step listed before `remove` fits where a missing
   target is a plain resistance of the flux's type, none of that type is on
@@ -408,7 +416,14 @@ the step listed after the one it stands in for:
   can be added whichever it takes, by the reroll's add rules
   (`chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`,
   the minimum modifier level). Its hit removes the first of those in the
-  safe swap's order and places the first target. A whittle stays a removal
+  safe swap's order and places the first target. Since 1.0.3, on a rare
+  whose only modifier is fractured, it adds one and removes none
+  (`chaos-only-fractured-adds`, a simulator reading): it fits where a
+  missing target outside the fractured modifier's family has a free slot
+  on its side, its odds are the add's alone and
+  its hit removes nothing; with two or more modifiers, all fractured, it
+  stays unfit. A listed Chaos Orb's odds on such an item are the add's too.
+  A whittle stays a removal
   and the reroll keeps its own arm. A Regal's or Chaos Orb's miss is not
   followed by the route chance.
 - **A Divine Orb** has no state-ordered rule: it serves only a `manual`
@@ -623,8 +638,9 @@ where the plan offers no fracture first
 one in the pool (`fracture_gamble_counts_each_target_one_in_the_pool`),
 desecrated and unrevealed modifiers left out of the pool
 (`fracture_gamble_leaves_out_desecrated_and_unrevealed`, with the
-constructed `boots-five-unrevealed.txt`) and unknown odds beside the Mark
-of the Abyssal Lord (`fracture_gamble_is_unknown_beside_the_abyss_mark`).
+constructed `boots-five-unrevealed.txt`) and, since 1.0.3, the Mark of the
+Abyssal Lord counted in the pool (`fracture_gamble_counts_the_abyss_mark`,
+and `fracture_counts_the_abyss_mark` for the step).
 `tests/better_route.rs` (1.0.2) covers a better route while guiding over
 the test blueprints and constructed rings in `tests/items/better-route/`
 (its README lists them) and `tests/items/engine/`: the remainder equals
@@ -791,7 +807,14 @@ unknown odds beside a fractured resistance, a certain flux before a
 certain removal, Chilling, Crackling and Void Flux on the shipped rare
 routes, a refusal that names a modifier the projection placed by its id,
 beside the listed `amulets-resist-spirit` and a route with no resistance
-target, both unchanged.
+target, both unchanged. Since 1.0.3 it also covers a flux beside a
+fractured resistance, whose reason says the flux leaves it unchanged
+(`a_flux_leaves_a_fractured_resistance_unchanged`), and the Void Flux's
+cold tiers: a mapped tier at the floor counts
+(`a_void_flux_counts_the_cold_tier_it_maps`), one below it does not fit
+(`a_void_flux_below_the_floor_does_not_fit`), and a flux with no recorded
+mapping keeps its odds
+(`a_flux_tier_without_a_recorded_mapping_is_not_counted_baseline`).
 `tests/limits_currencies.rs` (1.0.2) covers a Regal Orb, an Orb of
 Alchemy and a plain Chaos Orb in state order over constructed rings in
 `tests/items/limits/` and test copies of `magic-augment-essence` and
@@ -803,7 +826,14 @@ is a non-target and adds a target on a side with room, and the shipped
 routes regal, alchemise and chaos where the step before is no candidate,
 beside its baselines: the essence before the regal, the transmutation
 first, a whittling Chaos Orb still a removal, and a Divine Orb refused in
-state order.
+state order. Since 1.0.3 it covers a Chaos Orb beside a fractured
+modifier: beside one other it takes only the other
+(`a_state_chaos_beside_a_fractured_modifier_takes_only_the_other_baseline`),
+on an only fractured modifier it adds and removes nothing, with two
+fractured modifiers as the refused control
+(`a_state_chaos_on_an_only_fractured_modifier_adds_without_removing`), and
+a listed Chaos Orb there counts the add alone
+(`a_listed_chaos_orb_on_an_only_fractured_modifier_counts_the_add_alone`).
 `tests/essence_target.rs` (1.0.2) covers essence-only targets over the
 items in `tests/items/essence-target/` (its README lists them): added by
 their essence alone, one tier, refused two at a time, no fractured-base

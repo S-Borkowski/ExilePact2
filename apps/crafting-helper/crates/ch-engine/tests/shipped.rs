@@ -125,12 +125,15 @@ fn shipped_blueprints_name_only_1_0_classes() {
 }
 
 /// Each blueprint 1.0 retired, or replaced, with the words of its refusal.
+/// `fracture-first` names the shield class 1.0 split, and relies on the
+/// claim that the orb never picks the Abyss mark, refuted since 1.0.3; its
+/// Essence of the Abyss before the orb is no longer refused.
 const RETIRED: [(&str, &[&str]); 2] = [
     (
         "fracture-first",
         &[
             "unknown class `Shields`",
-            "step `fracture`: `fracturing-orb` needs 4 fracturable modifiers since 1.0, and after step `abyss` at most 3 are left",
+            "`relies_on`: `abyss-mark-unfracturable` is not a not-established fact",
         ],
     ),
     (
