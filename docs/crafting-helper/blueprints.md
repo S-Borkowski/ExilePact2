@@ -555,7 +555,8 @@ on a rare as on a magic item for such a step), the removal's side holds a
 modifier a removal may take, and the target's side has room once it has.
 The removal's side is the Crystallisation omen's; with none, the side the
 essence's modifier belongs to when that side is full
-(`essence-full-side-removal`, not established); otherwise either side.
+(`essence-full-side-removal`, simulator (Craft of Exile 2), not measured
+in game); otherwise either side.
 The preview takes the first removable non-target on that side and places
 the target, and a swap whose removal is certain counts as a certain
 removal above. The engine's `tests/rules.rs` pins the rule over test
@@ -718,7 +719,10 @@ Since 0.1.4 it also refuses, each at the value at fault:
   `essence-full-side-removal`, since 0.2.0 `lord-with-side-omen`,
   `lord-omen-classes` and `catalysing-with-side-omen`, and since 1.0
   `unrevealed-unfracturable` (a simulator reading, not measured in game) and
-  `fracture-count-excludes-unfracturable` (§ "The seed blueprints").
+  `fracture-count-excludes-unfracturable` (§ "The seed blueprints"). Since
+  1.0.3 `abyss-mark-unfracturable` is refuted and no longer an id
+  `relies_on` may name; `abyss-mark-fracturable` (a simulator reading)
+  took its place.
 
 Since 1.0 it also refuses, each with its reason:
 
@@ -726,9 +730,6 @@ Since 1.0 it also refuses, each with its reason:
   shield class; a Forgemark or Bloodmark currency);
 - **permanent-crafted**: a crafted currency or a Fracturing Orb after a
   Breach or Contempt step (§ "One crafted modifier");
-- **fracture-count**: a Fracturing Orb after Essence of the Abyss where every
-  start allows at most four modifiers, since at most three are then left that
-  the orb counts;
 - an `essence` binding that can never bind: a step whose essences add, on
   every class of the blueprint, a modifier no target can name.
 
@@ -844,14 +845,15 @@ Since 0.1.4:
   modifier and at least four it can fracture (`fracture-four-mods`,
   documented). A desecrated modifier cannot be fractured (documented); an
   unrevealed one cannot either (`unrevealed-unfracturable`, simulator (Craft
-  of Exile 2), not measured in game); that neither counts towards the four,
-  and that the Mark of the Abyssal Lord (Essence of the Abyss's modifier)
-  does not, is how the routes count, not established
-  (`fracture-count-excludes-unfracturable`, `abyss-mark-unfracturable`). With
-  fewer than four the step does not fit, and the reason names what was left
-  out. Its **odds** are the share of targets among those modifiers, each as
-  likely: one target among four is one in four. Beside the mark they are
-  unknown, since the orb may or may not pick it.
+  of Exile 2), not measured in game); that neither counts towards the four
+  is how the routes count, not established
+  (`fracture-count-excludes-unfracturable`). The Mark of the Abyssal Lord
+  (Essence of the Abyss's modifier) counts and may be picked like any other
+  modifier (`abyss-mark-fracturable`, simulator (Craft of Exile 2), not
+  measured in game; since 1.0.3). With fewer than four the step does not
+  fit, and the reason names what was left out. Its **odds** are the share
+  of targets among those modifiers, each as likely, the mark included: one
+  target among four is one in four.
 - **A desecration on a full side** (listed order; state order never takes
   one) shows the odds of its removal: the share of non-targets among the
   side's modifiers a removal may take, resting on
@@ -959,7 +961,7 @@ blueprints retired (both below).
 | `body-armours-single-prefix` | Mobalytics' Lightning Arrow crafting guide, the body armour, without Homogenising | Body Armours | State-ordered, from a normal or magic armour: a top single-stat defence prefix by transmute and augment (a weaker one is sent back, `weak-magic-start`); a Greater Essence of Insulation, Thawing or Grounding; a desecration on the hardest target's side (the suffixes), left unrevealed; with only the prefixes open, a Greater, then plain, Exalted Orb with Omen of Greater Exaltation and no side omen lands two prefixes (the isolation); the reveal, Omen of Light for a wrong one, a removal, the last target's desecration and side slams. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. Since 1.0.2 an Orb of Alchemy where no transmutation fits (its four modifiers projected as two a side, `alchemy-two-two`), and a Regal Orb where no essence adds a target. |
 | `fractured-essence-swap` | the owner's statement of 2026-10-30 | Amulets, Belts, Body Armours, Boots, Bucklers, Foci, Helmets, Quivers, Rings, Tower Shields, Crest Shields, Targes (the classes where a target can be what Essence of Hysteria adds), and since 1.0.2 Gloves, Wands, One Hand Maces, One Hand Swords, Daggers, Sceptres, Spears, Bows, Staves, Two Hand Maces, Two Hand Swords, Quarterstaves, Crossbows, Talismans and Traps (27 in all: the classes where a target can be what Essence of Hysteria, Essence of Horror or a Perfect essence adds, an essence-only target among them) | State-ordered, from a rare whose side is full and holds a fractured modifier: the essence that adds the target (Essence of Hysteria; since 1.0.2 also Essence of Horror and sixteen Perfect essences, each aimed at a modifier only it adds) adds its target to that side, removing one of the side's other modifiers (never the fractured one), so the add is certain when only throwaways are left to take; a Dusk or Gloam Ring needs only one. When an unrevealed desecrated modifier is there, the step gives its survival ((n-1) in n) and the next step on each outcome: if it stays, the reveal (Abyssal Echoes; Omen of Light for a wrong one); if it goes, an annulment confined to the full side (Sinistral or Dextral Annulment; it may take the essence's modifier, and since 1.0.2 the step `essence-crystallised` then adds it back with the same essence and the target side's Crystallisation omen, which removes only from that side; it is listed before the annulment, since the first certain removal in file order is taken), the last target's desecration with its side's Necromancy omen, and the reveal. Since 1.0.2 the route's chance follows a miss through the side-only recovery: a removal that takes a target is followed by an annulment of that side only and the step that adds the target again, and a removal may also take a revealed desecrated non-target (`essence-takes-desecrated`), both counted in the chance and the uses. |
 | `jewellery-catalyst-exalt` | the domistae PoE2 Crafting Codex (its catalyst section, workflow note and fourth trick) | Amulets, Rings, and since 1.0.2 Jewels (the Refined catalysts; not Belts, which a plain catalyst does not fit by the documented reading) | Listed, from a rare whose every modifier is a target, no side blocked: the catalysts of the kind the hardest missing target is, up to the quality cap (manual: the helper reads no quality); a Greater Exalted Orb with Omen of Catalysing Exaltation and that target's side Exaltation omen (the plain Exalted Orb the same way when the Greater is blocked, the Greater with the side omen alone when Catalysing is); a miss is annulled on its side (Sinistral or Dextral Annulment) and the catalysts come again. It ends when that target lands; plan again for the next. Its odds are the plain slam's, with a note that the catalyst's favour is not counted. On a jewel the Greater orb is never offered, so the slam is the plain Exalted Orb with Catalysing. As a three-class blueprint it is offered before the many-class routes. |
-| `fracture-first` | Mobalytics' SSF crafting guide (Fracturing Orb with Essence of the Abyss) and its Fracturing Orbs guide | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | Listed, from a rare with exactly four modifiers, none fractured, at least one a target: the Fracturing Orb, one in four for a single target (fracturing anything else gives the item up); annulments down to the fractured target and one more; Chaos Orbs until a second target; a desecration for the hardest target on its side, revealed with Abyssal Echoes, a wrong reveal lit off and the bone used again; side-restricted Perfect exalts (since 1.0.2 a plain Exalted Orb as each slam's second alternative, which a jewel takes). Reworked for 1.0: the guides' Essence of the Abyss before the orb is gone, since its mark leaves only three modifiers that count. The guides' Crystallisation omen to guard the target, and their closing filler and Perfect essence, are left out too (§ "What a blueprint cannot say"). |
+| `fracture-first` | Mobalytics' SSF crafting guide (Fracturing Orb with Essence of the Abyss) and its Fracturing Orbs guide | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | Listed, from a rare with exactly four modifiers, none fractured, at least one a target: the Fracturing Orb, one in four for a single target (fracturing anything else gives the item up); annulments down to the fractured target and one more; Chaos Orbs until a second target; a desecration for the hardest target on its side, revealed with Abyssal Echoes, a wrong reveal lit off and the bone used again; side-restricted Perfect exalts (since 1.0.2 a plain Exalted Orb as each slam's second alternative, which a jewel takes). Reworked for 1.0: the guides' Essence of the Abyss before the orb is gone; since 1.0.3 its mark counts and is picked like any other modifier (`abyss-mark-fracturable`), so the essence gains nothing: one target among four is one in four with or without it. The guides' Crystallisation omen to guard the target, and their closing filler and Perfect essence, are left out too (§ "What a blueprint cannot say"). |
 | `full-rare-desecration-rescue` | maxroll's "How to Craft", its rescue of boots with no movement speed | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | Listed, from a rare with six modifiers and exactly one target missing, no desecrated modifier: a bone with the missing target's side Necromancy omen takes a random modifier off that full side (losing a target gives the item up); the reveal with Abyssal Echoes; a wrong reveal taken off with Omen of Light and the bone used again. |
 | `gloves-crit-melee` | post 9 | Gloves | Critical damage from Essence of Hysteria, used once (a miss goes on: an item holds one crafted modifier), a desecrated prefix that blocks a common family while the prefixes are slammed, then desecrated suffixes until attack speed. Since 1.0 critical damage no longer rolls on gloves, so the target is the modifier only Essence of Hysteria adds there, an essence-only target (1.0.2; retired with 1.0, shipped again). |
 | `amulets-resist-spirit` | post 14 | Amulets | Resistances turned into the wanted elements with fluxes, each used while only one resistance can match, a desecrated blocker suffix for two Perfect Exalted Orbs, then a desecrated Spirit modifier. |
@@ -991,7 +993,7 @@ list). "The first four" are `close-a-side`,
 | `omens-active-before-use` | A Necromancy omen must be active before the bone, Abyssal Echoes before the reveal. | all four state-ordered ones of 0.1.1 (the other three since 0.1.2's last-target desecration), the four of 0.1.4, `fractured-essence-swap`, and `jewellery-catalyst-exalt` (its Catalysing and side omens before each slam) |
 | `necromancy-without-pool` | What Sinistral Necromancy does on a class with no desecrated prefixes: a reveal of ordinary prefixes, by the wiki's observation (reviewed 2026-10-31), untested here. | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` |
 | `removal-equally-likely` | Each modifier a random removal may take is equally likely to go. | `full-rare-desecration-rescue`, `fractured-essence-swap` (the unrevealed modifier's survival and the annulment's odds); since 1.0.2 the first four, `weapons-physical-generic` and `body-armours-single-prefix` (the removals split before their safe swap) |
-| `abyss-mark-unfracturable` | The Mark of the Abyssal Lord (Essence of the Abyss's modifier) is not one of the four modifiers a Fracturing Orb needs; whether the orb can pick it is open. | `fracture-first` |
+| `abyss-mark-fracturable` | The Mark of the Abyssal Lord (Essence of the Abyss's modifier) counts towards the four modifiers a Fracturing Orb needs and may be picked like any other (simulator (Craft of Exile 2), not measured in game). | `fracture-first`, `chaos-reroll-fracture-first` |
 | `unrevealed-unfracturable` | A Fracturing Orb cannot pick an unrevealed modifier: simulator (Craft of Exile 2), not measured in game. | `fracture-first` |
 | `fracture-count-excludes-unfracturable` | A modifier the orb cannot fracture does not count towards its four. | `fracture-first` |
 | `full-desecration-same-side` | A desecration with a side's Necromancy omen, on an item whose side is full, removes its random modifier from that side. | `full-rare-desecration-rescue` |

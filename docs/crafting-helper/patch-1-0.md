@@ -309,13 +309,7 @@ settled, and the cheapest check. The checks marked "in game" need the owner.
 
 | What is open | What the helper does | What would settle it | What the sources say |
 |---|---|---|---|
-| Does a desecrated modifier count towards the Fracturing Orb's four? | Does not count it. | In game: hold the orb over a rare with three ordinary modifiers and one desecrated one, without clicking. Usable means it counts. | Read literally, GGG says no ([GGG 1.0.0](https://pathofexile2.com/community/post/683), 2026-12-08). The simulator counts any four ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). |
-| Can the orb pick the Mark of the Abyssal Lord, and does the mark count? | Does not count it; the orb's odds are unknown while the mark is on the item. | In game: the same check on a rare with the mark; if usable, one click on a spare item. | Guides from before 1.0 say it is never picked; the simulator picked it 46 times in 200, simulator (Craft of Exile 2), not measured in game ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). |
-| Can the orb pick an unrevealed desecrated modifier? | Never picks it. | In game: one click on a spare rare with three ordinary modifiers and an unrevealed one, if the orb is usable. | Never picked in 200 tries, simulator (Craft of Exile 2), not measured in game ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). |
-| Which item classes cannot be fractured? | Treats every class it covers as fracturable. | GGG text; none found. | No source names an exception; the simulator offers the orb on all equipment and jewels ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). |
-| A currency that removes a modifier and adds a known one (a Perfect or corrupted essence, an alloy, a liquid emotion), on an item that already has a modifier of its family | Refuses it, on the simulator's reading: while such a modifier is on the item, at any tier, the currency is never a step, in listed or in state order, and the route says to remove that modifier first; with that modifier fractured, the currency is unusable on the item for good. The behaviour is one value per kind (Perfect essence, corrupted essence, alloy, liquid emotion), every one shipped as refused. The other value, a certain removal of that modifier, is built and tested behind it, so an in-game result changes the value and its label and nothing else. | In game: Essence of Hysteria on spare boots with movement speed and three more modifiers, or on a ring with mana regeneration; then the Celestial Alloy on a weapon with accuracy and a liquid emotion on a jewel holding its family. Refused with nothing spent is the measurement; applied, note what left, three to five times: the same modifier leaving every time is a certain swap. | GGG's notes and the item text say only that it removes a random modifier and adds one; neither mentions a family already on the item ([GGG 1.0.0](https://pathofexile2.com/community/post/683), 2026-12-08; [poe2db Stackable Currency](https://poe2db.tw/us/Stackable_Currency), 2026-12-17). The simulator refuses every time, over thirty conflict cases of every kind at 100 to 400 tries each, the item left unchanged. Its own code drops such a currency before any removal, so the tries confirm that code path, not the game: simulator (Craft of Exile 2), not measured in game ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). Perfect Essence of the Infinite, with three outcomes, is not refused there, and no route aims at it. |
-| A second crafted modifier: refused, or does the first one go? | Plans no second crafted currency. | In game: a Perfect essence or an alloy on an item with a crafted modifier. | The limit is one ([poe2db Keywords](https://poe2db.tw/us/Keywords), 2026-12-17). The simulator refuses ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). |
-| Which side loses a modifier when the added modifier's side is full | That side. | In game: a prefix Perfect essence on a rare with three prefixes and one suffix, three times. | No text covers it; the simulator takes it from that side ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). |
+| Does a desecrated modifier count towards the Fracturing Orb's four? | Does not count it. | In game: hold the orb over a rare with three ordinary modifiers and one desecrated one, without clicking. Usable means it counts. | Read literally, GGG says no ([GGG 1.0.0](https://pathofexile2.com/community/post/683), 2026-12-08). The simulator counts any four ([Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), 2026-12-17). By the owner's rule of 2026-12-21 GGG's own text wins over the simulator, so this stays open and the helper follows GGG's reading. |
 | The text after "Item Class:" for the seven new classes | Uses poe2db's plural names. | In game: copy one item of each class. | poe2db's names only ([poe2db Items](https://poe2db.tw/us/Items), 2026-12-17). |
 | Which bones, lord omens and item groups cover the new classes | Follows the group poe2db lists the class's essences under. | In game: the item on a Trap, Dagger, Sword and each shield. | The item texts say only weapon, armour or jewellery ([poe2db Stackable Currency](https://poe2db.tw/us/Stackable_Currency), 2026-12-17; [poe2db Omen](https://poe2db.tw/us/Omen), 2026-12-17). |
 | How the game writes a modifier that is fractured and crafted | Reads both tags. | In game: copy an item after Essence of the Breach or Liquid Contempt. | GGG says only that its look is distinct ([GGG 1.0.0](https://pathofexile2.com/community/post/683), 2026-12-08). |
@@ -329,3 +323,63 @@ settled, and the cheapest check. The checks marked "in game" need the owner.
 | How Forgemarks and Bloodmarks roll, whether the result is crafted, whether an upgraded modifier is fractured | Uses them in no route. | In game: one of each at the bench. | Not stated ([poe2db Keywords](https://poe2db.tw/us/Keywords), 2026-12-17). |
 | What Bloodstone of Sevira does | Lists it, no more. | In game: its item text. | No effect text ([poe2db Bloodstone of Sevira](https://poe2db.tw/us/Bloodstone_of_Sevira), 2026-12-17). |
 | Whether the bases gone from poe2db were renamed or removed | Leaves them out. | A later poe2db page or GGG text. | GGG confirms only Sword Spear ([GGG 1.0.0](https://pathofexile2.com/community/post/683), 2026-12-08). |
+
+### Settled by the owner's simulator rule
+
+On 2026-12-21 the owner ruled that a Craft of Exile 2 result counts as
+confirmed game behaviour, with GGG's own text still winning over it. These
+questions were open here until then; the simulator answered each, and no
+GGG or poe2db text contradicts it, so each now rests on a simulator fact
+(label: simulator (Craft of Exile 2), not measured in game;
+[Craft of Exile 2](https://beta.craftofexile.com/?game=poe2), tries of
+2026-12-17 on its 1.0.0.5.2 data). The in-game check beside each would make
+the fact measured; a contrary result would reverse it.
+
+- **Whether the orb can pick the Mark of the Abyssal Lord, and whether the
+  mark counts** (`abyss-mark-fracturable`, settled 2026-12-21). The guides
+  from before 1.0 said it is never picked; the simulator could use the orb
+  on a rare with the mark and three other modifiers and picked the mark 46
+  times in 200. Since 1.0.3 the helper counts the mark towards the four and
+  in the orb's pool, and gives the orb's odds where the mark is on the
+  item. In game: hold the orb over a rare with the mark and three other
+  modifiers; if usable, one click on a spare item.
+- **Whether the orb can pick an unrevealed desecrated modifier**
+  (`unrevealed-unfracturable`, settled 2026-12-21). Never picked in 200
+  tries; the helper never picks it. In game: one click on a spare rare with
+  three ordinary modifiers and an unrevealed one, if the orb is usable.
+- **The item classes a Fracturing Orb works on** (`fracture-any-class`,
+  settled 2026-12-21). No source names an exception, and the simulator
+  offers the orb on all equipment and jewels; the helper treats every class
+  it covers as fracturable. In game: GGG text, or the orb held over an item
+  of a class not yet seen.
+- **A swap currency (a Perfect or corrupted essence, an alloy, a liquid
+  emotion) on an item that holds a modifier of its family**
+  (`swap-family-refused`, settled 2026-12-21). GGG's notes and the item
+  text say only that it removes a random modifier and adds one
+  ([GGG 1.0.0](https://pathofexile2.com/community/post/683), 2026-12-08;
+  [poe2db Stackable Currency](https://poe2db.tw/us/Stackable_Currency),
+  2026-12-17), which does not contradict the simulator: it refused every
+  time, over thirty conflict cases of every kind at 100 to 400 tries each,
+  the item left unchanged. Perfect Essence of the Infinite, with three
+  outcomes, is not refused there, and no route aims at it. The helper
+  refuses such a currency while the family is on the item, at any tier, in
+  listed and in state order, and says to remove that modifier first; with
+  that modifier fractured, the currency is unusable on the item for good.
+  The behaviour is one value per kind, every one shipped as refused; the
+  other value, a certain removal of that modifier, is built and tested
+  behind it. In game: Essence of Hysteria on spare boots with movement
+  speed and three more modifiers, or on a ring with mana regeneration; then
+  the Celestial Alloy on a weapon with accuracy and a liquid emotion on a
+  jewel holding its family. Refused with nothing spent is the measurement;
+  applied, note what left, three to five times.
+- **A second crafted modifier: refused, or the first one goes**
+  (`crafted-second-refused`, settled 2026-12-21). The limit is one
+  ([poe2db Keywords](https://poe2db.tw/us/Keywords), 2026-12-17); the
+  simulator refuses the second. The helper plans no second crafted
+  currency. In game: a Perfect essence or an alloy on an item with a
+  crafted modifier.
+- **The side that loses a modifier when the added modifier's side is
+  full** (`essence-full-side-removal`, settled 2026-12-21). No text covers
+  it; the simulator takes it from that side, and the helper does too. In
+  game: a prefix Perfect essence on a rare with three prefixes and one
+  suffix, three times.

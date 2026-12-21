@@ -305,8 +305,9 @@ of them fractured, so a craft can start from a bought base.
       (Craft of Exile 2), not measured in game`, and what the orb's pool
       leaves out), and one row per route that begins with the fracture,
       `Route <n> · <chance>` with a **Preview Route <n>** button that
-      previews it as the route select does. Beside the Mark of the Abyssal
-      Lord the odds are unknown, with why. The offer changes nothing else:
+      previews it as the route select does. The Mark of the Abyssal Lord
+      counts as one of the four and is in the pool like any other modifier
+      (since 1.0.3, the simulator's reading). The offer changes nothing else:
       the route order, the recommendation and the notes are as without it,
       and it is never marked recommended.
 
@@ -315,10 +316,12 @@ of them fractured, so a craft can start from a bought base.
     [`patch-1-0.md`](patch-1-0.md), unless it says otherwise:
     - A **Fracturing Orb** is offered only on a rare with no fractured
       modifier and at least four it can fracture. A desecrated modifier is
-      not one of them, and the route does not count an unrevealed one or
-      Essence of the Abyss's mark either (whether the game does is not
-      established). So `fracture-first` no longer uses Essence of the Abyss:
-      one target among four is a one in four chance.
+      not one of them, and the route does not count an unrevealed one
+      either (whether the game does is not established). Essence of the
+      Abyss's mark counts and may be picked like any other modifier (since
+      1.0.3: simulator (Craft of Exile 2), not measured in game), so
+      `fracture-first` no longer uses Essence of the Abyss, which gains
+      nothing: one target among four is a one in four chance either way.
     - The modifiers of **Essence of the Breach** and the two **Liquid
       Contempts** arrive fractured and crafted. Nothing removes them, they
       keep their slot, and no other essence, alloy or liquid emotion is
@@ -435,9 +438,10 @@ of them fractured, so a craft can start from a bought base.
     Exile 2), not measured in game.`); with that modifier fractured, the
     currency cannot be used on the item at all. GGG's notes and poe2db's
     item text say nothing of this case; Craft of Exile 2 refuses it every
-    time, by its own code, so the refusal is labelled as the simulator's
-    and what the game does is not established
-    ([`patch-1-0.md`](patch-1-0.md) § "Not established"). The simulator
+    time, and by the owner's rule of 2026-12-21 a simulator result counts
+    as the game's behaviour, so the refusal ships, labelled as the
+    simulator's ([`patch-1-0.md`](patch-1-0.md) § "Not established",
+    "Settled by the owner's simulator rule"). The simulator
     also refuses a second crafted currency on an item that already has a
     crafted modifier, even a fractured one, so a reroll route plans no
     swap on an item that holds a crafted modifier the app can see.
@@ -1974,7 +1978,9 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   a gamble (`Engine::fracture_gamble`): none below four fracturable
   modifiers (`fracture_gamble_is_none_below_four_fracturable_baseline`),
   each target one in the pool, desecrated and unrevealed modifiers left
-  out, and unknown odds beside the Mark of the Abyssal Lord.
+  out, and (since 1.0.3) the Mark of the Abyssal Lord counted in the pool
+  like any other modifier (`fracture_counts_the_abyss_mark`,
+  `fracture_gamble_counts_the_abyss_mark`).
   `tests/better_route.rs` holds a guide's remainder (`Engine::remainder`)
   equal to the planned route at its start
   (`remainder_at_the_start_equals_the_planned_route_baseline`), its start
@@ -2281,13 +2287,15 @@ release already exists, only its assets are replaced.
 - **A swap currency on its own family is refused on the simulator's word**
   (since 1.0.1). GGG's notes and poe2db's item text do not say what a
   Perfect or corrupted essence, an alloy or a liquid emotion does on an
-  item that already holds a modifier of its family; Craft of Exile 2's
-  code refuses it before any removal, so its tries are no evidence about
-  the game. The helper follows it, one value per kind, and says so on the
-  route. If the game instead takes that modifier for certain, the helper
-  misses a certain swap; that behaviour is built and tested, and an
-  in-game result changes one value ([`patch-1-0.md`](patch-1-0.md) § "Not
-  established"). Perfect Essence of the Infinite, which the simulator did
+  item that already holds a modifier of its family; Craft of Exile 2
+  refuses it before any removal, and by the owner's rule of 2026-12-21 a
+  simulator result counts as the game's behaviour. The helper follows it,
+  one value per kind, and says so on the route; it stays labelled
+  `simulator (Craft of Exile 2), not measured in game`. If the game
+  instead takes that modifier for certain, the helper misses a certain
+  swap; that behaviour is built and tested, and an in-game result changes
+  one value ([`patch-1-0.md`](patch-1-0.md) § "Not established",
+  "Settled by the owner's simulator rule"). Perfect Essence of the Infinite, which the simulator did
   not refuse, is aimed by no route.
 - **Off the Chaos reroll, a swap currency waits for a certain removal**
   (since 1.0.2). Every state-ordered route but Fractured essence swap
@@ -2320,8 +2328,11 @@ release already exists, only its assets are replaced.
   gamble say so under *How the odds are counted*. Which modifiers the
   orb's pool leaves out rests on the same readings as the route's
   fracture step (an unrevealed modifier, simulator; the count leaving
-  unfracturable ones out, not established), and beside the Mark of the
-  Abyssal Lord the odds are unknown.
+  unfracturable ones out, not established). Since 1.0.3 the Mark of the
+  Abyssal Lord counts and is in the pool (`abyss-mark-fracturable`,
+  simulator (Craft of Exile 2), not measured in game): if the game never
+  picks it, the odds the app shows beside the mark are too low for the
+  targets.
 - **A better route is proposed only where both chances are known**
   (since 1.0.2). A craft on a listed route never gets a proposal: a
   listed route's chance is unknown, so nothing can be called more likely
@@ -2659,11 +2670,15 @@ release already exists, only its assets are replaced.
     fractured one, and never takes a desecrated one is documented. That an
     unrevealed modifier is never taken is the simulator's (Craft of Exile
     2), not measured in game (`unrevealed-unfracturable`). That neither
-    counts towards the four (`fracture-count-excludes-unfracturable`), nor
-    the Mark of the Abyssal Lord (`abyss-mark-unfracturable`), is how the
-    app reads the text, not established: if the game counts them, the app
-    refuses an orb that would have worked, and says what it left out. With
-    the mark on the item the orb's odds are unknown.
+    counts towards the four (`fracture-count-excludes-unfracturable`) is
+    how the app reads the text, not established: if the game counts them,
+    the app refuses an orb that would have worked, and says what it left
+    out. Since 1.0.3 the Mark of the Abyssal Lord counts towards the four
+    and may be picked like any other modifier (`abyss-mark-fracturable`,
+    simulator (Craft of Exile 2), not measured in game; the guides' claim
+    that it is never picked, `abyss-mark-unfracturable`, is refuted). If
+    the game never picks it, the app offers the orb where only three count
+    and its odds beside the mark are too low for the targets.
   - **Forgemarks and Bloodmarks are in no route.** 1.0's new currencies and
     the Forgemaster's Bench are in the blocked-currency list by name only:
     how the marks roll is not established.
@@ -2677,8 +2692,10 @@ release already exists, only its assets are replaced.
     for two flat damage prefixes, not three.
   - **A desecration on a full side** (`full-rare-desecration-rescue`)
     assumes the Necromancy omen makes the desecration take its random
-    modifier from that side (`full-desecration-same-side`, not
-    established), each one equally likely (`removal-equally-likely`); its
+    modifier from that side (`full-desecration-same-side`, simulator (Craft
+    of Exile 2), not measured in game: Sinistral Necromancy removed a
+    prefix in every try), each one equally likely (`removal-equally-likely`,
+    not established); its
     odds are that removal's and leave out the reveal's own chance.
   - **The blocker advice names desecrated modifiers only, and the app
     does not read the reveal screen** (since 0.2.0). The Well of Souls
@@ -2729,7 +2746,8 @@ release already exists, only its assets are replaced.
     among them: the last-target desecration is never offered without a pool,
     so it does not rely on it). The two listed guide blueprints of 0.1.4
     name theirs too: `fracture-first` relies on `omens-active-before-use`,
-    `abyss-mark-unfracturable`, `unrevealed-unfracturable` and
+    `abyss-mark-fracturable` (since 1.0.3, in place of the refuted
+    `abyss-mark-unfracturable`), `unrevealed-unfracturable` and
     `fracture-count-excludes-unfracturable` (both since 1.0.1) and (0.2.1)
     `open-side-landing`, and `full-rare-desecration-rescue` on
     `omens-active-before-use`, `necromancy-without-pool`,
@@ -2752,7 +2770,7 @@ release already exists, only its assets are replaced.
     `family-excludes`, `chaos-replacement-family`, `chaos-replacement-side`,
     `swap-family-refused`, `crafted-second-refused` and
     `rare-jewel-two-two`; `chaos-reroll-fracture-first` adds the Fracturing
-    Orb's `abyss-mark-unfracturable`, `unrevealed-unfracturable`,
+    Orb's `abyss-mark-fracturable` (since 1.0.3), `unrevealed-unfracturable`,
     `fracture-count-excludes-unfracturable`, `fracture-equally-likely` and
     `fracture-any-class`. That nothing removes a fractured modifier and
     that a desecrated one cannot be fractured left these lists in 1.0.1:
