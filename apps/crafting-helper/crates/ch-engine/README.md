@@ -105,6 +105,12 @@ the data, the join and the add and removal odds are `ch-data`'s
   Chaos and Divine Orbs by the hour's prices of `chaos-orb` and
   `divine-orb` (a unit with no price is `None`), "at least" for a partial
   total, with the per-currency breakdown and the base's share.
+- **`cost::least_spend(steps, prices)`** (1.0.2): the least one finished
+  item can cost along a route's projection: one pass down the hit path,
+  each step's currency and omens once, no miss, retry or restart counted;
+  at a split removal the outcome whose pass costs least. A currency with
+  no price is named with its uses (docs/models/crafting-slots-spec.md §
+  "A better route while guiding").
 - **`catalogue()`**: every crafting item the blocked list may name, the
   static part (`ch-blueprint`) then the data-backed essences, alloys and
   liquid emotions (one id per English name, with the classes it exists

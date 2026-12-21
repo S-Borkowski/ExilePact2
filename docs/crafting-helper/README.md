@@ -3181,6 +3181,9 @@ guiding.
   are a percentage or a word (`~14%`, `certain`, `odds unknown`); how they
   were counted, or why they are unknown, is one click away under each.
   The overlay shows the short odds too.
+  Under the route select, a route that recovers from every miss now
+  says it always finishes (misses are retried) rather than `certain`,
+  and a chance just short of certain reads `over 99%`, never `~100%`.
 - **"As high as possible" accepts what an essence gives.** A target left
   at "As high as possible" now also accepts the tier the best usable
   essence, alloy or liquid emotion adds to it (`As high as possible (T1,
