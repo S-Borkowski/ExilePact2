@@ -1555,7 +1555,7 @@
               "note": null,
               "number": 4,
               "odds": "~17%",
-              "odds_detail": "7000 of 41350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 47 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family and chaos-replacement-side: simulator (Craft of Exile 2), not measured in game), if the earlier steps hit",
+              "odds_detail": "7000 of 41350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 47 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family: simulator (Craft of Exile 2), not measured in game), on any side with a free slot (chaos-replacement-side: not established), if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
