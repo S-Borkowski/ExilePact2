@@ -208,31 +208,31 @@
             "detail": null,
             "first_step": "Chaos Orb with Omen of Whittling to remove +26(25-27) to Dexterity, the lowest-level modifier",
             "kind": "route",
-            "mark": "Cheapest",
-            "odds": null,
-            "per_try": {
+            "least": {
               "amounts": [
                 {
-                  "amount": "181",
+                  "amount": "21",
                   "missing": null,
                   "unit": "Exalted Orbs"
                 },
                 {
-                  "amount": "60",
+                  "amount": "7",
                   "missing": null,
                   "unit": "Chaos Orbs"
                 },
                 {
-                  "amount": "60",
+                  "amount": "7",
                   "missing": null,
                   "unit": "Divine Orbs"
                 }
               ],
               "at_least": false,
-              "label": "Per try",
-              "text": "Per try: about 181 Exalted Orbs · 60 Chaos Orbs · 60 Divine Orbs",
+              "label": "If every step lands first time",
+              "text": "If every step lands first time: about 21 Exalted Orbs · 7 Chaos Orbs · 7 Divine Orbs",
               "words": null
             },
+            "mark": "Cheapest",
+            "odds": null,
             "text": null,
             "title": "Another route from this item",
             "to_finish": {
@@ -449,27 +449,27 @@
             "thin": null
           },
           "first_step": "Chaos Orb with Omen of Whittling to remove +26(25-27) to Dexterity, the lowest-level modifier",
-          "per_try": {
+          "least": {
             "amounts": [
               {
-                "amount": "150",
+                "amount": "27",
                 "missing": null,
                 "unit": "Exalted Orbs"
               },
               {
-                "amount": "50",
+                "amount": "9",
                 "missing": null,
                 "unit": "Chaos Orbs"
               },
               {
-                "amount": "50",
+                "amount": "9",
                 "missing": null,
                 "unit": "Divine Orbs"
               }
             ],
             "at_least": false,
-            "label": "Per try",
-            "text": "Per try: about 150 Exalted Orbs · 50 Chaos Orbs · 50 Divine Orbs",
+            "label": "If every step lands first time",
+            "text": "If every step lands first time: about 27 Exalted Orbs · 9 Chaos Orbs · 9 Divine Orbs",
             "words": null
           },
           "title": "Finish this route",

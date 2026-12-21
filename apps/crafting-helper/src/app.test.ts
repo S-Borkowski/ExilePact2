@@ -2186,7 +2186,7 @@ describe('the fracture offer and the better route', () => {
       // With the cost off, no amounts: the label and Rust's line saying
       // the cost is off and which setting turns it on.
       expect(column.querySelector('.cost-line')).toBeNull();
-      expect(p.cost_off).toBe('Off. Turn on Show average cost in Settings to see the price per try and on average.');
+      expect(p.cost_off).toBe('Off. Turn on Show average cost in Settings to see the least it can cost and the average to finish.');
       const off = column.querySelector('.column-cost .cost-off')!;
       expect(text(off)).toBe(`Cost ${p.cost_off}`);
       expect(text(off.querySelector('.label'))).toBe('Cost');

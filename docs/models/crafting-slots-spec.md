@@ -1892,10 +1892,18 @@ finished item counts a failed attempt as starting again on a like item,
 the assumption § "Route chance and expected uses" states for the
 recommendation; the proposal states it beside its numbers. Under that
 assumption a failed try can always be repeated, so every column shows
-what one try costs (the attempt's spend) and its average to finish (the
-try over the chance), both in the three units; for a route that always
-finishes one try is the whole craft, so the two show the same numbers.
-Its average uses are counted the same way, to finish: one attempt's
+the least it can cost and its average to finish (the attempt over the
+chance), both in the three units. The least is one pass down the hit
+path, the route's projection, every step landing on its first use: each
+step's currency and its omens once, a manual step nothing, no miss, retry,
+fallback or restart (`ch_engine::cost::least_spend`). At a split removal
+the projection branches, and the pass goes on along the outcome whose own
+pass costs least (fewer unpriced currencies first, then the lower total),
+an outcome that cannot finish never taken: the route takes whichever the
+game gives, so the least is the cheapest it can be (our rule). A currency
+on the path with no price makes it a partial, `at least`. Wherever a step
+can miss the least is below the average to finish; they are equal only
+when no step can. Its average uses are counted the same way, to finish: one attempt's
 expected uses over the chance. The comparisons (*cheaper*, the order, the
 lead line) use the averages to finish, the totals per finished item.
 

@@ -2122,7 +2122,7 @@ pub const PROPOSAL_CURRENT_LINE: &str = "The route you are on.";
 /// label as the Settings window shows it): the row stays, saying why it
 /// holds no amounts.
 pub const PROPOSAL_COST_OFF: &str =
-    "Off. Turn on Show average cost in Settings to see the price per try and on average.";
+    "Off. Turn on Show average cost in Settings to see the least it can cost and the average to finish.";
 
 /// The sentence the status line ends with after an outcome that raised a
 /// proposal: the overlay shows nothing of it.
@@ -2152,7 +2152,7 @@ fn proposal_view(
     let targets = &g.guide.targets;
     let column = |route: &Route| {
         let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
-        let (cost, per_try, to_finish) = costing.map_or((None, None, None), |c| proposal_cost(route, c));
+        let (cost, least, to_finish) = costing.map_or((None, None, None), |c| proposal_cost(route, c));
         let (uses_basis, average_uses) = proposal_uses(route);
         ProposalColumnView {
             blueprint: route.blueprint.clone(),
@@ -2168,7 +2168,7 @@ fn proposal_view(
                 .map(|s| step_instruction(s, item, targets))
                 .unwrap_or_default(),
             cost,
-            per_try,
+            least,
             to_finish,
         }
     };
@@ -2184,7 +2184,7 @@ fn proposal_view(
             average_uses: c.average_uses,
             first_step: c.first_step,
             cost: c.cost,
-            per_try: c.per_try,
+            least: c.least,
             to_finish: c.to_finish,
             kind,
             better,
@@ -2550,8 +2550,10 @@ fn lead_words(ranked: Ranked, title: &str, best: &Route, rest: &Route, costing: 
     }
 }
 
-/// The Cost row's first line in a proposal column.
-const PER_TRY_LABEL: &str = "Per try";
+/// The Cost row's first line in a proposal column: the least it can cost,
+/// one pass down the hit path (the owner, 2026-12-21: "whats the minimum
+/// he will have to pay").
+const LEAST_LABEL: &str = "If every step lands first time";
 
 /// The Cost row's second line in a proposal column.
 const TO_FINISH_LABEL: &str = "On average, to finish";
@@ -2584,12 +2586,15 @@ fn proposal_uses(route: &Route) -> (Option<String>, Vec<ProposalUseView>) {
 }
 
 /// A proposal column's cost with no base price ([`route_cost_view`]) and,
-/// with a number, its Cost row's two lines, each in the three units: `Per
-/// try`, one attempt's spend, and `On average, to finish`, the attempt over
-/// the chance (the route's own total per finished item). A route that
-/// always finishes: one try is the whole craft, so the two lines show the
-/// same amounts. A route that never finishes: the average to finish says
-/// so in words.
+/// with a number, its Cost row's two lines, each in the three units: `If
+/// every step lands first time`, the least it can cost
+/// ([`cost::least_spend`]: one pass down the hit path, each step's
+/// currency and omens once, no miss, retry or restart), and `On average,
+/// to finish`, the route's own total per finished item (the attempt over
+/// the chance; for a route that always finishes, the attempt). The two
+/// differ whenever a step can miss. A route that never finishes: the
+/// average to finish says so in words. No per-attempt figure of its own:
+/// the comparisons use the average to finish ([`per_item_cost`]).
 #[allow(clippy::type_complexity)]
 fn proposal_cost(
     route: &Route,
@@ -2601,21 +2606,26 @@ fn proposal_cost(
     let Some(book) = costing.book.as_ref() else {
         return (Some(cost), None, None);
     };
-    let c = cost::route_cost(&route.chance, book, None);
-    let (Some(attempt), false) = (c.attempt, cost.amounts.is_empty()) else {
+    if cost.amounts.is_empty() {
         return (Some(cost), None, None);
-    };
-    let unit = |id: &str| book.get(id).map(|p| attempt / p);
-    let u = cost::Units {
-        per: Per::Attempt,
-        exalted: attempt,
-        chaos: unit(cost::CHAOS_ORB),
-        divine: unit(cost::DIVINE_ORB),
-        at_least: !c.complete,
-        breakdown: Vec::new(),
-        base: None,
-    };
-    let per_try = amounts_line(PER_TRY_LABEL, unit_amounts(&u, costing), u.at_least);
+    }
+    let c = cost::route_cost(&route.chance, book, None);
+    // A currency with no price: the partial, `at least`, as the other
+    // totals; nothing priced on the path, no line.
+    let least = cost::least_spend(&route.steps, book).and_then(|s| {
+        let least = s.cost?;
+        let unit = |id: &str| book.get(id).map(|p| least / p);
+        let u = cost::Units {
+            per: Per::Attempt,
+            exalted: least,
+            chaos: unit(cost::CHAOS_ORB),
+            divine: unit(cost::DIVINE_ORB),
+            at_least: !s.missing.is_empty(),
+            breakdown: Vec::new(),
+            base: None,
+        };
+        Some(amounts_line(LEAST_LABEL, unit_amounts(&u, costing), u.at_least))
+    });
     // The headline is per finished item below certain, and one attempt,
     // the whole craft, for a route that always finishes: either way the
     // average to finish. Otherwise the route never finishes.
@@ -2625,7 +2635,7 @@ fn proposal_cost(
     } else {
         words_line(TO_FINISH_LABEL, "never, this route does not finish")
     };
-    (Some(cost), Some(per_try), Some(to_finish))
+    (Some(cost), least, Some(to_finish))
 }
 
 /// A proposal Cost line with amounts: `<label>: about <x> Exalted Orbs ·

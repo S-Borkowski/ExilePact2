@@ -1002,7 +1002,8 @@ pub struct RouteProposalView {
     pub note: String,
     /// With *Show average cost* off, every column's Cost row in place of
     /// the amounts: `Off. Turn on Show average cost in Settings to see the
-    /// price per try and on average.` Absent (not `null`) with it on.
+    /// least it can cost and the average to finish.` Absent (not `null`)
+    /// with it on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_off: Option<String>,
 }
@@ -1044,12 +1045,13 @@ pub struct ProposalColumnView {
     /// with no number, its detail). Absent (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<RouteCostView>,
-    /// With `cost` a number: the Cost row's first line, what one try
-    /// costs, in amounts (for a route that always finishes, the same as
-    /// `to_finish`: one try is the whole craft). Absent (not `null`)
-    /// otherwise.
+    /// With `cost` a number: the Cost row's first line, the least it can
+    /// cost, every step landing on its first use (one pass down the hit
+    /// path, `ch_engine::cost::least_spend`), in amounts; below `to_finish`
+    /// whenever a step can miss. Absent (not `null`) otherwise, or with
+    /// nothing on that path priced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub per_try: Option<ProposalCostLineView>,
+    pub least: Option<ProposalCostLineView>,
     /// With `cost` a number: the Cost row's second line, the average cost
     /// to finish (one try's over the chance). Absent (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1060,7 +1062,7 @@ pub struct ProposalColumnView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProposalCostLineView {
-    /// `Per try` or `On average, to finish`.
+    /// `If every step lands first time` or `On average, to finish`.
     pub label: String,
     /// The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs ·
     /// <z> Divine Orbs`, `at least …` for a partial total, or `<label>:
@@ -1115,7 +1117,7 @@ pub struct ProposalAlternativeView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<RouteCostView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub per_try: Option<ProposalCostLineView>,
+    pub least: Option<ProposalCostLineView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_finish: Option<ProposalCostLineView>,
     pub kind: ProposalKind,

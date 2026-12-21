@@ -1735,27 +1735,45 @@ fn fixtures_are_current() {
         assert!(p.alternatives.iter().all(|a| a.kind == ch_app::ProposalKind::Route), "{name}");
     }
     // A Fracturing Orb ahead that can fracture a non-target: never `always
-    // finishes`; the chance is its percent, and one try costs less than the
-    // average to finish. Every column with the cost on has both lines in
-    // the three units.
+    // finishes`; the chance is its percent, and the least it can cost is
+    // below the average to finish. Every column with the cost on has both
+    // lines in the three units, the least (one pass down the hit path) the
+    // lower wherever a step can miss, as in every column here.
     let destructive = guide("cost-better-route-destructive").proposal.as_ref().unwrap();
     let cur = &destructive.current;
     assert!(cur.average_uses.iter().any(|u| u.name == "Fracturing Orb"));
     assert_eq!(cur.chance_words, cur.chance);
     assert!(cur.chance.starts_with('~'), "{}", cur.chance);
     assert_ne!(
-        cur.per_try.as_ref().unwrap().amounts,
+        cur.least.as_ref().unwrap().amounts,
         cur.to_finish.as_ref().unwrap().amounts
     );
+    // The least is the plain sum along the hit path, every item priced 3
+    // Exalted Orbs here: finishing the Chaos reroll is one Perfect Exalted
+    // Orb that lands, the other route a Preserved Rib with Omen of
+    // Sinistral Necromancy then the reveal's Omen of Abyssal Echoes (the
+    // reveal itself spends nothing), the fracture the Fracturing Orb then
+    // the Perfect Exalted Orb.
+    let fracture = guide("cost-better-route-fracture").proposal.as_ref().unwrap();
+    let least: Vec<_> = std::iter::once(&fracture.current)
+        .map(|c| &c.least)
+        .chain(fracture.alternatives.iter().map(|a| &a.least))
+        .map(|l| l.as_ref().unwrap().amounts[0].amount.clone().unwrap())
+        .collect();
+    assert_eq!(least, ["3", "9", "6"]);
     for name in ["cost-better-route", "cost-better-route-fracture", "cost-better-route-destructive"] {
         let p = guide(name).proposal.as_ref().unwrap();
-        for c in std::iter::once(&p.current).map(|c| (&c.per_try, &c.to_finish)).chain(
-            p.alternatives.iter().map(|a| (&a.per_try, &a.to_finish)),
+        for c in std::iter::once(&p.current).map(|c| (&c.least, &c.to_finish)).chain(
+            p.alternatives.iter().map(|a| (&a.least, &a.to_finish)),
         ) {
             for line in [c.0, c.1] {
                 let line = line.as_ref().unwrap();
                 assert_eq!((line.amounts.len(), &line.words), (3, &None), "{name}: {}", line.text);
             }
+            let ex = |l: &Option<ch_app::ProposalCostLineView>| -> f64 {
+                l.as_ref().unwrap().amounts[0].amount.as_deref().unwrap().replace(',', "").parse().unwrap()
+            };
+            assert!(ex(c.0) < ex(c.1), "{name}: {} / {}", c.0.as_ref().unwrap().text, c.1.as_ref().unwrap().text);
         }
     }
     // The fracture offer (since 1.0.2): only in a planning view whose plan

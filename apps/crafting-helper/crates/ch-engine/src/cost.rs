@@ -18,8 +18,11 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use ch_blueprint::catalogue::Effect;
+use ch_blueprint::Goal;
+
 use crate::chain::{self, ChanceLabel, Recommendation, TOLERANCE};
-use crate::route::{RouteChance, UnknownStep};
+use crate::route::{RouteChance, StepView, UnknownStep};
 
 /// Uses that name no crafting item and spend nothing: the reveal at the
 /// Well of Souls (an omen used with it is counted).
@@ -158,6 +161,54 @@ pub fn step_cost(expected_uses: &BTreeMap<String, f64>, prices: &PriceBook) -> S
         cost: if s.missing.is_empty() { s.cost } else { None },
         missing: s.missing,
     }
+}
+
+/// The least one finished item can cost along `steps` (a route's
+/// projection, the steps it takes if each one hits): one pass down the hit
+/// path, every step landing on its first use, so each step's currency and
+/// omens once (what one use spends in the route chance's chain) and a
+/// manual step nothing. No miss, retry, fallback or restart is in it. At a
+/// split removal the pass goes on along the outcome whose own pass costs
+/// least (fewer currencies left out first, then the lower priced total);
+/// an outcome that cannot finish is never taken, and `None` when no
+/// outcome of a split can. Priced as [`spend`]: a currency with no price is
+/// named with its uses.
+pub fn least_spend(steps: &[StepView], prices: &PriceBook) -> Option<Spend> {
+    least_uses(steps, prices).map(|uses| spend(&uses, prices))
+}
+
+/// The uses of [`least_spend`]'s pass.
+fn least_uses(steps: &[StepView], prices: &PriceBook) -> Option<BTreeMap<String, f64>> {
+    let mut uses = BTreeMap::new();
+    for s in steps {
+        if let Some(a) = s.action.as_ref() {
+            if s.goal != Goal::Manual && a.effect != Effect::Manual {
+                for id in std::iter::once(&a.uses).chain(&a.omens) {
+                    *uses.entry(id.clone()).or_insert(0.0) += 1.0;
+                }
+            }
+        }
+        if !s.outcomes.is_empty() {
+            let best = s
+                .outcomes
+                .iter()
+                .filter(|o| o.rejected.is_none())
+                .filter_map(|o| least_uses(&o.steps, prices))
+                .min_by(|a, b| {
+                    let (x, y) = (spend(a, prices), spend(b, prices));
+                    x.missing
+                        .len()
+                        .cmp(&y.missing.len())
+                        .then(x.cost.unwrap_or(0.0).total_cmp(&y.cost.unwrap_or(0.0)))
+                })?;
+            for (id, n) in best {
+                *uses.entry(id).or_insert(0.0) += n;
+            }
+            // A split removal is the last step of its list.
+            break;
+        }
+    }
+    Some(uses)
 }
 
 /// What one attempt of a route costs, and a finished item.

@@ -114,7 +114,7 @@
             "uses_basis": "to finish"
           }
         ],
-        "cost_off": "Off. Turn on Show average cost in Settings to see the price per try and on average.",
+        "cost_off": "Off. Turn on Show average cost in Settings to see the least it can cost and the average to finish.",
         "current": {
           "average_uses": [
             {

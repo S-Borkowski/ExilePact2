@@ -245,8 +245,8 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   route.`, each
   column's `average_uses` (`uses_basis` `to finish`), the current
   column's `current_line` `The route you are on.`, `cost_off` (the cost
-  is off here: `Off. Turn on Show average cost in Settings to see the
-  price per try and on average.`, every column's Cost row), and the note; the
+  is off here: `Off. Turn on Show average cost in Settings to see the least it can cost and
+  the average to finish.`, every column's Cost row), and the note; the
   status line ends `A better
   route is proposed in the helper's window.` The guide stays on its
   route. No fracture column: the quiver has a fractured modifier.
@@ -410,14 +410,14 @@ the planning view `base_price`; every other view lacks the fields
   on: each column of the proposal carries its cost with no base price
   (`current.cost`, every alternative's `cost`), and an alternative may be
   `Cheaper: …` or `More likely and cheaper: …` as well as more likely.
-  Every column carries the Cost row's two lines, `per_try` and
-  `to_finish`: the current route (~85%) `Per try: about 21 Exalted Orbs ·
-  …` and `On average, to finish: about 25 Exalted Orbs · …`; the
-  alternative, which always finishes, `Per try: about 26 Exalted Orbs ·
-  8.8 Chaos Orbs · 8.8 Divine Orbs` and `On average, to finish:` the same
-  amounts (one try is the whole craft), about one Exalted Orb dearer to
-  finish, so the alternatives are ranked by chance and it is marked `Most
-  likely`.
+  Every column carries the Cost row's two lines, `least` and
+  `to_finish`: the current route (~85%) `If every step lands first time:
+  about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb` and `On average, to
+  finish: about 25 Exalted Orbs · …`; the alternative, which always
+  finishes, the same least and `On average, to finish: about 26 Exalted
+  Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs`, about one Exalted Orb dearer
+  to finish, so the alternatives are ranked by chance and it is marked
+  `Most likely`.
 - `cost-better-route-fracture` (since 1.0.2): the proposal with a fracture
   column, the cost on. The Chaos reroll on `ch-engine`'s constructed
   Cavalry Boots (`crates/ch-engine/tests/items/fracture/boots-five.txt`,
@@ -433,8 +433,9 @@ the planning view `base_price`; every other view lacks the fields
   gamble's `odds`, `text` and `detail`): three columns, every one always
   finishing (`chance` `certain`, `chance_words` `always finishes (misses
   are retried)`; the Fracturing Orb cannot miss here, every modifier it
-  may pick being a target), so each `per_try` and `to_finish` show the
-  same amounts.
+  may pick being a target). Their least is about 3, 9 and 6 Exalted
+  Orbs, each below its average to finish (222, 25, 144): every route has
+  a step that can miss.
 - `cost-better-route-destructive` (since 1.0.2): a step whose miss ends
   the attempt, the cost on. Fracturing first (`chaos-reroll-fracture-first`)
   on `ch-engine`'s constructed `fracture/boots-four.txt` (Movement Speed,
@@ -447,10 +448,10 @@ the planning view `base_price`; every other view lacks the fields
   leaves two suffix slots for three suffix targets: the current column's
   `chance` and `chance_words` are both `~78%`, never `always finishes`, its
   `average_uses` count the Fracturing Orb 1.3 times to finish, and its
-  `per_try` (`about 150 Exalted Orbs · …`) is below its `to_finish`
+  `least` (`about 27 Exalted Orbs · …`) is below its `to_finish`
   (`about 192 Exalted Orbs · …`). The one alternative, another route
-  from the item (`always finishes (misses are retried)`, about 181
-  Exalted Orbs on both lines), is `More likely and cheaper: always
+  from the item (`always finishes (misses are retried)`, at least
+  about 21 and about 181 Exalted Orbs to finish), is `More likely and cheaper: always
   finishes, against ~78% to finish this route, and about 181 against
   about 192 Exalted Orbs per finished item.`, marked `Cheapest` (the
   boots of `tests/better_route.rs`

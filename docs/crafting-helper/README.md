@@ -666,10 +666,10 @@ of them fractured, so a craft can start from a bought base.
     Settings turns it on), its average uses and its first step; the
     current route's column says *The route you are on.* where the others
     say why they are better. The cost has two
-    lines in Exalted, Chaos and Divine Orbs: **Per try:** what one try
-    costs, and **On average, to finish:** that over the chance; on a route
-    that always finishes one try is the whole craft, so both show the same
-    numbers. **Average uses, to finish** opens to each currency and omen
+    lines in Exalted, Chaos and Divine Orbs: **If every step lands first
+    time:** the least the route can cost, one lucky pass with each step
+    used once, and **On average, to finish:** what it costs once misses,
+    retries and restarts are counted. **Average uses, to finish** opens to each currency and omen
     on its own line (`11 Perfect Exalted Orb`), closed until you open it. A fracture column adds the gamble's
     odds with *How the odds are counted*. Its note says what the numbers leave out: the item's base
     price (already paid), and that a failed attempt counts as starting
@@ -3335,7 +3335,8 @@ guiding.
   proposes an alternative only when it is more likely or cheaper, says
   which in words, puts the best alternative first, tags it (*Cheapest* or
   *Most likely*) and names it in the block's first line, shows each route's
-  cost per try and on average to finish in Exalted, Chaos and Divine Orbs
+  least cost (every step landing first time) and its average to finish
+  in Exalted, Chaos and Divine Orbs
   and its average uses in a list you open, says of a route that recovers
   from every miss that it always finishes (misses are retried) rather than
   "certain", never says so of a route a missed Fracturing Orb can end

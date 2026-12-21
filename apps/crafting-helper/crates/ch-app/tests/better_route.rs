@@ -209,7 +209,7 @@ fn windfall_with_a_better_route_raises_the_proposal() {
     assert_eq!(p.cost_off.as_deref(), Some(PROPOSAL_COST_OFF));
     assert_eq!(
         PROPOSAL_COST_OFF,
-        "Off. Turn on Show average cost in Settings to see the price per try and on average."
+        "Off. Turn on Show average cost in Settings to see the least it can cost and the average to finish."
     );
     let line = view.status.as_ref().unwrap();
     assert_eq!(line.kind, StatusKind::Info);
@@ -528,7 +528,7 @@ fn cost_off_compares_by_chance_alone() {
 
 /// With the cost off the alternatives are ranked by chance, the most likely
 /// first and marked so, the lead line naming it with both chances; no
-/// column has a cost per try.
+/// column has a cost line.
 #[test]
 fn cost_off_marks_the_most_likely_first() {
     let tmp = tempfile::tempdir().unwrap();
@@ -542,10 +542,10 @@ fn cost_off_marks_the_most_likely_first() {
     assert_eq!(p.lead, "Best: Another route from this item, always finishes, against ~85% to finish this route.");
     // No cost lines with the cost off; the average uses are there all the
     // same, to finish.
-    assert_eq!((&p.current.per_try, &p.current.to_finish), (&None, &None));
-    assert!(p.alternatives.iter().all(|a| a.per_try.is_none() && a.to_finish.is_none()));
+    assert_eq!((&p.current.least, &p.current.to_finish), (&None, &None));
+    assert!(p.alternatives.iter().all(|a| a.least.is_none() && a.to_finish.is_none()));
     let json = serde_json::to_value(&p).unwrap();
-    assert!(json["current"].get("per_try").is_none(), "{json}");
+    assert!(json["current"].get("least").is_none(), "{json}");
     assert!(json["current"].get("to_finish").is_none(), "{json}");
     assert!(json["alternatives"][0]["mark"].is_string(), "{json}");
     for c in std::iter::once((&p.current.uses_basis, &p.current.average_uses))
@@ -564,17 +564,19 @@ fn exalted(amounts: &[ch_app::CostAmountView]) -> f64 {
 }
 
 /// With the cost on, every column's Cost row has two labelled lines, each in
-/// the three units. A column whose chance is known and below certain (the
-/// quiver's remainder, ~85%): `Per try: …` and `On average, to finish: …`,
-/// the second the first over the chance. A certain column: one try is the
-/// whole craft, so both lines show the same amounts. Its average
-/// uses are listed on the same basis, to finish: each the try's over the
-/// chance. No alternative is cheaper than finishing the route (the certain
+/// the three units: `If every step lands first time: …`, the least it can
+/// cost (one pass down the hit path, `ch_engine::cost::least_spend`), and
+/// `On average, to finish: …`, the route's own total per finished item,
+/// misses, retries and restarts counted. Every column here has a step that
+/// can miss, so the least is below the average in each, the certain
+/// alternative too (owner, 2026-12-21: the least is what a lucky pass
+/// costs). The average uses are listed to finish: each one attempt's over
+/// the chance. No alternative is cheaper than finishing the route (the certain
 /// one costs a little more to finish), so they are ranked by chance: `Cost`
 /// cannot claim a column that costs more than the current route is the
 /// cheapest.
 #[test]
-fn every_column_shows_the_cost_per_try_and_to_finish() {
+fn every_column_shows_the_least_and_the_cost_to_finish() {
     let tmp = tempfile::tempdir().unwrap();
     let app = cost_quiver_app(tmp.path());
     guided(&app);
@@ -587,27 +589,26 @@ fn every_column_shows_the_cost_per_try_and_to_finish() {
     assert!(serde_json::to_value(&p).unwrap().get("cost_off").is_none());
     assert_eq!(p.current_line, PROPOSAL_CURRENT_LINE);
     let cost = p.current.cost.clone().expect("the current route's cost");
-    let one = p.current.per_try.clone().expect("the cost per try");
+    let one = p.current.least.clone().expect("the least it can cost");
     let all = p.current.to_finish.clone().expect("the cost to finish");
-    assert_eq!(one.label, "Per try");
+    assert_eq!(one.label, "If every step lands first time");
     assert_eq!(all.label, "On average, to finish");
     assert_eq!(one.words, None);
     assert_eq!(all.words, None);
-    assert!(one.text.starts_with("Per try: about "), "{}", one.text);
+    assert!(one.text.starts_with("If every step lands first time: about "), "{}", one.text);
     assert!(all.text.starts_with("On average, to finish: about "), "{}", all.text);
     for line in [&one, &all] {
-        assert!(line.text.contains(" Exalted Orbs · ") && line.text.contains(" Chaos Orbs · "), "{}", line.text);
-        assert!(line.text.ends_with(" Divine Orbs"), "{}", line.text);
+        // `1 Chaos Orb` in the singular, as the amounts write one.
+        assert!(line.text.contains(" Exalted Orb") && line.text.contains(" Chaos Orb"), "{}", line.text);
+        assert!(line.text.contains(" Divine Orb"), "{}", line.text);
         assert_eq!(line.amounts.len(), 3);
         assert!(!line.at_least);
     }
     // To finish is the route's own total per finished item.
     assert_eq!(cost.basis.as_deref(), Some("per finished item"));
     assert_eq!(all.amounts, cost.amounts);
-    let (try_ex, all_ex) = (exalted(&one.amounts), exalted(&all.amounts));
-    assert!(try_ex < all_ex, "{try_ex} per try against {all_ex} to finish");
-    // The try over ~85% is the average to finish, within the rounding.
-    assert!((try_ex / 0.85 - all_ex).abs() <= all_ex * 0.1, "{try_ex} against {all_ex}");
+    let (least_ex, all_ex) = (exalted(&one.amounts), exalted(&all.amounts));
+    assert!(least_ex < all_ex, "{least_ex} at least against {all_ex} to finish");
     // The average uses to finish: more of each than one try spends.
     assert_eq!(p.current.uses_basis.as_deref(), Some("to finish"));
     let first = &p.current.average_uses[0];
@@ -616,15 +617,15 @@ fn every_column_shows_the_cost_per_try_and_to_finish() {
     for alt in &p.alternatives {
         assert_eq!(alt.chance, "certain");
         assert_eq!(alt.chance_words, "always finishes (misses are retried)");
-        let one = alt.per_try.as_ref().expect("an alternative's cost per try");
+        let one = alt.least.as_ref().expect("an alternative's least");
         let all = alt.to_finish.as_ref().expect("an alternative's cost to finish");
-        // Both lines priced in the three orbs, the same numbers.
+        // Both lines priced in the three orbs; certain, but a step can miss
+        // (its reveal), so the lucky pass costs less than the average.
         assert_eq!(one.words, None);
-        assert!(one.text.starts_with("Per try: about "), "{}", one.text);
-        assert!(one.text.ends_with(" Divine Orbs"), "{}", one.text);
+        assert!(one.text.starts_with("If every step lands first time: about "), "{}", one.text);
+        assert!(one.text.contains(" Divine Orb"), "{}", one.text);
         assert_eq!(one.amounts.len(), 3);
-        assert_eq!(one.amounts, all.amounts);
-        assert_eq!(one.text.strip_prefix("Per try: "), all.text.strip_prefix("On average, to finish: "));
+        assert!(exalted(&one.amounts) < exalted(&all.amounts), "{} / {}", one.text, all.text);
         assert_eq!(all.amounts, alt.cost.as_ref().unwrap().amounts);
         assert!(all.text.starts_with("On average, to finish: about "), "{}", all.text);
         assert!(alt.better.starts_with("More likely: "), "{}", alt.better);
@@ -672,14 +673,16 @@ fn the_cheapest_route_comes_first_and_is_marked() {
         "{}",
         p.lead
     );
-    // Every column here always finishes: one try is the whole craft, so
-    // per try and the average to finish show the same three amounts.
-    let columns = std::iter::once((&p.current.chance_words, &p.current.per_try, &p.current.to_finish))
-        .chain(p.alternatives.iter().map(|a| (&a.chance_words, &a.per_try, &a.to_finish)));
+    // Every column here always finishes, but each has a step that can miss:
+    // the least, one lucky pass, is below the average to finish.
+    let columns = std::iter::once((&p.current.chance_words, &p.current.least, &p.current.to_finish))
+        .chain(p.alternatives.iter().map(|a| (&a.chance_words, &a.least, &a.to_finish)));
     for (words, one, all) in columns {
         assert_eq!(words, "always finishes (misses are retried)");
         assert!(all.as_ref().is_some_and(|l| l.words.is_none() && l.amounts.len() == 3), "{all:?}");
-        assert_eq!(one.as_ref().map(|l| (&l.words, &l.amounts)), all.as_ref().map(|l| (&l.words, &l.amounts)));
+        let one = one.as_ref().expect("the least");
+        assert!(one.words.is_none() && one.amounts.len() == 3, "{one:?}");
+        assert!(exalted(&one.amounts) < exalted(&all.as_ref().unwrap().amounts), "{one:?}");
     }
     let to_finish = |c: &Option<ch_app::ProposalCostLineView>| exalted(&c.as_ref().unwrap().amounts);
     assert!(to_finish(&best.to_finish) < to_finish(&p.alternatives[1].to_finish));
@@ -992,8 +995,8 @@ fn boots_six_targets() -> Vec<Target> {
 /// this route now means another Chaos Orb on Dexterity and then the orb,
 /// and a fractured Dexterity ends the attempt (two suffix slots left for
 /// three suffix targets): the engine's chance is ~78%, so the Chance row
-/// says ~78%, and one try costs less than the average to finish, which
-/// counts the tries that end that way. The other route always finishes.
+/// says ~78%, and the least it can cost (one lucky pass) is below the
+/// average to finish, which counts the tries that end that way. The other route always finishes.
 #[test]
 fn a_fracture_that_can_miss_onto_a_non_target_never_always_finishes() {
     let tmp = tempfile::tempdir().unwrap();
@@ -1014,14 +1017,13 @@ fn a_fracture_that_can_miss_onto_a_non_target_never_always_finishes() {
     assert_eq!(cur.chance, "~78%");
     assert_eq!(cur.chance_words, "~78%");
     assert!(!cur.chance_words.contains("always finishes"));
-    let (one, all) = (cur.per_try.clone().unwrap(), cur.to_finish.clone().unwrap());
+    let (one, all) = (cur.least.clone().unwrap(), cur.to_finish.clone().unwrap());
     for line in [&one, &all] {
         assert_eq!(line.amounts.len(), 3, "{}", line.text);
         assert_eq!(line.words, None);
     }
-    let (try_ex, all_ex) = (exalted(&one.amounts), exalted(&all.amounts));
-    assert!(try_ex < all_ex, "{try_ex} per try against {all_ex} to finish");
-    assert!((try_ex / 0.78 - all_ex).abs() <= all_ex * 0.05, "{try_ex} against {all_ex}");
+    let (least_ex, all_ex) = (exalted(&one.amounts), exalted(&all.amounts));
+    assert!(least_ex < all_ex, "{least_ex} at least against {all_ex} to finish");
     // The other route always finishes, and its sentence says so.
     let alt = &p.alternatives[0];
     assert_eq!(alt.chance_words, "always finishes (misses are retried)");

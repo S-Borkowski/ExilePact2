@@ -14,8 +14,9 @@
   // one's with Rust's mark beside it, a word tag), why it is better (in
   // words, never by colour; the current column Rust's neutral line), the
   // chance in Rust's words and how it is counted, the cost (with *Show
-  // average cost* on two labelled lines, Per try then On average, to
-  // finish, each in the three units; off, Rust's line saying so), the average
+  // average cost* on two labelled lines, If every step lands first time
+  // (the least it can cost) then On average, to finish, each in the three
+  // units; off, Rust's line saying so), the average
   // uses folded (closed, its summary naming Rust's basis; opened, one
   // currency or omen a line), the first step, a fracture column's
   // gamble, then Keep this route or Switch to this route, each described by
@@ -91,10 +92,12 @@
           <div class="column-cost">
             <p class="cost-line">
               <span class="label caps">Cost</span>
-              {#if column.per_try && column.to_finish}
+              {#if column.to_finish}
                 <!-- Two labelled lines, each label on a line of its own above
-                     its total: Per try, then On average, to finish. -->
-                <span class="line">{@render costEntry(column.per_try)}{' '}{@render costEntry(column.to_finish)}</span>
+                     its total: the least (If every step lands first time),
+                     then On average, to finish; the least left out when
+                     nothing on its path has a price. -->
+                <span class="line">{#if column.least}{@render costEntry(column.least)}{' '}{/if}{@render costEntry(column.to_finish)}</span>
               {:else}
                 <span class="line prose">{cost ? cost.text : prices.line}</span>
               {/if}
@@ -328,7 +331,7 @@
     white-space: nowrap;
   }
 
-  /* Per try, then a step below it On average, to finish. */
+  /* The least, then a step below it On average, to finish. */
   .cost-line .cost-entry + .cost-entry {
     margin-top: var(--space-unit);
   }

@@ -169,31 +169,31 @@
             "detail": null,
             "first_step": "Use Omen of Sinistral Necromancy, then apply the Preserved Rib; the desecrated modifier will be a prefix, for #% increased Evasion Rating",
             "kind": "route",
-            "mark": "Cheapest",
-            "odds": null,
-            "per_try": {
+            "least": {
               "amounts": [
                 {
-                  "amount": "25",
+                  "amount": "9",
                   "missing": null,
                   "unit": "Exalted Orbs"
                 },
                 {
-                  "amount": "8.4",
+                  "amount": "3",
                   "missing": null,
                   "unit": "Chaos Orbs"
                 },
                 {
-                  "amount": "8.4",
+                  "amount": "3",
                   "missing": null,
                   "unit": "Divine Orbs"
                 }
               ],
               "at_least": false,
-              "label": "Per try",
-              "text": "Per try: about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs",
+              "label": "If every step lands first time",
+              "text": "If every step lands first time: about 9 Exalted Orbs · 3 Chaos Orbs · 3 Divine Orbs",
               "words": null
             },
+            "mark": "Cheapest",
+            "odds": null,
             "text": null,
             "title": "Another route from this item",
             "to_finish": {
@@ -392,31 +392,31 @@
             "detail": "Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.",
             "first_step": "Fracturing Orb: one of the modifiers it can pick becomes fractured",
             "kind": "fracture",
-            "mark": null,
-            "odds": "~20%",
-            "per_try": {
+            "least": {
               "amounts": [
                 {
-                  "amount": "144",
+                  "amount": "6",
                   "missing": null,
                   "unit": "Exalted Orbs"
                 },
                 {
-                  "amount": "48",
+                  "amount": "2",
                   "missing": null,
                   "unit": "Chaos Orbs"
                 },
                 {
-                  "amount": "48",
+                  "amount": "2",
                   "missing": null,
                   "unit": "Divine Orbs"
                 }
               ],
               "at_least": false,
-              "label": "Per try",
-              "text": "Per try: about 144 Exalted Orbs · 48 Chaos Orbs · 48 Divine Orbs",
+              "label": "If every step lands first time",
+              "text": "If every step lands first time: about 6 Exalted Orbs · 2 Chaos Orbs · 2 Divine Orbs",
               "words": null
             },
+            "mark": null,
+            "odds": "~20%",
             "text": "that a Fracturing Orb fractures +#% to Fire Resistance; certain that it fractures a target.",
             "title": "Fracture +#% to Fire Resistance",
             "to_finish": {
@@ -603,27 +603,27 @@
             "thin": null
           },
           "first_step": "Perfect Exalted Orb for #% increased Evasion Rating",
-          "per_try": {
+          "least": {
             "amounts": [
               {
-                "amount": "222",
+                "amount": "3",
                 "missing": null,
                 "unit": "Exalted Orbs"
               },
               {
-                "amount": "74",
+                "amount": "1",
                 "missing": null,
                 "unit": "Chaos Orbs"
               },
               {
-                "amount": "74",
+                "amount": "1",
                 "missing": null,
                 "unit": "Divine Orbs"
               }
             ],
             "at_least": false,
-            "label": "Per try",
-            "text": "Per try: about 222 Exalted Orbs · 74 Chaos Orbs · 74 Divine Orbs",
+            "label": "If every step lands first time",
+            "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
             "words": null
           },
           "title": "Finish this route",

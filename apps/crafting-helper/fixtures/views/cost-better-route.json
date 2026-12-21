@@ -167,31 +167,31 @@
             "detail": null,
             "first_step": "Reveal at the Well of Souls with Omen of Abyssal Echoes for #% increased Damage with Bow Skills (prefix)",
             "kind": "route",
-            "mark": "Most likely",
-            "odds": null,
-            "per_try": {
+            "least": {
               "amounts": [
                 {
-                  "amount": "26",
+                  "amount": "3",
                   "missing": null,
                   "unit": "Exalted Orbs"
                 },
                 {
-                  "amount": "8.8",
+                  "amount": "1",
                   "missing": null,
                   "unit": "Chaos Orbs"
                 },
                 {
-                  "amount": "8.8",
+                  "amount": "1",
                   "missing": null,
                   "unit": "Divine Orbs"
                 }
               ],
               "at_least": false,
-              "label": "Per try",
-              "text": "Per try: about 26 Exalted Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs",
+              "label": "If every step lands first time",
+              "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
               "words": null
             },
+            "mark": "Most likely",
+            "odds": null,
             "text": null,
             "title": "Another route from this item",
             "to_finish": {
@@ -318,27 +318,27 @@
             "thin": null
           },
           "first_step": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",
-          "per_try": {
+          "least": {
             "amounts": [
               {
-                "amount": "21",
+                "amount": "3",
                 "missing": null,
                 "unit": "Exalted Orbs"
               },
               {
-                "amount": "7.1",
+                "amount": "1",
                 "missing": null,
                 "unit": "Chaos Orbs"
               },
               {
-                "amount": "7.1",
+                "amount": "1",
                 "missing": null,
                 "unit": "Divine Orbs"
               }
             ],
             "at_least": false,
-            "label": "Per try",
-            "text": "Per try: about 21 Exalted Orbs · 7.1 Chaos Orbs · 7.1 Divine Orbs",
+            "label": "If every step lands first time",
+            "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
             "words": null
           },
           "title": "Finish this route",

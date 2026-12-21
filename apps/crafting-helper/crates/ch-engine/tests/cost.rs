@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 
 use ch_engine::chain::{self, recommend, solve, Chain, ChainState, ChanceLabel, Solved, To};
 use ch_engine::cost::{
-    compare, route_cost, spend, step_cost, three_units, BasePrice, Basis, CostError, Per,
-    PriceBook, RouteCost, Units, CHAOS_ORB, DIVINE_ORB, MAX_BASE_PRICE,
+    compare, least_spend, route_cost, spend, step_cost, three_units, BasePrice, Basis, CostError,
+    Per, PriceBook, RouteCost, Units, CHAOS_ORB, DIVINE_ORB, MAX_BASE_PRICE, NOT_ITEMS,
 };
 use ch_engine::{RouteChance, UnknownStep};
 use common::items_path;
@@ -665,4 +665,169 @@ fn cost_matches_the_model_cases() {
     let mut out = Vec::new();
     differences("changed", &case_record(&chains, case), &want, &mut out);
     assert_eq!(out.len(), 1, "{out:?}");
+}
+
+/// What one use of each step spends, priced, summed along `steps` (a list
+/// with no split): its currency and each omen once, a manual step nothing,
+/// as the chain counts one use.
+fn one_pass(steps: &[ch_engine::StepView], prices: &PriceBook) -> f64 {
+    use ch_engine::ch_blueprint::catalogue::Effect;
+    steps
+        .iter()
+        .map(|s| {
+            assert!(s.outcomes.is_empty(), "{} splits", s.id);
+            let Some(a) = s.action.as_ref() else { return 0.0 };
+            if s.goal == ch_engine::ch_blueprint::Goal::Manual || a.effect == Effect::Manual {
+                return 0.0;
+            }
+            std::iter::once(&a.uses)
+                .chain(&a.omens)
+                .filter(|id| !NOT_ITEMS.contains(&id.as_str()))
+                .map(|id| prices.get(id).unwrap_or_else(|| panic!("no price for {id}")))
+                .sum::<f64>()
+        })
+        .sum()
+}
+
+/// Every catalogue item `route` spends (its chance's uses and every step's
+/// action, outcomes included), priced 1, 2, 3, … Exalted Orbs in id order.
+fn priced_one_two_three(route: &ch_engine::Route) -> PriceBook {
+    fn walk(steps: &[ch_engine::StepView], out: &mut std::collections::BTreeSet<String>) {
+        for s in steps {
+            if let Some(a) = &s.action {
+                out.insert(a.uses.clone());
+                out.extend(a.omens.iter().cloned());
+            }
+            for o in &s.outcomes {
+                walk(&o.steps, out);
+            }
+        }
+    }
+    let mut ids: std::collections::BTreeSet<String> =
+        route.chance.uses.iter().flat_map(|u| u.keys().cloned()).collect();
+    walk(&route.steps, &mut ids);
+    PriceBook::new(ids.into_iter().enumerate().map(|(i, id)| (id, (i + 1) as f64)).collect()).unwrap()
+}
+
+/// The least a finished item can cost (the better-route proposal's first
+/// cost line, docs/models/crafting-slots-spec.md § "A better route while
+/// guiding"): one pass down the route's hit path, every step landing on its
+/// first use, so each step's currency and omens once. On
+/// `fracture/boots-five.txt` with Movement Speed, Fire, Cold and Lightning
+/// Resistance the targets, `chaos-reroll-fracture-first` (four in five,
+/// its steps able to miss): the plain sum of its steps, below the average
+/// per finished item; a price left out gives the partial and names it.
+#[test]
+fn least_cost_is_one_use_of_each_step_on_the_hit_path() {
+    let plan = common::shipped()
+        .plan(
+            &common::item("fracture/boots-five.txt"),
+            &common::targets(&[
+                ("prefix-increased-movement-speed", Some(2)),
+                ("suffix-to-fire-resistance", Some(3)),
+                ("suffix-to-cold-resistance", Some(3)),
+                ("suffix-to-lightning-resistance", None),
+            ]),
+            &[],
+        )
+        .unwrap();
+    let route = plan
+        .routes
+        .iter()
+        .find(|r| r.blueprint == "chaos-reroll-fracture-first")
+        .expect("the fracture route");
+    let prices = priced_one_two_three(route);
+    let want = one_pass(&route.steps, &prices);
+    assert!(want > 0.0);
+    let least = least_spend(&route.steps, &prices).expect("a hit path that finishes");
+    assert!(least.missing.is_empty(), "{:?}", least.missing);
+    assert!(close(least.cost.unwrap(), want), "{:?} against {want}", least.cost);
+    // The average to finish counts the misses and the restarts: more.
+    let average = route_cost(&route.chance, &prices, None).per_item.expect("a known chance");
+    assert!(least.cost.unwrap() < average, "{:?} against {average}", least.cost);
+    // A price left out: the partial, the currency named once a use.
+    let first = route.steps[0].action.as_ref().unwrap().uses.clone();
+    let mut fewer: BTreeMap<String, f64> = BTreeMap::new();
+    for s in priced_ids(route) {
+        if s != first {
+            fewer.insert(s.clone(), prices.get(&s).unwrap());
+        }
+    }
+    let fewer = PriceBook::new(fewer).unwrap();
+    let partial = least_spend(&route.steps, &fewer).unwrap();
+    let gone = prices.get(&first).unwrap();
+    let count = route
+        .steps
+        .iter()
+        .filter(|s| s.action.as_ref().is_some_and(|a| a.uses == first || a.omens.contains(&first)))
+        .count() as f64;
+    assert!(close(partial.cost.unwrap(), want - gone * count), "{partial:?}");
+    assert_eq!(partial.missing.len(), 1);
+    assert_eq!((partial.missing[0].id.as_str(), partial.missing[0].uses), (first.as_str(), count));
+}
+
+fn priced_ids(route: &ch_engine::Route) -> Vec<String> {
+    let book = priced_one_two_three(route);
+    let mut ids = Vec::new();
+    let mut i = 1.0;
+    // The ids in price order are the ids in id order.
+    let mut all: Vec<String> = Vec::new();
+    fn walk(steps: &[ch_engine::StepView], out: &mut Vec<String>) {
+        for s in steps {
+            if let Some(a) = &s.action {
+                out.push(a.uses.clone());
+                out.extend(a.omens.iter().cloned());
+            }
+            for o in &s.outcomes {
+                walk(&o.steps, out);
+            }
+        }
+    }
+    walk(&route.steps, &mut all);
+    all.extend(route.chance.uses.iter().flat_map(|u| u.keys().cloned()));
+    all.sort();
+    all.dedup();
+    for id in all {
+        assert_eq!(book.get(&id), Some(i));
+        ids.push(id);
+        i += 1.0;
+    }
+    ids
+}
+
+/// At a split removal the hit path goes on along the outcome whose own hit
+/// path costs least: on `reroll-safe-swap` the annulment, then either
+/// Essence of Hysteria (the lower tier taken) or the Chaos Orb loop (the
+/// junk taken). With the essence dear the Chaos Orb's outcome is the least,
+/// and with it cheap the essence's.
+#[test]
+fn least_cost_takes_the_cheaper_outcome_of_a_split() {
+    let plan = common::shipped()
+        .plan(
+            &common::item("slots/reroll-safe-swap.txt"),
+            &common::targets(&[
+                ("prefix-to-maximum-mana", Some(4)),
+                ("suffix-increased-mana-regeneration-rate", Some(2)),
+            ]),
+            &[],
+        )
+        .unwrap();
+    let route = plan.routes.iter().find(|r| r.blueprint == "chaos-reroll").unwrap();
+    let first = &route.steps[0];
+    assert_eq!(first.outcomes.len(), 2);
+    let ids = priced_ids(route);
+    for essence_price in [1000.0, 0.001] {
+        let mut prices: BTreeMap<String, f64> = ids.iter().map(|id| (id.clone(), 1.0)).collect();
+        prices.insert("essence-of-hysteria".to_string(), essence_price);
+        let prices = PriceBook::new(prices).unwrap();
+        let head = one_pass(&route.steps[..1].iter().cloned().map(|mut s| {
+            s.outcomes.clear();
+            s
+        }).collect::<Vec<_>>(), &prices);
+        let each: Vec<f64> = first.outcomes.iter().map(|o| one_pass(&o.steps, &prices)).collect();
+        let want = head + each.iter().cloned().fold(f64::INFINITY, f64::min);
+        let least = least_spend(&route.steps, &prices).unwrap();
+        assert!(close(least.cost.unwrap(), want), "{essence_price}: {:?} against {want} ({each:?})", least.cost);
+        assert!(each[0] != each[1], "{each:?}");
+    }
 }

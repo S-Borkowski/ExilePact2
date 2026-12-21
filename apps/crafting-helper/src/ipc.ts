@@ -654,15 +654,15 @@ export interface ProposalColumnView {
   first_step: string;
   /** With *Show average cost* on and the hour's prices read: the route's cost with no base price; absent otherwise. */
   cost?: RouteCostView;
-  /** With `cost` a number: the Cost row's `Per try` line; absent otherwise. */
-  per_try?: ProposalCostLineView;
+  /** With `cost` a number: the Cost row's first line, `If every step lands first time`, the least it can cost (one pass down the hit path); absent otherwise. */
+  least?: ProposalCostLineView;
   /** With `cost` a number: the Cost row's `On average, to finish` line; absent otherwise. */
   to_finish?: ProposalCostLineView;
 }
 
 /** One labelled line of a proposal column's Cost row. */
 export interface ProposalCostLineView {
-  /** `Per try` or `On average, to finish`. */
+  /** `If every step lands first time` or `On average, to finish`. */
   label: string;
   /** The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs`, or `<label>: <words>`. */
   text: string;
@@ -984,7 +984,7 @@ const proposalColumn = {
   average_uses: list(record<ProposalUseView>({ name: str, count: str })),
   first_step: str,
   cost: optional(routeCost),
-  per_try: optional(proposalCostLine),
+  least: optional(proposalCostLine),
   to_finish: optional(proposalCostLine),
 };
 const proposal = record<RouteProposalView>({

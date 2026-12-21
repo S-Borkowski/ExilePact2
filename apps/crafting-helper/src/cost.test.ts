@@ -525,7 +525,8 @@ describe('the cost total on its own line', () => {
   it('proposal_cost_totals_sit_on_their_own_lines', async () => {
     // The better route's columns (`ui-design.md` § "Mode guiding", A better
     // route): each column's Cost row is the label "Cost", then two labelled
-    // lines, Per try and On average, to finish, each line's label (a row
+    // lines, If every step lands first time (the least it can cost, one
+    // lucky pass down the route) and On average, to finish, each line's label (a row
     // label, with a colon) on a line of its own above its total, the total
     // never wrapping, the short orb names by the column's own width. Both
     // lines always in amounts. No trailing basis and no Breakdown there.
@@ -534,21 +535,19 @@ describe('the cost total on its own line', () => {
     const p = view.craft.guiding!.proposal!;
     const data = [p.current, ...p.alternatives];
     expect(data.every((c) => c.cost !== undefined && c.cost.amounts.some((a) => a.amount !== null))).toBe(true);
-    // The current route (~85%): per try less than the average to finish;
-    // the certain alternative: one try is the whole craft, so the same
-    // amounts on both lines.
-    expect([p.current.per_try?.words, p.current.to_finish?.words]).toEqual([null, null]);
-    expect(p.current.per_try?.text).not.toBe(p.current.to_finish?.text.replace('On average, to finish', 'Per try'));
-    for (const a of p.alternatives) {
-      expect([a.per_try?.words, a.to_finish?.words]).toEqual([null, null]);
-      expect(a.per_try?.text).toBe(a.to_finish?.text.replace('On average, to finish', 'Per try'));
+    // Every column has a step that can miss, the certain alternative too:
+    // the least is below the average to finish in each.
+    const exalted = (line: { amounts: { amount: string | null }[] }) => Number(line.amounts[0].amount);
+    for (const c of data) {
+      expect([c.least?.words, c.to_finish?.words]).toEqual([null, null]);
+      expect(exalted(c.least!)).toBeLessThan(exalted(c.to_finish!));
     }
     const { root } = await render(view);
     const columns = [...root.querySelectorAll('.proposal .proposal-column')];
     expect(columns).toHaveLength(data.length);
     for (const [i, column] of columns.entries()) {
-      const lines = [data[i].per_try!, data[i].to_finish!];
-      expect(lines.map((l) => l.label)).toEqual(['Per try', 'On average, to finish']);
+      const lines = [data[i].least!, data[i].to_finish!];
+      expect(lines.map((l) => l.label)).toEqual(['If every step lands first time', 'On average, to finish']);
       const where = `column ${i}`;
       const line = column.querySelector('.column-cost .cost-line')!;
       const block = text(line);
@@ -623,7 +622,7 @@ describe('the cost total on its own line', () => {
     // `cost-better-route-destructive`: finishing the route still needs a
     // Fracturing Orb that can fracture a non-target leaving the targets no
     // room, so that column's Chance row is Rust's percent, never "always
-    // finishes", and its Per try total is below its average to finish.
+    // finishes", and the least it can cost is below its average to finish.
     const view = fixtureView('cost-better-route-destructive');
     const p = view.craft.guiding!.proposal!;
     expect(p.current.chance_words).toBe(p.current.chance);
@@ -633,9 +632,9 @@ describe('the cost total on its own line', () => {
     expect(text(column.querySelector('.column-chance .line'))).toBe(p.current.chance);
     expect(text(column.querySelector('.column-chance'))).not.toContain('always finishes');
     const totals = [...column.querySelectorAll('.cost-entry .cost-total')].map((t) => text(t));
-    expect(totals).toEqual([p.current.per_try!.text, p.current.to_finish!.text].map((t) => t.slice(t.indexOf(': ') + 2)));
+    expect(totals).toEqual([p.current.least!.text, p.current.to_finish!.text].map((t) => t.slice(t.indexOf(': ') + 2)));
     expect(totals[0]).not.toBe(totals[1]);
     const exalted = (line: { amounts: { amount: string | null }[] }) => Number(line.amounts[0].amount);
-    expect(exalted(p.current.per_try!)).toBeLessThan(exalted(p.current.to_finish!));
+    expect(exalted(p.current.least!)).toBeLessThan(exalted(p.current.to_finish!));
   });
 });
