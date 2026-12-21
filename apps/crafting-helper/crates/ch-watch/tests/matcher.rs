@@ -181,7 +181,11 @@ fn hybrid_crossbow_text() -> String {
 /// the plain one's place, and the hybrid's Accuracy line on its own.
 fn summed_tooltip(text: &str, plain: &str, hybrid: &str, sum: &str) -> Tip {
     let mut tip = tooltip(text, false);
-    let at = tip.lines.iter().position(|l| l == plain).expect("plain line");
+    let at = tip
+        .lines
+        .iter()
+        .position(|l| l == plain)
+        .expect("plain line");
     tip.lines[at] = sum.to_string();
     let hybrid_at = tip
         .lines
@@ -203,7 +207,10 @@ fn a_summed_hybrid_line_never_reads_as_another_item() {
     let crossbow = parse(&text);
     let own = key(&crossbow);
     assert!(has(&own, "prefix-increased-physical-damage", 5), "{own:?}");
-    assert!(has(&own, "prefix-increased-physical-damage-2", 6), "{own:?}");
+    assert!(
+        has(&own, "prefix-increased-physical-damage-2", 6),
+        "{own:?}"
+    );
 
     // Positive control: each modifier on its own line reads unchanged.
     let separate = tooltip(&text, false);
@@ -670,4 +677,70 @@ fn a_belt_with_charm_slots_and_a_flask_implicit_reads_unchanged() {
     let stronger = tip.clone().replace("+26 to Strength", "+31 to Strength");
     let read = changed(classify(&read_of(&[&stronger]), &belt));
     assert!(has(&key(&read), "suffix-to-strength", 2));
+}
+
+/// The owner's body armour after a desecration was revealed (2026-12-21,
+/// constructed from their advanced copy in `ch-item`'s
+/// `fixtures/constructed/`): a plain `#% increased Armour` prefix held from
+/// before the step, a revealed desecrated `+# to maximum Life` prefix, and
+/// two suffixes, one crafted.
+fn revealed_armour_text() -> String {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ch-item/fixtures/constructed/body-armours-rare-revealed-desecrated.txt"
+    );
+    std::fs::read_to_string(path)
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
+        .replace("\r\n", "\n")
+}
+
+const ATHLETES: &str = "{ Desecrated Prefix Modifier \"Athlete's\" (Tier: 5) — Life }\n+153(140-159) to maximum Life\n";
+
+#[test]
+fn a_revealed_desecrated_life_prefix_beside_a_held_armour_prefix_reads() {
+    // Body armours roll the hybrid `#% increased Armour` with `+# to
+    // maximum Life` (at most 42% and +49). The held 105% cannot carry a sum
+    // (its value is unchanged) and no hybrid tier holds 105%, so the new
+    // Life line is the plain modifier: the read is the revealed item, not
+    // "the lines read more than one way".
+    let after_text = revealed_armour_text();
+    assert!(after_text.contains(ATHLETES));
+    let after = parse(&after_text);
+    let before = parse(&after_text.replace(ATHLETES, ""));
+    for alt in [false, true] {
+        let tip = tooltip(&after_text, alt);
+        let read = changed(classify(&read_of(&[&tip]), &before));
+        assert_eq!(key(&read), key(&after), "alt {alt}");
+        assert_eq!(read.modifiers.iter().filter(|m| m.unrevealed).count(), 0);
+        if alt {
+            // The Alt form's header says the Life prefix is desecrated.
+            let life = read
+                .modifiers
+                .iter()
+                .find(|m| m.lines.iter().any(|l| l.template == "+# to maximum Life"))
+                .expect("the Life prefix");
+            assert!(life.desecrated, "{life:?}");
+        }
+    }
+    // The revealed item itself reads unchanged.
+    let tip = tooltip(&after_text, false);
+    assert_eq!(classify(&read_of(&[&tip]), &after), ReadKind::Unchanged);
+}
+
+#[test]
+fn a_held_armour_prefix_inside_the_hybrids_range_still_refuses_a_new_life_line() {
+    // The control: a held `Layered` 40% Armour lies inside the hybrid's top
+    // tier (39-42%), so it and a new Life line may be that one hybrid in
+    // place of the plain prefix: still refused.
+    let after_text = revealed_armour_text().replace(
+        "{ Prefix Modifier \"Impenetrable\" (Tier: 1) — Armour }\n105(101-110)% increased Armour",
+        "{ Prefix Modifier \"Layered\" (Tier: 7) — Armour }\n40(27-42)% increased Armour",
+    );
+    assert!(after_text.contains("Layered"));
+    let before = parse(&after_text.replace(ATHLETES, ""));
+    let tip = tooltip(&after_text, false);
+    assert_eq!(
+        classify(&read_of(&[&tip]), &before),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
 }

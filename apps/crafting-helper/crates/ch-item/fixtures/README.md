@@ -18,6 +18,7 @@ shapes are true. Texts the owner copies in the game go to `real/` instead
 | `gloves-rare-short-form.txt` | the same gloves in a short form: no headers, tiers or roll ranges (measured: plain `Ctrl+C` does **not** give this form, see below) |
 | `boots-magic.txt` | Boots, magic, prefix and suffix affix names around the base type |
 | `body-armours-rare-requirements-block.txt` | Body Armours, rare, the block form of requirements (`Requirements:` then `Level:` and `Str:`), two sockets, armour property |
+| `body-armours-rare-revealed-desecrated.txt` | Body Armours, rare, single-line requirements, an implicit by header, a revealed desecrated Life prefix beside a plain Armour prefix, a plain suffix and a crafted suffix, family tags in headers (constructed from the owner's item, 2026-12-21) |
 | `helmets-normal.txt` | Helmets, normal, no modifier at all (form undetermined) |
 | `quivers-magic-enchant.txt` | Quivers, magic with a suffix only, an enchant with header and marker, a two-value implicit |
 | `tower-shields-rare-corrupted.txt` | Tower Shields (new in patch 1.0), rare, `Corrupted` flag, an implicit with no number |
