@@ -544,8 +544,15 @@ then plain Chaos Orb, no omen).
   Chaos Orb add odds times its removal's, which is certain; its hit takes
   the first modifier in the safe swap's removal order (fillers last,
   prefixes first) and places the first target it aims at; its miss is
-  not followed. A Chaos Orb with Omen of Whittling stays a removal, and
-  the reroll's stays the reroll.
+  not followed. Since 1.0.3, on a rare whose only modifier is fractured,
+  a Chaos Orb adds one modifier and removes none
+  (`chaos-only-fractured-adds`, a simulator reading): it fits for a
+  missing target outside the fractured modifier's family whose side has a
+  free slot, its odds are the add's alone on the item as it stands, and
+  its hit removes nothing. A rare with two or more modifiers, all
+  fractured, is still refused ("nothing its removal could take"). A Chaos
+  Orb with Omen of Whittling stays a removal, and the reroll's stays the
+  reroll.
 - A Divine Orb has no state-ordered rule: it serves only a `manual` step,
   and a state-ordered route refuses every `manual` step with "a
   state-ordered route has no rule for a `manual` step".
@@ -727,7 +734,8 @@ Since 0.1.4 it also refuses, each at the value at fault:
   `fracture-count-excludes-unfracturable` (§ "The seed blueprints"). Since
   1.0.3 `abyss-mark-unfracturable` is refuted and no longer an id
   `relies_on` may name; `abyss-mark-fracturable` (a simulator reading)
-  took its place.
+  took its place, and `chaos-only-fractured-adds` and
+  `void-flux-cold-tiers` (both simulator readings) joined it.
 
 Since 1.0 it also refuses, each with its reason:
 
@@ -987,8 +995,10 @@ lands on) are kept, and their catalyst and rune steps are `manual`. Each
 blueprint's `notes` names what it rests on, but the craft window does not
 show `notes`: the caveats live in the blueprint file and in this guide.
 
-What each blueprint relies on (`relies_on`; each fact is labelled not
-established in the spec's facts table, which names its source, and its
+What each blueprint relies on (`relies_on`; each fact is labelled in the
+spec's facts table, which names its source: not established, or since
+1.0 a simulator reading where Craft of Exile 2 answered it, which the
+owner's rule of 2026-12-21 counts as the game's behaviour; its
 § "Which blueprint relies on which not-established fact" is the same
 list). "The first four" are `close-a-side`,
 `essence-desecrate-double-slam`, `magic-augment-essence` and
@@ -1006,8 +1016,8 @@ list). "The first four" are `close-a-side`,
 | `abyss-mark-fracturable` | The Mark of the Abyssal Lord (Essence of the Abyss's modifier) counts towards the four modifiers a Fracturing Orb needs and may be picked like any other (simulator (Craft of Exile 2), not measured in game). | `fracture-first`, `chaos-reroll-fracture-first` |
 | `unrevealed-unfracturable` | A Fracturing Orb cannot pick an unrevealed modifier: simulator (Craft of Exile 2), not measured in game. | `fracture-first` |
 | `fracture-count-excludes-unfracturable` | A modifier the orb cannot fracture does not count towards its four. | `fracture-first` |
-| `full-desecration-same-side` | A desecration with a side's Necromancy omen, on an item whose side is full, removes its random modifier from that side. | `full-rare-desecration-rescue` |
-| `essence-full-side-removal` | A Perfect or corrupted essence with no Crystallisation omen, whose modifier's side is full, removes from that side. | `fractured-essence-swap`; since 1.0.2 the first four, `weapons-physical-generic` and `body-armours-single-prefix` (their safe swap) |
+| `full-desecration-same-side` | A desecration with a side's Necromancy omen, on an item whose side is full, removes its random modifier from that side: simulator (Craft of Exile 2), not measured in game (since 1.0.3). | `full-rare-desecration-rescue` |
+| `essence-full-side-removal` | A Perfect or corrupted essence with no Crystallisation omen, whose modifier's side is full, removes from that side: simulator (Craft of Exile 2), not measured in game. | `fractured-essence-swap`; since 1.0.2 the first four, `weapons-physical-generic` and `body-armours-single-prefix` (their safe swap) |
 | `essence-takes-desecrated` | An essence swap's removal may take a revealed desecrated modifier on its side, as it may take an ordinary one (the owner's account of 2026-12-18, not established); the route chance follows both takes, while the preview shows one. | `fractured-essence-swap` |
 | `crystallisation-special-essences` | Omen of Sinistral or Dextral Crystallisation keeps the removal of Essence of Hysteria, Delirium, Horror, Insanity or the Breach on the omen's side, as it does for a Perfect essence: the omens name "corrupted" essences, and only Essence of the Abyss was read as one (not established). | `fractured-essence-swap` (its `essence-crystallised` step with Essence of Hysteria or Horror), `gloves-crit-melee` (its `hysteria` step) |
 | `lord-with-side-omen` | A lord omen and a Necromancy omen on one desecration both apply: the modifier is that lord's, on that side. | every blueprint whose desecration carries `lord-omen`: the first four, `amulets-resist-spirit`, `caster-cast-speed`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `rings-resist-whittle`, `weapons-physical-generic` |
@@ -1018,6 +1028,7 @@ list). "The first four" are `close-a-side`,
 | `rare-jewel-two-two` | A rare jewel holds at most two prefixes and two suffixes. | every route that names Jewels: the first four, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt` (since 1.0.2), and the two chaos reroll blueprints |
 | `jawbone-new-weapons` | A jawbone desecrates One Hand Swords, Two Hand Swords, Daggers and Traps (the owner's decision of 2026-12-19; no desecration on them seen). | every route that desecrates on them: the first four, `fracture-first`, `full-rare-desecration-rescue` (since 1.0.2), `fractured-essence-swap` and the two chaos reroll blueprints |
 | `alchemy-two-two` | An Orb of Alchemy's four modifiers on a normal item are two prefixes and two suffixes; the game picks them by weight and the split is not stated. | `magic-augment-essence`, `weapons-physical-generic` and `body-armours-single-prefix` (their `alchemy` step, since 1.0.2) |
+| `chaos-only-fractured-adds` | On a rare whose only modifier is fractured, a Chaos Orb adds one modifier and removes none (simulator (Craft of Exile 2), not measured in game, 200 of 200 tries on boots; since 1.0.3). | `close-a-side`, `rare-clean-then-slam` (their plain Chaos Orb step) |
 | `void-flux-cold-tiers` | A Void Flux makes of a cold resistance the chaos tier the simulator gave: cold T8 becomes chaos T6, T7 T5, T6 T4, T5 and T4 T3, T3 and T2 T2, T1 T1 (simulator (Craft of Exile 2), not measured in game, 20 tries per tier; since 1.0.3). | the eight blueprints with a flux step: the first four, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first` and `amulets-resist-spirit` |
 | `reveal-exclusive-row` | One option of a reveal is always an exclusive (desecrated-section) modifier while the class has one on that side at the item's level; more than one can be. | none (since 0.3.0, issue #49: every reveal's estimated odds name it) |
 | `reveal-ordinary-exalt-weights` | A reveal's other options are drawn like an Exalted Orb, by spawn weight over the side's ordinary pool; the estimate draws them independently and leaves exclusive modifiers out. | none (a reveal's estimate names it when an ordinary target counted) |

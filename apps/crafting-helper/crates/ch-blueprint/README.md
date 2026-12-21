@@ -120,7 +120,11 @@ omen, the currency it modifies, its side and its change.
   which `relies_on` may name too) and `fracture-count-excludes-unfracturable`.
   1.0.3 made `abyss-mark-unfracturable` refuted (a `refuted` row is kept in
   the table but is not in the list, so `relies_on` may not name it) and
-  added `abyss-mark-fracturable` (simulator) in its place.
+  added `abyss-mark-fracturable` (simulator) in its place, with
+  `void-flux-cold-tiers` (simulator) first, since its row follows the
+  documented flux row near the top of the table, and
+  `chaos-only-fractured-adds` (simulator) after `chaos-replacement-side`;
+  `full-desecration-same-side` became a simulator row and stays.
   Among 1.0.2's additions, `ancient-bone-reveal-level` comes last and no
   blueprint names it: a reveal's estimate does.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers

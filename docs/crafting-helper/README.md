@@ -3266,6 +3266,12 @@ taken as how the game behaves.
 - **The Chaos reroll's odds name the side as not established.** The side
   its new modifier lands on (`chaos-replacement-side`) was called a
   simulator reading; no try counted it, so it now reads `not established`.
+- **A revealed desecration beside a held plain prefix reads.** Revealing a
+  desecrated modifier as plain Life on a body armour that already held
+  increased Armour no longer stops the watch with "the lines read more than
+  one way": where the held Armour's value is one no Armour-and-Life hybrid
+  can roll, the new line is read as the change. A held Armour value the
+  hybrid could roll is still refused.
 - **For blueprint authors.** A Fracturing Orb after Essence of the Abyss
   on a four-modifier start is no longer refused, and `relies_on` takes
   `abyss-mark-fracturable` where it took `abyss-mark-unfracturable`, which
