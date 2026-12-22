@@ -459,7 +459,7 @@ def _target_from_dict(t):
     if not set(forge_pool) <= set(FORGE_GRADES):
         raise ValueError(f"target {t['alias']!r}: forge_pool {forge_pool!r}")
     if pool == BLOODFORGED and (t["side"] != SUFFIX or any(
-            t.get(k) for k in ("essence", "lord", "family", "swap", "resistance"))):
+            t.get(k) for k in ("essence", "lord", "swap", "resistance"))):
         raise ValueError(f"target {t['alias']!r}: a Bloodforged target is a suffix only a Bloodmark and the forge place")
     return Target(t["alias"], t["side"], pool, t.get("essence"), t.get("lord"), t.get("family"), t.get("swap"),
                   t.get("swap_kind"), t.get("resistance"), forge_pool, tuple(vials) if vials else None)
@@ -611,10 +611,31 @@ def forge_holds(state, target, grade, gone=None):
         m.family is not None and m.family == target.family for m in state.item.mods() if m is not gone)
 
 
+def vial_gives(mark, target):
+    """Whether the mark is a Bloodmark whose vial gives the Bloodforged target."""
+    return mark.mark == BLOODMARK and (target.vials is None or mark.vial in target.vials)
+
+
+def family_on_item(state, target):
+    """The modifiers on the item that share the target's family, in the
+    item's order."""
+    return [m for m in state.item.mods() if m.family is not None and m.family == target.family]
+
+
+def family_target(state, target):
+    """Another target of the target's family, or None: one item never holds
+    both (`family-excludes`)."""
+    return next((t for t in state.targets
+                 if t.alias != target.alias and t.family is not None and t.family == target.family), None)
+
+
 def can_become(state, mark, target):
-    """Whether the mark can become the target at the forge."""
+    """Whether the mark can become the target at the forge. A Bloodforged one
+    not while another modifier on the item, or another target, shares its
+    family (`family-excludes`)."""
     if target.pool == BLOODFORGED:
-        return mark.mark == BLOODMARK and (target.vials is None or mark.vial in target.vials)
+        return (vial_gives(mark, target) and not family_on_item(state, target)
+                and family_target(state, target) is None)
     return mark.mark == FORGEMARK and forge_holds(state, target, mark.grade)
 
 
@@ -1595,6 +1616,23 @@ def bloodforged_vial(state, target):
     return (vial, "") if vial else (None, f"only {' or '.join(gives)} gives it, and it is blocked")
 
 
+def bloodforged_family_problem(state, target, marking=True):
+    """Why the forge cannot give the Bloodforged target for its family (spec
+    § "A Bloodforged target", "A modifier of its family"), or None. With
+    `marking`, one suffix of the family that can be marked is not in the way:
+    the mark takes it off the item."""
+    other_target = family_target(state, target)
+    if other_target is not None:
+        return (f"{other_target.alias}, another target, shares its family, and one item cannot hold both "
+                "(`family-excludes`, simulator (Craft of Exile 2), not measured in game)")
+    held = family_on_item(state, target)
+    if not held or (marking and len(held) == 1 and any(m is held[0] for m in markable(state, SUFFIX))):
+        return None
+    names = " and ".join(m.alias for m in held)
+    return (f"the forge cannot give {target.alias} while {names} {'is' if len(held) == 1 else 'are'} on the item, "
+            "of its family (`family-excludes`, simulator (Craft of Exile 2), not measured in game)")
+
+
 def bloodforged_ready(state):
     """((target, vial), "") when the Bloodforged target waits for nothing but
     a suffix to mark (spec § "A Bloodforged target", conditions 1 to 4, but
@@ -1606,10 +1644,13 @@ def bloodforged_ready(state):
         return None, "waits for the other targets"
     if any(m.fractured for m in state.item.mods()):
         return None, "a fractured modifier is on the item, and nothing beside one can be marked"
-    if any(m.mark == BLOODMARK for m in state.item.mods()):
-        return None, "the item holds a Bloodmark that cannot become it, and it holds one at most"
+    held = next((m for m in state.item.mods() if m.mark == BLOODMARK), None)
+    if held is not None:
+        family = bloodforged_family_problem(state, target, marking=False) if vial_gives(held, target) else None
+        return None, family or "the item holds a Bloodmark that cannot become it, and it holds one at most"
     vial, why = bloodforged_vial(state, target)
-    return ((target, vial), "") if vial else (None, why)
+    why = why or bloodforged_family_problem(state, target)
+    return (None, why) if why else ((target, vial), "")
 
 
 def suffix_to_mark(state):
@@ -1638,7 +1679,9 @@ def last_resort_plan(state, bp, acc, upcoming):
         if not mods:
             return None, "a Bloodvial replaces a suffix, and the item has none to give"
         target, vial = ready
-        return (SUFFIX, mods[0], vial, target), ""
+        # the one of the target's family first: the mark takes it off the item
+        mod = next((m for m in mods if any(m is f for f in family_on_item(state, target))), mods[0])
+        return (SUFFIX, mod, vial, target), ""
     sides = sides_to_save(state, acc, upcoming)
     if not sides:
         return None, "another way out is left"
@@ -2322,9 +2365,10 @@ def leaves_behind(state, before_reroll):
     the item holds (`family-excludes`). Before a reroll the second is empty:
     a removal down leaves only modifiers a later removal down takes or the
     Chaos Orb replaces, and that one does not exclude its own family
-    (`chaos-replacement-family`)."""
+    (`chaos-replacement-family`). A Bloodforged target is in neither: no add
+    and no swap brings it."""
     families = {m.family for m in state.item.mods() if m.family}
-    miss = [t for t in missing(state) if t.family is not None and t.family in families]
+    miss = [t for t in ordinary_missing(state) if t.family is not None and t.family in families]
     return {
         "swap_conflict": [t.alias for t in miss if t.swap is not None and t.swap not in state.blocked],
         "family_excludes": [] if before_reroll else [t.alias for t in miss],
