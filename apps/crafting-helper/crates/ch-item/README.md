@@ -70,11 +70,11 @@ Bloodmark. **How the game copies a Forgemark is not measured, so the parser
 does not recognise one**: it reads as an ordinary modifier, or is reported,
 whatever its text turns out to be.
 
-**The copy of a Bloodmark placed on a desecrated or a crafted suffix is not
-measured either.** Those are the suffixes the helper marks. If the game keeps
-the header word (`Desecrated`, `Crafted`), the parser will not recognise the
-mark: it stays an ordinary modifier, with the note above. One paste of such an
-item settles it.
+A mark placed on a desecrated or a crafted suffix, the kind the helper marks,
+has the same plain header: the mark replaces the modifier whole and keeps
+nothing of what it was (the owner, 2026-12-22, from play; no copy of such an
+item is kept). A header that does say `Desecrated` or `Crafted` is therefore
+no mark.
 
 ## Nothing is dropped: unparsed lines
 

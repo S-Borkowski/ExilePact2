@@ -1012,10 +1012,10 @@ list and can be read back from the item:
 - **Read back**: a Bloodmark's copy is measured for Rithva's vial, on one
   Magic amulet. That the other three copy in the same form is not measured:
   it is the owner's reading, and the reader takes any other form for no mark.
-  The copy of a mark placed on a desecrated or a crafted suffix, which is
-  where these routes place one, is not measured either: if the game keeps
-  the header word `Desecrated` or `Crafted`, the helper will not recognise
-  the mark. How the game copies a
+  A mark placed on a desecrated or a crafted suffix, which is where these
+  routes place one, replaces the modifier whole and keeps nothing of what it
+  was (the owner, 2026-12-22, from play; no copy of such an item is kept),
+  so its header is the same plain one. How the game copies a
   Forgemark is not established, so the helper could not follow the item
   after one, and **no shipped route plans a Forgemark**. The rules for them
   are built and tested behind a test-only switch (the model: a case's

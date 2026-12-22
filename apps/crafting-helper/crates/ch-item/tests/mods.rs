@@ -279,8 +279,8 @@ fn an_empty_affix_name_that_is_no_known_mark_is_noted() {
     assert_eq!(notes(&format!("{{ Suffix Modifier (Tier: 1) }}\n{LINE}")), []);
 
     assert_eq!(notes(&format!("{HEADER}\nMade-up Forgemark line")), [unknown(0)]);
-    // A Bloodmark's line under a header that keeps the word of what it
-    // replaced: not measured, so no mark, and noted.
+    // A Bloodmark's line under a header that says what it replaced: a real
+    // mark keeps nothing of that, so this is no mark, and noted.
     for word in ["Desecrated", "Crafted"] {
         let header = format!("{{ {word} Suffix Modifier \"\" (Tier: 1) }}");
         assert_eq!(notes(&format!("{header}\n{LINE}")), [unknown(0)], "{word}");

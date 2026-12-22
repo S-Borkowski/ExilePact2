@@ -2833,10 +2833,6 @@ release already exists, only its assets are replaced.
     2026-12-22). The copies of Komaki's, Eldra's and Sevira's vials are
     read by the same form, with their own names; if the game writes one
     differently, the grab after the mark step reads as unexpected.
-  - **The copy of a Bloodmark placed on a desecrated or a crafted suffix is
-    not measured.** Those are the suffixes the app offers to mark. If the
-    game keeps the word `Desecrated` or `Crafted` in the header, the app
-    will not recognise the mark on the item you grab.
   - **An item with a Bloodmark cannot be read by hovering**, nor can the
     result of a mark or forge step: grab the item. Once forged, it holds a
     fractured modifier, which a hover does not read either.
@@ -3318,9 +3314,8 @@ release already exists, only its assets are replaced.
   engine's Forgemark switch (`Engine::with_forgemarks`, for tests alone
   until then), with the Known limitations above. No code may guess the
   line first (`a_forgemark_copy_is_not_guessed`). A paste of a Bloodmark
-  from Komaki's, Eldra's or Sevira's vial, or of one placed on a desecrated
-  or a crafted suffix, that differs from the measured form changes the same
-  recogniser.
+  from Komaki's, Eldra's or Sevira's vial that differs from the measured form
+  changes the same recogniser.
 - **A screenshot of the tooltip of an item with a Forgemark or Bloodmark**,
   with its copy beside it: once how the tooltip draws one is measured,
   `ch-watch` can read such an item on hover instead of asking for a grab.

@@ -869,8 +869,10 @@ otherwise, and adds to the waystone text layout in § "Item search box
   (`Jade Amulet`) carries no affix name for it. So a Bloodmark needs no Rare
   item. Only Rithva's vial has been copied; that Komaki's, Eldra's and
   Sevira's copy in the same form, each with its own name, is not measured.
-  Nor is the copy of a mark placed on a desecrated or a crafted suffix:
-  whether its header keeps the word `Desecrated` or `Crafted`.
+  A Forgemark or Bloodmark placed on a desecrated or a crafted modifier
+  replaces it whole and keeps nothing of what it was, so its header has
+  neither the word `Desecrated` nor `Crafted` (the owner's account from play,
+  2026-12-22; no copy of such an item is kept).
 - **The same Bloodmark forged** (measured, the same amulet, 2026-12-22,
   `fixtures/real/amulets-magic-bloodforged-advanced.txt`) is a fractured
   suffix with a name of its own: `{ Fractured Suffix Modifier "of Blood"

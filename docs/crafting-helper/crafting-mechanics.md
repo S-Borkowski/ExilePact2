@@ -1690,9 +1690,10 @@ How the game copies a Bloodmark is measured (the owner's amulet, 2026-12-22,
 `{ Suffix Modifier "" (Tier: 1) }`, with an empty name, over `Bloodmarked by
 Rithva — Unscalable Value`, so the line names the vial. The other three vials
 have not been copied; the helper reads them by the same form (not measured:
-the owner's reading). Nor has a mark placed on a desecrated or a crafted
-suffix: if its header keeps that word, the helper will not recognise it. The
-amulet was Magic, so a Bloodmark does not need a Rare one; for a Forgemark that
+the owner's reading). A mark replaces the modifier whole and keeps nothing
+of what it was, desecrated or crafted, as a Chaos Orb's removal does (the
+owner, 2026-12-22, from play; no copy of such an item is kept), so its header
+is the same plain one. The amulet was Magic, so a Bloodmark does not need a Rare one; for a Forgemark that
 is not measured. Craft of Exile 2's importer expects the plain
 word `Bloodmark` there, which is not what the game writes, so its words for a
 Forgemark (`Forgemark`, `Greater Forgemark`, `Perfect Forgemark`, `Upgrading
@@ -2113,8 +2114,7 @@ a better source or measures it in the game.
   gives the 78% to 122% multiplier and says most crafting stops working on
   the item (https://poe2db.tw/us/Keywords).
 - **Forgemarks and Bloodmarks**: how the game copies a Forgemark (a
-  Bloodmark's copy is measured, for Rithva's vial), how a mark placed on a
-  desecrated or a crafted suffix copies, how the tooltip draws a
+  Bloodmark's copy is measured, for Rithva's vial), how the tooltip draws a
   mark, whether a swap currency's removal can take a mark, which modifier
   Omen of Whittling takes beside one, how marks forged together exclude each
   other, by what weights a Bloodforged modifier is picked, whether the bench

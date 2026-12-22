@@ -92,10 +92,10 @@ with an empty name, `""`, over a line naming the vial that ends
 ` — Unscalable Value`, and is read as a Bloodmark; the forged one is a named
 `Fractured Suffix Modifier` and is not. The other vials (Komaki, Eldra,
 Sevira) have not been copied; they are read by the same form, with any name.
-The copy of a mark placed on a desecrated or a crafted suffix is not measured:
-if the game keeps the header word `Desecrated` or `Crafted`, the parser will
-not recognise the mark. The tests pin that such a header is no mark and is
-noted; they do not say what the game writes.
+A mark placed on a desecrated or a crafted suffix keeps nothing of what it
+replaced, so its header is the same plain one (the owner, 2026-12-22, from
+play; no copy of such an item is kept). The tests pin that a header with
+`Desecrated` or `Crafted` is no mark and is noted.
 
 A Forgemark has not been copied from the game. Its text is not measured and
 the parser does not guess it: no fixture holds one, and the parser's tests
