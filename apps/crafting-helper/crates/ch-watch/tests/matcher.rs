@@ -6,7 +6,10 @@ mod common;
 
 use ch_engine::ch_data;
 use ch_engine::ch_item::{Item, ModKind, Rarity};
-use ch_watch::{classify, item_key, ItemKey, ReadKind, TooltipBox, TooltipRead, Unreadable};
+use ch_watch::{
+    classify, classify_step, item_key, ItemKey, MostChange, ReadKind, StepChange, TooltipBox,
+    TooltipRead, Unreadable,
+};
 use common::{parse, ring, ring_text, tooltip, Tip};
 
 fn read_of(tips: &[&Tip]) -> TooltipRead {
@@ -811,4 +814,264 @@ fn a_hybrids_lines_the_item_does_not_hold_as_that_hybrid_stay_ambiguous() {
             "{what}"
         );
     }
+}
+
+/// A step that can add at most `adds` modifiers and remove at most
+/// `removes`.
+fn at_most(adds: usize, removes: usize) -> StepChange {
+    StepChange {
+        most: Some(MostChange { adds, removes }),
+        ..StepChange::default()
+    }
+}
+
+/// A step that leaves a Forgemark or Bloodmark, or forges one.
+const MARKS_OR_FORGES: StepChange = StepChange {
+    most: None,
+    marks_or_forges: true,
+};
+
+/// A plain Evasion prefix with the value of the hybrid's Evasion line.
+const PLAIN_EVASION: &str =
+    "{ Prefix Modifier \"Plain\" (Tier: 7) — Evasion }\n41(27-42)% increased Evasion Rating\n";
+
+#[test]
+fn a_step_that_adds_one_modifier_settles_a_newly_landed_hybrid() {
+    let text = evasion_life_armour_text();
+    let before = parse(&text.replace(STAGS, ""));
+    let read = read_of(&[&tooltip(&text, false)]);
+    // The two plain prefixes would take two adds: told nothing, both
+    // readings stand.
+    assert_eq!(
+        classify(&read, &before),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+    // An add, and a swap that may take another modifier.
+    for step in [at_most(1, 0), at_most(1, 1)] {
+        let after = changed(classify_step(&read, &before, step));
+        assert_eq!(key(&after), key(&parse(&text)), "{step:?}");
+        assert!(
+            after
+                .modifiers
+                .iter()
+                .any(|m| m.kind == ModKind::Prefix && m.lines.len() == 2),
+            "{step:?}"
+        );
+    }
+    // Values count: a held hybrid with another value is removed for the read
+    // one to be there, which a swap can do and an add cannot. The same
+    // hybrid at the same tier is the same item to the guide.
+    let other_value = parse(&text.replace("+42(42-49)", "+45(42-49)"));
+    assert_eq!(
+        classify_step(&read, &other_value, at_most(1, 0)),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+    assert_eq!(
+        classify_step(&read, &other_value, at_most(1, 1)),
+        ReadKind::Unchanged
+    );
+}
+
+#[test]
+fn a_step_that_can_add_two_keeps_a_newly_landed_hybrid_ambiguous() {
+    let text = evasion_life_armour_text();
+    let before = parse(&text.replace(STAGS, ""));
+    let read = read_of(&[&tooltip(&text, false)]);
+    assert_eq!(
+        classify_step(&read, &before, at_most(2, 0)),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+    // Nor does a step that can produce neither reading settle one.
+    assert_eq!(
+        classify_step(&read, &before, at_most(0, 1)),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+}
+
+#[test]
+fn a_bound_both_readings_fit_stays_ambiguous() {
+    // A swap on an item that holds the plain Evasion prefix: it may add a
+    // plain Life prefix, or take the Evasion prefix and land the hybrid.
+    let text = evasion_life_armour_text();
+    let before = parse(&text.replace(STAGS, PLAIN_EVASION));
+    let read = read_of(&[&tooltip(&text, false)]);
+    assert_eq!(
+        classify_step(&read, &before, at_most(1, 1)),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+    // A step that takes a held hybrid with another value and may add two:
+    // the read hybrid, or the two plain prefixes. Either alone would be
+    // trusted, so neither is preferred for changing less.
+    let other_value = parse(&text.replace("+42(42-49)", "+45(42-49)"));
+    assert_eq!(
+        classify_step(&read, &other_value, at_most(2, 1)),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+}
+
+#[test]
+fn a_bound_does_not_lift_the_summed_line_refusals() {
+    // The bound leaves one reading, the plain Life prefix beside the held
+    // plain Evasion, but two modifiers carrying the hybrid's two lines are
+    // still not trusted.
+    let armour = evasion_life_armour_text();
+    let before = parse(&armour.replace(STAGS, PLAIN_EVASION));
+    assert_eq!(
+        classify_step(
+            &read_of(&[&tooltip(&armour, false)]),
+            &before,
+            at_most(1, 0)
+        ),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+
+    // The crossbow's plain and hybrid Physical Damage shown as one sum, read
+    // against the item that holds both and the item before the hybrid.
+    let text = hybrid_crossbow_text();
+    let reavers = "{ Prefix Modifier \"Reaver's\" (Tier: 6) — Damage, Physical, Attack }\n28(25-34)% increased Physical Damage\n+55(47-72) to Accuracy Rating\n";
+    assert!(text.contains(reavers));
+    let summed = read_of(&[&summed_tooltip(
+        &text,
+        "92% increased Physical Damage",
+        "28% increased Physical Damage",
+        "120% increased Physical Damage",
+    )]);
+    for before in [parse(&text), parse(&text.replace(reavers, ""))] {
+        for step in [at_most(1, 0), at_most(1, 1), at_most(2, 1), at_most(0, 0)] {
+            assert_eq!(
+                classify_step(&summed, &before, step),
+                ReadKind::Unreadable(Unreadable::Ambiguous),
+                "{step:?}"
+            );
+        }
+    }
+
+    // An item two of whose modifiers share a line reads unchanged or not at
+    // all, a plain removal told as one included.
+    let calamity = "\n{ Suffix Modifier \"of Calamity\" (Tier: 3) — Attack, Critical }\n40(37-46)% increased Critical Hit Chance";
+    assert!(text.contains(calamity));
+    let removed = read_of(&[&tooltip(&text.replace(calamity, ""), false)]);
+    assert_eq!(
+        classify_step(&removed, &parse(&text), at_most(0, 1)),
+        ReadKind::Unreadable(Unreadable::Ambiguous)
+    );
+
+    // Nor any other reason: a tier that cannot be told stays untold.
+    let start = ring("01-start");
+    let two_tiers = tooltip(&ring_text("01-start"), false).replace(
+        "+95 to maximum Mana",
+        "Adds 11 to 20 Physical Damage to Attacks",
+    );
+    assert_eq!(
+        classify_step(&read_of(&[&two_tiers]), &start, at_most(1, 1)),
+        ReadKind::Unreadable(Unreadable::AmbiguousTier)
+    );
+    // And it adds none: a tooltip with one reading is that reading.
+    let fire = read_of(&[&tooltip(&ring_text("02-chaos-fire"), false)]);
+    assert_eq!(
+        classify_step(&fire, &start, at_most(0, 0)),
+        classify(&fire, &start)
+    );
+}
+
+/// One of `ch-item`'s real amulets: the one with a Bloodmark, or the same
+/// one forged.
+fn real_amulet_text(name: &str) -> String {
+    let path = format!(
+        "{}/../ch-item/fixtures/real/amulets-magic-{name}-advanced.txt",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
+        .replace("\r\n", "\n")
+}
+
+const BLOODMARK: &str =
+    "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value";
+
+#[test]
+fn an_item_with_a_bloodmark_is_unreadable_on_hover() {
+    let text = real_amulet_text("bloodmark");
+    assert!(text.contains(BLOODMARK));
+    let without = text.replace(BLOODMARK, "");
+    let marked = parse(&text);
+    assert!(marked.has_bench_mark());
+    // Whether the tooltip shows the Bloodmark as the copy does, or OCR reads
+    // nothing of it, and whatever is known of the step.
+    for shown in [&text, &without] {
+        for alt in [false, true] {
+            let read = read_of(&[&tooltip(shown, alt)]);
+            for step in [StepChange::default(), at_most(1, 1), MARKS_OR_FORGES] {
+                assert_eq!(
+                    classify_step(&read, &marked, step),
+                    ReadKind::Unreadable(Unreadable::NotEstablished),
+                    "alt {alt}, {step:?}"
+                );
+            }
+        }
+    }
+    // Positive control: the same amulet without it reads.
+    assert_eq!(
+        classify(&read_of(&[&tooltip(&without, false)]), &parse(&without)),
+        ReadKind::Unchanged
+    );
+}
+
+#[test]
+fn a_read_after_a_mark_or_forge_step_is_never_a_change() {
+    let start = ring("01-start");
+    // What the tooltip draws for a mark is not established: OCR may read
+    // the marked suffix as gone, or a line of the mark's own.
+    let gone = read_of(&[&tooltip(&start_with_suffix(""), false)]);
+    let mut drawn = tooltip(&start_with_suffix(""), false);
+    drawn.lines.push("Bloodmarked by Rithva".to_string());
+    let drawn = read_of(&[&drawn]);
+    let other = read_of(&[&tooltip(&ring_text("02-chaos-fire"), false)]);
+    // Without the step's word the first is a change, the second a line
+    // nothing accounts for.
+    assert!(matches!(classify(&gone, &start), ReadKind::Changed(_)));
+    assert_eq!(
+        classify(&drawn, &start),
+        ReadKind::Unreadable(Unreadable::UnaccountedLine)
+    );
+    for read in [&gone, &drawn, &other] {
+        for step in [
+            MARKS_OR_FORGES,
+            StepChange {
+                marks_or_forges: true,
+                ..at_most(1, 1)
+            },
+        ] {
+            assert_eq!(
+                classify_step(read, &start, step),
+                ReadKind::Unreadable(Unreadable::NotEstablished),
+                "{step:?}"
+            );
+        }
+    }
+    // The item before the step still reads unchanged, and what is no read of
+    // the item is what it was.
+    let same = read_of(&[&tooltip(&ring_text("01-start"), false)]);
+    assert_eq!(
+        classify_step(&same, &start, MARKS_OR_FORGES),
+        ReadKind::Unchanged
+    );
+    let ruby = tooltip(&ring_text("01-start"), false).replace("Amethyst Ring", "Ruby Ring");
+    for (read, kind) in [
+        (TooltipRead::NoTooltip, ReadKind::NoTooltip),
+        (TooltipRead::Covered, ReadKind::Covered),
+        (read_of(&[&ruby]), ReadKind::AnotherItem),
+    ] {
+        assert_eq!(classify_step(&read, &start, MARKS_OR_FORGES), kind);
+    }
+    // The forge, on the owner's amulet.
+    let forged = read_of(&[&tooltip(&real_amulet_text("bloodforged"), false)]);
+    assert_eq!(
+        classify_step(
+            &forged,
+            &parse(&real_amulet_text("bloodmark")),
+            MARKS_OR_FORGES
+        ),
+        ReadKind::Unreadable(Unreadable::NotEstablished)
+    );
 }

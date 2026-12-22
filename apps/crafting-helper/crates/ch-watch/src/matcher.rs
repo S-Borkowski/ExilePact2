@@ -27,13 +27,25 @@
 //! When more than one reading of the lines accounts for all of them and the
 //! readings differ, the read is unreadable, except that a hybrid the item
 //! already holds with the read values is that hybrid and not the plain
-//! modifiers of its lines ([`splits_a_held_hybrid`]). An item with an unrevealed or a
-//! fractured modifier, or a tooltip showing the line under an unrevealed one
-//! ([`UNREVEALED_NOTE`]), is unreadable too: the tooltip draws an unrevealed
-//! modifier as glyphs OCR does not read, and what it draws of a fractured
-//! one is not established. An item two of whose explicit modifiers share a
-//! line (a hybrid beside the plain modifier with that line) reads unchanged
-//! or not at all: if the tooltip shows the two as one line of their sum
+//! modifiers of its lines ([`splits_a_held_hybrid`]). A hybrid a step newly
+//! lands reads both ways, and the caller can settle it: told the most
+//! modifiers the current step can add and remove ([`StepChange::most`]), the
+//! matcher drops the readings of several that differ from the item before
+//! the step by more, and one left alone is the read. That assumes the player
+//! took the step shown, and it lifts none of the refusals below.
+//!
+//! An item with an unrevealed or a fractured modifier, or a tooltip showing
+//! the line under an unrevealed one ([`UNREVEALED_NOTE`]), is unreadable
+//! too: the tooltip draws an unrevealed modifier as glyphs OCR does not
+//! read, and what it draws of a fractured one is not established. Nor is how
+//! it draws a Forgemark or a Bloodmark not yet forged: an item that holds one
+//! (the item reader recognises only a Bloodmark) is unreadable, and after a
+//! step that leaves or forges one ([`StepChange::marks_or_forges`]) a read
+//! that is not the item unchanged is unreadable, never a change, since OCR
+//! may read the marked modifier as simply gone.
+//!
+//! An item two of whose explicit modifiers share a line (a hybrid beside the
+//! plain modifier with that line) reads unchanged or not at all: if the tooltip shows the two as one line of their sum
 //! (not measured), that line can fit a tier of the plain modifier and the
 //! hybrid's other line one of its own, a different item. For the same
 //! reason a read that is not the item, two of whose modifiers carry two
@@ -147,8 +159,9 @@ pub enum Unreadable {
     Cut,
     /// More than one tooltip carries the item's base type.
     SeveralTooltips,
-    /// An unrevealed or fractured modifier: what the tooltip shows of one is
-    /// not established.
+    /// An unrevealed or fractured modifier, or a Forgemark or Bloodmark on
+    /// the item or left or forged by the step: what the tooltip shows of one
+    /// is not established.
     NotEstablished,
     /// One of the item's explicit modifiers is not in the data, so whether
     /// the read is the item unchanged or changed cannot be told.
@@ -168,7 +181,9 @@ impl Unreadable {
             Unreadable::NoItemLevel => "the item has no item level",
             Unreadable::Cut => "the tooltip is cut by the window's edge",
             Unreadable::SeveralTooltips => "two tooltips carry the base type",
-            Unreadable::NotEstablished => "an unrevealed or fractured modifier",
+            Unreadable::NotEstablished => {
+                "an unrevealed or fractured modifier, or a Forgemark or Bloodmark"
+            }
             Unreadable::UnknownModifier => "a modifier of the item is not in the data",
         }
     }
@@ -198,19 +213,66 @@ pub fn item_key(item: &Item) -> Option<ItemKey> {
     })
 }
 
-/// Classify a tooltip read against the item the current step was shown on.
+/// What the current craft step can do to the item it was shown on, as far as
+/// the caller knows. The default says nothing of the step.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StepChange {
+    /// The most explicit modifiers the step can add and remove; `None` when
+    /// that is not known. It only tells apart several readings of one
+    /// tooltip ([`classify_step`]).
+    pub most: Option<MostChange>,
+    /// The step leaves a Forgemark or a Bloodmark on the item, or forges
+    /// one.
+    pub marks_or_forges: bool,
+}
+
+/// The most explicit modifiers a step can add to an item and remove from it.
+/// A modifier given another tier or other values counts as one of each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MostChange {
+    pub adds: usize,
+    pub removes: usize,
+}
+
+/// Classify a tooltip read against the item the current step was shown on,
+/// with nothing known of the step.
 pub fn classify(read: &TooltipRead, item: &Item) -> ReadKind {
-    match read {
+    classify_step(read, item, StepChange::default())
+}
+
+/// [`classify`], told what the current step can do.
+///
+/// Among several readings that each account for every line, those that add or
+/// remove more than [`StepChange::most`] are dropped, and one left alone is
+/// the read. That takes the step shown for the one the player took. It lifts
+/// no other refusal, and a tooltip with one reading is not held to it.
+///
+/// After a step that leaves or forges a Forgemark or Bloodmark
+/// ([`StepChange::marks_or_forges`]) the item reads as unchanged or as
+/// [`Unreadable::NotEstablished`], never as a change: the tooltip may draw
+/// the mark in a way OCR reads as the modifier simply gone.
+pub fn classify_step(read: &TooltipRead, item: &Item, step: StepChange) -> ReadKind {
+    let kind = match read {
         TooltipRead::NoTooltip | TooltipRead::Black => ReadKind::NoTooltip,
         TooltipRead::Covered => ReadKind::Covered,
-        TooltipRead::Boxes(boxes) => match classify_boxes(boxes, item) {
+        TooltipRead::Boxes(boxes) => match classify_boxes(boxes, item, step.most) {
             Ok(kind) => kind,
             Err(why) => ReadKind::Unreadable(why),
         },
+    };
+    match kind {
+        ReadKind::Changed(_) | ReadKind::Unreadable(_) if step.marks_or_forges => {
+            ReadKind::Unreadable(Unreadable::NotEstablished)
+        }
+        kind => kind,
     }
 }
 
-fn classify_boxes(boxes: &[TooltipBox], item: &Item) -> Result<ReadKind, Unreadable> {
+fn classify_boxes(
+    boxes: &[TooltipBox],
+    item: &Item,
+    most: Option<MostChange>,
+) -> Result<ReadKind, Unreadable> {
     let base = item.base_type.as_deref().ok_or(Unreadable::NoBaseType)?;
     let base = prepare(base).masked;
     let carrying: Vec<&TooltipBox> = boxes.iter().filter(|b| carries(b, &base)).collect();
@@ -240,11 +302,13 @@ fn classify_boxes(boxes: &[TooltipBox], item: &Item) -> Result<ReadKind, Unreada
         .collect();
     // An unrevealed modifier shows as glyphs OCR does not read, so neither
     // an item that has one nor a tooltip that shows one can be read; what a
-    // fractured modifier looks like is not established.
+    // fractured modifier or a Forgemark or Bloodmark looks like is not
+    // established.
     let note = prepare(UNREVEALED_NOTE).masked;
     if headers.iter().flatten().any(|h| h.not_established)
         || item.has_unrevealed()
         || item.has_fractured()
+        || item.has_bench_mark()
         || lines
             .iter()
             .any(|l| similarity(&l.masked, &note) >= LINE_THRESHOLD)
@@ -254,7 +318,7 @@ fn classify_boxes(boxes: &[TooltipBox], item: &Item) -> Result<ReadKind, Unreada
     // With no key of its own the item is neither unchanged nor changed: a
     // read of it is never an outcome.
     let own = item_key(item).ok_or(Unreadable::UnknownModifier)?;
-    let reads = read_mods(
+    let readings = read_mods(
         &lines,
         &headers,
         &requirement,
@@ -263,6 +327,7 @@ fn classify_boxes(boxes: &[TooltipBox], item: &Item) -> Result<ReadKind, Unreada
         variant,
         item_level,
     )?;
+    let reads = one_reading(readings, &known_mods(item), most)?;
 
     let prefixes = reads.iter().filter(|r| r.data.kind == Kind::Prefix).count();
     let suffixes = reads.len() - prefixes;
@@ -820,6 +885,8 @@ struct Search<'a> {
     overflow: bool,
 }
 
+/// Every reading that accounts for all the lines, never none; a reading that
+/// only splits a hybrid the item holds is left out.
 fn read_mods(
     lines: &[Prepared],
     headers: &[Option<Header>],
@@ -828,7 +895,7 @@ fn read_mods(
     data: &'static ClassData,
     variant: &str,
     item_level: u32,
-) -> Result<Vec<ReadMod>, Unreadable> {
+) -> Result<Vec<Reading>, Unreadable> {
     let valid = data.valid_mods(variant, item_level);
     let templates: Vec<Template> = valid
         .normal
@@ -932,18 +999,52 @@ fn read_mods(
         })
         .cloned()
         .collect();
-    let mut readings = kept.into_iter();
-    match (readings.next(), readings.next()) {
-        (None, _) if search.missing => Err(Unreadable::MissingLine),
-        (None, _) => Err(Unreadable::UnaccountedLine),
-        (Some(_), Some(_)) => Err(Unreadable::Ambiguous),
-        (Some(reading), None) => {
-            if reading.iter().any(|(_, ambiguous)| *ambiguous) {
-                return Err(Unreadable::AmbiguousTier);
+    if kept.is_empty() {
+        return Err(if search.missing {
+            Unreadable::MissingLine
+        } else {
+            Unreadable::UnaccountedLine
+        });
+    }
+    Ok(kept)
+}
+
+/// The one reading of several: with `most` given, the only one the step can
+/// make of `known`, the item before it.
+fn one_reading(
+    mut readings: Vec<Reading>,
+    known: &[Known],
+    most: Option<MostChange>,
+) -> Result<Vec<ReadMod>, Unreadable> {
+    if let Some(most) = most.filter(|_| readings.len() > 1) {
+        readings.retain(|reading| within(reading, known, most));
+    }
+    let [reading] = readings.as_slice() else {
+        return Err(Unreadable::Ambiguous);
+    };
+    if reading.iter().any(|(_, ambiguous)| *ambiguous) {
+        return Err(Unreadable::AmbiguousTier);
+    }
+    Ok(reading.iter().map(|(r, _)| r.clone()).collect())
+}
+
+/// Whether `reading` differs from `known`, the item before the step, by no
+/// more modifiers (id, tier and values) than the step can add and remove.
+fn within(reading: &Reading, known: &[Known], most: MostChange) -> bool {
+    let mut removed: Vec<&Known> = known.iter().collect();
+    let mut adds = 0;
+    for (r, _) in reading {
+        let held = removed.iter().position(|(id, tier, values)| {
+            *id == r.data.id && *tier == r.tier.tier && same_values(values, &r.values)
+        });
+        match held {
+            Some(at) => {
+                removed.remove(at);
             }
-            Ok(reading.into_iter().map(|(r, _)| r).collect())
+            None => adds += 1,
         }
     }
+    adds <= most.adds && removed.len() <= most.removes
 }
 
 /// Whether `reading` is `other` with one modifier of several lines that the
