@@ -3413,10 +3413,11 @@ hovers that read hybrid modifiers they used to refuse.
 - **Grab the item once it holds a Bloodmark.** The helper reads a Bloodmark,
   and a forged one, from the copied text. It does not trust a hover there,
   or right after a mark or forge step, and asks for a grab.
-- **A Fracturing Orb does not count a Forgemark or Bloodmark** among the
-  four modifiers it needs, and its odds leave them out. GGG's text asks for
-  four modifiers the orb can fracture; Craft of Exile 2 counts one but never
-  picks it.
+- **A Fracturing Orb does not count a Bloodmark** among the four modifiers it
+  needs, and its odds leave it out. GGG's text asks for four modifiers the
+  orb can fracture; Craft of Exile 2 counts a Bloodmark but never picks it.
+  A Forgemark is not recognised, so the orb's count and odds can be wrong on
+  an item that holds one.
 - **A hybrid modifier already on the item no longer blocks the watch.** A
   body armour with 41% Evasion and 42 Life from one hybrid used to be
   refused on every hover, since the two lines also fit two plain modifiers.
