@@ -10,6 +10,7 @@ use ch_data::{AffixLimits, ClassData, Join, Kind, Section, VariantUnknown};
 use ch_item::{Forgemark, Form, Item, Modifier, Rarity};
 use serde::{Deserialize, Serialize};
 
+use crate::bloodforged::{self, Other};
 use crate::slots::Slots;
 
 /// The fact an essence-only target's limit of one rests on.
@@ -85,19 +86,37 @@ pub fn flexible_floor(
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TargetInfo {
     pub mod_id: String,
-    /// The floor in force: the one asked for, or the best reachable tier.
+    /// The floor in force: the one asked for, or the best reachable tier; 0
+    /// on a Bloodforged modifier, which has no tiers.
     pub floor: u32,
-    /// The best tier the item's level reaches on its variant.
+    /// The best tier the item's level reaches on its variant; 0 on a
+    /// Bloodforged modifier.
     pub best_tier: u32,
     /// The floor in force is the flexible one ([`Target::flexible`] on a
     /// floor-less normal-section target): `floor` may then be worse than
     /// `best_tier`, lowered to what a guaranteed currency adds.
     pub flexible: bool,
-    /// `desecrated`: only desecration can place it.
-    pub section: Section,
+    /// The section of the class's modifiers it is in: `desecrated`, only
+    /// desecration can place it. `None`: a Bloodforged modifier, which is in
+    /// none of them, and only a Bloodmark and the forge place it
+    /// (docs/models/crafting-slots-spec.md, "A Bloodforged target").
+    pub section: Option<Section>,
     pub side: Kind,
     pub family: Vec<String>,
     pub lines: Vec<String>,
+}
+
+impl TargetInfo {
+    /// A Bloodforged modifier: a forged Bloodmark, never an add, a
+    /// desecration, an essence or a swap.
+    pub fn is_bloodforged(&self) -> bool {
+        self.section.is_none()
+    }
+
+    /// A target of the class's ordinary pool.
+    pub(crate) fn is_normal(&self) -> bool {
+        self.section == Some(Section::Normal)
+    }
 }
 
 /// Why the engine will not plan for an item at all.
@@ -307,7 +326,9 @@ impl<'a> Ctx<'a> {
                 why,
             };
             let Some(m) = data.find_mod(&t.mod_id) else {
-                return Err(invalid(format!("{} has no such modifier", data.class)));
+                let info = bloodforged_info(data, variant, item_level, &t.mod_id, &infos);
+                infos.push(info.map_err(invalid)?);
+                continue;
             };
             let best = m
                 .tiers_on(variant)
@@ -342,7 +363,7 @@ impl<'a> Ctx<'a> {
             // documented), and an essence's is crafted: one essence-only
             // target at most.
             if m.section == Section::Essence {
-                if let Some(other) = infos.iter().find(|o| o.section == Section::Essence) {
+                if let Some(other) = infos.iter().find(|o| o.section == Some(Section::Essence)) {
                     return Err(invalid(format!(
                         "only an essence adds it, as it does the target `{}`, and an item holds \
                          one crafted modifier ({ONE_CRAFTED})",
@@ -364,7 +385,7 @@ impl<'a> Ctx<'a> {
                 floor,
                 best_tier: best,
                 flexible,
-                section: m.section,
+                section: Some(m.section),
                 side: m.kind,
                 family: m.family.clone(),
                 lines: m.lines.clone(),
@@ -390,6 +411,45 @@ impl<'a> Ctx<'a> {
     pub fn target_index(&self, mod_id: &str) -> Option<usize> {
         self.targets.iter().position(|t| t.mod_id == mod_id)
     }
+}
+
+/// The Bloodforged modifier `id` as a target of an item, or why it cannot be
+/// one beside the targets before it. It has no tiers: no floor counts.
+fn bloodforged_info(
+    data: &ClassData,
+    variant: &str,
+    item_level: u32,
+    id: &str,
+    before: &[TargetInfo],
+) -> Result<TargetInfo, String> {
+    let Some(m) = data.find_bloodforged(id) else {
+        return Err(format!("{} has no such modifier", data.class));
+    };
+    if !m.variants.iter().any(|v| v == variant) {
+        return Err(format!("no Bloodmark on {} `{variant}` becomes it", data.class));
+    }
+    let others: Vec<Other> = before
+        .iter()
+        .map(|o| Other {
+            mod_id: &o.mod_id,
+            lines: &o.lines,
+            family: &o.family,
+            bloodforged: o.is_bloodforged(),
+        })
+        .collect();
+    if let Some(why) = bloodforged::problem(m, Some(item_level), &others) {
+        return Err(why);
+    }
+    Ok(TargetInfo {
+        mod_id: m.id.clone(),
+        floor: 0,
+        best_tier: 0,
+        flexible: false,
+        section: None,
+        side: m.kind,
+        family: m.family.clone(),
+        lines: m.lines.clone(),
+    })
 }
 
 /// What one explicit modifier is to the craft.
@@ -455,7 +515,7 @@ pub(crate) struct ModInfo {
     pub desecrated: bool,
     pub unrevealed: bool,
     pub crafted: bool,
-    /// The data modifier it joined to.
+    /// The data modifier it joined to, a Bloodforged one included.
     pub mod_id: Option<String>,
     pub tier: Option<u32>,
     pub family: Vec<String>,
@@ -521,8 +581,17 @@ impl State {
             .map(|jm| {
                 let m = &item.modifiers[jm.index];
                 let matched = jm.matched();
+                // A forged Bloodmark: no tier, so the target it is has no
+                // floor to miss. Its level is left unknown, as before it
+                // joined: nothing says a whittle reads one.
+                let forged = jm.bloodforged();
                 let role = if jm.unrevealed {
                     Role::Unrevealed
+                } else if let Some(forged) = forged {
+                    match targets.iter().position(|t| t.mod_id == forged.mod_id) {
+                        Some(t) => Role::Wanted(t),
+                        None => Role::Unwanted,
+                    }
                 } else if let Some(found) = matched {
                     match targets.iter().position(|t| t.mod_id == found.mod_id) {
                         Some(t) if found.tier <= targets[t].floor => Role::Wanted(t),
@@ -539,9 +608,14 @@ impl State {
                     desecrated: jm.desecrated,
                     unrevealed: jm.unrevealed,
                     crafted: m.crafted,
-                    mod_id: matched.map(|f| f.mod_id.clone()),
+                    mod_id: matched
+                        .map(|f| f.mod_id.clone())
+                        .or(forged.map(|f| f.mod_id.clone())),
                     tier: matched.map(|f| f.tier),
-                    family: matched.map(|f| f.family.clone()).unwrap_or_default(),
+                    family: matched
+                        .map(|f| f.family.clone())
+                        .or(forged.map(|f| f.family.clone()))
+                        .unwrap_or_default(),
                     texts: m.lines.iter().map(|l| l.text.clone()).collect(),
                     templates: m.lines.iter().map(|l| l.template.clone()).collect(),
                     role,

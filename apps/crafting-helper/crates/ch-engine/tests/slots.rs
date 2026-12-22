@@ -523,6 +523,82 @@ const RARITY_TARGETS: Table = &[
     ("s1", FIRE, Some(7)),
 ];
 
+/// The Bloodforged cases' items: a ring's one Bloodforged target, and the
+/// amulets', by the vials that give each.
+const RESERVATION: &str = "bloodforged-suffix-increased-reservation-efficiency-of-skills";
+const BLOOD_GROUND: &str =
+    "bloodforged-suffix-skills-which-can-be-boosted-by-elemental-ground-surfaces-can";
+const DARKNESS: &str = "bloodforged-suffix-gain-darkness-on-hit-with-chaos-skills";
+const WARCRY_LEVEL: &str = "bloodforged-suffix-to-level-of-all-warcry-skill-gems";
+const IMPALE: &str = "bloodforged-suffix-surpassing-chance-to-extract-an-additional-impale";
+const T_AMULET_MANA: &str =
+    "{ Prefix Modifier \"Gentian\" (Tier: 6) — Mana }\n+95(90-104) to maximum Mana\n";
+const T_AMULET_FIRE: &str =
+    "{ Suffix Modifier \"of the Furnace\" (Tier: 4) — Elemental, Fire, Resistance }\n+27(26-30)% to Fire Resistance\n";
+const T_AMULET_COLD: &str =
+    "{ Suffix Modifier \"of the Narwhal\" (Tier: 6) — Elemental, Cold, Resistance }\n+17(16-20)% to Cold Resistance\n";
+const T_MELEE_LEVEL: &str =
+    "{ Suffix Modifier \"of Dueling\" (Tier: 2) — Attack, Gem }\n+2 to Level of all Melee Skills\n";
+const T_SPELL_LEVEL: &str =
+    "{ Suffix Modifier \"of the Enchanter\" (Tier: 2) — Caster, Gem }\n+2 to Level of all Spell Skills\n";
+const T_TRAP_ACCURACY: &str =
+    "{ Prefix Modifier \"Consistent\" (Tier: 6) — Attack }\n+150(124-167) to Accuracy Rating\n";
+const T_TRAP_DEXTERITY: &str =
+    "{ Suffix Modifier \"of the Falcon\" (Tier: 5) — Attribute }\n+18(17-20) to Dexterity\n";
+const T_TRAP_INTELLIGENCE: &str =
+    "{ Suffix Modifier \"of the Augur\" (Tier: 5) — Attribute }\n+18(17-20) to Intelligence\n";
+/// The one prefix of any class that shares a family with a Bloodforged
+/// modifier. It is a desecrated one; its header leaves the word out, as the
+/// case's junk is not.
+const T_IMPALE: &str =
+    "{ Prefix Modifier \"Amanamu's\" (Tier: 1) — Physical, Attack }\n40(30-50)% Surpassing chance to extract an additional Impale\n";
+
+/// Mana T5 and Fire Resistance T5 on the ring, and the Bloodforged target.
+const RING_BLOODFORGED: Table = &[
+    ("p1", MANA, Some(5)),
+    ("s1", FIRE, Some(5)),
+    ("b1", RESERVATION, None),
+];
+
+/// The amulets' target only a Rithva Bloodmark gives, its family that of the
+/// level of all Melee and of all Spell Skills.
+const AMULET_WARCRY: Table = &[
+    ("p1", MANA, Some(6)),
+    ("s1", FIRE, Some(4)),
+    ("b1", WARCRY_LEVEL, None),
+];
+
+/// The base and class of a case's item. A ring but for the amulets' vials,
+/// and for the family cases: no modifier of a ring shares a family with one
+/// of its Bloodforged ones, so the abstract ring stands on a class that has
+/// the pair, the amulets' `+# to Level of all Warcry Skill Gems` (Rithva's
+/// alone, as a ring's vial is), and for a prefix of the family the traps.
+fn head(case: &str) -> &'static str {
+    match case {
+        "bloodforged-target-family-not-markable" => {
+            "Item Class: Traps\nRarity: Rare\nDoom Loop\nAmphora Trap\n--------\n"
+        }
+        "bloodforged-target-preferred-vial"
+        | "bloodforged-target-other-vial"
+        | "bloodforged-target-one-vial-blocked"
+        | "bloodforged-target-family-suffix-first"
+        | "bloodforged-target-two-suffixes-of-its-family"
+        | "bloodforged-target-family-of-another-target"
+        | "bloodforged-target-bloodmark-beside-its-family" => {
+            "Item Class: Amulets\nRarity: Rare\nDoom Loop\nJade Amulet\n--------\n"
+        }
+        _ => "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\n",
+    }
+}
+
+/// The cases whose Bloodforged target cannot be chosen at all (the spec's
+/// "When it can be chosen"), with what the refusal names: the model, which
+/// has no picker, finds no route instead.
+const NOT_CHOSEN: [(&str, &str); 2] = [
+    ("bloodforged-target-below-item-level-65", "item level 65"),
+    ("bloodforged-target-family-of-another-target", "family"),
+];
+
 /// The case whose desecrated target's lord the table has to leave out.
 const LORDLESS: &str = "last-resort-target-not-in-pool";
 
@@ -633,11 +709,110 @@ fn last_resort_fixture(case: &str) -> Option<(MarksFixture, &'static [&'static s
                 ("s3", LIGHTNING, Some(3)),
             ],
         ),
+        "bloodforged-target-mark-and-forge"
+        | "bloodforged-target-below-item-level-65"
+        | "bloodforged-target-last-resort-off" => of(
+            &[("p1", T_MANA), ("s1", T_FIRE), ("junk-s1", T_COLD)],
+            RING_BLOODFORGED,
+        ),
+        "bloodforged-target-fills-a-suffix-to-mark" => {
+            of(&[("p1", T_MANA), ("s1", T_FIRE)], RING_BLOODFORGED)
+        }
+        "bloodforged-target-marked-last" => of(
+            &[("p1", T_MANA), ("p2", T_LIFE), ("junk-s1", T_COLD)],
+            &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("p3", ACC, Some(3)),
+                ("b1", RESERVATION, None),
+            ],
+        ),
+        "bloodforged-target-no-suffix-to-mark" => of(
+            &[("p1", T_MANA), ("s1", T_FIRE), ("s2", T_COLD), ("mark-s1", T_UPGRADING)],
+            &[
+                ("p1", MANA, Some(5)),
+                ("s1", FIRE, Some(5)),
+                ("s2", COLD, Some(5)),
+                ("b1", RESERVATION, None),
+            ],
+        ),
+        "bloodforged-target-beside-an-awaited-one" => of(
+            &[
+                ("p1", T_MANA),
+                ("junk-p1", T_EVASION),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+                ("junk-s1", T_COLD),
+            ],
+            &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("p3", ACC, Some(3)),
+                ("s1", FIRE, Some(7)),
+                ("b1", RESERVATION, None),
+            ],
+        ),
+        "bloodforged-target-preferred-vial" | "bloodforged-target-other-vial" => of(
+            &[("p1", T_AMULET_MANA), ("s1", T_AMULET_FIRE), ("junk-s1", T_AMULET_COLD)],
+            &[("p1", MANA, Some(6)), ("s1", FIRE, Some(4)), ("b1", BLOOD_GROUND, None)],
+        ),
+        "bloodforged-target-one-vial-blocked" => of(
+            &[("p1", T_AMULET_MANA), ("s1", T_AMULET_FIRE), ("junk-s1", T_AMULET_COLD)],
+            &[("p1", MANA, Some(6)), ("s1", FIRE, Some(4)), ("b1", DARKNESS, None)],
+        ),
+        "bloodforged-target-family-suffix-first" => of(
+            &[
+                ("p1", T_AMULET_MANA),
+                ("s1", T_AMULET_FIRE),
+                ("junk-s1", T_AMULET_COLD),
+                ("junk-s2", T_MELEE_LEVEL),
+            ],
+            AMULET_WARCRY,
+        ),
+        "bloodforged-target-two-suffixes-of-its-family" => of(
+            &[
+                ("p1", T_AMULET_MANA),
+                ("s1", T_AMULET_FIRE),
+                ("junk-s1", T_SPELL_LEVEL),
+                ("junk-s2", T_MELEE_LEVEL),
+            ],
+            AMULET_WARCRY,
+        ),
+        "bloodforged-target-bloodmark-beside-its-family" => of(
+            &[
+                ("p1", T_AMULET_MANA),
+                ("s1", T_AMULET_FIRE),
+                ("mark-s", T_BLOODMARK),
+                ("junk-s2", T_MELEE_LEVEL),
+            ],
+            AMULET_WARCRY,
+        ),
+        "bloodforged-target-family-of-another-target" => of(
+            &[("p1", T_AMULET_MANA), ("s1", T_MELEE_LEVEL), ("junk-s1", T_AMULET_COLD)],
+            &[
+                ("p1", MANA, Some(6)),
+                ("s1", "suffix-to-level-of-all-melee-skills", Some(2)),
+                ("b1", WARCRY_LEVEL, None),
+            ],
+        ),
+        "bloodforged-target-family-not-markable" => of(
+            &[
+                ("p1", T_TRAP_ACCURACY),
+                ("junk-p1", T_IMPALE),
+                ("s1", T_TRAP_DEXTERITY),
+                ("junk-s1", T_TRAP_INTELLIGENCE),
+            ],
+            &[
+                ("p1", ACC, Some(6)),
+                ("s1", "suffix-to-dexterity", Some(5)),
+                ("b1", IMPALE, None),
+            ],
+        ),
         _ => return None,
     })
 }
 
-/// The case's item: a rare Amethyst Ring at its item level, with the
+/// The case's item: a rare of its [`head`] at its item level, with the
 /// fixture's modifier for each alias.
 fn marks_item(case: &Value, fx: &MarksFixture, out: &mut Vec<String>) -> ch_engine::ch_item::Item {
     let id = text(&case["id"]);
@@ -652,7 +827,8 @@ fn marks_item(case: &Value, fx: &MarksFixture, out: &mut Vec<String>) -> ch_engi
         }
     }
     let it = parse(&format!(
-        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: {}\n--------\n{lines}",
+        "{}Item Level: {}\n--------\n{lines}",
+        head(id),
         case["item_level"]
     ));
     // The flags the case gives each modifier are the text's.
@@ -888,10 +1064,10 @@ fn targets_of(
             } else {
                 "Suffix"
             };
-            let pool = if text(&t["pool"]) == "desecrated" {
-                Section::Desecrated
-            } else {
-                Section::Normal
+            let pool = match text(&t["pool"]) {
+                "desecrated" => Some(Section::Desecrated),
+                "bloodforged" => None,
+                _ => Some(Section::Normal),
             };
             if format!("{:?}", info.side) != side || info.section != pool {
                 out.push(format!(
@@ -1128,11 +1304,13 @@ fn compare_awaits(
         out.push(format!("{at}: awaits {:?}, the case says {awaits:?}", step.awaits));
     }
     let marked = w.get("marked").map(|alias| {
+        // A modifier an earlier step added has no lines to show yet.
+        if text(alias) == "filler" {
+            return Vec::new();
+        }
         let line = fx.mods.iter().find(|(a, _)| *a == text(alias));
         let line = line.unwrap_or_else(|| panic!("{at}: no modifier {alias}")).1;
-        let alone = parse(&format!(
-            "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\n{line}"
-        ));
+        let alone = parse(&format!("{}{line}", head("")));
         let lines = |m: &ch_engine::ch_item::Modifier| -> Vec<String> {
             m.lines.iter().map(|l| l.text.clone()).collect()
         };
@@ -1149,18 +1327,16 @@ fn compare_awaits(
 /// The parity contract of the spec's "The last-resort mark" with the slot
 /// model: every blueprint's route on every case, what each last-resort and
 /// forge step awaits, and the offer. The `bloodforged-` cases are the spec's
-/// "A Bloodforged target", which no craft can name yet: they are counted,
-/// not compared.
+/// "A Bloodforged target".
 #[test]
 fn last_resort_cases_match_the_engine() {
     let engine = shipped();
     let mut out: Vec<String> = Vec::new();
     let all = read_cases("slots/last-resort-cases.json");
-    let (later, cases): (Vec<&Value>, Vec<&Value>) =
-        all.iter().partition(|c| text(&c["id"]).starts_with("bloodforged-"));
-    assert_eq!((cases.len(), later.len()), (16, 14));
+    let bloodforged = all.iter().filter(|c| text(&c["id"]).starts_with("bloodforged-")).count();
+    assert_eq!((all.len(), bloodforged), (31, 15));
     let (mut steps, mut offers, mut none) = (0, 0, 0);
-    for case in cases {
+    for case in &all {
         let id = text(&case["id"]);
         let Some((fx, beside)) = last_resort_fixture(id) else {
             out.push(format!("{id}: no modifiers or targets in this file's table"));
@@ -1184,13 +1360,28 @@ fn last_resort_cases_match_the_engine() {
             marks: on("marks"),
             last_resort: on("last_resort"),
         };
+        let not_chosen = NOT_CHOSEN.iter().find(|(case, _)| *case == id);
         let plan = match engine.plan_with(&it, &list, &blocked, switches) {
             Ok(p) => p,
+            Err(ch_engine::Refusal::TargetNotValid { why, .. })
+                if not_chosen.is_some_and(|(_, names)| why.contains(names)) =>
+            {
+                // Nothing to plan, so the case may expect no route.
+                for (bp, e) in case["expect"].as_object().unwrap() {
+                    if e.get("rejected").is_none() {
+                        out.push(format!("{id} / {bp}: refused ({why}), the case has a route"));
+                    }
+                }
+                continue;
+            }
             Err(e) => {
                 out.push(format!("{id}: the engine refuses the item: {e}"));
                 continue;
             }
         };
+        if not_chosen.is_some() {
+            out.push(format!("{id}: the engine takes a target the spec says cannot be chosen"));
+        }
         targets_of(case, fx.targets, Some(&plan), &mut out);
         let expect = case["expect"].as_object().expect("`expect` is a table");
         for bp in V2.into_iter().chain(["chaos-reroll"]) {

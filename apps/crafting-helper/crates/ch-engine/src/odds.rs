@@ -13,6 +13,7 @@ use ch_blueprint::catalogue::{self, Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
 use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
 
+use crate::bloodforged;
 use crate::catalogue::data_entries;
 use crate::conflict;
 use crate::context::{item_rarity, kind_of, side_of, side_word, Ctx, ModInfo, Role, State};
@@ -147,7 +148,7 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
     let ordinary: Vec<usize> = on_side
         .iter()
         .copied()
-        .filter(|&t| ctx.targets[t].section == Section::Normal)
+        .filter(|&t| ctx.targets[t].is_normal())
         .collect();
 
     // n: the class's exclusive modifiers on the side at the item's level,
@@ -356,6 +357,9 @@ pub(crate) fn step_odds(
         Goal::Manual => return None,
         Goal::RemoveDown => removal_chance(st, action),
         Goal::Reroll => crate::reroll::reroll_odds(ctx, st, aims, action),
+        Goal::LastResort if leaves_bloodmark(action) => {
+            Odds::certain(true, bloodforged::mark_basis(ctx, &action.uses))
+        }
         Goal::LastResort => Odds::certain(
             true,
             "the player picks the modifier, and it becomes the Forgemark in its own slot \
@@ -435,6 +439,13 @@ pub(crate) const SWAP_TAKES_DESECRATED: &str = "the revealed desecrated modifier
 pub(crate) const SWAP_MISS_FULL_SIDE: &str = "a target it takes is followed by the route chance \
      (from the full side: essence-full-side-removal, simulator; each modifier equally likely: \
      removal-equally-likely, not established)";
+
+/// Whether the mark currency leaves a Bloodmark: a Bloodvial.
+fn leaves_bloodmark(action: &ChosenAction) -> bool {
+    catalogue::entry(&action.uses)
+        .and_then(|e| e.mark)
+        .is_some_and(|m| m.leaves == MarkKind::Bloodmark)
+}
 
 /// An essence swap: a Perfect or special essence (`Effect::Swap`), which
 /// removes a modifier, like a Chaos Orb, before adding its own. Alloys and
@@ -713,7 +724,7 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
             if let Some(tier) = tier {
                 // An essence-only target (1.0.2): its essence is the only
                 // thing that adds it, crafted, one per item.
-                let add = if target.section == ch_data::Section::Essence {
+                let add = if target.section == Some(ch_data::Section::Essence) {
                     Odds::certain(
                         true,
                         format!(
@@ -862,7 +873,7 @@ fn pool_chance(
     };
     if aims
         .iter()
-        .any(|&t| ctx.targets[t].section == Section::Desecrated)
+        .any(|&t| ctx.targets[t].section == Some(Section::Desecrated))
     {
         return Odds::unknown("a desecrated modifier has no established weight");
     }
@@ -884,6 +895,9 @@ fn pool_chance(
                 "the modifier `{}` did not join the data",
                 m.shown()
             ));
+        }
+        if let Some(why) = bloodforged::pool_unknown(ctx, m) {
+            return Odds::unknown(why);
         }
         families.extend(m.family.iter().cloned());
     }

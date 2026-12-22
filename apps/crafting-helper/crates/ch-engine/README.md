@@ -33,7 +33,18 @@ the data, the join and the add and removal odds are `ch-data`'s
   alloys and liquid emotions that add it at the item level and are not
   blocked. An explicit floor is never lowered, and a desecrated target is
   never flexible. The plan's `TargetInfo` says `flexible` and the floor in
-  force.
+  force. Since 1.0.5 a Bloodforged modifier's id is a target too, with no
+  tier and so no floor (`floor` and `best_tier` 0, `section` `None`,
+  `TargetInfo::is_bloodforged`); see "A Bloodforged target" under "State
+  order in brief".
+- **`bloodforged_choices(item, targets) -> Vec<BloodforgedChoice>`** (1.0.5):
+  the Bloodforged modifiers the item's class and variant list, for a target
+  picker, each with its lines and why it cannot be chosen beside `targets`,
+  `None` when it can. `plan` refuses the same (`Refusal::TargetNotValid`), but
+  for another fractured modifier on the item, which only the picker and the
+  route's rejection name. **`needs_last_resort(item, targets)`**: whether one
+  of the targets is Bloodforged, so that the caller turns the last-resort
+  switch on; the engine takes the switch as it is given.
 - **`Engine::relax(item, targets, blocked) -> Result<Option<Relaxation>,
   Refusal>`** (0.2.0): the one-target tier relaxation, `None` when the
   targets already route or no single lowered floor makes a route. See
@@ -344,7 +355,7 @@ engine computes the same numbers and picks the same steps.
   modifier rules it out, and a target already hit is never marked. The
   modifier that shares its target's family goes first, then the item's
   order; the highest Forgemark grade that fits and whose pool holds the
-  target is taken, never a Bloodvial.
+  target is taken, never a Bloodvial (that is a Bloodforged target's, below).
   - **An awaited target** is one a Forgemark on its side can become. It is
     still missing, but asks for no slot and no removal. With every missing
     target awaited and no other step left, the forge is next. It hits when
@@ -359,6 +370,31 @@ engine computes the same numbers and picks the same steps.
     awaited it is unknown, how marks forged together exclude each other not
     being established, and the route's uses are the partial total, its mark
     currencies counted.
+- **A Bloodforged target** (since 1.0.5; the spec's section of that name;
+  `src/bloodforged.rs`). Only a Bloodmark and the forge place it, never an
+  add, a desecration, an essence or a swap: no binding names it, and a listed
+  blueprint is rejected (`BloodforgedTargetUnplaced`). An item that holds it,
+  forged, has it hit.
+  - **When.** The item is level 65 or higher, no other Bloodforged target is
+    chosen, and no other target shares its family; a target that fails one is
+    refused with the reason.
+  - **The mark** is the `last-resort` step's, once every other target is in
+    place or awaited and no other step is one: the suffix of its family where
+    there is one, else the first in the item's order. With no suffix to mark
+    and a free slot, `fill-to-mark` adds any suffix first. A second modifier
+    of its family, or one that cannot be marked, keeps the forge from giving
+    it (`family-excludes`, simulator), so nothing is marked and the reason
+    names it. While it is missing a recovery mark takes no Bloodvial.
+  - **The vial.** One names the class, but for the amulets, which two do.
+    There `AMULET_VIALS` decides, our own table of `bloodforged-vial-split`
+    (simulator (Craft of Exile 2), not measured in game), which the step's
+    basis names: two targets are Rithva's alone, two Sevira's alone, five
+    either's, the one poe2db's tag points to first. A row the table lacks is
+    given by no vial.
+  - **The forge's odds are unknown.** The reason says that the data has no
+    weights for Bloodforged modifiers, how many the class has and, on an
+    amulet, how many the vial may give (7 of 9); a count is no chance. The
+    route's uses are the partial total up to the forge.
 - **Forgemarks are planned** (since 1.0.5) with the same switch as a
   Bloodmark. After a mark step the guide reads the mark back: a Forgemark of
   another grade than the step's currency leaves is unexpected, and one in a
@@ -414,7 +450,8 @@ engine computes the same numbers and picks the same steps.
   projected item, saying "if the earlier steps hit".
 - **Rejections**, in order after the class and the start:
   `TargetsExceedSlots` (a side's targets alone exceed its Rare cap),
-  `DesecratedTargetUnplaced` (no desecrate step), and `RouteCannotFinish`
+  `DesecratedTargetUnplaced` (no desecrate step; in listed order alone
+  `BloodforgedTargetUnplaced`, for want of a mark and a forge step), and `RouteCannotFinish`
   with `why` = `no-candidate` (with each step's reason), `no-change` (a
   step's hit changes nothing) or `step-cap` (the projection reaches
   `STEP_CAP`, 16 steps), then `WeakMagicStart` (above).
@@ -509,7 +546,10 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   are not established: the pool's exception for a modifier whose every tier
   is below the minimum level, and how marks forged together exclude each
   other; and how the mark's grade is known), a Bloodmark unknown (the data has no weights for Bloodforged
-  modifiers).
+  modifiers; since 1.0.5 its `pool` and the reason say how many there are).
+  A Bloodforged modifier on the item joins the data since 1.0.5; what it
+  keeps out of an add's or a Forgemark's pool is not established, so those
+  odds are unknown beside one.
 - **A flux** converts one matching resistance at random: certain where each
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
@@ -1005,11 +1045,17 @@ step existed (`last_resort_off_plans_as_before_baseline`,
 `tests/items/last-resort/off-baseline.txt`), each case with an offer and
 each without one, the grade, the forge's chance and its two outcomes, the
 words that say it is final, and the mark currency in the route's uses.
-`last_resort_cases_match_the_engine` (`tests/slots.rs`) runs the
-`last-resort-` cases of `tests/items/slots/last-resort-cases.json`: the
-routes, what each step marks and awaits, and the offers. The file's
-`bloodforged-` cases are counted, not run: no craft can name a Bloodforged
-target yet.
+`last_resort_cases_match_the_engine` (`tests/slots.rs`) runs every case of
+`tests/items/slots/last-resort-cases.json`: the routes, what each step marks
+and awaits, and the offers. Two of its `bloodforged-` cases name a target
+that cannot be chosen, which the engine refuses where the model finds no
+route. No modifier of a ring shares a family with one of its Bloodforged
+ones, so four of the five family cases stand on an amulet and one on a trap.
+`tests/bloodforged.rs` (1.0.5) covers a Bloodforged target: when it can be
+chosen, the mark put last and the guide through the forge either way, each
+amulet vial against the four targets one gives and the five both give, the
+unknown odds and the partial cost, the suffix added first, and the owner's
+forged amulet, which holds its target.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them
 (`three_units_convert_the_exalted_total`,

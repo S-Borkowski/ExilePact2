@@ -7,6 +7,11 @@
 //! step itself, asked last and over what every other rule picks ([`pick`]),
 //! and the offer to turn the switch on ([`Engine::last_resort_offer`]).
 //!
+//! The same step leaves the Bloodmark of a Bloodforged target ("A
+//! Bloodforged target"), once every other target is in place and no other
+//! step is one; which vial and what stands in its way are
+//! [`crate::bloodforged`]'s.
+//!
 //! The chance shown is one mark's own, as if it were forged alone: how
 //! marks forged together exclude each other is not established. With two
 //! Forgemarks on one side and one target missing, it is that of the first
@@ -19,10 +24,11 @@ use std::collections::HashSet;
 
 use ch_blueprint::catalogue::MarkKind;
 use ch_blueprint::{Goal, Order, Side, Spanned, Step};
-use ch_data::{Kind, Odds, Section};
+use ch_data::{Kind, Odds};
 use ch_item::Item;
 use serde::Serialize;
 
+use crate::bloodforged;
 use crate::context::{side_of, side_word, Ctx, Mark, State, Switches};
 use crate::engine::Engine;
 use crate::guide::{Guide, GuideError};
@@ -36,8 +42,8 @@ use crate::state_order::{self, Bindings, Pick};
 /// ([`StepView::last_resort`]).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LastResort {
-    /// The mark it becomes, in its own slot: always a Forgemark for a target
-    /// of the class's ordinary pool.
+    /// The mark it becomes, in its own slot: a Forgemark for a target of the
+    /// class's ordinary pool, a Bloodmark for a Bloodforged one.
     pub leaves: MarkKind,
     pub side: Side,
     /// The marked modifier's lines as shown on the item; for one an earlier
@@ -48,7 +54,7 @@ pub struct LastResort {
     pub target: String,
     pub target_lines: Vec<String>,
     /// The chance the forge gives it at its floor or better, as if the mark
-    /// were forged alone.
+    /// were forged alone; unknown for a Bloodforged one.
     pub chance: Odds,
     /// What cannot be undone, in words: the modifier is gone at once, what
     /// it becomes, and that the forge ends all marking.
@@ -72,6 +78,9 @@ pub struct LastResortOffer {
     pub remainder: Option<Route>,
 }
 
+/// Why the step is not one while its switch is off.
+pub(crate) const SWITCH_OFF: &str = "the craft's last-resort switch is off";
+
 /// Whether the forge pool of a Forgemark of minimum modifier level `level`
 /// holds target `t`, with the modifier at `gone` off the item: a target of
 /// the ordinary pool, a tier at its floor or better the level reaches, and
@@ -80,7 +89,7 @@ pub struct LastResortOffer {
 fn holds(ctx: &Ctx, st: &State, t: usize, level: Option<u32>, gone: Option<usize>) -> bool {
     let target = &ctx.targets[t];
     let shares = |family: &[String]| family.iter().any(|f| target.family.contains(f));
-    target.section == Section::Normal
+    target.is_normal()
         && reroll::grade_reaches(ctx, t, level)
         && !st
             .mods
@@ -90,10 +99,16 @@ fn holds(ctx: &Ctx, st: &State, t: usize, level: Option<u32>, gone: Option<usize
 }
 
 /// Whether the mark can become target `t` at the forge: a Forgemark whose
-/// pool holds it. An Upgrading one never does, nor one of a grade no
-/// currency of the class leaves; a Bloodmark becomes a Bloodforged modifier
-/// only.
+/// pool holds it, or for a Bloodforged target a Bloodmark whose vial gives
+/// it, with nothing of its family on the item (`family-excludes`). An
+/// Upgrading Forgemark never does, nor one of a grade no currency of the
+/// class leaves.
 fn can_become(ctx: &Ctx, st: &State, mark: &Mark, t: usize) -> bool {
+    if ctx.targets[t].is_bloodforged() {
+        return mark.kind == MarkKind::Bloodmark
+            && bloodforged::gives(ctx, mark.currency, &ctx.targets[t].mod_id)
+            && bloodforged::of_its_family(ctx, st, t).is_empty();
+    }
     let currency = mark.currency.and_then(ch_blueprint::catalogue::entry);
     mark.kind == MarkKind::Forgemark
         && !mark.upgrading
@@ -154,18 +169,26 @@ pub(crate) fn awaited(ctx: &Ctx, st: &State) -> Vec<(usize, usize)> {
         .collect()
 }
 
-/// The missing targets that still ask for a slot, in target order: those
-/// that are not awaited.
-pub(crate) fn to_place(ctx: &Ctx, st: &State) -> Vec<usize> {
+/// The missing targets that are not awaited, in target order.
+pub(crate) fn unawaited(ctx: &Ctx, st: &State) -> Vec<usize> {
     let mut missing = st.missing(ctx.targets.len());
     let waits = awaited(ctx, st);
     missing.retain(|t| !waits.iter().any(|(w, _)| w == t));
     missing
 }
 
+/// The missing targets that still ask for a slot, in target order: neither
+/// awaited nor Bloodforged, which takes the slot of the suffix it is marked
+/// on.
+pub(crate) fn to_place(ctx: &Ctx, st: &State) -> Vec<usize> {
+    let mut missing = unawaited(ctx, st);
+    missing.retain(|&t| !ctx.targets[t].is_bloodforged());
+    missing
+}
+
 /// The modifiers on `side` a last-resort mark may take the place of, by
 /// position in `st.mods`: in the item's order, the projected fillers last.
-fn markable(ctx: &Ctx, st: &State, side: Kind) -> Vec<usize> {
+pub(crate) fn markable(ctx: &Ctx, st: &State, side: Kind) -> Vec<usize> {
     TAKE_RANKS
         .into_iter()
         .flat_map(|rank| {
@@ -214,8 +237,8 @@ fn sides_to_save(
 }
 
 /// The last-resort step on the item as it stands, given the next step
-/// without it, or why it is not taken; `None` where the switch is off or the
-/// blueprint has no such step.
+/// without it, or why it is not taken; `None` where the blueprint has no such
+/// step, or the switch is off and no Bloodforged target asks for it.
 pub(crate) fn pick(
     ctx: &Ctx,
     st: &State,
@@ -223,12 +246,12 @@ pub(crate) fn pick(
     bindings: &Bindings,
     upcoming: Option<&Pick>,
 ) -> Option<Result<Pick, String>> {
-    if !ctx.last_resort {
-        return None;
-    }
     let index = steps
         .iter()
         .position(|s| *s.get_ref().goal.get_ref() == Goal::LastResort)?;
+    if !ctx.last_resort {
+        return bloodforged::missing(ctx, st).map(|_| Err(SWITCH_OFF.to_string()));
+    }
     Some(pick_at(ctx, st, steps, index, bindings, upcoming))
 }
 
@@ -244,6 +267,11 @@ fn pick_at(
         return Err(why);
     }
     let want = to_place(ctx, st);
+    let blood = bloodforged::missing(ctx, st)
+        .filter(|t| want.is_empty() && !awaited(ctx, st).iter().any(|(w, _)| w == t));
+    if blood.is_some() {
+        return bloodmark(ctx, st, steps, index, upcoming);
+    }
     if want.is_empty() {
         return Err("no target is missing but those left to the forge".to_string());
     }
@@ -317,12 +345,68 @@ fn pick_at(
     Err(whys.join("; "))
 }
 
+/// The step at `index` for the Bloodforged target, the one target left (the
+/// spec's "A Bloodforged target", "Marked last"): the suffix of its family
+/// where there is one, else the first the item can give, marked with the vial
+/// that gives it; or why not.
+fn bloodmark(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    index: usize,
+    upcoming: Option<&Pick>,
+) -> Result<Pick, String> {
+    let (t, vials) = bloodforged::ready(ctx, st)?;
+    if let Some(next) = upcoming {
+        return Err(format!("it waits for `{}`", steps[next.index].get_ref().id.get_ref()));
+    }
+    let mut suffixes = markable(ctx, st, Kind::Suffix);
+    let family = bloodforged::of_its_family(ctx, st, t);
+    suffixes.sort_by_key(|at| !family.contains(at));
+    let Some(&at) = suffixes.first() else {
+        return Err(bloodforged::NO_SUFFIX.to_string());
+    };
+    // What the step's alternatives stand for on a suffix, by the vials'
+    // order.
+    let mut fits = Vec::new();
+    let mut whys = Vec::new();
+    for (alternative, action) in steps[index].get_ref().actions.iter().enumerate() {
+        let written = action.get_ref().currency.get_ref();
+        for found in marks::currencies(ctx, st, written, Kind::Suffix) {
+            match found {
+                Ok((entry, mark)) => fits.push((alternative, entry, mark)),
+                Err(why) => whys.push(why),
+            }
+        }
+    }
+    let found = vials.iter().find_map(|v| fits.iter().find(|(_, entry, _)| entry.id == v.id));
+    let Some(&(alternative, entry, mark)) = found else {
+        return Err(format!("no alternative fits ({})", whys.join("; ")));
+    };
+    Ok(Pick {
+        index,
+        side: Some(Kind::Suffix),
+        target: None,
+        aims: Vec::new(),
+        action: marks::chosen(
+            alternative,
+            entry.id,
+            entry.name,
+            entry.effect,
+            entry.min_modifier_level,
+        ),
+        mark: Some((at, mark)),
+        awaits: vec![t],
+    })
+}
+
 /// A target's lines as the data writes them, or its id.
 pub(crate) fn lines_of(ctx: &Ctx, t: usize) -> Vec<String> {
-    let id = &ctx.targets[t].mod_id;
-    match ctx.data.find_mod(id) {
-        Some(m) if !m.lines.is_empty() => m.lines.clone(),
-        _ => vec![id.clone()],
+    let target = &ctx.targets[t];
+    if target.lines.is_empty() {
+        vec![target.mod_id.clone()]
+    } else {
+        target.lines.clone()
     }
 }
 

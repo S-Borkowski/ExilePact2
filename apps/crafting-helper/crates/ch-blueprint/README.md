@@ -128,7 +128,8 @@ side and its change.
   `mark` (1.0.4), on a `mark` step, is the first of `MARK_CURRENCIES` that
   fits the item and the missed modifier's side: the lowest Forgemark grade
   first (since 1.0.5), then the Bloodvials. On a `last-resort` step (1.0.5)
-  it is the highest Forgemark grade that fits and can become the target. `forgemark_currencies(class)`
+  it is the highest Forgemark grade that fits and can become the target, or
+  the Bloodvial that gives a Bloodforged one. `forgemark_currencies(class)`
   gives a class's Forgemark currencies in that order. `forge`, on a `forge` step,
   is the Forgemaster's Bench, which nothing blocks and no cost counts.
 - **Fact ids**: `NOT_ESTABLISHED` lists exactly the ids of the rows

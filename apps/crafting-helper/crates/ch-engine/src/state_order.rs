@@ -18,6 +18,7 @@ use ch_blueprint::catalogue::{
 use ch_blueprint::{Action, Binding, Goal, Rarity as BpRarity, SideRule, Spanned, Step, When};
 use ch_data::{Kind, Odds, Section};
 
+use crate::bloodforged;
 use crate::catalogue::data_entries;
 use crate::conflict;
 use crate::context::{
@@ -130,7 +131,8 @@ fn bind_all(steps: &[Spanned<Step>], bindings: &mut Bindings, kind: Binding, mod
 /// (leaving out the essence's). `last-remaining` is made afresh on every
 /// item, to the one missing target when exactly one is missing: kept like
 /// `hardest`, a miss that leaves a second target missing would keep a
-/// desecration bound to a target that is no longer the last.
+/// desecration bound to a target that is no longer the last. None is made to
+/// a Bloodforged target, which only a Bloodmark places, nor does one count.
 pub(crate) fn ensure_bindings(
     ctx: &Ctx,
     st: &State,
@@ -138,7 +140,7 @@ pub(crate) fn ensure_bindings(
     bindings: &mut Bindings,
 ) {
     let uses = |kind: Binding| steps.iter().any(|s| binding_of(s.get_ref()) == Some(kind));
-    let missing = st.missing(ctx.targets.len());
+    let missing = bloodforged::missing_ordinary(ctx, st);
     // On a Rare item only a Perfect or special essence (a swap) adds.
     if uses(Binding::Essence)
         && bound(ctx, steps, bindings, Binding::Essence).is_none()
@@ -153,7 +155,7 @@ pub(crate) fn ensure_bindings(
         // A normal target an essence also adds, or an essence-only one
         // (1.0.2), which nothing but its essence places.
         let found = missing.iter().copied().find(|&t| {
-            matches!(ctx.targets[t].section, Section::Normal | Section::Essence)
+            matches!(ctx.targets[t].section, Some(Section::Normal | Section::Essence))
                 && actions.iter().any(|a| essence_action_adds(ctx, st, a, t))
         });
         if let Some(t) = found {
@@ -175,7 +177,7 @@ pub(crate) fn ensure_bindings(
         let own: Vec<usize> = missing
             .iter()
             .copied()
-            .filter(|&t| ctx.targets[t].section != Section::Essence)
+            .filter(|&t| ctx.targets[t].section != Some(Section::Essence))
             .collect();
         let free: Vec<usize> = own
             .iter()
@@ -186,7 +188,7 @@ pub(crate) fn ensure_bindings(
         let chosen = pool
             .iter()
             .copied()
-            .find(|&t| ctx.targets[t].section == Section::Desecrated)
+            .find(|&t| ctx.targets[t].section == Some(Section::Desecrated))
             .or_else(|| hardest(ctx, st, pool));
         if let Some(t) = chosen {
             bind_all(
@@ -206,7 +208,7 @@ pub(crate) fn ensure_bindings(
         // An essence-only target (1.0.2) is its essence's alone: the last
         // target's desecration, reveal and Light never claim it.
         if let [last] = missing.as_slice() {
-            if ctx.targets[*last].section == Section::Essence {
+            if ctx.targets[*last].section == Some(Section::Essence) {
                 return;
             }
             bind_all(
@@ -263,7 +265,7 @@ pub(crate) fn placeable(
     }
     missing
         .into_iter()
-        .filter(|&t| ctx.targets[t].section == Section::Normal && Some(t) != claimed)
+        .filter(|&t| ctx.targets[t].is_normal() && Some(t) != claimed)
         .collect()
 }
 
@@ -318,7 +320,10 @@ fn goal_open(
                     m.desecrated
                         && !m.unrevealed
                         && !matches!(m.role, Role::Wanted(_))
-                        && missing.iter().any(|&t| ctx.targets[t].side == m.side)
+                        && missing.iter().any(|&t| {
+                            // A Bloodforged target is never tried in a slot.
+                            !ctx.targets[t].is_bloodforged() && ctx.targets[t].side == m.side
+                        })
                 }),
                 "every missing target is left to the forge, and no wrong desecrated modifier \
                  holds a slot on its side",
@@ -343,10 +348,10 @@ fn goal_open(
         ),
         Goal::Forge if !marks::any(st) => (false, "no Forgemark or Bloodmark on the item"),
         Goal::Forge => (
-            last_resort::to_place(ctx, st).is_empty(),
+            last_resort::unawaited(ctx, st).is_empty(),
             "a target is missing, and nothing can be marked after the forge",
         ),
-        Goal::LastResort if !ctx.last_resort => (false, "the craft's last-resort switch is off"),
+        Goal::LastResort if !ctx.last_resort => (false, last_resort::SWITCH_OFF),
         Goal::LastResort => (!missing.is_empty(), "no target is missing"),
         Goal::RemoveDown => {
             let left = reroll::unfractured(st);
@@ -457,8 +462,10 @@ fn resolve_side(
             .map(|(_, side)| Some(side))
             .ok_or_else(|| "no side holds a removable non-target".to_string()),
         // Only a Bloodforged target asks for one (the spec's "A Bloodforged
-        // target"), and no craft can name one yet.
-        SideRule::ToMark => Err("no Bloodforged target needs a suffix to mark".to_string()),
+        // target"): a Bloodvial replaces a suffix.
+        SideRule::ToMark => {
+            bloodforged::suffix_to_mark(ctx, st).map(|()| Some(Kind::Suffix))
+        }
     }
 }
 
@@ -563,7 +570,7 @@ fn desecration_passed_over(
     if st.rarity != Some(BpRarity::Rare) || st.has_desecrated() {
         return None;
     }
-    let missing = st.missing(ctx.targets.len());
+    let missing = bloodforged::missing_ordinary(ctx, st);
     let [last] = missing.as_slice() else {
         return None;
     };
@@ -1158,7 +1165,9 @@ pub(crate) fn same_side_add<'a>(
 /// swap is not picked by file order: it is the next step when the item as
 /// it stands is where the spec's "Safe swaps" places it ([`safe_swap`]).
 /// With no target missing only the forge step is picked (the spec's "Marks
-/// as recovery"); a step [`marks::silent`] on the item gives no reason. The
+/// as recovery"), and with a Bloodforged one alone missing only it and the
+/// fill that gives a Bloodvial a suffix: nothing else could bring that
+/// target, and a removal would only risk what is there. A step [`marks::silent`] on the item gives no reason. The
 /// last-resort mark is asked last, and takes the place of what all of this
 /// gives where the spec's "The last-resort mark" says so
 /// ([`last_resort::pick`]).
@@ -1210,6 +1219,8 @@ fn next_without_last_resort(
     let mut first: Option<Pick> = None;
     let mut picked: Option<Pick> = None;
     let finished = st.missing(ctx.targets.len()).is_empty();
+    // Only a Bloodforged target is left.
+    let blood = !finished && bloodforged::missing_ordinary(ctx, st).is_empty();
     for index in 0..steps.len() {
         let step = steps[index].get_ref();
         if is_swap_step(step) || marks::silent(ctx, st, step) {
@@ -1217,6 +1228,9 @@ fn next_without_last_resort(
         }
         let goal = *step.goal.get_ref();
         if goal == Goal::LastResort || finished && goal != Goal::Forge {
+            continue;
+        }
+        if blood && goal != Goal::Forge && !marks::fills_to_mark(step) {
             continue;
         }
         let candidate = evaluate(ctx, st, &slots, steps, index, bindings).and_then(|pick| {
@@ -1245,7 +1259,7 @@ fn next_without_last_resort(
             Err(why) => reasons.push(format!("`{}`: {why}", steps[index].get_ref().id.get_ref())),
         }
     }
-    if swaps && !finished {
+    if swaps && !finished && !blood {
         if let Some(index) = steps.iter().position(|s| is_swap_step(s.get_ref())) {
             match safe_swap(ctx, st, steps, bindings, index) {
                 Ok(pick) => return Ok(pick),
@@ -2248,8 +2262,10 @@ fn project_list(
         }
         if first_reasons.is_none() {
             let slots = Slots::new(&st, ctx);
-            // Off, the last-resort step is silent and its reason unread.
-            let last_resort = ctx.last_resort.then(|| {
+            // Off, the last-resort step is silent and its reason unread, but
+            // for a Bloodforged target's.
+            let asked = ctx.last_resort || bloodforged::missing(ctx, &st).is_some();
+            let last_resort = asked.then(|| {
                 let next = next_without_last_resort(ctx, &st, steps, bindings, true).ok();
                 last_resort::pick(ctx, &st, steps, bindings, next.as_ref())
             });

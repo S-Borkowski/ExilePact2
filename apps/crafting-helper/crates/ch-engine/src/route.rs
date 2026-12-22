@@ -19,6 +19,7 @@ use ch_data::{Kind, Odds, Section};
 use ch_item::{Item, Rarity};
 use serde::Serialize;
 
+use crate::bloodforged;
 use crate::catalogue::data_entries;
 use crate::chain::{self, ChanceLabel, Recommendation};
 use crate::chance;
@@ -463,6 +464,10 @@ pub enum Rejection {
     CannotBind { step: String, why: String },
     /// A `desecrated`-section target no desecrate or reveal step can place.
     DesecratedTargetUnplaced { target: String },
+    /// A listed blueprint and a missing Bloodforged target: only a Bloodmark
+    /// and the forge place one, and only a state-ordered blueprint has those
+    /// steps (docs/models/crafting-slots-spec.md, "A Bloodforged target").
+    BloodforgedTargetUnplaced { target: String },
     /// State order: a side's targets alone are more than its Rare cap.
     TargetsExceedSlots {
         side: Side,
@@ -518,6 +523,11 @@ impl fmt::Display for Rejection {
             Rejection::DesecratedTargetUnplaced { target } => write!(
                 f,
                 "`{target}` is a desecrated modifier and no desecrate step can place it"
+            ),
+            Rejection::BloodforgedTargetUnplaced { target } => write!(
+                f,
+                "`{target}` is a Bloodforged modifier, and the blueprint has no step that marks \
+                 for one and no forge"
             ),
             Rejection::TargetsExceedSlots {
                 side,
@@ -864,7 +874,7 @@ fn route_after_start(
         if let Some(t) = st
             .missing(ctx.targets.len())
             .into_iter()
-            .find(|&t| ctx.targets[t].section == Section::Desecrated)
+            .find(|&t| ctx.targets[t].section == Some(Section::Desecrated))
         {
             if !desecrates {
                 return Err(Rejection::DesecratedTargetUnplaced {
@@ -882,6 +892,14 @@ fn route_after_start(
             fractured_slot,
             chance,
             ..route(projection.steps, projection.skipped, projection.bindings)
+        });
+    }
+
+    // Only a Bloodmark and the forge place a Bloodforged target, and a listed
+    // blueprint has neither step.
+    if let Some(t) = bloodforged::missing(ctx, st) {
+        return Err(Rejection::BloodforgedTargetUnplaced {
+            target: ctx.targets[t].mod_id.clone(),
         });
     }
 
@@ -903,7 +921,7 @@ fn route_after_start(
     // or reveal step must be bound to it, or take whatever remains.
     for t in st.missing(ctx.targets.len()) {
         let target = &ctx.targets[t];
-        if target.section != Section::Desecrated {
+        if target.section != Some(Section::Desecrated) {
             continue;
         }
         let bound = bindings.values().any(|m| *m == target.mod_id);
@@ -1106,9 +1124,9 @@ fn eligible_missing(ctx: &Ctx, st: &State, goal: Goal) -> Vec<usize> {
     st.missing(ctx.targets.len())
         .into_iter()
         .filter(|&t| match ctx.targets[t].section {
-            Section::Normal => true,
-            Section::Desecrated => desecration,
-            Section::Essence => false,
+            Some(Section::Normal) => true,
+            Some(Section::Desecrated) => desecration,
+            Some(Section::Essence) | None => false,
         })
         .collect()
 }
@@ -1118,7 +1136,7 @@ fn eligible_missing(ctx: &Ctx, st: &State, goal: Goal) -> Vec<usize> {
 fn essence_eligible(ctx: &Ctx, st: &State) -> Vec<usize> {
     st.missing(ctx.targets.len())
         .into_iter()
-        .filter(|&t| matches!(ctx.targets[t].section, Section::Normal | Section::Essence))
+        .filter(|&t| matches!(ctx.targets[t].section, Some(Section::Normal | Section::Essence)))
         .collect()
 }
 
@@ -1180,7 +1198,7 @@ fn bind(
             if matches!(goal, Goal::Desecrate | Goal::Reveal) {
                 if let Some(&t) = free
                     .iter()
-                    .find(|&&t| ctx.targets[t].section == Section::Desecrated)
+                    .find(|&&t| ctx.targets[t].section == Some(Section::Desecrated))
                 {
                     return Ok(Some(t));
                 }
@@ -1253,7 +1271,7 @@ pub(crate) fn essence_adds(
     let target = &ctx.targets[t];
     // A desecrated target is no essence's; an essence-only one (1.0.2) is
     // only its essence's.
-    if !matches!(target.section, Section::Normal | Section::Essence) {
+    if !matches!(target.section, Some(Section::Normal | Section::Essence)) {
         return None;
     }
     if effect == Effect::Upgrade
@@ -1557,7 +1575,7 @@ impl LordOmen {
 /// The lord omen a desecration bound to target `t` takes, or `None`.
 fn lord_omen_of(ctx: &Ctx, t: usize) -> Option<&'static Entry> {
     let target = &ctx.targets[t];
-    if target.section != Section::Desecrated || !LORD_CLASSES.contains(&ctx.data.class.as_str()) {
+    if target.section != Some(Section::Desecrated) || !LORD_CLASSES.contains(&ctx.data.class.as_str()) {
         return None;
     }
     let tiers = ctx.data.mod_tiers(&target.mod_id, ctx.variant)?;

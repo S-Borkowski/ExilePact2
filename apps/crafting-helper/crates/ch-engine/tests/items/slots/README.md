@@ -27,7 +27,8 @@ chain on the reroll case items and `rare-2p1s-prefix-missing.txt`).
   `marks-cases.json` with the same five blueprints. Beside its keys: a case's
   `last_resort` (that switch, absent: off) and `offer` (per blueprint, what
   the switch would make next); a target's `forge_pool` and `vials`, and the
-  pool `bloodforged`; on a last-resort step `marked` and `awaits`, and on a
+  pool `bloodforged`, whose target may name its `family` as a modifier does
+  (absent: it shares none); on a last-resort step `marked` and `awaits`, and on a
   forge with awaited targets `awaits` and `miss`. See "Last-resort cases"
   below. Its owner and rule are `cases.json`'s too.
 - **Every item text here is constructed**, not copied from the game: it is
@@ -111,9 +112,11 @@ behind its aliases itself. Every one is a rare ring.
 ## Last-resort cases
 
 The cases of `last-resort-cases.json`, abstract like the marks cases. Every
-one is a rare ring but the three amulets. The first group's item is two
-target prefixes and one junk, one target suffix, and a third prefix target
-missing.
+one is a rare ring but the three amulets; `slots.rs` stands the five family
+cases of a Bloodforged target on an amulet or a trap, since no modifier of a
+ring shares a family with one of its Bloodforged ones. The first group's
+item is two target prefixes and one junk, one target suffix, and a third
+prefix target missing.
 
 | Case | What it pins |
 |---|---|
@@ -136,6 +139,10 @@ missing.
 | `bloodforged-target-below-item-level-65`, `bloodforged-target-last-resort-off` | No vial works, and the switch is off: no route. |
 | `bloodforged-target-preferred-vial`, `bloodforged-target-other-vial`, `bloodforged-target-one-vial-blocked` | An amulet's two vials: the preferred one, the other when it is blocked, and none when only the blocked one gives the target. |
 | `bloodforged-target-beside-an-awaited-one` | A Forgemark and a Bloodmark before one forge. |
+| `bloodforged-target-family-suffix-first` | The junk suffix of the target's family is marked, not the first listed. |
+| `bloodforged-target-family-not-markable`, `bloodforged-target-two-suffixes-of-its-family` | A junk prefix of its family, or two junk suffixes of it: one stays whatever is marked, so nothing is, and no route. |
+| `bloodforged-target-family-of-another-target` | Another target of its family: no route. |
+| `bloodforged-target-bloodmark-beside-its-family` | A Bloodmark already on the item beside a suffix of its family: awaited by nothing, so no forge and no route. |
 
 ## Walk states (`walks/`)
 

@@ -859,7 +859,8 @@ fn a_bloodmarks_forge_odds_are_unknown() {
         };
         assert_eq!((mark.mark.kind, mark.mark.side), (MarkKind::Bloodmark, Side::Suffix));
         assert_eq!(mark.mark.currency.as_deref(), Some("bloodvial-of-rithva"));
-        assert_eq!((mark.pool, mark.likely.len(), &mark.basis), (None, 0, &None));
+        // The five the data lists for a ring, and no chance for any.
+        assert_eq!((mark.pool, mark.likely.len(), &mark.basis), (Some(5), 0, &None));
         let why = mark.unknown.as_deref().unwrap();
         assert!(why.contains("no weights for the Bloodforged modifiers"), "{why}");
     }

@@ -63,8 +63,9 @@ the same seven carry `mark-last-resort` and `fill-to-mark` directly before
 their `forge` step. With last resort turned on for the craft, a modifier no
 safe removal is left for becomes a Forgemark, for the forge to turn into a
 missing target or not (§ "The last-resort mark"); `fill-to-mark` gives a
-Bloodvial a suffix to replace, for a Bloodforged target only (§ "A
-Bloodforged target"), and no craft can name one yet. The two that
+Bloodvial a suffix to replace, for a Bloodforged target only, which
+`mark-last-resort` then marks for with a Bloodvial (§ "A Bloodforged
+target"). The two that
 need a fractured modifier, `fractured-essence-swap` and
 `chaos-reroll-fracture-first`, carry none of these: nothing beside a
 fractured modifier can be marked. Each

@@ -1451,6 +1451,36 @@
         "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
         "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
       }
+    },
+    {
+      "id": "bloodforged-target-two-suffixes-of-its-family",
+      "about": "Both junk suffixes share the Bloodforged target's family. Marking either leaves the other on the item, and the forge gives nothing of a family still there: neither is marked, the route takes no removal for them, and nothing finishes. The suffix side is full, so close-a-side starts and then has no step.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40, "family": "f"},
+        {"alias": "junk-s2", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "route-cannot-finish"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
     }
   ]
 }

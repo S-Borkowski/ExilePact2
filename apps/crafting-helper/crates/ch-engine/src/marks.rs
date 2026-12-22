@@ -17,6 +17,7 @@ use ch_data::{Kind, Odds, Pool};
 use ch_item::Item;
 use serde::Serialize;
 
+use crate::bloodforged;
 use crate::context::{side_of, side_word, Ctx, Mark, ModInfo, Role, State, Switches};
 use crate::engine::Engine;
 use crate::fracture;
@@ -139,19 +140,27 @@ pub(crate) fn craft_done(ctx: &Ctx, st: &State, steps: &[Spanned<Step>]) -> bool
     st.missing(ctx.targets.len()).is_empty() && !(any(st) && has_goal(steps, Goal::Forge))
 }
 
+/// Whether the step is the fill that gives a Bloodvial a suffix to mark,
+/// which only a Bloodforged target asks for.
+pub(crate) fn fills_to_mark(step: &Step) -> bool {
+    step.side_rule.as_ref().is_some_and(|r| *r.get_ref() == SideRule::ToMark)
+}
+
 /// Whether the step has nothing to say on the item: a mark step of either
 /// kind while its own switch is off, a forge step while both are off and no
-/// mark is on the item, and a fill that gives a Bloodvial a suffix to mark,
-/// which only a Bloodforged target asks for and no craft can name one yet.
-/// Such a step is never passed over in words, so a craft without marks
-/// reads as it did before there were any.
+/// mark is on the item, and the fill before a Bloodvial ([`fills_to_mark`]).
+/// While a Bloodforged target is missing its own two steps speak, the switch
+/// on or off: there is no route without them. A silent step is never passed
+/// over in words, so a craft without marks reads as it did before there were
+/// any.
 pub(crate) fn silent(ctx: &Ctx, st: &State, step: &Step) -> bool {
-    if step.side_rule.as_ref().is_some_and(|r| *r.get_ref() == SideRule::ToMark) {
-        return true;
+    let blood = bloodforged::missing(ctx, st).is_some();
+    if fills_to_mark(step) {
+        return !blood;
     }
     match *step.goal.get_ref() {
         Goal::Mark => !ctx.marks,
-        Goal::LastResort => !ctx.last_resort,
+        Goal::LastResort => !ctx.last_resort && !blood,
         Goal::Forge => !ctx.marks && !ctx.last_resort && !any(st),
         _ => false,
     }
@@ -185,7 +194,9 @@ pub(crate) fn missed(ctx: &Ctx, st: &State) -> Vec<usize> {
 
 /// The mark currency that fits a modifier on `side` of the item: the first
 /// of `written`'s (the placeholder's in its order, or the one currency the
-/// alternative names), or why none does.
+/// alternative names), or why none does. Never a Bloodvial while a
+/// Bloodforged target is missing: the item holds one Bloodmark, and that one
+/// is the target's.
 fn currency_for(
     ctx: &Ctx,
     st: &State,
@@ -193,8 +204,15 @@ fn currency_for(
     side: Kind,
 ) -> Result<(&'static Entry, Mark), String> {
     let mut whys: Vec<String> = Vec::new();
+    let kept_for = bloodforged::missing(ctx, st);
     for fits in currencies(ctx, st, written, side) {
         match fits {
+            Ok((entry, mark)) if mark.kind == MarkKind::Bloodmark && kept_for.is_some() => {
+                whys.push(format!(
+                    "{}: the item's one Bloodmark is kept for the Bloodforged target",
+                    entry.name
+                ));
+            }
             Ok(found) => return Ok(found),
             Err(why) => whys.push(why),
         }
@@ -273,7 +291,7 @@ pub(crate) fn forged(ctx: &Ctx, st: &State) -> State {
         let target = &ctx.targets[t];
         after.mods[at] = ModInfo {
             mod_id: Some(target.mod_id.clone()),
-            tier: Some(target.floor),
+            tier: (!target.is_bloodforged()).then_some(target.floor),
             family: target.family.clone(),
             fractured: true,
             ..state_order::projected_mod(target.side, Role::Wanted(t))
@@ -465,7 +483,8 @@ fn grade_name(mark: &Mark) -> &'static str {
 
 /// [`mark_warning`] for the modifier at `at` turned into `mark`: a
 /// Forgemark's result is random, `chance` that it is the target it is
-/// marked for; a Bloodmark's one of the class's Bloodforged modifiers.
+/// marked for; a Bloodmark's one of the class's Bloodforged modifiers, and
+/// with a target how many it may be.
 pub(crate) fn warning(
     ctx: &Ctx,
     m: &ModInfo,
@@ -474,7 +493,8 @@ pub(crate) fn warning(
 ) -> String {
     let side = side_word(m.side);
     let becomes = match (mark.kind, chance) {
-        (MarkKind::Bloodmark, _) => "The Bloodmark becomes one of the item class's Bloodforged \
+        (MarkKind::Bloodmark, Some((t, _))) => bloodforged::becomes(ctx, mark.currency, t),
+        (MarkKind::Bloodmark, None) => "The Bloodmark becomes one of the item class's Bloodforged \
              modifiers at the forge, each one's chance unknown."
             .to_string(),
         (MarkKind::Forgemark, None) => {
@@ -541,6 +561,10 @@ fn forged_mark(ctx: &Ctx, st: &State, side: Kind, mark: Mark) -> ForgedMark {
         basis,
         unknown,
     };
+    if mark.kind == MarkKind::Bloodmark {
+        let (count, why) = bloodforged::pool(ctx, mark.currency);
+        return result(count, Vec::new(), None, Some(why));
+    }
     let (pool, basis) = match forge_pool(ctx, st, side, mark) {
         Ok(found) => found,
         Err(why) => return result(None, Vec::new(), None, Some(why)),
@@ -602,10 +626,16 @@ pub(crate) fn forge_odds(ctx: &Ctx, st: &State) -> Odds {
              (forge-marks-fractured: simulator (Craft of Exile 2), not measured in game)",
         ),
         [(t, at)] => target_chance(ctx, st, *at, *t),
-        more => Odds::unknown(format!(
-            "{} targets wait for one forge, and how marks forged together exclude each other is not established",
-            more.len()
-        )),
+        more => {
+            let blood = more.iter().find(|(t, _)| ctx.targets[*t].is_bloodforged());
+            let weights = blood.and_then(|(_, at)| st.mods[*at].mark).map_or(String::new(), |m| {
+                format!("; {}", bloodforged::pool(ctx, m.currency).1)
+            });
+            Odds::unknown(format!(
+                "{} targets wait for one forge, and how marks forged together exclude each other is not established{weights}",
+                more.len()
+            ))
+        }
     }
 }
 
@@ -619,10 +649,7 @@ fn forge_pool<'a>(
 ) -> Result<(Pool<'a>, String), String> {
     let unknown = |why: String| Err(why);
     if mark.kind == MarkKind::Bloodmark {
-        return unknown(
-            "the data has no weights for the Bloodforged modifiers a Bloodmark may become"
-                .to_string(),
-        );
+        return unknown(bloodforged::pool(ctx, mark.currency).1);
     }
     if mark.upgrading {
         return unknown(
@@ -656,6 +683,9 @@ fn forge_pool<'a>(
                 "the modifier `{}` did not join the data",
                 m.shown()
             ));
+        }
+        if let Some(why) = bloodforged::pool_unknown(ctx, m) {
+            return unknown(why);
         }
         families.extend(m.family.iter().cloned());
     }

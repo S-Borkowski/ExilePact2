@@ -75,7 +75,11 @@ What is here:
   the spec's "A Bloodforged target"), marked last. Both are held to the
   engine through `last-resort-cases.json`. Which Forgemark grades hold a
   target and which vials give one a case says (`forge_pool`, `vials`): the
-  model has no pools.
+  model has no pools. A Bloodforged target's `family` is the case's too
+  (absent: it shares none), an abstract tag as any other target's: the forge
+  cannot give the target beside a modifier of it, so the one such suffix is
+  the one marked, and one the mark cannot take off leaves no route
+  (`bloodforged_family_problem`).
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").

@@ -799,8 +799,8 @@ fn identity_changes(before: &Item, after: &Item) -> Vec<String> {
 
 /// Whether the change fits the step's action: fractured modifiers kept (but
 /// what the forge finishes), every new modifier joins (but an essence's own,
-/// the mark a mark step leaves and what a Bloodmark becomes), the effect's
-/// shape, and a side omen's side.
+/// the mark a mark step leaves and an unknown one a Bloodmark becomes), the
+/// effect's shape, and a side omen's side.
 fn fit_reasons(
     ctx: &Ctx,
     view: &StepView,
@@ -836,9 +836,10 @@ fn fit_reasons(
     } else {
         Vec::new()
     };
-    // Bloodforged modifiers are not in the data, so the forge may leave a
-    // fractured one that does not join where a Bloodmark stood, one for
-    // each; and a mark never joins.
+    // What a Bloodmark becomes joins the data's Bloodforged modifiers. One
+    // whose text the data does not have joins nothing, and the forge may
+    // still leave it, fractured, where a Bloodmark stood, one for each; and a
+    // mark never joins.
     let mut bloodforged: Vec<Kind> = Vec::new();
     if effect == Effect::Forge {
         let blood = |m: &&&ModInfo| m.mark.is_some_and(|k| k.kind == MarkKind::Bloodmark);

@@ -76,6 +76,14 @@
 //!   ([`StepMiss::Failed`]). [`Engine::last_resort_offer`] says when turning
 //!   the switch on would make such a mark the next step
 //!   ([`LastResortOffer`]).
+//! - A Bloodforged modifier as a target (the spec's "A Bloodforged
+//!   target"), in state order: [`TargetInfo::is_bloodforged`], with no
+//!   section and no tier. The same last-resort step leaves its Bloodmark,
+//!   last of all, with the Bloodvial that gives it, and only the forge makes
+//!   it, at odds unknown. [`bloodforged_choices`] lists an item's for the
+//!   target picker, each with why it cannot be chosen
+//!   ([`BloodforgedChoice`]), and [`needs_last_resort`] says when the craft's
+//!   last-resort switch has to be on.
 //! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
 //!   better route while guiding"): [`Engine::remainder`], the guide's own
 //!   blueprint planned from the item now with its `[[start]]` conditions
@@ -168,6 +176,7 @@ pub use ch_item;
 
 mod better_route;
 mod blocker;
+mod bloodforged;
 mod catalogue;
 pub mod chain;
 mod chance;
@@ -191,6 +200,7 @@ mod swap;
 
 pub use better_route::{windfalls_of, Weighed, Windfall, WindfallWhy};
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
+pub use bloodforged::{bloodforged_choices, needs_last_resort, BloodforgedChoice};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};
