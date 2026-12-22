@@ -1790,19 +1790,12 @@
           "cost": {
             "amounts": [
               {
-                "amount": "74",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "9",
+                "unit": "Chaos"
               },
               {
-                "amount": "25",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "25",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "2",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
@@ -1826,7 +1819,7 @@
               "The base is not counted.",
               "(weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "about 74 Exalted Orbs · 25 Chaos Orbs · 25 Divine Orbs per attempt",
+            "text": "9 Chaos, 2 Exalted per attempt",
             "thin": "Thinly traded in the hour: Perfect Chaos Orb (4 traded)."
           },
           "name": "Annul down, then Chaos Orb the last one",
@@ -1834,7 +1827,7 @@
           "steps": [
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target); +114(105-124) to maximum Mana is fractured and stays",
@@ -1854,7 +1847,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target); +114(105-124) to maximum Mana is fractured and stays",
@@ -1874,7 +1867,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 68 Exalted Orbs on average",
+              "cost": "8 Chaos, 4 Exalted on average",
               "fallback": null,
               "id": "reroll",
               "instruction": "Chaos Orb until the one unfractured modifier is a target",

@@ -91,12 +91,15 @@
 //!   [`chance_line`] beside it ([`chance_detail`]).
 //! - **The average cost** (`ui-design.md` § "Average cost"), only with *Show
 //!   average cost* on and the hour's prices read ([`Costing`]): each step's
-//!   cost ([`step_cost_line`]), the route's in one line in Exalted, Chaos
-//!   and Divine Orbs, per finished item or per attempt, `at least` for a
-//!   partial total, with what it counts and leaves out and a per-currency
-//!   breakdown beside it ([`route_cost_view`], `ch_engine::cost::three_units`),
-//!   and the reroll routes compared by cost when every currency of both has
-//!   a price, all worked by `ch_engine::cost`.
+//!   cost ([`step_cost_line`]), the route's, per finished item or per attempt,
+//!   `at least` for a partial total, with what it counts and leaves out and a
+//!   per-currency breakdown beside it ([`route_cost_view`],
+//!   `ch_engine::cost::three_units`), and the reroll routes compared by cost
+//!   when every currency of both has a price, all worked by
+//!   `ch_engine::cost`. Since 1.0.5 each is written once, as one amount
+//!   carried between the Divine, Chaos and Exalted Orb at the view's one
+//!   price snapshot ([`Costing::carried`]: `1 Divine, 3 Chaos, 15 Exalted`);
+//!   the breakdown and the base price stay in Exalted Orbs.
 //! - **From a fractured base** (1.0.2, [`fractured_base_view`]): in planning
 //!   with a route, for an item with no fractured modifier, the route and its
 //!   cost (or chance) from a base with each target already fractured, the
@@ -187,7 +190,7 @@ use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
 use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources};
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::chain::TOLERANCE;
-use ch_engine::cost::{self, BasePrice, Basis, Per, PriceBook, Unpriced, NOT_ITEMS};
+use ch_engine::cost::{self, BasePrice, Basis, Carried, LeftOut, NoPart, Per, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
     catalogue_item, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
     EssenceSwap, FractureGamble, GambleTarget, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
@@ -374,8 +377,8 @@ pub(crate) struct Craft {
 pub(crate) struct Costing {
     book: Option<PriceBook>,
     thin: BTreeMap<String, u64>,
-    /// Why the Chaos or Divine Orb has no price, for the headline's left
-    /// out unit.
+    /// Why the Chaos or Divine Orb has no price, for the orb a carried
+    /// amount leaves out.
     missing: BTreeMap<String, NoPrice>,
 }
 
@@ -408,6 +411,15 @@ impl Costing {
                 })
                 .collect(),
         }
+    }
+
+    /// `exalted` as one amount carried between the orbs at this open's
+    /// prices (`ch_engine::cost::carried`): the one way a cost of the view
+    /// is written, so every amount of a view uses the same rates. `None`
+    /// with no prices, and for an amount of 0, which is no cost line.
+    fn carried(&self, exalted: f64) -> Option<Carried> {
+        let book = self.book.as_ref()?;
+        cost::carried(exalted, book.get(cost::CHAOS_ORB), book.get(cost::DIVINE_ORB))
     }
 }
 
@@ -1995,7 +2007,7 @@ pub const FRACTURED_BASE_NOTE: &str =
 /// `build`), the best route first (`ch_engine::headline`: the lowest cost
 /// per finished item when every routed entry has one, else the highest
 /// known chance, a tie to the hardest target). Each entry shows its route's
-/// cost per finished item in the three units with *Show average cost* on
+/// cost per finished item, one carried amount, with *Show average cost* on
 /// and a number (the base not counted), else the route's chance in short,
 /// `no route` when the engine plans none, or [`FRACTURED_BASE_REFUSED`]
 /// with the reason when its base could not be built or planned; that
@@ -2038,7 +2050,7 @@ pub(crate) fn fractured_base_view(
             (Some(why), _) => format!("{FRACTURED_BASE_REFUSED}{why}"),
             (None, None) => "no route".to_string(),
             (None, Some(route)) => units(route)
-                .map(|(u, c)| units_line(&u, &unit_amounts(&u, c)))
+                .and_then(|(u, c)| Some(headline_words(&u, &c.carried(u.exalted)?)))
                 .unwrap_or_else(|| chance_short(route)),
         };
         FracturedBaseEntry {
@@ -2577,13 +2589,14 @@ fn said_chance(route: &Route) -> String {
     }
 }
 
-/// `about <x> against about <y> Exalted Orbs per finished item`.
-fn totals_words(a: f64, r: f64) -> String {
-    format!(
-        "about {} against about {} Exalted Orbs per finished item",
-        amount_form(a),
-        amount_form(r)
-    )
+/// `<x> against <y> per finished item`, each one carried amount. `None` for
+/// a cost of 0, which has none.
+fn totals_words(a: f64, r: f64, costing: &Costing) -> Option<String> {
+    Some(format!(
+        "{} against {} per finished item",
+        costing.carried(a)?,
+        costing.carried(r)?
+    ))
 }
 
 /// The order [`proposal_view`] shows its alternatives in, best first, as
@@ -2630,15 +2643,17 @@ fn rank_mark(ranked: Ranked, best: Option<f64>, mut others: impl Iterator<Item =
 }
 
 /// The proposal's lead line, naming the best alternative (`title`, its
-/// route `best`) against finishing the route: `Best: <title>, about <x>
-/// against about <y> Exalted Orbs per finished item.` when ranked by cost,
+/// route `best`) against finishing the route: `Best: <title>, <x> against
+/// <y> per finished item.` when ranked by cost,
 /// `Best: <title>, <p>, against <q> to finish this route.` when by chance
 /// ([`chances_words`]).
 fn lead_words(ranked: Ranked, title: &str, best: &Route, rest: &Route, costing: Option<&Costing>) -> String {
-    match (ranked, per_item_cost(best, costing), per_item_cost(rest, costing)) {
-        (Ranked::Cost, Some(a), Some(r)) => format!("Best: {title}, {}.", totals_words(a, r)),
-        _ => format!("Best: {title}, {}.", chances_words(best, rest)),
-    }
+    let totals = || {
+        let (a, r) = per_item_cost(best, costing).zip(per_item_cost(rest, costing))?;
+        totals_words(a, r, costing?)
+    };
+    let by_cost = if ranked == Ranked::Cost { totals() } else { None };
+    format!("Best: {title}, {}.", by_cost.unwrap_or_else(|| chances_words(best, rest)))
 }
 
 /// The Cost row's first line in a proposal column: the least it can cost,
@@ -2677,7 +2692,7 @@ fn proposal_uses(route: &Route) -> (Option<String>, Vec<ProposalUseView>) {
 }
 
 /// A proposal column's cost with no base price ([`route_cost_view`]) and,
-/// with a number, its Cost row's two lines, each in the three units: `If
+/// with a number, its Cost row's two lines, each one carried amount: `If
 /// every step lands first time`, the least it can cost
 /// ([`cost::least_spend`]: one pass down the hit path, each step's
 /// currency and omens once, no miss, retry or restart), and `On average,
@@ -2704,18 +2719,8 @@ fn proposal_cost(
     // A currency with no price: the partial, `at least`, as the other
     // totals; nothing priced on the path, no line.
     let least = cost::least_spend(&route.steps, book).and_then(|s| {
-        let least = s.cost?;
-        let unit = |id: &str| book.get(id).map(|p| least / p);
-        let u = cost::Units {
-            per: Per::Attempt,
-            exalted: least,
-            chaos: unit(cost::CHAOS_ORB),
-            divine: unit(cost::DIVINE_ORB),
-            at_least: !s.missing.is_empty(),
-            breakdown: Vec::new(),
-            base: None,
-        };
-        Some(amounts_line(LEAST_LABEL, unit_amounts(&u, costing), u.at_least))
+        let least = costing.carried(s.cost?)?;
+        Some(amounts_line(LEAST_LABEL, amount_views(&least), !s.missing.is_empty()))
     });
     // The headline is per finished item below certain, and one attempt,
     // the whole craft, for a route that always finishes: either way the
@@ -2729,22 +2734,13 @@ fn proposal_cost(
     (Some(cost), least, Some(to_finish))
 }
 
-/// A proposal Cost line with amounts: `<label>: about <x> Exalted Orbs ·
-/// <y> Chaos Orbs · <z> Divine Orbs` (`at least …` for a partial total), an
-/// orb with no price left out as the headline leaves it.
+/// A proposal Cost line with an amount: `<label>: 1 Divine, 3 Chaos, 15
+/// Exalted`, `at least …` for a partial total.
 fn amounts_line(label: &str, amounts: Vec<CostAmountView>, at_least: bool) -> ProposalCostLineView {
-    let shown: Vec<String> = amounts
-        .iter()
-        .zip(COST_UNITS)
-        .filter_map(|(a, (_, orb))| a.amount.as_deref().map(|n| amount_words(n, orb)))
-        .collect();
+    let shown: Vec<String> = amounts.iter().map(|a| format!("{} {}", a.amount, a.unit)).collect();
     ProposalCostLineView {
         label: label.to_string(),
-        text: format!(
-            "{label}: {} {}",
-            if at_least { "at least" } else { "about" },
-            shown.join(" · ")
-        ),
+        text: format!("{label}: {}{}", at_least_words(at_least), shown.join(", ")),
         amounts,
         at_least,
         words: None,
@@ -4871,16 +4867,6 @@ fn orbs(x: f64) -> String {
     format!("{n} Exalted Orb{}", if n == "1" { "" } else { "s" })
 }
 
-/// An average cost: `about <x> Exalted Orbs`, the number in the tries'
-/// form; `under 0.1 Exalted Orbs` for a cost the form would show as 0.
-fn money(x: f64) -> String {
-    if x > 0.0 && x < 0.05 {
-        return "under 0.1 Exalted Orbs".to_string();
-    }
-    let n = count_form(x);
-    format!("about {n} Exalted Orb{}", if n == "1" { "" } else { "s" })
-}
-
 /// A catalogue item's English name, else its id.
 fn item_name(id: &str) -> String {
     catalogue_item(id).map_or_else(|| id.to_string(), |c| c.name.clone())
@@ -4901,8 +4887,8 @@ fn unpriced_words(missing: &[Unpriced]) -> Vec<String> {
         .collect()
 }
 
-/// A step's average cost on an attempt that reaches it: `about <x>
-/// Exalted Orbs on average`, or `no price for <names>` when it spends a
+/// A step's average cost on an attempt that reaches it: `<x> on
+/// average`, one carried amount, or `no price for <names>` when it spends a
 /// currency with no price. `None` with no prices, or on a step whose
 /// expected uses are unknown or spend nothing.
 pub(crate) fn step_cost_line(step: &StepView, costing: &Costing) -> Option<String> {
@@ -4912,7 +4898,7 @@ pub(crate) fn step_cost_line(step: &StepView, costing: &Costing) -> Option<Strin
     }
     let c = cost::step_cost(&step.expected_uses, book);
     Some(match c.cost {
-        Some(x) => format!("{} on average", money(x)),
+        Some(x) => format!("{} on average", costing.carried(x)?),
         None => {
             let names: Vec<String> = c.missing.iter().map(|m| item_name(&m.id)).collect();
             format!("no price for {}", word_list(&names, "and"))
@@ -4931,17 +4917,8 @@ fn add_costs(lines: &mut [StepLineView], steps: &[StepView], costing: &Costing) 
     }
 }
 
-/// The three units of a headline (`crafting-cost-spec.md` § "The cost in
-/// three units"): the catalogue id whose price converts it, and the orb's
-/// name.
-const COST_UNITS: [(&str, &str); 3] = [
-    (crate::prices::EXALTED_ORB, "Exalted Orb"),
-    (cost::CHAOS_ORB, "Chaos Orb"),
-    (cost::DIVINE_ORB, "Divine Orb"),
-];
-
-/// An amount of one orb in the tries' form; `under 0.1` for one the form
-/// would show as 0.
+/// A price or a share of the breakdown, in the tries' form; `under 0.1` for
+/// one the form would show as 0.
 fn amount_form(x: f64) -> String {
     if x > 0.0 && x < 0.05 {
         "under 0.1".to_string()
@@ -4955,37 +4932,60 @@ fn amount_words(amount: &str, orb: &str) -> String {
     format!("{amount} {orb}{}", if amount == "1" { "" } else { "s" })
 }
 
-/// Why an orb of the headline has no amount: its price's reason.
-fn unit_missing_words(orb: &str, why: Option<NoPrice>) -> String {
-    let reason = match why {
-        Some(NoPrice::NoMarket) => "no market against the Exalted Orb in the league that hour",
-        Some(NoPrice::NoVolume) => "its market against the Exalted Orb had no trades that hour",
-        Some(NoPrice::LeagueNotTraded) => "the league had no trades that hour",
-        Some(NoPrice::NoRate) | None => "no price that hour",
+/// Why a carried amount leaves an orb out: its price's reason, or that it
+/// was worth no more than the orb below it (`below`).
+fn left_out_words(orb: &LeftOut, below: &str, costing: &Costing) -> String {
+    let reason = match orb.why {
+        NoPart::NotAbove => format!("it was worth no more than the {below} that hour"),
+        NoPart::NoPrice => match costing.missing.get(orb.id) {
+            Some(NoPrice::NoMarket) => "no market against the Exalted Orb in the league that hour",
+            Some(NoPrice::NoVolume) => {
+                "its market against the Exalted Orb had no trades that hour"
+            }
+            Some(NoPrice::LeagueNotTraded) => "the league had no trades that hour",
+            Some(NoPrice::NoRate) | None => "no price that hour",
+        }
+        .to_string(),
     };
-    format!("No {orb} amount: {reason}.")
+    format!("No {} amount: {reason}.", item_name(orb.id))
 }
 
-/// A headline's amounts in the three units, an orb with no price left out
-/// with why.
-fn unit_amounts(u: &cost::Units, costing: &Costing) -> Vec<CostAmountView> {
-    COST_UNITS
+/// A line for each orb `carried` leaves out, with why.
+fn left_out_lines(carried: &Carried, costing: &Costing) -> Vec<String> {
+    let chaos = carried.chaos.is_some();
+    carried
+        .left_out
         .iter()
-        .map(|(id, orb)| {
-            let x = match *id {
-                cost::CHAOS_ORB => u.chaos,
-                cost::DIVINE_ORB => u.divine,
-                _ => Some(u.exalted),
-            };
-            CostAmountView {
-                unit: format!("{orb}s"),
-                amount: x.map(amount_form),
-                missing: x
-                    .is_none()
-                    .then(|| unit_missing_words(orb, costing.missing.get(*id).copied())),
-            }
+        .map(|orb| {
+            let below = if chaos { cost::CHAOS_ORB } else { cost::EXALTED_ORB };
+            left_out_words(orb, &item_name(below), costing)
         })
         .collect()
+}
+
+/// The parts `carried` shows, read from the engine's own text so the page's
+/// pieces cannot differ from the line: `1` `Divine`, `3` `Chaos`; below one
+/// Exalted Orb, `less than 1` `Exalted`.
+fn amount_views(carried: &Carried) -> Vec<CostAmountView> {
+    carried
+        .to_string()
+        .split(", ")
+        .filter_map(|part| part.rsplit_once(' '))
+        .map(|(amount, unit)| CostAmountView {
+            unit: unit.to_string(),
+            amount: amount.to_string(),
+        })
+        .collect()
+}
+
+/// `at least ` in front of a partial total's amount, nothing in front of a
+/// full one.
+fn at_least_words(at_least: bool) -> &'static str {
+    if at_least {
+        "at least "
+    } else {
+        ""
+    }
 }
 
 fn basis_words(per: Per) -> &'static str {
@@ -4995,27 +4995,17 @@ fn basis_words(per: Per) -> &'static str {
     }
 }
 
-/// The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs ·
-/// <z> Divine Orbs per finished item`, `at least …` for a partial total.
-fn units_line(u: &cost::Units, amounts: &[CostAmountView]) -> String {
-    let shown: Vec<String> = amounts
-        .iter()
-        .zip(COST_UNITS)
-        .filter_map(|(a, (_, orb))| a.amount.as_deref().map(|n| amount_words(n, orb)))
-        .collect();
-    format!(
-        "{} {} {}",
-        if u.at_least { "at least" } else { "about" },
-        shown.join(" · "),
-        basis_words(u.per)
-    )
+/// The headline in one line: `1 Divine, 3 Chaos, 15 Exalted per finished
+/// item`, `at least …` for a partial total.
+fn headline_words(u: &cost::Units, carried: &Carried) -> String {
+    format!("{}{carried} {}", at_least_words(u.at_least), basis_words(u.per))
 }
 
 /// The route's average cost (see [`RouteCostView`]): `None` with no
 /// prices. The headline is `ch_engine::cost::three_units`'s: per finished
 /// item when the chance is known and below certain, per attempt otherwise,
-/// in Exalted, Chaos and Divine Orbs; the detail and the breakdown carry
-/// the rest.
+/// written as one carried amount; the detail and the breakdown carry the
+/// rest.
 pub(crate) fn route_cost_view(
     route: &Route,
     lines: &[StepLineView],
@@ -5055,16 +5045,18 @@ pub(crate) fn route_cost_view(
             None => "everything from a step off this list (odds unknown)".to_string(),
         });
     }
-    let Some(u) = cost::three_units(chance, book, base) else {
+    // A total of 0 (a step with unknown odds before anything is spent) is no
+    // amount either.
+    let headline =
+        cost::three_units(chance, book, base).and_then(|u| Some((costing.carried(u.exalted)?, u)));
+    let Some((carried, u)) = headline else {
         return Some(no_number(format!(
             "No number: not counting {}",
             word_list(&left_out, "and")
         )));
     };
 
-    let amounts = unit_amounts(&u, costing);
     let basis = basis_words(u.per);
-    let text = units_line(&u, &amounts);
 
     let mut detail = Vec::new();
     detail.push(match (base, u.per) {
@@ -5081,7 +5073,7 @@ pub(crate) fn route_cost_view(
     if cost::forges(&route.steps) {
         detail.push(cost::BENCH_NOT_COUNTED.to_string());
     }
-    detail.extend(amounts.iter().filter_map(|a| a.missing.clone()));
+    detail.extend(left_out_lines(&carried, costing));
     // A total carries the chance's label, in the chance's own words.
     let label = chance_label(c.label, &route.steps);
     if !label.is_empty() {
@@ -5116,9 +5108,9 @@ pub(crate) fn route_cost_view(
         })
         .collect();
     Some(RouteCostView {
-        text,
+        text: headline_words(&u, &carried),
         basis: Some(basis.to_string()),
-        amounts,
+        amounts: amount_views(&carried),
         at_least: u.at_least,
         detail,
         breakdown,
@@ -5171,14 +5163,15 @@ fn cost_recommendation(
     let per = |id: &str| c.per_item.get(id).copied().flatten();
     const AGAIN: &str = "A failed attempt counts as starting again on a like item.";
     let base = base_words(base);
+    let amount = |x: Option<f64>| x.and_then(|x| costing.carried(x)).map(|a| a.to_string());
     let text = match (&c.recommended, per(a), per(b)) {
         (Some(best), Some(_), Some(_)) => {
             let other = if best == a { b } else { a };
             format!(
                 "{}: {} per finished item, against {} for {}, {base}. {AGAIN}",
                 named(best),
-                money(per(best).unwrap_or_default()),
-                money(per(other).unwrap_or_default()),
+                amount(per(best))?,
+                amount(per(other))?,
                 named(other)
             )
         }
@@ -5187,7 +5180,7 @@ fn cost_recommendation(
             format!(
                 "{}: {} per finished item, {base}; {} never finishes. {AGAIN}",
                 named(best),
-                money(per(best).unwrap_or_default()),
+                amount(per(best))?,
                 named(other)
             )
         }
@@ -5195,7 +5188,7 @@ fn cost_recommendation(
             "{} and {}: {} per finished item each, {base}. {AGAIN}",
             named(a),
             named(b),
-            money(x)
+            amount(Some(x))?
         ),
         (None, _, _) => format!("{} and {} never finish.", named(a), named(b)),
     };

@@ -544,9 +544,9 @@ pub struct StepLineView {
     /// is then never the last of a list it splits.
     pub outcomes: Vec<OutcomeView>,
     /// With *Show average cost* on and the hour's prices read, on a step
-    /// whose expected uses the route worked out: `about <x> Exalted Orbs on
-    /// average`, or, when it spends a currency with no price, `no price for
-    /// <name>` instead of a number (`crate::craft::step_cost_line`). Absent
+    /// whose expected uses the route worked out: `3 Chaos, 5 Exalted on
+    /// average`, one carried amount, or, when it spends a currency with no
+    /// price, `no price for <name>` instead of a number (`crate::craft::step_cost_line`). Absent
     /// (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<String>,
@@ -625,25 +625,25 @@ pub struct RecommendationView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RouteCostView {
-    /// The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs ·
-    /// <z> Divine Orbs per finished item` (per finished item when the
-    /// chance is known and below certain, `per attempt` otherwise), `at
-    /// least …` for a partial total, an orb with no price left out; or why
-    /// there is no number (`No number: not counting …`, `No average cost:
-    /// …`).
+    /// The headline in one line: `1 Divine, 3 Chaos, 15 Exalted per
+    /// finished item`, one amount carried between the orbs
+    /// (`ch_engine::cost::carried`; per finished item when the chance is
+    /// known and below certain, `per attempt` otherwise), `at least …` for
+    /// a partial total; or why there is no number (`No number: not counting
+    /// …`, `No average cost: …`).
     pub text: String,
     /// `per finished item` or `per attempt`; `None` with no number.
     pub basis: Option<String>,
-    /// The headline's amounts, side by side: the Exalted, Chaos and Divine
-    /// Orbs, in that order; empty with no number.
+    /// The parts of the headline's one amount that are shown: Divine, Chaos
+    /// and Exalted, in that order, none of them 0; empty with no number.
     pub amounts: Vec<CostAmountView>,
     /// The headline is a lower bound: something is left out.
     pub at_least: bool,
     /// The detail, opened on demand, one sentence each: whether the base
     /// price is counted, what a partial total leaves out (`Not counting <n>
     /// <name> (no price) and everything from step <k> (odds unknown).`), an
-    /// orb with no amount and why, and the chance's label in brackets, in
-    /// the chance's own words.
+    /// orb the amount leaves out and why (`No <orb> amount: <why>.`), and
+    /// the chance's label in brackets, in the chance's own words.
     pub detail: Vec<String>,
     /// The breakdown, opened on demand: each currency and omen the headline
     /// counts, by catalogue id, then the base when it is counted.
@@ -656,17 +656,15 @@ pub struct RouteCostView {
     pub thin: Option<String>,
 }
 
-/// One unit of a route's headline cost.
+/// One part of a cost's carried amount.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CostAmountView {
-    /// `Exalted Orbs`, `Chaos Orbs` or `Divine Orbs`.
+    /// `Divine`, `Chaos` or `Exalted`.
     pub unit: String,
-    /// The amount in the tries' form (`1,240`, `5.1`, `under 0.1`); `None`
-    /// when the orb has no price that hour.
-    pub amount: Option<String>,
-    /// With no amount: `No <orb> amount: <why>.`
-    pub missing: Option<String>,
+    /// How many, a whole number (`1,240`); `less than 1`, of `Exalted`, for
+    /// a whole amount below one.
+    pub amount: String,
 }
 
 /// One line of a route cost's breakdown.
@@ -861,8 +859,8 @@ pub struct FracturedBaseEntry {
     /// `From a base with <target text> fractured at T<floor>`.
     pub text: String,
     /// What that base takes: with *Show average cost* on and a number, the
-    /// cost per finished item in the three units (`about <x> Exalted Orbs ·
-    /// …`); otherwise the route's chance in short (`~75%`, `certain`,
+    /// cost per finished item, one carried amount (`1 Divine, 3 Chaos per
+    /// finished item`); otherwise the route's chance in short (`~75%`, `certain`,
     /// `chance unknown`); `no route` when the engine plans none;
     /// `cannot be planned: <reason>` when the base could not be built or
     /// the engine refused it (`crate::craft::FRACTURED_BASE_REFUSED`).
@@ -1048,7 +1046,7 @@ pub struct MarkRiskView {
 #[serde(deny_unknown_fields)]
 pub struct MarkCostView {
     pub label: String,
-    /// The route's cost in the three units, or why there is no number
+    /// The route's cost, one carried amount, or why there is no number
     /// (`crate::craft::route_cost_view`).
     pub text: String,
     /// What the number counts and leaves out: the base, each currency with
@@ -1063,8 +1061,8 @@ pub struct MarkCostView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RouteProposalView {
-    /// The best alternative named, first: `Best: <title>, about <x> against
-    /// about <y> Exalted Orbs per finished item.` when the alternatives are
+    /// The best alternative named, first: `Best: <title>, <x> against <y>
+    /// per finished item.`, each one carried amount, when the alternatives are
     /// ranked by cost, `Best: <title>, <p>, against <q> to finish this
     /// route.` when by chance, `always finishes` for a certain route's
     /// chance (`crate::craft::proposal_view`).
@@ -1150,9 +1148,8 @@ pub struct ProposalColumnView {
 pub struct ProposalCostLineView {
     /// `If every step lands first time` or `On average, to finish`.
     pub label: String,
-    /// The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs ·
-    /// <z> Divine Orbs`, `at least …` for a partial total, or `<label>:
-    /// <words>`.
+    /// The whole line: `<label>: 1 Divine, 3 Chaos, 15 Exalted`, `at least
+    /// …` for a partial total, or `<label>: <words>`.
     pub text: String,
     /// The amounts, as [`RouteCostView::amounts`]; empty with `words`.
     pub amounts: Vec<CostAmountView>,

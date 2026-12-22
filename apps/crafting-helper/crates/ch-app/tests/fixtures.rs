@@ -189,6 +189,16 @@ fn cost_answer() -> ch_app::Answer {
     ])
 }
 
+/// The Chaos and the Divine Orb's rates in the `cost-*` views' hour, in
+/// Exalted Orbs: far enough apart that an amount can hold all three orbs.
+const CHAOS_RATE: f64 = 8.0;
+const DIVINE_RATE: f64 = 100.0;
+
+/// The `cost-*` views' hour ([`rates_hour`]).
+fn cost_hour(left_out: &[&str], thin: &[&str]) -> ch_app::Answer {
+    rates_hour(CHAOS_RATE, DIVINE_RATE, left_out, thin)
+}
+
 /// A started app with *Show average cost* saved on, whose open's price
 /// request `shell` answers.
 fn cost_app(dir: &Path, shell: &FakeShell) -> std::sync::Arc<ch_app::App> {
@@ -829,14 +839,14 @@ fn main_views() -> Vec<(&'static str, View)> {
         ("prefix-to-armour", 4),
         ("prefix-to-maximum-life", 4),
     ];
-    let priced = || priced_hour(DEFAULT_TRADE_LEAGUE, &[], &[]);
+    let priced = || cost_hour(&[], &[]);
     // A fully priced route that always finishes: its cost per attempt,
     // each step's, and one thinly traded currency marked. The fluxes are
     // blocked, as in `craft-reroll-fractured`: this view prices the Chaos
     // Orb loop.
     let app = costed_blocked(
         "cost-priced",
-        priced_hour(DEFAULT_TRADE_LEAGUE, &[], &["perfect-chaos-orb"]),
+        cost_hour(&[], &["perfect-chaos-orb"]),
         &slots_item("reroll-fractured-start"),
         &[
             ("prefix-to-maximum-mana", 4),
@@ -869,11 +879,13 @@ fn main_views() -> Vec<(&'static str, View)> {
     out.push(("cost-base-price", app.set_base_price(Some(5.0))));
     app.shutdown();
     // A partial total: an omen with no price and a step with unknown odds.
+    // The Divine Orb had no market either, so the amount leaves it out and
+    // the detail says why.
     let mut relaxed: Vec<(&str, u32)> = RING_TARGETS.iter().map(|id| (*id, 2)).collect();
     relaxed[0].1 = 3;
     let app = costed(
         "cost-partial",
-        priced_hour(DEFAULT_TRADE_LEAGUE, &["omen-of-abyssal-echoes"], &[]),
+        cost_hour(&["omen-of-abyssal-echoes", "divine-orb"], &[]),
         &relax_belt(),
         &relaxed,
         "essence-desecrate-double-slam",
@@ -905,8 +917,8 @@ fn main_views() -> Vec<(&'static str, View)> {
     out.push(("cost-old-league", app.get_view()));
     app.shutdown();
     // The cost from a base with a target already fractured (since 1.0.2):
-    // the hardest target first, the others under it, each a cost in the
-    // three units.
+    // the hardest target first, the others under it, each one carried
+    // amount.
     let app = costed(
         "cost-fractured-base",
         priced(),
@@ -1355,7 +1367,7 @@ fn fixtures_are_current() {
             assert!(value.get("prices").is_none(), "{name}");
             // No field of cost in a view made with the switch off.
             let text = value.to_string();
-            for field in ["\"cost\"", "\"by_cost\"", "\"base_price\"", "Exalted Orbs"] {
+            for field in ["\"cost\"", "\"amounts\"", "\"by_cost\"", "\"base_price\"", "Exalted Orbs"] {
                 assert!(!text.contains(field), "{name}: {field}");
             }
         }
@@ -1383,12 +1395,11 @@ fn fixtures_are_current() {
     assert!(
         priced.complete
             && priced.basis.as_deref() == Some("per attempt")
-            && priced.text.starts_with("about ")
             && priced.text.ends_with(" per attempt"),
         "{}",
         priced.text
     );
-    assert_eq!(priced.amounts.len(), 3);
+    assert!(!priced.amounts.is_empty());
     assert!(!priced.breakdown.is_empty());
     assert_eq!(
         priced.thin.as_deref(),
@@ -1430,6 +1441,12 @@ fn fixtures_are_current() {
         "{:?}",
         partial.detail
     );
+    assert!(
+        partial.detail.iter().any(|d| d.starts_with("No Divine Orb amount: ")),
+        "{:?}",
+        partial.detail
+    );
+    assert!(partial.amounts.iter().all(|a| a.unit != "Divine"), "{}", partial.text);
     assert_eq!(route_cost("cost-no-trades"), None);
     assert_eq!(
         view("cost-no-trades").prices.as_ref().unwrap().state,
@@ -1456,7 +1473,7 @@ fn fixtures_are_current() {
         kept.detail
     );
     // The fractured-base note: the hardest target first, the others under
-    // it, each priced in the three units; the words of what it leaves out.
+    // it, each one carried amount; the words of what it leaves out.
     let note = view("cost-fractured-base")
         .craft
         .planning
@@ -1469,7 +1486,7 @@ fn fixtures_are_current() {
     assert_eq!(note.others.len(), 2);
     for e in note.headline.iter().chain(&note.others) {
         assert!(
-            e.result == "no route" || e.result.contains(" Exalted Orbs"),
+            e.result == "no route" || e.result.ends_with(" per finished item") || e.result.ends_with(" per attempt"),
             "{}",
             e.result
         );
@@ -1794,7 +1811,7 @@ fn fixtures_are_current() {
     assert_eq!(fracture.alternatives[1].kind, ch_app::ProposalKind::Fracture);
     assert_eq!(fracture.alternatives[1].mark, None);
     assert!(fracture.alternatives[1].odds.is_some() && fracture.alternatives[1].detail.is_some());
-    assert!(fracture.lead.starts_with("Best: Another route from this item, about "), "{}", fracture.lead);
+    assert!(fracture.lead.ends_with(" per finished item."), "{}", fracture.lead);
     for name in ["craft-better-route", "cost-better-route", "cost-better-route-destructive"] {
         let p = guide(name).proposal.as_ref().unwrap();
         assert!(p.alternatives.iter().all(|a| a.kind == ch_app::ProposalKind::Route), "{name}");
@@ -1802,7 +1819,7 @@ fn fixtures_are_current() {
     // A Fracturing Orb ahead that can fracture a non-target: never `always
     // finishes`; the chance is its percent, and the least it can cost is
     // below the average to finish. Every column with the cost on has both
-    // lines in the three units, the least (one pass down the hit path) the
+    // lines as one carried amount, the least (one pass down the hit path) the
     // lower wherever a step can miss, as in every column here.
     let destructive = guide("cost-better-route-destructive").proposal.as_ref().unwrap();
     let cur = &destructive.current;
@@ -1823,9 +1840,12 @@ fn fixtures_are_current() {
     let least: Vec<_> = std::iter::once(&fracture.current)
         .map(|c| &c.least)
         .chain(fracture.alternatives.iter().map(|a| &a.least))
-        .map(|l| l.as_ref().unwrap().amounts[0].amount.clone().unwrap())
+        .map(|l| l.as_ref().unwrap().text.clone())
         .collect();
-    assert_eq!(least, ["3", "9", "6"]);
+    assert_eq!(
+        least,
+        ["3 Exalted", "1 Chaos, 1 Exalted", "6 Exalted"].map(|x| format!("If every step lands first time: {x}"))
+    );
     for name in ["cost-better-route", "cost-better-route-fracture", "cost-better-route-destructive"] {
         let p = guide(name).proposal.as_ref().unwrap();
         for c in std::iter::once(&p.current).map(|c| (&c.least, &c.to_finish)).chain(
@@ -1833,10 +1853,11 @@ fn fixtures_are_current() {
         ) {
             for line in [c.0, c.1] {
                 let line = line.as_ref().unwrap();
-                assert_eq!((line.amounts.len(), &line.words), (3, &None), "{name}: {}", line.text);
+                assert!(!line.amounts.is_empty() && line.words.is_none(), "{name}: {}", line.text);
             }
             let ex = |l: &Option<ch_app::ProposalCostLineView>| -> f64 {
-                l.as_ref().unwrap().amounts[0].amount.as_deref().unwrap().replace(',', "").parse().unwrap()
+                let l = l.as_ref().unwrap();
+                worth(l.text.strip_prefix(&format!("{}: ", l.label)).unwrap(), CHAOS_RATE, DIVINE_RATE)
             };
             assert!(ex(c.0) < ex(c.1), "{name}: {} / {}", c.0.as_ref().unwrap().text, c.1.as_ref().unwrap().text);
         }

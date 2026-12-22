@@ -1311,7 +1311,7 @@
         "fractured_base": {
           "headline": {
             "mod_id": "prefix-increased-flask-mana-recovery-rate",
-            "result": "about 50 Exalted Orbs · 17 Chaos Orbs · 17 Divine Orbs per attempt",
+            "result": "6 Chaos, 2 Exalted per attempt",
             "route": "Close the finished side, then slam the open one",
             "text": "From a base with #% increased Flask Mana Recovery rate fractured at T5"
           },
@@ -1319,13 +1319,13 @@
           "others": [
             {
               "mod_id": "prefix-to-armour",
-              "result": "about 60 Exalted Orbs · 20 Chaos Orbs · 20 Divine Orbs per attempt",
+              "result": "7 Chaos, 4 Exalted per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +# to Armour fractured at T4"
             },
             {
               "mod_id": "prefix-to-maximum-life",
-              "result": "about 57 Exalted Orbs · 19 Chaos Orbs · 19 Divine Orbs per attempt",
+              "result": "7 Chaos, 1 Exalted per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +# to maximum Life fractured at T4"
             }
@@ -1371,7 +1371,7 @@
         "recommendation": {
           "by_cost": true,
           "route": 5,
-          "text": "Route 5, fracture a target first: about 86 Exalted Orbs per finished item, against about 101 Exalted Orbs for Route 6, annul down to one modifier, the base not counted. A failed attempt counts as starting again on a like item."
+          "text": "Route 5, fracture a target first: 10 Chaos, 6 Exalted per finished item, against 1 Divine, 1 Exalted for Route 6, annul down to one modifier, the base not counted. A failed attempt counts as starting again on a like item."
         },
         "rejected": [],
         "relaxation": null,
@@ -1383,19 +1383,12 @@
           "cost": {
             "amounts": [
               {
-                "amount": "86",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "10",
+                "unit": "Chaos"
               },
               {
-                "amount": "29",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "29",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "6",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
@@ -1473,7 +1466,7 @@
               "The base is not counted.",
               "(an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "about 86 Exalted Orbs · 29 Chaos Orbs · 29 Divine Orbs per finished item",
+            "text": "10 Chaos, 6 Exalted per finished item",
             "thin": null
           },
           "name": "Fracture a target, annul down, then Chaos Orb",
@@ -1481,7 +1474,7 @@
           "steps": [
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "fracture",
               "instruction": "Fracturing Orb: one of the modifiers it can pick becomes fractured",
@@ -1501,7 +1494,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
@@ -1521,7 +1514,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
@@ -1541,7 +1534,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 18 Exalted Orbs on average",
+              "cost": "2 Chaos, 2 Exalted on average",
               "fallback": null,
               "id": "reroll",
               "instruction": "Chaos Orb until the one unfractured modifier is a target",
@@ -1561,7 +1554,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 15 Exalted Orbs on average",
+              "cost": "1 Chaos, 7 Exalted on average",
               "fallback": null,
               "id": "desecrate-last",
               "instruction": "Use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to maximum Life",
@@ -1584,7 +1577,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 7.6 Exalted Orbs on average",
+              "cost": "1 Chaos on average",
               "fallback": null,
               "id": "reveal-last",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +# to maximum Life (prefix)",

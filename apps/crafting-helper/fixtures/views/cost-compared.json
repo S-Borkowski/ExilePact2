@@ -1311,7 +1311,7 @@
         "fractured_base": {
           "headline": {
             "mod_id": "prefix-increased-flask-mana-recovery-rate",
-            "result": "about 50 Exalted Orbs · 17 Chaos Orbs · 17 Divine Orbs per attempt",
+            "result": "6 Chaos, 2 Exalted per attempt",
             "route": "Close the finished side, then slam the open one",
             "text": "From a base with #% increased Flask Mana Recovery rate fractured at T5"
           },
@@ -1319,13 +1319,13 @@
           "others": [
             {
               "mod_id": "prefix-to-armour",
-              "result": "about 60 Exalted Orbs · 20 Chaos Orbs · 20 Divine Orbs per attempt",
+              "result": "7 Chaos, 4 Exalted per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +# to Armour fractured at T4"
             },
             {
               "mod_id": "prefix-to-maximum-life",
-              "result": "about 57 Exalted Orbs · 19 Chaos Orbs · 19 Divine Orbs per attempt",
+              "result": "7 Chaos, 1 Exalted per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +# to maximum Life fractured at T4"
             }
@@ -1371,7 +1371,7 @@
         "recommendation": {
           "by_cost": true,
           "route": 5,
-          "text": "Route 5, fracture a target first: about 86 Exalted Orbs per finished item, against about 101 Exalted Orbs for Route 6, annul down to one modifier, the base not counted. A failed attempt counts as starting again on a like item."
+          "text": "Route 5, fracture a target first: 10 Chaos, 6 Exalted per finished item, against 1 Divine, 1 Exalted for Route 6, annul down to one modifier, the base not counted. A failed attempt counts as starting again on a like item."
         },
         "rejected": [],
         "relaxation": null,
@@ -1383,19 +1383,12 @@
           "cost": {
             "amounts": [
               {
-                "amount": "101",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "1",
+                "unit": "Divine"
               },
               {
-                "amount": "34",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "34",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "1",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
@@ -1461,7 +1454,7 @@
               "The base is not counted.",
               "(an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "about 101 Exalted Orbs · 34 Chaos Orbs · 34 Divine Orbs per attempt",
+            "text": "1 Divine, 1 Exalted per attempt",
             "thin": null
           },
           "name": "Annul down, then Chaos Orb the last one",
@@ -1469,7 +1462,7 @@
           "steps": [
             {
               "blocker": null,
-              "cost": "about 6 Exalted Orbs on average",
+              "cost": "6 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
@@ -1490,7 +1483,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 6 Exalted Orbs on average",
+              "cost": "6 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
@@ -1511,7 +1504,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 3.7 Exalted Orbs on average",
+              "cost": "4 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
@@ -1531,7 +1524,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 9.8 Exalted Orbs on average",
+              "cost": "1 Chaos, 2 Exalted on average",
               "fallback": null,
               "id": "side-slam",
               "instruction": "Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for +# to Armour or +# to maximum Life",

@@ -1932,7 +1932,7 @@ describe('the craft window', () => {
 });
 
 // Since 1.0.2 (`crafting-helper-1-0-2-fracture`): the fracture offer in the
-// Route part (`ui-design.md` § "Short odds, the cost in three units and the
+// Route part (`ui-design.md` § "Short odds, the cost and the
 // fractured base", the fracture offer) and the better route above the
 // guiding card (§ "Mode guiding", A better route). Every word is Rust's; the
 // page draws them only when the view carries them, and keeps no state.
@@ -2279,8 +2279,8 @@ describe('the fracture offer and the better route', () => {
     // the sentence on what was gained; the best alternative comes first
     // after the current route, its mark a word tag beside its title (not in
     // the heading), and its Switch is described by both. One column alone
-    // is marked. `cost-better-route-fracture`: the other route, about 25
-    // Exalted Orbs per finished item, before fracturing first (about 144).
+    // is marked. `cost-better-route-fracture`: the other route, some 25
+    // Exalted Orbs per finished item, before fracturing first (some 144).
     for (const [name, mark] of [
       ['cost-better-route-fracture', 'Cheapest'],
       ['cost-better-route', 'Most likely'],
@@ -2316,7 +2316,7 @@ describe('the fracture offer and the better route', () => {
     }
     const fracture = fixtureView('cost-better-route-fracture').craft.guiding!.proposal!;
     expect(fracture.alternatives.map((a) => a.kind)).toEqual(['route', 'fracture']);
-    expect(fracture.lead).toMatch(/^Best: Another route from this item, about \d+ against about \d+ Exalted Orbs per finished item\.$/);
+    expect(fracture.lead).toMatch(/^Best: Another route from this item, 3 Chaos, \d Exalted against 2 Divine, [\w, ]+ per finished item\.$/);
     // Negative control: Rust's mark and lead, not the page's, shown as sent.
     const view = fixtureView('cost-better-route-fracture');
     const p = view.craft.guiding!.proposal!;
@@ -2451,13 +2451,13 @@ describe('the fracture offer and the better route', () => {
     costed.prices = fixtureView('prices-ready').prices;
     const c = costed.craft.guiding!.mark_offer!;
     delete c.cost_off;
-    c.marked = { label: 'With the Bloodmark', text: 'at least 9 Exalted Orbs', detail: ['Not counting 1 Bloodvial of Rithva (no price).'] };
-    c.kept = { label: 'This route without it', text: 'about 12 Exalted Orbs', detail: [] };
+    c.marked = { label: 'With the Bloodmark', text: 'at least 1 Chaos, 1 Exalted per finished item', detail: ['Not counting 1 Bloodvial of Rithva (no price).'] };
+    c.kept = { label: 'This route without it', text: '1 Chaos, 4 Exalted per finished item', detail: [] };
     c.risks = [{ text: 'Orb of Annulment may take the Bloodmark 1 in 4 (~25%): it.', warning: true }];
     const on = (await render(costed)).root.querySelector('.mark-offer')!;
     expect(texts(on, '.mark-cost .cost-entry')).toEqual([
-      'With the Bloodmark: at least 9 Exalted Orbs',
-      'This route without it: about 12 Exalted Orbs',
+      'With the Bloodmark: at least 1 Chaos, 1 Exalted per finished item',
+      'This route without it: 1 Chaos, 4 Exalted per finished item',
     ]);
     const counted = [...on.querySelectorAll<HTMLDetailsElement>('.mark-cost details')];
     expect(counted).toHaveLength(1);

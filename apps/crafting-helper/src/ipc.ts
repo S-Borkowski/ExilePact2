@@ -320,8 +320,8 @@ export interface StepLineView {
   outcomes: OutcomeView[];
   /**
    * With *Show average cost* on and the hour's prices read, on a step whose
-   * expected uses the route worked out: `about <x> Exalted Orbs on average`,
-   * or `no price for <name>`; absent otherwise. The page does not draw it yet.
+   * expected uses the route worked out: `3 Chaos, 5 Exalted on average`, one
+   * carried amount, or `no price for <name>`; absent otherwise. The page does not draw it yet.
    */
   cost?: string;
   /**
@@ -374,20 +374,20 @@ export interface RecommendationView {
  */
 export interface RouteCostView {
   /**
-   * The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs · <z>
-   * Divine Orbs per finished item` (or `per attempt`), `at least …` for a
-   * partial total, an orb with no price left out; or why there is no number.
+   * The headline in one line: `1 Divine, 3 Chaos, 15 Exalted per finished
+   * item` (or `per attempt`), one amount carried between the orbs, `at least
+   * …` for a partial total; or why there is no number.
    */
   text: string;
   /** `per finished item` or `per attempt`; null with no number. */
   basis: string | null;
-  /** The headline's amounts, side by side: Exalted, Chaos and Divine Orbs, in that order; empty with no number. */
+  /** The parts of the headline's one amount that are shown: Divine, Chaos and Exalted, in that order, none of them 0; empty with no number. */
   amounts: CostAmountView[];
   /** The headline is a lower bound: something is left out. */
   at_least: boolean;
   /**
    * The detail, opened on demand, one sentence each: whether the base price is
-   * counted, what a partial total leaves out, an orb with no amount and why,
+   * counted, what a partial total leaves out, an orb the amount leaves out and why,
    * and the chance's label in brackets.
    */
   detail: string[];
@@ -399,14 +399,12 @@ export interface RouteCostView {
   thin: string | null;
 }
 
-/** One unit of a route's headline cost. */
+/** One part of a cost's carried amount. */
 export interface CostAmountView {
-  /** `Exalted Orbs`, `Chaos Orbs` or `Divine Orbs`. */
+  /** `Divine`, `Chaos` or `Exalted`. */
   unit: string;
-  /** The amount in the tries' form (`1,240`, `5.1`); null when the orb has no price that hour. */
-  amount: string | null;
-  /** With no amount: `No <orb> amount: <why>.` */
-  missing: string | null;
+  /** How many, a whole number (`1,240`); `less than 1`, of `Exalted`, for a whole amount below one. */
+  amount: string;
 }
 
 /** One line of a route cost's breakdown. */
@@ -539,7 +537,7 @@ export interface FracturedBaseEntry {
   mod_id: string;
   /** `From a base with <target text> fractured at T<floor>`. */
   text: string;
-  /** The cost per finished item in the three units, or the route's chance in short, or `no route`. */
+  /** The cost per finished item, one carried amount, or the route's chance in short, or `no route`. */
   result: string;
   /** The route planned on it; null with no route. */
   route: string | null;
@@ -655,7 +653,7 @@ export interface MarkRiskView {
 /** What finishing the craft one way costs, in the offer. */
 export interface MarkCostView {
   label: string;
-  /** The three units, or why there is no number. */
+  /** One carried amount, or why there is no number. */
   text: string;
   /** What it counts and leaves out, by name. */
   detail: string[];
@@ -668,8 +666,8 @@ export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
 /** A better route while guiding (1.0.2): the rest of the current route beside each better alternative. */
 export interface RouteProposalView {
   /**
-   * The best alternative named: `Best: <title>, about <x> against about <y>
-   * Exalted Orbs per finished item.` (ranked by cost) or `Best: <title>, <p>,
+   * The best alternative named: `Best: <title>, <x> against <y> per
+   * finished item.`, each one carried amount (ranked by cost), or `Best: <title>, <p>,
    * against <q> to finish this route.` (ranked by chance; `always finishes`
    * for a certain route).
    */
@@ -726,7 +724,7 @@ export interface ProposalColumnView {
 export interface ProposalCostLineView {
   /** `If every step lands first time` or `On average, to finish`. */
   label: string;
-  /** The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs`, or `<label>: <words>`. */
+  /** The whole line: `<label>: 1 Divine, 3 Chaos, 15 Exalted`, or `<label>: <words>`. */
   text: string;
   /** The amounts, as a cost's; empty with `words`. */
   amounts: CostAmountView[];
@@ -1016,7 +1014,7 @@ const routeChoice = record<RouteChoice>({ number: uint, blueprint: str, name: st
 const routeCost = record<RouteCostView>({
   text: str,
   basis: nullable(str),
-  amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+  amounts: list(record<CostAmountView>({ unit: str, amount: str })),
   at_least: bool,
   detail: list(str),
   breakdown: list(record<CostShareView>({ name: str, uses: nullable(str), price: str, share: str })),
@@ -1034,7 +1032,7 @@ const fractureOffer = record<FractureOfferView>({
 const proposalCostLine = record<ProposalCostLineView>({
   label: str,
   text: str,
-  amounts: list(record<CostAmountView>({ unit: str, amount: nullable(str), missing: nullable(str) })),
+  amounts: list(record<CostAmountView>({ unit: str, amount: str })),
   at_least: bool,
   words: nullable(str),
 });

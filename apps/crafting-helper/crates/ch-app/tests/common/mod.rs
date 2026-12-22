@@ -327,6 +327,48 @@ pub fn priced_hour(league: &str, left_out: &[&str], thin: &[&str]) -> Answer {
     feed_answer(markets)
 }
 
+/// [`priced_hour`]'s hour in the default league, but the Chaos Orb at
+/// `chaos` and the Divine Orb at `divine` Exalted Orbs (to the hundredth),
+/// so an amount can hold all three orbs.
+pub fn rates_hour(chaos: f64, divine: f64, left_out: &[&str], thin: &[&str]) -> Answer {
+    let mut markets = Vec::new();
+    for row in ch_app::prices::price_ids().unwrap() {
+        let Some(feed) = row.base_item.as_deref() else {
+            continue;
+        };
+        if feed == EXALTED || left_out.contains(&row.id.as_str()) {
+            continue;
+        }
+        let price = match row.id.as_str() {
+            "chaos-orb" => chaos,
+            "divine-orb" => divine,
+            _ => HOUR_PRICE,
+        };
+        let n = if thin.contains(&row.id.as_str()) { 4 } else { 100 };
+        let paid = (price * n as f64).round() as u64;
+        markets.push(market(ch_app::DEFAULT_TRADE_LEAGUE, feed, EXALTED, n, paid));
+    }
+    markets.push(market("Standard", CHAOS, EXALTED, 10, 50));
+    feed_answer(markets)
+}
+
+/// A carried amount's worth in Exalted Orbs, each part at its orb's rate:
+/// the text read on its own, not the engine's number.
+pub fn worth(text: &str, chaos: f64, divine: f64) -> f64 {
+    text.split(", ")
+        .map(|part| {
+            let (n, orb) = part.rsplit_once(' ').unwrap_or_else(|| panic!("{text}"));
+            let n: f64 = n.replace(',', "").parse().unwrap_or_else(|_| panic!("{text}"));
+            n * match orb {
+                "Divine" => divine,
+                "Chaos" => chaos,
+                "Exalted" => 1.0,
+                _ => panic!("{text}"),
+            }
+        })
+        .sum()
+}
+
 /// An hour in which [`SITE_LEAGUES`] each had a market.
 pub fn site_leagues() -> Answer {
     leagues_answer(&SITE_LEAGUES)

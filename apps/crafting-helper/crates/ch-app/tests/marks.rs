@@ -396,7 +396,7 @@ fn the_offer_shows_both_costs_or_names_the_unpriced_currency() {
     let offered = |name: &str, left_out: &[&str]| {
         let dir = tmp.path().join(name);
         let shell = FakeShell::default();
-        shell.answer_feed(Ok(priced_hour(ch_app::DEFAULT_TRADE_LEAGUE, left_out, &[])));
+        shell.answer_feed(Ok(rates_hour(8.0, 40.0, left_out, &[])));
         save_settings(&dir, &json!({ "schema": 1, "show_cost": true }));
         let app = start(&dir, &shell);
         wait_until("the prices", || {
@@ -415,10 +415,12 @@ fn the_offer_shows_both_costs_or_names_the_unpriced_currency() {
         let cost = &offer[part];
         assert_eq!(words(cost, "label"), label);
         let text = words(cost, "text");
-        assert!(text.starts_with("about "), "{text}");
-        for unit in ["Exalted Orb", "Chaos Orb", "Divine Orb"] {
-            assert!(text.contains(unit), "{text}");
-        }
+        // One carried amount, then its basis.
+        let amount = text
+            .strip_suffix(" per finished item")
+            .or(text.strip_suffix(" per attempt"))
+            .unwrap_or_else(|| panic!("{text}"));
+        assert!(worth(amount, 8.0, 40.0) > 0.0, "{text}");
     }
     let details = |part: &str| offer[part]["detail"].to_string();
     assert!(details("marked").contains("The base is not counted."));
@@ -433,7 +435,7 @@ fn the_offer_shows_both_costs_or_names_the_unpriced_currency() {
         marked["detail"].to_string().contains("1 Bloodvial of Rithva (no price)"),
         "{marked}"
     );
-    assert!(words(&offer["kept"], "text").starts_with("about "), "{offer}");
+    assert!(!words(&offer["kept"], "text").starts_with("at least "), "{offer}");
 }
 
 // --- The watch ------------------------------------------------------------

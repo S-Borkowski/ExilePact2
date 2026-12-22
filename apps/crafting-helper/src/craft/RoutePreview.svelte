@@ -28,10 +28,10 @@
   // value. The words are Rust's; the labels and the field's help are ours.
   // Since 1.0.2: the chance is the short form alone (Rust's `chance_words`:
   // a certain route says it always finishes), its detail on demand
-  // under it (§ "Short odds and their detail"); the cost is one line in
-  // Exalted, Chaos and Divine Orbs side by side, its breakdown, its detail
-  // and the thin mark on demand under it (§ "The cost in three units"); and
-  // under the cost (or under the chance with the cost off), the
+  // under it (§ "Short odds and their detail"); the cost is one line, its
+  // breakdown, its detail and the thin mark on demand under it (since 1.0.5
+  // one amount carried between the Divine, Chaos and Exalted Orb, § "Average
+  // cost"); and under the cost (or under the chance with the cost off), the
   // fractured-base note: the hardest target's base first, the others on
   // demand, and what it does not count (§ "The fractured-base note").
   // Above that note, when the view carries it, the fracture offer
@@ -41,7 +41,6 @@
   import type { ChosenTarget, PlanningView, PricesView, RelaxationView, StepLineView } from '../ipc';
   import FractureOffer from './FractureOffer.svelte';
   import StepFacts from './StepFacts.svelte';
-  import { firstWord, restWords } from './words';
 
   let { planning, prices, send }: { planning: PlanningView; prices: PricesView | undefined; send: Send } = $props();
 
@@ -170,23 +169,20 @@
     {/if}
     {#if prices !== undefined}
       {@const cost = route.cost}
-      {@const shown = cost ? cost.amounts.filter((a) => a.amount !== null) : []}
       <div class="cost">
         <p class="cost-line" data-complete={cost?.complete ? 'true' : 'false'} data-at-least={cost?.at_least ? 'true' : 'false'}>
           <span class="label caps">Cost</span>
-          {#if cost && shown.length > 0}
-            <!-- Rust's headline, its amounts side by side: the text reads as
-                 `cost.text` does, word for word. The label, the total and
-                 the basis each on a line of their own, the total never
-                 wrapping (since 1.0.2); each separator rides with the amount
-                 after it. A narrow block shows each orb's first word, the
-                 rest of the name hidden from sight only. -->
+          {#if cost && cost.amounts.length > 0}
+            <!-- Rust's headline, the parts of its one amount in a row: the
+                 text reads as `cost.text` does, word for word. The label,
+                 the total and the basis each on a line of their own, the
+                 total never wrapping (since 1.0.2). -->
             <span class="line"
               ><span class="cost-total"
-                ><span class="qualifier">{cost.at_least ? 'at least' : 'about'}</span>
-                {#each shown as amount, i (amount.unit)}{#if i > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
-                    >{#if i > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
-                    <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
+                >{#if cost.at_least}<span class="qualifier">at least</span>{' '}{/if}{#each cost.amounts as amount, i (amount.unit)}{#if i > 0}{' '}{/if}<span
+                    class="amount"
+                    data-unit={amount.unit}
+                    ><span class="value">{amount.amount}</span>{' '}<span class="unit">{amount.unit}</span>{#if i < cost.amounts.length - 1}<span class="sep">,</span>{/if}</span
                   >{/each}</span
               >
               {#if cost.basis !== null}<span class="basis">{cost.basis}</span>{/if}</span
@@ -439,11 +435,9 @@
   /* The average cost, under the average uses: the line, the thin mark, the
      stamp in muted text, then the Base price field and its help. */
   .cost {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-unit);
-    container: cost / inline-size;
   }
 
   .cost-line,
@@ -459,8 +453,8 @@
     font-weight: 500;
   }
 
-  /* The three amounts side by side: the numbers at 600, so they lead the
-     line the way the chance's figure does. */
+  /* The parts of the one amount: the numbers at 600, so they lead the line
+     the way the chance's figure does. */
   .cost-line .amount {
     color: var(--color-text-primary);
     white-space: nowrap;
@@ -493,31 +487,6 @@
 
   .cost-line .basis {
     color: var(--color-text-secondary);
-  }
-
-  /* A cost block narrower than the stress total written out (`at least
-     1,250,000 Exalted Orbs · 12,500,000 Chaos Orbs · 5,100 Divine Orbs`;
-     `scripts/cost-line.mjs` measured 401.8 px in both themes on 2026-12-20,
-     taken up to 408 px for font rasterising) shows each orb's first word;
-     the rest of the name is hidden from sight only, as `.visually-hidden`
-     hides (`app.css`), pinned to the block's top left corner. The same
-     switch in the block's own em (16 px: 25.5em is 408 px) moves with the
-     text size, so at text 200 % the short names come in at twice the width
-     and the total still fits (`corner-safety`, 2026-12-21); the px form is
-     the one `cost-line.mjs` reads. */
-  @container cost (width < 408px) or (width < 25.5em) {
-    .unit-rest {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
   }
 
   /* A disclosure's control: a label's grey in the caption size, so the
