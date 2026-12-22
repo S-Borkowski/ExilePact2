@@ -6,13 +6,14 @@ held against the engine (`ch-engine`) through the shared case file
 `apps/crafting-helper/crates/ch-engine/tests/items/slots/cases.json`, and
 since 0.3.0 its reveal estimate through `reveal-odds.json` beside it:
 
-    py -3 -m tools.crafting_helper.slot_model check [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE]
-    py -3 -m tools.crafting_helper.slot_model show [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE]
+    py -3 -m tools.crafting_helper.slot_model check [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE] [--marks FILE]
+    py -3 -m tools.crafting_helper.slot_model show [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE] [--marks FILE]
 
 `check` plans every case with the four v2 blueprints (and reads the listed
 `fill-desecrate-exalt` for the baseline), computes every reveal case's
 chance, plans every reroll case with the two chaos reroll blueprints,
-solves every recorded chain and recommendation, and fails, naming each
+solves every recorded chain and recommendation, plans every marks case with
+the four v2 blueprints and `chaos-reroll`, and fails, naming each
 difference, when a result departs from its file. `show` prints what the model computes, for writing a new case; a
 recorded expectation is never edited to match the model (a difference is a
 spec or model defect).
@@ -60,7 +61,14 @@ What is here:
   (`reveal_draw_level`, the spec's "Reveal odds": 40 after an Ancient
   bone, `ancient-bone-reveal-level`), held to the engine through
   `reveal-odds.json`'s `draw_levels`, which `reveal_problems` reads. The
-  level moves q, an input of `reveal_chance`; the formula is unchanged.
+  level moves q, an input of `reveal_chance`; the formula is unchanged;
+- new on 2026-12-22, Forgemarks and Bloodmarks as recovery (`MARK_STEP`,
+  `FORGE_STEP`, the spec's "Marks as recovery"): a case's modifier may be a
+  mark, a case may turn the marks switch on, the four v2 blueprints and
+  `chaos-reroll` mark a missed desecrated or crafted modifier and end at the
+  bench, and a removal that may take a mark says the chance (`mark_loss`),
+  held to the engine through `marks-cases.json`. A Forgemark is planned only
+  behind a case's `forgemarks`, which nothing shipped turns on.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -85,6 +93,7 @@ CASES = ROOT / "apps" / "crafting-helper" / "crates" / "ch-engine" / "tests" / "
 REVEAL_ODDS = CASES.with_name("reveal-odds.json")
 REROLL_CASES = CASES.with_name("reroll-cases.json")
 ROUTE_CHANCE = CASES.with_name("route-chance.json")
+MARKS_CASES = CASES.with_name("marks-cases.json")
 # A recorded reveal chance matches the model's within this.
 REVEAL_TOLERANCE = 1e-9
 # A recorded chain value matches the exact solution within this.
@@ -158,6 +167,13 @@ REVEAL = "reveal"
 # The safe swap's placeholder: it resolves to the swap currency of the
 # target the swap aims at (spec § "Safe swaps").
 SWAP = "swap"
+# The marks' placeholders (spec § "Marks as recovery"): `mark` resolves to
+# the mark currency that fits the missed modifier; `forge` is the
+# Forgemaster's Bench, no catalogue item.
+MARK = "mark"
+FORGE = "forge"
+FORGEMARK, BLOODMARK = "forgemark", "bloodmark"
+MARK_KINDS = (FORGEMARK, BLOODMARK)
 # The four fluxes (spec § "A flux in state order", `flux-one-random`): the
 # plain resistance each makes and the ones it converts, in the order a
 # `convert` step lists them.
@@ -217,6 +233,29 @@ ALL_CLASSES = EQUIPMENT_CLASSES + (
     "One Hand Swords", "Daggers", "Two Hand Swords", "Traps", JEWELS,
 )
 
+# The mark currencies, in the order the `mark` placeholder tries them (spec
+# § "Marks as recovery", "Which mark currency fits"): id, the mark's kind,
+# classes, lowest and highest item level (None: no limit).
+MARK_ARMOUR = ("Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields", "Crest Shields", "Targes",
+               "Bucklers", "Foci")
+MARK_JEWELLERY = ("Amulets", "Rings")
+MARK_WEAPONS = tuple(c for c in ALL_CLASSES if c not in MARK_ARMOUR + MARK_JEWELLERY + ("Belts", JEWELS))
+MARK_CURRENCIES = tuple(
+    (currency, FORGEMARK, classes, None, high)
+    for classes, grades in (
+        (MARK_WEAPONS, ("sovereign-iron", "sanguine-iron", "crimson-iron")),
+        (MARK_ARMOUR + ("Belts",), ("undying-hide", "incurable-hide", "scarlet-hide")),
+        (MARK_JEWELLERY, ("eternal-gold", "auric-gold", "vermilion-gold")))
+    for currency, high in zip(grades, (None, None, 64))
+) + (
+    ("raw-bloodstone", FORGEMARK, (JEWELS,), None, None),
+    ("bloodvial-of-komaki", BLOODMARK,
+     tuple(c for c in MARK_WEAPONS if c not in ("Quivers", "Sceptres")), 65, None),
+    ("bloodvial-of-eldra", BLOODMARK, ("Body Armours", "Boots", "Gloves", "Helmets"), 65, None),
+    ("bloodvial-of-rithva", BLOODMARK, MARK_JEWELLERY, 65, None),
+    ("bloodvial-of-sevira", BLOODMARK, ("Amulets", "Belts"), 65, None),
+)
+
 
 def other(side):
     return SUFFIX if side == PREFIX else PREFIX
@@ -250,6 +289,8 @@ def kind(currency):
         return "desecrate"
     if currency == REVEAL:
         return "reveal"
+    if currency in (MARK, FORGE):
+        return currency
     raise ValueError(f"the model does not know the currency {currency!r}")
 
 
@@ -280,6 +321,9 @@ class Mod:
     # A plain resistance's type (one of RESISTANCES); None for any other
     # modifier (spec § "A flux in state order").
     resistance: str | None = None
+    # A Forgemark or Bloodmark (one of MARK_KINDS; spec § "Slot accounting"):
+    # a non-target with no family and no known level. None once forged.
+    mark: str | None = None
 
     @property
     def is_target(self):
@@ -338,6 +382,12 @@ class Case:
     # value its swaps run under (absent: each kind's CONFLICT_VALUES).
     limits: dict | None = None
     conflict: str | None = None
+    # The craft's marks switch, the item's level (None: not known), and the
+    # test-only switch that lets a Forgemark be planned (spec § "Marks as
+    # recovery").
+    marks: bool = False
+    item_level: int | None = None
+    forgemarks: bool = False
 
 
 def _mod_from_dict(d):
@@ -346,6 +396,13 @@ def _mod_from_dict(d):
         raise ValueError(f"modifier {d['alias']!r}: role {role!r} is not target or junk")
     if d.get("resistance") not in (None,) + RESISTANCES:
         raise ValueError(f"modifier {d['alias']!r}: resistance {d['resistance']!r}")
+    if d.get("mark") is not None:
+        if d["mark"] not in MARK_KINDS:
+            raise ValueError(f"modifier {d['alias']!r}: mark {d['mark']!r} is not one of {MARK_KINDS}")
+        held = [k for k in ("fractured", "desecrated", "unrevealed", "crafted", "level", "waits_for", "family",
+                            "resistance") if d.get(k)]
+        if role != "junk" or held:
+            raise ValueError(f"modifier {d['alias']!r}: a mark is a non-target with none of {held or ['a target']}")
     return Mod(
         alias=d["alias"], role=role,
         fractured=bool(d.get("fractured", False)),
@@ -356,6 +413,7 @@ def _mod_from_dict(d):
         family=d.get("family"),
         crafted=bool(d.get("crafted", False)),
         resistance=d.get("resistance"),
+        mark=d.get("mark"),
     )
 
 
@@ -388,10 +446,18 @@ def case_from_dict(d):
     conflict = d.get("conflict")
     if conflict is not None and conflict not in CONFLICTS:
         raise ValueError(f"case {d['id']!r}: conflict {conflict!r} is not one of {CONFLICTS}")
+    item = Item(d["rarity"], [_mod_from_dict(m) for m in d["prefixes"]],
+                [_mod_from_dict(m) for m in d["suffixes"]])
+    # what no item can hold (`bench-mark-limits`)
+    marks = [(s, m) for s, m in item.placed() if m.mark]
+    if marks and any(m.fractured for m in item.mods()):
+        raise ValueError(f"case {d['id']!r}: a mark beside a fractured modifier")
+    blood = [s for s, m in marks if m.mark == BLOODMARK]
+    if len(blood) > 1 or PREFIX in blood:
+        raise ValueError(f"case {d['id']!r}: an item holds one Bloodmark, a suffix")
     return Case(
         id=d["id"], cls=d["class"],
-        item=Item(d["rarity"], [_mod_from_dict(m) for m in d["prefixes"]],
-                  [_mod_from_dict(m) for m in d["suffixes"]]),
+        item=item,
         targets=targets,
         blocked=frozenset(d.get("blocked", [])),
         hardest=d.get("hardest"),
@@ -401,6 +467,9 @@ def case_from_dict(d):
         desecration_pool=pool,
         limits=dict(limits) if limits is not None else None,
         conflict=conflict,
+        marks=bool(d.get("marks", False)),
+        item_level=d.get("item_level"),
+        forgemarks=bool(d.get("forgemarks", False)),
     )
 
 
@@ -422,12 +491,16 @@ class State:
     cls: str = ""
     limits: dict | None = None
     conflict: str | None = None
+    marks: bool = False
+    item_level: int | None = None
+    forgemarks: bool = False
 
     @classmethod
     def from_case(cls, case):
         return cls(copy.deepcopy(case.item), case.targets, case.blocked, case.hardest,
                    desecration_pool=case.desecration_pool, cls=case.cls,
-                   limits=case.limits, conflict=case.conflict)
+                   limits=case.limits, conflict=case.conflict, marks=case.marks,
+                   item_level=case.item_level, forgemarks=case.forgemarks)
 
 
 def rare_cap(state, side):
@@ -447,6 +520,18 @@ def present(state):
 def missing(state):
     have = present(state)
     return [t for t in state.targets if t.alias not in have]
+
+
+def marks_on(state):
+    """(side, modifier) for every Forgemark and Bloodmark on the item."""
+    return [(s, m) for s, m in state.item.placed() if m.mark]
+
+
+def take_order(pairs):
+    """(side, modifier) pairs in the order a removal's one projected take is
+    chosen from: the item's, then the projected fillers, then the marks
+    (spec §§ "Projection" and "Marks as recovery")."""
+    return sorted(pairs, key=lambda p: 2 if p[1].mark else 1 if p[1].role == "filler" else 0)
 
 
 # --- slot accounting (spec § "Slot accounting") ---------------------------
@@ -540,7 +625,8 @@ def whittle_certain(state, side):
     Certain: the lowest level on the item is held by exactly one modifier, a
     removable non-target on `side`, no fractured modifier is at or below it,
     and every modifier's level is known (no unrevealed one, no projected
-    filler or projected target)."""
+    filler or projected target, no Forgemark or Bloodmark:
+    `whittling-beside-mark`)."""
     if side is None or state.item.rarity != "rare":
         return None
     mods = state.item.mods()
@@ -658,6 +744,13 @@ ALCHEMY_STEP = Step("alchemy", "fill", guard=(("rarity", ("normal",)),), actions
 CHAOS_STEP = Step("chaos", "add-wanted", guard=(("rarity", ("rare",)),),
                   actions=_grades(tuple(reversed(CHAOS_GRADES))))
 CHAOS_FACTS = ("chaos-replacement-family", "chaos-replacement-side", "chaos-only-fractured-adds")
+# Forgemarks and Bloodmarks as recovery (spec § "Marks as recovery"): the
+# mark step directly before the blueprint's Omen of Light step, the forge
+# last, and the facts both rest on.
+MARK_STEP = Step("mark-missed", "mark", actions=(Action(MARK),))
+FORGE_STEP = Step("forge", "forge", actions=(Action(FORGE),))
+MARK_FACTS = ("bench-mark-frees-place", "bench-mark-fills-slot", "bench-mark-removable",
+              "forge-marks-fractured", "bench-mark-limits", "swap-removal-takes-mark", "whittling-beside-mark")
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
@@ -667,6 +760,7 @@ BLUEPRINTS = {
                 {"rarity": ("rare",), "one_side_open": True}],
         steps=[
             REVEAL_LAST,
+            MARK_STEP,
             LIGHT_LAST,
             FLUX_STEP,
             REMOVE,
@@ -679,8 +773,9 @@ BLUEPRINTS = {
                  actions=_grades(PERFECT_FIRST, ("greater-omen",))),
             SIDE_SLAM,
             CHAOS_STEP,
+            FORGE_STEP,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + (
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use"),
     ),
     "essence-desecrate-double-slam": Blueprint(
@@ -691,6 +786,7 @@ BLUEPRINTS = {
             ESSENCE_STEP,
             Step("reveal", "reveal", bind="hardest", when="bound",
                  actions=(Action(REVEAL, (ECHOES,)), Action(REVEAL))),
+            MARK_STEP,
             Step("light", "remove-desecrated", bind="hardest", when="bound",
                  guard=(("desecrated_unwanted", True),),
                  actions=(Action(ANNUL, (LIGHT,)),)),
@@ -702,8 +798,9 @@ BLUEPRINTS = {
                           Action(DESECRATE, ("lord-omen",)))),
             DESECRATE_LAST,
             SIDE_SLAM,
+            FORGE_STEP,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + (
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use", "necromancy-without-pool"),
     ),
     "magic-augment-essence": Blueprint(
@@ -722,6 +819,7 @@ BLUEPRINTS = {
             ESSENCE_STEP,
             REGAL_STEP,
             REVEAL_LAST,
+            MARK_STEP,
             LIGHT_LAST,
             FLUX_STEP,
             Step("remove", "remove-unwanted", side="blocked", guard=(("rarity", ("rare",)),),
@@ -729,16 +827,18 @@ BLUEPRINTS = {
             SWAP_STEP,
             DESECRATE_LAST,
             SIDE_SLAM,
+            FORGE_STEP,
         ],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + (
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use", "alchemy-two-two"),
     ),
     "rare-clean-then-slam": Blueprint(
         id="rare-clean-then-slam",
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
-        steps=[REVEAL_LAST, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM, CHAOS_STEP],
-        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + (
+        steps=[REVEAL_LAST, MARK_STEP, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM,
+               CHAOS_STEP, FORGE_STEP],
+        relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use"),
     ),
 }
@@ -764,6 +864,7 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
 FRACTURE_FACTS = (
     "abyss-mark-fracturable", "unrevealed-unfracturable",
     "fracture-count-excludes-unfracturable", "fracture-equally-likely", "fracture-any-class",
+    "bench-mark-unfracturable",
 )
 
 REROLL_BLUEPRINTS = {
@@ -771,8 +872,9 @@ REROLL_BLUEPRINTS = {
         id="chaos-reroll",
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
-        steps=list(REROLL_STEPS),
-        relies_on=REROLL_FACTS,
+        # it needs no fractured modifier, so it can mark (§ "Marks as recovery")
+        steps=[REVEAL_LAST, MARK_STEP] + REROLL_STEPS[1:] + [FORGE_STEP],
+        relies_on=REROLL_FACTS + MARK_FACTS,
         reroll=True,
     ),
     "chaos-reroll-fracture-first": Blueprint(
@@ -799,9 +901,10 @@ def fracturable(state):
     """What a Fracturing Orb counts and may pick: a modifier that is not
     fractured, desecrated or unrevealed (`fracture-count-excludes-
     unfracturable`). The Abyss mark counts and may be picked like any other
-    modifier (`abyss-mark-fracturable`); no model case holds it."""
+    modifier (`abyss-mark-fracturable`); no model case holds it. A Forgemark
+    or Bloodmark neither counts nor is picked (`bench-mark-unfracturable`)."""
     return [(s, m) for s, m in state.item.placed()
-            if not m.fractured and not m.desecrated and not m.unrevealed]
+            if not m.fractured and not m.desecrated and not m.unrevealed and not m.mark]
 
 
 def fracture_problem(state):
@@ -897,10 +1000,9 @@ def chaos_add_placeable(state):
 def chaos_add_takes(state):
     """(side, modifier) the plain Chaos Orb's removal takes if it hits: the
     first it may take in the order a safe swap's removal lists them
-    (prefixes first, fillers last). None where it takes nothing: the item's
-    only modifier is fractured (`chaos-only-fractured-adds`)."""
-    risk = unfractured(state)
-    ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
+    (prefixes first, fillers, then marks). None where it takes nothing: the
+    item's only modifier is fractured (`chaos-only-fractured-adds`)."""
+    ordered = take_order(unfractured(state))
     return ordered[0] if ordered else None
 
 
@@ -1106,6 +1208,14 @@ def goal_open(state, step, acc):
     g = step.goal
     if g == "add-wanted":
         return bool(placeable(state, step))
+    # a mark is an unfractured modifier the route keeps for the forge, so
+    # going down to one modifier, and rerolling it, are closed beside one
+    if g in ("remove-down", "reroll") and marks_on(state):
+        return False
+    if g == "mark":
+        return state.marks and bool(missed_mods(state))
+    if g == "forge":
+        return bool(marks_on(state)) and not missing(state)
     if g == "remove-down":
         left = unfractured(state)
         return len(left) >= 2 and any(removable(m) for _, m in left)
@@ -1176,6 +1286,105 @@ def resolve_side(state, step, acc):
             return (holds_target, -sum(1 for m in mods if removable(m)), SIDES.index(s))
         return min(sides, key=rank)
     raise ValueError(f"the model does not know the side rule {rule!r}")
+
+
+# --- Forgemarks and Bloodmarks as recovery (spec § "Marks as recovery") -------
+
+
+def missed_mods(state):
+    """(side, modifier) for each missed modifier, a revealed desecrated
+    non-target first, else a crafted one: the only modifiers a route marks."""
+    mods = [(s, m) for s, m in state.item.placed()
+            if not m.is_target and not m.fractured and not m.unrevealed and not m.mark]
+    return [p for p in mods if p[1].desecrated] + [p for p in mods if p[1].crafted and not p[1].desecrated]
+
+
+def mark_currency(state, side):
+    """(currency, kind) of the first mark currency that fits a modifier on
+    `side`, or (None, why)."""
+    unread = False
+    for currency, mark, classes, low, high in MARK_CURRENCIES:
+        if state.cls not in classes or currency in state.blocked:
+            continue
+        if low is not None and (state.item_level is None or state.item_level < low):
+            continue
+        if high is not None and (state.item_level is None or state.item_level > high):
+            continue
+        if mark == BLOODMARK and (side != SUFFIX or any(m.mark == BLOODMARK for m in state.item.mods())):
+            continue
+        if mark == FORGEMARK and not state.forgemarks:
+            unread = True
+            continue
+        return currency, mark
+    if unread:
+        return None, "how the game copies a Forgemark is not measured, so the item could not be read afterwards"
+    return None, "no mark currency fits the item"
+
+
+def marked(state, side, mod, mark):
+    """The item with `mod` turned into a mark in its own slot."""
+    new = copy.deepcopy(state)
+    at = next(i for i, m in enumerate(state.item.side(side)) if m is mod)
+    new.item.side(side)[at] = Mod(f"mark-{mod.alias}", "junk", mark=mark)
+    return new
+
+
+def mark_retry(state, bp, desecrated):
+    """Whether a step that adds a missing target through the freed place is
+    a candidate on the marked item: a desecration after a desecrated miss;
+    an essence, or a swap that § "Safe swaps" places on the route from here,
+    after a crafted one."""
+    ensure_bindings(state, bp)
+    acc = accounting(state)
+    for step in bp.steps:
+        if desecrated:
+            if step.goal == "desecrate" and isinstance(evaluate(state, step, acc), Choice):
+                return True
+        elif step.goal == "add-wanted" and isinstance(got := evaluate(state, step, acc), Choice):
+            if got.kind == "essence" or (got.kind == "swap" and swap_spot(state, bp) is not None):
+                return True
+    return False
+
+
+def mark_plan(state, bp, acc):
+    """((side, modifier, currency, kind), "") for the mark step on the item as
+    it stands, or (None, why): the spec's conditions 2 to 7 (the switch and a
+    missed modifier are the goal's)."""
+    if any(m.fractured for m in state.item.mods()):
+        return None, "a fractured modifier is on the item, and nothing beside one can be marked"
+    add = same_side_add(state, bp, acc)
+    if add is not None:
+        return None, f"waits for {add.id}, an add on the revealed desecrated modifier's side"
+    whys = []
+    for side, mod in missed_mods(state):
+        currency, mark = mark_currency(state, side)
+        if currency is None:
+            whys.append(mark)
+            continue
+        after = marked(state, side, mod, mark)
+        if accounting(after)[side].blocked:
+            whys.append(f"the {side} side keeps no room: a mark frees a place, never a slot")
+        elif not mark_retry(after, bp, mod.desecrated):
+            whys.append("no step could use the freed place")
+        else:
+            return (side, mod, currency, mark), ""
+    return None, "; ".join(whys)
+
+
+def mark_loss(state, choice):
+    """(marks, modifiers) among what the step's removal may take: the chance
+    it takes a mark is the first in the second (`removal-equally-likely`,
+    not established). (0, 0) for a step that removes nothing at random."""
+    k = choice.kind
+    if k == "annul":
+        risk = at_risk(state, choice.action.currency, choice.omens)
+    elif k == "swap":
+        risk = swap_fit(state, swap_target(state))[0].at_risk
+    elif k == "chaos" and WHITTLING not in choice.omens:
+        risk = unfractured(state)
+    else:
+        return 0, 0
+    return sum(1 for _, m in risk if m.mark), len(risk)
 
 
 # --- fitting an alternative --------------------------------------------------
@@ -1266,6 +1475,8 @@ def fit(state, step, side, index, acc):
         return None, "blocked"
     item = state.item
     k = kind(action.currency)
+    if k == "forge":
+        return omens, ""
     if k in ("exalt", "augment", "transmute"):
         needs = {"exalt": "rare", "augment": "magic", "transmute": "normal"}[k]
         if item.rarity != needs:
@@ -1389,8 +1600,11 @@ class Choice:
     action: Action
     omens: list
     # The currency as recorded: the action's, or for a swap the target's
-    # swap currency.
+    # swap currency, and for a mark step the mark currency.
     currency: str | None = None
+    # A mark step's missed modifier and the kind of mark it becomes.
+    missed: Mod | None = None
+    mark: str | None = None
 
     @property
     def kind(self):
@@ -1401,14 +1615,24 @@ class Choice:
         return self.currency or self.action.currency
 
 
-def evaluate(state, step, acc):
-    """A Choice when `step` is a candidate, else the reason it is not."""
+def evaluate(state, step, acc, bp=None):
+    """A Choice when `step` is a candidate, else the reason it is not. A mark
+    step also reads the blueprint `bp`: whether it waits for one of its adds
+    and whether one of its steps can use the freed place."""
     if step.guard and condition_failures(state, step.guard, acc):
         return "guard false"
     if step.when == "bound" and step.bind not in state.bindings:
         return "cannot bind"
     if not goal_open(state, step, acc):
         return "goal met"
+    if step.goal == "mark":
+        if bp is None:
+            raise ValueError("a mark step is evaluated with its blueprint")
+        got, why = mark_plan(state, bp, acc)
+        if got is None:
+            return "no alternative fits: " + why
+        side, mod, currency, mark = got
+        return Choice(step, side, step.actions[0], [], currency=currency, missed=mod, mark=mark)
     side = None
     if step.side is not None:
         side = resolve_side(state, step, acc)
@@ -1449,6 +1673,11 @@ def light_waits(state, bp, step, acc):
     `side`: one that can place a missing target there)."""
     if step.goal != "remove-desecrated" or ("desecrated_unwanted", True) not in step.guard:
         return None
+    return same_side_add(state, bp, acc)
+
+
+def same_side_add(state, bp, acc):
+    """What `light_waits` and a mark step both wait for."""
     sides = {s for s, m in state.item.placed()
              if m.desecrated and not m.unrevealed and not m.is_target}
     open_sides = {s for s in sides if acc[s].free > 0}
@@ -1476,14 +1705,17 @@ def next_step(state, bp, acc, swaps=True):
     certain; then the first such later one. A Light step that waits is not
     a candidate. A safe swap is not picked by file order: with `swaps`, it
     is the next step when the item as it stands is where § "Safe swaps"
-    places it."""
+    places it. With no target missing only the forge step is picked."""
+    if not missing(state):
+        forge = next((evaluate(state, s, acc) for s in bp.steps if s.goal == "forge"), None)
+        return (forge if isinstance(forge, Choice) else None), {}
     reasons = {}
     first = None
     picked = None
     for step in bp.steps:
         if is_swap_step(step):
             continue
-        got = evaluate(state, step, acc)
+        got = evaluate(state, step, acc, bp)
         if isinstance(got, Choice):
             add = light_waits(state, bp, step, acc)
             if add is not None:
@@ -1595,8 +1827,7 @@ def removal_takes(state, choice):
         return None, None
     sides = [side] if side else list(SIDES)
     for s in sides:
-        ordered = [m for m in item.side(s) if m.role != "filler"] + [m for m in item.side(s) if m.role == "filler"]
-        for m in ordered:
+        for _, m in take_order([(s, m) for m in item.side(s)]):
             if removable(m):
                 return s, m
     return None, None
@@ -1610,11 +1841,11 @@ def _place(state, target, crafted=False):
 def swap_takes(fit_):
     """(side, modifier) a swap's removal takes if it hits: a forced one its
     conflicting modifier; otherwise the first non-target it may take, in the
-    item's order (prefixes first, fillers last), else the first it may take."""
+    item's order (prefixes first, then fillers, then marks), else the first
+    it may take."""
     if fit_.forced is not None:
         return next((s, m) for s, m in fit_.at_risk if m is fit_.forced)
-    risk = list(fit_.at_risk)
-    ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
+    ordered = take_order(fit_.at_risk)
     return next((p for p in ordered if not p[1].is_target), ordered[0])
 
 
@@ -1624,6 +1855,12 @@ def apply_hit(state, choice):
     step, omens, side = choice.step, choice.omens, choice.side
     k = choice.kind
     count = 2 if GREATER in omens else 1
+    if k == "mark":
+        return marked(state, side, choice.missed, choice.mark)
+    if k == "forge":
+        for _, m in marks_on(new):
+            m.mark, m.fractured = None, True
+        return new
     if k == "fracture":
         for _, m in fracturable(new):
             if m.is_target:
@@ -1750,15 +1987,13 @@ def _possible_takes(state, choice):
         got, _ = swap_fit(state, swap_target(state))
         if got.forced is not None:
             return None
-        risk = list(got.at_risk)
-        ordered = [p for p in risk if p[1].role != "filler"] + [p for p in risk if p[1].role == "filler"]
+        ordered = take_order(got.at_risk)
     elif choice.kind == "annul" and LIGHT not in choice.omens and choice.step.goal in REMOVALS:
         risk = at_risk(state, choice.action.currency, choice.omens)
         sides = [choice.side] + [s for s in SIDES if s != choice.side] if choice.side else list(SIDES)
         ordered = []
         for s in sides:
-            on = [p for p in risk if p[0] == s]
-            ordered += [p for p in on if p[1].role != "filler"] + [p for p in on if p[1].role == "filler"]
+            ordered += take_order(p for p in risk if p[0] == s)
     else:
         return None
     return [p for p in ordered if not p[1].is_target]
@@ -1930,6 +2165,9 @@ def _record(state, choice, acc):
         rec["certain"] = lost == 0
         # why the swap was taken here (spec § "Safe swaps")
         rec["placed"] = "certain" if lost == 0 else "lowest-loss"
+    marks, of = mark_loss(state, choice)
+    if marks:
+        rec["mark_loss"] = {"marks": marks, "of": of}
     return rec
 
 
@@ -1966,7 +2204,8 @@ def _project(state, bp, depth):
     steps = []
     while True:
         ensure_bindings(state, bp)
-        if not missing(state):
+        # done, unless a mark still waits for the blueprint's forge
+        if not missing(state) and not (marks_on(state) and any(s.goal == "forge" for s in bp.steps)):
             return Route(steps, complete=True)
         if depth + len(steps) >= STEP_CAP:
             return Route(steps, kind="route-cannot-finish", why="step-cap")
@@ -2275,6 +2514,31 @@ def reroll_problems(path=None):
     return problems
 
 
+# --- the marks' case file (spec § "Marks as recovery") -----------------------
+
+
+def load_marks_cases(path=None):
+    raw = json.loads(Path(path or MARKS_CASES).read_text(encoding="utf-8"))
+    return [case_from_dict(c) for c in raw["cases"]]
+
+
+def marks_computed(case):
+    """The four v2 routes and `chaos-reroll`'s, in `cases.json`'s form."""
+    bps = {**BLUEPRINTS, "chaos-reroll": REROLL_BLUEPRINTS["chaos-reroll"]}
+    return {bp_id: plan(bp, case).record() for bp_id, bp in bps.items()}
+
+
+def marks_problems(path=None):
+    """Each marks case whose recorded route departs from the model's."""
+    problems = []
+    for case in load_marks_cases(path):
+        for bp_id, got in marks_computed(case).items():
+            want = case.expect.get(bp_id)
+            if want is None or not _close(want, got):
+                problems.append(f"{case.id} / {bp_id}: recorded {json.dumps(want)}, model {json.dumps(got)}")
+    return problems
+
+
 # --- the route chain (spec § "Route chance and expected uses") ---------------
 
 
@@ -2525,8 +2789,9 @@ def computed(case):
     return result
 
 
-def check(path=CASES, reveal_path=None, reroll_path=None, chance_path=None):
-    problems = reveal_problems(reveal_path) + reroll_problems(reroll_path) + chance_problems(chance_path)
+def check(path=CASES, reveal_path=None, reroll_path=None, chance_path=None, marks_path=None):
+    problems = (reveal_problems(reveal_path) + reroll_problems(reroll_path) + chance_problems(chance_path)
+                + marks_problems(marks_path))
     for case in load_cases(path):
         got = computed(case)
         for bp_id in BLUEPRINTS:
@@ -2547,6 +2812,7 @@ def main(argv=None):
     ap.add_argument("--reveal", default=str(REVEAL_ODDS))
     ap.add_argument("--reroll", default=str(REROLL_CASES))
     ap.add_argument("--chance", default=str(ROUTE_CHANCE))
+    ap.add_argument("--marks", default=str(MARKS_CASES))
     args = ap.parse_args(argv)
     if args.command == "show":
         print(json.dumps({c.id: computed(c) for c in load_cases(args.cases)}, indent=2))
@@ -2557,8 +2823,9 @@ def main(argv=None):
         print(json.dumps({c.id: reroll_computed(c) for c in load_reroll_cases(args.reroll)}, indent=2))
         solved, recs = chance_computed(load_route_chance(args.chance))
         print(json.dumps({"chains": solved, "recommendations": recs}, indent=2))
+        print(json.dumps({c.id: marks_computed(c) for c in load_marks_cases(args.marks)}, indent=2))
         return 0
-    problems = check(args.cases, args.reveal, args.reroll, args.chance)
+    problems = check(args.cases, args.reveal, args.reroll, args.chance, args.marks)
     for p in problems:
         print(p)
     print("ok" if not problems else f"{len(problems)} difference(s)")

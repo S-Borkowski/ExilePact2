@@ -10,6 +10,17 @@ chain on the reroll case items and `rare-2p1s-prefix-missing.txt`).
   (`tools/crafting_helper/slot_model.py`) and the engine
   (docs/models/crafting-slots-spec.md). The model's side owns it; the
   engine's tests never edit it. A difference is settled by the spec.
+- `marks-cases.json` is the same contract for Forgemarks and Bloodmarks
+  (the spec's § "Marks as recovery"), in a file of its own so that
+  `cases.json` and the other three stay unedited while marks are off. It is
+  in `cases.json`'s form and records five blueprints: the four v2 ones and
+  `chaos-reroll`. Beside `cases.json`'s keys: a modifier's `mark`
+  (`bloodmark` or `forgemark`) and `crafted`, with a flag left out meaning
+  false; a case's `marks` (the craft's marks switch, absent: off) and
+  `item_level`; and on a step whose removal may take a mark, `mark_loss`
+  (`marks` of them among the `of` modifiers it may take). See "Marks cases"
+  below. Its owner and rule are `cases.json`'s: never edited to match the
+  engine.
 - **Every item text here is constructed**, not copied from the game: it is
   written in the measured advanced layout (docs/RUNTIME_DATA_MODELS.md §
   "Item text"), with affix names, tiers and value ranges taken from
@@ -63,6 +74,26 @@ ring.
 | `reroll-safe-swap-order.txt` | The same ring with its suffixes listed the other way round. | As `reroll-safe-swap`. |
 | `reroll-safe-swap-nested.txt` | `reroll-safe-swap`'s ring plus Cold Resistance T4. | As `reroll-safe-swap`. |
 | `reroll-swap-lowest-loss.txt` | Rare ring: Mana T4 (not fractured), Accuracy Rating T3; Cold Resistance T5. | As `reroll-safe-swap`. |
+
+## Marks cases
+
+The cases of `marks-cases.json`. They are abstract, like every case file:
+an engine test that reads one keeps the item text and the real target ids
+behind its aliases itself. Every one is a rare ring.
+
+| Case | What it pins |
+|---|---|
+| `mark-wrong-reveal-suffix` | A wrong desecrated suffix is marked with Rithva's vial, the bone and the reveal are used again, the forge is last. |
+| `mark-missed-essence-suffix` | A crafted junk suffix is marked, Essence of Hysteria fits again as the safe swap, which may take the mark 1 in 2. |
+| `mark-side-without-room` | The suffix side is full of two targets and the junk: a mark frees no slot, so Omen of Light. |
+| `mark-beside-fractured` | A fractured target on the item: no mark. |
+| `mark-second-bloodmark` | A Bloodmark already on the item: no second one, Omen of Light, then the forge. |
+| `mark-below-item-level-65` | The missed essence at item level 64: no vial fits. |
+| `mark-prefix-miss-forgemarks-off` | A wrong desecrated prefix: a vial replaces a suffix only, and no Forgemark is planned. |
+| `mark-forge-last` | A Bloodmark held while two prefix targets are missing: the forge comes after both. |
+| `mark-held-switch-off` | A Bloodmark held with the switch off: the route still ends at the forge. |
+| `mark-loss-one-in-four`, `mark-loss-one-in-six` | A plain annulment beside one Bloodmark, on an item with four modifiers and with six. |
+| `mark-waits-for-the-same-side-exalt` | A suffix exalt can still place the missing target beside the wrong reveal: the mark step waits, as Omen of Light does. |
 
 ## Walk states (`walks/`)
 

@@ -82,6 +82,17 @@ ROUTE_FACTS = {
     "fracture-equally-likely": ("simulator", ["50, 51, 44 and 55", SIMULATOR_WORDS]),
     "fracture-any-class": ("simulator", ["jewel", SIMULATOR_WORDS]),
     "rare-jewel-two-two": ("not established", ["check 7"]),
+    # Forgemarks and Bloodmarks (2026-12-22, § "Marks as recovery"): the
+    # simulator's counts where one was recorded, and where none was, so said
+    "bench-mark-frees-place": ("simulator", ["at once", "number of tries is not recorded", SIMULATOR_WORDS]),
+    "bench-mark-fills-slot": ("simulator", ["family", "number of tries is not recorded", SIMULATOR_WORDS]),
+    "bench-mark-removable": ("simulator", ["48 of 200", "53 of 200", "28 of 200", SIMULATOR_WORDS]),
+    "bench-mark-unfracturable": ("simulator", ["0 of 200", "does count", "owner", SIMULATOR_WORDS]),
+    "forge-marks-fractured": ("simulator", ["600 of 600", "not crafted", SIMULATOR_WORDS]),
+    "forgemark-ordinary-pool": ("simulator", ["33 of 200", "below level 50", SIMULATOR_WORDS]),
+    "bench-mark-limits": ("simulator", ["level 64", "level 65", "at most one Bloodmark", SIMULATOR_WORDS]),
+    "swap-removal-takes-mark": ("not established", ["not tried", "counted"]),
+    "whittling-beside-mark": ("not established", ["never certain"]),
 }
 
 V2 = [
@@ -2339,20 +2350,21 @@ class StateCurrencies(unittest.TestCase):
         open_ = copy.deepcopy(c)
         open_.blocked = frozenset()
         self.assertEqual(sm.plan(bp, open_).record()["steps"][0]["currency"], "perfect-exalted-orb")
-        # the shipped rare routes end with it, guarded to a rare item, and
+        # the shipped rare routes end with it (but for the forge, last on a
+        # route that can mark: § "Marks as recovery"), guarded to a rare item, and
         # rely on the reroll's facts
         self.assertEqual([a.currency for a in sm.CHAOS_STEP.actions], CHAOS_ORBS)
         for name in ("rare-clean-then-slam", "close-a-side"):
             with self.subTest(shipped=name):
                 shipped = shipped_steps(name)
-                last = shipped["step"][-1]
+                last = [s for s in shipped["step"] if s["goal"] != "forge"][-1]
                 self.assertEqual((last["id"], last["goal"], last["guard"]),
                                  ("chaos", "add-wanted", {"rarity": ["rare"]}))
                 self.assertEqual([a["currency"] for a in last["action"]], CHAOS_ORBS)
                 self.assertFalse([a for a in last["action"] if a.get("omens")])
                 self.assertLessEqual({"chaos-replacement-family", "chaos-replacement-side", "family-excludes"},
                                      set(shipped["relies_on"]))
-                self.assertEqual(sm.BLUEPRINTS[name].steps[-1], sm.CHAOS_STEP)
+                self.assertEqual([s for s in sm.BLUEPRINTS[name].steps if s.goal != "forge"][-1], sm.CHAOS_STEP)
         # no new step has the goal `reroll`, which the route order reads
         for name in MAGIC_ROUTES + ["rare-clean-then-slam", "close-a-side"]:
             with self.subTest(no_reroll=name):
@@ -2784,6 +2796,342 @@ class SideRecovery(unittest.TestCase):
         got = sm.solve_chain(c)
         self.assertAlmostEqual(got["chance"], 0.75, places=9)
         self.assertLess(got["chance"], sm.solve_chain(chains()["essence-swap-desecrated-take"])["chance"])
+
+
+# --- Forgemarks and Bloodmarks as recovery (spec § "Marks as recovery") -------
+
+
+class Marks(unittest.TestCase):
+    def test_marks_off_changes_no_recorded_case(self):
+        # baseline, seen green before the model knew a mark: the four
+        # recorded files, unedited, with the marks switch off and no mark on
+        # an item, give what they gave
+        for c in load_cases():
+            for bp_id in V2:
+                with self.subTest(case=c.id, blueprint=bp_id):
+                    got = sm.plan(sm.BLUEPRINTS[bp_id], c).record()
+                    self.assertEqual(got, c.expect[bp_id])
+                    self.assertFalse({"mark", "forge"} & {s["goal"] for s in record_steps(got)})
+        for c in reroll_cases().values():
+            for bp_id, bp in sm.REROLL_BLUEPRINTS.items():
+                with self.subTest(case=c.id, blueprint=bp_id):
+                    got = sm.plan(bp, c).reroll_record()
+                    self.assertTrue(sm._close(c.expect[bp_id], got), (c.expect[bp_id], got))
+                    self.assertFalse({"mark", "forge"} & {s["goal"] for s in record_steps(got)})
+        self.assertEqual(sm.reveal_problems(), [])
+        self.assertEqual(sm.chance_problems(), [])
+
+    def test_a_mark_frees_the_desecrated_place_and_keeps_its_slot(self):
+        c = marks_case("mark-wrong-reveal-suffix")
+        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam", REROLL):
+            with self.subTest(blueprint=bp_id):
+                route = sm.plan(MARK_BLUEPRINTS[bp_id], c)
+                self.assertEqual(steps_of(route.record()), [
+                    MARK_RITHVA, ("desecrate", "suffix", "desecrate", [DEX_NEC, SOVEREIGN]),
+                    ("reveal", None, "reveal", [ECHOES]), FORGE])
+                before, after = route.steps[0].before, route.steps[0].after
+                self.assertTrue(any(m.desecrated for m in before.item.mods()))
+                self.assertFalse(any(m.desecrated for m in after.item.mods()))
+                # the slot is still taken, on the same side: one free suffix
+                # before and after, and the mark blocks no family
+                self.assertEqual([m.mark for m in after.item.suffix], [None, "bloodmark"])
+                for st in (before, after):
+                    self.assertEqual(sm.accounting(st)["suffix"].free, 1)
+                self.assertIsNone(after.item.suffix[1].family)
+        # with the switch off, the same item keeps Omen of Light
+        off = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], with_changes(c, marks=False)).record()
+        self.assertEqual(steps_of(off)[0], LIGHT_OFF[:4])
+        self.assertNotIn("forge", [s["goal"] for s in off["steps"]])
+        # a mark frees a place, never a slot: with the side full of targets
+        # Light goes first there too
+        full = marks_case("mark-side-without-room")
+        self.assertEqual(steps_of(sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], full).record())[0], LIGHT_OFF[:4])
+        # even where the freed place would serve the other side: a prefix
+        # desecration waits, and the mark would block the full suffix side
+        other_side = copy.deepcopy(full)
+        other_side.targets = full.targets[:4] + (sm.Target("s3", "suffix", "base", None),
+                                                 sm.Target("p3", "prefix", "desecrated", None))
+        edds = "essence-desecrate-double-slam"
+        self.assertEqual(marks_goals(edds, other_side)[:2], ["remove-desecrated", "desecrate"])
+        # control: without the third suffix target the side keeps room
+        other_side.targets = full.targets[:4] + (sm.Target("p3", "prefix", "desecrated", None),)
+        self.assertEqual(marks_goals(edds, other_side)[:2], ["mark", "desecrate"])
+        # no retry, no mark: the bone blocked, and the pool gone
+        for change in ({"blocked": frozenset({"desecrate"})}, {"desecration_pool": frozenset()}):
+            with self.subTest(change=change):
+                got = marks_goals("rare-clean-then-slam", with_changes(c, **change))
+                self.assertNotIn("mark", got)
+        # it waits for a same-side exalt, as Light does; with the exalts
+        # blocked nothing is left to wait for
+        waits = marks_case("mark-waits-for-the-same-side-exalt")
+        self.assertNotIn("mark", marks_goals("rare-clean-then-slam", waits))
+        self.assertEqual(marks_goals("rare-clean-then-slam", with_changes(
+            waits, blocked=frozenset(sm.EXALTS + sm.CHAOS_GRADES)))[0], "mark")
+
+    def test_a_mark_frees_the_crafted_place(self):
+        c = marks_case("mark-missed-essence-suffix")
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        before = sm.State.from_case(c)
+        got, why = sm.swap_fit(before, sm.swap_target(before))
+        self.assertIsNone(got)
+        self.assertIn("crafted-second-refused", why)
+        route = sm.plan(bp, c)
+        self.assertEqual([s.record["currency"] for s in route.steps],
+                         ["bloodvial-of-rithva", HYSTERIA, "forge"])
+        marked = route.steps[0].after
+        self.assertFalse(any(m.crafted for m in marked.item.mods()))
+        self.assertIsNotNone(sm.swap_fit(marked, sm.swap_target(marked))[0])
+        # no retry, no mark: the essence blocked, and a route that would
+        # never place the swap (a target at risk, no certain state)
+        self.assertNotIn("mark", marks_goals(bp.id, with_changes(c, blocked=frozenset({HYSTERIA}))))
+        risky = copy.deepcopy(c)
+        risky.item.prefix = [sm.Mod("p1", "target", level=60)]
+        risky.targets = (sm.Target("p1", "prefix", "base", None),) + c.targets
+        self.assertNotIn("mark", marks_goals(bp.id, risky))
+        # the chaos reroll takes a lowest-loss swap, so it marks there
+        self.assertEqual(marks_goals(REROLL, risky)[0], "mark")
+        # an ordinary modifier is never marked
+        plain = copy.deepcopy(c)
+        plain.item.suffix[0].crafted = False
+        self.assertNotIn("mark", marks_goals(bp.id, plain))
+
+    def test_losing_a_mark_is_one_in_four_and_one_in_six(self):
+        for case_id, n in (("mark-loss-one-in-four", 4), ("mark-loss-one-in-six", 6)):
+            with self.subTest(case=case_id):
+                c = marks_case(case_id)
+                route = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], c)
+                step = route.steps[0]
+                self.assertEqual(step.record["currency"], ANNUL)
+                self.assertEqual(step.record["mark_loss"], {"marks": 1, "of": n})
+                self.assertIs(step.record["certain"], True)
+                # only the step whose removal may take it carries the chance
+                self.assertEqual([i for i, s in enumerate(route.steps) if "mark_loss" in s.record], [0])
+                # the preview keeps the mark, whatever the listing order
+                self.assertTrue(sm.marks_on(step.after))
+                # a taken mark is a take like any other: the craft goes on,
+                # without the forge, and it is no split
+                self.assertIsNone(sm.removal_split(step.before, step.choice))
+                lost = sm._take(step.before, step.choice, "suffix", sm.marks_on(step.before)[0][1])
+                on = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], with_changes(c, item=lost.item))
+                self.assertTrue(on.complete)
+                self.assertNotIn("forge", [s.record["goal"] for s in on.steps])
+        # nor does the listing order decide that take where the mark shares
+        # the blocked side with the junk; it goes only where nothing else may
+        for order in itertools.permutations(("mark", "a", "b")):
+            with self.subTest(order=order):
+                held = with_changes(marks_case("mark-held-switch-off"), targets=(sm.Target("s1", "suffix", "base", None),))
+                held.item.suffix = [sm.Mod(a, "junk", mark="bloodmark" if a == "mark" else None) for a in order]
+                first = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], held).steps[0]
+                self.assertEqual(first.record["goal"], "remove-unwanted")
+                self.assertEqual(len(sm.marks_on(first.after)), 1)
+        # the simulator's counts lie within three standard errors of each
+        for took, n in ((48, 4), (53, 4), (28, 6)):
+            p = 1 / n
+            self.assertLess(abs(took - 200 * p), 3 * (200 * p * (1 - p)) ** 0.5)
+        # a swap's removal counts the mark; Omen of Light never does
+        swap = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], marks_case("mark-missed-essence-suffix"))
+        self.assertEqual(swap.steps[1].record["mark_loss"], {"marks": 1, "of": 2})
+        light = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], marks_case("mark-second-bloodmark")).record()["steps"][0]
+        self.assertEqual(light["omens"], [LIGHT])
+        self.assertNotIn("mark_loss", light)
+        # a plain Chaos Orb's removal counts it too
+        chaos = with_changes(marks_case("mark-loss-one-in-four"), blocked=frozenset(sm.EXALTS + ("desecrate",)))
+        chaos.item.prefix.pop()
+        first = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], chaos).record()["steps"][0]
+        self.assertEqual((first["currency"], first["mark_loss"]), ("perfect-chaos-orb", {"marks": 1, "of": 3}))
+
+    def test_no_mark_beside_a_fractured_modifier(self):
+        c = marks_case("mark-beside-fractured")
+        for bp_id in MARK_BLUEPRINTS:
+            with self.subTest(blueprint=bp_id):
+                self.assertNotIn("mark", marks_goals(bp_id, c))
+        # control: the same item, nothing fractured
+        free = copy.deepcopy(c)
+        free.item.prefix[0].fractured = False
+        self.assertEqual(marks_goals("rare-clean-then-slam", free)[0], "mark")
+        # the blueprints that need a fractured modifier carry neither step
+        self.assertFalse({"mark", "forge"} & {s.goal for s in sm.REROLL_BLUEPRINTS[FRACTURE_FIRST].steps})
+        for bp_id, bp in MARK_BLUEPRINTS.items():
+            with self.subTest(steps=bp_id):
+                ids = [s.id for s in bp.steps]
+                self.assertEqual(ids[-1], "forge")
+                light = next(s.id for s in bp.steps if s.goal == "remove-desecrated")
+                self.assertEqual(ids.index("mark-missed") + 1, ids.index(light))
+        # and the case reader refuses a mark beside a fractured modifier
+        with self.assertRaises(ValueError):
+            sm.case_from_dict(marked_dict(prefixes=[{"alias": "p1", "role": "target", "fractured": True}]))
+
+    def test_one_bloodmark_suffix_only_from_item_level_65(self):
+        bp_id = "rare-clean-then-slam"
+        self.assertEqual(steps_of(sm.plan(sm.BLUEPRINTS[bp_id], marks_case("mark-second-bloodmark")).record())[0],
+                         LIGHT_OFF[:4])
+        c = marks_case("mark-wrong-reveal-suffix")
+        for level, marks in ((64, False), (65, True), (None, False)):
+            with self.subTest(item_level=level):
+                self.assertEqual("mark" in marks_goals(bp_id, with_changes(c, item_level=level)), marks)
+        self.assertNotIn("mark", marks_goals(bp_id, marks_case("mark-below-item-level-65")))
+        self.assertEqual(marks_goals(bp_id, with_changes(marks_case("mark-below-item-level-65"),
+                                                         item_level=65))[0], "mark")
+        # each class's vial, and the classes with none
+        vials = {}
+        for cls in sm.ALL_CLASSES:
+            first = next((s for s in sm.plan(sm.BLUEPRINTS[bp_id], with_changes(c, cls=cls)).record()["steps"]
+                          if s["goal"] == "mark"), None)
+            vials.setdefault(first and first["currency"], set()).add(cls)
+        self.assertEqual(vials[None], {"Bucklers", "Crest Shields", "Foci", "Jewels", "Quivers", "Sceptres",
+                                       "Targes", "Tower Shields"})
+        self.assertEqual(vials["bloodvial-of-eldra"], {"Body Armours", "Boots", "Gloves", "Helmets"})
+        self.assertEqual(vials["bloodvial-of-rithva"], {"Amulets", "Rings"})
+        self.assertEqual(vials["bloodvial-of-sevira"], {"Belts"})
+        self.assertEqual(len(vials["bloodvial-of-komaki"]), 13)
+        # an amulet's second vial when the first is blocked
+        blocked = with_changes(c, cls="Amulets", blocked=frozenset({"bloodvial-of-rithva"}))
+        self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], blocked).record()["steps"][0]["currency"],
+                         "bloodvial-of-sevira")
+        # a prefix is never bloodmarked; behind the test-only switch a
+        # Forgemark is, Perfect first, the plain grade up to item level 64
+        prefix = marks_case("mark-prefix-miss-forgemarks-off")
+        self.assertNotIn("mark", marks_goals(bp_id, prefix))
+        for blocked, level, want in (
+            ((), 82, "eternal-gold"), (("eternal-gold",), 82, "auric-gold"),
+            (("eternal-gold", "auric-gold"), 64, "vermilion-gold"), (("eternal-gold", "auric-gold"), 65, None),
+        ):
+            with self.subTest(forgemark=want):
+                on = with_changes(prefix, forgemarks=True, item_level=level, blocked=frozenset(blocked))
+                first = sm.plan(sm.BLUEPRINTS[bp_id], on).record()["steps"][0]
+                self.assertEqual(first["currency"] if first["goal"] == "mark" else None, want)
+        # a Forgemark beside the one Bloodmark is no conflict
+        both = with_changes(marks_case("mark-second-bloodmark"), forgemarks=True)
+        route = sm.plan(sm.BLUEPRINTS[bp_id], both)
+        self.assertEqual([m.mark for m in route.steps[0].after.item.suffix], ["bloodmark", "forgemark"])
+        # the case reader refuses what no item can hold
+        for bad in (marked_dict(suffixes=[dict(BLOODMARK), dict(BLOODMARK, alias="m2")]),
+                    marked_dict(prefixes=[dict(BLOODMARK)]),
+                    marked_dict(suffixes=[dict(BLOODMARK, role="target")]),
+                    marked_dict(suffixes=[dict(BLOODMARK, desecrated=True)]),
+                    marked_dict(suffixes=[dict(BLOODMARK, crafted=True)]),
+                    marked_dict(suffixes=[dict(BLOODMARK, level=40)]),
+                    marked_dict(suffixes=[dict(BLOODMARK, mark="abyss")])):
+            with self.subTest(bad=bad["suffixes"] + bad["prefixes"]), self.assertRaises(ValueError):
+                sm.case_from_dict(bad)
+        sm.case_from_dict(marked_dict())  # control
+
+    def test_forge_is_last_and_fractures_every_mark(self):
+        seen = 0
+        for c in sm.load_marks_cases():
+            for bp_id, bp in MARK_BLUEPRINTS.items():
+                route = sm.plan(bp, c)
+                goals = [s.record["goal"] for s in route.steps]
+                with self.subTest(case=c.id, blueprint=bp_id):
+                    if "forge" in goals:
+                        seen += 1
+                        self.assertEqual(goals.index("forge"), len(goals) - 1)
+                        self.assertTrue(route.complete)
+                        last = route.steps[-1]
+                        self.assertEqual(sm.missing(last.before), [])
+                        self.assertEqual(sm.marks_on(last.after), [])
+                    elif route.kind is None:
+                        self.assertEqual(sm.marks_on(route.steps[-1].after), [])
+        self.assertGreater(seen, 10)
+        # whatever the switch says
+        for marks in (False, True):
+            c = with_changes(marks_case("mark-held-switch-off"), marks=marks)
+            self.assertEqual(marks_goals("rare-clean-then-slam", c), ["desecrate", "reveal", "forge"])
+        # nothing else is picked once no target is missing: a wrong reveal
+        # left on the item is not taken off before the forge
+        c = marks_case("mark-waits-for-the-same-side-exalt")
+        c.item.suffix.append(sm.Mod("mark-s", "junk", mark="bloodmark"))
+        for bp_id in ("rare-clean-then-slam", "essence-desecrate-double-slam"):
+            self.assertEqual(marks_goals(bp_id, c), ["add-wanted", "forge"])
+        # every mark at once, side for side, fractured and not crafted
+        st = sm.State.from_case(marks_case("mark-held-switch-off"))
+        st.item.prefix[1] = sm.Mod("mark-p", "junk", mark="forgemark")
+        st.targets = st.targets[:1]
+        bp = sm.BLUEPRINTS["rare-clean-then-slam"]
+        choice, _ = sm.next_step(st, bp, sm.accounting(st))
+        self.assertEqual(choice.step.id, "forge")
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([(m.fractured, m.mark, m.crafted, m.role) for m in after.item.mods()],
+                         [(False, None, False, "target"), (True, None, False, "junk"), (True, None, False, "junk")])
+        self.assertIsNone(sm.next_step(after, bp, sm.accounting(after))[0])
+
+    def test_a_fracturing_orb_neither_counts_nor_picks_a_mark(self):
+        def state(*marks):
+            st = sm.State.from_case(marks_case("mark-loss-one-in-six"))
+            st.targets = (sm.Target("p1", "prefix", "base", None),)
+            st.item.prefix = [sm.Mod("p1", "target", level=60), sm.Mod("a", "junk", level=50)]
+            st.item.suffix = [sm.Mod("b", "junk", level=40)] + list(marks)
+            return st
+        mark = sm.Mod("mark-s", "junk", mark="bloodmark")
+        three = state(mark)
+        self.assertEqual(len(sm.fracturable(three)), 3)
+        self.assertIn("3 modifiers it can fracture", sm.fracture_problem(three))
+        # control: an ordinary fourth modifier makes the orb fit
+        self.assertIsNone(sm.fracture_problem(state(sm.Mod("c", "junk", level=30))))
+        # four beside a mark: it fits, and the mark is not in the pool
+        four = state(sm.Mod("c", "junk", level=30), mark)
+        self.assertIsNone(sm.fracture_problem(four))
+        self.assertNotIn("mark-s", [m.alias for _, m in sm.fracturable(four)])
+
+    def test_whittling_is_not_certain_beside_a_mark(self):
+        c = marks_case("mark-loss-one-in-four")
+        st = sm.State.from_case(c)
+        self.assertIsNone(sm.whittle_certain(st, "prefix"))
+        # control: an ordinary suffix of a known, higher level in its place
+        st.item.suffix = [sm.Mod("junk-s1", "junk", level=70)]
+        self.assertEqual(sm.whittle_certain(st, "prefix").alias, "junk-p3")
+        # a route that would whittle beside a target at risk annuls instead
+        for held, want in ((sm.Mod("m", "junk", mark="bloodmark"), ANNUL),
+                           (sm.Mod("m", "junk", level=70), "chaos-orb")):
+            risky = copy.deepcopy(case("rare-whittle-certain"))
+            risky.item.suffix.append(held)
+            self.assertEqual(first_pick(risky, "close-a-side").action.currency, want)
+
+    def test_marks_cases_match_the_model(self):
+        raw = json.loads(MARKS_CASES.read_text(encoding="utf-8"))
+        self.assertEqual(raw["spec"], "docs/models/crafting-slots-spec.md")
+        for c in sm.load_marks_cases():
+            self.assertEqual(sorted(c.expect), sorted(MARK_BLUEPRINTS), c.id)
+            for bp_id, bp in MARK_BLUEPRINTS.items():
+                with self.subTest(case=c.id, blueprint=bp_id):
+                    self.assertEqual(sm.plan(bp, c).record(), c.expect[bp_id])
+        self.assertEqual(sm.marks_problems(), [])
+        # control: a changed expectation is reported, by `check` too
+        import tempfile
+        bad = copy.deepcopy(raw)
+        bad["cases"][0]["expect"]["rare-clean-then-slam"]["steps"][0]["currency"] = "bloodvial-of-sevira"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            self.assertEqual(len(sm.marks_problems(path)), 1)
+            self.assertTrue(sm.check(CASES, marks_path=path))
+            self.assertEqual(sm.check(CASES, marks_path=MARKS_CASES), [])
+
+
+MARKS_CASES = CASES.with_name("marks-cases.json")
+MARK_RITHVA = ("mark", "suffix", "bloodvial-of-rithva", [])
+FORGE = ("forge", None, "forge", [])
+BLOODMARK = {"alias": "m1", "role": "junk", "mark": "bloodmark"}
+# The model's blueprints that carry the two steps (spec § "Marks as
+# recovery", "Which blueprints carry the steps").
+MARK_BLUEPRINTS = {**sm.BLUEPRINTS, REROLL: sm.REROLL_BLUEPRINTS[REROLL]}
+
+
+def marks_case(case_id):
+    for c in sm.load_marks_cases():
+        if c.id == case_id:
+            return c
+    raise AssertionError(f"marks-cases.json has no case {case_id!r}")
+
+
+def marks_goals(bp_id, c):
+    return [s["goal"] for s in record_steps(sm.plan(MARK_BLUEPRINTS[bp_id], c).record())]
+
+
+def marked_dict(prefixes=(), suffixes=(BLOODMARK,)):
+    """A case as the file writes it: a rare ring with one Bloodmark."""
+    return {"id": "t", "class": "Rings", "rarity": "rare", "item_level": 82, "prefixes": list(prefixes),
+            "suffixes": list(suffixes), "targets": [{"alias": "p1", "side": "prefix"}]}
 
 
 if __name__ == "__main__":

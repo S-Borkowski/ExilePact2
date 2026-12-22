@@ -1,0 +1,685 @@
+{
+  "spec": "docs/models/crafting-slots-spec.md",
+  "about": "The contract between the slot model (tools/crafting_helper/slot_model.py) and the engine's parity test (tests/slots.rs) for Forgemarks and Bloodmarks: the spec's \"Marks as recovery\". Written by hand from the spec in the form of cases.json, with these keys beside its own. A modifier's 'mark' (bloodmark or forgemark) says it is a mark, on the side it is listed on; 'crafted' says it is the item's crafted modifier; a flag left out is false. 'marks': true turns the craft's marks switch on (absent: off). 'item_level' is the item's level. A swap target names 'swap', 'swap_kind' and 'family' as in reroll-cases.json. Each case records the four v2 blueprints and chaos-reroll. A mark step's currency is the one the `mark` placeholder resolves to; the forge step's is the placeholder `forge` (the bench is no catalogue item). A step whose removal may take a mark carries 'mark_loss': 'marks' of them among the 'of' modifiers it may take, each equally likely (removal-equally-likely, not established). Never edit an expectation to match the engine: a difference is settled by the spec.",
+  "cases": [
+    {
+      "id": "mark-wrong-reveal-suffix",
+      "about": "A missed reveal on the suffix side with the switch on: a revealed desecrated junk suffix beside two suffix slots, one of them free, and the desecrated-pool suffix target s2 the one missing. Rithva's vial marks the junk, which frees the desecrated place at once, the bone and the reveal are used again, and the forge ends the craft. No exalt can place s2 (it is from the desecrated pool), so nothing makes the mark step wait.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": [],
+      "hardest": "s2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-missed-essence-suffix",
+      "about": "A missed essence with the switch on: the one suffix is a crafted junk, so a second crafted currency is refused (`crafted-second-refused`). Marked, the crafted place is free and Essence of Hysteria fits. Neither modifier its removal may take, the junk prefix and the mark, is a target, so the swap is certain; it may take the mark one time in two. The projection takes the junk, and the forge is last.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 30}
+      ],
+      "suffixes": [
+        {"alias": "junk-c1", "role": "junk", "level": 40, "crafted": true}
+      ],
+      "targets": [
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-side-without-room",
+      "about": "The suffix side is full of two targets and the revealed desecrated junk, and the suffix target s3 is missing. A mark frees a place, never a slot: marked, the side would be blocked. So the mark step is no candidate and Omen of Light takes the junk, as with the switch off.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "s2", "role": "target", "level": 44},
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s3", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": [],
+      "hardest": "s3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-beside-fractured",
+      "about": "`mark-wrong-reveal-suffix` with its prefix p1 fractured: no mark goes on an item with a fractured modifier (`bench-mark-limits`), so Omen of Light takes the junk.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60, "fractured": true},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": [],
+      "hardest": "s2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-second-bloodmark",
+      "about": "The item already holds a Bloodmark beside the wrong reveal. An item holds one Bloodmark, so no vial fits a second time and Omen of Light takes the junk; it never takes the mark, which is not desecrated. The forge is still last.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "mark-s1", "role": "junk", "mark": "bloodmark"},
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-below-item-level-65",
+      "about": "`mark-missed-essence-suffix` at item level 64: a Bloodvial needs item level 65, and no Forgemark is planned, so nothing is marked. (A missed reveal cannot show this: a ring's desecrated modifiers start at modifier level 65, so below it the class has no desecration pool on either side.) What is left is what the route does with the switch off: the suffix slam where a side can be aimed at, after close-a-side's fill of the prefixes; essence-desecrate-double-slam's hardest desecration, which does not ask for a pool; the chaos reroll annuls down to one modifier, whichever it is, and rerolls it.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 64,
+      "marks": true,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 30}
+      ],
+      "suffixes": [
+        {"alias": "junk-c1", "role": "junk", "level": 40, "crafted": true}
+      ],
+      "targets": [
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "desecration_pool": [],
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "prefix", "currency": "exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]},
+            {"goal": "add-wanted", "side": "suffix", "currency": "perfect-exalted-orb", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "perfect-exalted-orb", "omens": ["omen-of-dextral-exaltation"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true},
+            {"goal": "reroll", "side": null, "currency": "perfect-chaos-orb", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-prefix-miss-forgemarks-off",
+      "about": "A missed reveal on the prefix side with the switch on. A Bloodvial replaces a suffix only, and no shipped route plans a Forgemark (how the game copies one is not established), so Omen of Light takes the junk.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "desecrated", "essence": null, "lord": "ulaman"},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-forge-last",
+      "about": "An item grabbed with a Bloodmark and two prefix targets missing: the forge waits for both, whatever adds them, and is the last step.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "mark-s1", "role": "junk", "mark": "bloodmark"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-dextral-exaltation"]},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-sinistral-exaltation"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-held-switch-off",
+      "about": "The switch is off, and the item was grabbed with a Bloodmark. The last target is desecrated and revealed, and the forge is still the last step: it does not read the switch.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "mark-s1", "role": "junk", "mark": "bloodmark"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-loss-one-in-four",
+      "about": "One Bloodmark among four modifiers: the prefixes are full of junk and a prefix target is missing, so an annulment has to free a slot. No target is at risk, so it names no side omen and is certain, and it may take the mark one time in four (`bench-mark-removable`: 48 and 53 of 200 in the simulator). The projection takes the first junk.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 50},
+        {"alias": "junk-p2", "role": "junk", "level": 45},
+        {"alias": "junk-p3", "role": "junk", "level": 40}
+      ],
+      "suffixes": [
+        {"alias": "mark-s1", "role": "junk", "mark": "bloodmark"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true, "mark_loss": {"marks": 1, "of": 4}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true, "mark_loss": {"marks": 1, "of": 4}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true, "mark_loss": {"marks": 1, "of": 4}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true, "mark_loss": {"marks": 1, "of": 4}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-loss-one-in-six",
+      "about": "One Bloodmark among six modifiers, both sides full: the same annulment may take the mark one time in six (the simulator's 28 of 200 is a bone's removal on such an item; no route uses a bone on a full side). close-a-side does not start: no side is open.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 50},
+        {"alias": "junk-p2", "role": "junk", "level": 45},
+        {"alias": "junk-p3", "role": "junk", "level": 40}
+      ],
+      "suffixes": [
+        {"alias": "mark-s1", "role": "junk", "mark": "bloodmark"},
+        {"alias": "junk-s1", "role": "junk", "level": 38},
+        {"alias": "junk-s2", "role": "junk", "level": 35}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p1",
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true, "mark_loss": {"marks": 1, "of": 6}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true, "mark_loss": {"marks": 1, "of": 6}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true, "mark_loss": {"marks": 1, "of": 6}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-waits-for-the-same-side-exalt",
+      "about": "`rare-wrong-reveal-same-side-exalt` on the suffix side, with the switch on: a suffix exalt can still place the missing target s1 beside the revealed desecrated junk, so the mark step waits for it as Omen of Light does, and the craft is done without either.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "prefix", "currency": "exalted-orb", "omens": ["omen-of-sinistral-exaltation"]},
+            {"goal": "add-wanted", "side": "suffix", "currency": "perfect-exalted-orb", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "perfect-exalted-orb", "omens": ["omen-of-dextral-exaltation"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "perfect-exalted-orb", "omens": ["omen-of-dextral-exaltation"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "perfect-exalted-orb", "omens": ["omen-of-dextral-exaltation"]}
+          ]
+        }
+      }
+    }
+  ]
+}
