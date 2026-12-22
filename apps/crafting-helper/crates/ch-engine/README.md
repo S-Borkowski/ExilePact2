@@ -49,6 +49,11 @@ the data, the join and the add and removal odds are `ch-data`'s
   leaves and, when it may take an unrevealed desecrated modifier, that
   modifier's survival (`Survival`) with the step taken next on each
   outcome. See "The essence swap's survival in brief" below.
+- **`StepView::mark_loss: Option<MarkLoss>`** (1.0.4, either order): on a
+  step whose removal may take a Forgemark or Bloodmark the item holds, those
+  marks (`BenchMark`: kind, side and, where known, currency), out of how
+  many modifiers, and the chance. See "A Forgemark or Bloodmark" under
+  "Odds in brief" below.
 - **`Engine::start(blueprint, item, targets, blocked) -> Started`**: the
   route, the `Guide` and the first `Next` step.
 - **`Engine::observe(&mut guide, before, after) -> Outcome`**: the verdict on
@@ -371,6 +376,20 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   (`abyss-mark-fracturable`, a simulator reading, since 1.0.3). With fewer
   it is unfit and the reason names what was left out and how that is
   known. Its odds are the targets' share of those modifiers.
+- **A Forgemark or Bloodmark** on the item (1.0.4; the spec's "Slot
+  accounting" and "Marks as recovery") fills its slot like any modifier and
+  is a non-target a removal may aim at. It has no family, so it keeps
+  nothing out of an add's pool (`bench-mark-fills-slot`, a simulator
+  reading the basis names), and it is neither desecrated nor crafted, so
+  that place is free. A Fracturing Orb neither counts nor picks it
+  (`bench-mark-unfracturable`). Omen of Whittling is never certain beside
+  it, and its odds there are unknown (`whittling-beside-mark`). An
+  annulment, a Chaos Orb, a swap currency and a bone on a full side may
+  take it: the step's `mark_loss` is the marks over what the removal may
+  take, resting on `removal-equally-likely` (not established) with
+  `bench-mark-removable` (simulator) or, for a swap,
+  `swap-removal-takes-mark` (not established). Only a Bloodmark is read
+  from an item. No route leaves or forges a mark yet.
 - **A flux** converts one matching resistance at random: certain where each
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
@@ -842,6 +861,12 @@ the Perfect essence swap at 3 in 4, its chance and uses half of each
 take's route (`the_talisman_after_the_ordinary_take_baseline`,
 `the_talisman_after_the_desecrated_take_baseline`,
 `an_essence_swap_may_take_the_revealed_desecrated_modifier`).
+`tests/marks.rs` (1.0.4) covers what a Bloodmark on the item is to the
+engine, over the owner's amulet (`ch-item`'s real fixture) and rings built
+in the test: its slot, no family, the freed desecrated and crafted place,
+the chance each removal takes it (the simulator's two shapes, 1 in 4 and 1
+in 6, among them), the Fracturing Orb, the whittle, and the Bloodvials'
+classes against the data's counts of Bloodforged modifiers.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them
 (`three_units_convert_the_exalted_total`,

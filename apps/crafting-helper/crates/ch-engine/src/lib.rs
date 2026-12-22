@@ -47,6 +47,14 @@
 //!   target (the Mark of the Abyssal Lord in the pool like any other
 //!   modifier, `abyss-mark-fracturable`) and what the pool leaves out ([`FractureGamble`]; `fracture-equally-likely`, a simulator
 //!   reading).
+//! - A Forgemark or Bloodmark on the item
+//!   (docs/models/crafting-slots-spec.md, "Slot accounting"): it fills its
+//!   slot and is a non-target a removal may take, with no family, neither
+//!   desecrated nor crafted. A Fracturing Orb neither counts nor picks it,
+//!   and Omen of Whittling is never certain beside it. A step whose removal
+//!   may take one carries [`StepView::mark_loss`] ([`MarkLoss`]): which
+//!   marks, among how many modifiers, and the chance. Only a Bloodmark is
+//!   read from an item; no route leaves or forges a mark yet.
 //! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
 //!   better route while guiding"): [`Engine::remainder`], the guide's own
 //!   blueprint planned from the item now with its `[[start]]` conditions
@@ -174,7 +182,7 @@ pub use odds::{
 };
 pub use relax::Relaxation;
 pub use route::{
-    ChosenAction, Leaves, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,
+    BenchMark, ChosenAction, Leaves, MarkLoss, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,
     SplitOutcome, Stall, StepHit, StepMiss, StepRisk, StepView, UnknownStep, WaitingLordOmen,
 };
 pub use state_order::STEP_CAP;

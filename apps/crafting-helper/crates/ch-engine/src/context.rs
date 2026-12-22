@@ -4,10 +4,10 @@
 
 use std::fmt;
 
-use ch_blueprint::catalogue::{id_from_name, ConflictValue};
+use ch_blueprint::catalogue::{entry, id_from_name, ConflictValue, MarkKind};
 use ch_blueprint::{Condition, Rarity as BpRarity, Side};
 use ch_data::{AffixLimits, ClassData, Join, Kind, Section, VariantUnknown};
-use ch_item::{Form, Item, Rarity};
+use ch_item::{Form, Item, Modifier, Rarity};
 use serde::{Deserialize, Serialize};
 
 use crate::slots::Slots;
@@ -351,6 +351,26 @@ pub(crate) enum Role {
     Unrevealed,
 }
 
+/// Which mark for the Forgemaster's Bench a modifier is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Mark {
+    pub kind: MarkKind,
+    /// The catalogue currency that left it, where that is known.
+    pub currency: Option<&'static str>,
+}
+
+impl Mark {
+    /// The mark an item's modifier is. Only a Bloodmark is ever read from
+    /// an item: how the game copies a Forgemark is not measured.
+    fn of(m: &Modifier) -> Option<Mark> {
+        let vial = m.bloodmark.as_ref()?;
+        Some(Mark {
+            kind: MarkKind::Bloodmark,
+            currency: entry(&id_from_name(&format!("Bloodvial of {vial}"))).map(|e| e.id),
+        })
+    }
+}
+
 /// One explicit (prefix or suffix) modifier of the item.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct ModInfo {
@@ -375,6 +395,13 @@ pub(crate) struct ModInfo {
     /// A projected filler: a non-target of unknown level that only takes
     /// a slot (docs/models/crafting-slots-spec.md, "Projection").
     pub filler: bool,
+    /// A Forgemark or Bloodmark not forged yet (docs/models/
+    /// crafting-slots-spec.md, "Slot accounting"): it fills its slot like
+    /// any modifier and is a removable non-target, with no modifier id, no
+    /// family (`bench-mark-fills-slot`) and no known level, and is neither
+    /// fractured, desecrated nor crafted, so the desecrated or crafted place
+    /// of what it replaced is free (`bench-mark-frees-place`).
+    pub mark: Option<Mark>,
     /// An unrevealed modifier: the target its desecration was bound to,
     /// when the route knows it.
     pub waits_for: Option<usize>,
@@ -446,6 +473,7 @@ impl State {
                     role,
                     level: matched.map(|f| f.tier_ilvl),
                     filler: false,
+                    mark: Mark::of(m),
                     waits_for: None,
                 }
             })

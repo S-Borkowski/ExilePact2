@@ -79,9 +79,19 @@ crafting omen, bone, flux and catalyst from
 [crafting-mechanics.md](../../../../docs/crafting-helper/crafting-mechanics.md),
 each with its id, name, kind, effect (`transmute`, `augment`, `upgrade`,
 `alchemy`, `add`, `swap`, `remove`, `convert`, `desecrate`, `reveal`,
-`reroll-values`, `fracture`, `manual`), Minimum Modifier Level, the item
-groups it applies to, its highest item level (Gnawed bones: 64) and, for an
-omen, the currency it modifies, its side and its change.
+`reroll-values`, `fracture`, `mark`, `manual`), Minimum Modifier Level, the
+item groups it applies to, its highest item level (Gnawed bones: 64), its
+lowest (the Bloodvials: 65) and, for an omen, the currency it modifies, its
+side and its change.
+
+- **Mark currencies** (1.0.4): the 14 that leave a known mark carry a
+  `MarkSpec`: a Forgemark or a Bloodmark (`MarkKind`), the one side it goes
+  on (a Bloodvial replaces a suffix only) and their exact classes, which are
+  narrower than their groups; `Entry::fits_class` reads the exact ones. The
+  grade is the Minimum Modifier Level (none, 35, 50), and only the plain
+  Crimson Iron, Scarlet Hide and Vermilion Gold stop at item level 64. The
+  three Sanguar currencies and Bloodstone of Sevira have no `MarkSpec`: what
+  they leave is not established. No blueprint may name any of the 18 yet.
 
 - **Ids**: the English name in lower kebab case, apostrophes dropped
   (`Hinekora's Lock` is `hinekoras-lock`; `id_from_name`). The settings'
@@ -231,4 +241,5 @@ inline blueprints, 1.0.2's state-order exception for two steps bound to
 holds `rings-resist-whittle`'s old desecration, with no Necromancy omen,
 in `a_sided_desecration_needs_its_side_omen`; `modifier_count_conditions_parse`
 reads the two count keys). It also reads the spec's facts table against
-`NOT_ESTABLISHED`.
+`NOT_ESTABLISHED`, and holds every mark currency's mark, side, classes,
+grade and item levels (`each_mark_currency_names_its_classes_and_levels`).

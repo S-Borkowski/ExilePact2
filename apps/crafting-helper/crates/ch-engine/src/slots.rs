@@ -127,7 +127,8 @@ impl Slots {
 }
 
 /// What a removal step may aim at: a modifier that is not a target and not
-/// fractured, unrevealed or desecrated (a projected filler is one).
+/// fractured, unrevealed or desecrated (a projected filler is one, and so
+/// is a Forgemark or Bloodmark).
 pub(crate) fn removable(m: &ModInfo) -> bool {
     !matches!(m.role, Role::Wanted(_)) && !m.fractured && !m.unrevealed && !m.desecrated
 }
@@ -144,7 +145,10 @@ pub(crate) enum Takes {
 
 /// The positions in `st.mods` of what a removal may actually take: for an
 /// annulment every modifier (on its side) that is not fractured, unrevealed
-/// and desecrated ones included; for Omen of Light the desecrated ones.
+/// and desecrated ones included, and a Forgemark or Bloodmark
+/// (`bench-mark-removable`; for a swap's removal `swap-removal-takes-mark`,
+/// not established, so it is counted); for Omen of Light the desecrated
+/// ones, which a mark is not.
 pub(crate) fn at_risk(st: &State, takes: Takes) -> Vec<usize> {
     st.mods
         .iter()
@@ -163,13 +167,15 @@ pub(crate) fn at_risk(st: &State, takes: Takes) -> Vec<usize> {
 /// The position in `st.mods` of the one modifier Omen of Whittling is
 /// certain to take on `side`: on a Rare item whose every modifier's level
 /// is known, the lowest level is held by exactly one, a removable
-/// non-target on `side`, and no fractured modifier is at or below it.
+/// non-target on `side`, and no fractured modifier is at or below it. Never
+/// beside a Forgemark or Bloodmark, whose level is not known
+/// (`whittling-beside-mark`, not established).
 pub(crate) fn whittle_certain(st: &State, side: Option<Kind>) -> Option<usize> {
     let side = side?;
     if st.rarity != Some(BpRarity::Rare) || st.mods.is_empty() {
         return None;
     }
-    if st.mods.iter().any(|m| m.unrevealed || m.filler) {
+    if st.mods.iter().any(|m| m.unrevealed || m.filler || m.mark.is_some()) {
         return None;
     }
     let levels: Vec<u32> = st.mods.iter().map(|m| m.level).collect::<Option<_>>()?;

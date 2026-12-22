@@ -77,10 +77,9 @@ pub enum Effect {
     Omen,
     /// A modifier the player chooses becomes a Forgemark or a Bloodmark, or
     /// is marked to be raised a tier; the Forgemaster's Bench finishes it.
-    /// In the catalogue only: no goal takes it ([`Effect::serves`]), because
-    /// by what weights a mark rolls, and whether its result counts as
-    /// crafted, is not stated (crafting-mechanics.md § "Forgemarks and
-    /// Bloodmarks").
+    /// In the catalogue only: no goal takes it yet ([`Effect::serves`]).
+    /// What each leaves, and on what, is the entry's [`MarkSpec`]
+    /// (crafting-mechanics.md § "Forgemarks and Bloodmarks").
     Mark,
 }
 
@@ -137,7 +136,7 @@ impl ItemGroup {
     /// Weapon or Armour: each follows the group poe2db puts the class's
     /// essences under. A route that desecrates on the swords, the daggers
     /// or the Traps names `jawbone-new-weapons` in `relies_on`.
-    pub fn classes(self) -> &'static [&'static str] {
+    pub const fn classes(self) -> &'static [&'static str] {
         match self {
             Self::WeaponsAndQuivers => &[
                 "Wands",
@@ -273,6 +272,31 @@ pub struct OmenSpec {
     pub change: OmenChange,
 }
 
+/// The two marks the Forgemaster's Bench finishes. Not the Mark of the
+/// Abyssal Lord, which is a modifier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MarkKind {
+    Forgemark,
+    Bloodmark,
+}
+
+/// The mark part of a catalogue entry: which mark it leaves, and on what
+/// (docs/models/crafting-slots-spec.md, "Marks as recovery"). Its grade is
+/// the entry's `min_modifier_level`, its item-level limit the entry's
+/// `max_item_level` or `min_item_level`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+pub struct MarkSpec {
+    pub leaves: MarkKind,
+    /// The one side a modifier it replaces may be on; `None` for either.
+    pub side: Option<Side>,
+    /// The exact data classes it works on, narrower than the entry's
+    /// `groups`. Which class counts as a weapon or as armour is the reading
+    /// the bones use (not measured), and a vial's classes are its group's
+    /// less those poe2db lists no Bloodforged modifier for.
+    pub classes: &'static [&'static str],
+}
+
 /// One static catalogue entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub struct Entry {
@@ -284,12 +308,35 @@ pub struct Entry {
     /// Every modifier it adds is at least this level (Greater and Perfect
     /// currency, Ancient bones).
     pub min_modifier_level: Option<u32>,
-    /// The item groups it applies to; empty for any.
+    /// The item groups it applies to; empty for any. For a mark currency the
+    /// nearest groups: [`MarkSpec::classes`] is exact
+    /// ([`Entry::fits_class`] reads whichever holds).
     pub groups: &'static [ItemGroup],
-    /// The highest item level it may be used on (Gnawed bones: 64).
+    /// The highest item level it may be used on (Gnawed bones and the plain
+    /// Forgemark currencies: 64).
     pub max_item_level: Option<u32>,
+    /// The lowest item level it may be used on (the Bloodvials: 65).
+    pub min_item_level: Option<u32>,
     /// `Some` for an omen.
     pub omen: Option<OmenSpec>,
+    /// `Some` for a currency that leaves a Forgemark or a Bloodmark. `None`
+    /// for the Sanguar currencies and Bloodstone of Sevira, whose
+    /// [`Effect::Mark`] is all that is known: what the first leave once
+    /// forged, and what the last does, is not established.
+    pub mark: Option<MarkSpec>,
+}
+
+impl Entry {
+    /// Whether it is used on items of this data class.
+    pub fn fits_class(&self, class: &str) -> bool {
+        match &self.mark {
+            Some(mark) => mark.classes.contains(&class),
+            None => {
+                self.groups.is_empty()
+                    || ItemGroup::of_class(class).is_some_and(|g| self.groups.contains(&g))
+            }
+        }
+    }
 }
 
 const fn currency(id: &'static str, name: &'static str, effect: Effect, mml: Option<u32>) -> Entry {
@@ -301,7 +348,9 @@ const fn currency(id: &'static str, name: &'static str, effect: Effect, mml: Opt
         min_modifier_level: mml,
         groups: &[],
         max_item_level: None,
+        min_item_level: None,
         omen: None,
+        mark: None,
     }
 }
 
@@ -320,7 +369,9 @@ const fn omen(
         min_modifier_level: None,
         groups: &[],
         max_item_level: None,
+        min_item_level: None,
         omen: Some(OmenSpec { fits, side, change }),
+        mark: None,
     }
 }
 
@@ -339,7 +390,9 @@ const fn bone(
         min_modifier_level: mml,
         groups: group,
         max_item_level: max_ilvl,
+        min_item_level: None,
         omen: None,
+        mark: None,
     }
 }
 
@@ -352,15 +405,18 @@ const fn flux(id: &'static str, name: &'static str, effect: Effect) -> Entry {
         min_modifier_level: None,
         groups: &[],
         max_item_level: None,
+        min_item_level: None,
         omen: None,
+        mark: None,
     }
 }
 
-const fn mark(
+/// A mark currency whose result is not established: a Sanguar currency or
+/// Bloodstone of Sevira.
+const fn unread_mark(
     id: &'static str,
     name: &'static str,
     groups: &'static [ItemGroup],
-    mml: Option<u32>,
     max_ilvl: Option<u32>,
 ) -> Entry {
     Entry {
@@ -368,10 +424,50 @@ const fn mark(
         name,
         kind: Kind::Currency,
         effect: Effect::Mark,
-        min_modifier_level: mml,
+        min_modifier_level: None,
         groups,
         max_item_level: max_ilvl,
+        min_item_level: None,
         omen: None,
+        mark: None,
+    }
+}
+
+/// A currency that leaves a Forgemark, on either side.
+const fn forgemark(
+    id: &'static str,
+    name: &'static str,
+    groups: &'static [ItemGroup],
+    classes: &'static [&'static str],
+    mml: Option<u32>,
+    max_ilvl: Option<u32>,
+) -> Entry {
+    Entry {
+        min_modifier_level: mml,
+        mark: Some(MarkSpec {
+            leaves: MarkKind::Forgemark,
+            side: None,
+            classes,
+        }),
+        ..unread_mark(id, name, groups, max_ilvl)
+    }
+}
+
+/// A Bloodvial: a Bloodmark in a suffix's place, from item level 65.
+const fn bloodvial(
+    id: &'static str,
+    name: &'static str,
+    groups: &'static [ItemGroup],
+    classes: &'static [&'static str],
+) -> Entry {
+    Entry {
+        min_item_level: Some(65),
+        mark: Some(MarkSpec {
+            leaves: MarkKind::Bloodmark,
+            side: S,
+            classes,
+        }),
+        ..unread_mark(id, name, groups, None)
     }
 }
 
@@ -384,7 +480,9 @@ const fn catalyst(id: &'static str, name: &'static str, group: &'static [ItemGro
         min_modifier_level: None,
         groups: group,
         max_item_level: None,
+        min_item_level: None,
         omen: None,
+        mark: None,
     }
 }
 
@@ -400,8 +498,40 @@ const WEAPONS: &[ItemGroup] = &[ItemGroup::WeaponsAndQuivers];
 const ARMOUR: &[ItemGroup] = &[ItemGroup::Armour];
 const JEWELLERY: &[ItemGroup] = &[ItemGroup::Jewellery];
 const JEWELS: &[ItemGroup] = &[ItemGroup::Jewels];
-/// The mark currencies' "armour and belts".
+/// The mark currencies' "armour and belts", as the nearest groups.
 const ARMOUR_AND_BELTS: &[ItemGroup] = &[ItemGroup::Armour, ItemGroup::Jewellery];
+
+// The mark currencies' exact classes ([`MarkSpec::classes`]).
+const HIDE_CLASSES: &[&str] = &[
+    "Gloves",
+    "Boots",
+    "Helmets",
+    "Body Armours",
+    "Tower Shields",
+    "Crest Shields",
+    "Targes",
+    "Bucklers",
+    "Foci",
+    "Belts",
+];
+const GOLD_CLASSES: &[&str] = &["Amulets", "Rings"];
+const KOMAKI_CLASSES: &[&str] = &[
+    "Bows",
+    "Crossbows",
+    "Daggers",
+    "One Hand Maces",
+    "One Hand Swords",
+    "Quarterstaves",
+    "Spears",
+    "Staves",
+    "Talismans",
+    "Traps",
+    "Two Hand Maces",
+    "Two Hand Swords",
+    "Wands",
+];
+const ELDRA_CLASSES: &[&str] = &["Body Armours", "Boots", "Gloves", "Helmets"];
+const SEVIRA_CLASSES: &[&str] = &["Amulets", "Belts"];
 
 const P: Option<Side> = Some(Side::Prefix);
 const S: Option<Side> = Some(Side::Suffix);
@@ -446,29 +576,31 @@ pub const CATALOGUE: &[Entry] = &[
     currency("perfect-chaos-orb", "Perfect Chaos Orb", E::Swap, Some(50)),
     // The mark currencies 1.0 added (§ "Forgemarks and Bloodmarks"): in the
     // catalogue only, no blueprint action may name one. The groups are the
-    // nearest this crate has: a Hide or Sanguar Thread also marks belts but
-    // no amulet or ring, a Gold or Sanguar Oil amulets and rings but no
-    // belt, Komaki's Bloodvial no quiver, Rithva's no belt and Sevira's no
-    // ring.
-    mark("crimson-iron", "Crimson Iron", WEAPONS, None, None),
-    mark("sanguine-iron", "Sanguine Iron", WEAPONS, Some(35), None),
-    mark("sovereign-iron", "Sovereign Iron", WEAPONS, Some(50), None),
-    mark("scarlet-hide", "Scarlet Hide", ARMOUR_AND_BELTS, None, None),
-    mark("incurable-hide", "Incurable Hide", ARMOUR_AND_BELTS, Some(35), None),
-    mark("undying-hide", "Undying Hide", ARMOUR_AND_BELTS, Some(50), None),
-    mark("vermilion-gold", "Vermilion Gold", JEWELLERY, None, None),
-    mark("auric-gold", "Auric Gold", JEWELLERY, Some(35), None),
-    mark("eternal-gold", "Eternal Gold", JEWELLERY, Some(50), None),
-    mark("raw-bloodstone", "Raw Bloodstone", JEWELS, None, None),
-    mark("sanguar-resin", "Sanguar Resin", WEAPONS, None, Some(35)),
-    mark("sanguar-thread", "Sanguar Thread", ARMOUR_AND_BELTS, None, Some(35)),
-    mark("sanguar-oil", "Sanguar Oil", JEWELLERY, None, Some(35)),
-    mark("bloodvial-of-komaki", "Bloodvial of Komaki", WEAPONS, None, None),
-    mark("bloodvial-of-eldra", "Bloodvial of Eldra", ARMOUR, None, None),
-    mark("bloodvial-of-rithva", "Bloodvial of Rithva", JEWELLERY, None, None),
-    mark("bloodvial-of-sevira", "Bloodvial of Sevira", JEWELLERY, None, None),
+    // nearest this crate has; the classes beside them are exact. The item
+    // levels are the simulator's (`bench-mark-limits`), 64 read as the
+    // plain grade's alone; the grades' modifier levels are documented.
+    forgemark("crimson-iron", "Crimson Iron", WEAPONS, ItemGroup::WeaponsAndQuivers.classes(), None, Some(64)),
+    forgemark("sanguine-iron", "Sanguine Iron", WEAPONS, ItemGroup::WeaponsAndQuivers.classes(), Some(35), None),
+    forgemark("sovereign-iron", "Sovereign Iron", WEAPONS, ItemGroup::WeaponsAndQuivers.classes(), Some(50), None),
+    forgemark("scarlet-hide", "Scarlet Hide", ARMOUR_AND_BELTS, HIDE_CLASSES, None, Some(64)),
+    forgemark("incurable-hide", "Incurable Hide", ARMOUR_AND_BELTS, HIDE_CLASSES, Some(35), None),
+    forgemark("undying-hide", "Undying Hide", ARMOUR_AND_BELTS, HIDE_CLASSES, Some(50), None),
+    forgemark("vermilion-gold", "Vermilion Gold", JEWELLERY, GOLD_CLASSES, None, Some(64)),
+    forgemark("auric-gold", "Auric Gold", JEWELLERY, GOLD_CLASSES, Some(35), None),
+    forgemark("eternal-gold", "Eternal Gold", JEWELLERY, GOLD_CLASSES, Some(50), None),
+    forgemark("raw-bloodstone", "Raw Bloodstone", JEWELS, ItemGroup::Jewels.classes(), None, None),
+    // Raise a marked modifier one tier (documented); what is left once
+    // forged is not established. By their text the Thread also marks belts
+    // but no amulet or ring, and the Oil no belt.
+    unread_mark("sanguar-resin", "Sanguar Resin", WEAPONS, Some(35)),
+    unread_mark("sanguar-thread", "Sanguar Thread", ARMOUR_AND_BELTS, Some(35)),
+    unread_mark("sanguar-oil", "Sanguar Oil", JEWELLERY, Some(35)),
+    bloodvial("bloodvial-of-komaki", "Bloodvial of Komaki", WEAPONS, KOMAKI_CLASSES),
+    bloodvial("bloodvial-of-eldra", "Bloodvial of Eldra", ARMOUR, ELDRA_CLASSES),
+    bloodvial("bloodvial-of-rithva", "Bloodvial of Rithva", JEWELLERY, GOLD_CLASSES),
+    bloodvial("bloodvial-of-sevira", "Bloodvial of Sevira", JEWELLERY, SEVIRA_CLASSES),
     // Listed for a rare jewel with no effect text.
-    mark("bloodstone-of-sevira", "Bloodstone of Sevira", JEWELS, None, None),
+    unread_mark("bloodstone-of-sevira", "Bloodstone of Sevira", JEWELS, None),
     // Omens (§ "Omens").
     omen("omen-of-whittling", "Omen of Whittling", F::Currencies(CHAOS), None, C::RemoveLowestLevel),
     omen("omen-of-sinistral-erasure", "Omen of Sinistral Erasure", F::Currencies(CHAOS), P, C::Side),

@@ -1048,6 +1048,84 @@ fn a_mark_currency_is_refused_on_every_goal_with_the_reason() {
     }
 }
 
+/// What each mark currency leaves, on which classes and sides, at which
+/// grade and item level (docs/models/crafting-slots-spec.md, "Marks as
+/// recovery", the table of what fits).
+#[test]
+fn each_mark_currency_names_its_classes_and_levels() {
+    use catalogue::MarkKind::{Bloodmark, Forgemark};
+    let weapons_and_quivers = [
+        "Wands", "One Hand Maces", "One Hand Swords", "Daggers", "Sceptres", "Spears", "Bows", "Staves",
+        "Two Hand Maces", "Two Hand Swords", "Quarterstaves", "Crossbows", "Talismans", "Traps", "Quivers",
+    ];
+    let armour_and_belts = [
+        "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields", "Crest Shields", "Targes", "Bucklers", "Foci",
+        "Belts",
+    ];
+    let komaki = [
+        "Bows", "Crossbows", "Daggers", "One Hand Maces", "One Hand Swords", "Quarterstaves", "Spears", "Staves",
+        "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Wands",
+    ];
+    let eldra = ["Body Armours", "Boots", "Gloves", "Helmets"];
+    let (gold, sevira) = (["Amulets", "Rings"], ["Amulets", "Belts"]);
+    // Id, mark, classes, minimum modifier level, lowest and highest item level.
+    type Row<'a> = (&'a str, catalogue::MarkKind, &'a [&'a str], Option<u32>, Option<u32>, Option<u32>);
+    let table: [Row; 14] = [
+        ("crimson-iron", Forgemark, &weapons_and_quivers, None, None, Some(64)),
+        ("sanguine-iron", Forgemark, &weapons_and_quivers, Some(35), None, None),
+        ("sovereign-iron", Forgemark, &weapons_and_quivers, Some(50), None, None),
+        ("scarlet-hide", Forgemark, &armour_and_belts, None, None, Some(64)),
+        ("incurable-hide", Forgemark, &armour_and_belts, Some(35), None, None),
+        ("undying-hide", Forgemark, &armour_and_belts, Some(50), None, None),
+        ("vermilion-gold", Forgemark, &gold, None, None, Some(64)),
+        ("auric-gold", Forgemark, &gold, Some(35), None, None),
+        ("eternal-gold", Forgemark, &gold, Some(50), None, None),
+        ("raw-bloodstone", Forgemark, &["Jewels"], None, None, None),
+        ("bloodvial-of-komaki", Bloodmark, &komaki, None, Some(65), None),
+        ("bloodvial-of-eldra", Bloodmark, &eldra, None, Some(65), None),
+        ("bloodvial-of-rithva", Bloodmark, &gold, None, Some(65), None),
+        ("bloodvial-of-sevira", Bloodmark, &sevira, None, Some(65), None),
+    ];
+    for (id, leaves, classes, grade, lowest, highest) in table {
+        let e = catalogue::entry(id).unwrap_or_else(|| panic!("{id}"));
+        let mark = e.mark.unwrap_or_else(|| panic!("{id} leaves no mark"));
+        assert_eq!(mark.leaves, leaves, "{id}");
+        // A vial replaces a suffix only; a Forgemark goes on either side.
+        assert_eq!(mark.side, (leaves == Bloodmark).then_some(Side::Suffix), "{id}");
+        assert_eq!(
+            (e.min_modifier_level, e.min_item_level, e.max_item_level),
+            (grade, lowest, highest),
+            "{id}"
+        );
+        for class in catalogue::CLASSES {
+            assert_eq!(e.fits_class(class), classes.contains(class), "{id} on {class}");
+        }
+        assert_eq!(mark.classes.len(), classes.len(), "{id}: a class that is not the data's, or twice");
+    }
+
+    // The table is every currency that leaves a known mark. The four others
+    // of the effect keep the data they had and say no more.
+    let named: Vec<&str> = table.iter().map(|row| row.0).collect();
+    for e in catalogue::CATALOGUE {
+        assert_eq!(e.mark.is_some(), named.contains(&e.id), "{}", e.id);
+    }
+    for (id, highest) in [
+        ("sanguar-resin", Some(35)),
+        ("sanguar-thread", Some(35)),
+        ("sanguar-oil", Some(35)),
+        ("bloodstone-of-sevira", None),
+    ] {
+        let e = catalogue::entry(id).unwrap();
+        assert_eq!(e.effect, ch_blueprint::Effect::Mark, "{id}");
+        assert_eq!((e.min_modifier_level, e.min_item_level, e.max_item_level), (None, None, highest), "{id}");
+    }
+
+    // Control: anything else fits by its groups.
+    let rib = catalogue::entry("preserved-rib").unwrap();
+    assert!(rib.fits_class("Boots") && !rib.fits_class("Belts"));
+    assert!(catalogue::entry("chaos-orb").unwrap().fits_class("Belts"));
+}
+
 /// `first`, then an annulment, then `second`, on a jewel.
 fn after_an_annulment(first: &str, second: &str) -> Vec<String> {
     let text = format!(

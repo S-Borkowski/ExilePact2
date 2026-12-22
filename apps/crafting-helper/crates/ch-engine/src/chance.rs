@@ -243,7 +243,7 @@ fn key_of(st: &State, bindings: &Bindings) -> String {
         .iter()
         .map(|m| {
             format!(
-                "{:?}|{}{}{}{}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{:?}",
+                "{:?}|{}{}{}{}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{:?}|{:?}",
                 m.side,
                 u8::from(m.fractured),
                 u8::from(m.desecrated),
@@ -255,6 +255,7 @@ fn key_of(st: &State, bindings: &Bindings) -> String {
                 m.family,
                 m.level,
                 u8::from(m.filler),
+                m.mark,
                 m.waits_for
             )
         })

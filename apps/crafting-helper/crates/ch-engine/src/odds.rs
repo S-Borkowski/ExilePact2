@@ -15,10 +15,11 @@ use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
 
 use crate::catalogue::data_entries;
 use crate::conflict;
-use crate::context::{item_rarity, kind_of, side_word, Ctx, ModInfo, Role, State};
+use crate::context::{item_rarity, kind_of, side_of, side_word, Ctx, ModInfo, Role, State};
 use crate::flux::flux_odds;
 use crate::fracture::fracture_odds;
-use crate::route::{desecration_bone, ChosenAction};
+use crate::route::{desecration_bone, BenchMark, ChosenAction, MarkLoss};
+use crate::slots::{at_risk, Takes, SIDES};
 
 /// The odds basis note of a slam with Omen of Catalysing Exaltation.
 pub const CATALYST_NOTE: &str =
@@ -463,8 +464,13 @@ pub(crate) fn removal_random(st: &State, side: Option<Kind>) -> Odds {
 
 /// `ch-data`'s removal odds on the joined item; on an item the projection
 /// changed, the same rules read off its modifiers (a placed target or a
-/// filler has no known level).
+/// filler has no known level). A whittle that may take a Forgemark or
+/// Bloodmark is unknown on either.
 fn removal_odds(st: &State, side: Option<Kind>, rule: Removal) -> Odds {
+    let beside_mark = |m: &ModInfo| m.mark.is_some() && side.is_none_or(|s| s == m.side);
+    if rule == Removal::Whittle && st.mods.iter().any(beside_mark) {
+        return Odds::unknown(WHITTLE_BESIDE_MARK);
+    }
     if !st.projected {
         return ch_data::removal_odds(&st.join, &st.wanted_positions(), side, rule);
     }
@@ -530,6 +536,119 @@ fn removal_odds(st: &State, side: Option<Kind>, rule: Removal) -> Odds {
             }
         }
     }
+}
+
+/// Why the removal of Omen of Whittling's Chaos Orb is not known beside a
+/// Forgemark or Bloodmark.
+const WHITTLE_BESIDE_MARK: &str = "which modifier Omen of Whittling takes beside a Forgemark or \
+     Bloodmark, whose modifier level is not known (whittling-beside-mark: not established)";
+
+/// The basis note of an add beside a Forgemark or Bloodmark.
+const MARK_NO_FAMILY: &str = "the Forgemark or Bloodmark on the item taken to exclude no family \
+     (bench-mark-fills-slot: simulator (Craft of Exile 2), not measured in game)";
+
+/// The Forgemarks and Bloodmarks the action's removal may take, with the
+/// chance it takes one (docs/models/crafting-slots-spec.md, "Marks as
+/// recovery", "Losing a mark before the forge"): an Orb of Annulment's, a
+/// Chaos Orb's, a swap currency's (adding `target`, when the step is bound
+/// to one), and a bone's on a full side, or on a full item with no
+/// Necromancy omen. `None` when it removes nothing or no mark is at risk:
+/// never with Omen of Light, whose take is desecrated, nor under a `forced`
+/// conflict value, whose take has a family.
+pub(crate) fn mark_loss(
+    ctx: &Ctx,
+    st: &State,
+    action: &ChosenAction,
+    target: Option<usize>,
+) -> Option<MarkLoss> {
+    if !st.mods.iter().any(|m| m.mark.is_some()) {
+        return None;
+    }
+    let omen_side = action.side.map(kind_of);
+    let rule = match action.effect {
+        Effect::Remove | Effect::Swap if !action.data_backed => match removal_rule(action) {
+            Removal::Desecrated => Takes::Desecrated,
+            Removal::Random | Removal::Whittle => Takes::Any(omen_side),
+        },
+        _ if action.data_backed && action.removes => {
+            if conflict::forced_removal(ctx, st, &action.uses, target).is_some() {
+                return None;
+            }
+            Takes::Any(match target {
+                Some(t) => swap_removal_side(ctx, st, action, t),
+                None => omen_side,
+            })
+        }
+        Effect::Desecrate => {
+            let full = match omen_side {
+                Some(side) => st.free(side) == 0,
+                None => SIDES.into_iter().all(|side| st.free(side) == 0),
+            };
+            if !full {
+                return None;
+            }
+            Takes::Any(omen_side)
+        }
+        _ => return None,
+    };
+    let risk = at_risk(st, rule);
+    let marks: Vec<BenchMark> = risk
+        .iter()
+        .filter_map(|&i| {
+            let m = &st.mods[i];
+            m.mark.map(|mark| BenchMark {
+                kind: mark.kind,
+                side: side_of(m.side),
+                currency: mark.currency.map(str::to_string),
+            })
+        })
+        .collect();
+    if marks.is_empty() {
+        return None;
+    }
+    let odds = if removal_rule(action) == Removal::Whittle {
+        Odds::unknown(WHITTLE_BESIDE_MARK)
+    } else {
+        let removals = if has_omen_change(action, OmenChange::RemoveTwo) {
+            2
+        } else {
+            1
+        };
+        mark_loss_odds(marks.len(), risk.len(), removals, action.data_backed)
+    };
+    Some(MarkLoss {
+        marks,
+        of: risk.len(),
+        odds,
+    })
+}
+
+/// The chance that `removals` (one, or two with Omen of Greater Annulment)
+/// random takes among `of` modifiers include one of the `marks`, each
+/// modifier as likely. The basis names its weakest link first.
+fn mark_loss_odds(marks: usize, of: usize, removals: usize, swap: bool) -> Odds {
+    let fact = if swap {
+        "swap-removal-takes-mark: not established"
+    } else {
+        "bench-mark-removable: simulator (Craft of Exile 2), not measured in game"
+    };
+    let facts = format!("each as likely (removal-equally-likely: not established; {fact})");
+    let (marks, of) = (marks as u64, of as u64);
+    if removals == 2 && of >= 2 {
+        let pairs = |n: u64| n * n.saturating_sub(1) / 2;
+        return Odds::known(
+            pairs(of) - pairs(of - marks),
+            pairs(of),
+            &format!(
+                "pairs of modifiers the two removals may take hold a Forgemark or Bloodmark, {facts}"
+            ),
+        );
+    }
+    Odds::known(
+        marks,
+        of,
+        &format!("modifiers the removal may take are a Forgemark or Bloodmark, {facts}"),
+    )
 }
 
 /// The sides one random add of this action can land on: the side omen's,
@@ -688,8 +807,25 @@ pub(crate) fn with_basis_note(odds: Odds, note: &str) -> Odds {
 /// several targets: certain, weights aside, when the pool's exclusions
 /// leave only aims whose every tier counts, and certain not to hit when
 /// they leave every aim out and the weights cannot say so; unknown when a
-/// tier in the pool has no real weight (`Pool::unweighed`).
+/// tier in the pool has no real weight (`Pool::unweighed`). A Forgemark or
+/// Bloodmark on the item takes its slot and excludes no family, and the
+/// basis says so.
 pub(crate) fn add_chance(
+    ctx: &Ctx,
+    st: &State,
+    aims: &[usize],
+    sides: &[Kind],
+    min_modifier_level: Option<u32>,
+) -> Odds {
+    let odds = pool_chance(ctx, st, aims, sides, min_modifier_level);
+    if st.mods.iter().any(|m| m.mark.is_some()) {
+        with_basis_note(odds, MARK_NO_FAMILY)
+    } else {
+        odds
+    }
+}
+
+fn pool_chance(
     ctx: &Ctx,
     st: &State,
     aims: &[usize],
@@ -721,8 +857,10 @@ pub(crate) fn add_chance(
         }
     }
     let mut families: Vec<String> = Vec::new();
-    // A projected filler takes its slot and excludes no family.
-    for m in st.mods.iter().filter(|m| !m.unrevealed && !m.filler) {
+    // A projected filler takes its slot and excludes no family; neither does
+    // a Forgemark or Bloodmark, which joins no modifier.
+    let counted = |m: &&ModInfo| !m.unrevealed && !m.filler && m.mark.is_none();
+    for m in st.mods.iter().filter(counted) {
         if m.mod_id.is_none() {
             return Odds::unknown(format!(
                 "the modifier `{}` did not join the data",

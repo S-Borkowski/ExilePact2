@@ -16,7 +16,7 @@ use ch_blueprint::catalogue::{
     bones_for, entry, Currency, Effect, ItemGroup, OmenChange, GREATER_OMEN, SIDE_OMEN,
 };
 use ch_blueprint::{Action, Binding, Goal, Rarity as BpRarity, SideRule, Spanned, Step, When};
-use ch_data::{Kind, Section};
+use ch_data::{Kind, Odds, Section};
 
 use crate::catalogue::data_entries;
 use crate::conflict;
@@ -25,12 +25,13 @@ use crate::context::{
 };
 use crate::flux;
 use crate::odds::{
-    add_sides, has_omen_change, is_essence_swap, step_odds, swap_removal_side, with_basis_note,
+    add_sides, has_omen_change, is_essence_swap, mark_loss, step_odds, swap_removal_side,
+    with_basis_note,
 };
 use crate::reroll::{self, is_swap_step};
 use crate::route::{
     essence_adds, essence_fits_rarity, greater_fits, hardest, try_alternative, AltProblem,
-    ChosenAction, Leaves, LordOmen, Placed, Rejection, Skipped, SplitOutcome, Stall, StepHit,
+    ChosenAction, Leaves, LordOmen, MarkLoss, Placed, Rejection, Skipped, SplitOutcome, Stall, StepHit,
     StepMiss, StepRisk, StepView,
 };
 use crate::slots::{at_risk, removable, whittle_certain, Slots, Takes, SIDES};
@@ -756,7 +757,12 @@ fn fit(
         }
         Effect::Swap if !chosen.data_backed && is_whittle(&chosen) => {
             if whittle_certain(st, side).is_none() {
-                return unfit("the whittle is not certain");
+                return unfit(if st.mods.iter().any(|m| m.mark.is_some()) {
+                    "the whittle is not certain beside a Forgemark or Bloodmark \
+                     (whittling-beside-mark: not established)"
+                } else {
+                    "the whittle is not certain"
+                });
             }
             // The first annulment after it that fits decides: the whittle
             // is worth it only when that annulment could take a target.
@@ -1207,17 +1213,22 @@ pub(crate) fn view_with(
         Some(t) => Some(reroll::swap_odds(ctx, st, &pick.action, t)),
         None => step_odds(ctx, st, goal, &pick.aims, &pick.action),
     };
-    let odds = odds.map(|o| {
+    let on_projection = |o: Odds| {
         if st.projected {
             with_basis_note(o, "if the earlier steps hit")
         } else {
             o
         }
-    });
+    };
+    let odds = odds.map(on_projection);
     let instead_of_desecration = desecration_passed_over(ctx, st, steps, bindings, pick.index);
     let certain = step_certain(ctx, st, step, &pick);
     let miss = miss_kind(step, &pick.action, certain);
     let risk = step_risk(ctx, st, step, &pick, miss);
+    let mark_loss = mark_loss(ctx, st, &pick.action, pick.target).map(|loss| MarkLoss {
+        odds: on_projection(loss.odds),
+        ..loss
+    });
     let placed = safe_swap.map(|_| {
         if certain {
             Placed::Certain
@@ -1247,6 +1258,7 @@ pub(crate) fn view_with(
         reach: None,
         outcomes: Vec::new(),
         risk,
+        mark_loss,
         tries: None,
         expected_uses: BTreeMap::new(),
     }
@@ -1410,6 +1422,7 @@ pub(crate) fn projected_mod(side: Kind, role: Role) -> ModInfo {
         role,
         level: None,
         filler: false,
+        mark: None,
         waits_for: None,
     }
 }

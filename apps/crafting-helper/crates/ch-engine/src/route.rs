@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use ch_blueprint::catalogue::{
-    self, bones_for, Currency, Effect, Entry, ItemGroup, OmenChange, EXALTED_ORBS,
+    self, bones_for, Currency, Effect, Entry, ItemGroup, MarkKind, OmenChange, EXALTED_ORBS,
     GREATER_EXALTATION, GREATER_OMEN, LORD_CLASSES, LORD_OMEN, LORD_OMENS, SIDE_OMEN,
 };
 use ch_blueprint::{Action, Binding, Goal, Order, Rarity as BpRarity, Side, Spanned, Step, When};
@@ -29,7 +29,7 @@ use crate::context::{
 use crate::engine::{Engine, Resolved};
 use crate::flux;
 use crate::fracture;
-use crate::odds::{step_odds, target_difficulty};
+use crate::odds::{mark_loss, step_odds, target_difficulty};
 use crate::reroll;
 use crate::slots::SIDES;
 use crate::state_order;
@@ -160,6 +160,13 @@ pub struct StepView {
     /// on every other step, and in a listed route.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub risk: Option<StepRisk>,
+    /// Either order: a step whose removal may take a Forgemark or Bloodmark
+    /// the item holds, with the chance it takes one
+    /// (docs/models/crafting-slots-spec.md, "Marks as recovery"). Such a
+    /// take is no miss: the mark is not a target. `None` on every other
+    /// step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark_loss: Option<MarkLoss>,
     /// State order, in a route's preview: the step's average tries, its
     /// expected uses on an attempt that reaches it, misses and loops
     /// counted (docs/models/crafting-slots-spec.md, "Route chance and
@@ -185,6 +192,30 @@ pub struct StepView {
 pub struct StepRisk {
     pub targets: Vec<String>,
     pub of: usize,
+}
+
+/// A Forgemark or Bloodmark on the item, not forged yet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BenchMark {
+    pub kind: MarkKind,
+    /// The side it fills a slot on: the modifier's it replaced.
+    pub side: Side,
+    /// The catalogue id of the currency that left it, where that is known:
+    /// a Bloodmark's from the vial its line names.
+    pub currency: Option<String>,
+}
+
+/// The marks a step's removal may take ([`StepView::mark_loss`]): those
+/// among what it may take, in the item's order, out of how many modifiers
+/// it may take in all, targets counted.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MarkLoss {
+    pub marks: Vec<BenchMark>,
+    pub of: usize,
+    /// The chance it takes one of them, its basis naming the facts it rests
+    /// on with their labels; unknown with Omen of Whittling
+    /// (`whittling-beside-mark`).
+    pub odds: Odds,
 }
 
 /// What a projected step's hit leads to.
@@ -956,6 +987,7 @@ pub(crate) fn pick_step(
     let odds = action
         .as_ref()
         .and_then(|a| step_odds(ctx, st, goal, &aims, a));
+    let mark_loss = action.as_ref().and_then(|a| mark_loss(ctx, st, a, target));
     StepPick::Take(Box::new(StepView {
         id,
         say: step.say.get_ref().clone(),
@@ -977,6 +1009,7 @@ pub(crate) fn pick_step(
         reach: None,
         outcomes: Vec::new(),
         risk: None,
+        mark_loss,
         tries: None,
         expected_uses: BTreeMap::new(),
     }))
@@ -1607,7 +1640,6 @@ fn alternative_on(
         return Err(AltProblem::Unfit(format!("`{written}` is not a currency")));
     };
     let class = ctx.data.class.as_str();
-    let group = ItemGroup::of_class(class);
     let (uses, name, effect, mml, data_backed, removes) = match currency {
         Currency::Static(e) => {
             if ctx.is_blocked(e.id) {
@@ -1616,7 +1648,7 @@ fn alternative_on(
             if essence_for.is_some() {
                 return Err(AltProblem::Unfit(format!("`{written}` is not an essence")));
             }
-            if !e.groups.is_empty() && !group.is_some_and(|g| e.groups.contains(&g)) {
+            if !e.fits_class(class) {
                 return Err(AltProblem::Unfit(format!(
                     "`{written}` is not used on {class}"
                 )));
