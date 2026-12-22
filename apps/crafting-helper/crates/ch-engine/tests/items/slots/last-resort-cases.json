@@ -1308,6 +1308,149 @@
           ]
         }
       }
+    },
+    {
+      "id": "bloodforged-target-family-suffix-first",
+      "about": "Two junk suffixes, and the second shares the Bloodforged target's family: it is the one marked, not the first listed, because the forge gives nothing of a family still on the item and the mark takes it off. The suffix side is full, so close-a-side starts too: its closed side is there and nothing else is left to do.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40},
+        {"alias": "junk-s2", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-family-not-markable",
+      "about": "A junk prefix shares the Bloodforged target's family. A Bloodmark takes a suffix, so the prefix stays and the forge cannot give the target: no mark is made, the route takes no removal for it, and nothing finishes. close-a-side does not start: both sides are open.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-family-of-another-target",
+      "about": "Another target, s1, shares the Bloodforged target's family. The two can never be on one item, and a target is never marked: no mark, and no route. close-a-side does not start: both sides are open.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48, "family": "f"},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f"},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-bloodmark-beside-its-family",
+      "about": "The item already holds a Bloodmark, beside a junk suffix of the Bloodforged target's family. The forge cannot give the target while that suffix is on the item, so the mark is awaited by nothing and the forge is no candidate: no route.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "mark-s", "role": "junk", "mark": "bloodmark", "vial": "bloodvial-of-rithva"},
+        {"alias": "junk-s2", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "route-cannot-finish"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
     }
   ]
 }

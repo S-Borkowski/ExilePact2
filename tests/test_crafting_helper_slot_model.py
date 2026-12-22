@@ -3364,12 +3364,13 @@ class LastResort(unittest.TestCase):
                 self.assertEqual(None if got.kind else [s.record["goal"] for s in got.steps], want)
         # the case reader refuses what no craft can hold
         target = {"alias": "b1", "side": "suffix", "pool": "bloodforged"}
-        for bad in ([target, dict(target, alias="b2")], [dict(target, side="prefix")], [dict(target, family="f")],
+        for bad in ([target, dict(target, alias="b2")], [dict(target, side="prefix")], [dict(target, essence="e")],
                     [dict(target, vials=["auric-gold"])], [dict(target, forge_pool=["plain"])],
                     [dict(target, vials=["bloodvial-of-sevira"])]):  # beside a Bloodmark with no vial named
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 sm.case_from_dict(dict(marked_dict(), targets=bad))
         sm.case_from_dict(dict(marked_dict(), targets=[target]))  # control
+        sm.case_from_dict(dict(marked_dict(), targets=[dict(target, family="f")]))  # a family is allowed
 
 
 LAST_RESORT_CASES = CASES.with_name("last-resort-cases.json")
