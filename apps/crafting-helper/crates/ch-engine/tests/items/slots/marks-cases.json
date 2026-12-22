@@ -704,13 +704,13 @@
     },
     {
       "id": "mark-held-forgemarks",
-      "about": "An item grabbed with a plain Forgemark on its prefix side and an Upgrading one on its suffix side, both switches off. Each fills its slot; what the Upgrading one stands for is not in its text, and it is no target. The one missing target is desecrated and revealed beside them, and one forge finishes both.",
+      "about": "An item grabbed with a Greater Forgemark on its prefix side and an Upgrading one on its suffix side, both switches off. Each fills its slot; what the Upgrading one stands for is not in its text, and it is no target. The one missing target is desecrated and revealed beside them, and one forge finishes both.",
       "class": "Rings",
       "rarity": "rare",
-      "item_level": 64,
+      "item_level": 65,
       "prefixes": [
         {"alias": "p1", "role": "target", "level": 60},
-        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "plain"}
+        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "greater"}
       ],
       "suffixes": [
         {"alias": "mark-s1", "role": "junk", "mark": "forgemark", "grade": "upgrading"}

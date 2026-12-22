@@ -9,7 +9,7 @@
 //! bone's level 40 when the route's desecration takes one
 //! (`ancient-bone-reveal-level`).
 
-use ch_blueprint::catalogue::{self, Effect, OmenChange};
+use ch_blueprint::catalogue::{self, Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
 use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
 
@@ -625,7 +625,8 @@ pub(crate) fn mark_loss(
         } else {
             1
         };
-        mark_loss_odds(marks.len(), risk.len(), removals, action.data_backed)
+        let forgemark = marks.iter().any(|m| m.kind == MarkKind::Forgemark);
+        mark_loss_odds(marks.len(), risk.len(), removals, action.data_backed, forgemark)
     };
     Some(MarkLoss {
         marks,
@@ -636,10 +637,15 @@ pub(crate) fn mark_loss(
 
 /// The chance that `removals` (one, or two with Omen of Greater Annulment)
 /// random takes among `of` modifiers include one of the `marks`, each
-/// modifier as likely. The basis names its weakest link first.
-fn mark_loss_odds(marks: usize, of: usize, removals: usize, swap: bool) -> Odds {
+/// modifier as likely. The basis names its weakest link first, and with a
+/// `forgemark` among them that the simulator's counts are taken to hold for
+/// one: which kind of mark its tries used is not recorded.
+fn mark_loss_odds(marks: usize, of: usize, removals: usize, swap: bool, forgemark: bool) -> Odds {
     let fact = if swap {
         "swap-removal-takes-mark: not established"
+    } else if forgemark {
+        "bench-mark-removable: simulator (Craft of Exile 2), not measured in game, on marks of a \
+         kind not recorded; taken to hold for a Forgemark"
     } else {
         "bench-mark-removable: simulator (Craft of Exile 2), not measured in game"
     };

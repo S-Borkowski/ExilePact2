@@ -122,7 +122,9 @@ side and its change.
   modifier on a `LORD_CLASSES` class and the omen is not blocked, and
   nothing otherwise (the spec's "`lord-omen`"; the engine resolves it).
   `mark` (1.0.4), on a `mark` step, is the first of `MARK_CURRENCIES` that
-  fits the item and the missed modifier's side; `forge`, on a `forge` step,
+  fits the item and the missed modifier's side: the lowest Forgemark grade
+  first (since 1.0.5), then the Bloodvials. `forgemark_currencies(class)`
+  gives a class's Forgemark currencies in that order. `forge`, on a `forge` step,
   is the Forgemaster's Bench, which nothing blocks and no cost counts.
 - **Fact ids**: `NOT_ESTABLISHED` lists exactly the ids of the rows
   labelled not established or simulator in the spec's facts table, in its

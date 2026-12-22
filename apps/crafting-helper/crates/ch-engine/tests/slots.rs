@@ -16,6 +16,7 @@ mod common;
 
 use ch_engine::ch_blueprint::Side;
 use ch_engine::ch_data::Section;
+use ch_engine::ch_item::Forgemark;
 use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepView, Target};
 use common::{crate_dir, engine, item, items_path, parse, shipped};
 use serde_json::Value;
@@ -356,7 +357,8 @@ fn fixture(case: &str) -> Option<Fixture> {
 /// One case of `marks-cases.json`: the modifier behind each alias of its
 /// abstract item (the item text is built from them, on the side and in the
 /// order the case has them), and its targets. Real affix names, tiers and
-/// ranges from the data; the Bloodmark's measured form.
+/// ranges from the data; the Bloodmark's and the Upgrading Forgemark's
+/// measured forms, and the Greater Forgemark's assumed wording.
 struct MarksFixture {
     mods: &'static [(&'static str, &'static str)],
     targets: Table,
@@ -382,6 +384,8 @@ const T_WRONG_SUFFIX: &str =
 const T_WRONG_PREFIX: &str =
     "{ Desecrated Prefix Modifier \"Amanamu's\" (Tier: 1) — Remnant }\nRemnants you create have 12(8-15)% increased effect\n";
 const T_BLOODMARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
+const T_FORGEMARK: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nGreater Forgemark — Unscalable Value\n";
+const T_UPGRADING: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nUpgrading Forgemark — Unscalable Value\n";
 
 /// Mana T5, Life T4 and Fire Resistance T5, and Skill Speed missing.
 const REVEAL_TARGETS: Table = &[
@@ -397,7 +401,7 @@ const ESSENCE_TARGETS: Table = &[("s1", "suffix-increased-mana-regeneration-rate
 
 fn marks_fixture(case: &str) -> Option<MarksFixture> {
     Some(match case {
-        "mark-wrong-reveal-suffix" => MarksFixture {
+        "mark-wrong-reveal-suffix" | "mark-wrong-reveal-suffix-vial" => MarksFixture {
             mods: &[("p1", T_MANA), ("p2", T_LIFE), ("s1", T_FIRE), ("junk-d1", T_WRONG_SUFFIX)],
             targets: REVEAL_TARGETS,
         },
@@ -410,7 +414,9 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
             ],
             targets: REVEAL_TARGETS,
         },
-        "mark-missed-essence-suffix" | "mark-below-item-level-65" => MarksFixture {
+        "mark-missed-essence-suffix"
+        | "mark-plain-grade-at-item-level-64"
+        | "mark-below-item-level-65" => MarksFixture {
             mods: &[("junk-p1", T_ACCURACY), ("junk-c1", T_CRAFTED)],
             targets: ESSENCE_TARGETS,
         },
@@ -430,7 +436,7 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
                 ("s3", SKILL_SPEED, None),
             ],
         },
-        "mark-second-bloodmark" => MarksFixture {
+        "mark-second-bloodmark" | "mark-forgemark-beside-bloodmark" => MarksFixture {
             mods: &[
                 ("p1", T_MANA),
                 ("p2", T_LIFE),
@@ -443,7 +449,7 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
                 ("s1", SKILL_SPEED, None),
             ],
         },
-        "mark-prefix-miss-forgemarks-off" => MarksFixture {
+        "mark-prefix-miss-forgemark" => MarksFixture {
             mods: &[("p1", T_MANA), ("junk-d1", T_WRONG_PREFIX), ("s1", T_FIRE)],
             targets: &[
                 ("p1", MANA, Some(5)),
@@ -458,6 +464,10 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
         "mark-held-switch-off" => MarksFixture {
             mods: &[("p1", T_MANA), ("p2", T_LIFE), ("mark-s1", T_BLOODMARK)],
             targets: PREFIX_TARGETS,
+        },
+        "mark-held-forgemarks" => MarksFixture {
+            mods: &[("p1", T_MANA), ("mark-p1", T_FORGEMARK), ("mark-s1", T_UPGRADING)],
+            targets: &[("p1", MANA, Some(5)), ("s1", FIRE, Some(5))],
         },
         "mark-loss-one-in-four" | "mark-loss-one-in-six" => MarksFixture {
             mods: &[
@@ -504,16 +514,27 @@ fn marks_item(case: &Value, fx: &MarksFixture, out: &mut Vec<String>) -> ch_engi
     let written = case["prefixes"].as_array().unwrap().iter().chain(case["suffixes"].as_array().unwrap());
     let flag = |m: &Value, key: &str| m[key].as_bool().unwrap_or(false);
     let wanted: Vec<_> = written
-        .map(|m| (flag(m, "desecrated"), flag(m, "crafted"), m["mark"] == "bloodmark"))
+        .map(|m| (flag(m, "desecrated"), flag(m, "crafted"), m["mark"].as_str(), m["grade"].as_str()))
         .collect();
+    let mark = |m: &ch_engine::ch_item::Modifier| match (&m.bloodmark, m.forgemark) {
+        (Some(_), _) => Some("bloodmark"),
+        (None, Some(_)) => Some("forgemark"),
+        (None, None) => None,
+    };
+    let grade = |f: Forgemark| match f {
+        Forgemark::Plain => "plain",
+        Forgemark::Greater => "greater",
+        Forgemark::Perfect => "perfect",
+        Forgemark::Upgrading => "upgrading",
+    };
     let got: Vec<_> = it
         .modifiers
         .iter()
-        .map(|m| (m.desecrated, m.crafted, m.bloodmark.is_some()))
+        .map(|m| (m.desecrated, m.crafted, mark(m), m.forgemark.map(grade)))
         .collect();
     if got != wanted {
         out.push(format!(
-            "{id}: (desecrated, crafted, Bloodmark) is {got:?} on the item, {wanted:?} in the case"
+            "{id}: (desecrated, crafted, mark, grade) is {got:?} on the item, {wanted:?} in the case"
         ));
     }
     it

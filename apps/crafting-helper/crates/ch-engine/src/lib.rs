@@ -53,8 +53,9 @@
 //!   desecrated nor crafted. A Fracturing Orb neither counts nor picks it,
 //!   and Omen of Whittling is never certain beside it. A step whose removal
 //!   may take one carries [`StepView::mark_loss`] ([`MarkLoss`]): which
-//!   marks, among how many modifiers, and the chance. Only a Bloodmark is
-//!   read from an item.
+//!   marks, among how many modifiers, and the chance. A Forgemark read
+//!   from an item has the grade its line names; one in a wording the item
+//!   reader does not know refuses the item ([`Refusal::UnknownMark`]).
 //! - Forgemarks and Bloodmarks as recovery (the spec's "Marks as
 //!   recovery"), in state order: with the craft's marks switch on
 //!   ([`Engine::plan_with_marks`], [`Engine::start_with_marks`],
@@ -63,8 +64,8 @@
 //!   ([`StepView::marking`]), and an item that holds a mark ends at the
 //!   Forgemaster's Bench, whatever the switch says ([`ForgeStep`]).
 //!   [`Engine::mark_offer`] says what turning the switch on would give
-//!   ([`MarkOffer`]). No Forgemark is planned yet: how the game copies one
-//!   has not been measured ([`StepView::instead_of_forgemark`]).
+//!   ([`MarkOffer`]). A mark step takes the lowest Forgemark grade that
+//!   fits, and a Bloodvial last.
 //! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
 //!   better route while guiding"): [`Engine::remainder`], the guide's own
 //!   blueprint planned from the item now with its `[[start]]` conditions
@@ -106,7 +107,9 @@
 //!   step's and a route's average cost from their expected uses, the cost
 //!   per finished item with a typed base price, the partial total naming
 //!   what it leaves out, the headline in Exalted, Chaos and Divine Orbs
-//!   with its per-currency breakdown ([`cost::three_units`]), and the
+//!   with its per-currency breakdown ([`cost::three_units`]), an amount as
+//!   one carried between the three orbs, which is how a cost is shown
+//!   ([`cost::carried`]: `1 Divine, 3 Chaos, 15 Exalted`), and the
 //!   routes compared by cost only when every currency of every compared
 //!   route has a price, by uses otherwise.
 //!

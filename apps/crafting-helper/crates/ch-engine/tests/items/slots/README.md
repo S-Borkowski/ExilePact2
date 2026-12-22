@@ -104,7 +104,7 @@ behind its aliases itself. Every one is a rare ring.
 | `mark-prefix-miss-forgemark` | A wrong desecrated prefix: a vial replaces a suffix only, a Forgemark goes on either side. |
 | `mark-forge-last` | A Bloodmark held while two prefix targets are missing: the forge comes after both. |
 | `mark-held-switch-off` | A Bloodmark held with the switch off: the route still ends at the forge. |
-| `mark-held-forgemarks` | A plain and an Upgrading Forgemark held: each keeps its slot, one forge finishes both. |
+| `mark-held-forgemarks` | A Greater and an Upgrading Forgemark held: each keeps its slot, one forge finishes both. |
 | `mark-loss-one-in-four`, `mark-loss-one-in-six` | A plain annulment beside one Bloodmark, on an item with four modifiers and with six. |
 | `mark-waits-for-the-same-side-exalt` | A suffix exalt can still place the missing target beside the wrong reveal: the mark step waits, as Omen of Light does. |
 

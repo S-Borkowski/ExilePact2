@@ -63,7 +63,10 @@ relies_on = [
     "bench-mark-fills-slot",
     "bench-mark-removable",
     "forge-marks-fractured",
+    "forgemark-ordinary-pool",
     "bench-mark-limits",
+    "forgemark-grade-wording",
+    "bloodforged-vial-split",
     "swap-removal-takes-mark",
     "whittling-beside-mark",
 ]

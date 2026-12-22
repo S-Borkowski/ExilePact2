@@ -1272,7 +1272,6 @@ pub(crate) fn view_with(
     };
     let odds = odds.map(on_projection);
     let instead_of_desecration = desecration_passed_over(ctx, st, steps, bindings, pick.index);
-    let instead_of_forgemark = marks::instead_of_forgemark(ctx, st, steps, bindings, &pick);
     let marking = marks::marking(st, &pick);
     let forge = (goal == Goal::Forge).then(|| marks::forge_step(ctx, st));
     let certain = step_certain(ctx, st, step, &pick);
@@ -1304,7 +1303,7 @@ pub(crate) fn view_with(
         action: Some(pick.action),
         odds,
         instead_of_desecration,
-        instead_of_forgemark,
+        instead_of_forgemark: None,
         swap,
         hit: None,
         miss: Some(miss),

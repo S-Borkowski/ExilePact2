@@ -965,7 +965,9 @@ fn a_route_with_a_mark_counts_the_vial() {
          +23(21-25)% to Cold Resistance\n",
     );
     let list = common::targets(&[("suffix-increased-mana-regeneration-rate", Some(2))]);
-    let plan = common::shipped().plan_with_marks(&it, &list, &[], true).unwrap();
+    // The Forgemark currencies are tried first; blocked, the vial is left.
+    let golds = common::blocked(&["vermilion-gold", "auric-gold", "eternal-gold"]);
+    let plan = common::shipped().plan_with_marks(&it, &list, &golds, true).unwrap();
     let route = plan
         .routes
         .iter()

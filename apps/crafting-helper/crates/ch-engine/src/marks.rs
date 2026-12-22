@@ -23,11 +23,6 @@ use crate::route::{remainder_for, BenchMark, ChosenAction, Route, StepView};
 use crate::slots::{Slots, SIDES};
 use crate::state_order::{self, Bindings, Pick};
 
-/// Why no Forgemark is planned, in the words a step taken in its place
-/// carries.
-pub(crate) const FORGEMARK_UNREAD: &str = "how the game copies a Forgemark has not been measured, \
-     so the helper could not read the item afterwards";
-
 /// The forge step's warning.
 const FINAL: &str = "Forging is final: every Forgemark and Bloodmark on the item is finished at \
      once, each becomes a fractured modifier, and nothing on the item can be marked afterwards.";
@@ -163,8 +158,7 @@ pub(crate) fn missed(ctx: &Ctx, st: &State) -> Vec<usize> {
 
 /// The mark currency that fits a modifier on `side` of the item: the first
 /// of `written`'s (the placeholder's in its order, or the one currency the
-/// alternative names), or why none does. A Forgemark's is refused unless
-/// the engine's test switch is on.
+/// alternative names), or why none does.
 fn currency_for(
     ctx: &Ctx,
     st: &State,
@@ -173,7 +167,6 @@ fn currency_for(
 ) -> Result<(&'static Entry, Mark), String> {
     let class = ctx.data.class.as_str();
     let mut whys: Vec<String> = Vec::new();
-    let mut unread = false;
     let tried = MARK_CURRENCIES
         .iter()
         .copied()
@@ -198,20 +191,16 @@ fn currency_for(
             whys.push(format!("{}: an item holds one Bloodmark", e.name));
         } else if ctx.is_blocked(e.id) {
             whys.push(format!("{} blocked", e.name));
-        } else if spec.leaves == MarkKind::Forgemark && !ctx.forgemarks {
-            unread = true;
         } else {
             return Ok((
                 e,
                 Mark {
                     kind: spec.leaves,
                     currency: Some(e.id),
+                    upgrading: false,
                 },
             ));
         }
-    }
-    if unread {
-        whys.insert(0, format!("no Forgemark is left: {FORGEMARK_UNREAD}"));
     }
     if whys.is_empty() {
         whys.push(format!(
@@ -405,25 +394,6 @@ pub(crate) fn marking(st: &State, pick: &Pick) -> Option<Marking> {
     })
 }
 
-/// Why no Forgemark was left, when the step taken stands in a Forgemark's
-/// place: with the switch on, the route would mark with a Forgemark here if
-/// the helper could read one back.
-pub(crate) fn instead_of_forgemark(
-    ctx: &Ctx,
-    st: &State,
-    steps: &[Spanned<Step>],
-    bindings: &Bindings,
-    pick: &Pick,
-) -> Option<String> {
-    if !ctx.marks || ctx.forgemarks || pick.mark.is_some() || missed(ctx, st).is_empty() {
-        return None;
-    }
-    let could = ctx.clone().with_marks(true, true);
-    let other = state_order::next_step(&could, st, steps, bindings).ok()?;
-    let (_, mark) = other.mark?;
-    (mark.kind == MarkKind::Forgemark).then(|| FORGEMARK_UNREAD.to_string())
-}
-
 /// What the forge step does on the item (the spec's "The forge's odds").
 pub(crate) fn forge_step(ctx: &Ctx, st: &State) -> ForgeStep {
     ForgeStep {
@@ -459,8 +429,18 @@ fn forged_mark(ctx: &Ctx, st: &State, side: Kind, mark: Mark) -> ForgedMark {
                 .to_string(),
         );
     }
+    if mark.upgrading {
+        return unknown(
+            "an Upgrading Forgemark raises the modifier it replaced by one tier, and its text \
+             does not say which modifier that was"
+                .to_string(),
+        );
+    }
     let Some(entry) = mark.currency.and_then(catalogue::entry) else {
-        return unknown("which currency left the Forgemark is not known".to_string());
+        return unknown(format!(
+            "no currency the helper knows leaves a Forgemark of that grade on {}",
+            ctx.data.class
+        ));
     };
     let level = entry.min_modifier_level;
     if let Some(level) = level.filter(|&level| ctx.item_level < level) {
@@ -493,9 +473,15 @@ fn forged_mark(ctx: &Ctx, st: &State, side: Kind, mark: Mark) -> ForgedMark {
          (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below \
          the minimum level stays in it, as it does for the orb, is not established for a \
          Forgemark; given as if forged alone: how marks forged together exclude each other is \
-         not established",
+         not established; {}",
         level.map_or(String::new(), |l| format!("of minimum modifier level {l} ")),
-        side_word(side)
+        side_word(side),
+        if level.is_some() {
+            "the words a Greater and a Perfect Forgemark are told by on the item are assumed \
+             (forgemark-grade-wording: not established)"
+        } else {
+            "that a Forgemark whose line names no grade is the plain one is inferred, not measured"
+        }
     );
     if let Some(reason) = pool.unweighed() {
         return result(Some(size), Vec::new(), Some(basis), Some(reason));

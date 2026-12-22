@@ -4,10 +4,10 @@
 
 use std::fmt;
 
-use ch_blueprint::catalogue::{entry, id_from_name, ConflictValue, MarkKind};
+use ch_blueprint::catalogue::{entry, forgemark_currencies, id_from_name, ConflictValue, MarkKind};
 use ch_blueprint::{Condition, Rarity as BpRarity, Side};
 use ch_data::{AffixLimits, ClassData, Join, Kind, Section, VariantUnknown};
-use ch_item::{Form, Item, Modifier, Rarity};
+use ch_item::{Forgemark, Form, Item, Modifier, Rarity};
 use serde::{Deserialize, Serialize};
 
 use crate::slots::Slots;
@@ -117,6 +117,12 @@ pub enum Refusal {
     Unidentified,
     /// Modifier lines without headers: no tiers to read.
     ShortForm,
+    /// It holds a mark in a wording the item reader does not know
+    /// (`ch_item::Item::unknown_marks`): what it is, is not guessed.
+    UnknownMark {
+        /// The mark's line as copied; the first, when there are more.
+        line: String,
+    },
     /// Not Normal, Magic or Rare.
     Rarity {
         rarity: String,
@@ -141,12 +147,23 @@ impl fmt::Display for Refusal {
             Refusal::Mirrored => f.write_str("the item is mirrored"),
             Refusal::Unidentified => f.write_str("the item is unidentified"),
             Refusal::ShortForm => f.write_str("the item text has no modifier headers, so no tiers"),
+            Refusal::UnknownMark { line } => write!(
+                f,
+                "the item holds what looks like a Forgemark or Bloodmark in a wording the helper \
+                 does not know: `{line}`"
+            ),
             Refusal::Rarity { rarity } => write!(f, "a {rarity} item cannot be crafted"),
             Refusal::NoItemLevel => f.write_str("the item text gives no item level"),
             Refusal::NoTargets => f.write_str("no target modifier was given"),
             Refusal::TargetNotValid { mod_id, why } => write!(f, "target `{mod_id}`: {why}"),
         }
     }
+}
+
+/// The refusal of an item with a mark in an unknown wording.
+pub(crate) fn unknown_mark(item: &Item) -> Option<Refusal> {
+    let line = item.unknown_marks().next()?.to_string();
+    Some(Refusal::UnknownMark { line })
 }
 
 /// The blueprint's word for an item's rarity, for Normal, Magic and Rare.
@@ -212,24 +229,18 @@ pub(crate) struct Ctx<'a> {
     /// as recovery"): off, no step leaves a Forgemark or Bloodmark. The
     /// forge step does not read it.
     pub marks: bool,
-    /// A Forgemark may be planned: tests only
-    /// ([`crate::Engine::with_forgemarks`]).
-    pub forgemarks: bool,
 }
 
 impl<'a> Ctx<'a> {
-    /// The same context with the craft's marks switch and the tests'
-    /// Forgemark switch as given; [`Ctx::new`] has both off.
-    pub fn with_marks(self, marks: bool, forgemarks: bool) -> Ctx<'a> {
-        Ctx {
-            marks,
-            forgemarks,
-            ..self
-        }
+    /// The same context with the craft's marks switch as given; [`Ctx::new`]
+    /// has it off.
+    pub fn with_marks(self, marks: bool) -> Ctx<'a> {
+        Ctx { marks, ..self }
     }
 
     /// Checks the refusals, in the order: class, variant, corrupted,
-    /// mirrored, unidentified, short form, rarity, item level, targets.
+    /// mirrored, unidentified, short form, unknown mark, rarity, item level,
+    /// targets.
     pub fn new(
         item: &'a Item,
         targets: &[Target],
@@ -251,6 +262,9 @@ impl<'a> Ctx<'a> {
         }
         if item.form == Form::Short {
             return Err(Refusal::ShortForm);
+        }
+        if let Some(refusal) = unknown_mark(item) {
+            return Err(refusal);
         }
         if bp_rarity(&item.rarity).is_none() {
             return Err(Refusal::Rarity {
@@ -345,7 +359,6 @@ impl<'a> Ctx<'a> {
             blocked,
             conflicts,
             marks: false,
-            forgemarks: false,
         })
     }
 
@@ -377,16 +390,36 @@ pub(crate) struct Mark {
     pub kind: MarkKind,
     /// The catalogue currency that left it, where that is known.
     pub currency: Option<&'static str>,
+    /// An Upgrading Forgemark: only ever read from an item, as no step
+    /// leaves one, and its text does not say which modifier it stands for.
+    pub upgrading: bool,
 }
 
 impl Mark {
-    /// The mark an item's modifier is. Only a Bloodmark is ever read from
-    /// an item: how the game copies a Forgemark is not measured.
-    fn of(m: &Modifier) -> Option<Mark> {
-        let vial = m.bloodmark.as_ref()?;
+    /// The mark a modifier of an item of `class` is. A Bloodmark's line names
+    /// its vial. A Forgemark's names its grade, and the class has one currency
+    /// of each: the copy is measured, that the bare line is the plain grade's
+    /// is inferred, and the wording of the Greater and the Perfect grade is
+    /// assumed (`forgemark-grade-wording`, not established).
+    fn of(m: &Modifier, class: &str) -> Option<Mark> {
+        if let Some(vial) = &m.bloodmark {
+            return Some(Mark {
+                kind: MarkKind::Bloodmark,
+                currency: entry(&id_from_name(&format!("Bloodvial of {vial}"))).map(|e| e.id),
+                upgrading: false,
+            });
+        }
+        let of_grade = |n| forgemark_currencies(class).nth(n).map(|e| e.id);
+        let grade = m.forgemark?;
         Some(Mark {
-            kind: MarkKind::Bloodmark,
-            currency: entry(&id_from_name(&format!("Bloodvial of {vial}"))).map(|e| e.id),
+            kind: MarkKind::Forgemark,
+            currency: match grade {
+                Forgemark::Plain => of_grade(0),
+                Forgemark::Greater => of_grade(1),
+                Forgemark::Perfect => of_grade(2),
+                Forgemark::Upgrading => None,
+            },
+            upgrading: grade == Forgemark::Upgrading,
         })
     }
 }
@@ -493,7 +526,7 @@ impl State {
                     role,
                     level: matched.map(|f| f.tier_ilvl),
                     filler: false,
-                    mark: Mark::of(m),
+                    mark: Mark::of(m, item.class.as_str()),
                     waits_for: None,
                 }
             })

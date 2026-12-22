@@ -705,25 +705,26 @@ pub const REVEAL: &str = "reveal";
 /// item of its own.
 pub const SWAP: &str = "swap";
 /// The placeholder currency of a `mark` step (state order): the first mark
-/// currency, a Forgemark's by grade, Perfect first, then the Bloodvials,
+/// currency, a Forgemark's by grade, the lowest first, then the Bloodvials,
 /// that fits the missed modifier the step marks and that the player did not
 /// block (docs/models/crafting-slots-spec.md, "Marks as recovery"). It
 /// names no crafting item of its own.
 pub const MARK: &str = "mark";
 /// What `mark` resolves to, in the order it is tried: the Forgemarks'
-/// currencies, the grade with the highest Minimum Modifier Level first,
+/// currencies, the grade with the lowest Minimum Modifier Level first (what
+/// a recovery mark becomes does not matter, so the cheapest that fits),
 /// then the Bloodvials. The mark currencies whose result is not
 /// established (no [`MarkSpec`]) are not among them.
 pub const MARK_CURRENCIES: &[&str] = &[
-    "sovereign-iron",
-    "sanguine-iron",
     "crimson-iron",
-    "undying-hide",
-    "incurable-hide",
+    "sanguine-iron",
+    "sovereign-iron",
     "scarlet-hide",
-    "eternal-gold",
-    "auric-gold",
+    "incurable-hide",
+    "undying-hide",
     "vermilion-gold",
+    "auric-gold",
+    "eternal-gold",
     "raw-bloodstone",
     "bloodvial-of-komaki",
     "bloodvial-of-eldra",
@@ -1061,6 +1062,16 @@ pub const NOT_ESTABLISHED: &[&str] = &[
 /// The catalogue entry for an id.
 pub fn entry(id: &str) -> Option<&'static Entry> {
     CATALOGUE.iter().find(|e| e.id == id)
+}
+
+/// The currencies that leave a Forgemark on `class`, the lowest grade first:
+/// plain, Greater, Perfect; on Jewels the plain one alone.
+pub fn forgemark_currencies(class: &str) -> impl Iterator<Item = &'static Entry> + '_ {
+    MARK_CURRENCIES
+        .iter()
+        .filter_map(|id| entry(id))
+        .filter(|e| e.mark.is_some_and(|m| m.leaves == MarkKind::Forgemark))
+        .filter(move |e| e.fits_class(class))
 }
 
 /// The bones of a group, in the order the `desecrate` placeholder tries

@@ -18,7 +18,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalogue::data_entries;
 use crate::context::{
-    condition_failures, kind_of, rarity_name, side_word, Ctx, ModInfo, Refusal, Role, State, Target,
+    condition_failures, kind_of, rarity_name, side_word, unknown_mark, Ctx, ModInfo, Refusal, Role,
+    State, Target,
 };
 use crate::engine::Engine;
 use crate::fracture;
@@ -267,6 +268,11 @@ impl Engine {
             return Err(GuideError::NotActive {
                 status: guide.status.clone(),
             });
+        }
+        // A mark in a wording the reader does not know, a mark step's own
+        // result included: the line is named, not called a wrong change.
+        if let Some(refusal) = unknown_mark(after) {
+            return Err(GuideError::Refused { refusal });
         }
         let (steps, index, order) = self.locate(guide)?;
         let state = order == Order::State;
@@ -836,20 +842,22 @@ fn effect_misfit(
     let (fits, expected): (bool, String) = match action.effect {
         Effect::Manual | Effect::Omen => (true, String::new()),
         // The planned modifier gone, and a mark of the planned kind come on
-        // its side.
+        // its side; a Forgemark of the grade the currency leaves.
         Effect::Mark => (
             marking.is_some_and(|planned| {
                 let side = kind_of(planned.side);
                 same_rarity
                     && matches!(removed, [m] if m.side == side && m.texts == planned.lines)
                     && matches!(added, [m] if m.side == side
-                        && m.mark.is_some_and(|mark| mark.kind == planned.leaves))
+                        && m.mark.is_some_and(|mark| mark.kind == planned.leaves
+                            && (mark.kind == MarkKind::Bloodmark
+                                || mark.currency == Some(action.uses.as_str()))))
             }),
             match marking {
                 Some(planned) => format!(
                     "leaves a {} in place of `{}`",
                     match planned.leaves {
-                        MarkKind::Forgemark => "Forgemark",
+                        MarkKind::Forgemark => "Forgemark of its own grade",
                         MarkKind::Bloodmark => "Bloodmark",
                     },
                     planned.lines.join(" / ")

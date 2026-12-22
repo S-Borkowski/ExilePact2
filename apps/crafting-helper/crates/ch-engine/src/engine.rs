@@ -152,9 +152,6 @@ pub struct Engine {
     /// Conflict values that override the shipped ones; empty in every
     /// engine but a test's ([`Engine::with_conflicts`]).
     conflicts: &'static [ConflictValue],
-    /// A mark step may leave a Forgemark; off in every engine but a test's
-    /// ([`Engine::with_forgemarks`]).
-    forgemarks: bool,
 }
 
 impl Engine {
@@ -252,7 +249,6 @@ impl Engine {
             Ok(Engine {
                 blueprints,
                 conflicts: &[],
-                forgemarks: false,
             })
         } else {
             Err(errors)
@@ -282,17 +278,6 @@ impl Engine {
         self.conflicts
     }
 
-    /// The same engine, whose mark steps may leave a Forgemark
-    /// (docs/models/crafting-slots-spec.md, "Marks as recovery", "Read
-    /// back"). For tests only: how the game copies a Forgemark has not been
-    /// measured, so the guide could not read the item after such a step. No
-    /// setting, blueprint key or command reaches it, and
-    /// `tests/mark_routes.rs` fails when code outside the tests calls it.
-    pub fn with_forgemarks(mut self) -> Engine {
-        self.forgemarks = true;
-        self
-    }
-
     /// The item as the engine plans on it, with the craft's marks switch.
     pub(crate) fn context<'a>(
         &self,
@@ -301,6 +286,6 @@ impl Engine {
         blocked: &'a [String],
         marks: bool,
     ) -> Result<Ctx<'a>, Refusal> {
-        Ctx::new(item, targets, blocked, self.conflicts).map(|ctx| ctx.with_marks(marks, self.forgemarks))
+        Ctx::new(item, targets, blocked, self.conflicts).map(|ctx| ctx.with_marks(marks))
     }
 }

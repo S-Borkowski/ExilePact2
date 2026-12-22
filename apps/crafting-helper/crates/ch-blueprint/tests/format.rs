@@ -1072,12 +1072,20 @@ fn a_mark_currency_is_accepted_on_the_mark_goal() {
         assert_eq!(list.len(), 1, "{list:#?}");
         assert!(list[0].contains("`omen-of-light` does not modify"), "{list:#?}");
     }
-    // What the placeholder tries: every one of them, a grade with a higher
-    // Minimum Modifier Level before a lower one, the Bloodvials last.
+    // What the placeholder tries: every one of them, a grade with a lower
+    // Minimum Modifier Level before a higher one, the Bloodvials last.
     let (mut listed, mut tried) = (mark_currencies().0, catalogue::MARK_CURRENCIES.to_vec());
     let level = |id: &&str| catalogue::entry(id).unwrap().min_modifier_level;
     for of_a_kind in tried[..9].chunks(3) {
-        assert_eq!(of_a_kind.iter().map(level).collect::<Vec<_>>(), [Some(50), Some(35), None]);
+        assert_eq!(of_a_kind.iter().map(level).collect::<Vec<_>>(), [None, Some(35), Some(50)]);
+    }
+    // A class's own, the same way; a Jewel has the plain grade alone.
+    let of = |class: &str| catalogue::forgemark_currencies(class).map(|e| e.id).collect::<Vec<_>>();
+    assert_eq!(of("Belts"), ["scarlet-hide", "incurable-hide", "undying-hide"]);
+    assert_eq!(of("Jewels"), ["raw-bloodstone"]);
+    for class in catalogue::CLASSES.iter().filter(|c| **c != "Jewels") {
+        let grades: Vec<_> = catalogue::forgemark_currencies(class).map(|e| e.min_modifier_level).collect();
+        assert_eq!(grades, [None, Some(35), Some(50)], "{class}");
     }
     assert!(tried[10..].iter().all(|id| id.starts_with("bloodvial-")), "{tried:?}");
     listed.sort_unstable();

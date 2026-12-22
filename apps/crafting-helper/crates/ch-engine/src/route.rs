@@ -176,10 +176,8 @@ pub struct StepView {
     /// and Bloodmark on the item may become. `None` on every other step.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forge: Option<ForgeStep>,
-    /// State order, with the craft's marks switch on: why this step was
-    /// taken in a Forgemark's place (docs/models/crafting-slots-spec.md,
-    /// "Marks as recovery", "Read back"). `None` where a Forgemark would
-    /// not have been left, and with the switch off.
+    /// Always `None` since 1.0.5: a Forgemark is planned wherever one fits,
+    /// so no step stands in its place. The app still reads the field.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instead_of_forgemark: Option<String>,
     /// State order, in a route's preview: the step's average tries, its
@@ -216,7 +214,9 @@ pub struct BenchMark {
     /// The side it fills a slot on: the modifier's it replaced.
     pub side: Side,
     /// The catalogue id of the currency that left it, where that is known:
-    /// a Bloodmark's from the vial its line names.
+    /// a Bloodmark's from the vial its line names, a Forgemark's from its
+    /// grade and the item's class. `None` for an Upgrading Forgemark, which
+    /// no route leaves.
     pub currency: Option<String>,
 }
 
