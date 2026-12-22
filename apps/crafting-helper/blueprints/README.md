@@ -51,7 +51,16 @@ fluxes before their `remove` (`remove-down`) step
 and a `regal` step after `essence`, and `close-a-side` and
 `rare-clean-then-slam` end with a plain `chaos` step, each taken only
 where the step before it is no candidate (since 1.0.2;
-`docs/crafting-helper/blueprints.md` § "State-ordered blueprints"). Each
+`docs/crafting-helper/blueprints.md` § "State-ordered blueprints").
+Since 1.0.4 the first six and `chaos-reroll` carry a `mark-missed` step
+directly before their `remove-desecrated` step and end with a `forge`
+step: with marks turned on for the craft, a missed desecrated or crafted
+modifier becomes a Forgemark or Bloodmark to free its place, and an item
+that holds one ends at the Forgemaster's Bench
+(`docs/models/crafting-slots-spec.md` § "Marks as recovery"). The two that
+need a fractured modifier, `fractured-essence-swap` and
+`chaos-reroll-fracture-first`, carry neither: nothing beside a fractured
+modifier can be marked. Each
 names in `relies_on` the facts its route leans on
 that no official source states. The other ten are listed:
 seven from the owner's Discord paste of 2026-10-28, `fracture-first`

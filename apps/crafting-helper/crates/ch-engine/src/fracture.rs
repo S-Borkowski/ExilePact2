@@ -31,7 +31,7 @@ const NEEDED: usize = 4;
 
 /// Whether one of the items `ids` names adds this modifier: its lines are
 /// the data's for it, values aside.
-fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
+pub(crate) fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
     !m.templates.is_empty()
         && ids
             .iter()

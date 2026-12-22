@@ -60,6 +60,7 @@ relies_on = [
     "fracture-any-class",
     "jawbone-new-weapons",
     "void-flux-cold-tiers",
+    "bench-mark-unfracturable",
 ]
 
 [[start]]

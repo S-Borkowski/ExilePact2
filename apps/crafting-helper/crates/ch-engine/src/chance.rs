@@ -20,7 +20,12 @@
 //!   own modifier placed, crafted, and the route's next picks annul that
 //!   side and add the lost target again (the spec's "The side-only
 //!   recovery loop").
+//!   A Forgemark or Bloodmark it may take is its own outcome: no miss, and
+//!   the route goes on without it (the spec's "Losing a mark before the
+//!   forge").
 //! - A Fracturing Orb: each modifier it may pick, as likely.
+//! - A mark step and the forge are certain; the forge spends nothing and
+//!   ends the craft.
 //! - A desecration and a manual step are certain. A reveal's miss leaves a
 //!   wrong desecrated modifier, whose kind nobody knows.
 //!
@@ -38,6 +43,7 @@ use ch_data::{Kind, Odds};
 use crate::chain::{self, Chain, ChainState, ChanceLabel, To, STATE_CAP, TOLERANCE};
 use crate::context::{Ctx, ModInfo, Role, State};
 use crate::fracture;
+use crate::marks;
 use crate::odds::{add_draw, add_sides, full_side_desecration_odds, has_omen_change, step_odds};
 use crate::reroll::{self, is_swap_step};
 use crate::route::{RouteChance, StepMiss, StepView, UnknownStep};
@@ -272,11 +278,11 @@ fn key_of(st: &State, bindings: &Bindings) -> String {
 }
 
 /// Spends what one use of the step spends: its currency and each omen
-/// once; nothing for a manual step.
+/// once; nothing for a manual step, nor at the Forgemaster's Bench.
 fn uses_of(goal: Goal, pick: &Pick) -> BTreeMap<String, f64> {
     let action = &pick.action;
     let mut uses = BTreeMap::new();
-    if goal == Goal::Manual || action.effect == Effect::Manual {
+    if goal == Goal::Manual || matches!(action.effect, Effect::Manual | Effect::Forge) {
         return uses;
     }
     *uses.entry(action.uses.clone()).or_insert(0.0) += 1.0;
@@ -314,14 +320,15 @@ fn filler(side: Kind) -> ModInfo {
 }
 
 impl Builder<'_, '_> {
-    /// Where an item state leads: done with every target, failed when no
+    /// Where an item state leads: done with every target (and every
+    /// Forgemark and Bloodmark forged, where the route forges), failed when no
     /// step can be taken or (a chaos reroll) a fractured non-target leaves
     /// no room, else its state, made on first sight.
     fn lead_to(&mut self, mut st: State, mut bindings: Bindings) -> To {
         let ctx = self.ctx;
         state_order::ensure_bindings(ctx, &st, self.steps, &mut bindings);
         state_order::mark_waiting(ctx, &mut st, self.steps, &bindings);
-        if st.missing(ctx.targets.len()).is_empty() {
+        if marks::craft_done(ctx, &st, self.steps) {
             return To::Done;
         }
         if self.rerolls && reroll::fractured_slot_problem(ctx, &st).is_some() {
@@ -447,10 +454,15 @@ impl Builder<'_, '_> {
         let p = p.clamp(0.0, 1.0);
 
         if let Some(split) = state_order::removal_split(ctx, st, self.steps, pick) {
-            let mut out: Vec<(To, f64)> = split
-                .into_iter()
-                .map(|o| (self.lead_to(o.state, bindings.clone()), p * o.share))
-                .collect();
+            let mut out: Vec<(To, f64)> = Vec::new();
+            for o in split {
+                let each = p * o.share / o.takes as f64;
+                let rest = p * o.share - each * o.mark_takes.len() as f64;
+                out.push((self.lead_to(o.state, bindings.clone()), rest));
+                for taken in o.mark_takes {
+                    out.push((self.lead_to(taken, bindings.clone()), each));
+                }
+            }
             if 1.0 - p > TOLERANCE {
                 out.extend(self.target_lost(st, bindings, step, pick, 1.0 - p)?);
             }
@@ -501,6 +513,12 @@ impl Builder<'_, '_> {
             }
             None => vec![(self.lead_to(hit, bindings.clone()), p)],
         };
+        // A Forgemark or Bloodmark it may take instead: out of the
+        // projection's take, one share each.
+        for (taken, share) in state_order::mark_takes(ctx, st, self.steps, pick) {
+            out[0].1 -= p * share;
+            out.push((self.lead_to(taken, bindings.clone()), p * share));
+        }
         let q = 1.0 - p;
         if q <= TOLERANCE {
             return Ok(out);

@@ -11,8 +11,9 @@ use std::collections::BTreeMap;
 
 use ch_engine::chain::{self, recommend, solve, Chain, ChainState, ChanceLabel, Solved, To};
 use ch_engine::cost::{
-    compare, least_spend, route_cost, spend, step_cost, three_units, BasePrice, Basis, CostError,
-    Per, PriceBook, RouteCost, Units, CHAOS_ORB, DIVINE_ORB, MAX_BASE_PRICE, NOT_ITEMS,
+    compare, forges, least_spend, route_cost, spend, step_cost, three_units, BasePrice, Basis,
+    CostError, Per, PriceBook, RouteCost, Units, BENCH_NOT_COUNTED, CHAOS_ORB, DIVINE_ORB,
+    MAX_BASE_PRICE, NOT_ITEMS,
 };
 use ch_engine::{RouteChance, UnknownStep};
 use common::items_path;
@@ -764,6 +765,50 @@ fn least_cost_is_one_use_of_each_step_on_the_hit_path() {
     assert!(close(partial.cost.unwrap(), want - gone * count), "{partial:?}");
     assert_eq!(partial.missing.len(), 1);
     assert_eq!((partial.missing[0].id.as_str(), partial.missing[0].uses), (first.as_str(), count));
+}
+
+/// A route that leaves a Bloodmark (docs/models/crafting-slots-spec.md,
+/// "Marks as recovery"): its vial is a catalogue item like any other, counted
+/// at its price or named without one, and the Forgemaster's Bench is counted
+/// nowhere and said not to be. The missed essence: Essence of Hysteria again
+/// after the mark, both certain.
+#[test]
+fn a_route_with_a_mark_counts_the_vial() {
+    let it = common::parse(
+        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n--------\n\
+         { Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating\n\
+         { Crafted Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n\
+         +23(21-25)% to Cold Resistance\n",
+    );
+    let list = common::targets(&[("suffix-increased-mana-regeneration-rate", Some(2))]);
+    let plan = common::shipped().plan_with_marks(&it, &list, &[], true).unwrap();
+    let route = plan
+        .routes
+        .iter()
+        .find(|r| r.blueprint == "rare-clean-then-slam")
+        .expect("the route");
+    let (vial, essence) = ("bloodvial-of-rithva", "essence-of-hysteria");
+    let want = uses(&[(essence, 1.0), (vial, 1.0)]);
+    assert_eq!(route.chance.uses.as_ref(), Some(&want));
+
+    let cost = route_cost(&route.chance, &book(&[(vial, 40.0), (essence, 3.0)]), None);
+    assert!(cost.complete && cost.missing.is_empty(), "{cost:?}");
+    assert!(close(cost.per_item.unwrap(), 43.0), "{cost:?}");
+    let least = least_spend(&route.steps, &book(&[(vial, 40.0), (essence, 3.0)])).unwrap();
+    assert!(least.missing.is_empty(), "{least:?}");
+    assert!(close(least.cost.unwrap(), 43.0), "{least:?}");
+
+    // No price for the vial: left out and named with its use.
+    let cost = route_cost(&route.chance, &book(&[(essence, 3.0)]), None);
+    assert!(close(cost.attempt.unwrap(), 3.0) && !cost.complete, "{cost:?}");
+    let missing: Vec<_> = cost.missing.iter().map(|m| (m.id.as_str(), m.uses)).collect();
+    assert_eq!(missing, [(vial, 1.0)]);
+
+    // The bench: no use, and a line of its own.
+    assert!(forges(&route.steps));
+    assert!(BENCH_NOT_COUNTED.contains("Forgemaster's Bench is not counted"));
+    let off = common::shipped().plan(&it, &list, &[]).unwrap();
+    assert!(off.routes.iter().all(|r| !forges(&r.steps)));
 }
 
 fn priced_ids(route: &ch_engine::Route) -> Vec<String> {

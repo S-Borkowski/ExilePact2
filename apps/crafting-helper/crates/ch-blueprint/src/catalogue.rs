@@ -77,17 +77,22 @@ pub enum Effect {
     Omen,
     /// A modifier the player chooses becomes a Forgemark or a Bloodmark, or
     /// is marked to be raised a tier; the Forgemaster's Bench finishes it.
-    /// In the catalogue only: no goal takes it yet ([`Effect::serves`]).
     /// What each leaves, and on what, is the entry's [`MarkSpec`]
-    /// (crafting-mechanics.md § "Forgemarks and Bloodmarks").
+    /// (crafting-mechanics.md § "Forgemarks and Bloodmarks"); one without a
+    /// `MarkSpec` is in no blueprint (`validate`).
     Mark,
+    /// The Forgemaster's Bench: every Forgemark and Bloodmark on the item
+    /// becomes a finished, fractured modifier at once. No catalogue item has
+    /// it: the placeholder [`FORGE`] does.
+    Forge,
 }
 
 impl Effect {
     /// Whether a step with `goal` can be taken with something of this
     /// effect: a removal-only currency cannot add a wanted modifier, only a
     /// Fracturing Orb fractures, and a manual one cannot be checked by any
-    /// goal but `manual`. A mark currency serves no goal, `manual` included.
+    /// goal but `manual`. A mark currency serves the `mark` goal alone and
+    /// the Forgemaster's Bench the `forge` goal alone, `manual` left out.
     pub fn serves(self, goal: Goal) -> bool {
         use Effect::*;
         match goal {
@@ -100,7 +105,9 @@ impl Effect {
             Goal::RemoveDesecrated => self == Remove,
             Goal::Convert => self == Convert,
             Goal::Fracture => self == Fracture,
-            Goal::Manual => !matches!(self, Omen | Mark),
+            Goal::Manual => !matches!(self, Omen | Mark | Forge),
+            Goal::Mark => self == Mark,
+            Goal::Forge => self == Forge,
             // An Orb of Annulment brings the item down; a Chaos Orb rerolls
             // the one modifier left (`validate` holds each to its orb).
             Goal::RemoveDown => self == Remove,
@@ -574,9 +581,10 @@ pub const CATALOGUE: &[Entry] = &[
     currency("perfect-exalted-orb", "Perfect Exalted Orb", E::Add, Some(50)),
     currency("greater-chaos-orb", "Greater Chaos Orb", E::Swap, Some(35)),
     currency("perfect-chaos-orb", "Perfect Chaos Orb", E::Swap, Some(50)),
-    // The mark currencies 1.0 added (§ "Forgemarks and Bloodmarks"): in the
-    // catalogue only, no blueprint action may name one. The groups are the
-    // nearest this crate has; the classes beside them are exact. The item
+    // The mark currencies 1.0 added (§ "Forgemarks and Bloodmarks"): a
+    // `mark` step takes those that leave a Forgemark or a Bloodmark
+    // ([`MARK_CURRENCIES`]). The groups are the nearest this crate has; the
+    // classes beside them are exact. The item
     // levels are the simulator's (`bench-mark-limits`), 64 read as the
     // plain grade's alone; the grades' modifier levels are documented.
     forgemark("crimson-iron", "Crimson Iron", WEAPONS, ItemGroup::WeaponsAndQuivers.classes(), None, Some(64)),
@@ -696,6 +704,37 @@ pub const REVEAL: &str = "reveal";
 /// (docs/models/crafting-slots-spec.md, "Safe swaps"). It names no crafting
 /// item of its own.
 pub const SWAP: &str = "swap";
+/// The placeholder currency of a `mark` step (state order): the first mark
+/// currency, a Forgemark's by grade, Perfect first, then the Bloodvials,
+/// that fits the missed modifier the step marks and that the player did not
+/// block (docs/models/crafting-slots-spec.md, "Marks as recovery"). It
+/// names no crafting item of its own.
+pub const MARK: &str = "mark";
+/// What `mark` resolves to, in the order it is tried: the Forgemarks'
+/// currencies, the grade with the highest Minimum Modifier Level first,
+/// then the Bloodvials. The mark currencies whose result is not
+/// established (no [`MarkSpec`]) are not among them.
+pub const MARK_CURRENCIES: &[&str] = &[
+    "sovereign-iron",
+    "sanguine-iron",
+    "crimson-iron",
+    "undying-hide",
+    "incurable-hide",
+    "scarlet-hide",
+    "eternal-gold",
+    "auric-gold",
+    "vermilion-gold",
+    "raw-bloodstone",
+    "bloodvial-of-komaki",
+    "bloodvial-of-eldra",
+    "bloodvial-of-rithva",
+    "bloodvial-of-sevira",
+];
+/// The placeholder currency of a `forge` step (state order): the
+/// Forgemaster's Bench. It names no crafting item, so nothing blocks it and
+/// no price is counted; whether the bench charges anything is not
+/// established.
+pub const FORGE: &str = "forge";
 /// The placeholder omen for the Sinistral or Dextral omen of the action's
 /// currency for the bound target's side.
 pub const SIDE_OMEN: &str = "side-omen";
@@ -1132,6 +1171,10 @@ pub enum Currency {
     Reveal,
     /// `swap`.
     Swap,
+    /// `mark`.
+    Mark,
+    /// `forge`.
+    Forge,
 }
 
 impl Currency {
@@ -1141,6 +1184,8 @@ impl Currency {
             DESECRATE => Some(Self::Desecrate),
             REVEAL => Some(Self::Reveal),
             SWAP => Some(Self::Swap),
+            MARK => Some(Self::Mark),
+            FORGE => Some(Self::Forge),
             _ => match entry(id) {
                 Some(e) if e.kind == Kind::Omen => None,
                 Some(e) => Some(Self::Static(e)),
@@ -1157,6 +1202,8 @@ impl Currency {
             Self::Desecrate => Effect::Desecrate,
             Self::Reveal => Effect::Reveal,
             Self::Swap => Effect::Swap,
+            Self::Mark => Effect::Mark,
+            Self::Forge => Effect::Forge,
         }
     }
 

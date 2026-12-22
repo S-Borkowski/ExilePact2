@@ -197,6 +197,7 @@ pub(crate) fn side_word(kind: Kind) -> &'static str {
 }
 
 /// An item that passed the refusals, its class data and its targets.
+#[derive(Clone)]
 pub(crate) struct Ctx<'a> {
     pub item: &'a Item,
     pub data: &'static ClassData,
@@ -207,9 +208,26 @@ pub(crate) struct Ctx<'a> {
     /// The swap currencies' conflict values a test handed the engine;
     /// empty, the shipped ones (`ch_blueprint::catalogue::conflict_value`).
     pub conflicts: &'static [ConflictValue],
+    /// The craft's marks switch (docs/models/crafting-slots-spec.md, "Marks
+    /// as recovery"): off, no step leaves a Forgemark or Bloodmark. The
+    /// forge step does not read it.
+    pub marks: bool,
+    /// A Forgemark may be planned: tests only
+    /// ([`crate::Engine::with_forgemarks`]).
+    pub forgemarks: bool,
 }
 
 impl<'a> Ctx<'a> {
+    /// The same context with the craft's marks switch and the tests'
+    /// Forgemark switch as given; [`Ctx::new`] has both off.
+    pub fn with_marks(self, marks: bool, forgemarks: bool) -> Ctx<'a> {
+        Ctx {
+            marks,
+            forgemarks,
+            ..self
+        }
+    }
+
     /// Checks the refusals, in the order: class, variant, corrupted,
     /// mirrored, unidentified, short form, rarity, item level, targets.
     pub fn new(
@@ -326,6 +344,8 @@ impl<'a> Ctx<'a> {
             targets: infos,
             blocked,
             conflicts,
+            marks: false,
+            forgemarks: false,
         })
     }
 

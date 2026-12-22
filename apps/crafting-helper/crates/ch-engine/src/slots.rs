@@ -133,6 +133,21 @@ pub(crate) fn removable(m: &ModInfo) -> bool {
     !matches!(m.role, Role::Wanted(_)) && !m.fractured && !m.unrevealed && !m.desecrated
 }
 
+/// Where a non-target comes in the order the projection's one take of a
+/// removal is chosen from (the spec's "Projection"): the item's own
+/// modifiers, then the projected fillers, then the Forgemarks and
+/// Bloodmarks, so a preview loses a mark only where nothing else may go.
+pub(crate) fn take_rank(m: &ModInfo) -> usize {
+    if m.mark.is_some() {
+        2
+    } else {
+        usize::from(m.filler)
+    }
+}
+
+/// Every [`take_rank`], in order.
+pub(crate) const TAKE_RANKS: [usize; 3] = [0, 1, 2];
+
 /// How a removal chooses among the modifiers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Takes {

@@ -157,6 +157,7 @@ fn remainder_ignores_the_start_conditions() {
         tries: 1,
         bindings: Default::default(),
         status: Status::Active,
+        marks: false,
     };
     let rest = shipped.remainder(&guide, &ring).unwrap();
     assert!(!rest.steps.is_empty());

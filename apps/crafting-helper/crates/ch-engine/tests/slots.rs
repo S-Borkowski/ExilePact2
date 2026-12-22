@@ -17,7 +17,7 @@ mod common;
 use ch_engine::ch_blueprint::Side;
 use ch_engine::ch_data::Section;
 use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepView, Target};
-use common::{crate_dir, engine, item, items_path, shipped};
+use common::{crate_dir, engine, item, items_path, parse, shipped};
 use serde_json::Value;
 
 /// The four state-ordered blueprints the cases expect, all shipped.
@@ -50,8 +50,11 @@ const SKILL_SPEED: &str = "desecrated-suffix-increased-skill-speed";
 /// and each target alias's data modifier id and floor.
 struct Fixture {
     item: &'static str,
-    targets: &'static [(&'static str, &'static str, Option<u32>)],
+    targets: Table,
 }
+
+/// Target aliases, each with its data modifier id and floor.
+type Table = &'static [(&'static str, &'static str, Option<u32>)];
 
 /// `rare-prefixes-full`'s targets, shared with its blocked twin.
 const PREFIXES_FULL: &[(&str, &str, Option<u32>)] = &[
@@ -350,8 +353,178 @@ fn fixture(case: &str) -> Option<Fixture> {
     })
 }
 
+/// One case of `marks-cases.json`: the modifier behind each alias of its
+/// abstract item (the item text is built from them, on the side and in the
+/// order the case has them), and its targets. Real affix names, tiers and
+/// ranges from the data; the Bloodmark's measured form.
+struct MarksFixture {
+    mods: &'static [(&'static str, &'static str)],
+    targets: Table,
+}
+
+const T_MANA: &str = "{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n";
+const T_MANA_FRACTURED: &str =
+    "{ Fractured Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n";
+const T_LIFE: &str = "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n";
+const T_ACCURACY: &str = "{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating\n";
+const T_RARITY: &str = "{ Prefix Modifier \"Magpie's\" (Tier: 3) — Drop }\n9(8-11)% increased Rarity of Items found\n";
+const T_FIRE: &str =
+    "{ Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance\n";
+const T_COLD: &str =
+    "{ Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+23(21-25)% to Cold Resistance\n";
+const T_DEXTERITY: &str = "{ Suffix Modifier \"of the Lynx\" (Tier: 7) — Attribute }\n+10(9-12) to Dexterity\n";
+/// A crafted suffix no target asked for.
+const T_CRAFTED: &str =
+    "{ Crafted Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+23(21-25)% to Cold Resistance\n";
+/// Revealed desecrated modifiers no target asked for, one per side.
+const T_WRONG_SUFFIX: &str =
+    "{ Desecrated Suffix Modifier \"of Kurgal\" (Tier: 1) }\n10(8-12)% increased Cooldown Recovery Rate\n";
+const T_WRONG_PREFIX: &str =
+    "{ Desecrated Prefix Modifier \"Amanamu's\" (Tier: 1) — Remnant }\nRemnants you create have 12(8-15)% increased effect\n";
+const T_BLOODMARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
+
+/// Mana T5, Life T4 and Fire Resistance T5, and Skill Speed missing.
+const REVEAL_TARGETS: Table = &[
+    ("p1", MANA, Some(5)),
+    ("p2", LIFE, Some(4)),
+    ("s1", FIRE, Some(5)),
+    ("s2", SKILL_SPEED, None),
+];
+/// Mana T5 and Life T4, Accuracy Rating T3 the hardest.
+const PREFIX_TARGETS: Table = &[("p1", MANA, Some(5)), ("p2", LIFE, Some(4)), ("p3", ACC, Some(3))];
+/// Essence of Hysteria's modifier on a ring.
+const ESSENCE_TARGETS: Table = &[("s1", "suffix-increased-mana-regeneration-rate", Some(2))];
+
+fn marks_fixture(case: &str) -> Option<MarksFixture> {
+    Some(match case {
+        "mark-wrong-reveal-suffix" => MarksFixture {
+            mods: &[("p1", T_MANA), ("p2", T_LIFE), ("s1", T_FIRE), ("junk-d1", T_WRONG_SUFFIX)],
+            targets: REVEAL_TARGETS,
+        },
+        "mark-beside-fractured" => MarksFixture {
+            mods: &[
+                ("p1", T_MANA_FRACTURED),
+                ("p2", T_LIFE),
+                ("s1", T_FIRE),
+                ("junk-d1", T_WRONG_SUFFIX),
+            ],
+            targets: REVEAL_TARGETS,
+        },
+        "mark-missed-essence-suffix" | "mark-below-item-level-65" => MarksFixture {
+            mods: &[("junk-p1", T_ACCURACY), ("junk-c1", T_CRAFTED)],
+            targets: ESSENCE_TARGETS,
+        },
+        "mark-side-without-room" => MarksFixture {
+            mods: &[
+                ("p1", T_MANA),
+                ("p2", T_LIFE),
+                ("s1", T_FIRE),
+                ("s2", T_COLD),
+                ("junk-d1", T_WRONG_SUFFIX),
+            ],
+            targets: &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("s1", FIRE, Some(5)),
+                ("s2", COLD, Some(5)),
+                ("s3", SKILL_SPEED, None),
+            ],
+        },
+        "mark-second-bloodmark" => MarksFixture {
+            mods: &[
+                ("p1", T_MANA),
+                ("p2", T_LIFE),
+                ("mark-s1", T_BLOODMARK),
+                ("junk-d1", T_WRONG_SUFFIX),
+            ],
+            targets: &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("s1", SKILL_SPEED, None),
+            ],
+        },
+        "mark-prefix-miss-forgemarks-off" => MarksFixture {
+            mods: &[("p1", T_MANA), ("junk-d1", T_WRONG_PREFIX), ("s1", T_FIRE)],
+            targets: &[
+                ("p1", MANA, Some(5)),
+                ("p2", LOW_LIFE_ATTACK, Some(1)),
+                ("s1", FIRE, Some(5)),
+            ],
+        },
+        "mark-forge-last" => MarksFixture {
+            mods: &[("p1", T_MANA), ("mark-s1", T_BLOODMARK)],
+            targets: PREFIX_TARGETS,
+        },
+        "mark-held-switch-off" => MarksFixture {
+            mods: &[("p1", T_MANA), ("p2", T_LIFE), ("mark-s1", T_BLOODMARK)],
+            targets: PREFIX_TARGETS,
+        },
+        "mark-loss-one-in-four" | "mark-loss-one-in-six" => MarksFixture {
+            mods: &[
+                ("junk-p1", T_LIFE),
+                ("junk-p2", T_ACCURACY),
+                ("junk-p3", T_RARITY),
+                ("mark-s1", T_BLOODMARK),
+                ("junk-s1", T_COLD),
+                ("junk-s2", T_DEXTERITY),
+            ],
+            targets: &[("p1", MANA, Some(5))],
+        },
+        "mark-waits-for-the-same-side-exalt" => MarksFixture {
+            mods: &[("p1", T_MANA), ("p2", T_LIFE), ("junk-d1", T_WRONG_SUFFIX)],
+            targets: &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("s1", FIRE, Some(5)),
+            ],
+        },
+        _ => return None,
+    })
+}
+
+/// The case's item: a rare Amethyst Ring at its item level, with the
+/// fixture's modifier for each alias.
+fn marks_item(case: &Value, fx: &MarksFixture, out: &mut Vec<String>) -> ch_engine::ch_item::Item {
+    let id = text(&case["id"]);
+    let mut lines = String::new();
+    for key in ["prefixes", "suffixes"] {
+        for m in case[key].as_array().unwrap() {
+            let alias = text(&m["alias"]);
+            match fx.mods.iter().find(|(a, _)| *a == alias) {
+                Some((_, line)) => lines.push_str(line),
+                None => out.push(format!("{id}: the table has no modifier `{alias}`")),
+            }
+        }
+    }
+    let it = parse(&format!(
+        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: {}\n--------\n{lines}",
+        case["item_level"]
+    ));
+    // The flags the case gives each modifier are the text's.
+    let written = case["prefixes"].as_array().unwrap().iter().chain(case["suffixes"].as_array().unwrap());
+    let flag = |m: &Value, key: &str| m[key].as_bool().unwrap_or(false);
+    let wanted: Vec<_> = written
+        .map(|m| (flag(m, "desecrated"), flag(m, "crafted"), m["mark"] == "bloodmark"))
+        .collect();
+    let got: Vec<_> = it
+        .modifiers
+        .iter()
+        .map(|m| (m.desecrated, m.crafted, m.bloodmark.is_some()))
+        .collect();
+    if got != wanted {
+        out.push(format!(
+            "{id}: (desecrated, crafted, Bloodmark) is {got:?} on the item, {wanted:?} in the case"
+        ));
+    }
+    it
+}
+
 fn cases() -> Vec<Value> {
-    let path = items_path("slots/cases.json");
+    read_cases("slots/cases.json")
+}
+
+fn read_cases(rel: &str) -> Vec<Value> {
+    let path = items_path(rel);
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let file: Value =
         serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -458,6 +631,16 @@ fn compare(case: &str, blueprint: &str, plan: &Plan, expect: &Value, out: &mut V
         return;
     }
     for (i, (step, w)) in route.steps.iter().zip(&want).enumerate() {
+        let loss = |(marks, of): (u64, u64)| format!("{marks} of {of}");
+        let got = step.mark_loss.as_ref().map(|l| loss((l.marks.len() as u64, l.of as u64)));
+        let said = w.get("mark_loss").map(|l| loss((l["marks"].as_u64().unwrap(), l["of"].as_u64().unwrap())));
+        if got != said {
+            out.push(format!(
+                "{at}: step {} ({}) may take marks {got:?}, the case says {said:?}",
+                i + 1,
+                step.id
+            ));
+        }
         if let Some(c) = w.get("certain").and_then(Value::as_bool) {
             if certain(step) != c {
                 out.push(format!(
@@ -519,7 +702,7 @@ fn compare_listed(case: &str, plan: &Plan, expect: &Value, out: &mut Vec<String>
 /// not name an alias, or names it on the wrong side or pool, is reported.
 fn targets_of(
     case: &Value,
-    fx: &Fixture,
+    table: Table,
     plan_targets: Option<&Plan>,
     out: &mut Vec<String>,
 ) -> Vec<Target> {
@@ -527,7 +710,7 @@ fn targets_of(
     let mut list = Vec::new();
     for (i, t) in case["targets"].as_array().unwrap().iter().enumerate() {
         let alias = text(&t["alias"]);
-        let Some(&(_, mod_id, floor)) = fx.targets.iter().find(|(a, _, _)| *a == alias) else {
+        let Some(&(_, mod_id, floor)) = table.iter().find(|(a, _, _)| *a == alias) else {
             out.push(format!("{id}: the table has no target `{alias}`"));
             continue;
         };
@@ -562,12 +745,12 @@ fn targets_of(
 /// modifier names on the item's variant (`Ulaman's`, `of Ulaman`), and a
 /// target with no lord names none (or several); read here from the data,
 /// apart from the engine, for the `lord-omen` rule.
-fn lords(case: &Value, fx: &Fixture, it: &ch_engine::ch_item::Item, out: &mut Vec<String>) {
+fn lords(case: &Value, table: Table, it: &ch_engine::ch_item::Item, out: &mut Vec<String>) {
     let id = text(&case["id"]);
     let (data, variant) = ch_engine::ch_data::variant_of(it).expect("a known class and variant");
     for t in case["targets"].as_array().unwrap() {
         let alias = text(&t["alias"]);
-        let Some(&(_, mod_id, _)) = fx.targets.iter().find(|(a, _, _)| *a == alias) else {
+        let Some(&(_, mod_id, _)) = table.iter().find(|(a, _, _)| *a == alias) else {
             continue;
         };
         let names: Vec<String> = data
@@ -660,8 +843,8 @@ fn every_case_projects_as_the_model_records() {
         };
         let it = item(fx.item);
         item_shape(case, &it, &mut out);
-        lords(case, &fx, &it, &mut out);
-        let list = targets_of(case, &fx, None, &mut out);
+        lords(case, fx.targets, &it, &mut out);
+        let list = targets_of(case, fx.targets, None, &mut out);
         let blocked: Vec<String> = case["blocked"]
             .as_array()
             .unwrap()
@@ -678,7 +861,7 @@ fn every_case_projects_as_the_model_records() {
         };
         // The table's ids are on the side and in the pool the case says.
         let mut sides = Vec::new();
-        targets_of(case, &fx, Some(&plan), &mut sides);
+        targets_of(case, fx.targets, Some(&plan), &mut sides);
         out.extend(sides);
 
         let expect = case["expect"].as_object().expect("`expect` is a table");
@@ -702,6 +885,60 @@ fn every_case_projects_as_the_model_records() {
     );
 }
 
+/// `marks-cases.json` ("Marks as recovery"): each case on its item, with the
+/// craft's marks switch as the case has it, for the four and `chaos-reroll`.
+/// Every step that may take a mark, and no other, carries the chance.
+#[test]
+fn marks_cases_match_the_model_file() {
+    let engine = shipped();
+    let mut out: Vec<String> = Vec::new();
+    let all = read_cases("slots/marks-cases.json");
+    assert!(all.len() >= 12, "{} cases", all.len());
+    let mut steps = 0;
+    for case in &all {
+        let id = text(&case["id"]);
+        let Some(fx) = marks_fixture(id) else {
+            out.push(format!("{id}: no modifiers or targets in this file's table"));
+            continue;
+        };
+        let it = marks_item(case, &fx, &mut out);
+        lords(case, fx.targets, &it, &mut out);
+        let list = targets_of(case, fx.targets, None, &mut out);
+        let blocked: Vec<String> = case["blocked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| text(b).to_string())
+            .collect();
+        let marks = case.get("marks").and_then(Value::as_bool).unwrap_or(false);
+        let plan = match engine.plan_with_marks(&it, &list, &blocked, marks) {
+            Ok(p) => p,
+            Err(e) => {
+                out.push(format!("{id}: the engine refuses the item: {e}"));
+                continue;
+            }
+        };
+        targets_of(case, fx.targets, Some(&plan), &mut out);
+        let expect = case["expect"].as_object().expect("`expect` is a table");
+        for bp in V2.into_iter().chain(["chaos-reroll"]) {
+            match expect.get(bp) {
+                Some(e) => {
+                    compare(id, bp, &plan, e, &mut out);
+                    steps += e["steps"].as_array().map_or(0, Vec::len);
+                }
+                None => out.push(format!("{id}: the case has no expectation for {bp}")),
+            }
+        }
+    }
+    assert!(steps > 0, "no case expects a step");
+    assert!(
+        out.is_empty(),
+        "{} difference(s) between the engine and marks-cases.json:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
 /// The negative control: the same comparison reports an expectation the
 /// engine does not meet (an omen dropped, a certainty flipped, a rejection
 /// that is not the engine's), so the parity test's silence means agreement.
@@ -714,7 +951,7 @@ fn the_parity_comparison_reports_a_changed_expectation() {
         .find(|c| c["id"] == "rare-fractured")
         .expect("the rare-fractured case");
     let fx = fixture("rare-fractured").unwrap();
-    let list = targets_of(case, &fx, None, &mut Vec::new());
+    let list = targets_of(case, fx.targets, None, &mut Vec::new());
     let plan = v2.plan(&item(fx.item), &list, &[]).unwrap();
 
     let mut expect = case["expect"]["rare-clean-then-slam"].clone();

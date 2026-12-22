@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use ch_blueprint::catalogue::{Effect, OmenChange};
+use ch_blueprint::catalogue::{Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Order, Rarity as BpRarity, SideRule, Spanned, Step, Transition};
 use ch_data::Kind;
 use ch_item::Item;
@@ -22,11 +22,12 @@ use crate::context::{
 };
 use crate::engine::Engine;
 use crate::fracture;
+use crate::marks::{self, Marking};
 use crate::odds::has_omen_change;
 use crate::route::{
     pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick, StepView,
 };
-use crate::slots::Slots;
+use crate::slots::{Slots, SIDES};
 use crate::state_order;
 
 /// [`Outcome::transition`] in a state-ordered route: no transition, the
@@ -66,6 +67,13 @@ pub struct Guide {
     /// Step id to the target its `essence` or `hardest` binding chose.
     pub bindings: BTreeMap<String, String>,
     pub status: Status,
+    /// The craft's marks switch (docs/models/crafting-slots-spec.md, "Marks
+    /// as recovery"): whether the route may leave a Forgemark or Bloodmark.
+    /// Off in a guide saved without it, and left out while it is off. Turned
+    /// on by starting again with it ([`Engine::start_with_marks`]), as the
+    /// step the guide waits on was picked without it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub marks: bool,
 }
 
 /// A guide just started: the route and the first step.
@@ -177,7 +185,8 @@ impl std::error::Error for GuideError {}
 
 impl Engine {
     /// Starts `blueprint`'s route on the item: the guide and its first
-    /// step, or stuck when that step's preconditions fail.
+    /// step, or stuck when that step's preconditions fail. The craft's
+    /// marks switch is off ([`Engine::start_with_marks`]).
     pub fn start(
         &self,
         blueprint: &str,
@@ -185,13 +194,27 @@ impl Engine {
         targets: &[Target],
         blocked: &[String],
     ) -> Result<Started, GuideError> {
+        self.start_with_marks(blueprint, item, targets, blocked, false)
+    }
+
+    /// [`Engine::start`] with the craft's marks switch, which the guide
+    /// keeps ([`Guide::marks`]).
+    pub fn start_with_marks(
+        &self,
+        blueprint: &str,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        marks: bool,
+    ) -> Result<Started, GuideError> {
         let resolved = self
             .blueprint(blueprint)
             .ok_or_else(|| GuideError::UnknownBlueprint {
                 blueprint: blueprint.to_string(),
             })?;
-        let ctx =
-            Ctx::new(item, targets, blocked, self.conflicts()).map_err(|refusal| GuideError::Refused { refusal })?;
+        let ctx = self
+            .context(item, targets, blocked, marks)
+            .map_err(|refusal| GuideError::Refused { refusal })?;
         let route =
             route_for(&ctx, resolved).map_err(|rejection| GuideError::Rejected { rejection })?;
         let st = State::new(item, &ctx.targets);
@@ -211,6 +234,7 @@ impl Engine {
                 route.bindings.clone()
             },
             status: Status::Active,
+            marks,
         };
         let next = if state {
             walk_state(&mut guide, &ctx, &st, steps, None)
@@ -223,7 +247,8 @@ impl Engine {
     /// The guide's current step on the item: its action and odds.
     pub fn current(&self, guide: &Guide, item: &Item) -> Result<StepView, GuideError> {
         let (steps, index, order) = self.locate(guide)?;
-        let ctx = Ctx::new(item, &guide.targets, &guide.blocked, self.conflicts())
+        let ctx = self
+            .context(item, &guide.targets, &guide.blocked, guide.marks)
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st = State::new(item, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -248,7 +273,8 @@ impl Engine {
         let step = steps[index].get_ref();
         // The contexts borrow these while the guide moves on.
         let (targets, blocked) = (guide.targets.clone(), guide.blocked.clone());
-        let ctx = Ctx::new(before, &targets, &blocked, self.conflicts())
+        let ctx = self
+            .context(before, &targets, &blocked, guide.marks)
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st_before = State::new(before, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -291,7 +317,7 @@ impl Engine {
         if reasons.is_empty() {
             reasons = fit_reasons(
                 &ctx,
-                view.action.as_ref(),
+                &view,
                 before,
                 after,
                 &st_before,
@@ -316,7 +342,8 @@ impl Engine {
             });
         }
 
-        let ctx_after = Ctx::new(after, &targets, &blocked, self.conflicts())
+        let ctx_after = self
+            .context(after, &targets, &blocked, guide.marks)
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let aims: Vec<usize> = view
             .targets
@@ -372,6 +399,8 @@ impl Engine {
                     .iter()
                     .any(|m| m.fractured && matches!(m.role, Role::Wanted(_)))
             }
+            // Certain: a change that is not the step's was unexpected.
+            Goal::Mark | Goal::Forge => kept,
             Goal::Manual => true,
         };
         if state {
@@ -585,7 +614,8 @@ fn walk_from(
 }
 
 /// State order: the first candidate on the item, or done when no target is
-/// missing, or stuck with every step's reason (naming the step the guide
+/// missing and no Forgemark or Bloodmark waits for the route's forge step,
+/// or stuck with every step's reason (naming the step the guide
 /// was on). `came_from` is the step just taken (a repeat counts a try).
 fn walk_state(
     guide: &mut Guide,
@@ -597,7 +627,7 @@ fn walk_state(
     state_order::ensure_bindings(ctx, st, steps, &mut guide.bindings);
     let mut st = st.clone();
     state_order::mark_waiting(ctx, &mut st, steps, &guide.bindings);
-    if st.missing(ctx.targets.len()).is_empty() {
+    if marks::craft_done(ctx, &st, steps) {
         guide.status = Status::Done;
         return Next::Done;
     }
@@ -692,12 +722,13 @@ fn identity_changes(before: &Item, after: &Item) -> Vec<String> {
     reasons
 }
 
-/// Whether the change fits the action: fractured modifiers kept, every new
-/// modifier joins (but an essence's own), the effect's shape, and a side
-/// omen's side.
+/// Whether the change fits the step's action: fractured modifiers kept (but
+/// what the forge finishes), every new modifier joins (but an essence's own,
+/// the mark a mark step leaves and what a Bloodmark becomes), the effect's
+/// shape, and a side omen's side.
 fn fit_reasons(
     ctx: &Ctx,
-    action: Option<&ChosenAction>,
+    view: &StepView,
     before: &Item,
     after: &Item,
     st_before: &State,
@@ -705,6 +736,7 @@ fn fit_reasons(
     added: &[&ModInfo],
 ) -> Vec<String> {
     let mut reasons = Vec::new();
+    let action = view.action.as_ref();
     let effect = action.map_or(Effect::Manual, |a| a.effect);
     if effect == Effect::Manual {
         return reasons;
@@ -713,7 +745,9 @@ fn fit_reasons(
 
     // Essence of the Breach's and Contempt's own modifier arrives fractured.
     let arrived = |m: &ModInfo| fracture::arrives_fractured(ctx, &action.uses, m);
-    if effect != Effect::Fracture
+    // The forge leaves fractured modifiers; `effect_misfit` holds it to one
+    // for each mark.
+    if !matches!(effect, Effect::Fracture | Effect::Forge)
         && (removed.iter().any(|m| m.fractured) || added.iter().any(|m| m.fractured && !arrived(m)))
     {
         reasons.push("a fractured modifier changed".to_string());
@@ -727,7 +761,24 @@ fn fit_reasons(
     } else {
         Vec::new()
     };
+    // Bloodforged modifiers are not in the data, so the forge may leave a
+    // fractured one that does not join where a Bloodmark stood, one for
+    // each; and a mark never joins.
+    let mut bloodforged: Vec<Kind> = Vec::new();
+    if effect == Effect::Forge {
+        let blood = |m: &&&ModInfo| m.mark.is_some_and(|k| k.kind == MarkKind::Bloodmark);
+        bloodforged = removed.iter().filter(blood).map(|m| m.side).collect();
+    }
     for m in added {
+        if effect == Effect::Mark && m.mark.is_some() {
+            continue;
+        }
+        if m.fractured && m.mod_id.is_none() {
+            if let Some(stood) = bloodforged.iter().position(|&side| side == m.side) {
+                bloodforged.remove(stood);
+                continue;
+            }
+        }
         if !m.unrevealed && m.mod_id.is_none() && !essence_lines.contains(&m.templates) {
             reasons.push(format!(
                 "the new modifier `{}` does not join the data",
@@ -736,7 +787,8 @@ fn fit_reasons(
         }
     }
 
-    if let Some(why) = effect_misfit(action, before, after, st_before, removed, added) {
+    let marking = view.marking.as_ref();
+    if let Some(why) = effect_misfit(action, marking, before, after, st_before, removed, added) {
         reasons.push(why);
     }
 
@@ -760,6 +812,7 @@ fn fit_reasons(
 
 fn effect_misfit(
     action: &ChosenAction,
+    marking: Option<&Marking>,
     before: &Item,
     after: &Item,
     st_before: &State,
@@ -781,8 +834,43 @@ fn effect_misfit(
         t
     };
     let (fits, expected): (bool, String) = match action.effect {
-        // A mark currency is in no blueprint (`ch-blueprint` refuses it).
-        Effect::Manual | Effect::Omen | Effect::Mark => (true, String::new()),
+        Effect::Manual | Effect::Omen => (true, String::new()),
+        // The planned modifier gone, and a mark of the planned kind come on
+        // its side.
+        Effect::Mark => (
+            marking.is_some_and(|planned| {
+                let side = kind_of(planned.side);
+                same_rarity
+                    && matches!(removed, [m] if m.side == side && m.texts == planned.lines)
+                    && matches!(added, [m] if m.side == side
+                        && m.mark.is_some_and(|mark| mark.kind == planned.leaves))
+            }),
+            match marking {
+                Some(planned) => format!(
+                    "leaves a {} in place of `{}`",
+                    match planned.leaves {
+                        MarkKind::Forgemark => "Forgemark",
+                        MarkKind::Bloodmark => "Bloodmark",
+                    },
+                    planned.lines.join(" / ")
+                ),
+                None => "marks the missed modifier".to_string(),
+            },
+        ),
+        // Every mark gone, and as many fractured modifiers come, side for
+        // side.
+        Effect::Forge => {
+            let marks = st_before.mods.iter().filter(|m| m.mark.is_some()).count();
+            let on = |list: &[&ModInfo], side: Kind| list.iter().filter(|m| m.side == side).count();
+            (
+                same_rarity
+                    && gone == marks
+                    && removed.iter().all(|m| m.mark.is_some())
+                    && added.iter().all(|m| m.fractured && m.mark.is_none())
+                    && SIDES.into_iter().all(|side| on(removed, side) == on(added, side)),
+                format!("turns {marks} Forgemark(s) and Bloodmark(s) into as many fractured modifiers"),
+            )
+        }
         Effect::Add => {
             let n = if has_omen_change(action, OmenChange::AddTwo) {
                 2

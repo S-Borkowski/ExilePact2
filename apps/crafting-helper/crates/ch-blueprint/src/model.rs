@@ -202,6 +202,15 @@ named_enum! {
         /// State order only: a Chaos Orb replaces the one unfractured
         /// modifier until it is a target.
         Reroll = "reroll",
+        /// State order only: a missed desecrated or crafted modifier becomes
+        /// a Forgemark or Bloodmark in its own slot, so that its place is
+        /// free again (docs/models/crafting-slots-spec.md, "Marks as
+        /// recovery"). Not the Mark of the Abyssal Lord.
+        Mark = "mark",
+        /// State order only: the Forgemaster's Bench turns every Forgemark
+        /// and Bloodmark on the item into a finished, fractured modifier at
+        /// once; the last step of a craft that left one.
+        Forge = "forge",
     }
 }
 
@@ -595,9 +604,11 @@ impl Step {
 pub struct Action {
     /// A catalogue id, a data-backed essence, alloy or liquid id, or the
     /// placeholder `desecrate` (the bones that fit the item), `reveal`
-    /// (the reveal at the Well of Souls) or `swap` (state order: the swap
+    /// (the reveal at the Well of Souls), `swap` (state order: the swap
     /// currency of the first missing target one aims at, placed where its
-    /// removal is safe).
+    /// removal is safe), `mark` (a `mark` step: the mark currency that fits
+    /// the missed modifier) or `forge` (a `forge` step: the Forgemaster's
+    /// Bench).
     pub currency: Spanned<String>,
     /// Omen ids, or the placeholder `side-omen` (the Sinistral or Dextral
     /// omen of this currency for the bound target's side).

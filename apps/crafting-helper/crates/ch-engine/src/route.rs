@@ -29,6 +29,7 @@ use crate::context::{
 use crate::engine::{Engine, Resolved};
 use crate::flux;
 use crate::fracture;
+use crate::marks::{ForgeStep, Marking};
 use crate::odds::{mark_loss, step_odds, target_difficulty};
 use crate::reroll;
 use crate::slots::SIDES;
@@ -167,6 +168,20 @@ pub struct StepView {
     /// step.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark_loss: Option<MarkLoss>,
+    /// State order, a mark step: the missed modifier it marks, what it
+    /// becomes and the place that frees. `None` on every other step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub marking: Option<Marking>,
+    /// State order, a forge step: that it is final, and what each Forgemark
+    /// and Bloodmark on the item may become. `None` on every other step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forge: Option<ForgeStep>,
+    /// State order, with the craft's marks switch on: why this step was
+    /// taken in a Forgemark's place (docs/models/crafting-slots-spec.md,
+    /// "Marks as recovery", "Read back"). `None` where a Forgemark would
+    /// not have been left, and with the switch off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instead_of_forgemark: Option<String>,
     /// State order, in a route's preview: the step's average tries, its
     /// expected uses on an attempt that reaches it, misses and loops
     /// counted (docs/models/crafting-slots-spec.md, "Route chance and
@@ -566,14 +581,30 @@ pub struct Plan {
 impl Engine {
     /// Plans every blueprint on the item. Refuses the item up front
     /// (class, variant, corrupted, mirrored, unidentified, short form,
-    /// rarity, item level, a target not valid for it).
+    /// rarity, item level, a target not valid for it). The craft's marks
+    /// switch is off ([`Engine::plan_with_marks`]).
     pub fn plan(
         &self,
         item: &Item,
         targets: &[Target],
         blocked: &[String],
     ) -> Result<Plan, Refusal> {
-        let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
+        self.plan_with_marks(item, targets, blocked, false)
+    }
+
+    /// [`Engine::plan`] with the craft's marks switch
+    /// (docs/models/crafting-slots-spec.md, "Marks as recovery"): with
+    /// `marks` true a route may leave a Forgemark or Bloodmark in a missed
+    /// modifier's place. A mark already on the item ends at the forge step
+    /// either way.
+    pub fn plan_with_marks(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        marks: bool,
+    ) -> Result<Plan, Refusal> {
+        let ctx = self.context(item, targets, blocked, marks)?;
         let mut routes: Vec<(RouteRank, Route)> = Vec::new();
         let mut rejected = Vec::new();
         for (order, resolved) in self.blueprints().iter().enumerate() {
@@ -1010,6 +1041,9 @@ pub(crate) fn pick_step(
         outcomes: Vec::new(),
         risk: None,
         mark_loss,
+        marking: None,
+        forge: None,
+        instead_of_forgemark: None,
         tries: None,
         expected_uses: BTreeMap::new(),
     }))
@@ -1351,9 +1385,9 @@ fn goal_met(
             (!free).then(|| "no free slot".to_string())
         }
         Goal::Manual => None,
-        // State order only: `ch-blueprint` refuses both in a listed
+        // State order only: `ch-blueprint` refuses each in a listed
         // blueprint.
-        Goal::RemoveDown | Goal::Reroll => Some(format!(
+        Goal::RemoveDown | Goal::Reroll | Goal::Mark | Goal::Forge => Some(format!(
             "a listed route has no rule for a `{}` step",
             goal.name()
         )),
@@ -1753,6 +1787,13 @@ fn alternative_on(
             false,
             false,
         ),
+        // Resolved for the modifier a mark step marks, and for the bench,
+        // in state order alone (`crate::marks`).
+        Currency::Mark | Currency::Forge => {
+            return Err(AltProblem::Unfit(format!(
+                "`{written}` is for a `mark` or `forge` step"
+            )))
+        }
         // A safe swap: the swap currency of the first missing target one
         // aims at, taken as that currency bound to that target
         // (docs/models/crafting-slots-spec.md, "Safe swaps").

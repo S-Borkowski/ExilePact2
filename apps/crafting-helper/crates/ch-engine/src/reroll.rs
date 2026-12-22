@@ -16,7 +16,7 @@ use crate::conflict;
 use crate::context::{side_of, side_word, Ctx, Role, State};
 use crate::odds::{add_chance, removal_random, swap_removal_side, with_basis_note};
 use crate::route::{ChosenAction, Leaves};
-use crate::slots::{at_risk, Takes, SIDES};
+use crate::slots::{at_risk, take_rank, Takes, SIDES, TAKE_RANKS};
 
 /// Whether the step is the safe swap: an alternative names the `swap`
 /// placeholder (`ch-blueprint` keeps it the step's one alternative).
@@ -99,7 +99,8 @@ pub(crate) fn swap_aim(ctx: &Ctx, st: &State) -> Option<(usize, String)> {
         .find_map(|t| swap_currency(ctx, t).map(|id| (t, id)))
 }
 
-/// The positions in `st.mods`, prefixes first and fillers last, of every
+/// The positions in `st.mods`, prefixes first, then fillers, then
+/// Forgemarks and Bloodmarks ([`take_rank`]), of every
 /// modifier the safe swap's removal may take: under a `forced` conflict the
 /// conflicting one alone (`true` with it), otherwise every modifier that is
 /// not fractured on the side it comes from.
@@ -114,12 +115,12 @@ pub(crate) fn swap_at_risk(
     }
     let risk = at_risk(st, Takes::Any(swap_removal_side(ctx, st, action, t)));
     let mut ordered = Vec::with_capacity(risk.len());
-    for filler in [false, true] {
+    for rank in TAKE_RANKS {
         for side in SIDES {
             ordered.extend(
                 risk.iter()
                     .copied()
-                    .filter(|&i| st.mods[i].side == side && st.mods[i].filler == filler),
+                    .filter(|&i| st.mods[i].side == side && take_rank(&st.mods[i]) == rank),
             );
         }
     }
@@ -231,15 +232,16 @@ pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<u
 
 /// The position in `st.mods` of the modifier a plain Chaos Orb's removal
 /// takes in the projection: the first unfractured one in the order the
-/// safe swap's removal lists them (fillers last, prefixes first). None
+/// safe swap's removal lists them (fillers late, Forgemarks and Bloodmarks
+/// last, prefixes first). None
 /// where it takes nothing ([`only_fractured`]).
 pub(crate) fn chaos_add_take(st: &State) -> Option<usize> {
     let risk = unfractured(st);
-    [false, true].into_iter().find_map(|filler| {
+    TAKE_RANKS.into_iter().find_map(|rank| {
         SIDES.into_iter().find_map(|side| {
             risk.iter()
                 .copied()
-                .find(|&i| st.mods[i].side == side && st.mods[i].filler == filler)
+                .find(|&i| st.mods[i].side == side && take_rank(&st.mods[i]) == rank)
         })
     })
 }

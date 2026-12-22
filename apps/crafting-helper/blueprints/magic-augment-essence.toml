@@ -31,7 +31,10 @@ Annulment and the bone used again. Where the class has no desecrated \
 modifier on that side at the item's level, or the bone or the omen is \
 blocked, it is slammed and the step says why. An augment lands on the \
 magic item's free side when the other is full, a community reading the \
-route relies on, like Greater Exaltation with a side omen (relies_on). The \
+route relies on, like Greater Exaltation with a side omen (relies_on). With \
+marks turned on for the craft, a missed desecrated or crafted modifier may \
+become a Forgemark or Bloodmark, which keeps its slot and frees its place, \
+and the Forgemaster's Bench ends the route (bench-mark-frees-place). The \
 preview assumes every step hits. Since 1.0.2 it names every class: that \
 the jawbone desecrates the swords, Daggers and Traps, and that a rare jewel \
 holds two prefixes and two suffixes, are not established \
@@ -54,6 +57,13 @@ relies_on = [
     "crafted-second-refused",
     "alchemy-two-two",
     "void-flux-cold-tiers",
+    "bench-mark-frees-place",
+    "bench-mark-fills-slot",
+    "bench-mark-removable",
+    "forge-marks-fractured",
+    "bench-mark-limits",
+    "swap-removal-takes-mark",
+    "whittling-beside-mark",
 ]
 
 [[start]]
@@ -227,6 +237,17 @@ omens = ["omen-of-abyssal-echoes"]
 [[step.action]]
 currency = "reveal"
 
+# Only with marks turned on for the craft: the missed desecrated or crafted
+# modifier becomes a Forgemark or Bloodmark and frees its place
+# (docs/models/crafting-slots-spec.md, "Marks as recovery").
+[[step]]
+id = "mark-missed"
+say = "Mark the missed modifier: it keeps its slot and frees its desecrated or crafted place"
+goal = "mark"
+
+[[step.action]]
+currency = "mark"
+
 # A reveal that offered no target: the wrong modifier goes, the bone again.
 [[step]]
 id = "light-last"
@@ -325,3 +346,13 @@ omens = ["greater-omen", "side-omen"]
 [[step.action]]
 currency = "exalted-orb"
 omens = ["greater-omen", "side-omen"]
+
+# Every target placed and a Forgemark or Bloodmark on the item: the bench
+# ends the craft, whether or not marks are turned on.
+[[step]]
+id = "forge"
+say = "Finish every Forgemark and Bloodmark at the Forgemaster's Bench"
+goal = "forge"
+
+[[step.action]]
+currency = "forge"

@@ -54,7 +54,17 @@
 //!   and Omen of Whittling is never certain beside it. A step whose removal
 //!   may take one carries [`StepView::mark_loss`] ([`MarkLoss`]): which
 //!   marks, among how many modifiers, and the chance. Only a Bloodmark is
-//!   read from an item; no route leaves or forges a mark yet.
+//!   read from an item.
+//! - Forgemarks and Bloodmarks as recovery (the spec's "Marks as
+//!   recovery"), in state order: with the craft's marks switch on
+//!   ([`Engine::plan_with_marks`], [`Engine::start_with_marks`],
+//!   [`Guide::marks`]; off by default) a mark step marks a missed
+//!   desecrated or crafted modifier to free its place
+//!   ([`StepView::marking`]), and an item that holds a mark ends at the
+//!   Forgemaster's Bench, whatever the switch says ([`ForgeStep`]).
+//!   [`Engine::mark_offer`] says what turning the switch on would give
+//!   ([`MarkOffer`]). No Forgemark is planned yet: how the game copies one
+//!   has not been measured ([`StepView::instead_of_forgemark`]).
 //! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
 //!   better route while guiding"): [`Engine::remainder`], the guide's own
 //!   blueprint planned from the item now with its `[[start]]` conditions
@@ -156,6 +166,7 @@ mod flux;
 mod fracture;
 mod fractured_base;
 mod guide;
+mod marks;
 mod odds;
 mod relax;
 mod reroll;
@@ -177,6 +188,7 @@ pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, Fr
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };
+pub use marks::{ForgeStep, ForgedMark, ForgedMod, FreedPlace, MarkOffer, Marking, LIKELY};
 pub use odds::{
     reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,
 };

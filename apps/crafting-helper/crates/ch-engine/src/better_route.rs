@@ -110,7 +110,8 @@ pub fn windfalls_of(gained: &[Weighed], aims: &[String], missing: &[Weighed]) ->
 impl Engine {
     /// The guide's blueprint planned from `item` with its `[[start]]`
     /// conditions skipped: what finishing the current route from here
-    /// takes. The guide's targets and blocked list, whatever its status.
+    /// takes. The guide's targets, blocked list and marks switch, whatever
+    /// its status.
     /// Refused as [`Engine::plan`] refuses the item, or rejected as a route
     /// is for anything but its start.
     pub fn remainder(&self, guide: &Guide, item: &Item) -> Result<Route, GuideError> {
@@ -119,7 +120,8 @@ impl Engine {
                 .ok_or_else(|| GuideError::UnknownBlueprint {
                     blueprint: guide.blueprint.clone(),
                 })?;
-        let ctx = Ctx::new(item, &guide.targets, &guide.blocked, self.conflicts())
+        let ctx = self
+            .context(item, &guide.targets, &guide.blocked, guide.marks)
             .map_err(|refusal| GuideError::Refused { refusal })?;
         remainder_for(&ctx, resolved).map_err(|rejection| GuideError::Rejected { rejection })
     }

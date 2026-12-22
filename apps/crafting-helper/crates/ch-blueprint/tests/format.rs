@@ -1025,26 +1025,126 @@ fn new_classes_take_their_item_groups() {
     assert!(list[0].contains("unknown class `Shields`: since 1.0 the game has `Tower Shields`"), "{list:#?}");
 }
 
+/// The catalogue's mark currencies: those that leave a Forgemark or a
+/// Bloodmark, and those whose result is not established.
+fn mark_currencies() -> (Vec<&'static str>, Vec<&'static str>) {
+    let marks = catalogue::CATALOGUE.iter().filter(|e| e.effect == ch_blueprint::Effect::Mark);
+    let (known, unread): (Vec<_>, Vec<_>) = marks.partition(|e| e.mark.is_some());
+    assert_eq!((known.len(), unread.len()), (14, 4));
+    let ids = |list: Vec<&'static catalogue::Entry>| list.iter().map(|e| e.id).collect();
+    (ids(known), ids(unread))
+}
+
+/// A step with this goal and currency in a state-ordered blueprint: its
+/// errors.
+fn state_step_errors(goal: &str, extra: &str, currency: &str) -> Vec<String> {
+    let step = format!("id = \"s\"\nsay = \"Do it\"\ngoal = \"{goal}\"\n{extra}[[step.action]]\ncurrency = \"{currency}\"");
+    let text = one_step(&step).replace("source = \"roadmap\"\n", &format!("source = \"roadmap\"\n{STATE}"));
+    match check("case.toml", &text) {
+        Ok(_) => Vec::new(),
+        Err(list) => list.iter().map(|d| d.to_string()).collect(),
+    }
+}
+
 #[test]
-fn a_mark_currency_is_refused_on_every_goal_with_the_reason() {
-    let marks: Vec<&str> = catalogue::CATALOGUE
-        .iter()
-        .filter(|e| e.effect == ch_blueprint::Effect::Mark)
-        .map(|e| e.id)
-        .collect();
-    assert_eq!(marks.len(), 18, "{marks:?}");
-    for id in &marks {
-        for goal in ["manual", "fill", "fracture"] {
-            let list = step_errors(&format!(
-                "id = \"s\"\nsay = \"Mark\"\ngoal = \"{goal}\"\n[[step.action]]\ncurrency = \"{id}\""
-            ));
-            assert_eq!(list.len(), 1, "{id}: {list:#?}");
-            assert!(
-                list[0].contains(&format!("`{id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench"))
-                    && list[0].ends_with("is not established"),
-                "{list:#?}"
-            );
+fn a_mark_currency_is_accepted_on_the_mark_goal() {
+    let (known, _) = mark_currencies();
+    for id in known.into_iter().chain(["mark"]) {
+        let list = state_step_errors("mark", "", id);
+        assert!(list.is_empty(), "{id}: {list:#?}");
+    }
+    // The bench is its own goal's, under its placeholder alone.
+    assert!(state_step_errors("forge", "", "forge").is_empty());
+    for (goal, currency) in [("forge", "mark"), ("forge", "bloodvial-of-rithva"), ("mark", "forge"), ("mark", "chaos-orb")] {
+        let list = state_step_errors(goal, "", currency);
+        assert_eq!(list.len(), 1, "{goal} {currency}: {list:#?}");
+        assert!(list[0].contains(&format!("`{currency}`")) && list[0].contains(&format!("`{goal}`")), "{list:#?}");
+    }
+    // The modifier picks the side: neither step takes `bind` or `side`, and
+    // no omen changes a mark currency or the bench.
+    for goal in ["mark", "forge"] {
+        for extra in ["bind = \"hardest\"\n", "side = \"suffix\"\n", "side = \"target\"\n"] {
+            let list = state_step_errors(goal, extra, goal);
+            assert_eq!(list.len(), 1, "{goal} {extra}: {list:#?}");
+            assert!(list[0].contains(&format!("a `{goal}` step takes no `")), "{list:#?}");
         }
+        let list = state_step_errors(goal, "", &format!("{goal}\"\nomens = [\"omen-of-light\"]\n#\""));
+        assert_eq!(list.len(), 1, "{list:#?}");
+        assert!(list[0].contains("`omen-of-light` does not modify"), "{list:#?}");
+    }
+    // What the placeholder tries: every one of them, a grade with a higher
+    // Minimum Modifier Level before a lower one, the Bloodvials last.
+    let (mut listed, mut tried) = (mark_currencies().0, catalogue::MARK_CURRENCIES.to_vec());
+    let level = |id: &&str| catalogue::entry(id).unwrap().min_modifier_level;
+    for of_a_kind in tried[..9].chunks(3) {
+        assert_eq!(of_a_kind.iter().map(level).collect::<Vec<_>>(), [Some(50), Some(35), None]);
+    }
+    assert!(tried[10..].iter().all(|id| id.starts_with("bloodvial-")), "{tried:?}");
+    listed.sort_unstable();
+    tried.sort_unstable();
+    assert_eq!(listed, tried);
+    // The placeholders name no crafting item, so nothing blocks them.
+    for placeholder in [catalogue::MARK, catalogue::FORGE] {
+        assert!(catalogue::entry(placeholder).is_none(), "{placeholder}");
+    }
+}
+
+#[test]
+fn a_mark_currency_is_refused_on_every_other_goal() {
+    let (known, _) = mark_currencies();
+    let others = Goal::NAMES.iter().filter(|g| !["mark", "forge"].contains(g));
+    let mut goals = 0;
+    for goal in others {
+        goals += 1;
+        // The reveal and the flux need a `bind`.
+        let extra = if ["reveal", "convert"].contains(goal) { "bind = \"hardest\"\n" } else { "" };
+        for id in &known {
+            let list = state_step_errors(goal, extra, id);
+            // A reroll's and a remove-down's own orb rule speaks as well.
+            let says = |e: &String| {
+                e.contains(&format!("`{id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench"))
+                    && e.ends_with(&format!("only a `mark` step takes it, not a `{goal}` one"))
+            };
+            assert_eq!(list.iter().filter(|e| says(e)).count(), 1, "{id} {goal}: {list:#?}");
+        }
+        let list = state_step_errors(goal, extra, "mark");
+        assert!(list.iter().any(|e| e.contains("cannot meet the")), "{goal}: {list:#?}");
+        let list = state_step_errors(goal, extra, "forge");
+        assert!(list.iter().any(|e| e.contains("cannot meet the")), "{goal}: {list:#?}");
+    }
+    assert_eq!(goals, 11);
+}
+
+#[test]
+fn upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused() {
+    let (_, unread) = mark_currencies();
+    assert_eq!(unread, ["sanguar-resin", "sanguar-thread", "sanguar-oil", "bloodstone-of-sevira"]);
+    for id in unread {
+        let reason = if id == "bloodstone-of-sevira" {
+            "no effect text is known for it"
+        } else {
+            "what the Forgemaster's Bench then leaves is not established"
+        };
+        for goal in ["mark", "forge", "manual", "fill", "fracture", "add-wanted", "remove-unwanted"] {
+            let list = state_step_errors(goal, "", id);
+            assert_eq!(list.len(), 1, "{id} {goal}: {list:#?}");
+            assert!(list[0].contains(&format!("`{id}`")) && list[0].contains(reason), "{list:#?}");
+        }
+    }
+}
+
+#[test]
+fn mark_and_forge_goals_are_state_order_only() {
+    for goal in ["mark", "forge"] {
+        let list = step_errors(&format!(
+            "id = \"s\"\nsay = \"Do it\"\ngoal = \"{goal}\"\n[[step.action]]\ncurrency = \"{goal}\""
+        ));
+        assert_eq!(list.len(), 1, "{list:#?}");
+        assert!(
+            list[0].contains(&format!("a `{goal}` step needs `order = \"state\"`"))
+                && list[0].contains("picked from the item as it stands"),
+            "{list:#?}"
+        );
     }
 }
 

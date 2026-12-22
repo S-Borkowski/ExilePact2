@@ -32,6 +32,9 @@ Echoes, both omens active before use; a wrong reveal is taken off with \
 Omen of Light and an Orb of Annulment and the bone used again. Where the \
 class has no desecrated modifier on that side at the item's level, or the \
 bone or the omen is blocked, it closes and slams as before and says why. \
+With marks turned on for the craft, a missed desecrated or crafted modifier \
+may become a Forgemark or Bloodmark, which keeps its slot and frees its \
+place, and the Forgemaster's Bench ends the route (bench-mark-frees-place). \
 The preview assumes every step hits. Since 1.0.2 it names every class: \
 that the jawbone desecrates the swords, Daggers and Traps, and that a rare \
 jewel holds two prefixes and two suffixes, are not established \
@@ -56,6 +59,13 @@ relies_on = [
     "chaos-replacement-side",
     "chaos-only-fractured-adds",
     "void-flux-cold-tiers",
+    "bench-mark-frees-place",
+    "bench-mark-fills-slot",
+    "bench-mark-removable",
+    "forge-marks-fractured",
+    "bench-mark-limits",
+    "swap-removal-takes-mark",
+    "whittling-beside-mark",
 ]
 
 [[start]]
@@ -82,6 +92,17 @@ omens = ["omen-of-abyssal-echoes"]
 
 [[step.action]]
 currency = "reveal"
+
+# Only with marks turned on for the craft: the missed desecrated or crafted
+# modifier becomes a Forgemark or Bloodmark and frees its place
+# (docs/models/crafting-slots-spec.md, "Marks as recovery").
+[[step]]
+id = "mark-missed"
+say = "Mark the missed modifier: it keeps its slot and frees its desecrated or crafted place"
+goal = "mark"
+
+[[step.action]]
+currency = "mark"
 
 # A reveal that offered no target: the wrong modifier goes, the bone again.
 [[step]]
@@ -241,3 +262,13 @@ currency = "greater-chaos-orb"
 
 [[step.action]]
 currency = "chaos-orb"
+
+# Every target placed and a Forgemark or Bloodmark on the item: the bench
+# ends the craft, whether or not marks are turned on.
+[[step]]
+id = "forge"
+say = "Finish every Forgemark and Bloodmark at the Forgemaster's Bench"
+goal = "forge"
+
+[[step.action]]
+currency = "forge"
