@@ -119,7 +119,7 @@ label to measured and names the session; it does not change the id.
 | `lord-with-side-omen` | not established | A lord's omen (Omen of the Sovereign for Ulaman, the Liege for Amanamu, the Blackblooded for Kurgal) and a Sinistral or Dextral Necromancy omen used on one desecration both apply: the desecrated modifier is that lord's, on that side (the domistae codex; poe2db documents each omen alone, a lord's omen guaranteeing that lord's modifier on a weapon or jewellery desecration). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks and https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#abyss, fetched 2026-10-30; https://poe2db.tw/us/Omen, fetched 2026-10-28 |
 | `lord-omen-classes` | not established | The classes a lord's omen works on (poe2db names weapons and jewellery): the jawbone classes but Quivers, and Amulets and Rings. Whether a Belt or a Quiver counts is not stated, so neither takes one (the owner's default, 2026-10-30). | https://poe2db.tw/us/Omen, fetched 2026-10-28 |
 | `catalysing-with-side-omen` | not established | Omen of Catalysing Exaltation and a Sinistral or Dextral Exaltation omen used on one Exalted Orb both apply: the catalyst's favour and the side restriction (the domistae codex says omens of different kinds stack; no source tests these two together). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens, fetched 2026-10-30 |
-| `family-excludes` | simulator | Two explicit modifiers that share any family name exclude each other, a prefix and a suffix included: a random add never brings a modifier sharing a family with one on the item. The family lists are poe2db's, used unchanged; the simulator's own lists matched them on 19 of 19 spot-checked modifiers across eight classes (one difference outside the check, a jewel liquid emotion), and its code applies the same any-shared-name rule. simulator (Craft of Exile 2), not measured in game. | https://poe2db.tw/us/Boots_dex, fetched 2026-10-28; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `family-excludes` | simulator | Two explicit modifiers that share any family name exclude each other, a prefix and a suffix included: a random add never brings a modifier sharing a family with one on the item. The family lists are poe2db's, used unchanged; the simulator's own lists matched them on 19 of 19 spot-checked modifiers across eight classes (one difference outside the check, a jewel liquid emotion), and its code applies the same any-shared-name rule. A Bloodforged result follows the rule too: the forge takes every mark off the item, then draws each result through the filter an Exalted Orb's add goes through, which drops a modifier, ordinary or Bloodforged, that shares a family with an explicit modifier then on the item. Its data gives the amulet's `+# to Level of all Warcry Skill Gems` and `+# to Level of all Melee Skills` one family, `IncreaseSocketedGemLevel`, as poe2db does. That part was read in the site's code and data on 2026-12-22, not counted. simulator (Craft of Exile 2), not measured in game. | https://poe2db.tw/us/Boots_dex, fetched 2026-10-28; https://poe2db.tw/us/Amulets, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 and 2026-12-22 (its 1.0.0.5.2 data) |
 | `chaos-replacement-family` | simulator | The modifier a Chaos Orb adds may be of the family of the modifier it removed, and is never of a family still on the item after the removal. On boots with four modifiers the removal varied over all four and the new modifier avoided the families that stayed; on a rare with one fractured and one other modifier the other was removed in 200 of 200 tries, and in 2 of them the same modifier came back. simulator (Craft of Exile 2), not measured in game. GGG and poe2db say only that it removes a random modifier and adds a random one. | https://poe2db.tw/us/Chaos_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `chaos-replacement-side` | not established | The modifier a Chaos Orb adds may land on either side that has a free slot once the removal is made, like an Exalted Orb's add. No source states the side; the simulator's tries were not counted by side, so this is inferred from `exalt-adds-one` and `open-side-landing`. | https://poe2db.tw/us/Chaos_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `chaos-only-fractured-adds` | simulator | On a rare whose only modifier is fractured, a Chaos Orb adds one modifier and removes none: on boots it did so in 200 of 200 tries (simulator (Craft of Exile 2), not measured in game). It never removes the fractured one (`fractured-not-removed`), and where the add lands is `chaos-replacement-side`'s. The tester then took it for something the site alone does; by the owner's rule of 2026-12-21 the simulator's answer stands. Not tried: an item with two or more modifiers, all fractured; any class but boots; and which Chaos Orb grade the tries used is not recorded. The helper applies the rule to every class and to every grade (a Greater or Perfect Chaos Orb still keeps its Minimum Modifier Level), on this one record. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
@@ -178,7 +178,7 @@ still names it then describes its retired file.
 | `lord-with-side-omen` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | Each desecration that carries `side-omen` also carries `lord-omen` (§ "`lord-omen`"): for one lord's desecrated target it names that lord's omen beside the Necromancy omen. The plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, so it names the lord's omen alone (added 2026-10-30). |
 | `lord-omen-classes` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | `lord-omen` resolves only on the lord classes; on the blueprints' armour classes, Belts and Quivers it resolves to nothing. |
 | `catalysing-with-side-omen` | `jewellery-catalyst-exalt` | Each slam names Omen of Catalysing Exaltation beside the side's Exaltation omen. |
-| `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict, and since 1.0.2 `rare-clean-then-slam` and `close-a-side` for their plain Chaos Orb's add as well (§ "Regal, Alchemy and Chaos in state order"). |
+| `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict, and since 1.0.2 `rare-clean-then-slam` and `close-a-side` for their plain Chaos Orb's add as well (§ "Regal, Alchemy and Chaos in state order"). Every one of them but `chaos-reroll-fracture-first` also reads by it whether a mark can become a missing target, a Bloodforged one included (§ "The last-resort mark" and § "A Bloodforged target"). |
 | `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` does the same for each modifier its removal may take (§ "Regal, Alchemy and Chaos in state order"). |
 | `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target on either side with a free slot once the removal is made; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` counts one only where its side has that free slot whichever modifier the removal takes. |
 | `chaos-only-fractured-adds` | `close-a-side`, `rare-clean-then-slam` | Since 1.0.3 the plain Chaos Orb step fits a rare whose only modifier is fractured, adds a target on a side with a free slot and removes nothing, and its odds are the add's alone (§ "Regal, Alchemy and Chaos in state order"). |
@@ -274,8 +274,9 @@ become it at the forge:
   mark's grade reaches a tier at or above the target's floor, and no other
   modifier on the item shares the target's family. An Upgrading Forgemark
   never holds a target;
-- a Bloodforged target awaits a Bloodmark whose vial gives it (§ "A
-  Bloodforged target");
+- a Bloodforged target awaits a Bloodmark whose vial gives it, while no other
+  modifier on the item and no other target shares the target's family
+  (`family-excludes`; § "A Bloodforged target");
 - marks and targets are matched one to one. Targets are taken in target
   order, and one is awaited when a mark can still be found for it and for
   every target awaited before it.
@@ -1299,8 +1300,9 @@ Beside its keys:
   pool on its side holds it at or above its floor, by tier and item level
   alone (absent: all three). The model has no pools and no tiers, so the case
   gives this; the family rule of condition 7 is the model's;
-- a Bloodforged target has `pool` `bloodforged` and may name its `vials`
-  (§ "A Bloodforged target");
+- a Bloodforged target has `pool` `bloodforged` and may name its `vials` and
+  its `family` (§ "A Bloodforged target"; absent: it shares a family with
+  nothing, as every `Grants Skill` one does);
 - a case with the switch off may record the `offer` per blueprint: null, or
   the `side`, `currency`, `marked` and `awaits` of the step it would make
   next. The blueprint's start conditions are left out of it, as they are for a
@@ -1310,17 +1312,19 @@ Beside its keys:
 
 Added 2026-12-22. A Bloodforged modifier can be a craft's target. Only a
 Bloodmark and the forge place it: never an add, a desecration, an essence or a
-swap. The facts are `bloodforged-pool`, `bloodforged-vial-split` and the
-marks' own; the rule is ours.
+swap. The facts are `bloodforged-pool`, `bloodforged-vial-split`,
+`family-excludes` and the marks' own; the rule is ours.
 
 **When it can be chosen** (engine and app). The item's class and variant list
 it, the item level is known and at least 65, and no other Bloodforged target
-is chosen, because an item holds one Bloodmark. It is a suffix target with no
-floor: there are no tiers. An item that already holds it, forged, has the
-target hit. An item with any other fractured modifier cannot reach it, and the
-picker says why. Choosing it turns the craft's last resort on, since no route
-to it exists otherwise; the picker says before the craft starts that it needs
-a Bloodmark and that forging is final.
+is chosen, because an item holds one Bloodmark. No other chosen target shares
+its family either: the two can never be on one item (`family-excludes`), and
+the picker names the other one. It is a suffix target with no floor: there are
+no tiers. An item that already holds it, forged, has the target hit. An item
+with any other fractured modifier cannot reach it, and the picker says why.
+Choosing it turns the craft's last resort on, since no route to it exists
+otherwise; the picker says before the craft starts that it needs a Bloodmark
+and that forging is final.
 
 **Marked last.** The `mark-last-resort` step marks for it when all of these
 hold:
@@ -1330,13 +1334,34 @@ hold:
    candidate.
 3. No modifier on the item is fractured, and it holds no Bloodmark.
 4. A vial fits: it names the class, the item level is at least 65, it is not
-   blocked and it gives the target (below).
+   blocked and it gives the target (below). And the forge can give it: no
+   other target shares its family, and no modifier on the item does, but for
+   one markable suffix at most ("A modifier of its family", below).
 5. The suffix side holds a markable modifier (§ "The last-resort mark",
-   condition 6). The first in the item's order is taken, fillers last, with no
-   family preference.
+   condition 6). The one that shares the target's family is taken where there
+   is one; otherwise the first in the item's order, fillers last.
 
 An awaited target may still be missing at condition 2, because one forge
 finishes every mark: a Bloodmark could not follow it.
+
+**A modifier of its family.** The forge never gives a modifier that shares a
+family with one still on the item (`family-excludes`, simulator (Craft of
+Exile 2), not measured in game), so beside such a modifier the chance is zero,
+not unknown, and no mark is made for it. An unwanted suffix of the family is
+the one to mark, because the mark takes it off the item and holds no family
+itself. On an amulet the target `+# to Level of all Warcry Skill Gems` meets
+this: the ordinary suffixes to the level of all Melee, Minion, Projectile,
+Spell and Trap Skills and the desecrated one to the level of all Skills are of
+its family. Where the modifier in the way cannot be the one marked (a target,
+a prefix, the suffix Essence of the Abyss adds, or a second one of the family),
+condition 4 does not hold: nothing is marked or filled for the target, and the
+step's reason names the modifier and says that the forge cannot give the
+target while it is on the item. With the target the only one missing that is a
+route that cannot finish. The route takes no removal for it ("What else is
+picked", below). If the player takes the modifier off, the route is planned
+again from the item. A Bloodmark already on the item beside such a modifier
+awaits nothing (§ "Slot accounting", "Awaited"), so the forge is no candidate
+there either.
 
 **Which vial.** Outside Amulets a class takes one vial. On an amulet the
 target decides, by `bloodforged-vial-split` (simulator (Craft of Exile 2), not
@@ -1347,7 +1372,7 @@ to, and catalogue order (Rithva, then Sevira) when it has both tags. The step
 names the fact in its basis. In a case, a target's `vials` lists the vials
 that give it, the preferred one first (absent: the class's, in catalogue
 order). A Bloodmark already on the item awaits the target only when its vial
-gives it.
+gives it and nothing else on the item shares the target's family.
 
 **No suffix to mark.** A Bloodvial replaces a suffix, so there must be one.
 Where conditions 1 to 4 hold, the suffix side holds no markable modifier and
