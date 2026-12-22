@@ -860,15 +860,39 @@ otherwise, and adds to the waystone text layout in § "Item search box
   `desecrated_mods_join_to_normal_section` in the same file. So a reveal
   may yield a normal-pool modifier; how many options a reveal offers is not
   established.
-- Not established (no real text has shown it): a fractured modifier, a
-  crafted modifier, one that is both (1.0's Essence of the Breach and Liquid
-  Contempts add such a modifier: documented, GGG's 1.0.0 notes and
-  https://poe2db.tw/us/Essence, read 2026-12-17), an enchant, `Mirrored`,
-  `Unidentified`, the class strings of the other equipment classes, a
-  requirements block, negative roll ranges, and any text form without
-  headers and roll ranges (no copy key has been seen to give one). An
-  unrevealed desecrated modifier and a high-to-low range have since been
-  copied: § "Item tooltip (on screen)" below.
+- **A Bloodmark not yet forged** (measured, one item: the owner's Magic Jade
+  Amulet of item level 79, 2026-12-22,
+  `fixtures/real/amulets-magic-bloodmark-advanced.txt`; copy key not
+  stated) is a suffix header with an empty name, `{ Suffix Modifier ""
+  (Tier: 1) }`, no family tags, over one line that names the vial and has no
+  value: `Bloodmarked by Rithva — Unscalable Value`. The amulet's name line
+  (`Jade Amulet`) carries no affix name for it. So a Bloodmark needs no Rare
+  item. Only Rithva's vial has been copied; that Komaki's, Eldra's and
+  Sevira's copy in the same form, each with its own name, is not measured.
+- **The same Bloodmark forged** (measured, the same amulet, 2026-12-22,
+  `fixtures/real/amulets-magic-bloodforged-advanced.txt`) is a fractured
+  suffix with a name of its own: `{ Fractured Suffix Modifier "of Blood"
+  (Tier: 1) }` over `Grants Skill: Unleash — Unscalable Value`. The header
+  word `Fractured` stands before `Suffix`, the line under it carries no
+  `(fractured)` marker, and nothing marks it crafted. The item's text then
+  ends with a section of its own, `Fractured Item`; the name line ends `of
+  Blood`; and the skill the modifier grants also has a section between the
+  implicit and the explicit modifiers (`Grants Skill: Level 18 Unleash`).
+- **A crafted modifier** has the word `Crafted` before `Prefix` or `Suffix`
+  in its header, and no marker on its line (measured from a paste of the
+  owner's, a rare body armour, 2026-12-22; the text itself is not kept, the
+  constructed `fixtures/constructed/body-armours-rare-hybrid-evasion-life.txt`
+  follows it).
+- Not established (no real text has shown it): **a Forgemark**, whose copy
+  has not been measured and which no parser here recognises; a modifier
+  fractured by a Fracturing Orb, one that is both fractured and crafted
+  (1.0's Essence of the Breach and Liquid Contempts add such a modifier:
+  documented, GGG's 1.0.0 notes and https://poe2db.tw/us/Essence, read
+  2026-12-17), an enchant, `Mirrored`, `Unidentified`, the class strings of
+  the other equipment classes, a requirements block, negative roll ranges,
+  and any text form without headers and roll ranges (no copy key has been
+  seen to give one). An unrevealed desecrated modifier and a high-to-low
+  range have since been copied: § "Item tooltip (on screen)" below.
 
 ## Item tooltip (on screen)
 
@@ -952,4 +976,5 @@ Nothing here was read from the game's code.
   which tooltip state holds while Alt is held (no time was taken for Alt).
 - Not established: whether the plain tooltip sums two modifiers' identical
   stat lines into one (no item in the shots had two), a unique's tooltip,
-  and how a tooltip looks over a bright scene.
+  how it draws a Forgemark or Bloodmark not yet forged, and how a tooltip
+  looks over a bright scene.

@@ -1623,8 +1623,11 @@ Source: https://poe2db.tw/us/Liquid_Emotions, fetched 2026-12-17
 New in 1.0, with the Conquerors of Wraeclast league. These currencies put a
 mark, an unfinished modifier, in place of a modifier the player chooses.
 Reforging the item at the Forgemaster's Bench (called the Reforging Bench
-before 1.0) then turns each mark into a finished modifier. No helper route
-uses them yet; they are described so a reader knows what they do.
+before 1.0) then turns each mark into a finished modifier. Since 1.0.4 the
+helper offers a Bloodmark while it guides a craft, to recover from a missed
+reveal or a missed essence; it plans no Forgemark, because how the game
+copies one is not established ([`README.md`](README.md) § "Known
+limitations"). These marks are not the Mark of the Abyssal Lord.
 
 A Forgemark becomes a random fractured modifier from the pool that could
 normally appear on the item. An item can hold any number of Forgemarks, but
@@ -1637,7 +1640,9 @@ Marking a missed desecrated or essence modifier frees its place: the item can
 then be desecrated, or given an essence, again as if it never had been.
 Several modifiers can be forgemarked, one at a time, before the item is forged
 once; forging then locks the outcome for good (label: the owner's account,
-2026-12-22). No route uses it yet.
+2026-12-22). How the helper's routes use it is in
+[`crafting-slots-spec.md`](../models/crafting-slots-spec.md) § "Marks as
+recovery": they mark only a missed modifier, and forge last.
 
 What Craft of Exile 2 does, on an Adorned Coat of item level 79 (label:
 simulator (Craft of Exile 2), not measured in game;
@@ -1654,8 +1659,12 @@ https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
 - **A mark can be lost.** On an item with one mark and three modifiers an Orb
   of Annulment took the mark in 48 of 200 tries and a Chaos Orb in 53. A bone
   on a full item with one mark among six took it in 28 of 200. A Fracturing
-  Orb never fractures a mark (0 of 200), though the mark counts towards the
-  four modifiers the orb needs.
+  Orb never fractures a mark (0 of 200), though the simulator counts the mark
+  towards the four modifiers the orb needs. The helper does not count it:
+  GGG's text asks for four fracturable modifiers, and that wins over the
+  simulator (the owner's decision, 2026-12-22). Whether a Perfect essence, an
+  alloy or a liquid emotion can take a mark was not tried; the helper counts
+  it as one they may take (`swap-removal-takes-mark`, not established).
 - **Forging turns every mark at once** into a fractured modifier on the
   mark's side, not crafted (600 of 600 marks), rolled from the ordinary pool
   by its ordinary weights (read in its code), at the mark's Minimum Modifier Level or above
@@ -1666,12 +1675,17 @@ https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
 - **Limits**: the plain Forgemark currencies for weapons, quivers, armour,
   belts, amulets and rings work up to item level 64, a Bloodmark from item
   level 65, one per item; Forgemarks and one Bloodmark can sit together.
+  "Plain" is read as the plain grade alone (Crimson Iron, Scarlet Hide,
+  Vermilion Gold), since these tries used the Perfect grade at item level 79:
+  Greater, Perfect and Raw Bloodstone get no such limit. That reading is
+  ours, not a try.
 
 How the game copies a Bloodmark is measured (the owner's amulet, 2026-12-22,
 `ch-item/fixtures/real/amulets-magic-bloodmark-advanced.txt`): the header
 `{ Suffix Modifier "" (Tier: 1) }`, with an empty name, over `Bloodmarked by
-Rithva — Unscalable Value`, so the line names the vial. The item was Magic, so
-a mark does not need a Rare one. Craft of Exile 2's importer expects the plain
+Rithva — Unscalable Value`, so the line names the vial. The other three vials
+have not been copied; the helper reads them by the same form. The item was
+Magic, so a mark does not need a Rare one. Craft of Exile 2's importer expects the plain
 word `Bloodmark` there, which is not what the game writes, so its words for a
 Forgemark (`Forgemark`, `Greater Forgemark`, `Perfect Forgemark`, `Upgrading
 Forgemark`) are not to be trusted either: a Forgemark's line is not
@@ -2091,9 +2105,13 @@ a better source or measures it in the game.
   gives the 78% to 122% multiplier and says most crafting stops working on
   the item (https://poe2db.tw/us/Keywords).
 - **Forgemarks and Bloodmarks**: how the game copies a Forgemark (a
-  Bloodmark's copy is measured), how the tooltip draws a mark, whether an Upgrading Forgemark's result is
-  fractured in game (it is in Craft of Exile 2's code, not tried), and what
-  Bloodstone of Sevira does.
+  Bloodmark's copy is measured, for Rithva's vial), how the tooltip draws a
+  mark, whether a swap currency's removal can take a mark, which modifier
+  Omen of Whittling takes beside one, how marks forged together exclude each
+  other, by what weights a Bloodforged modifier is picked, whether the bench
+  charges anything, whether an Upgrading Forgemark's result is fractured in
+  game (it is in Craft of Exile 2's code, not tried), and what Bloodstone of
+  Sevira does.
 - **Homogenising omens**: what "the same type" matches (family, tag group).
 - **Omen of Whittling**: a fractured modifier is never removed (label:
   documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Still
