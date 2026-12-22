@@ -1,0 +1,372 @@
+{
+  "spec": "docs/models/crafting-cost-spec.md",
+  "about": "Carry cases (spec 'The cost as one carried amount'): each gives an amount in Exalted Orbs and the Chaos and the Divine Orb's prices in Exalted Orbs (null: no price that hour), all written for the case; no price here is a market price. 'expect' is the carried amount, written by hand from the spec: each orb's part (null for an orb that has none), the text, and the orbs left out with why ('no-price', or 'not-above': worth no more than the orb below it).",
+  "cases": [
+    {
+      "id": "all-three-parts",
+      "kind": "filled",
+      "about": "375 holds 1 Divine Orb (300); the 75 left hold 3 Chaos Orbs (60); 15 are left.",
+      "exalted": 375,
+      "chaos": 20,
+      "divine": 300,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": 3,
+          "exalted": 15
+        },
+        "text": "1 Divine, 3 Chaos, 15 Exalted",
+        "left_out": []
+      }
+    },
+    {
+      "id": "cheap-chaos",
+      "kind": "filled",
+      "about": "527 holds 1 Divine Orb (400); the 127 left hold 15 Chaos Orbs (120); 7 are left.",
+      "exalted": 527,
+      "chaos": 8,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": 15,
+          "exalted": 7
+        },
+        "text": "1 Divine, 15 Chaos, 7 Exalted",
+        "left_out": []
+      }
+    },
+    {
+      "id": "exactly-one-divine",
+      "kind": "zero-part",
+      "about": "300 is 1 Divine Orb and nothing else: both zero parts are left out.",
+      "exalted": 300,
+      "chaos": 20,
+      "divine": 300,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": 0,
+          "exalted": 0
+        },
+        "text": "1 Divine",
+        "left_out": []
+      }
+    },
+    {
+      "id": "no-chaos-in-the-middle",
+      "kind": "zero-part",
+      "about": "315 holds 1 Divine Orb; the 15 left hold no Chaos Orb (20): the zero part between the other two is left out.",
+      "exalted": 315,
+      "chaos": 20,
+      "divine": 300,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": 0,
+          "exalted": 15
+        },
+        "text": "1 Divine, 15 Exalted",
+        "left_out": []
+      }
+    },
+    {
+      "id": "rest-rounds-to-nothing",
+      "kind": "rounded",
+      "about": "16.2 holds 2 Chaos Orbs (16); the 0.2 left rounds to 0.",
+      "exalted": 16.2,
+      "chaos": 8,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 0,
+          "chaos": 2,
+          "exalted": 0
+        },
+        "text": "2 Chaos",
+        "left_out": []
+      }
+    },
+    {
+      "id": "a-half-rounds-up",
+      "kind": "rounded",
+      "about": "A half rounds up: 0.5 is 1 Exalted Orb, not less than one.",
+      "exalted": 0.5,
+      "chaos": 8,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 0,
+          "chaos": 0,
+          "exalted": 1
+        },
+        "text": "1 Exalted",
+        "left_out": []
+      }
+    },
+    {
+      "id": "rounded-but-not-carried",
+      "kind": "rounded",
+      "about": "99.95 holds 13 Chaos Orbs (98.8); the 1.15 left rounds to 1. Together they are worth 99.8, less than a Divine Orb (100): no carry.",
+      "exalted": 99.95,
+      "chaos": 7.6,
+      "divine": 100,
+      "expect": {
+        "parts": {
+          "divine": 0,
+          "chaos": 13,
+          "exalted": 1
+        },
+        "text": "13 Chaos, 1 Exalted",
+        "left_out": []
+      }
+    },
+    {
+      "id": "last-binary-digit",
+      "kind": "rounded",
+      "about": "Two Chaos Orbs at 8.3, short by a sum's last binary digit: still 2 Chaos Orbs, not 1 and 8 Exalted Orbs.",
+      "exalted": 16.599999999999998,
+      "chaos": 8.3,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 0,
+          "chaos": 2,
+          "exalted": 0
+        },
+        "text": "2 Chaos",
+        "left_out": []
+      }
+    },
+    {
+      "id": "rest-carries-into-chaos",
+      "kind": "carried",
+      "about": "7.55 holds no Chaos Orb (7.6) and rounds to 8, which is worth one: 1 Chaos Orb and no Exalted Orbs.",
+      "exalted": 7.55,
+      "chaos": 7.6,
+      "divine": 100,
+      "expect": {
+        "parts": {
+          "divine": 0,
+          "chaos": 1,
+          "exalted": 0
+        },
+        "text": "1 Chaos",
+        "left_out": []
+      }
+    },
+    {
+      "id": "chaos-and-rest-carry-into-divine",
+      "kind": "carried",
+      "about": "100.4 holds 13 Chaos Orbs (98.8); the 1.6 left rounds to 2. Together they are worth 100.8, at least a Divine Orb (100.6): 1 Divine Orb and nothing else.",
+      "exalted": 100.4,
+      "chaos": 7.6,
+      "divine": 100.6,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": 0,
+          "exalted": 0
+        },
+        "text": "1 Divine",
+        "left_out": []
+      }
+    },
+    {
+      "id": "carries-twice",
+      "kind": "carried",
+      "about": "399.6 holds 49 Chaos Orbs (392); the 7.6 left rounds to 8, one more Chaos Orb; 50 of them (400) are a Divine Orb.",
+      "exalted": 399.6,
+      "chaos": 8,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": 0,
+          "exalted": 0
+        },
+        "text": "1 Divine",
+        "left_out": []
+      }
+    },
+    {
+      "id": "rest-carries-straight-into-divine",
+      "kind": "carried",
+      "about": "Without a Chaos part 100.5 rounds to 101 Exalted Orbs, worth at least a Divine Orb (100.6): 1 Divine Orb.",
+      "exalted": 100.5,
+      "chaos": null,
+      "divine": 100.6,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": null,
+          "exalted": 0
+        },
+        "text": "1 Divine",
+        "left_out": [
+          {
+            "id": "chaos-orb",
+            "why": "no-price"
+          }
+        ]
+      }
+    },
+    {
+      "id": "less-than-one",
+      "kind": "below-one",
+      "about": "0.3 rounds to 0 and holds no other orb.",
+      "exalted": 0.3,
+      "chaos": 8,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 0,
+          "chaos": 0,
+          "exalted": 0
+        },
+        "text": "less than 1 Exalted",
+        "left_out": []
+      }
+    },
+    {
+      "id": "chaos-without-a-price",
+      "kind": "left-out",
+      "about": "837 holds 2 Divine Orbs (800); the 37 left stay in Exalted Orbs, the Chaos Orb having no price.",
+      "exalted": 837,
+      "chaos": null,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 2,
+          "chaos": null,
+          "exalted": 37
+        },
+        "text": "2 Divine, 37 Exalted",
+        "left_out": [
+          {
+            "id": "chaos-orb",
+            "why": "no-price"
+          }
+        ]
+      }
+    },
+    {
+      "id": "divine-without-a-price",
+      "kind": "left-out",
+      "about": "3299 holds 412 Chaos Orbs (3296); 3 are left. The Divine Orb has no price.",
+      "exalted": 3299,
+      "chaos": 8,
+      "divine": null,
+      "expect": {
+        "parts": {
+          "divine": null,
+          "chaos": 412,
+          "exalted": 3
+        },
+        "text": "412 Chaos, 3 Exalted",
+        "left_out": [
+          {
+            "id": "divine-orb",
+            "why": "no-price"
+          }
+        ]
+      }
+    },
+    {
+      "id": "neither-has-a-price",
+      "kind": "left-out",
+      "about": "1240.4 rounds to 1240 Exalted Orbs, the only orb with a part; a thousands separator past 999.",
+      "exalted": 1240.4,
+      "chaos": null,
+      "divine": null,
+      "expect": {
+        "parts": {
+          "divine": null,
+          "chaos": null,
+          "exalted": 1240
+        },
+        "text": "1,240 Exalted",
+        "left_out": [
+          {
+            "id": "chaos-orb",
+            "why": "no-price"
+          },
+          {
+            "id": "divine-orb",
+            "why": "no-price"
+          }
+        ]
+      }
+    },
+    {
+      "id": "chaos-below-exalted",
+      "kind": "left-out",
+      "about": "A Chaos Orb at 0.8 is worth no more than an Exalted Orb and has no part: 1 Divine Orb (400) and 127 Exalted Orbs.",
+      "exalted": 527,
+      "chaos": 0.8,
+      "divine": 400,
+      "expect": {
+        "parts": {
+          "divine": 1,
+          "chaos": null,
+          "exalted": 127
+        },
+        "text": "1 Divine, 127 Exalted",
+        "left_out": [
+          {
+            "id": "chaos-orb",
+            "why": "not-above"
+          }
+        ]
+      }
+    },
+    {
+      "id": "divine-below-chaos",
+      "kind": "left-out",
+      "about": "A Divine Orb at 6 is worth no more than a Chaos Orb at 8 and has no part: 6 Chaos Orbs (48) and 2 Exalted Orbs.",
+      "exalted": 50,
+      "chaos": 8,
+      "divine": 6,
+      "expect": {
+        "parts": {
+          "divine": null,
+          "chaos": 6,
+          "exalted": 2
+        },
+        "text": "6 Chaos, 2 Exalted",
+        "left_out": [
+          {
+            "id": "divine-orb",
+            "why": "not-above"
+          }
+        ]
+      }
+    },
+    {
+      "id": "both-at-or-below-exalted",
+      "kind": "left-out",
+      "about": "A Chaos Orb at 1 and a Divine Orb at 0.9 are each worth no more than an Exalted Orb: all of it, 1234.5, is in Exalted Orbs, the half rounded up.",
+      "exalted": 1234.5,
+      "chaos": 1,
+      "divine": 0.9,
+      "expect": {
+        "parts": {
+          "divine": null,
+          "chaos": null,
+          "exalted": 1235
+        },
+        "text": "1,235 Exalted",
+        "left_out": [
+          {
+            "id": "chaos-orb",
+            "why": "not-above"
+          },
+          {
+            "id": "divine-orb",
+            "why": "not-above"
+          }
+        ]
+      }
+    }
+  ]
+}

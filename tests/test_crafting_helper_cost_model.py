@@ -2,8 +2,8 @@
 
 The model is built from `docs/models/crafting-cost-spec.md` alone and holds
 the engine to the spec through the shared case files
-`apps/crafting-helper/crates/ch-engine/tests/items/cost/price-cases.json`
-and `cost-cases.json`.
+`apps/crafting-helper/crates/ch-engine/tests/items/cost/price-cases.json`,
+`cost-cases.json` and `carry-cases.json`.
 
 Baselines (how things stand without a price): the slot model's route chains
 still solve as `route-chance.json` records, and with *Show average cost* off
@@ -43,6 +43,7 @@ PRICE_KINDS = {"pooled", "one-quote", "quote-without-rate", "zero-volume", "othe
 COST_KINDS = {"all-priced", "missing-price", "unknown-step", "certain-route", "with-base-price",
               "no-base-price", "compare-by-cost", "compare-falls-back-to-uses", "three-units",
               "unit-without-price"}
+CARRY_KINDS = {"filled", "zero-part", "rounded", "carried", "below-one", "left-out"}
 
 EX, CH, DI = "ex", "chaos", "div"
 QUOTES = {"exalted": EX, "chaos": CH, "divine": DI}
@@ -92,7 +93,7 @@ class Baseline(unittest.TestCase):
 class Cases(unittest.TestCase):
     def test_case_files_match_the_model(self):
         self.assertEqual(cm.check(), [])
-        for name in ("price-cases.json", "cost-cases.json"):
+        for name in ("price-cases.json", "cost-cases.json", "carry-cases.json"):
             with self.subTest(file=name):
                 data = cm.load(COST_DIR / name)
                 self.assertEqual(data["spec"], "docs/models/crafting-cost-spec.md")
@@ -387,6 +388,84 @@ class Units(unittest.TestCase):
             self.assertEqual(len(cm.check(cost_path=c)), 1)
 
 
+class Carried(unittest.TestCase):
+    """The spec's "The cost as one carried amount", worked by hand here."""
+
+    def text(self, exalted, chaos=8, divine=400):
+        return cm.carried(exalted, chaos, divine)["text"]
+
+    def test_carry_cases_match_the_model(self):
+        cases = cm.load(cm.CARRY_CASES)["cases"]
+        self.assertEqual({c["kind"] for c in cases}, CARRY_KINDS)
+        for c in cases:
+            with self.subTest(case=c["id"]):
+                self.assertEqual(cm.carried(c["exalted"], c["chaos"], c["divine"]), c["expect"])
+        # control: a changed text, and a changed reason, are each reported
+        bad = cm.load(cm.CARRY_CASES)
+        bad["cases"][0]["expect"]["text"] = "375 Exalted"
+        named = next(c for c in bad["cases"] if c["expect"]["left_out"])
+        named["expect"]["left_out"][0]["why"] = "something else"
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "carry.json"
+            p.write_text(json.dumps(bad), encoding="utf-8")
+            self.assertEqual(len(cm.check(carry_path=p)), 2)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cm.main(["check", "--carry", str(p)]), 1)
+
+    def test_rounding_carries_up(self):
+        # the rest rounds to a whole Chaos Orb's worth; just under a half it does not
+        self.assertEqual(self.text(15.5), "2 Chaos")
+        self.assertEqual(self.text(15.4), "1 Chaos, 7 Exalted")
+        # Chaos and Exalted Orbs together reach a Divine Orb; under it they stay
+        self.assertEqual(self.text(100.4, 7.6, 100.6), "1 Divine")
+        self.assertEqual(self.text(100.4, 7.6, 101), "13 Chaos, 2 Exalted")
+        # both carries at once, onto a Divine Orb already there
+        self.assertEqual(self.text(799.6), "2 Divine")
+        # a half goes up, never to the even number
+        self.assertEqual([self.text(x) for x in (0.5, 1.5, 2.5)], ["1 Exalted", "2 Exalted", "3 Exalted"])
+        # no part holds a whole next orb, and the amount is within half an Exalted Orb
+        uncarried = 0
+        for chaos, divine in ((8, 400), (7.6, 100.6), (1.3, 1.9), (11.8, 243.2), (None, 100.6), (2.5, 7)):
+            for i in range(1, 4000):
+                e = i * 0.137
+                got = cm.carried(e, chaos, divine)["parts"]
+                low = (got["chaos"] or 0) * (chaos or 0) + got["exalted"]
+                if chaos is not None:
+                    self.assertLess(got["exalted"], chaos, (e, chaos, divine))
+                self.assertLess(low, divine, (e, chaos, divine))
+                self.assertLessEqual(abs(got["divine"] * divine + low - e), 0.5 + 1e-6, (e, chaos, divine))
+                rest = e % divine % chaos if chaos else e % divine
+                uncarried += int(rest + 0.5) >= (chaos or divine)
+        self.assertGreater(uncarried, 100, "the amounts tried need the carry")
+
+    def test_below_one_exalted(self):
+        for e in (0.49, 0.3, 1e-9):
+            got = cm.carried(e, 8, 400)
+            self.assertEqual(got["text"], "less than 1 Exalted")
+            self.assertEqual(got["parts"], {"divine": 0, "chaos": 0, "exalted": 0})
+        # exactly nothing is no cost line, and 1 is 1
+        self.assertIsNone(cm.carried(0, 8, 400))
+        self.assertEqual(self.text(1), "1 Exalted")
+
+    def test_an_orb_not_above_the_one_below_is_left_out(self):
+        no_chaos = {"id": cm.CHAOS_ORB, "why": cm.NOT_ABOVE}
+        no_divine = {"id": cm.DIVINE_ORB, "why": cm.NOT_ABOVE}
+        for chaos in (0.8, 1):
+            got = cm.carried(527, chaos, 400)
+            self.assertEqual((got["text"], got["left_out"]), ("1 Divine, 127 Exalted", [no_chaos]))
+        # the orb below a Divine Orb is the Chaos Orb when it has a part ...
+        for divine in (6, 8):
+            got = cm.carried(50, 8, divine)
+            self.assertEqual((got["text"], got["left_out"]), ("6 Chaos, 2 Exalted", [no_divine]))
+        # ... and the Exalted Orb when it has none
+        self.assertEqual(self.text(50, 0.8, 6), "8 Divine, 2 Exalted")
+        self.assertEqual(cm.carried(50, 0.8, 0.9)["left_out"], [no_chaos, no_divine])
+        # an orb with no price is another reason
+        self.assertEqual(cm.carried(50, None, 400)["left_out"], [{"id": cm.CHAOS_ORB, "why": cm.NO_PRICE}])
+        # control: both above the one below, nothing is left out
+        self.assertEqual(cm.carried(50, 8, 400)["left_out"], [])
+
+
 class Simulation(unittest.TestCase):
     def runs(self):
         seen, out = set(), []
@@ -452,10 +531,11 @@ class Spec(unittest.TestCase):
     def test_spec_labels_and_names(self):
         text = SPEC.read_text(encoding="utf-8")
         for word in ("our rule", "documented", "measured", "not established", "volume_traded", "Exalted Orb",
-                     "thinly traded", "per finished item", "price-cases.json", "cost-cases.json"):
+                     "thinly traded", "per finished item", "price-cases.json", "cost-cases.json",
+                     "carry-cases.json", "less than 1 Exalted", "a half up"):
             self.assertIn(word, text)
         # every kind a case file uses is named in the spec
-        for kind in PRICE_KINDS | COST_KINDS:
+        for kind in PRICE_KINDS | COST_KINDS | CARRY_KINDS:
             self.assertIn(f"`{kind}`", text)
         # every measured claim names the capture's hour and league once
         self.assertIn("15:00 UTC on 2026-12-17", text)

@@ -2,7 +2,8 @@
 //! step and a route cost" and "Comparing routes"): expected uses times
 //! price, in Exalted Orbs, from prices the caller gives by catalogue id. The
 //! cost model (`tools/crafting_helper/cost_model.py`) is the twin of this
-//! module, and `tests/items/cost/cost-cases.json` pins both.
+//! module, and `tests/items/cost/cost-cases.json` and `carry-cases.json` pin
+//! both.
 //!
 //! Pure: no price is read here, none is typed but the base price, and an
 //! unknown never becomes a number. A currency with no price is left out of
@@ -10,10 +11,12 @@
 //! with an unknown step gives the total up to it and names it. The headline
 //! ([`three_units`]) is that total per finished item (or per attempt) in
 //! Exalted Orbs and over the Chaos and Divine Orb's prices, with its
-//! per-currency breakdown; an orb without a price is left out. Routes are
-//! compared by cost per finished item only when every currency of every
-//! compared route has a price; otherwise by expected uses, as
-//! [`chain::recommend`] does, and the comparison says which.
+//! per-currency breakdown; an orb without a price is left out. An amount is
+//! shown as one amount carried between the three orbs ([`carried`]), the only
+//! place a cost is rounded. Routes are compared by cost per finished item
+//! only when every currency of every compared route has a price; otherwise
+//! by expected uses, as [`chain::recommend`] does, and the comparison says
+//! which.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -287,6 +290,8 @@ pub fn route_cost(chance: &RouteChance, prices: &PriceBook, base: Option<BasePri
 /// cost into Chaos and Divine Orbs (spec § "The cost in three units").
 pub const CHAOS_ORB: &str = "chaos-orb";
 pub const DIVINE_ORB: &str = "divine-orb";
+/// The catalogue id of the unit itself, whose price is 1.
+pub const EXALTED_ORB: &str = "exalted-orb";
 
 /// What a headline cost is counted over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -372,6 +377,138 @@ pub fn three_units(chance: &RouteChance, prices: &PriceBook, base: Option<BasePr
         at_least: !cost.complete,
         breakdown,
         base: base.map(|b| b.value() / over),
+    })
+}
+
+/// Why an orb has no part in a [`Carried`] amount.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoPart {
+    /// It has no price that hour.
+    NoPrice,
+    /// It is worth no more than the orb below it: the Chaos Orb than an
+    /// Exalted Orb, the Divine Orb than a Chaos Orb (than an Exalted Orb
+    /// when the Chaos Orb has no part either).
+    NotAbove,
+}
+
+/// An orb with no part in a [`Carried`] amount, and why.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LeftOut {
+    /// [`CHAOS_ORB`] or [`DIVINE_ORB`].
+    pub id: &'static str,
+    pub why: NoPart,
+}
+
+/// A cost written as one amount carried between the three orbs
+/// ([`carried`]). Its [`Display`](fmt::Display) is the text shown:
+/// `1 Divine, 3 Chaos, 15 Exalted`, or `less than 1 Exalted`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Carried {
+    /// Whole Divine Orbs; `None` when the orb is left out.
+    pub divine: Option<u64>,
+    /// Whole Chaos Orbs; `None` when the orb is left out.
+    pub chaos: Option<u64>,
+    pub exalted: u64,
+    /// The orbs with no part, the Chaos Orb before the Divine Orb. An orb
+    /// whose part is 0 is not one of them.
+    pub left_out: Vec<LeftOut>,
+}
+
+impl Carried {
+    /// The parts that are shown, by catalogue id, in the order Divine,
+    /// Chaos, Exalted: none is 0, and there is none at all below one
+    /// Exalted Orb.
+    pub fn shown(&self) -> Vec<(&'static str, u64)> {
+        [
+            (DIVINE_ORB, self.divine.unwrap_or(0)),
+            (CHAOS_ORB, self.chaos.unwrap_or(0)),
+            (EXALTED_ORB, self.exalted),
+        ]
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .collect()
+    }
+}
+
+impl fmt::Display for Carried {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let shown = self.shown();
+        if shown.is_empty() {
+            return f.write_str("less than 1 Exalted");
+        }
+        for (i, (id, n)) in shown.into_iter().enumerate() {
+            let word = match id {
+                DIVINE_ORB => "Divine",
+                CHAOS_ORB => "Chaos",
+                _ => "Exalted",
+            };
+            let sep = if i == 0 { "" } else { ", " };
+            write!(f, "{sep}{} {word}", thousands(n))?;
+        }
+        Ok(())
+    }
+}
+
+/// A whole number with a thousands separator past 999.
+fn thousands(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
+}
+
+/// An unrounded amount in Exalted Orbs as one amount carried between the
+/// three orbs (spec § "The cost as one carried amount"), at the Chaos and
+/// the Divine Orb's prices of the same hour, `None` for one without:
+/// filled from the top in whole orbs, only the Exalted rest rounded, a half
+/// up, and then carried, so that no part shows an amount worth one of the
+/// next orb up. What it shows is within half an Exalted Orb of the amount.
+/// `None` for an amount that is not above 0: that is no cost line.
+pub fn carried(exalted: f64, chaos: Option<f64>, divine: Option<f64>) -> Option<Carried> {
+    if !(exalted.is_finite() && exalted > 0.0) {
+        return None;
+    }
+    let mut left_out = Vec::new();
+    // The orb's price when it has a part; else it is named with why.
+    let mut rung = |id, price: Option<f64>, below: f64| {
+        let part = price.filter(|p| *p > below);
+        if part.is_none() {
+            let why = price.map_or(NoPart::NoPrice, |_| NoPart::NotAbove);
+            left_out.push(LeftOut { id, why });
+        }
+        part
+    };
+    let c = rung(CHAOS_ORB, chaos, 1.0);
+    let d = rung(DIVINE_ORB, divine, c.unwrap_or(1.0));
+
+    // The whole orbs in an amount, and what is left: with no part, all of it.
+    let fill = |amount: f64, price: Option<f64>| match price {
+        Some(p) => {
+            let whole = (amount / p + TOLERANCE).floor();
+            (whole, (amount - whole * p).max(0.0))
+        }
+        None => (0.0, amount),
+    };
+    let (mut divines, rest) = fill(exalted, d);
+    let (mut chaoses, rest) = fill(rest, c);
+    let mut exalts = (rest + 0.5 + TOLERANCE).floor();
+    if c.is_some_and(|c| exalts + TOLERANCE >= c) {
+        (chaoses, exalts) = (chaoses + 1.0, 0.0);
+    }
+    let below_divine = chaoses * c.unwrap_or(0.0) + exalts;
+    if d.is_some_and(|d| below_divine + TOLERANCE >= d) {
+        (divines, chaoses, exalts) = (divines + 1.0, 0.0, 0.0);
+    }
+    Some(Carried {
+        divine: d.map(|_| divines as u64),
+        chaos: c.map(|_| chaoses as u64),
+        exalted: exalts as u64,
+        left_out,
     })
 }
 
