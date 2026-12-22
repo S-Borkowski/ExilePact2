@@ -37,6 +37,7 @@ const S_COLD: &str =
     "{ Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+23(21-25)% to Cold Resistance\n";
 const S_UNREVEALED: &str = "{ Unrevealed Desecrated Suffix Modifier }\n";
 const S_MARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
+const S_SKILL: &str = "{ Desecrated Suffix Modifier \"of Ulaman\" (Tier: 1) — Speed }\n5(3-6)% increased Skill Speed\n";
 /// What a Bloodmark becomes: a fractured suffix the data does not have.
 const S_FORGED: &str =
     "{ Fractured Suffix Modifier \"of Blood\" (Tier: 1) }\nGrants Skill: Unleash — Unscalable Value\n";
@@ -143,6 +144,10 @@ fn sent(view: &View) -> Value {
     serde_json::to_value(guiding(view)).unwrap()
 }
 
+/// The offer's Risk line when the steps that follow, each a hit, hold none
+/// that may take the Bloodmark.
+const NO_RISK: &str = "If every step hits, no later step can take the Bloodmark. A step after a miss might, and says so when it comes.";
+
 fn words<'a>(v: &'a Value, field: &str) -> &'a str {
     v[field]
         .as_str()
@@ -193,12 +198,9 @@ fn the_mark_offer_is_shown_after_a_missed_reveal() {
     );
     // The retry is the engine's step, in the step's own words.
     assert!(words(offer, "retry").contains("Collarbone"), "{offer}");
-    // Its two prefixes and two suffixes hold a free suffix slot, so nothing
-    // after it removes a modifier.
-    assert_eq!(
-        offer["risks"],
-        json!([{ "text": "No step planned after it can take the Bloodmark.", "warning": false }])
-    );
+    // Its two prefixes and two suffixes hold a free suffix slot, so while
+    // every step hits nothing after it removes a modifier.
+    assert_eq!(offer["risks"], json!([{ "text": NO_RISK, "warning": false }]));
     let last = words(offer, "last");
     assert!(last.contains("Forgemaster's Bench") && last.contains("Forging is final"), "{last}");
     assert!(words(offer, "note").contains("this craft"), "{offer}");
@@ -229,6 +231,41 @@ fn the_mark_offer_is_shown_after_a_missed_reveal() {
     assert_eq!(g["history"].as_array().unwrap().len(), 2);
     assert!(g.get("mark_offer").is_none(), "{g}");
     assert!(!status(&view).contains("Bloodmark"), "{}", status(&view));
+    app.shutdown();
+}
+
+/// The offer looks at the steps that follow while every one hits: with the
+/// side omen blocked, a slam that misses is removed by an Orb of Annulment
+/// that may take the Bloodmark, and that step says so.
+#[test]
+fn a_removal_after_a_miss_may_take_the_mark_the_offer_saw_no_risk_to() {
+    const DOUBLE: &str = "essence-desecrate-double-slam";
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.grab_text(Some(&amethyst(&[P_MANA, S_UNREVEALED])));
+    app.set_targets(&targets(&[(MANA, Some(5)), (LIFE, Some(4)), (SKILL_SPEED, None)]));
+    app.set_craft_blocked(&["omen-of-sinistral-annulment".to_string()]);
+    app.choose_route(DOUBLE);
+    app.accept_craft();
+    let g = sent(&app.grab_text(Some(&amethyst(&[P_MANA, S_WRONG]))));
+    assert_eq!(g["mark_offer"]["risks"], json!([{ "text": NO_RISK, "warning": false }]), "{g}");
+
+    app.switch_route(DOUBLE);
+    let mut view = app.get_view();
+    for mods in [
+        &[P_MANA, S_MARK][..],
+        &[P_MANA, S_MARK, S_UNREVEALED],
+        &[P_MANA, S_MARK, S_SKILL],
+        &[P_MANA, S_MARK, S_SKILL, P_ACCURACY],
+        &[P_MANA, S_MARK, S_SKILL, P_ACCURACY, P_RARITY],
+    ] {
+        assert!(sent(&view)["step"]["step"].get("mark_loss").is_none(), "{}", sent(&view));
+        view = app.grab_text(Some(&amethyst(mods)));
+    }
+    let g = sent(&view);
+    let line = words(&g["step"]["step"], "mark_loss");
+    assert!(line.starts_with("May take the Bloodmark 1 in 5 (~20%): "), "{line}");
     app.shutdown();
 }
 

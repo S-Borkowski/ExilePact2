@@ -92,10 +92,15 @@ with an empty name, `""`, over a line naming the vial that ends
 ` — Unscalable Value`, and is read as a Bloodmark; the forged one is a named
 `Fractured Suffix Modifier` and is not. The other vials (Komaki, Eldra,
 Sevira) have not been copied; they are read by the same form, with any name.
+The copy of a mark placed on a desecrated or a crafted suffix is not measured:
+if the game keeps the header word `Desecrated` or `Crafted`, the parser will
+not recognise the mark. The tests pin that such a header is no mark and is
+noted; they do not say what the game writes.
 
 A Forgemark has not been copied from the game. Its text is not measured and
 the parser does not guess it: no fixture holds one, and the parser's tests
-only pin that a made-up line is no mark.
+only pin that a made-up line is no mark, and that an empty affix name on it
+is noted.
 
 Corrected after the real pastes: every `{ Implicit Modifier }` line in the
 advanced constructed files had an `(implicit)` marker, and the revealed

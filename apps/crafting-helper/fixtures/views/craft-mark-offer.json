@@ -75,7 +75,7 @@
         "retry": "Use Omen of Dextral Necromancy and Omen of the Sovereign, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for #% increased Skill Speed.",
         "risks": [
           {
-            "text": "No step planned after it can take the Bloodmark.",
+            "text": "If every step hits, no later step can take the Bloodmark. A step after a miss might, and says so when it comes.",
             "warning": false
           }
         ]

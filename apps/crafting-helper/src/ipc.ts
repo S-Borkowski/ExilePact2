@@ -631,7 +631,7 @@ export interface MarkOfferView {
   frees: string;
   /** The instruction of the step that uses the freed place. */
   retry: string;
-  /** Each later step that could take the Bloodmark, or one line that none can; never empty. */
+  /** Each later step that could take the Bloodmark while every step hits, or one line that none can; never empty. */
   risks: MarkRiskView[];
   /** The Forgemaster's Bench, last, and that forging is final. */
   last: string;

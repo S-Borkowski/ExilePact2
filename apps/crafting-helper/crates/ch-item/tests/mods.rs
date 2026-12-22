@@ -224,6 +224,8 @@ fn a_line_that_only_resembles_a_bloodmark_is_no_mark() {
         "{ Fractured Suffix Modifier \"\" (Tier: 1) }",
         "{ Desecrated Suffix Modifier \"\" (Tier: 1) }",
         "{ Crafted Suffix Modifier \"\" (Tier: 1) }",
+        // A header word the parser does not know, which it notes.
+        "{ Foo Suffix Modifier \"\" (Tier: 1) }",
     ] {
         assert!(!marked(header, LINE), "{header}");
     }
@@ -236,6 +238,8 @@ fn a_line_that_only_resembles_a_bloodmark_is_no_mark() {
         "Grants Skill: Unleash — Unscalable Value",
         "Bloodmarked by Rithva — Unscalable Value\n+10 to Strength",
         "Bloodmarked by Rithva — Unscalable Value (crafted)",
+        // A trailing word the parser does not know, which it notes.
+        "Bloodmarked by Rithva (foo) — Unscalable Value",
     ] {
         assert!(!marked(HEADER, lines), "{lines}");
     }
@@ -252,6 +256,40 @@ fn a_forgemark_copy_is_not_guessed() {
     assert_eq!((m.kind, m.tier), (ModKind::Suffix, Some(1)));
     assert_eq!(m.bloodmark, None);
     assert_eq!(m.lines[0].template, "Made-up Forgemark line");
+}
+
+#[test]
+fn an_empty_affix_name_that_is_no_known_mark_is_noted() {
+    let notes = |mods: &str| -> Vec<(usize, String, String)> {
+        let item = with_mods(mods);
+        assert!(item.report.unparsed.is_empty(), "{:?}", item.report);
+        let header = item.modifiers[0].header_line.unwrap();
+        let partial = item.report.partial.into_iter();
+        partial.map(|p| (p.line - header, p.part, p.reason)).collect()
+    };
+    let unknown = |line: usize| {
+        let reason = "empty affix name, not a known mark".to_string();
+        (line, "\"\"".to_string(), reason)
+    };
+    const HEADER: &str = "{ Suffix Modifier \"\" (Tier: 1) }";
+    const LINE: &str = "Bloodmarked by Rithva — Unscalable Value";
+
+    // Controls: a known mark, and a header with no quoted name at all.
+    assert_eq!(notes(&format!("{HEADER}\n{LINE}")), []);
+    assert_eq!(notes(&format!("{{ Suffix Modifier (Tier: 1) }}\n{LINE}")), []);
+
+    assert_eq!(notes(&format!("{HEADER}\nMade-up Forgemark line")), [unknown(0)]);
+    // A Bloodmark's line under a header that keeps the word of what it
+    // replaced: not measured, so no mark, and noted.
+    for word in ["Desecrated", "Crafted"] {
+        let header = format!("{{ {word} Suffix Modifier \"\" (Tier: 1) }}");
+        assert_eq!(notes(&format!("{header}\n{LINE}")), [unknown(0)], "{word}");
+    }
+    // On its own header when another modifier follows, and for each one.
+    assert_eq!(
+        notes(&format!("{HEADER}\nMade-up line\n{HEADER}\nAnother made-up line")),
+        [unknown(0), unknown(2)]
+    );
 }
 
 #[test]

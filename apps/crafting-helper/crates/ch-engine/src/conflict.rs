@@ -79,10 +79,11 @@ fn named(m: &ModInfo) -> String {
 /// Whether `m` is a crafted modifier (`one-crafted-one-desecrated`): marked
 /// crafted by the item text, or with lines that an essence, alloy or liquid
 /// emotion of the class adds and no natural or desecrated modifier of the
-/// class has. How the game writes a crafted modifier is not established, so
-/// either is read, as `fracture::permanent_crafted` does. A crafted modifier
-/// whose lines a natural modifier also has (Essence of Hysteria's on a ring)
-/// can be told apart by the mark alone.
+/// class has. The header word `Crafted` is measured on one suffix
+/// (2026-12-22); the lines are still read for a copy without it, as
+/// `fracture::permanent_crafted` does. A crafted modifier whose lines a
+/// natural modifier also has (Essence of Hysteria's on a ring) can be told
+/// apart by the mark alone.
 fn is_crafted(ctx: &Ctx, m: &ModInfo) -> bool {
     if m.crafted {
         return true;

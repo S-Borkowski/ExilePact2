@@ -1015,8 +1015,8 @@ pub struct MarkOfferView {
     pub frees: String,
     /// The instruction of the step that uses the freed place.
     pub retry: String,
-    /// Each later step that could take the Bloodmark, or one line that none
-    /// can. Never empty.
+    /// Each later step that could take the Bloodmark while every step hits,
+    /// or one line that none can. Never empty.
     pub risks: Vec<MarkRiskView>,
     /// The Forgemaster's Bench, last, and the engine's warning that forging
     /// is final.

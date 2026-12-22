@@ -700,8 +700,10 @@ of them fractured, so a craft can start from a bought base.
       when both show). It says what is marked and with which Bloodvial
       (`Bloodvial of Rithva turns 10(8-12)% increased Cooldown Recovery
       Rate into a Bloodmark.`), what that frees, the step that then tries
-      again, each later step that could take the Bloodmark with its chance
-      (or `No step planned after it can take the Bloodmark.`), that the
+      again, each later step that could take the Bloodmark while every step
+      hits, with its chance (or `If every step hits, no later step can take
+      the Bloodmark. A step after a miss might, and says so when it
+      comes.`), that the
       Forgemaster's Bench comes last and is final, and, with *Show average
       cost* on, what finishing costs with the Bloodmark and without it.
       Nothing is marked unless you choose: **Mark it and go on** turns
@@ -1210,8 +1212,11 @@ the next grab, never saved, and refused with *Show average cost* off),
 starts on the item as it is now, the history cleared; refused, with the
 craft and the proposal unchanged and the status line saying why, when no
 proposal is shown, it does not offer that route, or the engine refuses
-to start it) and `keep_route` (no
-argument: dismisses the proposal, the route kept),
+to start it; since 1.0.4, while the offer to mark a missed modifier is
+shown, the guide's own blueprint id accepts it: the craft's marks switch
+goes on and the route is planned again from the item, the history cleared)
+and `keep_route` (no argument: dismisses the proposal and the offer to
+mark, the route kept),
 `end_craft` and `open_craft_of_exile`, which takes no argument: the
 address is the app's own; and the trade panel's `set_trade_search` (the
 panel's whole selection: whether it is open, the class, the base type,
@@ -1512,13 +1517,13 @@ write a row by hand.
 
 | Path | What it holds |
 |---|---|
-| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on), and with `show_cost` on the craft window's average cost in words (`craft.rs`: each step's, the route's per attempt and per finished item or its partial total, the thin mark, the reroll routes compared by cost, and the base price `set_base_price` keeps for the craft in memory; the numbers are `ch-engine`'s `cost.rs`). Both requests are the shell's `fetch_exchange_hour`. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
-| `apps/crafting-helper/crates/ch-watch/` | The screen watch's pure part, with no thread, clock or Windows call: the locator that finds item tooltips in a copy of the game's client (`locator.rs`), the reader that OCRs each tooltip's crop through the calls it is given and reports one under the overlay as covered (`reader.rs`), the matcher that tells no tooltip, covered, another item, unreadable (with the reason), unchanged or changed from the read lines and the item the step was shown on (`matcher.rs`, `text.rs`), and `item_key`, what "the same item" means for the guide. Takes the quest tracker's `qt-screen`, and `qt-capture` for its screenshot tests alone. |
+| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on), and with `show_cost` on the craft window's average cost in words (`craft.rs`: each step's, the route's per attempt and per finished item or its partial total, the thin mark, the reroll routes compared by cost, and the base price `set_base_price` keeps for the craft in memory; the numbers are `ch-engine`'s `cost.rs`). Both requests are the shell's `fetch_exchange_hour`. Since 1.0.4 `marks.rs`: the offer to mark a missed modifier, the words of the mark and forge steps, and what the watch is told of a step. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
+| `apps/crafting-helper/crates/ch-watch/` | The screen watch's pure part, with no thread, clock or Windows call: the locator that finds item tooltips in a copy of the game's client (`locator.rs`), the reader that OCRs each tooltip's crop through the calls it is given and reports one under the overlay as covered (`reader.rs`), the matcher that tells no tooltip, covered, another item, unreadable (with the reason), unchanged or changed from the read lines, the item the step was shown on and what that step can add and remove (`matcher.rs`, `text.rs`), and `item_key`, what "the same item" means for the guide. Takes the quest tracker's `qt-screen`, and `qt-capture` for its screenshot tests alone. |
 | `apps/quest-tracker/crates/qt-screen/`, `qt-capture/` | The quest tracker's screen crates, taken **by path and unchanged**: `qt-screen` (the image, the boxes, the OCR line, the fuzzy match) by `ch-watch` and the glue, `qt-capture` (the game's client area, the GDI copy, the overlay's own rect and Windows' OCR) by the glue and by `ch-watch`'s tests. Each takes its package keys from its own workspace; a change there is a change to this app ([Maintenance triggers](#maintenance-triggers)). |
 | `apps/crafting-helper/crates/ch-item/` | The item text parser, a std-only crate; the craft window parses each grab with it: [`crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md). |
 | `apps/crafting-helper/crates/ch-data/` | The modifier data under `data/`, embedded at build time: an item's variant from its base type, what it can roll at its item level, the join of each parsed modifier to its data modifier and tier, the affix limits (`AFFIX_LIMITS`), and one step's add and removal odds, or `unknown` with the reason, with the weight overrides (`overrides.rs`); and the `trade` module, pure and offline: the trade stat ids (`trade-stats.json`, embedded), a modifier's start weight or the stated default, what a base offers the trade panel, and the trade site's search JSON ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md) § "Trade: start weights and the search query"). |
 | `apps/crafting-helper/crates/ch-blueprint/` | The blueprint format: the model (`model.rs`, listed and state order), the static catalogue of currencies, omens, bones, fluxes and catalysts with their ids, and the not-established fact ids `relies_on` may name (`catalogue.rs`), the structural validator whose every error is `<path>:<line>:<col>: <message>` (`validate.rs`), and the shipped blueprints, embedded by `build.rs`. |
-| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, and routes compared by cost only when every currency of both has a price; held to `tests/items/cost/cost-cases.json`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
+| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the mark and forge steps, the offer and what a mark may become (`marks.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, and routes compared by cost only when every currency of both has a price; held to `tests/items/cost/cost-cases.json`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
 | `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured, simulator or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules, the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
 | `docs/models/crafting-cost-spec.md` | Since 1.0.1: what one hour's answer of GGG's exchange data holds and our rule from it to a price in Exalted Orbs, what a step and a route cost, the partial total, the thin mark and the comparison by cost, each claim labelled documented, measured, our rule or not established. The cost model (`cost_model.py`) is built from it alone, and the engine and `ch-app` are held to its case files. |
 | `apps/crafting-helper/crates/ch-engine/tests/items/cost/` | Since 1.0.1: the cost model's case files, `price-cases.json` (hand-written answers of a few markets each and the prices the rule gives) and `cost-cases.json` (routes' costs, partial totals and comparisons), read by `cost_model.py check`, `ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs`. |
@@ -1561,6 +1566,9 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test route_chance  # the chance, tries, recommendation, risk, split and refused-swap lines, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test fracture_offer  # the fracture offer in planning, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test better_route  # the better-route proposal, switch_route and keep_route, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test marks  # the offer to mark, the mark and forge steps, the risk line, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test marks  # what a Bloodmark is to the slots and the odds
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test mark_routes  # the mark and forge steps, the switch, the offer
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test better_route  # a guide's remainder and the windfall rule
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked        # the locator, reader and matcher, synthetic images and lines
 CH_TOOLTIP_SHOTS="$USERPROFILE/crafting-helper-shots" cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --test shots -- --include-ignored  # reads images and OCR: the owner's screenshots
@@ -2822,6 +2830,10 @@ release already exists, only its assets are replaced.
     2026-12-22). The copies of Komaki's, Eldra's and Sevira's vials are
     read by the same form, with their own names; if the game writes one
     differently, the grab after the mark step reads as unexpected.
+  - **The copy of a Bloodmark placed on a desecrated or a crafted suffix is
+    not measured.** Those are the suffixes the app offers to mark. If the
+    game keeps the word `Desecrated` or `Crafted` in the header, the app
+    will not recognise the mark on the item you grab.
   - **An item with a Bloodmark cannot be read by hovering**, nor can the
     result of a mark or forge step: grab the item. Once forged, it holds a
     fractured modifier, which a hover does not read either.
@@ -2831,8 +2843,9 @@ release already exists, only its assets are replaced.
   - **The app does not count a Bloodmark among the four modifiers a
     Fracturing Orb needs**, and leaves it out of the odds. That is how the
     app reads GGG's text, which asks for four fracturable ones, not
-    something seen in the game: Craft of Exile 2 does count it, and never
-    picks it (`bench-mark-unfracturable`). If the game counts it, the app
+    something seen in the game: Craft of Exile 2 does count such a mark, and
+    never picks it (`bench-mark-unfracturable`; which kind of mark was tried
+    is not recorded). If the game counts it, the app
     refuses an orb that would have worked. A Forgemark on a grabbed item is
     not left out, since the app does not recognise one (above).
   - **Marks are offered on seven state-ordered routes only, and only while
@@ -2843,7 +2856,8 @@ release already exists, only its assets are replaced.
   - **What the mark steps rest on was not tried in the game**, but for one
     Bloodmark copied before and after forging. That the place is freed at
     once, that a Bloodmark can be lost and the item level limit are the
-    simulator's (Craft of Exile 2), not measured in game; that a swap
+    simulator's (Craft of Exile 2), not measured in game, and which kind of
+    mark was on the item when it was lost there is not recorded; that a swap
     currency's removal can take one (`swap-removal-takes-mark`) is not
     established and is counted as if it can.
   - **Bloodstone of Sevira and Sanguar Resin, Thread and Oil are in no
@@ -3301,8 +3315,9 @@ release already exists, only its assets are replaced.
   engine's Forgemark switch (`Engine::with_forgemarks`, for tests alone
   until then), with the Known limitations above. No code may guess the
   line first (`a_forgemark_copy_is_not_guessed`). A paste of a Bloodmark
-  from Komaki's, Eldra's or Sevira's vial that differs from Rithva's form
-  changes the same recogniser.
+  from Komaki's, Eldra's or Sevira's vial, or of one placed on a desecrated
+  or a crafted suffix, that differs from the measured form changes the same
+  recogniser.
 - **A screenshot of the tooltip of an item with a Forgemark or Bloodmark**,
   with its copy beside it: once how the tooltip draws one is measured,
   `ch-watch` can read such an item on hover instead of asking for a grab.
@@ -3421,7 +3436,7 @@ hovers that read hybrid modifiers they used to refuse.
 - **The helper does not count a Bloodmark among the four modifiers a
   Fracturing Orb needs**, and leaves it out of the odds. That is the
   helper's reading of GGG's text, which asks for four modifiers the orb can
-  fracture; Craft of Exile 2 counts a Bloodmark but never picks it. A
+  fracture; Craft of Exile 2 counts such a mark but never picks it. A
   Forgemark on an item you grab is not recognised and may be counted as an
   ordinary modifier, so the orb's count and odds can be wrong there.
 - **A hybrid modifier already on the item no longer blocks the watch.** A

@@ -58,9 +58,11 @@ the first non-blank line is not `Item Class: …`. The item holds:
 A modifier is read as a Bloodmark only in the one form the game was seen to
 copy (the owner's amulet, 2026-12-22): a suffix whose header quotes an empty
 name, `""`, with no other flag, over one line with no value that reads
-`Bloodmarked by`, the vial's name and ` — Unscalable Value`. Any vial's name is
-taken; only Rithva's has been seen. A line that differs in any of these stays
-an ordinary modifier. The rest of the modifier (side, tier, lines) is read as
+`Bloodmarked by`, the vial's name and ` — Unscalable Value`, with no part of
+the header or the line left unread. Any vial's name is taken; only Rithva's
+has been seen. A modifier that differs in any of these stays an ordinary one;
+where its header quotes an empty name, a partial note on the header says
+`empty affix name, not a known mark`. The rest of the modifier (side, tier, lines) is read as
 for any other, and `Item::has_bench_mark` says whether the item holds one.
 
 Forged, it is an ordinary fractured modifier with its own name, and no
@@ -68,13 +70,20 @@ Bloodmark. **How the game copies a Forgemark is not measured, so the parser
 does not recognise one**: it reads as an ordinary modifier, or is reported,
 whatever its text turns out to be.
 
+**The copy of a Bloodmark placed on a desecrated or a crafted suffix is not
+measured either.** Those are the suffixes the helper marks. If the game keeps
+the header word (`Desecrated`, `Crafted`), the parser will not recognise the
+mark: it stays an ordinary modifier, with the note above. One paste of such an
+item settles it.
+
 ## Nothing is dropped: unparsed lines
 
 Every non-blank, non-separator input line is either consumed into the model
 or listed in `item.report.unparsed` with its line index, section index, text
 and a short reason, exactly once. A line consumed only in part (an unknown
 header word, an unknown trailing `(word)`, a `(` after a number that is not a
-roll range, a header and line marker that disagree) is listed in
+roll range, a header and line marker that disagree, an empty affix name on
+what is no known mark) is listed in
 `item.report.partial` with the part not understood. Every consumed element
 keeps its input line index (`ch_item::split_lines` numbers the lines, the
 same for CRLF and LF), and `Item::consumed_lines` collects them, which is how

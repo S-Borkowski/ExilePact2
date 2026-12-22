@@ -44,7 +44,9 @@ pub const OFFER_POINTER: &str = "A Bloodmark is offered in the helper's window."
 pub const MARKS_ON: &str = "Bloodmarks are on for this craft. This craft's history is cleared.";
 
 /// The offer's Risk line when no later step of its route could take one.
-pub const NO_RISK: &str = "No step planned after it can take the Bloodmark.";
+/// That route assumes every step hits, so a removal only a miss leads to is
+/// not in it; the step itself says so when the guide reaches it.
+pub const NO_RISK: &str = "If every step hits, no later step can take the Bloodmark. A step after a miss might, and says so when it comes.";
 
 /// What the offer's note always says.
 pub const OFFER_NOTE: &str = "Nothing is marked unless you choose. Choosing it holds for this craft only: the route is planned again from this item, and this craft's history is cleared.";

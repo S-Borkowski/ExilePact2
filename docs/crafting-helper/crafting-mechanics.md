@@ -1655,7 +1655,9 @@ https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
   again. A Bloodmark replaces a suffix the same way.
 - **A mark still fills its prefix or suffix slot**, and it is on the side of
   the modifier it replaced: an Exalted Orb added nothing to an item with six
-  marks. It carries no modifier family, so it blocks none.
+  marks. That try shows only that the slots are taken. The simulator's mark
+  also carries no modifier family, so it blocks none; how that was seen is
+  not recorded.
 - **A mark can be lost.** On an item with one mark and three modifiers an Orb
   of Annulment took the mark in 48 of 200 tries and a Chaos Orb in 53. A bone
   on a full item with one mark among six took it in 28 of 200. A Fracturing
@@ -1665,8 +1667,11 @@ https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
   simulator (the owner's decision, 2026-12-22). Whether a Perfect essence, an
   alloy or a liquid emotion can take a mark was not tried; the helper counts
   it as one they may take (`swap-removal-takes-mark`, not established).
+  Which kind of mark these tries used, a Forgemark or a Bloodmark, is not
+  recorded; the helper takes the counts to hold for a Bloodmark.
 - **Forging turns every mark at once** into a fractured modifier on the
-  mark's side, not crafted (600 of 600 marks), rolled from the ordinary pool
+  mark's side, not crafted (600 of 600 marks, which kind not recorded). A
+  Forgemark's is rolled from the ordinary pool
   by its ordinary weights (read in its code), at the mark's Minimum Modifier Level or above
   (Perfect: never below 50). The replaced modifier's own group may come back
   (33 of 200). The item then has a fractured modifier, so nothing on it can
@@ -1684,8 +1689,11 @@ How the game copies a Bloodmark is measured (the owner's amulet, 2026-12-22,
 `ch-item/fixtures/real/amulets-magic-bloodmark-advanced.txt`): the header
 `{ Suffix Modifier "" (Tier: 1) }`, with an empty name, over `Bloodmarked by
 Rithva — Unscalable Value`, so the line names the vial. The other three vials
-have not been copied; the helper reads them by the same form. The item was
-Magic, so a mark does not need a Rare one. Craft of Exile 2's importer expects the plain
+have not been copied; the helper reads them by the same form (not measured:
+the owner's reading). Nor has a mark placed on a desecrated or a crafted
+suffix: if its header keeps that word, the helper will not recognise it. The
+amulet was Magic, so a Bloodmark does not need a Rare one; for a Forgemark that
+is not measured. Craft of Exile 2's importer expects the plain
 word `Bloodmark` there, which is not what the game writes, so its words for a
 Forgemark (`Forgemark`, `Greater Forgemark`, `Perfect Forgemark`, `Upgrading
 Forgemark`) are not to be trusted either: a Forgemark's line is not
@@ -2105,7 +2113,8 @@ a better source or measures it in the game.
   gives the 78% to 122% multiplier and says most crafting stops working on
   the item (https://poe2db.tw/us/Keywords).
 - **Forgemarks and Bloodmarks**: how the game copies a Forgemark (a
-  Bloodmark's copy is measured, for Rithva's vial), how the tooltip draws a
+  Bloodmark's copy is measured, for Rithva's vial), how a mark placed on a
+  desecrated or a crafted suffix copies, how the tooltip draws a
   mark, whether a swap currency's removal can take a mark, which modifier
   Omen of Whittling takes beside one, how marks forged together exclude each
   other, by what weights a Bloodforged modifier is picked, whether the bench

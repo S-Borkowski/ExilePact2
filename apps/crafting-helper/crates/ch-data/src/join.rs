@@ -10,8 +10,9 @@
 //!    modifier's values. Which rule decided is kept.
 //!
 //! An unrevealed modifier and a Bloodmark not yet forged are never joined,
-//! each with its own reason; implicit, rune, enchant and corruption
-//! modifiers are not explicit and are left out.
+//! each with its own reason when the item's variant is known (with an
+//! unknown one every modifier's reason is that); implicit, rune, enchant and
+//! corruption modifiers are not explicit and are left out.
 
 use ch_item::{Item, Modifier};
 use serde::Serialize;

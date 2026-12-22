@@ -258,7 +258,8 @@ carries `mark_offer`, `mark_loss` or `forge`:
 - `craft-mark-offer.json`: the Well of Souls missed the last target, and the
   guiding view's `mark_offer` offers to turn the missed desecrated suffix
   into a Bloodmark: what it frees, the step that uses the freed place, the
-  one line that no later step can take the Bloodmark, the bench and its
+  one line that no later step can take the Bloodmark if every step hits, the
+  bench and its
   final warning, `cost_off` (the cost is off here; the pages' tests set the
   two costs themselves) and the note. The guide stays on its step, and the
   status line ends `A Bloodmark is offered in the helper's window.`

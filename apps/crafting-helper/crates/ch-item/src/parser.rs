@@ -184,15 +184,18 @@ impl Parser {
     /// marker says what it is.
     fn modifier_section(&mut self, s: usize, lines: &[(usize, &str)]) {
         let mut current: Option<Modifier> = None;
-        // Whether the current header quotes an empty affix name.
-        let mut empty_name = false;
+        // The current header when it quotes an empty affix name, and whether
+        // it or a line under it holds a part that was not understood.
+        let mut empty_name: Option<(usize, &str)> = None;
+        let mut noted = false;
         for &(i, t) in lines {
             if line::is_header(t) {
                 if let Some(m) = current.take() {
-                    self.push_under_header(m, empty_name);
+                    self.push_under_header(s, m, empty_name, noted);
                 }
                 let h = line::parse_header(t);
-                empty_name = h.empty_name;
+                empty_name = h.empty_name.then_some((i, t));
+                noted = !h.notes.is_empty();
                 let mut m = Modifier::bare(h.kind);
                 m.affix_name = h.affix_name;
                 m.tier = h.tier;
@@ -258,20 +261,43 @@ impl Parser {
                 unscalable: text.unscalable,
                 markers: text.markers,
             });
+            noted |= !notes.is_empty();
             for note in notes {
                 self.partial(i, s, t, note);
             }
         }
         if let Some(m) = current {
-            self.push_under_header(m, empty_name);
+            self.push_under_header(s, m, empty_name, noted);
         }
     }
 
     /// Keeps a modifier whose header and lines are all read; only then can
-    /// it be told to be a Bloodmark.
-    fn push_under_header(&mut self, mut m: Modifier, empty_name: bool) {
-        if empty_name {
-            m.bloodmark = bloodmark(&m).map(str::to_string);
+    /// it be told to be a Bloodmark. An empty affix name on anything else is
+    /// noted: only a Bloodmark's header has been seen to quote one, so it may
+    /// be a mark the parser does not know. With a part not understood
+    /// (`noted`) the form is not the measured one, so it is no Bloodmark.
+    fn push_under_header(
+        &mut self,
+        s: usize,
+        mut m: Modifier,
+        empty_name: Option<(usize, &str)>,
+        noted: bool,
+    ) {
+        if let Some((i, header)) = empty_name {
+            if !noted {
+                m.bloodmark = bloodmark(&m).map(str::to_string);
+            }
+            if m.bloodmark.is_none() {
+                self.partial(
+                    i,
+                    s,
+                    header,
+                    Note {
+                        part: "\"\"".to_string(),
+                        reason: "empty affix name, not a known mark".to_string(),
+                    },
+                );
+            }
         }
         self.item.modifiers.push(m);
     }
