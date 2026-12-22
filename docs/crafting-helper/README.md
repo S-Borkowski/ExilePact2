@@ -1025,8 +1025,11 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
     the screen just read `craft: grab matches the screen`. Each change read
     from the screen adds `craft: hit at <step id> (from the screen)` or
     `craft: miss at <step id> (from the screen)`, or `watch: unexpected
-    change at <step id> not applied`. Only counts, ids (blueprints, steps,
-    modifiers) and reasons: no item text.
+    change at <step id> not applied`. Since 1.0.4 an outcome that raised
+    the offer to mark a missed modifier adds `craft: mark offered:
+    <currency id>`, and one whose offer the engine refused to read `craft:
+    mark offer refused: <reason>`. Only counts, ids (blueprints, steps,
+    modifiers, currencies) and reasons: no item text.
   - The screen watch's lines, each written when what it says changes,
     never per read. None holds OCR text, a window title or a pixel:
     - `watch: on (OCR en-US)` or `watch: refused: no English OCR`, at the
