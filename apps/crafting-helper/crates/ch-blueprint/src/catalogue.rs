@@ -1045,6 +1045,8 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "forge-marks-fractured",
     "forgemark-ordinary-pool",
     "bench-mark-limits",
+    "forgemark-grade-wording",
+    "bloodforged-vial-split",
     "swap-removal-takes-mark",
     "whittling-beside-mark",
     "rare-jewel-two-two",

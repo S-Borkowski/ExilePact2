@@ -1,10 +1,10 @@
 {
   "spec": "docs/models/crafting-slots-spec.md",
-  "about": "The contract between the slot model (tools/crafting_helper/slot_model.py) and the engine's parity test (tests/slots.rs) for Forgemarks and Bloodmarks: the spec's \"Marks as recovery\". Written by hand from the spec in the form of cases.json, with these keys beside its own. A modifier's 'mark' (bloodmark or forgemark) says it is a mark, on the side it is listed on; 'crafted' says it is the item's crafted modifier; a flag left out is false. 'marks': true turns the craft's marks switch on (absent: off). 'item_level' is the item's level. A swap target names 'swap', 'swap_kind' and 'family' as in reroll-cases.json. Each case records the four v2 blueprints and chaos-reroll. A mark step's currency is the one the `mark` placeholder resolves to; the forge step's is the placeholder `forge` (the bench is no catalogue item). A step whose removal may take a mark carries 'mark_loss': 'marks' of them among the 'of' modifiers it may take, each equally likely (removal-equally-likely, not established). Never edit an expectation to match the engine: a difference is settled by the spec.",
+  "about": "The contract between the slot model (tools/crafting_helper/slot_model.py) and the engine's parity test (tests/slots.rs) for Forgemarks and Bloodmarks: the spec's \"Marks as recovery\". Written by hand from the spec in the form of cases.json, with these keys beside its own. A modifier's 'mark' (bloodmark or forgemark) says it is a mark, on the side it is listed on, with a Forgemark's 'grade' (plain, greater, perfect or upgrading) or a Bloodmark's 'vial' where a case needs it; 'crafted' says it is the item's crafted modifier; a flag left out is false. 'marks': true turns the craft's marks switch on (absent: off). 'item_level' is the item's level. A swap target names 'swap', 'swap_kind' and 'family' as in reroll-cases.json. Each case records the four v2 blueprints and chaos-reroll. A mark step's currency is the one the `mark` placeholder resolves to; the forge step's is the placeholder `forge` (the bench is no catalogue item). A step whose removal may take a mark carries 'mark_loss': 'marks' of them among the 'of' modifiers it may take, each equally likely (removal-equally-likely, not established). Never edit an expectation to match the engine: a difference is settled by the spec.",
   "cases": [
     {
       "id": "mark-wrong-reveal-suffix",
-      "about": "A missed reveal on the suffix side with the switch on: a revealed desecrated junk suffix beside two suffix slots, one of them free, and the desecrated-pool suffix target s2 the one missing. Rithva's vial marks the junk, which frees the desecrated place at once, the bone and the reveal are used again, and the forge ends the craft. No exalt can place s2 (it is from the desecrated pool), so nothing makes the mark step wait.",
+      "about": "A missed reveal on the suffix side with the switch on: a revealed desecrated junk suffix beside two suffix slots, one of them free, and the desecrated-pool suffix target s2 the one missing. The recovery mark takes the lowest Forgemark grade that fits: the plain one, Vermilion Gold, stops at item level 64, so Auric Gold marks the junk, which frees the desecrated place at once, the bone and the reveal are used again, and the forge ends the craft. No exalt can place s2 (it is from the desecrated pool), so nothing makes the mark step wait.",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -24,6 +24,69 @@
         {"alias": "s2", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
       ],
       "blocked": [],
+      "hardest": "s2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-wrong-reveal-suffix-vial",
+      "about": "`mark-wrong-reveal-suffix` with the three Forgemark currencies of a ring on the blocked list: a Bloodvial comes last in the recovery mark's order, and it fits a suffix at item level 65 or above, so Rithva's vial marks the junk.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": ["vermilion-gold", "auric-gold", "eternal-gold"],
       "hardest": "s2",
       "expect": {
         "close-a-side": {
@@ -87,7 +150,7 @@
         "close-a-side": {
           "complete": true,
           "steps": [
-            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
             {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
             {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
@@ -95,7 +158,7 @@
         "essence-desecrate-double-slam": {
           "complete": true,
           "steps": [
-            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
             {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
             {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
@@ -104,7 +167,7 @@
         "rare-clean-then-slam": {
           "complete": true,
           "steps": [
-            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
             {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
             {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
@@ -112,7 +175,61 @@
         "chaos-reroll": {
           "complete": true,
           "steps": [
-            {"goal": "mark", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": []},
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-plain-grade-at-item-level-64",
+      "about": "`mark-missed-essence-suffix` at item level 64: the plain grade works there and comes first, so Vermilion Gold marks the crafted junk; the rest of the route is the same.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 64,
+      "marks": true,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 30}
+      ],
+      "suffixes": [
+        {"alias": "junk-c1", "role": "junk", "level": 40, "crafted": true}
+      ],
+      "targets": [
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "vermilion-gold", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "vermilion-gold", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "vermilion-gold", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "vermilion-gold", "omens": []},
             {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
             {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
@@ -241,7 +358,7 @@
     },
     {
       "id": "mark-second-bloodmark",
-      "about": "The item already holds a Bloodmark beside the wrong reveal. An item holds one Bloodmark, so no vial fits a second time and Omen of Light takes the junk; it never takes the mark, which is not desecrated. The forge is still last.",
+      "about": "The item already holds a Bloodmark beside the wrong reveal, and the three Forgemark currencies are blocked. An item holds one Bloodmark, so no vial fits a second time and Omen of Light takes the junk; it never takes the mark, which is not desecrated. The forge is still last.",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -259,7 +376,7 @@
         {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
         {"alias": "s1", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
       ],
-      "blocked": [],
+      "blocked": ["vermilion-gold", "auric-gold", "eternal-gold"],
       "hardest": "s1",
       "expect": {
         "close-a-side": {
@@ -302,8 +419,70 @@
       }
     },
     {
+      "id": "mark-forgemark-beside-bloodmark",
+      "about": "`mark-second-bloodmark` with nothing blocked: a Forgemark beside the one Bloodmark is no conflict, so Auric Gold marks the wrong reveal, and one forge finishes both.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "marks": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "mark-s1", "role": "junk", "mark": "bloodmark"},
+        {"alias": "junk-d1", "role": "junk", "level": 65, "desecrated": true}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "auric-gold", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
       "id": "mark-below-item-level-65",
-      "about": "`mark-missed-essence-suffix` at item level 64: a Bloodvial needs item level 65, and no Forgemark is planned, so nothing is marked. (A missed reveal cannot show this: a ring's desecrated modifiers start at modifier level 65, so below it the class has no desecration pool on either side.) What is left is what the route does with the switch off: the suffix slam where a side can be aimed at, after close-a-side's fill of the prefixes; essence-desecrate-double-slam's hardest desecration, which does not ask for a pool; the chaos reroll annuls down to one modifier, whichever it is, and rerolls it.",
+      "about": "`mark-missed-essence-suffix` at item level 64 with the three Forgemark currencies blocked: a Bloodvial needs item level 65, so nothing is marked. (A missed reveal cannot show this: a ring's desecrated modifiers start at modifier level 65, so below it the class has no desecration pool on either side.) What is left is what the route does with the switch off: the suffix slam where a side can be aimed at, after close-a-side's fill of the prefixes; essence-desecrate-double-slam's hardest desecration, which does not ask for a pool; the chaos reroll annuls down to one modifier, whichever it is, and rerolls it.",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 64,
@@ -317,7 +496,7 @@
       "targets": [
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
       ],
-      "blocked": [],
+      "blocked": ["vermilion-gold", "auric-gold", "eternal-gold"],
       "hardest": "s1",
       "desecration_pool": [],
       "expect": {
@@ -352,8 +531,8 @@
       }
     },
     {
-      "id": "mark-prefix-miss-forgemarks-off",
-      "about": "A missed reveal on the prefix side with the switch on. A Bloodvial replaces a suffix only, and no shipped route plans a Forgemark (how the game copies one is not established), so Omen of Light takes the junk.",
+      "id": "mark-prefix-miss-forgemark",
+      "about": "A missed reveal on the prefix side with the switch on. A Bloodvial replaces a suffix only, a Forgemark goes on either side: Auric Gold marks the junk, the bone and the reveal are used again on the prefix side, and the forge is last.",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -376,34 +555,38 @@
         "close-a-side": {
           "complete": true,
           "steps": [
-            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "mark", "side": "prefix", "currency": "auric-gold", "omens": []},
             {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
-            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
         },
         "essence-desecrate-double-slam": {
           "complete": true,
           "steps": [
-            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "mark", "side": "prefix", "currency": "auric-gold", "omens": []},
             {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
-            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
         },
         "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
         "rare-clean-then-slam": {
           "complete": true,
           "steps": [
-            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "mark", "side": "prefix", "currency": "auric-gold", "omens": []},
             {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
-            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
         },
         "chaos-reroll": {
           "complete": true,
           "steps": [
-            {"goal": "remove-desecrated", "side": null, "currency": "orb-of-annulment", "omens": ["omen-of-light"], "certain": true},
+            {"goal": "mark", "side": "prefix", "currency": "auric-gold", "omens": []},
             {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
-            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
         }
       }
@@ -513,6 +696,61 @@
           "complete": true,
           "steps": [
             {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-held-forgemarks",
+      "about": "An item grabbed with a plain Forgemark on its prefix side and an Upgrading one on its suffix side, both switches off. Each fills its slot; what the Upgrading one stands for is not in its text, and it is no target. The one missing target is desecrated and revealed beside them, and one forge finishes both.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 64,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "plain"}
+      ],
+      "suffixes": [
+        {"alias": "mark-s1", "role": "junk", "mark": "forgemark", "grade": "upgrading"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
             {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
             {"goal": "forge", "side": null, "currency": "forge", "omens": []}
           ]
