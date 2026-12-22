@@ -314,6 +314,11 @@ pub struct Modifier {
     /// Not yet revealed; an unrevealed modifier is always desecrated.
     pub unrevealed: bool,
     pub crafted: bool,
+    /// The vial's name when this is a Bloodmark not yet forged
+    /// (`Bloodmarked by Rithva` gives `Rithva`). A forged one is an ordinary
+    /// fractured modifier. How a Forgemark is copied is not measured, so
+    /// none is recognised.
+    pub bloodmark: Option<String>,
     pub header_line: Option<usize>,
     /// The modifier's lines; empty for a header with nothing under it.
     pub lines: Vec<ModLine>,
@@ -330,6 +335,7 @@ impl Modifier {
             desecrated: false,
             unrevealed: false,
             crafted: false,
+            bloodmark: None,
             header_line: None,
             lines: Vec::new(),
         }
@@ -391,7 +397,7 @@ pub struct Item {
     pub corrupted: bool,
     pub mirrored: bool,
     pub unidentified: bool,
-    /// The `Corrupted` / `Mirrored` / `Unidentified` lines.
+    /// The `Corrupted` / `Mirrored` / `Unidentified` / `Fractured Item` lines.
     pub flag_lines: Vec<usize>,
     pub report: Report,
 }
@@ -407,6 +413,12 @@ impl Item {
 
     pub fn has_unrevealed(&self) -> bool {
         self.modifiers.iter().any(|m| m.unrevealed)
+    }
+
+    /// Whether the item holds a mark for the Forgemaster's Bench that is not
+    /// forged yet. Only a Bloodmark is recognised ([`Modifier::bloodmark`]).
+    pub fn has_bench_mark(&self) -> bool {
+        self.modifiers.iter().any(|m| m.bloodmark.is_some())
     }
 
     pub fn prefix_count(&self) -> usize {

@@ -61,10 +61,12 @@ export interface CommandArgs {
   /**
    * Since 1.0.2: takes a route the better-route proposal offers (its
    * `blueprint`), on the item as it is now, the history cleared; refused,
-   * the craft is unchanged and the status line says why.
+   * the craft is unchanged and the status line says why. Since 1.0.4, with
+   * the offer to mark a missed modifier shown, its `blueprint` (the guide's
+   * own) accepts it: the craft's marks switch goes on.
    */
   switch_route: { blueprint: string };
-  /** Since 1.0.2: dismisses the better-route proposal; the route is kept. */
+  /** Since 1.0.2: dismisses the better-route proposal, and since 1.0.4 the offer to mark a missed modifier; the route is kept. */
   keep_route: Record<string, never>;
   /** Back to planning on the latest item, targets and this craft's blocked changes kept, history cleared. */
   end_craft: Record<string, never>;

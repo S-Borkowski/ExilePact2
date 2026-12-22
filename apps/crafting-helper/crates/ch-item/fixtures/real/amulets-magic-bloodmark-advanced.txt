@@ -1,0 +1,13 @@
+Item Class: Amulets
+Rarity: Magic
+Jade Amulet 
+--------
+Requires: Level 48
+--------
+Item Level: 79
+--------
+{ Implicit Modifier — Attribute }
++15(10-15) to Dexterity
+--------
+{ Suffix Modifier "" (Tier: 1) }
+Bloodmarked by Rithva — Unscalable Value

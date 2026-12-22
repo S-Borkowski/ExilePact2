@@ -19,6 +19,8 @@ shapes are true. Texts the owner copies in the game go to `real/` instead
 | `boots-magic.txt` | Boots, magic, prefix and suffix affix names around the base type |
 | `body-armours-rare-requirements-block.txt` | Body Armours, rare, the block form of requirements (`Requirements:` then `Level:` and `Str:`), two sockets, armour property |
 | `body-armours-rare-revealed-desecrated.txt` | Body Armours, rare, single-line requirements, an implicit by header, a revealed desecrated Life prefix beside a plain Armour prefix, a plain suffix and a crafted suffix, family tags in headers (constructed from the owner's item, 2026-12-21) |
+| `body-armours-rare-hybrid-evasion-life.txt` | Body Armours, rare, an unmet requirement, three sockets, an Evasion and Life hybrid prefix whose values also fit the two plain prefixes, a plain and a crafted suffix (constructed from the owner's item, 2026-12-22) |
+| `body-armours-rare-veiled-prefix.txt` | The same item with an unrevealed desecrated prefix, `{ Prefix Modifier "Veiled" }` over `Desecrated Prefix`, as the game copied it (the owner's item, 2026-12-22) |
 | `helmets-normal.txt` | Helmets, normal, no modifier at all (form undetermined) |
 | `quivers-magic-enchant.txt` | Quivers, magic with a suffix only, an enchant with header and marker, a two-value implicit |
 | `tower-shields-rare-corrupted.txt` | Tower Shields (new in patch 1.0), rare, `Corrupted` flag, an implicit with no number |
@@ -83,6 +85,23 @@ Measured from the owner's equipment pastes in `real/` (2026-10-28):
   (kept in the value text);
 - plain `Ctrl+C` gives the same advanced text as `Ctrl+Alt+C` (one item).
 
+Measured from the owner's amulet, copied before and after forging
+(2026-12-22, `real/amulets-magic-bloodmark-advanced.txt` and
+`real/amulets-magic-bloodforged-advanced.txt`): a Bloodmark is a suffix header
+with an empty name, `""`, over a line naming the vial that ends
+` — Unscalable Value`, and is read as a Bloodmark; the forged one is a named
+`Fractured Suffix Modifier` and is not. The other vials (Komaki, Eldra,
+Sevira) have not been copied; they are read by the same form, with any name.
+A mark placed on a desecrated or a crafted suffix keeps nothing of what it
+replaced, so its header is the same plain one (the owner, 2026-12-22, from
+play; no copy of such an item is kept). The tests pin that a header with
+`Desecrated` or `Crafted` is no mark and is noted.
+
+A Forgemark has not been copied from the game. Its text is not measured and
+the parser does not guess it: no fixture holds one, and the parser's tests
+only pin that a made-up line is no mark, and that an empty affix name on it
+is noted.
+
 Corrected after the real pastes: every `{ Implicit Modifier }` line in the
 advanced constructed files had an `(implicit)` marker, and the revealed
 desecrated suffix in `gloves-rare-fractured-desecrated.txt` a
@@ -99,11 +118,11 @@ Still guessed, because no real text has shown them yet:
 - the `Requirements:` block form;
 - the line markers `(implicit)`, `(enchant)`, `(fractured)`,
   `(desecrated)`, `(crafted)` anywhere (the short form uses them);
-- the header kind `Enchant Modifier`, and the header words `Fractured`,
-  `Crafted` and `Unrevealed`; whether a fractured or crafted modifier's line
-  also carries a marker (kept here, though the measured `Implicit` and
-  `Desecrated` headers carry none);
-- how an unrevealed desecrated modifier is shown (here a header
+- the header kind `Enchant Modifier`, and the header word `Unrevealed`
+  (`Fractured` and `Crafted` are measured since 2026-12-22, and the line
+  under them carries no marker; the constructed files still have one);
+- another form of an unrevealed desecrated modifier than the measured
+  `"Veiled"` header over `Desecrated Prefix` (here a header
   `{ Unrevealed Desecrated Suffix Modifier }` and the line
   `Unrevealed Desecrated Modifier`);
 - a hybrid modifier beside a plain one that shares its line

@@ -251,6 +251,25 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   route is proposed in the helper's window.` The guide stays on its
   route. No fracture column: the quiver has a fractured modifier.
 
+Three views (since 1.0.4) guide a constructed ring
+(`crates/ch-app/tests/marks.rs`'s) on `rare-clean-then-slam`; no other view
+carries `mark_offer`, `mark_loss` or `forge`:
+
+- `craft-mark-offer.json`: the Well of Souls missed the last target, and the
+  guiding view's `mark_offer` offers to turn the missed desecrated suffix
+  into a Bloodmark: what it frees, the step that uses the freed place, the
+  one line that no later step can take the Bloodmark if every step hits, the
+  bench and its
+  final warning, `cost_off` (the cost is off here; the pages' tests set the
+  two costs themselves) and the note. The guide stays on its step, and the
+  status line ends `A Bloodmark is offered in the helper's window.`
+- `craft-mark-step.json`: the offer taken: the craft's marks switch on, the
+  history cleared, the mark step (`Bloodvial of Rithva on …, which becomes a
+  Bloodmark; then grab the item`) the current one.
+- `craft-forge.json`: a ring that holds its one target and a Bloodmark (the
+  measured line's form): the forge step, its `forge` the final warning and
+  one outcome, `odds unknown`.
+
 Since 1.0.2 a planning view whose plan holds a route that begins with the
 Fracturing Orb carries the preview's `fracture_offer`: the orb on the item
 as a gamble (its odds of fracturing a target, each target's own share,

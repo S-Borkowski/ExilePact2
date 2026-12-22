@@ -21,7 +21,7 @@
 //! The layout of class, rarity, name lines, sections, properties, item level,
 //! headers and roll ranges was measured from real copied waystones, and the
 //! equipment shapes in `fixtures/real/` from the owner's pastes; the shapes
-//! no real text has shown yet (fractured, crafted and unrevealed modifiers,
+//! no real text has shown yet (the short form,
 //! enchants, `Mirrored`, `Unidentified`, the requirements block) are guesses
 //! kept in one vocabulary table until real pastes confirm them.
 //!

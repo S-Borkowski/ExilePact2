@@ -18,6 +18,7 @@ use serde::Serialize;
 
 use crate::conflict;
 use crate::context::{side_of, Ctx, ModInfo, Role, State};
+use crate::marks;
 use crate::odds::{is_essence_swap, swap_removal_side};
 use crate::route::StepView;
 use crate::state_order::{
@@ -169,7 +170,7 @@ fn gone(ctx: &Ctx, st: &State, unrevealed: usize, t: usize) -> State {
 }
 
 /// The step state order takes next on `st`, its bindings made as the
-/// projection makes them; `None` when no target is missing or no step is a
+/// projection makes them; `None` when the craft is finished or no step is a
 /// candidate.
 fn next_on(
     ctx: &Ctx,
@@ -180,7 +181,7 @@ fn next_on(
     let mut bindings = bindings.clone();
     ensure_bindings(ctx, &st, steps, &mut bindings);
     mark_waiting(ctx, &mut st, steps, &bindings);
-    if st.missing(ctx.targets.len()).is_empty() {
+    if marks::craft_done(ctx, &st, steps) {
         return None;
     }
     let pick = next_step(ctx, &st, steps, &bindings).ok()?;

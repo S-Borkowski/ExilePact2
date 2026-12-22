@@ -1025,27 +1025,205 @@ fn new_classes_take_their_item_groups() {
     assert!(list[0].contains("unknown class `Shields`: since 1.0 the game has `Tower Shields`"), "{list:#?}");
 }
 
+/// The catalogue's mark currencies: those that leave a Forgemark or a
+/// Bloodmark, and those whose result is not established.
+fn mark_currencies() -> (Vec<&'static str>, Vec<&'static str>) {
+    let marks = catalogue::CATALOGUE.iter().filter(|e| e.effect == ch_blueprint::Effect::Mark);
+    let (known, unread): (Vec<_>, Vec<_>) = marks.partition(|e| e.mark.is_some());
+    assert_eq!((known.len(), unread.len()), (14, 4));
+    let ids = |list: Vec<&'static catalogue::Entry>| list.iter().map(|e| e.id).collect();
+    (ids(known), ids(unread))
+}
+
+/// A step with this goal and currency in a state-ordered blueprint: its
+/// errors.
+fn state_step_errors(goal: &str, extra: &str, currency: &str) -> Vec<String> {
+    let step = format!("id = \"s\"\nsay = \"Do it\"\ngoal = \"{goal}\"\n{extra}[[step.action]]\ncurrency = \"{currency}\"");
+    let text = one_step(&step).replace("source = \"roadmap\"\n", &format!("source = \"roadmap\"\n{STATE}"));
+    match check("case.toml", &text) {
+        Ok(_) => Vec::new(),
+        Err(list) => list.iter().map(|d| d.to_string()).collect(),
+    }
+}
+
 #[test]
-fn a_mark_currency_is_refused_on_every_goal_with_the_reason() {
-    let marks: Vec<&str> = catalogue::CATALOGUE
-        .iter()
-        .filter(|e| e.effect == ch_blueprint::Effect::Mark)
-        .map(|e| e.id)
-        .collect();
-    assert_eq!(marks.len(), 18, "{marks:?}");
-    for id in &marks {
-        for goal in ["manual", "fill", "fracture"] {
-            let list = step_errors(&format!(
-                "id = \"s\"\nsay = \"Mark\"\ngoal = \"{goal}\"\n[[step.action]]\ncurrency = \"{id}\""
-            ));
-            assert_eq!(list.len(), 1, "{id}: {list:#?}");
-            assert!(
-                list[0].contains(&format!("`{id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench"))
-                    && list[0].ends_with("is not established"),
-                "{list:#?}"
-            );
+fn a_mark_currency_is_accepted_on_the_mark_goal() {
+    let (known, _) = mark_currencies();
+    for id in known.into_iter().chain(["mark"]) {
+        let list = state_step_errors("mark", "", id);
+        assert!(list.is_empty(), "{id}: {list:#?}");
+    }
+    // The bench is its own goal's, under its placeholder alone.
+    assert!(state_step_errors("forge", "", "forge").is_empty());
+    for (goal, currency) in [("forge", "mark"), ("forge", "bloodvial-of-rithva"), ("mark", "forge"), ("mark", "chaos-orb")] {
+        let list = state_step_errors(goal, "", currency);
+        assert_eq!(list.len(), 1, "{goal} {currency}: {list:#?}");
+        assert!(list[0].contains(&format!("`{currency}`")) && list[0].contains(&format!("`{goal}`")), "{list:#?}");
+    }
+    // The modifier picks the side: neither step takes `bind` or `side`, and
+    // no omen changes a mark currency or the bench.
+    for goal in ["mark", "forge"] {
+        for extra in ["bind = \"hardest\"\n", "side = \"suffix\"\n", "side = \"target\"\n"] {
+            let list = state_step_errors(goal, extra, goal);
+            assert_eq!(list.len(), 1, "{goal} {extra}: {list:#?}");
+            assert!(list[0].contains(&format!("a `{goal}` step takes no `")), "{list:#?}");
+        }
+        let list = state_step_errors(goal, "", &format!("{goal}\"\nomens = [\"omen-of-light\"]\n#\""));
+        assert_eq!(list.len(), 1, "{list:#?}");
+        assert!(list[0].contains("`omen-of-light` does not modify"), "{list:#?}");
+    }
+    // What the placeholder tries: every one of them, a grade with a higher
+    // Minimum Modifier Level before a lower one, the Bloodvials last.
+    let (mut listed, mut tried) = (mark_currencies().0, catalogue::MARK_CURRENCIES.to_vec());
+    let level = |id: &&str| catalogue::entry(id).unwrap().min_modifier_level;
+    for of_a_kind in tried[..9].chunks(3) {
+        assert_eq!(of_a_kind.iter().map(level).collect::<Vec<_>>(), [Some(50), Some(35), None]);
+    }
+    assert!(tried[10..].iter().all(|id| id.starts_with("bloodvial-")), "{tried:?}");
+    listed.sort_unstable();
+    tried.sort_unstable();
+    assert_eq!(listed, tried);
+    // The placeholders name no crafting item, so nothing blocks them.
+    for placeholder in [catalogue::MARK, catalogue::FORGE] {
+        assert!(catalogue::entry(placeholder).is_none(), "{placeholder}");
+    }
+}
+
+#[test]
+fn a_mark_currency_is_refused_on_every_other_goal() {
+    let (known, _) = mark_currencies();
+    let others = Goal::NAMES.iter().filter(|g| !["mark", "forge"].contains(g));
+    let mut goals = 0;
+    for goal in others {
+        goals += 1;
+        // The reveal and the flux need a `bind`.
+        let extra = if ["reveal", "convert"].contains(goal) { "bind = \"hardest\"\n" } else { "" };
+        for id in &known {
+            let list = state_step_errors(goal, extra, id);
+            // A reroll's and a remove-down's own orb rule speaks as well.
+            let says = |e: &String| {
+                e.contains(&format!("`{id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench"))
+                    && e.ends_with(&format!("only a `mark` step takes it, not a `{goal}` one"))
+            };
+            assert_eq!(list.iter().filter(|e| says(e)).count(), 1, "{id} {goal}: {list:#?}");
+        }
+        let list = state_step_errors(goal, extra, "mark");
+        assert!(list.iter().any(|e| e.contains("cannot meet the")), "{goal}: {list:#?}");
+        let list = state_step_errors(goal, extra, "forge");
+        assert!(list.iter().any(|e| e.contains("cannot meet the")), "{goal}: {list:#?}");
+    }
+    assert_eq!(goals, 11);
+}
+
+#[test]
+fn upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused() {
+    let (_, unread) = mark_currencies();
+    assert_eq!(unread, ["sanguar-resin", "sanguar-thread", "sanguar-oil", "bloodstone-of-sevira"]);
+    for id in unread {
+        let reason = if id == "bloodstone-of-sevira" {
+            "no effect text is known for it"
+        } else {
+            "what the Forgemaster's Bench then leaves is not established"
+        };
+        for goal in ["mark", "forge", "manual", "fill", "fracture", "add-wanted", "remove-unwanted"] {
+            let list = state_step_errors(goal, "", id);
+            assert_eq!(list.len(), 1, "{id} {goal}: {list:#?}");
+            assert!(list[0].contains(&format!("`{id}`")) && list[0].contains(reason), "{list:#?}");
         }
     }
+}
+
+#[test]
+fn mark_and_forge_goals_are_state_order_only() {
+    for goal in ["mark", "forge"] {
+        let list = step_errors(&format!(
+            "id = \"s\"\nsay = \"Do it\"\ngoal = \"{goal}\"\n[[step.action]]\ncurrency = \"{goal}\""
+        ));
+        assert_eq!(list.len(), 1, "{list:#?}");
+        assert!(
+            list[0].contains(&format!("a `{goal}` step needs `order = \"state\"`"))
+                && list[0].contains("picked from the item as it stands"),
+            "{list:#?}"
+        );
+    }
+}
+
+/// What each mark currency leaves, on which classes and sides, at which
+/// grade and item level (docs/models/crafting-slots-spec.md, "Marks as
+/// recovery", the table of what fits).
+#[test]
+fn each_mark_currency_names_its_classes_and_levels() {
+    use catalogue::MarkKind::{Bloodmark, Forgemark};
+    let weapons_and_quivers = [
+        "Wands", "One Hand Maces", "One Hand Swords", "Daggers", "Sceptres", "Spears", "Bows", "Staves",
+        "Two Hand Maces", "Two Hand Swords", "Quarterstaves", "Crossbows", "Talismans", "Traps", "Quivers",
+    ];
+    let armour_and_belts = [
+        "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields", "Crest Shields", "Targes", "Bucklers", "Foci",
+        "Belts",
+    ];
+    let komaki = [
+        "Bows", "Crossbows", "Daggers", "One Hand Maces", "One Hand Swords", "Quarterstaves", "Spears", "Staves",
+        "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Wands",
+    ];
+    let eldra = ["Body Armours", "Boots", "Gloves", "Helmets"];
+    let (gold, sevira) = (["Amulets", "Rings"], ["Amulets", "Belts"]);
+    // Id, mark, classes, minimum modifier level, lowest and highest item level.
+    type Row<'a> = (&'a str, catalogue::MarkKind, &'a [&'a str], Option<u32>, Option<u32>, Option<u32>);
+    let table: [Row; 14] = [
+        ("crimson-iron", Forgemark, &weapons_and_quivers, None, None, Some(64)),
+        ("sanguine-iron", Forgemark, &weapons_and_quivers, Some(35), None, None),
+        ("sovereign-iron", Forgemark, &weapons_and_quivers, Some(50), None, None),
+        ("scarlet-hide", Forgemark, &armour_and_belts, None, None, Some(64)),
+        ("incurable-hide", Forgemark, &armour_and_belts, Some(35), None, None),
+        ("undying-hide", Forgemark, &armour_and_belts, Some(50), None, None),
+        ("vermilion-gold", Forgemark, &gold, None, None, Some(64)),
+        ("auric-gold", Forgemark, &gold, Some(35), None, None),
+        ("eternal-gold", Forgemark, &gold, Some(50), None, None),
+        ("raw-bloodstone", Forgemark, &["Jewels"], None, None, None),
+        ("bloodvial-of-komaki", Bloodmark, &komaki, None, Some(65), None),
+        ("bloodvial-of-eldra", Bloodmark, &eldra, None, Some(65), None),
+        ("bloodvial-of-rithva", Bloodmark, &gold, None, Some(65), None),
+        ("bloodvial-of-sevira", Bloodmark, &sevira, None, Some(65), None),
+    ];
+    for (id, leaves, classes, grade, lowest, highest) in table {
+        let e = catalogue::entry(id).unwrap_or_else(|| panic!("{id}"));
+        let mark = e.mark.unwrap_or_else(|| panic!("{id} leaves no mark"));
+        assert_eq!(mark.leaves, leaves, "{id}");
+        // A vial replaces a suffix only; a Forgemark goes on either side.
+        assert_eq!(mark.side, (leaves == Bloodmark).then_some(Side::Suffix), "{id}");
+        assert_eq!(
+            (e.min_modifier_level, e.min_item_level, e.max_item_level),
+            (grade, lowest, highest),
+            "{id}"
+        );
+        for class in catalogue::CLASSES {
+            assert_eq!(e.fits_class(class), classes.contains(class), "{id} on {class}");
+        }
+        assert_eq!(mark.classes.len(), classes.len(), "{id}: a class that is not the data's, or twice");
+    }
+
+    // The table is every currency that leaves a known mark. The four others
+    // of the effect keep the data they had and say no more.
+    let named: Vec<&str> = table.iter().map(|row| row.0).collect();
+    for e in catalogue::CATALOGUE {
+        assert_eq!(e.mark.is_some(), named.contains(&e.id), "{}", e.id);
+    }
+    for (id, highest) in [
+        ("sanguar-resin", Some(35)),
+        ("sanguar-thread", Some(35)),
+        ("sanguar-oil", Some(35)),
+        ("bloodstone-of-sevira", None),
+    ] {
+        let e = catalogue::entry(id).unwrap();
+        assert_eq!(e.effect, ch_blueprint::Effect::Mark, "{id}");
+        assert_eq!((e.min_modifier_level, e.min_item_level, e.max_item_level), (None, None, highest), "{id}");
+    }
+
+    // Control: anything else fits by its groups.
+    let rib = catalogue::entry("preserved-rib").unwrap();
+    assert!(rib.fits_class("Boots") && !rib.fits_class("Belts"));
+    assert!(catalogue::entry("chaos-orb").unwrap().fits_class("Belts"));
 }
 
 /// `first`, then an annulment, then `second`, on a jewel.

@@ -30,7 +30,10 @@ the preview splits into each outcome with its chance \
 (removal-equally-likely). The remaining targets are slammed on their side \
 and the last one desecrated, as in "Clean a rare, then side slams". A \
 removal down may take an unfractured target; its odds say so, and routes \
-that keep it are listed first. The preview assumes every step hits."""
+that keep it are listed first. With marks turned on for the craft, a missed \
+desecrated or crafted modifier may become a Forgemark or Bloodmark, which \
+keeps its slot and frees its place, and the Forgemaster's Bench ends the \
+route (bench-mark-frees-place). The preview assumes every step hits."""
 order = "state"
 relies_on = [
     "greater-with-side-omen",
@@ -50,6 +53,13 @@ relies_on = [
     "rare-jewel-two-two",
     "jawbone-new-weapons",
     "void-flux-cold-tiers",
+    "bench-mark-frees-place",
+    "bench-mark-fills-slot",
+    "bench-mark-removable",
+    "forge-marks-fractured",
+    "bench-mark-limits",
+    "swap-removal-takes-mark",
+    "whittling-beside-mark",
 ]
 
 [[start]]
@@ -71,6 +81,17 @@ omens = ["omen-of-abyssal-echoes"]
 
 [[step.action]]
 currency = "reveal"
+
+# Only with marks turned on for the craft: the missed desecrated or crafted
+# modifier becomes a Forgemark or Bloodmark and frees its place
+# (docs/models/crafting-slots-spec.md, "Marks as recovery").
+[[step]]
+id = "mark-missed"
+say = "Mark the missed modifier: it keeps its slot and frees its desecrated or crafted place"
+goal = "mark"
+
+[[step.action]]
+currency = "mark"
 
 # A reveal that offered no target: the wrong modifier goes, the bone again.
 [[step]]
@@ -199,3 +220,13 @@ omens = ["greater-omen", "side-omen"]
 [[step.action]]
 currency = "exalted-orb"
 omens = ["greater-omen", "side-omen"]
+
+# Every target placed and a Forgemark or Bloodmark on the item: the bench
+# ends the craft, whether or not marks are turned on.
+[[step]]
+id = "forge"
+say = "Finish every Forgemark and Bloodmark at the Forgemaster's Bench"
+goal = "forge"
+
+[[step.action]]
+currency = "forge"

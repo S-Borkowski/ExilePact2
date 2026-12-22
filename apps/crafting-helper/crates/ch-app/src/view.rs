@@ -550,6 +550,30 @@ pub struct StepLineView {
     /// (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<String>,
+    /// Since 1.0.4, on a step whose removal may take a Forgemark or
+    /// Bloodmark the item holds: the chance it does, with what it counts and
+    /// its labels, and what follows (`crate::marks::mark_loss_line`). Absent
+    /// (not `null`) on every other step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark_loss: Option<String>,
+    /// Since 1.0.4, on a forge step: that it is final, and what each
+    /// Forgemark and Bloodmark on the item may become. Absent (not `null`)
+    /// on every other step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forge: Option<ForgeStepView>,
+}
+
+/// What a forge step says beside its instruction (1.0.4,
+/// docs/models/crafting-slots-spec.md § "Marks as recovery").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ForgeStepView {
+    /// The engine's warning that forging is final.
+    pub warning: String,
+    /// One line per Forgemark or Bloodmark on the item, in the item's order
+    /// (`crate::marks::forged_line`): `Bloodmark on a suffix (Bloodvial of
+    /// Rithva): odds unknown: <reason>.`
+    pub outcomes: Vec<String>,
 }
 
 /// One outcome of a split removal (`ui-design.md` § "A split removal").
@@ -968,6 +992,68 @@ pub struct GuidingView {
     /// (`crate::craft::proposal_view`). Absent (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proposal: Option<RouteProposalView>,
+    /// Since 1.0.4: after an outcome left a missed desecrated or crafted
+    /// modifier the route would turn into a Bloodmark next, were the craft's
+    /// marks switch on (`ch_engine::Engine::mark_offer`). Absent (not
+    /// `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark_offer: Option<MarkOfferView>,
+}
+
+/// The offer to mark a missed modifier (1.0.4, `ui-design.md` § "Mode
+/// guiding", The offer to mark a missed modifier). `switch_route` with
+/// `blueprint` takes it, `keep_route` dismisses it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MarkOfferView {
+    /// What `switch_route` takes to turn the marks switch on: the guide's
+    /// own blueprint.
+    pub blueprint: String,
+    /// `<currency> turns <modifier> into a Bloodmark.`
+    pub lead: String,
+    /// The place that comes free, and that the slot does not.
+    pub frees: String,
+    /// The instruction of the step that uses the freed place.
+    pub retry: String,
+    /// Each later step that could take the Bloodmark while every step hits,
+    /// or one line that none can. Never empty.
+    pub risks: Vec<MarkRiskView>,
+    /// The Forgemaster's Bench, last, and the engine's warning that forging
+    /// is final.
+    pub last: String,
+    /// With *Show average cost* on and prices read: finishing with the
+    /// Bloodmark, and finishing this route without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marked: Option<MarkCostView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept: Option<MarkCostView>,
+    /// With *Show average cost* off, the Cost line in place of the amounts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_off: Option<String>,
+    /// That nothing is marked unasked, and what taking the offer does.
+    pub note: String,
+}
+
+/// A line of the offer's Risk part.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MarkRiskView {
+    pub text: String,
+    /// It is a chance to lose the Bloodmark, not the line that none is.
+    pub warning: bool,
+}
+
+/// What finishing the craft one way costs, in the offer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MarkCostView {
+    pub label: String,
+    /// The route's cost in the three units, or why there is no number
+    /// (`crate::craft::route_cost_view`).
+    pub text: String,
+    /// What the number counts and leaves out: the base, each currency with
+    /// no price, the bench, the chance's label.
+    pub detail: Vec<String>,
 }
 
 /// A better route while guiding (1.0.2, docs/models/crafting-slots-spec.md

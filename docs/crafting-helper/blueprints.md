@@ -165,7 +165,7 @@ free slot. They work in listed blueprints too.
 | Key | Required | What it holds |
 |---|---|---|
 | `id` | yes | Unique in the blueprint; `goto:` names it. |
-| `say` | yes | The blueprint's own short instruction. The player sees it only where the app does not compose the instruction from the step's data: a `fill`, `remove-desecrated` or `manual` step, a step that places a target when no target is left for it, and a branch line naming a step the route left out. Everywhere else the craft window names the currency, its omens and the modifiers the step places or removes, and for a step that may whittle or annul, which of the two the modifier levels call for ([`README.md`](README.md) § "Overview"; in a state-ordered blueprint, the alternative the engine's removal rule took). Whatever omen the text promises, an action of the step must carry (§ "Actions, ids and placeholders"). |
+| `say` | yes | The blueprint's own short instruction. The player sees it only where the app does not compose the instruction from the step's data: a `fill`, `remove-desecrated`, `manual` or (since 1.0.4) `forge` step (the last with `; then grab the item` after it), a step that places a target when no target is left for it, and a branch line naming a step the route left out. Everywhere else the craft window names the currency, its omens and the modifiers the step places or removes, and for a step that may whittle or annul, which of the two the modifier levels call for ([`README.md`](README.md) § "Overview"; in a state-ordered blueprint, the alternative the engine's removal rule took). Whatever omen the text promises, an action of the step must carry (§ "Actions, ids and placeholders"). |
 | `goal` | yes | What the step is for, and so what the engine checks after it (below). |
 | `side` | no | `prefix` or `suffix`: the side an add or remove goal is about. A state-ordered step may give a side rule instead: `target`, `close`, `blocked` or, on a `remove-down` step only, `unwanted` (§ "State-ordered blueprints"). |
 | `bind` | no | Which target the step aims at (below). A `reveal` or `convert` step needs one. |
@@ -199,6 +199,8 @@ whose `when` did not resolve, is skipped, and the guide says so.
 | `manual` | Always: the player does the step and confirms. No check, no odds. Catalysts, quality, rune sockets and anything the engine cannot read are manual. |
 | `remove-down` | State order only: a modifier that is not a target went. An Orb of Annulment brings the item down to one unfractured modifier, beside the fractured one when it has one (§ "State-ordered blueprints", "The chaos reroll"). Its actions are Orbs of Annulment. |
 | `reroll` | State order only: a missing target landed. A Chaos Orb of any grade, with no omen, replaces the item's one unfractured modifier until it is a target. |
+| `mark` | State order only (since 1.0.4): the missed desecrated or crafted modifier the step marks became a Forgemark or Bloodmark on its side. Its action names the placeholder `mark` or a mark currency. It takes no `side` and no `bind`: the missed modifier decides both (§ "State-ordered blueprints", "Marks as recovery"). |
+| `forge` | State order only (since 1.0.4): the Forgemaster's Bench turned every Forgemark and Bloodmark on the item into a fractured modifier, side for side. Its action names the placeholder `forge`. No `side` and no `bind`. |
 
 No goal is a hit when a target that was on the item is gone.
 
@@ -250,11 +252,18 @@ blocked list in Settings stores the same ids.
   `ancient-potent-liquid-contempt`. One must exist for
   at least one of the blueprint's classes. The full list, static and
   data-backed together, is `ch_engine::catalogue()`.
-- **The Forgemark and Bloodmark currencies of 1.0** (Crimson Iron, Scarlet
-  Hide, the Bloodvials and the rest, whose marks the Forgemaster's Bench
-  turns into modifiers) are in the catalogue, so they have a name and can be
-  blocked, but no action may name one: how Forgemarks and Bloodmarks roll is
-  not established, and the check says so.
+- **The Forgemark and Bloodmark currencies of 1.0** are all in the
+  catalogue, so each has a name and can be blocked. Since 1.0.4 an action of
+  a `mark` step may name one of the 14 whose result is known: Crimson,
+  Sanguine and Sovereign Iron, Scarlet, Incurable and Undying Hide,
+  Vermilion, Auric and Eternal Gold, Raw Bloodstone, and the Bloodvials of
+  Komaki, Eldra, Rithva and Sevira. On any other goal the check refuses
+  them. Sanguar Resin, Thread and Oil and Bloodstone of Sevira are refused
+  on every goal, each with its reason: what the first three leave once
+  forged, and what the last does, is not established. A step that names a
+  Forgemark currency loads, but the engine never takes it: how the game
+  copies a Forgemark is not measured, so the item could not be read
+  afterwards.
 
 An omen must modify the action's currency (Whittling goes with a Chaos Orb,
 not an Exalted Orb), and one action may not carry both a Sinistral and a
@@ -326,8 +335,11 @@ exception: on an item that has a Breach or Contempt modifier (told by its
 line, or by a header that reads both fractured and crafted) the engine
 offers no crafted currency, skips a step whose own modifier that is, and
 never counts it among what a removal may take. Any other crafted modifier
-from before the craft is not told apart (the copied text's crafted marker
-is not measured). Essence of the Breach is not offered either when the
+from before the craft is told by the word `Crafted` in its header (measured
+from the owner's paste of 2026-12-22) or by lines only a crafted currency
+adds, and then only a swap currency is refused beside it
+(`crafted-second-refused`); an essence on a Magic item is not checked
+against it. Essence of the Breach is not offered either when the
 targets need every prefix slot, since its modifier keeps one for good.
 
 ### Jewels and Greater or Perfect currencies
@@ -343,13 +355,15 @@ Exalted Orb on a ring and offers the plain one on a jewel.
 
 ### Placeholders
 
-Six placeholders stand for a choice the engine makes on the item:
+Eight placeholders stand for a choice the engine makes on the item:
 
 | Placeholder | Where | Means |
 |---|---|---|
 | `desecrate` | `currency` | The bones that fit the item's class and level, tried Preserved, Ancient, Gnawed (Gnawed only up to item level 64). |
 | `reveal` | `currency` | The reveal at the Well of Souls. It names no crafting item, so nothing blocks it. |
 | `swap` | `currency` | State order only, on an `add-wanted` step, as its one alternative, with no omen and no `bind`: the swap currency (a Perfect or corrupted essence, an alloy or a liquid emotion) of the first missing target, in target order, that one aims at and the player did not block. A currency aims at a target only when the data matches it to that target's modifier at its floor or better and its value ranges equal that tier's. The data tool already pairs a currency with a tier only when their ranges are equal, so the second half holds for the shipped data and guards a later refresh; Celestial Alloy, whose hybrid modifier no tier has, is paired with nothing on Staves and Wands and aims at nothing. The step is placed where its removal is safe, not by file order (§ "State-ordered blueprints", "The chaos reroll"): on a blueprint with a `reroll` step at its lowest loss when no state is certain, on any other only where its removal is certain. Since 1.0.2 every state-ordered shipped blueprint but `fractured-essence-swap` has one: `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `rare-clean-then-slam`, `essence-desecrate-double-slam`, `magic-augment-essence`, `body-armours-single-prefix` and `weapons-physical-generic`. It counts as a crafted step (§ "One crafted modifier"), so each lists it after its `remove` step (after `light-last` in `weapons-physical-generic`). |
+| `mark` | `currency` | State order only, on a `mark` step (since 1.0.4): the first mark currency that fits the missed modifier and the player did not block. The order is the Forgemark currencies by grade, Perfect first, then the Bloodvials; what fits is decided by the item's class, its item level (the plain Crimson Iron, Scarlet Hide and Vermilion Gold up to 64, a Bloodvial from 65), the modifier's side (a Bloodvial replaces a suffix only) and whether the item already holds a Bloodmark. The Forgemark currencies are passed over while a Forgemark's copy is not measured, so today it is always a Bloodvial. |
+| `forge` | `currency` | State order only, on a `forge` step (since 1.0.4): the Forgemaster's Bench. It names no crafting item, so nothing blocks it and no cost is counted for it; whether the bench charges anything is not established. |
 | `side-omen` | `omens` | The Sinistral or Dextral omen of the action's currency for the bound target's side (or the step's `side`, or the side its side rule resolved): Sinistral for a prefix, Dextral for a suffix. Needs a `bind` or a `side`, and a currency that has side omens. On an Exalted Orb of any grade, a Sinistral or Dextral Exaltation omen (resolved here or written literally) is left out when the other side has no free slot, since 0.2.1 (§ "State-ordered blueprints", "No side Exaltation omen beside a full side"; `open-side-landing`). A listed step with `when = "bound"`, `bind = "last-remaining"` and no `side`, planned while several targets are missing, takes the side they all share; with targets on both sides its omen waits for the last target's side (the preview names both omens, and either one blocked passes the alternative over), and the guide names the one omen once a single target is left. |
 | `greater-omen` | `omens` | Omen of Greater Exaltation, on an Exalted Orb of any grade only, where the step's side (the item, with no side) has two free slots and the step can use two (an add: two missing targets it can place there; a fill: always), and the omen is not blocked; otherwise nothing, with no fallback line. It may sit beside `side-omen`, and is an error beside an explicit `omen-of-greater-exaltation`. Whether Greater with a side omen adds both to that side, and whether Greater needs two free slots, are not established (`greater-with-side-omen`, `greater-needs-two-free`). |
 | `lord-omen` | `omens` | Since 0.2.0 (issue #40): the lord omen of the desecration's bound target, on the `desecrate` placeholder only: Omen of the Sovereign for an Ulaman modifier, the Liege for Amanamu, the Blackblooded for Kurgal, where the target is a desecrated modifier every tier of which names that one lord (`Ulaman's`, `of Ulaman`), the class is a weapon (a jawbone class but Quivers), an Amulet or a Ring, and the omen is not blocked; otherwise nothing, with no fallback line (an ordinary target never takes one: the omen would rule it out of the offer). The instruction names it beside the Necromancy omen, both before the bone. It needs no `side-omen` beside it: the plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, and names the lord's omen alone. On a listed `last-remaining` desecration planned while several targets are missing, it waits for the last one with the side omen, and the preview names which target would take which lord omen. It is an error on any other currency and beside an explicit lord omen. That a lord omen and a Necromancy omen both apply, and which classes count, are not established (`lord-with-side-omen`, `lord-omen-classes`). |
@@ -682,6 +696,41 @@ After a split removal the guide reads the item again and takes the step
 it calls for: the swap where the conflicting modifier went, the Chaos Orb
 where it stayed.
 
+**Marks as recovery** (since 1.0.4; the spec's § "Marks as recovery"). A
+Forgemark or Bloodmark put in place of a modifier frees the desecrated or
+crafted place it held and keeps its slot, so a missed reveal or essence can
+be tried again without being removed first. Seven state-ordered blueprints
+carry two steps for it: `body-armours-single-prefix`, `chaos-reroll`,
+`close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`,
+`rare-clean-then-slam` and `weapons-physical-generic`.
+`fractured-essence-swap` and `chaos-reroll-fracture-first` carry neither,
+since no mark goes on an item with a fractured modifier
+(`bench-mark-limits`), and a listed blueprint may have neither.
+
+- **`mark-missed`** (goal `mark`, currency `mark`), directly before the
+  `remove-desecrated` step. It is a candidate only while the craft's marks
+  switch is on, which is off when a craft starts and which the player turns
+  on by taking the offer in the guide; no blueprint key sets it. The item
+  must hold no fractured modifier and a missed modifier: a revealed
+  desecrated one that is no target, or else a crafted one that is no target
+  (never the one Essence of the Abyss adds). A mark currency must fit it,
+  its side must keep room for the targets still missing there, and a step of
+  the route must be able to add a missing target through the freed place. It
+  waits for a same-side exalt as Omen of Light does. Its hit is certain.
+- **`forge`** (goal `forge`, currency `forge`), the last step. It is a
+  candidate once no target is missing and the item holds a Forgemark or
+  Bloodmark, whatever the switch says, and a craft on such an item is done
+  only after it. Its hit is certain and final: the item then holds a
+  fractured modifier, so nothing on it can be marked again.
+
+While the item holds one, an annulment, a plain Chaos Orb and a swap's
+removal may take it: the step carries that chance (`mark_loss`), it is no
+miss, and the route goes on with the slot free. No whittle is taken beside
+one (`whittling-beside-mark`), `remove-down` and `reroll` are closed, and a
+Fracturing Orb neither counts nor picks it (`bench-mark-unfracturable`). A
+step taken where a Forgemark would have been left says why
+(`instead_of_forgemark`), as its Fallback line.
+
 ## Checking a blueprint: `check_blueprints`
 
 ```sh
@@ -739,12 +788,17 @@ Since 0.1.4 it also refuses, each at the value at fault:
 
 Since 1.0 it also refuses, each with its reason:
 
-- a class or currency the game no longer has or no route may use (the old
-  shield class; a Forgemark or Bloodmark currency);
+- a class the game no longer has (the old shield class), and a currency no
+  route may use: Sanguar Resin, Thread and Oil and Bloodstone of Sevira on
+  any goal, and any other Forgemark or Bloodmark currency on a goal but
+  `mark` (until 1.0.4, on that one too);
 - **permanent-crafted**: a crafted currency or a Fracturing Orb after a
   Breach or Contempt step (§ "One crafted modifier");
 - an `essence` binding that can never bind: a step whose essences add, on
   every class of the blueprint, a modifier no target can name.
+
+Since 1.0.4 it also refuses a `mark` or `forge` step in a listed blueprint,
+and one with a `side` or a `bind`.
 
 Since 0.2.0 (issue #40) it also refuses **lord-omen**: `lord-omen` on a
 currency other than the `desecrate` placeholder, at the omen
@@ -786,7 +840,11 @@ before and after, on their modifiers joined to the data, and says one of:
   a Regal Orb or a Lesser, plain or Greater essence makes a Magic item Rare
   with one more; a desecration adds one unrevealed modifier; a reveal turns
   the unrevealed one into a desecrated one on the same side; a Fracturing
-  Orb fractures one modifier and changes nothing else); or a side
+  Orb fractures one modifier and changes nothing else; since 1.0.4 a `mark`
+  step takes the planned modifier and leaves one mark on its side, and a
+  `forge` step turns every mark into a fractured modifier, side for side,
+  where one that does not join the data is accepted only in a Bloodmark's
+  place); or a side
   omen's side is not the side that changed. After a `manual` step only the
   first group counts (class, base type, item level, corrupted, mirrored,
   unidentified): any change to the modifiers fits it.
@@ -921,6 +979,12 @@ blueprint with a weapon class, Amulets or Rings, carries `lord-omen` too
 `rings-resist-whittle` and `essence-desecrate-double-slam`, alone: with
 the Necromancy omen blocked, a lord's target still gets its lord's omen.
 
+Since 1.0.4 seven of the state-ordered ones carry `mark-missed` and `forge`
+(§ "State-ordered blueprints", "Marks as recovery"), which the table below
+leaves out; `ch-engine`'s `tests/mark_routes.rs` walks them, and
+`tests/slots.rs` holds five of the seven to the slot model's
+`marks-cases.json`.
+
 Each is walked on a hit path and a miss path in `ch-engine`'s tests
 (`tests/seeds_v2.rs` for the first state-ordered four,
 `tests/seeds_guides.rs` for the four from the guides, with a third walk
@@ -1030,6 +1094,11 @@ list). "The first four" are `close-a-side`,
 | `alchemy-two-two` | An Orb of Alchemy's four modifiers on a normal item are two prefixes and two suffixes; the game picks them by weight and the split is not stated. | `magic-augment-essence`, `weapons-physical-generic` and `body-armours-single-prefix` (their `alchemy` step, since 1.0.2) |
 | `chaos-only-fractured-adds` | On a rare whose only modifier is fractured, a Chaos Orb adds one modifier and removes none (simulator (Craft of Exile 2), not measured in game, 200 of 200 tries on boots; since 1.0.3). | `close-a-side`, `rare-clean-then-slam` (their plain Chaos Orb step) |
 | `void-flux-cold-tiers` | A Void Flux makes of a cold resistance the chaos tier the simulator gave: cold T8 becomes chaos T6, T7 T5, T6 T4, T5 and T4 T3, T3 and T2 T2, T1 T1 (simulator (Craft of Exile 2), not measured in game, 20 tries per tier; since 1.0.3). | the eight blueprints with a flux step: the first four, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first` and `amulets-resist-spirit` |
+| `bench-mark-frees-place`, `bench-mark-fills-slot`, `bench-mark-removable`, `forge-marks-fractured` | A Forgemark or Bloodmark frees the desecrated or crafted place at once, keeps its slot with no family, can be lost to an annulment or a Chaos Orb, and is finished with every other at the bench as a fractured modifier (simulator (Craft of Exile 2), not measured in game; since 1.0.4). Which kind of mark the counted tries used, and how the simulator showed that a mark has no family, are not recorded. | the seven with `mark-missed`: the first four, `body-armours-single-prefix`, `chaos-reroll`, `weapons-physical-generic` |
+| `bench-mark-limits` | None beside a fractured modifier, one Bloodmark per item, on a suffix (documented); a plain Forgemark currency up to item level 64, a Bloodvial from 65 (simulator (Craft of Exile 2), not measured in game; since 1.0.4). | the same seven |
+| `swap-removal-takes-mark`, `whittling-beside-mark` | A swap currency's removal may take a mark; which modifier a whittle takes beside one is not known (both not established; since 1.0.4). | the same seven |
+| `bench-mark-unfracturable` | A Fracturing Orb never picks a mark (simulator (Craft of Exile 2), not measured in game; which kind of mark was tried is not recorded); that it is not counted towards the four is GGG's text over the simulator (since 1.0.4). | `fracture-first`, `chaos-reroll-fracture-first` |
+| `forgemark-ordinary-pool` | A Forgemark becomes a modifier of its side's ordinary pool, by its ordinary weights, at its grade's level or above (simulator (Craft of Exile 2), not measured in game; since 1.0.4). | none (no shipped route plans a Forgemark) |
 | `reveal-exclusive-row` | One option of a reveal is always an exclusive (desecrated-section) modifier while the class has one on that side at the item's level; more than one can be. | none (since 0.3.0, issue #49: every reveal's estimated odds name it) |
 | `reveal-ordinary-exalt-weights` | A reveal's other options are drawn like an Exalted Orb, by spawn weight over the side's ordinary pool; the estimate draws them independently and leaves exclusive modifiers out. | none (a reveal's estimate names it when an ordinary target counted) |
 | `exclusive-weights-unknown` | The exclusive modifiers' weights are unknown and uneven; the estimate takes them as equal. | none (a reveal's estimate names it when an exclusive target counted) |
@@ -1126,4 +1195,5 @@ Posts not made into a blueprint:
   blueprint: `check_blueprints`").
 - An item's crafted modifier from before the craft, a Breach or Contempt
   one excepted (§ "One crafted modifier"): one crafted modifier per item is
-  checked on the blueprint's steps, not read from the item.
+  checked on the blueprint's steps; read from the item, one only refuses a
+  swap currency.

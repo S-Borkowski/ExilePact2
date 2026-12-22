@@ -1,0 +1,25 @@
+Item Class: Body Armours
+Rarity: Rare
+Plague Jack
+Adorned Coat
+--------
+Evasion Rating: 636 (augmented)
+--------
+Requires: Level 73, 121 (unmet) Dex
+--------
+Sockets: S S S 
+--------
+Item Level: 79
+--------
+{ Implicit Modifier }
+You are Immune to Bleeding
+--------
+{ Prefix Modifier "Stag's" (Tier: 1) — Life, Evasion }
+41(39-42)% increased Evasion Rating
++42(42-49) to maximum Life
+{ Suffix Modifier "of the Lightning" (Tier: 2) — Elemental, Lightning, Resistance }
++40(36-40)% to Lightning Resistance
+{ Crafted Suffix Modifier "of the Polar Bear" (Tier: 3) — Elemental, Cold, Resistance }
++32(31-35)% to Cold Resistance
+{ Prefix Modifier "Veiled" }
+Desecrated Prefix

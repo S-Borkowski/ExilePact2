@@ -49,6 +49,29 @@ the data, the join and the add and removal odds are `ch-data`'s
   leaves and, when it may take an unrevealed desecrated modifier, that
   modifier's survival (`Survival`) with the step taken next on each
   outcome. See "The essence swap's survival in brief" below.
+- **`StepView::mark_loss: Option<MarkLoss>`** (1.0.4, either order): on a
+  step whose removal may take a Forgemark or Bloodmark the item holds, those
+  marks (`BenchMark`: kind, side and, where known, currency), out of how
+  many modifiers, and the chance. See "A Forgemark or Bloodmark" under
+  "Odds in brief" below.
+- **`Engine::plan_with_marks`, `Engine::start_with_marks` and
+  `Guide::marks`** (1.0.4): the craft's marks switch, one boolean beside the
+  blocked list, kept by the guide and read by `current`, `observe` and
+  `remainder`. `plan` and `start` are the switch off, and so is a guide
+  saved without it. See "Marks as recovery" under "State order in brief"
+  below.
+- **`Engine::mark_offer(guide, item) -> Result<Option<MarkOffer>,
+  GuideError>`** (1.0.4): for a guide whose switch is off, what turning it
+  on gives when a mark step would then be next: that step, the retry that
+  uses the freed place, and the remainder planned with the switch on (its
+  chance's uses are what a cost is read from). `None` otherwise.
+- **`StepView::marking`, `StepView::forge` and
+  `StepView::instead_of_forgemark`** (1.0.4, state order): what a mark step
+  marks (`Marking`: the mark, the side, the lines, the place it frees), what
+  a forge step does (`ForgeStep`: that it is final, and per mark its pool's
+  size and its three most likely modifiers with their chances, or why they
+  are unknown), and why a step stands in a Forgemark's place. Left out of
+  the serialised view where they do not apply.
 - **`Engine::start(blueprint, item, targets, blocked) -> Started`**: the
   route, the `Guide` and the first `Next` step.
 - **`Engine::observe(&mut guide, before, after) -> Outcome`**: the verdict on
@@ -111,6 +134,10 @@ the data, the join and the add and removal odds are `ch-data`'s
   at a split removal the outcome whose pass costs least. A currency with
   no price is named with its uses (docs/models/crafting-slots-spec.md §
   "A better route while guiding").
+- **`cost::forges(steps)` and `cost::BENCH_NOT_COUNTED`** (1.0.4): whether a
+  route ends at the Forgemaster's Bench, and what its cost line then says:
+  the bench is not counted, as whether it charges anything is not
+  established. A mark currency is counted like any other.
 - **`catalogue()`**: every crafting item the blocked list may name, the
   static part (`ch-blueprint`) then the data-backed essences, alloys and
   liquid emotions (one id per English name, with the classes it exists
@@ -241,7 +268,8 @@ engine computes the same numbers and picks the same steps.
   like `hardest`, a miss that leaves a second target missing would leave a
   desecration bound to a target that is no longer the last. No transitions:
   the guide picks again after every change (`Outcome::transition` is
-  `picked`), is done when no target is missing, and stuck with every step's
+  `picked`), is done when no target is missing (and no Forgemark or
+  Bloodmark waits for the route's forge step), and stuck with every step's
   reason otherwise.
 - **Certain removals first** (since 0.1.4; the spec's "Certain removals
   first"): when the first candidate is not a certain removal and a later
@@ -258,7 +286,25 @@ engine computes the same numbers and picks the same steps.
   reason, and the projection's skipped reason, say it waits for that
   step. The modifier stays through the exalt, keeping its families out of
   the pool; Light comes once the side is full or nothing more can be
-  added there.
+  added there. A mark step waits the same way.
+- **Marks as recovery** (since 1.0.4; the spec's section of that name;
+  `src/marks.rs`). With the craft's marks switch on, a `mark` step marks the
+  missed modifier, a revealed desecrated one before a crafted one: its slot
+  stays taken and its desecrated or crafted place is free. It is a candidate
+  only where a mark currency fits (class, item level, side, one Bloodmark,
+  not blocked), no modifier is fractured, the side keeps room, and a step of
+  the route could then place a missing target through the freed place. A
+  `forge` step is one once every target is placed and the item holds a mark,
+  whatever the switch says; it ends the craft. While a mark is on the item
+  nothing is annulled down or rerolled. A preview's removal takes a mark
+  only where nothing else may go, and the route chance follows each mark it
+  may take as its own outcome, not as a miss. With the switch off, a mark or
+  forge step that has nothing to do is not even named among the skipped
+  ones, so a craft without marks reads as before.
+- **Forgemarks are built and off**: how the game copies one has not been
+  measured, so the helper could not read the item afterwards. Only
+  `Engine::with_forgemarks`, for tests, lets a mark step leave one; shipped,
+  the step taken in its place says so (`StepView::instead_of_forgemark`).
 - **Essence swaps** (since 0.1.4, engine-only): an `add-wanted` step whose
   chosen alternative is a Perfect or special essence (`Effect::Swap`)
   fits on a Rare when its `essence` binding (made on a Rare for such a
@@ -371,6 +417,29 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   (`abyss-mark-fracturable`, a simulator reading, since 1.0.3). With fewer
   it is unfit and the reason names what was left out and how that is
   known. Its odds are the targets' share of those modifiers.
+- **A Forgemark or Bloodmark** on the item (1.0.4; the spec's "Slot
+  accounting" and "Marks as recovery") fills its slot like any modifier and
+  is a non-target a removal may aim at. It has no family, so it keeps
+  nothing out of an add's pool (`bench-mark-fills-slot`, a simulator
+  reading the basis names), and it is neither desecrated nor crafted, so
+  that place is free. A Fracturing Orb neither counts nor picks it
+  (`bench-mark-unfracturable`). Omen of Whittling is never certain beside
+  it, and its odds there are unknown (`whittling-beside-mark`). An
+  annulment, a Chaos Orb, a swap currency and a bone on a full side may
+  take it: the step's `mark_loss` is the marks over what the removal may
+  take, resting on `removal-equally-likely` (not established) with
+  `bench-mark-removable` (simulator) or, for a swap,
+  `swap-removal-takes-mark` (not established). Only a Bloodmark is read
+  from an item.
+- **The Forgemaster's Bench** (1.0.4) is certain, every mark finished at
+  once (`forge-marks-fractured`, simulator). What each becomes is in
+  `StepView::forge`: a Forgemark one modifier of the pool an Exalted Orb of
+  its grade draws from on its side with the item as it stands
+  (`forgemark-ordinary-pool`, simulator; the basis names the two things that
+  are not established: the pool's exception for a modifier whose every tier
+  is below the minimum level, and how marks forged together exclude each
+  other), a Bloodmark unknown (the data has no weights for Bloodforged
+  modifiers).
 - **A flux** converts one matching resistance at random: certain where each
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
@@ -842,10 +911,24 @@ the Perfect essence swap at 3 in 4, its chance and uses half of each
 take's route (`the_talisman_after_the_ordinary_take_baseline`,
 `the_talisman_after_the_desecrated_take_baseline`,
 `an_essence_swap_may_take_the_revealed_desecrated_modifier`).
+`tests/marks.rs` (1.0.4) covers what a Bloodmark on the item is to the
+engine, over the owner's amulet (`ch-item`'s real fixture) and rings built
+in the test: its slot, no family, the freed desecrated and crafted place,
+the chance each removal takes it (the simulator's two shapes, 1 in 4 and 1
+in 6, among them), the Fracturing Orb, the whittle, and the Bloodvials'
+classes against the data's counts of Bloodforged modifiers.
+`tests/mark_routes.rs` (1.0.4) covers the routes: the mark step and what
+keeps it out, the forge last, the switch off
+(`marks_off_never_plans_a_mark_step_baseline`), the guide through the
+owner's amulet and what it refuses, the offer, and the Forgemarks behind
+`Engine::with_forgemarks`, which no `src/` file may call.
+`marks_cases_match_the_model_file` (`tests/slots.rs`) runs every case of
+`tests/items/slots/marks-cases.json`, its rings built in the test.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them
 (`three_units_convert_the_exalted_total`,
-`a_unit_without_a_rate_is_left_out`).
+`a_unit_without_a_rate_is_left_out`), and counts a Bloodvial and not the
+bench (`a_route_with_a_mark_counts_the_vial`).
 `tests/common/` holds the helpers every engine test file shares. A `-p` build does not need the npm
 build.
 

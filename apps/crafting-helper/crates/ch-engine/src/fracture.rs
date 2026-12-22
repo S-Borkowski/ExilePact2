@@ -7,7 +7,10 @@
 //! neither, as the routes count, is an unrevealed one, and whether those
 //! count is not established. The Mark of the Abyssal Lord is an ordinary
 //! modifier to the orb: it counts and may be picked
-//! (`abyss-mark-fracturable`, a simulator reading).
+//! (`abyss-mark-fracturable`, a simulator reading). A Forgemark or
+//! Bloodmark is another thing: the orb never picks one (a simulator
+//! reading) and, as the routes count, it is none of the four, by GGG's text
+//! and the owner's decision of 2026-12-22 (`bench-mark-unfracturable`).
 //!
 //! [`Engine::fracture_gamble`] reads the orb on an item as a gamble (the
 //! pool, the targets in it with their shares, the chance and what is left
@@ -28,7 +31,7 @@ const NEEDED: usize = 4;
 
 /// Whether one of the items `ids` names adds this modifier: its lines are
 /// the data's for it, values aside.
-fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
+pub(crate) fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
     !m.templates.is_empty()
         && ids
             .iter()
@@ -38,9 +41,10 @@ fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
 
 /// Whether the orb counts this modifier towards its four and may pick it:
 /// not fractured, desecrated or unrevealed. The Mark of the Abyssal Lord is
-/// one it may pick (`abyss-mark-fracturable`).
+/// one it may pick (`abyss-mark-fracturable`); a Forgemark or Bloodmark is
+/// not, and is not counted either (`bench-mark-unfracturable`).
 fn can_fracture(m: &ModInfo) -> bool {
-    !m.fractured && !m.desecrated && !m.unrevealed
+    !m.fractured && !m.desecrated && !m.unrevealed && m.mark.is_none()
 }
 
 /// The modifiers that count towards the orb's four and that it may pick.
@@ -64,6 +68,14 @@ fn left_out(st: &State) -> Vec<&'static str> {
             "the unrevealed modifier left out: simulator (Craft of Exile 2), not measured in game \
              (unrevealed-unfracturable), and that it does not count is not established \
              (fracture-count-excludes-unfracturable)",
+        );
+    }
+    if has(&|m| m.mark.is_some()) {
+        words.push(
+            "the Forgemark or Bloodmark left out: the orb never picks one, simulator (Craft of \
+             Exile 2), not measured in game (bench-mark-unfracturable), and it is not counted \
+             because GGG's text asks for modifiers the orb can fracture, though the simulator \
+             counts it",
         );
     }
     words

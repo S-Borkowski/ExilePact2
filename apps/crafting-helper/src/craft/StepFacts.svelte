@@ -23,7 +23,10 @@
   // their detail") the odds are the short form alone (`~14%`, `odds
   // unknown`), and what Rust left out of it (the basis, the weights' sources
   // and dates, or why the odds are unknown) opens on demand under them, in a
-  // disclosure the keyboard reaches.
+  // disclosure the keyboard reaches. Since 1.0.4 (§ "Mode guiding", A step
+  // beside a Forgemark or Bloodmark): a second risk line on a removal that
+  // may take one, and on the forge step its final warning (the warning ink,
+  // as the risks) and what each may become.
   import type { StepLineView } from '../ipc';
 
   let { step }: { step: StepLineView } = $props();
@@ -66,6 +69,18 @@
 {/if}
 {#if step.risk !== null}
   <p class="risk"><span class="label caps">Risk</span> <span class="line">{step.risk}</span></p>
+{/if}
+{#if step.mark_loss !== undefined}
+  <p class="risk mark-loss"><span class="label caps">Risk</span> <span class="line">{step.mark_loss}</span></p>
+{/if}
+{#if step.forge !== undefined}
+  <p class="final"><span class="label caps">Final</span> <span class="line">{step.forge.warning}</span></p>
+  <div class="forge-outcomes">
+    <span class="label caps">Outcome</span>
+    <ul>
+      {#each step.forge.outcomes as outcome, i (i)}<li>{outcome}</li>{/each}
+    </ul>
+  </div>
 {/if}
 {#if step.note !== null}
   <p class="note"><span class="label caps">Note</span> <span class="line">{step.note}</span></p>
@@ -137,6 +152,8 @@
   .survival .label,
   .blocker .label,
   .risk .label,
+  .final .label,
+  .forge-outcomes .label,
   .note .label {
     font-size: var(--size-caption);
     letter-spacing: 0.03em;
@@ -147,7 +164,22 @@
   }
 
   /* The risk is said in words; the warning colour only repeats it. */
-  .risk .line {
+  .risk .line,
+  .final .line {
     color: var(--color-warning);
+  }
+
+  /* What each Forgemark or Bloodmark may become, one a line. */
+  .forge-outcomes {
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+  }
+
+  .forge-outcomes ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
   }
 </style>

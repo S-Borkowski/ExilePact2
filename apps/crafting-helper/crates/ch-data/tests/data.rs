@@ -226,6 +226,40 @@ fn real_fixture_tiers_equal_game_tiers() {
 }
 
 #[test]
+fn a_bloodmark_does_not_join_and_says_so() {
+    let joined = join(&real_fixture("amulets-magic-bloodmark-advanced.txt"));
+    assert!(joined.variant.is_ok(), "{:?}", joined.variant);
+    let [mark] = joined.mods.as_slice() else {
+        panic!("one explicit modifier: {:?}", joined.mods);
+    };
+    assert_eq!((mark.kind, mark.fractured), (Kind::Suffix, false));
+    assert_eq!(
+        mark.result,
+        JoinResult::Unmatched {
+            reason: Unmatched::BenchMark
+        }
+    );
+}
+
+#[test]
+fn the_forged_bloodmark_does_not_join_baseline() {
+    // Forged, it is a fractured modifier of the Bloodforged pool, which the
+    // data does not hold.
+    let joined = join(&real_fixture("amulets-magic-bloodforged-advanced.txt"));
+    assert!(joined.variant.is_ok(), "{:?}", joined.variant);
+    let [forged] = joined.mods.as_slice() else {
+        panic!("one explicit modifier: {:?}", joined.mods);
+    };
+    assert_eq!((forged.kind, forged.fractured), (Kind::Suffix, true));
+    assert_eq!(
+        forged.result,
+        JoinResult::Unmatched {
+            reason: Unmatched::NoCandidate
+        }
+    );
+}
+
+#[test]
 fn desecrated_mods_join_to_normal_section() {
     for (name, affix, mod_id, tier) in [
         (

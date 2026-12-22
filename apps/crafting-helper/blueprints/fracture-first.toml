@@ -59,6 +59,7 @@ relies_on = [
     "fracture-equally-likely",
     "jawbone-new-weapons",
     "rare-jewel-two-two",
+    "bench-mark-unfracturable",
 ]
 
 [[start]]

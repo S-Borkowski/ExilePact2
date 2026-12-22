@@ -79,8 +79,8 @@ pub(crate) fn starts_with_header_phrase(inner: &str) -> bool {
         .any(|(phrase, _)| inner.starts_with(phrase))
 }
 
-/// A header word before the kind word (measured: `Desecrated`; the rest
-/// guesses).
+/// A header word before the kind word (measured: `Desecrated`,
+/// `Crafted`, `Fractured`; `Unrevealed` is a guess).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Adjective {
     Fractured,
@@ -100,13 +100,14 @@ pub(crate) fn header_adjective(word: &str) -> Option<Adjective> {
     }
 }
 
-/// A whole line that sets an item flag (`Corrupted` measured; the others
-/// guesses).
+/// A whole line that sets an item flag (`Corrupted` and `Fractured Item`
+/// measured; the others guesses).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ItemFlag {
     Corrupted,
     Mirrored,
     Unidentified,
+    Fractured,
 }
 
 pub(crate) fn item_flag(line: &str) -> Option<ItemFlag> {
@@ -114,15 +115,33 @@ pub(crate) fn item_flag(line: &str) -> Option<ItemFlag> {
         "Corrupted" => Some(ItemFlag::Corrupted),
         "Mirrored" => Some(ItemFlag::Mirrored),
         "Unidentified" => Some(ItemFlag::Unidentified),
+        "Fractured Item" => Some(ItemFlag::Fractured),
         _ => None,
     }
 }
 
 /// The one recogniser for a modifier line that names an unrevealed
-/// modifier instead of showing it (guess: `Unrevealed Desecrated Modifier`).
-/// Takes the line's template, so markers are already removed.
+/// modifier instead of showing it. Measured on the owner's copy (2026-12-22):
+/// `Desecrated Prefix`, under `{ Prefix Modifier "Veiled" }`; `Desecrated
+/// Suffix` is the same form on the other side. Guess: `Unrevealed Desecrated
+/// Modifier`. Takes the line's template, so markers are already removed.
 pub(crate) fn names_unrevealed(template: &str) -> bool {
-    template.starts_with("Unrevealed ") && template.ends_with(MODIFIER_WORD)
+    matches!(template, "Desecrated Prefix" | "Desecrated Suffix")
+        || (template.starts_with("Unrevealed ") && template.ends_with(MODIFIER_WORD))
+}
+
+/// The words of a Bloodmark's line before the vial's name (measured on one
+/// amulet, 2026-12-22, for the vial Rithva; the other vials are read by the
+/// same form). How a Forgemark is copied is not measured, so it has no entry.
+const BLOODMARKED_BY: &str = "Bloodmarked by ";
+
+/// The vial a Bloodmark's line names. Takes the line's template, so
+/// ` — Unscalable Value` is already removed.
+pub(crate) fn bloodmark_vial(template: &str) -> Option<&str> {
+    template
+        .strip_prefix(BLOODMARKED_BY)
+        .map(str::trim)
+        .filter(|vial| !vial.is_empty())
 }
 
 /// A requirement attribute, by its short or long name (guesses).

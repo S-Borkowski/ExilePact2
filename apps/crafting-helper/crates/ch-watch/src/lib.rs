@@ -13,7 +13,8 @@
 //!   covered, another item, unreadable with an [`Unreadable`] reason,
 //!   unchanged, or changed with the read item). The matcher prefers
 //!   unreadable to a guess: every line must be accounted for, every tier
-//!   told.
+//!   told. [`classify_step`] is the same, told what the current step can do
+//!   ([`StepChange`]).
 //! - [`item_key`]: an item's rarity and explicit modifiers as (data id,
 //!   tier), what "the same item" means for the guide.
 //!
@@ -45,7 +46,8 @@ use qt_screen::{PixelLine, PixelRect};
 
 pub use locator::{locate, Located};
 pub use matcher::{
-    classify, item_key, ItemKey, ReadKind, Unreadable, INTERFACE_STRINGS, LINE_THRESHOLD,
+    classify, classify_step, item_key, ItemKey, MostChange, ReadKind, StepChange, Unreadable,
+    INTERFACE_STRINGS, LINE_THRESHOLD,
 };
 pub use reader::{ReadCalls, ReadCounts, Reader};
 

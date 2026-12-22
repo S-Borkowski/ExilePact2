@@ -25,8 +25,23 @@ use crate::chain::{self, ChanceLabel, Recommendation, TOLERANCE};
 use crate::route::{RouteChance, StepView, UnknownStep};
 
 /// Uses that name no crafting item and spend nothing: the reveal at the
-/// Well of Souls (an omen used with it is counted).
+/// Well of Souls (an omen used with it is counted). The Forgemaster's
+/// Bench is no use at all ([`BENCH_NOT_COUNTED`]).
 pub const NOT_ITEMS: &[&str] = &["reveal"];
+
+/// What a cost line says of a route that ends at the Forgemaster's Bench
+/// ([`forges`]): nothing is counted for it.
+pub const BENCH_NOT_COUNTED: &str = "The Forgemaster's Bench is not counted: whether it charges \
+     anything is not established.";
+
+/// Whether a step of the route, in any outcome of a split, is the
+/// Forgemaster's Bench, so that its cost line carries
+/// [`BENCH_NOT_COUNTED`].
+pub fn forges(steps: &[StepView]) -> bool {
+    steps
+        .iter()
+        .any(|s| s.goal == Goal::Forge || s.outcomes.iter().any(|o| forges(&o.steps)))
+}
 
 /// The largest base price taken, in Exalted Orbs (our bound: far above any
 /// base a crafter buys, small enough that a typo is refused).
@@ -167,7 +182,7 @@ pub fn step_cost(expected_uses: &BTreeMap<String, f64>, prices: &PriceBook) -> S
 /// projection, the steps it takes if each one hits): one pass down the hit
 /// path, every step landing on its first use, so each step's currency and
 /// omens once (what one use spends in the route chance's chain) and a
-/// manual step nothing. No miss, retry, fallback or restart is in it. At a
+/// manual step and the Forgemaster's Bench nothing. No miss, retry, fallback or restart is in it. At a
 /// split removal the pass goes on along the outcome whose own pass costs
 /// least (fewer currencies left out first, then the lower priced total);
 /// an outcome that cannot finish is never taken, and `None` when no
@@ -182,7 +197,7 @@ fn least_uses(steps: &[StepView], prices: &PriceBook) -> Option<BTreeMap<String,
     let mut uses = BTreeMap::new();
     for s in steps {
         if let Some(a) = s.action.as_ref() {
-            if s.goal != Goal::Manual && a.effect != Effect::Manual {
+            if s.goal != Goal::Manual && !matches!(a.effect, Effect::Manual | Effect::Forge) {
                 for id in std::iter::once(&a.uses).chain(&a.omens) {
                     *uses.entry(id.clone()).or_insert(0.0) += 1.0;
                 }

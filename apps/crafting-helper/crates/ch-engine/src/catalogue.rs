@@ -8,7 +8,7 @@
 use std::sync::OnceLock;
 
 use ch_blueprint::catalogue::{
-    data_backed, id_from_name, Effect, ItemGroup, Kind, OmenSpec, CATALOGUE,
+    data_backed, id_from_name, Effect, ItemGroup, Kind, MarkSpec, OmenSpec, CATALOGUE,
 };
 use ch_data::{ClassData, Essence};
 use serde::Serialize;
@@ -28,8 +28,15 @@ pub struct CatalogueItem {
     pub groups: Vec<ItemGroup>,
     /// The highest item level it may be used on.
     pub max_item_level: Option<u32>,
+    /// The lowest item level it may be used on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_item_level: Option<u32>,
     /// `Some` for an omen.
     pub omen: Option<OmenSpec>,
+    /// `Some` for a currency that leaves a Forgemark or a Bloodmark: which,
+    /// on which side, and its exact classes (`groups` are the nearest).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark: Option<MarkSpec>,
     /// Data-backed only: the data classes it exists for, in `index.json`'s
     /// order. Empty for a static entry.
     pub classes: Vec<String>,
@@ -77,7 +84,9 @@ fn build() -> Vec<CatalogueItem> {
             min_modifier_level: e.min_modifier_level,
             groups: e.groups.to_vec(),
             max_item_level: e.max_item_level,
+            min_item_level: e.min_item_level,
             omen: e.omen,
+            mark: e.mark,
             classes: Vec::new(),
             data_backed: false,
         })
@@ -136,7 +145,9 @@ fn data_item(id: String, essence: &Essence, liquid: bool, class: &str) -> Catalo
         min_modifier_level: None,
         groups: Vec::new(),
         max_item_level: None,
+        min_item_level: None,
         omen: None,
+        mark: None,
         classes: vec![class.to_string()],
         data_backed: true,
     }

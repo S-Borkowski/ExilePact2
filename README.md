@@ -121,8 +121,10 @@ Chaos reroll route from the item as it stands. *Start crafting* guides you:
 take the step in the game and hover the item, and the app reads the item's
 tooltip from the game's window with Windows' own OCR and says whether the
 step hit or missed and what is next; when it cannot read the item, you
-grab it again. Its modifier data and crafting rules are Path of Exile 2
-1.0's. While a craft is guided and the game is in front, a
+grab it again. After a missed reveal or essence it can offer to turn the
+missed suffix into a Bloodmark, so the step can be tried again. Its
+modifier data and crafting rules are Path of Exile 2 1.0's. While a
+craft is guided and the game is in front, a
 click-through overlay over the game shows the current step, where a hit
 and a miss go, the last outcome and what the screen watch is doing, at the
 place chosen in Settings. It

@@ -88,6 +88,9 @@ fn print_item(item: &Item) {
                 head.push_str(&format!(" [{word}]"));
             }
         }
+        if let Some(vial) = &m.bloodmark {
+            head.push_str(&format!(" [bloodmark: {vial}]"));
+        }
         if !m.tags.is_empty() {
             head.push_str(&format!(" tags: {}", m.tags.join(", ")));
         }

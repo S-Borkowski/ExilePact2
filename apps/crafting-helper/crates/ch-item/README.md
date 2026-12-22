@@ -47,9 +47,34 @@ the first non-blank line is not `Item Class: …`. The item holds:
   ` — Unscalable Value` removed, a leading `+` kept), its values with their
   roll ranges, the unscalable flag and its markers (`(implicit)`, `(rune)`,
   `(enchant)`, `(fractured)`, `(desecrated)`, `(crafted)`);
+- for a Bloodmark not yet forged, `Modifier::bloodmark`: the vial's name from
+  its line (below, § "Bloodmarks and Forgemarks");
 - the item flags corrupted, mirrored and unidentified, and queries for M4:
-  `has_fractured`, `has_desecrated`, `has_unrevealed`, `prefix_count`,
-  `suffix_count`.
+  `has_fractured`, `has_desecrated`, `has_unrevealed`, `has_bench_mark`,
+  `prefix_count`, `suffix_count`.
+
+## Bloodmarks and Forgemarks
+
+A modifier is read as a Bloodmark only in the one form the game was seen to
+copy (the owner's amulet, 2026-12-22): a suffix whose header quotes an empty
+name, `""`, with no other flag, over one line with no value that reads
+`Bloodmarked by`, the vial's name and ` — Unscalable Value`, with no part of
+the header or the line left unread. Any vial's name is taken; only Rithva's
+has been seen. A modifier that differs in any of these stays an ordinary one;
+where its header quotes an empty name, a partial note on the header says
+`empty affix name, not a known mark`. The rest of the modifier (side, tier, lines) is read as
+for any other, and `Item::has_bench_mark` says whether the item holds one.
+
+Forged, it is an ordinary fractured modifier with its own name, and no
+Bloodmark. **How the game copies a Forgemark is not measured, so the parser
+does not recognise one**: it reads as an ordinary modifier, or is reported,
+whatever its text turns out to be.
+
+A mark placed on a desecrated or a crafted suffix, the kind the helper marks,
+has the same plain header: the mark replaces the modifier whole and keeps
+nothing of what it was (the owner, 2026-12-22, from play; no copy of such an
+item is kept). A header that does say `Desecrated` or `Crafted` is therefore
+no mark.
 
 ## Nothing is dropped: unparsed lines
 
@@ -57,7 +82,8 @@ Every non-blank, non-separator input line is either consumed into the model
 or listed in `item.report.unparsed` with its line index, section index, text
 and a short reason, exactly once. A line consumed only in part (an unknown
 header word, an unknown trailing `(word)`, a `(` after a number that is not a
-roll range, a header and line marker that disagree) is listed in
+roll range, a header and line marker that disagree, an empty affix name on
+what is no known mark) is listed in
 `item.report.partial` with the part not understood. Every consumed element
 keeps its input line index (`ch_item::split_lines` numbers the lines, the
 same for CRLF and LF), and `Item::consumed_lines` collects them, which is how
@@ -88,10 +114,21 @@ Measured from the owner's six equipment pastes in `fixtures/real/`
 line and a decimal range; and that plain `Ctrl+C` gives the advanced form.
 Every one of the six parses with no unparsed and no partly understood line.
 
+Measured from a later paste of the owner's (2026-12-22): an unrevealed
+desecrated prefix is copied as `{ Prefix Modifier "Veiled" }` over the line
+`Desecrated Prefix`, and `Crafted` is a header word. `Desecrated Suffix` is
+read the same way. From two more the same day (`fixtures/real/`): a
+Bloodmark is `{ Suffix Modifier "" (Tier: 1) }` over `Bloodmarked by Rithva`,
+its empty name read as no name; a forged one has the header word `Fractured`
+and the item a last line `Fractured Item`.
+
+Not measured, and not guessed either: a Forgemark's copy (§ "Bloodmarks and
+Forgemarks").
+
 Still guesses: the other class strings, the `Requirements:` block, the line
-markers other than `(rune)`, the `Enchant` header kind, the header words
-`Fractured`, `Crafted` and `Unrevealed`, how an unrevealed modifier is
-shown, `Mirrored` and `Unidentified`, negative ranges, and the short form
+markers other than `(rune)`, the `Enchant` header kind, the header word
+`Unrevealed`, the line `Unrevealed Desecrated Modifier`,
+`Mirrored` and `Unidentified`, negative ranges, and the short form
 as a whole. All of these live in one table, `src/vocab.rs`, so a correction
 from a real paste changes one place; `fixtures/README.md` lists them.
 

@@ -26,8 +26,14 @@
 //! window every [`WINDOW_EVERY`]; while it should read and the game is in
 //! front, it reads the tooltips at most every [`READ_EVERY`] (asking once
 //! whether the OCR reads English first), runs the matcher
-//! ([`ch_watch::classify`]) on the demand's copy of the item, and reports
-//! what it saw. A change is confirmed when a later read, at least
+//! ([`ch_watch::classify_step`]) on the demand's copy of the item with what
+//! the current step can add to it and remove from it, and reports what it
+//! saw. That bound settles a hover whose lines read more than one way, a
+//! hybrid modifier a step has just landed above all; a hover settled so
+//! assumes the player took the step shown, while a grab reads the item
+//! itself. After a step that leaves or finishes a Forgemark or Bloodmark,
+//! and on an item that holds one, no read is a change: the watch line asks
+//! for a grab ([`MARK_LINE`]). A change is confirmed when a later read, at least
 //! [`CONFIRM_AFTER`] after the first, gives the same read item (rarity,
 //! explicit modifier ids and tiers); it is reported once per generation.
 //! Once a minute while guiding it reports its counts and its busy time.
@@ -53,7 +59,9 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use ch_engine::ch_item::Item;
-use ch_watch::{classify, item_key, ItemKey, ReadCounts, ReadKind, TooltipRead, Unreadable};
+use ch_watch::{
+    classify_step, item_key, ItemKey, ReadCounts, ReadKind, StepChange, TooltipRead, Unreadable,
+};
 
 use crate::app::App;
 use crate::updates::{Clock, SteadyClock};
@@ -202,6 +210,8 @@ pub(crate) struct Demand {
     pub(crate) read: bool,
     /// The item the current step was shown on, while reading.
     pub(crate) item: Option<Box<Item>>,
+    /// What that step can do to it, while reading.
+    pub(crate) step: StepChange,
 }
 
 impl Demand {
@@ -211,6 +221,7 @@ impl Demand {
             guiding: false,
             read: false,
             item: None,
+            step: StepChange::default(),
         }
     }
 }
@@ -470,7 +481,7 @@ impl Watcher {
         } else {
             0
         };
-        let kind = classify(&read, item);
+        let kind = classify_step(&read, item, self.demand.step);
         drop(read);
         let (seen, confirmed) = self.judge(kind, now);
         self.busy += started.elapsed();
@@ -492,7 +503,7 @@ impl Watcher {
                     ReadKind::AnotherItem => Seen::AnotherItem,
                     ReadKind::Unreadable(why) => Seen::Unreadable {
                         why,
-                        from_item: from_the_item(why, self.demand.item.as_deref()),
+                        from_item: from_the_item(why, self.demand.item.as_deref(), self.demand.step),
                     },
                     _ => Seen::Unchanged,
                 };
@@ -571,6 +582,10 @@ pub const NO_OCR_LINE: &str =
     "Can't read the screen (no English OCR): grab the item after each step.";
 pub const WATCH_OFF_LINE: &str = "Screen reading is off: grab the item after each step.";
 pub const NO_BACKEND_LINE: &str = "Screen reading is not available: grab the item after each step.";
+/// On an item with a Forgemark or Bloodmark, and on a step that leaves or
+/// finishes one, before any hover too: in [`item_unreadable_line`]'s form.
+pub const MARK_LINE: &str =
+    "Can't read the item (a Forgemark or Bloodmark): grab the item after each step.";
 pub const NOT_IN_FRONT_LINE: &str = "Paused: the game is not in front.";
 pub const MINIMIZED_LINE: &str = "Paused: the game is minimized.";
 pub const STUCK_LINE: &str = "Paused: the guide is stuck.";
@@ -597,12 +612,16 @@ pub fn item_unreadable_line(why: Unreadable) -> String {
 
 /// Whether `why` comes from the item the step was shown on (`item`, the
 /// demand's), not from the read: a modifier of it the data does not hold,
-/// or an unrevealed or fractured modifier it has itself. A
+/// an unrevealed or fractured modifier it has itself, a Forgemark or
+/// Bloodmark it holds, or a `step` that leaves or finishes one. A
 /// `NotEstablished` the read brought, on a plain item, does not.
-pub(crate) fn from_the_item(why: Unreadable, item: Option<&Item>) -> bool {
+pub(crate) fn from_the_item(why: Unreadable, item: Option<&Item>, step: StepChange) -> bool {
     match why {
         Unreadable::UnknownModifier => true,
-        Unreadable::NotEstablished => item.is_some_and(|i| i.has_unrevealed() || i.has_fractured()),
+        Unreadable::NotEstablished => {
+            step.marks_or_forges
+                || item.is_some_and(|i| i.has_unrevealed() || i.has_fractured() || i.has_bench_mark())
+        }
         _ => false,
     }
 }

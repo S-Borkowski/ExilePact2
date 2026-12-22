@@ -51,17 +51,24 @@ enchant and corruption ones are left out):
 The result carries the data modifier id, its section and family, the derived
 tier, the tier's modifier level (what whittling compares), the game's
 `Tier:` and the fractured, desecrated and unrevealed flags; or `Unmatched`
-with the reason. An unrevealed modifier is never joined.
+with the reason. An unrevealed modifier is never joined. Nor is a Bloodmark
+not yet forged: when the item's variant is known, its reason is
+`Unmatched::BenchMark` (`bench-mark` when serialised), not `NoCandidate`. On
+an item whose variant is unknown every modifier's reason is
+`VariantUnknown`, so ask `Modifier::bloodmark` or `Item::has_bench_mark`,
+not the join, whether there is a mark. A forged one is a Bloodforged modifier, which
+the data does not hold, so it stays `NoCandidate`.
 
-Measured on the five distinct real items in `ch-item`'s `fixtures/real/`,
-copied before patch 1.0: 16 of the 18 explicit modifiers join to one data
+Measured on the five distinct real items in `ch-item`'s `fixtures/real/`
+that were copied before patch 1.0: 16 of the 18 explicit modifiers join to one data
 modifier by affix name, and every derived tier equals the game's `Tier:`. The
 other two are lines 1.0 reworded or removed (a crossbow's `+#% to Critical
 Hit Chance`, a jewel's critical spell damage); they joined the data of
 2026-10-28 and join nothing now. How 1.0 shows them on an item made before it
 is not established. Of those that join, the two revealed desecrated ones
 (the crossbow's `Incinerating`, the gloves' `of Exile`) join
-`normal`-section modifiers.
+`normal`-section modifiers. The two amulet copies of 2026-12-22 join nothing:
+the Bloodmark is `BenchMark`, the forged one `NoCandidate`.
 
 ## Slots, pools and odds
 

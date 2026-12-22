@@ -756,6 +756,12 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
             if matches!(goal, Goal::RemoveDown | Goal::Reroll) {
                 errors.push(s.goal.span(), format!("step `{id}`: a `{goal}` step needs `order = \"state\"`"));
             }
+            if matches!(goal, Goal::Mark | Goal::Forge) {
+                errors.push(
+                    s.goal.span(),
+                    format!("step `{id}`: a `{goal}` step needs `order = \"state\"`: whether one can be taken is picked from the item as it stands, not from a place in a list"),
+                );
+            }
         }
     }
     if let Some(rule) = &s.side_rule {
@@ -796,7 +802,35 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
         check_action(errors, s, action.get_ref());
     }
     check_side_desecration(errors, s);
+    check_mark_keys(errors, s);
     check_say(errors, s);
+}
+
+/// A `mark` step marks the missed modifier it finds and a `forge` step
+/// finishes every Forgemark and Bloodmark at once, so neither takes a
+/// target or a side (docs/models/crafting-slots-spec.md, "Marks as
+/// recovery").
+fn check_mark_keys(errors: &mut Errors<'_>, step: &Step) {
+    let id = step.id.get_ref();
+    let goal = *step.goal.get_ref();
+    let picks = match goal {
+        Goal::Mark => "the missed modifier it marks",
+        Goal::Forge => "the Forgemarks and Bloodmarks on the item",
+        _ => return,
+    };
+    if let Some(bind) = &step.bind {
+        errors.push(
+            bind.span(),
+            format!("step `{id}`: a `{goal}` step takes no `bind`; it works on {picks}"),
+        );
+    }
+    let side = step.side.as_ref().map(Spanned::span);
+    if let Some(span) = side.or(step.side_rule.as_ref().map(Spanned::span)) {
+        errors.push(
+            span,
+            format!("step `{id}`: a `{goal}` step takes no `side`; it works on {picks}"),
+        );
+    }
 }
 
 /// The chaos reroll's own actions (docs/models/crafting-slots-spec.md,
@@ -984,10 +1018,23 @@ fn check_action(errors: &mut Errors<'_>, step: &Step, action: &crate::model::Act
             action.currency.span(),
             format!("step `{id}`: unknown currency `{currency_id}`"),
         ),
-        Some(Currency::Static(e)) if e.effect == Effect::Mark => errors.push(
+        // Refused on every goal: what they leave is not known, so no step
+        // could say what the item is afterwards.
+        Some(Currency::Static(e)) if e.effect == Effect::Mark && e.mark.is_none() => {
+            let why = if currency_id == "bloodstone-of-sevira" {
+                "no effect text is known for it"
+            } else {
+                "it marks a modifier to be raised a tier, and what the Forgemaster's Bench then leaves is not established"
+            };
+            errors.push(
+                action.currency.span(),
+                format!("step `{id}`: no blueprint may use `{currency_id}`: {why}"),
+            );
+        }
+        Some(Currency::Static(e)) if e.effect == Effect::Mark && goal != Goal::Mark => errors.push(
             action.currency.span(),
             format!(
-                "step `{id}`: `{currency_id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench; no blueprint may use one, because by what weights a mark rolls, and whether its result counts as crafted, is not established"
+                "step `{id}`: `{currency_id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench; only a `mark` step takes it, not a `{goal}` one"
             ),
         ),
         Some(c) if !c.effect().serves(goal) => errors.push(
@@ -1123,7 +1170,8 @@ fn effect_words(effect: catalogue::Effect) -> &'static str {
         Fracture => "fractures",
         Manual => "is manual",
         Omen => "is an omen",
-        Mark => "leaves a mark for the Forgemaster's Bench",
+        Mark => "leaves a Forgemark or a Bloodmark for the Forgemaster's Bench",
+        Forge => "is the Forgemaster's Bench, which finishes every Forgemark and Bloodmark",
     }
 }
 
