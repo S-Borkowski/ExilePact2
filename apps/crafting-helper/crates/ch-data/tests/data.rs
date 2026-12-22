@@ -242,6 +242,75 @@ fn a_bloodmark_does_not_join_and_says_so() {
 }
 
 #[test]
+fn a_forgemark_does_not_join_and_says_so() {
+    let bench_mark = JoinResult::Unmatched {
+        reason: Unmatched::BenchMark,
+    };
+    // The ordinary modifier beside the mark is the control: it joins.
+    let one = join(&real_fixture(
+        "two-hand-swords-magic-upgrading-forgemark-advanced.txt",
+    ));
+    let [heavy, mark] = one.mods.as_slice() else {
+        panic!("two explicit modifiers: {:?}", one.mods);
+    };
+    assert_eq!(heavy.matched().map(|m| m.tier), Some(8));
+    assert_eq!((mark.kind, &mark.result), (Kind::Suffix, &bench_mark));
+
+    let two = join(&real_fixture(
+        "two-hand-swords-magic-forgemarks-advanced.txt",
+    ));
+    let marks: Vec<_> = two.mods.iter().map(|m| (m.kind, &m.result)).collect();
+    assert_eq!(
+        marks,
+        [(Kind::Prefix, &bench_mark), (Kind::Suffix, &bench_mark)]
+    );
+
+    // An unknown mark does not join either, even over a line the class has.
+    let line = "Grants 4 Life per Enemy Hit";
+    let sword = |header: &str| {
+        let text = format!(
+            "Item Class: Two Hand Swords\nRarity: Magic\nArced Blade\n--------\nItem Level: 24\n--------\n{header}\n{line}\n"
+        );
+        join(&ch_item::parse(&text).unwrap()).mods.remove(0)
+    };
+    assert_eq!(
+        sword("{ Suffix Modifier \"\" (Tier: 1) }").result,
+        bench_mark
+    );
+    // Control: the same line under a header that quotes no empty name.
+    assert!(sword("{ Suffix Modifier (Tier: 2) }").matched().is_some());
+}
+
+#[test]
+fn the_forged_forgemarks_join_as_fractured_modifiers() {
+    let joined = join(&real_fixture(
+        "two-hand-swords-magic-forgemarks-forged-advanced.txt",
+    ));
+    let forged: Vec<_> = joined
+        .mods
+        .iter()
+        .map(|m| {
+            let found = m.matched().unwrap_or_else(|| panic!("joins: {m:?}"));
+            assert_eq!(found.section, Section::Normal);
+            assert_eq!(Some(found.tier), m.game_tier);
+            (
+                m.affix_name.as_deref(),
+                found.tier,
+                found.tier_ilvl,
+                m.fractured,
+            )
+        })
+        .collect();
+    assert_eq!(
+        forged,
+        [
+            (Some("Smoking"), 8, 16, true),
+            (Some("of Regrowth"), 2, 30, true),
+        ]
+    );
+}
+
+#[test]
 fn the_forged_bloodmark_does_not_join_baseline() {
     // Forged, it is a fractured modifier of the Bloodforged pool, which the
     // data does not hold.

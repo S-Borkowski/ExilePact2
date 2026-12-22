@@ -4,7 +4,7 @@
 
 mod common;
 
-use ch_item::{Item, Marker, ModKind, Range};
+use ch_item::{Forgemark, Item, Marker, ModKind, Range};
 use common::{constructed, parse_ok};
 
 /// A rare with `mod_text` as its modifier section(s).
@@ -211,8 +211,7 @@ fn a_line_that_only_resembles_a_bloodmark_is_no_mark() {
     let marked = |header: &str, lines: &str| {
         let item = with_mods(&format!("{header}\n{lines}"));
         assert_eq!(item.modifiers.len(), 1, "{header} over {lines}");
-        assert_eq!(item.has_bench_mark(), item.modifiers[0].bloodmark.is_some());
-        item.has_bench_mark()
+        item.modifiers[0].bloodmark.is_some()
     };
     // Control: the form itself, through the same check.
     assert!(marked(HEADER, LINE));
@@ -245,17 +244,173 @@ fn a_line_that_only_resembles_a_bloodmark_is_no_mark() {
     }
 }
 
-#[test]
-fn a_forgemark_copy_is_not_guessed() {
-    // How the game copies a Forgemark is not measured. This line is made up
-    // for the test: it must read as an ordinary modifier, not as a mark.
-    let item =
-        with_mods("{ Suffix Modifier \"\" (Tier: 1) }\nMade-up Forgemark line — Unscalable Value");
-    assert!(!item.has_bench_mark());
+/// An item whose one modifier is `line` under an empty-named header on
+/// `side`.
+fn marked_on(side: &str, line: &str) -> Item {
+    let item = with_mods(&format!("{{ {side} Modifier \"\" (Tier: 1) }}\n{line}"));
+    assert_eq!(item.modifiers.len(), 1, "{side} over {line}");
+    item
+}
+
+/// `item`'s one modifier is a Forgemark of `grade` and nothing else, with no
+/// note.
+fn assert_forgemark(item: &Item, grade: Forgemark) {
     let m = &item.modifiers[0];
-    assert_eq!((m.kind, m.tier), (ModKind::Suffix, Some(1)));
-    assert_eq!(m.bloodmark, None);
-    assert_eq!(m.lines[0].template, "Made-up Forgemark line");
+    assert_eq!(m.forgemark, Some(grade), "{m:?}");
+    assert_eq!((&m.bloodmark, &m.unknown_mark), (&None, &None));
+    assert!(item.has_bench_mark());
+    assert_eq!(item.unknown_marks().count(), 0);
+    assert!(item.report.unparsed.is_empty() && item.report.partial.is_empty());
+}
+
+#[test]
+fn a_plain_forgemark_is_recognised_by_its_measured_form() {
+    // The form of the owner's sword (2026-12-22), beside a plain modifier.
+    let item = with_mods(
+        "{ Prefix Modifier \"\" (Tier: 1) }\nForgemark — Unscalable Value\n{ Suffix Modifier \"of the Bear\" (Tier: 5) }\n+15(13-16) to Strength",
+    );
+    assert_forgemark(&item, Forgemark::Plain);
+    let [mark, plain] = item.modifiers.as_slice() else {
+        panic!("two modifiers: {:?}", item.modifiers);
+    };
+    assert!(!plain.is_bench_mark());
+    // The rest of it is read as for any other modifier.
+    assert_eq!((mark.kind, mark.tier), (ModKind::Prefix, Some(1)));
+    assert_eq!(mark.affix_name, None);
+    assert!(!mark.fractured && !mark.desecrated && !mark.unrevealed && !mark.crafted);
+    assert_eq!(mark.lines.len(), 1);
+    assert_eq!(mark.lines[0].template, "Forgemark");
+}
+
+#[test]
+fn an_upgrading_forgemark_is_recognised_by_its_measured_form() {
+    let item = marked_on("Suffix", "Upgrading Forgemark — Unscalable Value");
+    assert_forgemark(&item, Forgemark::Upgrading);
+    assert_eq!(item.modifiers[0].kind, ModKind::Suffix);
+}
+
+#[test]
+fn greater_and_perfect_forgemarks_read_by_the_assumed_form() {
+    // Assumed, not measured (the owner's decision, 2026-12-22): no copy of
+    // either grade has been seen. A copy that differs is an unknown mark.
+    for (line, grade) in [
+        ("Greater Forgemark — Unscalable Value", Forgemark::Greater),
+        ("Perfect Forgemark — Unscalable Value", Forgemark::Perfect),
+    ] {
+        assert_forgemark(&marked_on("Prefix", line), grade);
+    }
+}
+
+#[test]
+fn a_forgemark_reads_on_a_prefix_and_on_a_suffix() {
+    for (side, kind) in [("Prefix", ModKind::Prefix), ("Suffix", ModKind::Suffix)] {
+        for (words, grade) in [
+            ("Forgemark", Forgemark::Plain),
+            ("Greater Forgemark", Forgemark::Greater),
+            ("Perfect Forgemark", Forgemark::Perfect),
+            ("Upgrading Forgemark", Forgemark::Upgrading),
+        ] {
+            let item = marked_on(side, &format!("{words} — Unscalable Value"));
+            assert_forgemark(&item, grade);
+            assert_eq!(item.modifiers[0].kind, kind, "{side} {words}");
+        }
+    }
+}
+
+#[test]
+fn an_unknown_mark_wording_is_reported_not_guessed() {
+    // Made-up wordings under a mark's header, and a Bloodmark on the side it
+    // has not been seen on.
+    for (side, line) in [
+        ("Suffix", "Made-up Forgemark line — Unscalable Value"),
+        ("Prefix", "Forgemark (Greater) — Unscalable Value"),
+        ("Prefix", "Bloodmarked by Rithva — Unscalable Value"),
+        ("Suffix", "Grants 4 Life per Enemy Hit"),
+    ] {
+        let item = marked_on(side, line);
+        let m = &item.modifiers[0];
+        assert_eq!((&m.bloodmark, m.forgemark), (&None, None), "{line}");
+        assert_eq!(m.unknown_mark.as_deref(), Some(line));
+        assert_eq!(item.unknown_marks().collect::<Vec<_>>(), [line]);
+        assert!(item.has_bench_mark(), "{line}");
+        let noted = |p: &ch_item::Partial| p.reason == "empty affix name, not a known mark";
+        assert!(item.report.partial.iter().any(noted), "{line}");
+    }
+
+    // Several lines are all kept; with none, the header is what there is.
+    let two = marked_on("Suffix", "Forgemark — Unscalable Value\n+10 to Strength");
+    assert_eq!(
+        two.modifiers[0].unknown_mark.as_deref(),
+        Some("Forgemark — Unscalable Value\n+10 to Strength")
+    );
+    let none = with_mods("{ Suffix Modifier \"\" (Tier: 1) }");
+    assert_eq!(
+        none.modifiers[0].unknown_mark.as_deref(),
+        Some("{ Suffix Modifier \"\" (Tier: 1) }")
+    );
+
+    // Controls: a mark the parser knows is no unknown one, and a header that
+    // quotes no empty name holds no mark at all.
+    let known = marked_on("Suffix", "Bloodmarked by Rithva — Unscalable Value");
+    assert!(known.has_bench_mark() && known.unknown_marks().next().is_none());
+    for header in [
+        "{ Suffix Modifier \"of Blood\" (Tier: 1) }",
+        "{ Suffix Modifier (Tier: 1) }",
+    ] {
+        let item = with_mods(&format!("{header}\nMade-up line — Unscalable Value"));
+        assert!(!item.has_bench_mark(), "{header}");
+        assert_eq!(item.unknown_marks().count(), 0, "{header}");
+    }
+}
+
+#[test]
+fn a_line_that_only_resembles_a_forgemark_is_no_mark() {
+    const HEADER: &str = "{ Prefix Modifier \"\" (Tier: 1) }";
+    const LINE: &str = "Forgemark — Unscalable Value";
+    // Whether it is a Forgemark; one that is not is an unknown mark exactly
+    // when its header quotes an empty name.
+    let forgemark = |header: &str, lines: &str| {
+        let item = with_mods(&format!("{header}\n{lines}"));
+        assert_eq!(item.modifiers.len(), 1, "{header} over {lines}");
+        let m = &item.modifiers[0];
+        let unknown = m.forgemark.is_none() && header.contains("\"\"");
+        assert_eq!(m.unknown_mark.is_some(), unknown, "{header} over {lines}");
+        assert_eq!(m.bloodmark, None);
+        m.forgemark.is_some()
+    };
+    // Control: the form itself, through the same check.
+    assert!(forgemark(HEADER, LINE));
+
+    for header in [
+        "{ Prefix Modifier \"Heavy\" (Tier: 1) }",
+        "{ Prefix Modifier (Tier: 1) }",
+        "{ Implicit Modifier \"\" (Tier: 1) }",
+        "{ Fractured Prefix Modifier \"\" (Tier: 1) }",
+        "{ Desecrated Prefix Modifier \"\" (Tier: 1) }",
+        "{ Unrevealed Prefix Modifier \"\" (Tier: 1) }",
+        "{ Crafted Prefix Modifier \"\" (Tier: 1) }",
+        // A header word the parser does not know, which it notes.
+        "{ Foo Prefix Modifier \"\" (Tier: 1) }",
+    ] {
+        assert!(!forgemark(header, LINE), "{header}");
+    }
+    for lines in [
+        "Forgemark",
+        "forgemark — Unscalable Value",
+        "Forgemarked — Unscalable Value",
+        "Lesser Forgemark — Unscalable Value",
+        "Greater Upgrading Forgemark — Unscalable Value",
+        "Greater  Forgemark — Unscalable Value",
+        "2 Forgemark — Unscalable Value",
+        "Forgemark of Rithva — Unscalable Value",
+        "Forgemark — Unscalable Value — Unscalable Value",
+        "Forgemark — Unscalable Value\n+10 to Strength",
+        "Forgemark — Unscalable Value (crafted)",
+        // A trailing word the parser does not know, which it notes.
+        "Forgemark (foo) — Unscalable Value",
+    ] {
+        assert!(!forgemark(HEADER, lines), "{lines}");
+    }
 }
 
 #[test]

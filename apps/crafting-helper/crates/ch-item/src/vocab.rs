@@ -3,7 +3,7 @@
 //! texts confirm them (`fixtures/README.md` § "Shapes that are guesses"): a
 //! correction should change this file, not the parser.
 
-use crate::model::{Marker, ModKind};
+use crate::model::{Forgemark, Marker, ModKind};
 
 /// The section separator (measured).
 pub(crate) const SEPARATOR: &str = "--------";
@@ -11,7 +11,8 @@ pub(crate) const SEPARATOR: &str = "--------";
 pub(crate) const ITEM_CLASS: &str = "Item Class:";
 /// The rarity line (measured).
 pub(crate) const RARITY: &str = "Rarity:";
-/// Ends a property raised by a modifier (measured).
+/// Ends a property raised by a modifier, and follows the number of a
+/// requirement entry (`50 (augmented) Str`) (both measured).
 pub(crate) const AUGMENTED: &str = " (augmented)";
 /// Ends a modifier line whose value cannot roll (measured, em dash).
 pub(crate) const UNSCALABLE: &str = " — Unscalable Value";
@@ -132,7 +133,7 @@ pub(crate) fn names_unrevealed(template: &str) -> bool {
 
 /// The words of a Bloodmark's line before the vial's name (measured on one
 /// amulet, 2026-12-22, for the vial Rithva; the other vials are read by the
-/// same form). How a Forgemark is copied is not measured, so it has no entry.
+/// same form).
 const BLOODMARKED_BY: &str = "Bloodmarked by ";
 
 /// The vial a Bloodmark's line names. Takes the line's template, so
@@ -142,6 +143,22 @@ pub(crate) fn bloodmark_vial(template: &str) -> Option<&str> {
         .strip_prefix(BLOODMARKED_BY)
         .map(str::trim)
         .filter(|vial| !vial.is_empty())
+}
+
+/// The Forgemark a mark's line names, by the words before ` — Unscalable
+/// Value`, which must be these exactly. Measured on one sword, 2026-12-22:
+/// `Forgemark` on a prefix, `Upgrading Forgemark` on a suffix; either is read
+/// on both sides. Assumed, not measured: `Greater Forgemark` and `Perfect
+/// Forgemark` (the owner's decision, 2026-12-22). A copy worded otherwise is
+/// an unknown mark, never a guessed grade.
+pub(crate) fn forgemark(words: &str) -> Option<Forgemark> {
+    match words {
+        "Forgemark" => Some(Forgemark::Plain),
+        "Greater Forgemark" => Some(Forgemark::Greater),
+        "Perfect Forgemark" => Some(Forgemark::Perfect),
+        "Upgrading Forgemark" => Some(Forgemark::Upgrading),
+        _ => None,
+    }
 }
 
 /// A requirement attribute, by its short or long name (guesses).

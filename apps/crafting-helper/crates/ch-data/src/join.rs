@@ -9,8 +9,9 @@
 //!    no name or several match, the one whose every range holds the
 //!    modifier's values. Which rule decided is kept.
 //!
-//! An unrevealed modifier and a Bloodmark not yet forged are never joined,
-//! each with its own reason when the item's variant is known (with an
+//! An unrevealed modifier and a mark not yet forged (a Bloodmark, a
+//! Forgemark, or a mark in a wording the item reader does not know) are never
+//! joined, each with its own reason when the item's variant is known (with an
 //! unknown one every modifier's reason is that); implicit, rune, enchant and
 //! corruption modifiers are not explicit and are left out.
 
@@ -91,7 +92,8 @@ pub enum TierRule {
 pub enum Unmatched {
     /// Not yet revealed: its lines are not the modifier's.
     Unrevealed,
-    /// A Bloodmark not yet forged: it stands for no modifier of the data.
+    /// A Bloodmark, a Forgemark or an unknown mark, not yet forged: it stands
+    /// for no modifier of the data.
     BenchMark,
     /// The item's variant is unknown.
     VariantUnknown,
@@ -144,7 +146,7 @@ pub fn join_one(data: &ClassData, variant: &str, kind: Kind, m: &Modifier) -> Jo
     if m.unrevealed {
         return unmatched(Unmatched::Unrevealed);
     }
-    if m.bloodmark.is_some() {
+    if m.is_bench_mark() {
         return unmatched(Unmatched::BenchMark);
     }
     let candidates: Vec<&DataMod> = data

@@ -1,0 +1,19 @@
+Item Class: Two Hand Swords
+Rarity: Magic
+Smoking Arced Blade of Regrowth
+--------
+Physical Damage: 30-55
+Fire Damage: 11-17 (fire)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.30
+--------
+Requires: Level 27, 50 (augmented) Str, 36 (augmented) Dex
+--------
+Item Level: 24
+--------
+{ Fractured Prefix Modifier "Smoking" (Tier: 8) — Damage, Elemental, Fire, Attack }
+Adds 11(10-16) to 17(17-26) Fire Damage
+{ Fractured Suffix Modifier "of Regrowth" (Tier: 2) — Life, Attack }
+Grants 4 Life per Enemy Hit
+--------
+Fractured Item

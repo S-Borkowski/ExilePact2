@@ -1239,6 +1239,8 @@ fn read_item(item: &Item, rarity: Rarity, reads: &[ReadMod]) -> Item {
                 unrevealed: false,
                 crafted: before.is_some_and(|m| m.crafted),
                 bloodmark: None,
+                forgemark: None,
+                unknown_mark: None,
                 header_line: None,
                 lines,
             }

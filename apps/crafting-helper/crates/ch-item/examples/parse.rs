@@ -50,6 +50,7 @@ fn print_item(item: &Item) {
             }
         }
         parts.extend(r.unmet.iter().map(|k| format!("{k} unmet")));
+        parts.extend(r.augmented.iter().map(|k| format!("{k} augmented")));
         parts.extend(r.other.iter().cloned());
         println!("requirements: {}", parts.join(", "));
     }
@@ -90,6 +91,12 @@ fn print_item(item: &Item) {
         }
         if let Some(vial) = &m.bloodmark {
             head.push_str(&format!(" [bloodmark: {vial}]"));
+        }
+        if let Some(grade) = m.forgemark {
+            head.push_str(&format!(" [forgemark: {grade:?}]"));
+        }
+        if m.unknown_mark.is_some() {
+            head.push_str(" [unknown mark]");
         }
         if !m.tags.is_empty() {
             head.push_str(&format!(" tags: {}", m.tags.join(", ")));

@@ -253,6 +253,37 @@ fn unmet_requirement_is_read_and_listed() {
 }
 
 #[test]
+fn augmented_requirement_is_read_and_listed() {
+    // Measured (the owner's sword, 2026-12-22): `50 (augmented) Str`.
+    let item = parse_ok(&text(&[
+        "Item Class: Two Hand Swords",
+        "Rarity: Normal",
+        "Arced Blade",
+        "--------",
+        "Requires: Level 27, 50 (augmented) Str, 36 Dex",
+    ]));
+    let r = item.requirements.as_ref().expect("requirements");
+    assert_eq!(
+        (r.level, r.strength, r.dexterity),
+        (Some(27), Some(50), Some(36))
+    );
+    assert_eq!(r.augmented, vec!["Str".to_string()]);
+    assert!(r.unmet.is_empty() && r.other.is_empty());
+    assert!(item.report.partial.is_empty(), "{:?}", item.report);
+    // Negative control: another word in the same place is still reported.
+    let odd = parse_ok(&text(&[
+        "Item Class: Two Hand Swords",
+        "Rarity: Normal",
+        "Arced Blade",
+        "--------",
+        "Requires: Level 27, 50 (odd) Str",
+    ]));
+    let r = odd.requirements.as_ref().expect("requirements");
+    assert_eq!(r.other, vec!["50 (odd) Str".to_string()]);
+    assert_eq!(odd.report.partial.len(), 1);
+}
+
+#[test]
 fn sockets_keep_their_text_and_count() {
     let item = parse_ok(&constructed("two-hand-maces-rare-mirrored.txt"));
     let s = item.sockets.as_ref().expect("sockets");
