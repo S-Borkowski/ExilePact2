@@ -324,6 +324,22 @@ export interface StepLineView {
    * or `no price for <name>`; absent otherwise. The page does not draw it yet.
    */
   cost?: string;
+  /**
+   * Since 1.0.4: on a step whose removal may take a Forgemark or Bloodmark
+   * the item holds, the chance it does, with its labels, and what follows;
+   * absent on every other step.
+   */
+  mark_loss?: string;
+  /** Since 1.0.4: what a forge step says beside its instruction; absent on every other step. */
+  forge?: ForgeStepView;
+}
+
+/** The Forgemaster's Bench step's own lines (1.0.4). */
+export interface ForgeStepView {
+  /** That forging is final. */
+  warning: string;
+  /** One line per Forgemark or Bloodmark on the item: what it may become, or `odds unknown: <reason>.` */
+  outcomes: string[];
 }
 
 /** One outcome of a split removal (`ui-design.md` § "A split removal"). */
@@ -597,6 +613,52 @@ export interface GuidingView {
    * likely or cheaper than finishing this one; absent otherwise.
    */
   proposal?: RouteProposalView;
+  /**
+   * Since 1.0.4: after an outcome left a missed desecrated or crafted
+   * modifier the route could turn into a Bloodmark next, were the craft's
+   * marks switch on; absent otherwise.
+   */
+  mark_offer?: MarkOfferView;
+}
+
+/** The offer to mark a missed modifier (1.0.4); every line is Rust's. */
+export interface MarkOfferView {
+  /** What `switch_route` takes to accept it: the guide's own blueprint. */
+  blueprint: string;
+  /** `<currency> turns <modifier> into a Bloodmark.` */
+  lead: string;
+  /** The place that comes free, and that the slot does not. */
+  frees: string;
+  /** The instruction of the step that uses the freed place. */
+  retry: string;
+  /** Each later step that could take the Bloodmark, or one line that none can; never empty. */
+  risks: MarkRiskView[];
+  /** The Forgemaster's Bench, last, and that forging is final. */
+  last: string;
+  /** Finishing with the Bloodmark; absent with the cost off or no prices read. */
+  marked?: MarkCostView;
+  /** Finishing this route without it; absent as `marked` is, or when the engine gives no remainder. */
+  kept?: MarkCostView;
+  /** With *Show average cost* off, the Cost line in place of the amounts. */
+  cost_off?: string;
+  /** That nothing is marked unasked, and what accepting does. */
+  note: string;
+}
+
+/** A line of the offer's Risk part. */
+export interface MarkRiskView {
+  text: string;
+  /** A chance to lose the Bloodmark, not the line that none is. */
+  warning: boolean;
+}
+
+/** What finishing the craft one way costs, in the offer. */
+export interface MarkCostView {
+  label: string;
+  /** The three units, or why there is no number. */
+  text: string;
+  /** What it counts and leaves out, by name. */
+  detail: string[];
 }
 
 export const PROPOSAL_KINDS = ['fracture', 'route'] as const;
@@ -945,6 +1007,8 @@ const stepLine = record<StepLineView>({
   reach: nullable(str),
   outcomes: list(outcome),
   cost: optional(str),
+  mark_loss: optional(str),
+  forge: optional(record<ForgeStepView>({ warning: str, outcomes: list(str) })),
 });
 const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
 const fracturedBaseEntry = record<FracturedBaseEntry>({ mod_id: str, text: str, result: str, route: nullable(str) });
@@ -1007,6 +1071,19 @@ const proposal = record<RouteProposalView>({
   note: str,
   cost_off: optional(str),
 });
+const markCost = record<MarkCostView>({ label: str, text: str, detail: list(str) });
+const markOffer = record<MarkOfferView>({
+  blueprint: str,
+  lead: str,
+  frees: str,
+  retry: str,
+  risks: list(record<MarkRiskView>({ text: str, warning: bool })),
+  last: str,
+  marked: optional(markCost),
+  kept: optional(markCost),
+  cost_off: optional(str),
+  note: str,
+});
 const planning = record<PlanningView>({
   item,
   choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice), essence: list(choice) }),
@@ -1063,6 +1140,7 @@ const guiding = record<GuidingView>({
   history: list(historyEntry),
   watch: nullable(watchLine),
   proposal: optional(proposal),
+  mark_offer: optional(markOffer),
 });
 const overlay = record<OverlayView>({
   visible: bool,

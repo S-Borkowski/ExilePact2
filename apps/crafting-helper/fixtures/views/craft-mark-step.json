@@ -1,0 +1,159 @@
+{
+  "craft": {
+    "guiding": {
+      "blueprint": "rare-clean-then-slam",
+      "history": [],
+      "item": {
+        "base_type": "Amethyst Ring",
+        "class": "Rings",
+        "item_level": 76,
+        "modifiers": [
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+95(90-104) to maximum Mana"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+90(85-99) to maximum Life"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 3,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+23(21-25)% to Fire Resistance"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": true,
+            "fractured": false,
+            "lines": [
+              "10(8-12)% increased Cooldown Recovery Rate"
+            ],
+            "meets_target": false,
+            "side": "suffix",
+            "tier": 1,
+            "unrevealed": false
+          }
+        ],
+        "name": "Doom Loop",
+        "rarity": "Rare"
+      },
+      "reasons": [],
+      "route_name": "Clean a rare, then side slams",
+      "status": "active",
+      "step": {
+        "on_hit": "On a hit: use Omen of Dextral Necromancy and Omen of the Sovereign, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for #% increased Skill Speed",
+        "on_miss": "On a miss: the next step is picked from the item after the miss",
+        "step": {
+          "blocker": null,
+          "fallback": null,
+          "id": "mark-missed",
+          "instruction": "Bloodvial of Rithva on 10(8-12)% increased Cooldown Recovery Rate (suffix), which becomes a Bloodmark; then grab the item",
+          "note": null,
+          "number": 1,
+          "odds": "certain",
+          "odds_detail": "the player picks the modifier, and it becomes the Forgemark or Bloodmark in its own slot, its desecrated or crafted place free again (bench-mark-frees-place and bench-mark-fills-slot: simulator (Craft of Exile 2), not measured in game)",
+          "outcomes": [],
+          "reach": null,
+          "risk": null,
+          "survival": null,
+          "targets": [],
+          "tries": null,
+          "uses": [
+            "Bloodvial of Rithva"
+          ]
+        },
+        "try_number": 1
+      },
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      }
+    },
+    "mode": "guiding",
+    "planning": null,
+    "refusal": null
+  },
+  "grab": {
+    "line_count": 15,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Rapturous\" (Tier: 3) — Life }\n+90(85-99) to maximum Life\n{ Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance\n{ Desecrated Suffix Modifier \"of Kurgal\" (Tier: 1) }\n10(8-12)% increased Cooldown Recovery Rate"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": {
+      "instruction": "Bloodvial of Rithva on 10(8-12)% increased Cooldown Recovery Rate (suffix), which becomes a Bloodmark; then grab the item",
+      "last": null,
+      "odds": "certain",
+      "odds_warning": false,
+      "on_hit": "On a hit: use Omen of Dextral Necromancy and Omen of the Sovereign, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for #% increased Skill Speed",
+      "on_miss": "On a miss: the next step is picked from the item after the miss",
+      "route_name": "Clean a rare, then side slams",
+      "status": "active",
+      "step_number": 1,
+      "try_number": 1,
+      "uses": [
+        "Bloodvial of Rithva"
+      ],
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      },
+      "why": null
+    },
+    "position": "top-center",
+    "visible": false
+  },
+  "status": {
+    "kind": "info",
+    "text": "Bloodmarks are on for this craft. This craft's history is cleared."
+  },
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

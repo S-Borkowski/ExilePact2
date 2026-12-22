@@ -417,7 +417,8 @@ scrolls as one, as it does below 880 px: the block, then the two columns
 side by side under it, with the End bar fixed at the window's foot above
 the status line. When it goes, each column scrolls on its own again.
 Below 880 px it is the first block of the one column, above the Current
-step.
+step. The offer to mark a missed modifier (since 1.0.4) sits and scrolls
+the same way, under a better route when both are shown.
 
 **The window itself never scrolls**, at any size: only the columns (or the
 one column) do, and each scrolls no further than the bottom of its own
@@ -1179,6 +1180,95 @@ it; the page keeps no state about it and judges nothing.
   End craft. The guide's route never changes any other way. The overlay
   shows nothing of it.
 
+**The offer to mark a missed modifier** (since 1.0.4,
+`crafting-helper-marks`; the rule is
+[the slot spec](../models/crafting-slots-spec.md) § "Marks as recovery").
+Drawn only when the view carries `mark_offer`: after a hit or a miss left
+the item with a missed desecrated or crafted modifier that the guide's
+route could turn into a Bloodmark next, if the craft's marks switch were
+on. The switch is off when a craft starts, is the craft's alone, and has
+no other control. Rust decides all of it; the page keeps no state about
+it and judges nothing. The words are Rust's, and no line says a bare "the
+mark": it is a Bloodmark, or a Forgemark or Bloodmark, never the Mark of
+the Abyssal Lord.
+
+- **Where.** In *A better route*'s place and padding, across both columns
+  from 880 px, the first block of the one column below it; the craft area
+  scrolls as one while it is shown, as with *A better route*. With both
+  shown, *A better route* first, a divider, then this.
+- **One question, not columns.** The player decides one thing, whether to
+  spend a vial and go on, so it is a group of short labelled lines and one
+  row of two buttons, not a grid of cards. `aria-labelledby` its heading,
+  "Mark the missed modifier" (the verb), at *A better route*'s heading
+  level and size.
+- **The lines**, in this order, each a label (the row labels' style) and
+  Rust's words in primary at 400, the first without a label at 500 as the
+  answer:
+  1. `lead`: what is marked and with which currency (`Bloodvial of Rithva
+     turns 10(8-12)% increased Cooldown Recovery Rate into a Bloodmark.`);
+  2. "Frees" and `frees`: what comes free, and that the slot does not
+     (`The item's one desecrated place, so a bone fits again. The
+     Bloodmark keeps the suffix slot.`);
+  3. "Then" and `retry`: the instruction of the step that uses the freed
+     place;
+  4. "Risk" and `risks`: each later step of that route that could take the
+     Bloodmark, by what it uses, with its chance in words and numbers and
+     its labels; or `No step planned after it can take the Bloodmark.` in
+     primary. A chance takes the warning colour, as a step's Risk line
+     does; the words carry it;
+  5. "Last" and `last`: the bench, and the engine's warning that forging
+     is final;
+  6. "Cost": with *Show average cost* on, two entries, `marked` (`With the
+     Bloodmark:`) then `kept` (`This route without it:`), each Rust's
+     label on a line of its own above its cost, both to finish from the
+     item now in the three units, in *A better route*'s Cost style; under
+     each a disclosure, "What it counts", with Rust's lines: the base left
+     out, each currency with no price by name, that the bench is not
+     counted, and the chance's label. A partial total says `at least`; a
+     route with no number says why in words. With the prices not read, the
+     prices' line. With the setting off, Rust's `cost_off`, as there.
+- **The one control.** **Mark it and go on**, a secondary button that
+  sends `switch_route { blueprint }` with the block's `blueprint`, the
+  guide's own: with the offer shown that turns the marks switch on for
+  this craft and plans again from the item as it is, as *Switch to this
+  route* does (the history cleared; Rust's status: `Bloodmarks are on for
+  this craft. This craft's history is cleared.`). Beside it **Keep this
+  route**, which sends `keep_route {}` and dismisses what is offered,
+  a better route shown with it included. Both are described by the heading.
+  Nothing takes the accent.
+- **Bottom.** Rust's `note` in `--color-text-secondary`: that nothing is
+  marked unless the player chooses, that the choice holds for this craft
+  only, and that taking it clears the history.
+- **Announcement and focus.** As *A better route*: no focus when it
+  appears; the status line after the outcome ends with `A Bloodmark is
+  offered in the helper's window.`; after either button the focus moves to
+  the Current step's heading; a refusal leaves everything as it was, focus
+  on the button.
+- **What clears it.** Either button; the next kept outcome, which replaces
+  or clears it; a switch; End craft. The overlay shows nothing of it.
+
+**A step beside a Forgemark or Bloodmark** (since 1.0.4), in the step's
+facts wherever a step is shown, all of it Rust's:
+
+- a step before the forge whose removal can take one: a second "Risk"
+  line, `mark_loss`, in the warning colour (`May take the Bloodmark 1 in 4
+  (~25%): <what it counts, with its labels>. If it goes, its slot is free
+  again and the craft goes on.`; `May take the Bloodmark, odds unknown:
+  <reason>.`);
+- the forge step: "Final" and the engine's warning in the warning colour,
+  then "Outcome" and one line per Forgemark or Bloodmark on the item
+  (`Bloodmark on a suffix (Bloodvial of Rithva): odds unknown: <reason>.`;
+  for a Forgemark the number of modifiers it may become, the likeliest
+  with their chances, and what they rest on);
+- a step taken in a Forgemark's place: its Fallback line says so, `<used>
+  instead of a Forgemark: <reason>`;
+- a mark step and the forge step say in their instruction to grab the item
+  after them, since the watch cannot read one (§ "The screen watch's
+  line").
+
+The overlay shows the step's instruction, uses and odds, and none of the
+other lines.
+
 **The End bar** (fixed at the left column's foot): **End craft**, which
 sends `end_craft {}` in any status and returns to planning on the latest
 item with the targets and this craft's blocked changes kept and the
@@ -1235,6 +1325,7 @@ Rust to take the warning colour. Rust's words; the
 | A change, read once | `Checking the change: keep hovering the item.` | |
 | Unreadable | `Can't read the item (<reason>): hover it without Alt, or grab it.` | yes |
 | Unreadable because of the item itself | `Can't read the item (<reason>): grab the item after each step.` | yes |
+| The item holds a Forgemark or Bloodmark, or the step leaves or finishes one (since 1.0.4): before any tooltip, and for one it cannot read | `Can't read the item (a Forgemark or Bloodmark): grab the item after each step.` | yes |
 | Under the overlay | `The overlay covers the item: move it in Settings, or grab the item.` | yes |
 | An unexpected change | `The item changed in a way the guide did not expect: grab it to check.` | yes |
 | 10 black copies in a row | `Can't copy the game's window: grab the item after each step.` | yes |
@@ -1256,7 +1347,14 @@ help, when it is `a modifier it does not know`, or when the tier cannot be
 told and the crafted item's own copy has an unrevealed or a fractured
 modifier; then the line says to grab the item instead. Rust decides which
 from the item it is guiding; a reason the read itself brought keeps the
-first form.
+first form. Since 1.0.4 a Forgemark or Bloodmark on the item, or a step
+that leaves or finishes one, asks for the grab in the same words, and
+before the player hovers anything, since no hover can give that step's
+result.
+Since 1.0.4 a line that fits more than one modifier is settled, where it
+can be, by what the step shown can add and remove. A hover settled that
+way assumes the player took that step and no other; a grab reads the
+item itself and assumes nothing.
 `<call>` is the system call that failed, as the one-time `error: watch:
 <call> failed: <error>` line names it; the line stays until a call
 succeeds or the craft stops guiding. A failed window call never reads as
@@ -1307,6 +1405,8 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Average cost (`crafting-helper-1-0-cost`) | only with *Show average cost* on: `about <x> Exalted Orbs per attempt`, then `; about <y> Exalted Orbs per finished item with the base at <b> Exalted Orbs` (or `, the base not counted`) when the chance is known and below certain; a step's `about <x> Exalted Orbs on average`; a partial total `about <x> Exalted Orbs, not counting <names> (no price) and everything from step <n> (odds unknown)`; the stamp `Prices: <league>, the hour to <hh>:00 UTC, <date>.`, `(prices from <old league>; the next open asks for <new league>)` after a league change; `No prices: <reason>. They are asked for again the next time the helper opens.`. The numbers in the tries' form; the unit always written out. Since 1.0.2 the route's cost also carries `amounts` (Exalted, Chaos and Divine Orbs, each the Exalted total over that orb's price), its `basis`, `at_least`, the `breakdown` rows (name, uses, price, share) and `detail` lines; its `text` is the three amounts in one line (`about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs per finished item`). The fractured-base note's headline is `From a base with <modifier> fractured at T<n>`, its result that cost, the route's short chance or `no route`, and its note `Not counted: the fractured base's price, and the annulments to clear an item down to it.` |
 | Fracture offer (1.0.2) | the preview's `fracture_offer`, only when the plan holds a route whose first step is the Fracturing Orb: `odds` in the short form (`~50%`, `certain`, `odds unknown`); `text`, the rest of the answer line, `that a Fracturing Orb fractures a target: <t> of the <n> modifiers it can fracture <is a target or are targets>, each as likely.` (when Rust gives the odds as unknown, `whether a Fracturing Orb fractures a target: <the engine's reason>.`; since 1.0.3 no item reaches that form for the orb, the Mark of the Abyssal Lord counting like any other modifier); `targets`, each target the orb can fracture as the item shows it, with its own share in the short form (one over their number); `miss`, `On a miss: <a>, <b> or <c> is fractured instead, for good, and holds its slot.`, none when every modifier the orb can fracture is a target; `detail`, one sentence each: `Each modifier it can fracture is taken as equally likely: simulator (Craft of Exile 2), not measured in game.`, then what the orb's pool leaves out in the words the route's fracture step already uses, or why the odds are unknown; `routes`, each route whose first step is the fracture, its `number` and short `chance` as in the route select, and whether it is the one `previewed` |
 | Better route proposal (1.0.2) | the guide's `proposal`, only after a windfall and with an alternative better than finishing the route ([the slot spec](../models/crafting-slots-spec.md) § "A better route while guiding"): `lead`, naming the first alternative, `Best: <title>, about <x> against about <y> Exalted Orbs per finished item.` when the alternatives are ranked by cost, `Best: <title>, <p>, against <q> to finish this route.` when by chance (`<p>, against this route, which always finishes` when the current route does); `alternatives` best first (by cost per finished item when the cost is on, every alternative has one and one is cheaper than finishing the route; else by chance, an unknown one last; ties in plan order), the first alone with `mark` `Cheapest`, `Cheapest, less likely` (another column more likely) or `Most likely`, the others `null`; `text`, `<modifier> (T<n>) landed, and this step was not aiming at it.`, or for the harder of two aims `<modifier> (T<n>) landed: the harder of the targets this step aimed at (1 in <a>, against 1 in <b> for <other modifier>; <sources>).`, `<sources>` naming where both weights come from as the odds-advice line does (`pre-1.0 weights from poe2db fetched <date>`, `weights from <source> read <date>`, each once, joined by `; `, then `, some of them an estimate` when either weight is flagged one); each column's `title`, `Finish this route`, `Fracture <modifier>` or `Another route from this item`; `current_line`, `The route you are on.`, the current column's line where an alternative has `better`; with *Show average cost* off, `cost_off`, `Off. Turn on Show average cost in Settings to see the least it can cost and the average to finish.`, every column's Cost row (absent with it on); its `chance` in the short form, `chance_words` and `chance_detail` as the route's Chance line has them; `uses_basis` (`to finish`: one attempt's expected uses over the chance; `per try` for a route that never finishes; the page's summary `Average uses, <uses_basis>`) and `average_uses`, each currency and omen it spends with its `name` and `count` in the tries' form, in the route's order of first use; `first_step` as a step instruction; `cost` as a route's cost with no base price (its `detail` says the base price is not counted; its `text` stands in the Cost row when it has no number); with a number, `least` and `to_finish`, the Cost row's two lines, each a `label` (`If every step lands first time`, `On average, to finish`), `amounts` (Exalted, Chaos and Divine Orbs), `at_least`, `words` and `text` (`If every step lands first time: about <x> Exalted Orbs · <y> Chaos Orbs · <z> Divine Orbs`, `On average, to finish: about …`): `least` the least it can cost, one pass down the hit path (each step's currency and omens once; at a split removal the outcome whose pass costs least), `at least …` with a currency on it unpriced, absent with nothing on it priced; `to_finish` the route's total per finished item (one attempt for a route that always finishes); both in amounts, `words` only for one that never finishes, `On average, to finish: never, this route does not finish`; an alternative's `better`, the verdict alone, `More likely`, `Cheaper` or `More likely and cheaper` (no colon, nothing after it; the fracture column's too, its Fracture row saying what the orb can fracture); a fracture column's `odds` (the gained target's share), `text` `that a Fracturing Orb fractures <modifier>; <p> that it fractures a target.` and `detail` as the offer's; `note`, `Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.`. The status line: after an outcome that raised it, the outcome's line then `A better route is proposed in the helper's window.`; `switch_route`, `Route switched: <title>. This craft's history is cleared.`, or refused, `! Can't switch route: <reason>.` (no proposal shown, a route it does not propose, or the engine's refusal of the start); `keep_route`, `Kept the current route.`. Every `odds` and `chance` in either keeps the short forms; the sentence in `lead` says `always finishes` for a certain chance (`always finishes, against ~85%`), the Chance row's words without their bracket; longer words go under `text`, `detail` and `chance_words` |
+| The offer to mark a missed modifier (1.0.4) | the guide's `mark_offer`, only after an outcome that left a missed desecrated or crafted modifier the route could turn into a Bloodmark next (§ "Mode guiding"): `lead`, `<currency> turns <modifier> into a Bloodmark.`; `frees`, `The item's one desecrated place, so a bone fits again. The Bloodmark keeps the <side> slot.`, or `The item's one crafted place, so an essence, an alloy or a liquid emotion fits again. …`; `retry`, a step instruction; `risks`, each `<used> may take the Bloodmark <a> in <b> (~<p>%): <what the chance counts, with its labels>.` (`odds unknown: <reason>` with no chance), or the one line `No step planned after it can take the Bloodmark.`; `last`, the bench step's words and the engine's warning that forging is final; with *Show average cost* on and prices read, `marked` and `kept`, each a `label` (`With the Bloodmark`, `This route without it`), `text` as a route's Cost line and `detail`, the lines of what it counts; off, `cost_off`; `note`. The status line: after an outcome that raised it, the outcome's line then `A Bloodmark is offered in the helper's window.`; `switch_route` with the guide's own blueprint, `Bloodmarks are on for this craft. This craft's history is cleared.`; `keep_route`, `Kept the current route.` |
+| Beside a Forgemark or Bloodmark (1.0.4) | a step line's `mark_loss` and `forge` (`warning`, `outcomes`), and the Fallback line of a step taken in a Forgemark's place: the forms in § "Mode guiding", "A step beside a Forgemark or Bloodmark". A mark step's instruction is `<currency> on <modifier> (<side>), which becomes a Bloodmark; then grab the item`; an essence swap that may take a Bloodmark names it among what it removes (`it removes <modifier> or the Bloodmark, one at random`). With *Show average cost* on, the lines under a route's cost that ends at the bench say `The Forgemaster's Bench is not counted: whether it charges anything is not established.` |
 | Unknown odds | `odds unknown: <reason>`. Since 1.0.1 a side with a modifier that has no real weight reads `odds unknown: no real weight for <n> of the <m> tiers the add can roll, such as <modifier id> tier <t> (poe2db shows its placeholder 1)`. Since 1.0.2 a step's `odds` is the short form alone (`odds unknown`), and the reason is its `odds_detail` |
 | Fallback | `<used name> instead of <first alternative's name>: <names> blocked`, or `<used name> instead of <first alternative's name>: does not fit this item` when no passed-over alternative names a blocked id. None on a whittle-or-annul step the app named by the modifier levels: the whittle it passed over is not blocked. A state-ordered step's engine passes alternatives over by its own rules too (a whittle that is not certain, a Sinistral or Dextral omen with nothing on the other side to protect), and that is no fallback: the line shows only when a blocked id made it pass one over, which Rust tells by asking the engine for the same step with those ids unblocked, and reads `<used, with its omens> instead of <that alternative, with its omens>: <names> blocked` (`Orb of Annulment instead of Orb of Annulment with Omen of Sinistral Annulment: Omen of Sinistral Annulment blocked`). A state-ordered step taken in place of the last target's desecration (a rare with no desecrated modifier, an unrevealed one included, and exactly one target missing; since 0.1.2) reads `<used, with its omens> instead of a desecration: <reason>` (`Perfect Exalted Orb instead of a desecration: Omen of Sinistral Necromancy blocked`), the reason the engine's: `no desecrated <prefix or suffix> modifier on <class> at item level <n>` when the class has no desecrated modifier on that side at the item's level (`no desecrated prefix modifier on Body Armours at item level 82`), `<names> blocked` when the bone or the Necromancy omen is (`a`, `a and b`, `a, b and c`), otherwise the engine's own reason. With a passed-over alternative's line too, the desecration's comes first, joined by `; `. A reveal, Omen of Light or a removal that comes before the desecration clears the way for it and carries no such line |
 | Target choice disabled | `<Prefixes or Suffixes> full: <a> on the item + <b> chosen = <a+b> of <limit>` (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`): a choice's `disabled`, the row's tooltip and the checkbox's description. `<a>` counts the chosen targets already on the item and the item's unchosen modifiers on that side a route cannot take off (fractured, unrevealed — an unrevealed one only when no chosen target missing on its side takes its slot); `<b>` the chosen targets not on the item; `<limit>` the item's limit on that side as a rare, read from the item. None on a chosen choice, or on one whose ticking would not raise the count (an unticked fractured target) |
@@ -1339,6 +1439,10 @@ the better route's heading "A better route", its labels "First step" and
 "Fracture" (beside "Chance", "Cost" and the disclosures' existing
 summaries), its disclosure "Average uses, <basis>" (the basis Rust's), and its buttons "Keep this route" and "Switch to this route"
 (the Cost lines' labels `If every step lands first time` and `On average, to finish` are Rust's).
+Since 1.0.4: the heading "Mark the missed modifier", its labels "Frees",
+"Then", "Risk", "Last" and "Cost", its disclosure "What it counts" and its
+buttons "Mark it and go on" and "Keep this route"; a forge step's labels
+"Final" and "Outcome".
 Labels: "Filter modifiers",
 "Filter currencies", "Blocked only", "Floor for <modifier text>", "Route",
 the route select's options "Route <n>" (`<n>` Rust's route number) with " · " and Rust's short chance after it and " · recommended" after the recommended one, "Uses", "Targets" (a step's line), "Blocker", "Survival", "Fallback", since 1.0.1 "Recommended", "No recommendation", "Chance", "Risk" and "Note", and with *Show average cost* on "Cost", "Base price (Exalted Orbs)" and its help line "What you paid for the base. Counted once per finished item.", "Last:", "best T<n>", "Step <n>", "try <n>", the tags "fractured", "desecrated",
@@ -1920,6 +2024,7 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `craft-screen-unexpected` | An unexpected change read and not applied: the step and item kept, the watch line in the warning colour |
 | `craft-watch-off` | `screen_watch` off: `Screen reading is off: …`; grabs drive the guide as in M5 |
 | `craft-watch-unavailable` | No English OCR: `Can't read the screen (no English OCR): …` |
+| `craft-mark-offer`, `craft-mark-step`, `craft-forge` (since 1.0.4) | A missed reveal with the offer to mark it (cost off); the offer taken, the mark step current and the history empty; the forge step with its final warning and one Bloodmark's outcome |
 | `trade-empty` | The trade panel just opened over a planning craft: no class chosen, the Search button disabled with `Choose an item class.` |
 | `trade-picking` | Rings, Sapphire Ring, item level 75, one prefix and one suffix picked at Any tier, Both slots: the count line asks for two, every row's weight (each suffix's the default, with the picked one's reason), the link shown, Search enabled |
 | `trade-one-side` | Two suffixes picked: the count line says the search asks for one and why; the link shown |
@@ -1994,7 +2099,9 @@ proposal with a fracture column (three columns), and
 `?state=cost-better-route-destructive` the cost-on proposal whose current
 route still holds a Fracturing Orb that can end the attempt (its Chance
 row a percent, its two cost lines different), its buttons logging `keep_route` and `switch_route` and the
-block staying as it is. The
+block staying as it is. Since 1.0.4 `?state=craft-mark-offer` shows the
+offer to mark a missed modifier (cost off), `?state=craft-mark-step` the
+mark step after it and `?state=craft-forge` the forge step. The
 fixtures are reached only on the dev server, so the release bundle carries
 none.
 
@@ -2044,6 +2151,9 @@ none.
   described by its column's title. It never takes focus when it appears;
   the status line announces it. Keep and a switch move focus to the
   Current step's heading; a refused switch leaves focus on its button.
+- The offer to mark a missed modifier (since 1.0.4) is a group labelled by
+  its heading, which describes both its buttons; its cost disclosures are
+  native `details`. Announcement and focus are the better route's.
 - A disabled Start crafting says why in text beside it.
 - End craft's in-place question is a group with its sentence as the label;
   focus moves to its Keep crafting button when it opens, so a second
@@ -2113,6 +2223,9 @@ on, the Exile theme's well texture counted as its `--color-panel-bg`):
 | `craft/BetterRoute.svelte` | `.uses-detail .uses-list` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/BetterRoute.svelte` | `.column-first-step .line` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/BetterRoute.svelte` | `.gamble-odds` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/StepFacts.svelte` | `.forge-outcomes ul` | `--color-text-primary` | `--color-panel-bg`, `--color-panel-sunken` |
+| `craft/MarkOffer.svelte` | `.mark-lead` | `--color-text-primary` | `--color-panel-bg` |
+| `craft/MarkOffer.svelte` | `.line` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/Targets.svelte` | `.target-text` | `--color-text-primary` | `--color-panel-raised` |
 | `craft/ItemPanel.svelte` | `.item-title` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/ItemPanel.svelte` | `.line` | `--color-text-primary` | `--color-panel-bg` |

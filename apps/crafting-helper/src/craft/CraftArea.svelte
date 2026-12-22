@@ -11,7 +11,9 @@
   // bar at the window's foot; below 880 px it is the one column's first
   // block. It never takes focus when it appears; after its Keep or Switch,
   // a view without it moves focus to the Current step's heading, and one
-  // that still has it (a refused switch) leaves focus on the button.
+  // that still has it (a refused switch) leaves focus on the button. Since
+  // 1.0.4 the offer to mark a missed modifier (`MarkOffer.svelte`) takes the
+  // same place, under a better route when both are shown, and the same focus.
   import { tick } from 'svelte';
   import type { Send } from '../bridge';
   import type { CatalogueGroup, CraftMode, View } from '../ipc';
@@ -22,6 +24,7 @@
   import EndBar from './EndBar.svelte';
   import History from './History.svelte';
   import ItemPanel from './ItemPanel.svelte';
+  import MarkOffer from './MarkOffer.svelte';
   import Refused from './Refused.svelte';
   import RoutePreview from './RoutePreview.svelte';
   import Targets from './Targets.svelte';
@@ -41,20 +44,25 @@
     shownMode = mode;
   });
 
+  /** While guiding, a better route or the offer to mark a missed modifier stands above the columns. */
+  const offered = $derived(
+    craft.mode === 'guiding' && (craft.guiding?.proposal !== undefined || craft.guiding?.mark_offer !== undefined),
+  );
+
   /** A Keep or Switch was pressed and Rust's next view has not come yet. */
   let proposalChosen = false;
 
-  /** The better route's commands: sent as any, remembered so the next view can place focus. */
+  /** The commands of either block above the columns: sent as any, remembered so the next view can place focus. */
   const proposalSend: Send = (name, args) => {
     proposalChosen = true;
     send(name, args);
   };
 
   $effect(() => {
-    const guiding = craft.mode === 'guiding' ? craft.guiding : null;
+    const gone = craft.mode === 'guiding' && !offered;
     if (!proposalChosen) return;
     proposalChosen = false;
-    if (guiding && guiding.proposal === undefined) {
+    if (gone) {
       void tick().then(() => area?.querySelector<HTMLElement>('[data-mode-heading]')?.focus());
     }
   });
@@ -70,7 +78,7 @@
 <div
   class="craft"
   data-mode={craft.mode}
-  data-proposal={craft.mode === 'guiding' && craft.guiding?.proposal ? 'true' : undefined}
+  data-proposal={offered ? 'true' : undefined}
   bind:this={area}
 >
   {#if craft.mode === 'planning' && craft.planning}
@@ -101,12 +109,19 @@
       </div>
     {/snippet}
     <div class="scroll">
-      {#if guiding.proposal}
-        <!-- The better route and the columns under it, scrolling as one. -->
+      {#if offered}
+        <!-- What is offered and the columns under it, scrolling as one. -->
         <div class="whole">
-          <div class="proposal-slot">
-            <BetterRoute proposal={guiding.proposal} prices={view.prices} send={proposalSend} />
-          </div>
+          {#if guiding.proposal}
+            <div class="proposal-slot">
+              <BetterRoute proposal={guiding.proposal} prices={view.prices} send={proposalSend} />
+            </div>
+          {/if}
+          {#if guiding.mark_offer}
+            <div class="proposal-slot">
+              <MarkOffer offer={guiding.mark_offer} prices={view.prices} send={proposalSend} />
+            </div>
+          {/if}
           {@render guideColumns()}
         </div>
       {:else}
@@ -171,8 +186,8 @@
     display: contents;
   }
 
-  /* The better route: padded as a column, set off from the columns under
-     it by the steps' divider. */
+  /* The better route, and the offer to mark a missed modifier: padded as a
+     column, set off from what is under it by the steps' divider. */
   .proposal-slot {
     padding: calc(var(--space-unit) * 4) calc(var(--space-unit) * 5);
     border-bottom: var(--border-width) solid var(--color-panel-divider);

@@ -50,6 +50,9 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-side-recovery',
   'craft-essence-target',
   'craft-better-route',
+  'craft-mark-offer',
+  'craft-mark-step',
+  'craft-forge',
 ] as const;
 
 /** The trade panel's states, one file each, the panel open in all of them (`fixtures/views/README.md`). */

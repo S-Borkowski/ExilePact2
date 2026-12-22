@@ -63,6 +63,9 @@
 //!   and its view, built from the shipped engine's plan, guide and
 //!   outcomes, with the copy the design marks Rust's (odds, fallbacks,
 //!   floors, branches, history summaries).
+//! - [`marks`]: Forgemarks and Bloodmarks in the craft window: the offer to
+//!   mark a missed modifier, the words of the steps that leave, risk and
+//!   finish one, and what the screen watch is told of a step.
 //! - [`grab`]: the checks and the normalisation of a grab's text.
 //! - [`hotkey`]: the default hotkey and the game's item copy it may not be.
 //! - [`settings`]: what `update_settings` takes, the overlay's position
@@ -113,6 +116,7 @@ pub mod craft;
 pub mod grab;
 pub mod hotkey;
 pub mod league;
+pub mod marks;
 pub mod overlay;
 pub mod prices;
 pub mod screen;
@@ -151,9 +155,9 @@ pub use updates::{Clock, SteadyClock, UpdateSetup, TICK_EVERY};
 pub use view::{
     BlockedFrom, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry,
     CraftBlockedView, CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption,
-    FractureOfferView, FractureRouteView, FractureTargetView,
+    ForgeStepView, FractureOfferView, FractureRouteView, FractureTargetView,
     FracturedBaseEntry, FracturedBaseView, GrabSource, GrabView, GuideStatusView, GuidingView,
-    HistoryEntry, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
+    HistoryEntry, ItemModView, MarkCostView, MarkOfferView, MarkRiskView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
     OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, PricesState,
     PricesView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
     ProposalCostLineView, ProposalUseView, RecommendationView, RejectedLine, RouteProposalView, RelaxationView, RouteChoice, RouteCostView, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,

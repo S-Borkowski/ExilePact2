@@ -57,6 +57,9 @@ describe('the TypeScript IPC types', () => {
       'craft-side-recovery': ['paste', true, 'info', false, 'planning', false],
       'craft-essence-target': ['paste', true, 'info', false, 'planning', false],
       'craft-better-route': ['paste', true, 'info', false, 'guiding', false],
+      'craft-mark-offer': ['paste', true, 'info', false, 'guiding', false],
+      'craft-mark-step': ['paste', true, 'info', false, 'guiding', false],
+      'craft-forge': ['paste', true, 'info', false, 'guiding', false],
       'trade-empty': ['paste', true, 'info', false, 'planning', true],
       'trade-picking': ['paste', true, null, false, 'planning', true],
       'trade-one-side': ['paste', true, null, false, 'planning', true],
@@ -150,6 +153,24 @@ describe('the TypeScript IPC types', () => {
       'view.craft.guiding.proposal.current.extra: not in the TypeScript types',
       'view.craft.guiding.proposal.alternatives[0].kind: "swap" is not one of fracture|route',
     ]);
+    // Since 1.0.4: the offer to mark a missed modifier and the forge step's
+    // lines are there only where Rust sends them, and checked as deep.
+    const markOffer = (n: string) => fixtureView(n).craft.guiding?.mark_offer;
+    expect(FIXTURE_NAMES.filter((n) => markOffer(n) !== undefined)).toEqual(['craft-mark-offer']);
+    const forge = (n: string) => fixtureView(n).craft.guiding?.step?.step.forge;
+    expect(FIXTURE_NAMES.filter((n) => forge(n) !== undefined)).toEqual(['craft-forge']);
+    const deepMark = fixtureView('craft-mark-offer');
+    (deepMark.craft.guiding!.mark_offer!.risks[0] as unknown as Record<string, unknown>).warning = 'no';
+    (deepMark.craft.guiding!.mark_offer as unknown as Record<string, unknown>).marked = { label: 'With the Bloodmark', text: 'about 1' };
+    (deepMark.craft.guiding!.step!.step as unknown as Record<string, unknown>).mark_loss = 3;
+    expect(viewProblems(deepMark)).toEqual([
+      'view.craft.guiding.step.step.mark_loss: expected a string',
+      'view.craft.guiding.mark_offer.risks[0].warning: expected a boolean',
+      'view.craft.guiding.mark_offer.marked.detail: missing',
+    ]);
+    const deepForge = fixtureView('craft-forge');
+    (deepForge.craft.guiding!.step!.step.forge as unknown as Record<string, unknown>).extra = 1;
+    expect(viewProblems(deepForge)).toEqual(['view.craft.guiding.step.step.forge.extra: not in the TypeScript types']);
     // A field the Rust side adds to the prices fails the check.
     const drifted = { ...fixtureView('prices-ready'), prices: { ...fixtureView('prices-ready').prices!, extra: 1 } };
     expect(viewProblems(drifted)).toEqual(['view.prices.extra: not in the TypeScript types']);

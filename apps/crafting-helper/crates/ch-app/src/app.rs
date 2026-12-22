@@ -35,7 +35,11 @@
 //! line (`craft: windfall ...`, `craft: windfalls refused: ...`, `craft:
 //! windfalls not read at <step id>: aims unknown`; see
 //! `Craft::windfall_line`), from a grab or the screen alike; an outcome
-//! with no windfall logs none. `open_craft_of_exile`
+//! with no windfall logs none. Since 1.0.4 an outcome that raised the offer
+//! to mark a missed modifier ([`crate::marks`]) ends its status line with
+//! [`crate::marks::OFFER_POINTER`] and logs `craft: mark offered: ...`;
+//! `switch_route` with the guide's own route takes it and `keep_route`
+//! dismisses it. `open_craft_of_exile`
 //! asks the shell to open [`CRAFT_OF_EXILE_URL`] and nothing else. The
 //! shipped blueprints are loaded once, when the app is built.
 //!
@@ -144,7 +148,7 @@ use serde_json::{json, Value};
 
 use ch_engine::ch_item::Item;
 use ch_engine::{Engine, Target};
-use ch_watch::ItemKey;
+use ch_watch::{ItemKey, StepChange};
 
 use crate::craft::{
     outcome_title, CommandResult, Costing, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
@@ -153,12 +157,13 @@ use crate::craft::{
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
 use crate::league::{self, load_league, ENDED_LEAGUE_NOTE, TRADE_LEAGUE_KEY};
+use crate::marks::OFFER_POINTER;
 use crate::overlay::{overlay_guide, overlay_origin};
 use crate::screen::{
     self, item_unreadable_line, unreadable_line, ClientRect, Demand, GameWindow, OcrReadiness,
     Report, ScreenSetup, Seen, Watch, WatchFailure, WatchMsg, ANOTHER_ITEM_LINE, BLACK_LINE,
-    CHECKING_LINE, COVERED_LINE, MINIMIZED_LINE, NOT_IN_FRONT_LINE, NO_BACKEND_LINE, NO_OCR_LINE,
-    STUCK_LINE, UNCHANGED_LINE, UNEXPECTED_LINE, WATCHING_LINE, WATCH_OFF_LINE,
+    CHECKING_LINE, COVERED_LINE, MARK_LINE, MINIMIZED_LINE, NOT_IN_FRONT_LINE, NO_BACKEND_LINE,
+    NO_OCR_LINE, STUCK_LINE, UNCHANGED_LINE, UNEXPECTED_LINE, WATCHING_LINE, WATCH_OFF_LINE,
     WATCH_STOP_DEADLINE,
 };
 use crate::prices::{hour_to_ask, read_prices, PriceState, CLOCK_REASON};
@@ -950,8 +955,8 @@ impl App {
                                 "craft: {} at {step} (from the screen)",
                                 outcome_name(result)
                             ));
-                            lines.extend(windfall_line(st, self.engine.as_ref()));
-                            let pointer = proposal_pointer(st, self.engine.as_ref());
+                            lines.extend(outcome_lines(st, self.engine.as_ref()));
+                            let pointer = window_pointer(st, self.engine.as_ref());
                             st.status = Some(Status {
                                 line: StatusLine::info(format!(
                                     "{}: {summary}. Read from the screen.{pointer}",
@@ -1101,6 +1106,11 @@ impl App {
                     st.craft.step_item().cloned().map(Box::new)
                 } else {
                     None
+                },
+                step: if read {
+                    st.craft.step_change(self.engine.as_ref())
+                } else {
+                    StepChange::default()
                 },
             }
         };
@@ -1631,7 +1641,10 @@ impl App {
 
     /// `switch_route`: while guiding with a better route proposed, starts
     /// `blueprint`, one of its alternatives, on the item now; the history is
-    /// cleared. Refused, the craft unchanged, for anything else.
+    /// cleared. With the offer to mark a missed modifier shown, the guide's
+    /// own blueprint takes it: the craft's marks switch goes on and the
+    /// route is planned again. Refused, the craft unchanged, for anything
+    /// else.
     pub fn switch_route(&self, blueprint: &str) -> View {
         let costing = self.costing();
         self.craft_command("Can't switch route", |craft, engine, _| {
@@ -1640,7 +1653,8 @@ impl App {
     }
 
     /// `keep_route`: dismisses the better route proposed, until the next
-    /// windfall; the guide is unchanged.
+    /// windfall, and the offer to mark a missed modifier, until the next
+    /// outcome that raises one; the guide is unchanged.
     pub fn keep_route(&self) -> View {
         let costing = self.costing();
         self.craft_command("Can't keep route", |craft, engine, _| {
@@ -2020,8 +2034,9 @@ impl App {
                     } => {
                         // The summary carries no word; the status line,
                         // which shows it alone, says it. After a windfall
-                        // that raised a proposal it points at the window.
-                        let pointer = proposal_pointer(&st, self.engine.as_ref());
+                        // that raised a proposal, or a missed modifier that
+                        // could be marked, it points at the window.
+                        let pointer = window_pointer(&st, self.engine.as_ref());
                         let line = format!("{}: {summary}.{pointer}", outcome_title(*result));
                         if *result == OutcomeWord::Unexpected {
                             StatusLine::error(line)
@@ -2030,9 +2045,9 @@ impl App {
                         }
                     }
                 };
-                let windfall = match &effect {
-                    GrabEffect::Observed { .. } => windfall_line(&st, self.engine.as_ref()),
-                    _ => None,
+                let after_outcome = match &effect {
+                    GrabEffect::Observed { .. } => outcome_lines(&st, self.engine.as_ref()),
+                    _ => Vec::new(),
                 };
                 st.grab = Some(g);
                 st.status = Some(Status {
@@ -2043,8 +2058,8 @@ impl App {
                 match &effect {
                     GrabEffect::Observed { result, step, .. } => {
                         self.diag(&format!("craft: {} at {step}", outcome_name(*result)));
-                        if let Some(line) = windfall {
-                            self.diag(&line);
+                        for line in &after_outcome {
+                            self.diag(line);
                         }
                     }
                     GrabEffect::MatchesScreen => self.diag("craft: grab matches the screen"),
@@ -2217,22 +2232,31 @@ impl Drop for App {
 
 /// After an outcome: ` ` and [`PROPOSAL_POINTER`] when the craft now
 /// proposes a better route (with *Show average cost* on, by the prices
-/// read), else nothing.
-fn proposal_pointer(st: &State, engine: Option<&Engine>) -> String {
+/// read), then ` ` and [`OFFER_POINTER`] when it now offers to mark a missed
+/// modifier; nothing with neither.
+fn window_pointer(st: &State, engine: Option<&Engine>) -> String {
     let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
+    let mut pointer = String::new();
     if st.craft.proposal_shown(engine, costing.as_ref()) {
-        format!(" {PROPOSAL_POINTER}")
-    } else {
-        String::new()
+        pointer.push_str(&format!(" {PROPOSAL_POINTER}"));
     }
+    if st.craft.offer_shown() {
+        pointer.push_str(&format!(" {OFFER_POINTER}"));
+    }
+    pointer
 }
 
 /// Right after an outcome was kept, from a grab or the screen alike: the
 /// `diag.log` line of its windfall reading, with the costs the view reads
-/// (`Craft::windfall_line`); `None` when it found no windfall.
-fn windfall_line(st: &State, engine: Option<&Engine>) -> Option<String> {
+/// (`Craft::windfall_line`), when it found one, then the line of the offer
+/// to mark a missed modifier it raised (`Craft::offer_line`), if any.
+fn outcome_lines(st: &State, engine: Option<&Engine>) -> Vec<String> {
     let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
-    st.craft.windfall_line(engine, costing.as_ref())
+    st.craft
+        .windfall_line(engine, costing.as_ref())
+        .into_iter()
+        .chain(st.craft.offer_line())
+        .collect()
 }
 
 /// The view of `st`, with the newer version a check found; the craft's
@@ -2368,6 +2392,10 @@ fn watch_line_view(st: &State) -> Option<WatchLineView> {
         return line(&failed_line(call), true);
     }
     match &st.screen.seen {
+        // No hover can give this step's result: said before one is tried.
+        None | Some(Seen::NoTooltip | Seen::Unreadable { .. }) if st.craft.grab_only() => {
+            line(MARK_LINE, true)
+        }
         None | Some(Seen::NoTooltip) => line(WATCHING_LINE, false),
         Some(Seen::Unchanged) => line(UNCHANGED_LINE, false),
         Some(Seen::AnotherItem) => line(ANOTHER_ITEM_LINE, false),

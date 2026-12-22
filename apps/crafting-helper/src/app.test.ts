@@ -425,6 +425,9 @@ describe('the craft window', () => {
       'craft-side-recovery': 'Doom Loop',
       'craft-essence-target': 'Ghoul Ruin',
       'craft-better-route': 'Grim Flight',
+      'craft-mark-offer': 'Doom Loop',
+      'craft-mark-step': 'Doom Loop',
+      'craft-forge': 'Doom Loop',
       'trade-empty': 'Find a base on trade',
       'trade-picking': 'Find a base on trade',
       'trade-one-side': 'Find a base on trade',
@@ -1939,6 +1942,9 @@ const OFFER_PARTS = '.fracture-offer, .offer-odds, .offer-targets, .offer-miss, 
 /** Every part the better route draws, by class. */
 const PROPOSAL_PARTS = '.proposal, .proposal-column, .proposal-note';
 
+/** Every part the offer to mark a missed modifier draws, by class. */
+const MARK_PARTS = '.mark-offer, .mark-fact, .mark-note';
+
 /** The fixtures in mode planning. */
 const PLANNING_FIXTURES = FIXTURE_NAMES.filter((name) => fixtureView(name).craft.mode === 'planning');
 
@@ -1973,7 +1979,12 @@ describe('the fracture offer and the better route', () => {
     // A guide without `proposal` draws nothing of it: no block, no heading,
     // no Keep or Switch button, and the guiding layout as before (the
     // Current step first, the mode's heading the item's title).
-    const without = GUIDING_FIXTURES.filter((name) => fixtureView(name).craft.guiding!.proposal === undefined);
+    // The offer to mark a missed modifier has a Keep of its own and the
+    // same layout (its own test below).
+    const without = GUIDING_FIXTURES.filter((name) => {
+      const g = fixtureView(name).craft.guiding!;
+      return g.proposal === undefined && g.mark_offer === undefined;
+    });
     expect(without).toContain('craft-guiding');
     expect(without.length).toBeGreaterThan(5);
     const check = (root: Element, name: string) => {
@@ -2397,5 +2408,159 @@ describe('the fracture offer and the better route', () => {
     await settle();
     expect(other.root.querySelector('.proposal')).toBeNull();
     expect(document.activeElement).toBe(end);
+  });
+
+  it('mark_offer_shows_what_it_frees_the_risk_and_the_cost', { timeout: 30_000 }, async () => {
+    // Baseline: a guide without `mark_offer` draws nothing of it.
+    const bare = GUIDING_FIXTURES.filter((name) => fixtureView(name).craft.guiding!.mark_offer === undefined);
+    expect(bare.length).toBeGreaterThan(5);
+    for (const name of bare) {
+      const { root } = await render(fixtureView(name));
+      expect(root.querySelectorAll(MARK_PARTS), name).toHaveLength(0);
+      expect(button(root, 'Mark it and go on'), name).toBeUndefined();
+    }
+
+    // `craft-mark-offer`: the cost off. Every line is Rust's, in its order,
+    // the block above the columns, scrolling as one with them.
+    const view = fixtureView('craft-mark-offer');
+    const o = view.craft.guiding!.mark_offer!;
+    const { root } = await render(view);
+    const block = root.querySelector('.mark-offer')!;
+    expect(block.getAttribute('role')).toBe('group');
+    expect(text(document.getElementById(block.getAttribute('aria-labelledby')!))).toBe('Mark the missed modifier');
+    expect(text(block.querySelector('.mark-lead'))).toBe(o.lead);
+    const facts = (b: Element) =>
+      [...b.querySelectorAll('.mark-fact')].map((f) => [text(f.querySelector('.label')), texts(f, '.line')]);
+    expect(facts(block)).toEqual([
+      ['Frees', [o.frees]],
+      ['Then', [o.retry]],
+      ['Risk', o.risks.map((r) => r.text)],
+      ['Last', [o.last]],
+      ['Cost', [o.cost_off]],
+    ]);
+    expect(block.querySelector('[data-warning]')).toBeNull();
+    expect(text(block.querySelector('.mark-note'))).toBe(o.note);
+    expect(root.querySelector('.craft')!.getAttribute('data-proposal')).toBe('true');
+    expect(root.querySelector('.whole')!.firstElementChild!.contains(block)).toBe(true);
+    // Never a bare "the mark" the player could take for another one.
+    expect(text(block)).not.toMatch(/\bthe mark\b/i);
+
+    // The cost on: both ways to finish, what each counts opened on demand; a
+    // chance to lose the Bloodmark in the warning ink.
+    const costed = fixtureView('craft-mark-offer');
+    costed.prices = fixtureView('prices-ready').prices;
+    const c = costed.craft.guiding!.mark_offer!;
+    delete c.cost_off;
+    c.marked = { label: 'With the Bloodmark', text: 'at least 9 Exalted Orbs', detail: ['Not counting 1 Bloodvial of Rithva (no price).'] };
+    c.kept = { label: 'This route without it', text: 'about 12 Exalted Orbs', detail: [] };
+    c.risks = [{ text: 'Orb of Annulment may take the Bloodmark 1 in 4 (~25%): it.', warning: true }];
+    const on = (await render(costed)).root.querySelector('.mark-offer')!;
+    expect(texts(on, '.mark-cost .cost-entry')).toEqual([
+      'With the Bloodmark: at least 9 Exalted Orbs',
+      'This route without it: about 12 Exalted Orbs',
+    ]);
+    const counted = [...on.querySelectorAll<HTMLDetailsElement>('.mark-cost details')];
+    expect(counted).toHaveLength(1);
+    expect(counted[0].open).toBe(false);
+    expect(text(counted[0].querySelector('summary'))).toBe('What it counts');
+    expect(texts(counted[0], 'p')).toEqual(c.marked.detail);
+    expect(on.querySelectorAll('[data-warning="true"]')).toHaveLength(1);
+
+    // The cost on and the prices not read: the prices' own line.
+    const unread = fixtureView('craft-mark-offer');
+    unread.prices = fixtureView('prices-none').prices;
+    delete unread.craft.guiding!.mark_offer!.cost_off;
+    const none = (await render(unread)).root.querySelector('.mark-offer')!;
+    expect(facts(none).at(-1)).toEqual(['Cost', [unread.prices!.line]]);
+
+    // With a better route too: it comes first, in the same scroll.
+    const both = fixtureView('craft-better-route');
+    both.craft.guiding!.mark_offer = o;
+    const slots = (await render(both)).root.querySelectorAll('.whole > .proposal-slot');
+    expect([...slots].map((s) => s.firstElementChild!.className.split(' ')[0])).toEqual(['proposal', 'mark-offer']);
+  });
+
+  it('mark_offer_sends_its_choice_and_places_focus', { timeout: 15_000 }, async () => {
+    const view = fixtureView('craft-mark-offer');
+    const { root, bridge } = await render(view);
+    const title = root.querySelector('.mark-offer h2')!;
+    const [mark, keep] = [...root.querySelectorAll<HTMLButtonElement>('.mark-offer button')];
+    expect([text(mark), text(keep)]).toEqual(['Mark it and go on', 'Keep this route']);
+    for (const b of [mark, keep]) {
+      expect(b.classList.contains('primary')).toBe(false);
+      expect(b.getAttribute('aria-describedby')).toBe(title.id);
+    }
+
+    // Refused: everything stays, focus on the button.
+    mark.focus();
+    click(mark);
+    expect(bridge.calls).toEqual([
+      { name: 'switch_route', args: { blueprint: view.craft.guiding!.mark_offer!.blueprint } },
+    ]);
+    const refused = fixtureView('craft-mark-offer');
+    refused.status = { kind: 'error', text: "! Can't switch route: the engine cannot start it on this item." };
+    bridge.pushView(refused);
+    await settle();
+    expect(document.activeElement).toBe(button(root, 'Mark it and go on'));
+
+    // Taken: the mark step, the focus on its heading; its instruction names
+    // the vial and asks for a grab.
+    click(button(root, 'Mark it and go on')!);
+    const taken = fixtureView('craft-mark-step');
+    bridge.pushView(taken);
+    await settle();
+    expect(root.querySelector('.mark-offer')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.craft [data-mode-heading]'));
+    const said = text(root.querySelector('.card .instruction'));
+    expect(said).toBe(taken.craft.guiding!.step!.step.instruction);
+    expect(said).toMatch(/^Bloodvial of .+ which becomes a Bloodmark; then grab the item$/);
+
+    // Kept.
+    const other = await render(fixtureView('craft-mark-offer'));
+    const k = button(other.root, 'Keep this route')!;
+    k.focus();
+    click(k);
+    expect(other.bridge.calls).toEqual([{ name: 'keep_route', args: {} }]);
+    const kept = fixtureView('craft-mark-offer');
+    delete kept.craft.guiding!.mark_offer;
+    other.bridge.pushView(kept);
+    await settle();
+    expect(document.activeElement).toBe(other.root.querySelector('.craft [data-mode-heading]'));
+
+    // Negative control: cleared with no button pressed, it moves no focus.
+    const idle = await render(fixtureView('craft-mark-offer'));
+    const end = button(idle.root.querySelector('.end-bar')!, 'End craft')!;
+    end.focus();
+    idle.bridge.pushView(kept);
+    await settle();
+    expect(document.activeElement).toBe(end);
+  });
+
+  it('forge_and_mark_loss_lines_are_the_steps_own', { timeout: 15_000 }, async () => {
+    const view = fixtureView('craft-forge');
+    const step = view.craft.guiding!.step!.step;
+    const { root } = await render(view);
+    const card = root.querySelector('.card')!;
+    expect(text(card.querySelector('.final .label'))).toBe('Final');
+    expect(text(card.querySelector('.final .line'))).toBe(step.forge!.warning);
+    expect(text(card.querySelector('.forge-outcomes .label'))).toBe('Outcome');
+    expect(texts(card, '.forge-outcomes li')).toEqual(step.forge!.outcomes);
+    expect(card.querySelector('.mark-loss')).toBeNull();
+
+    // A step before the forge that may take a Bloodmark, a target too: two
+    // Risk lines, this one second.
+    const lossy = fixtureView('craft-guiding');
+    const s = lossy.craft.guiding!.step!.step;
+    s.risk = 'Takes a target 1 in 2: it.';
+    s.mark_loss = 'May take the Bloodmark 1 in 4 (~25%): it.';
+    const at = (await render(lossy)).root.querySelector('.card')!;
+    expect(texts(at, '.risk')).toEqual([`Risk ${s.risk}`, `Risk ${s.mark_loss}`]);
+    expect(at.querySelector('.final, .forge-outcomes')).toBeNull();
+    // The overlay shows the step and none of these lines.
+    for (const v of [view, lossy, fixtureView('craft-mark-offer')]) {
+      const o = await renderComponent(Overlay, { bridge: fakeBridge(v) }, () => true);
+      mounted.push(o);
+      expect(text(o.root)).not.toMatch(/Forging is final|May take|Mark the missed/);
+    }
   });
 });

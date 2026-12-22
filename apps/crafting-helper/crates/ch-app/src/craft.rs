@@ -153,6 +153,19 @@
 //!   the reading, and `craft: windfalls not read at <step>: aims unknown`
 //!   ([`Craft::windfall_line`]). Mod ids, step ids and the engine's words
 //!   only, never item text.
+//! - **The offer to mark a missed modifier** (1.0.4, [`crate::marks`],
+//!   docs/models/crafting-slots-spec.md § "Marks as recovery"): after a kept
+//!   outcome that leaves the guide active or stuck, the engine says whether
+//!   the craft's marks switch, off when a craft starts and held by the guide,
+//!   would make a mark step the next one. [`Craft::switch_route`] with the
+//!   guide's own blueprint takes the offer (no proposal ever names that
+//!   blueprint): the switch goes on and the route is planned again from the
+//!   item, history cleared. [`Craft::keep_route`] dismisses it with any
+//!   proposal shown; the next kept outcome replaces or clears it. Wherever
+//!   the guide's blocked list plans something, its switch does too. An
+//!   outcome that raised one logs `craft: mark offered: <currency id>`, one
+//!   whose reading the engine refused `craft: mark offer refused: <why>`
+//!   ([`Craft::offer_line`]).
 //!
 //! The copy marked Rust's in `docs/crafting-helper/ui-design.md` §
 //! "Rust-produced copy" is made here: a step's instruction and target
@@ -180,7 +193,9 @@ use ch_engine::{
     EssenceSwap, FractureGamble, GambleTarget, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
     Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod, Windfall, WindfallWhy,
 };
+use ch_watch::StepChange;
 
+use crate::marks::{self, Offered};
 use crate::prices::{NoPrice, Prices};
 use crate::settings::CatalogueEntry;
 use crate::trade::CraftTargets;
@@ -227,6 +242,28 @@ pub(crate) struct Guiding {
     /// What the last kept outcome's windfall reading came to, for its
     /// `diag.log` line ([`Craft::windfall_line`]).
     reading: Reading,
+    /// The offer to mark a missed modifier (1.0.4) the last kept outcome
+    /// raised, or why the engine refused to say. The next kept outcome
+    /// replaces it, `keep_route` and a switch clear it.
+    offer: Result<Option<Offered>, String>,
+}
+
+impl Guiding {
+    /// A route just started on `item`, nothing proposed or offered; its
+    /// history is empty (a state-ordered route numbers its steps from it).
+    fn on(started: Started, item: Grabbed) -> Guiding {
+        let Started { guide, route, next } = started;
+        Guiding {
+            guide,
+            route,
+            item,
+            next,
+            history: Vec::new(),
+            proposal: None,
+            reading: Reading::Quiet,
+            offer: Ok(None),
+        }
+    }
 }
 
 /// What a kept outcome's windfall reading came to ([`keep`]), for the line
@@ -288,7 +325,7 @@ impl Raised {
             gamble,
             gamble_refused,
             others: engine
-                .plan(item, targets, blocked)
+                .plan_with_marks(item, targets, blocked, guide.marks)
                 .map(|plan| {
                     plan.routes
                         .into_iter()
@@ -995,18 +1032,10 @@ impl Craft {
             return Err("no route reaches these targets".to_string());
         };
         let id = route.blueprint.clone();
-        let Started { guide, route, next } = engine
+        let started = engine
             .start(&id, &grabbed.item, &targets, &blocked)
             .map_err(|e| e.to_string())?;
-        self.mode = Mode::Guiding(Box::new(Guiding {
-            guide,
-            route,
-            item: grabbed,
-            next,
-            history: Vec::new(),
-            proposal: None,
-            reading: Reading::Quiet,
-        }));
+        self.mode = Mode::Guiding(Box::new(Guiding::on(started, grabbed)));
         Ok(Done {
             diag: format!("craft: accepted {id}"),
             status: "Craft started.".to_string(),
@@ -1041,11 +1070,58 @@ impl Craft {
         }
     }
 
+    /// While guiding, the offer to mark a missed modifier is shown now: the
+    /// status line points at it after an outcome.
+    pub(crate) fn offer_shown(&self) -> bool {
+        matches!(&self.mode, Mode::Guiding(g) if matches!(g.offer, Ok(Some(_))))
+    }
+
+    /// While guiding, right after an outcome was kept: the `diag.log` line
+    /// of the offer it raised, or of the engine's refusal to say; `None`
+    /// when it raised none. Ids and the engine's words only.
+    pub(crate) fn offer_line(&self) -> Option<String> {
+        let Mode::Guiding(g) = &self.mode else {
+            return None;
+        };
+        match &g.offer {
+            Ok(None) => None,
+            Ok(Some(offered)) => Some(format!("craft: mark offered: {}", offered.currency())),
+            Err(why) => Some(format!("craft: mark offer refused: {why}")),
+        }
+    }
+
+    /// While guiding an active step, what that step, as shown, can do to the
+    /// item ([`marks::step_change`]); nothing known otherwise.
+    pub(crate) fn step_change(&self, engine: Option<&Engine>) -> StepChange {
+        match &self.mode {
+            Mode::Guiding(g) => shown_step(engine, g)
+                .map(|s| marks::step_change(&s.step))
+                .unwrap_or_default(),
+            _ => StepChange::default(),
+        }
+    }
+
+    /// While guiding, no hover can give the current step's result: the item
+    /// holds a Forgemark or Bloodmark, or the step leaves or finishes one.
+    pub(crate) fn grab_only(&self) -> bool {
+        let Mode::Guiding(g) = &self.mode else {
+            return false;
+        };
+        let step = match &g.next {
+            Next::Step { step } => marks::marks_or_forges(step),
+            _ => false,
+        };
+        step || g.item.item.has_bench_mark()
+    }
+
     /// `switch_route`: only while a proposal is shown, to one of its
     /// alternatives; starts that route on the item now with the guide's
-    /// targets and blocked list (the base price is the craft's, kept), the
-    /// history cleared. Refused, the craft unchanged, otherwise or when the
-    /// engine cannot start it.
+    /// targets, blocked list and marks switch (the base price is the
+    /// craft's, kept), the history cleared. While the offer to mark a missed
+    /// modifier is shown, the guide's own blueprint, which no proposal
+    /// names, takes the offer: the marks switch goes on and the route is
+    /// planned again from the item now, the history cleared too. Refused,
+    /// the craft unchanged, otherwise or when the engine cannot start it.
     pub(crate) fn switch_route(
         &mut self,
         engine: Option<&Engine>,
@@ -1056,40 +1132,51 @@ impl Craft {
             return Err("no craft is in progress".to_string());
         };
         let engine = engine.ok_or("the shipped blueprints did not load")?;
+        if let Ok(Some(offered)) = &g.offer {
+            if blueprint == g.guide.blueprint {
+                let started = offered.take(engine, &g.guide, &g.item.item)?;
+                **g = Guiding::on(started, g.item.clone());
+                return Ok(Done {
+                    diag: "craft: marks on".to_string(),
+                    status: marks::MARKS_ON.to_string(),
+                });
+            }
+        }
         let proposal =
             proposal_view(Some(engine), g, costing).ok_or("no better route is proposed")?;
         let Some(alt) = proposal.alternatives.iter().find(|a| a.blueprint == blueprint) else {
             return Err(format!("`{blueprint}` is not a route the proposal offers"));
         };
-        let Started { guide, route, next } = engine
-            .start(blueprint, &g.item.item, &g.guide.targets, &g.guide.blocked)
+        let started = engine
+            .start_with_marks(
+                blueprint,
+                &g.item.item,
+                &g.guide.targets,
+                &g.guide.blocked,
+                g.guide.marks,
+            )
             .map_err(|e| e.to_string())?;
         let title = alt.title.clone();
-        **g = Guiding {
-            guide,
-            route,
-            item: g.item.clone(),
-            next,
-            // A state-ordered route numbers its steps from the history.
-            history: Vec::new(),
-            proposal: None,
-            reading: Reading::Quiet,
-        };
+        **g = Guiding::on(started, g.item.clone());
         Ok(Done {
             diag: format!("craft: switched to {blueprint}"),
             status: format!("Route switched: {title}. This craft's history is cleared."),
         })
     }
 
-    /// `keep_route`: dismisses the proposal shown, until the next windfall.
+    /// `keep_route`: dismisses the proposal shown, until the next windfall,
+    /// and the offer to mark a missed modifier, until the next outcome that
+    /// raises one.
     pub(crate) fn keep_route(&mut self, engine: Option<&Engine>, costing: Option<&Costing>) -> CommandResult {
         let Mode::Guiding(g) = &mut self.mode else {
             return Err("no craft is in progress".to_string());
         };
-        if proposal_view(engine, g, costing).is_none() {
+        let offered = matches!(g.offer, Ok(Some(_)));
+        if !offered && proposal_view(engine, g, costing).is_none() {
             return Err("no better route is proposed".to_string());
         }
         g.proposal = None;
+        g.offer = Ok(None);
         Ok(Done {
             diag: "craft: kept the route".to_string(),
             status: "Kept the current route.".to_string(),
@@ -1301,6 +1388,10 @@ fn observe(
             if let Some(raised) = g.proposal.take() {
                 g.proposal = Some(Raised::new(engine, &g.guide, &g.item.item, raised.windfalls));
             }
+            // So is an offer; one dismissed stays away.
+            if matches!(g.offer, Ok(Some(_))) {
+                g.offer = Offered::new(engine, &g.guide, &g.item.item);
+            }
             return GrabEffect::MatchesScreen;
         }
         _ => {}
@@ -1465,6 +1556,7 @@ fn keep(
     };
     g.proposal = (!windfalls.is_empty()).then(|| Raised::new(engine, &guide, &after.item, windfalls));
     g.reading = reading;
+    g.offer = Offered::new(engine, &guide, &after.item);
     g.history.push(HistoryEntry {
         number,
         step: outcome.step.clone(),
@@ -2039,7 +2131,13 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
                 .filter(|_| blueprint.is_some_and(|b| b.order() == Order::State))
                 .and_then(|engine| {
                     let started = engine
-                        .start(&g.guide.blueprint, item, own, &g.guide.blocked)
+                        .start_with_marks(
+                            &g.guide.blueprint,
+                            item,
+                            own,
+                            &g.guide.blocked,
+                            g.guide.marks,
+                        )
                         .ok()?;
                     let first = started.route.steps.into_iter().next()?;
                     (first.id == shown.step.id).then_some(first)
@@ -2092,6 +2190,8 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
                     reach: None,
                     outcomes: Vec::new(),
                     cost: None,
+                    mark_loss: None,
+                    forge: None,
                 },
             ))
         }
@@ -2108,6 +2208,10 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
         // The app's: the screen watch's state is not the craft's.
         watch: None,
         proposal: proposal_view(engine, g, costing),
+        mark_offer: match &g.offer {
+            Ok(Some(offered)) => offered.view(&g.guide, item, costing),
+            _ => None,
+        },
     }
 }
 
@@ -2906,7 +3010,10 @@ fn step_line(
         odds: step.odds.as_ref().map(odds_percent),
         odds_detail: step.odds.as_ref().map(odds_detail),
         fallback: joined_fallback(
-            desecration_fallback_line(step),
+            joined_fallback(
+                marks::forgemark_fallback_line(step),
+                desecration_fallback_line(step),
+            ),
             blueprint
                 .filter(|_| !shown.by_level)
                 .and_then(|b| match b.order() {
@@ -2929,6 +3036,8 @@ fn step_line(
         // The caller's: only the preview's projection and the guide's
         // current step know their expected uses.
         cost: None,
+        mark_loss: marks::mark_loss_line(step),
+        forge: marks::forge_view(step),
     }
 }
 
@@ -2965,12 +3074,13 @@ pub fn desecration_fallback_line(step: &StepView) -> Option<String> {
     Some(format!("{used} instead of a desecration: {why}"))
 }
 
-/// A step's one fallback line: the desecration's first, then the passed-over
-/// alternative's, joined by `; `.
-fn joined_fallback(desecration: Option<String>, alternative: Option<String>) -> Option<String> {
-    match (desecration, alternative) {
-        (Some(d), Some(a)) => Some(format!("{d}; {a}")),
-        (d, a) => d.or(a),
+/// A step's one fallback line: a Forgemark's first
+/// ([`marks::forgemark_fallback_line`]), then the desecration's, then the
+/// passed-over alternative's, joined by `; `.
+fn joined_fallback(first: Option<String>, then: Option<String>) -> Option<String> {
+    match (first, then) {
+        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
+        (a, b) => a.or(b),
     }
 }
 
@@ -3037,7 +3147,7 @@ fn mod_side(kind: Kind) -> ModSide {
 }
 
 /// A data modifier's lines, values as `#`, joined by ` / `.
-fn mod_text(lines: &[String]) -> String {
+pub(crate) fn mod_text(lines: &[String]) -> String {
     lines.join(" / ")
 }
 
@@ -3050,7 +3160,7 @@ fn mod_text_of(item: &Item, id: &str) -> String {
 }
 
 /// A catalogue id's English name, or the id.
-fn currency_name(id: &str) -> String {
+pub(crate) fn currency_name(id: &str) -> String {
     catalogue_item(id).map_or_else(|| id.to_string(), |c| c.name.clone())
 }
 
@@ -3150,6 +3260,10 @@ pub fn step_targets(step: &StepView, item: &Item) -> Vec<String> {
 /// modifier, and the targets it may place when it has any
 /// ([`necromancy_instruction`]).
 ///
+/// A mark step says what it marks and what that becomes
+/// ([`marks::mark_instruction`]), the Forgemaster's Bench its `say`; both
+/// say to grab the item after them.
+///
 /// Any other step (no target left, or a manual step) keeps the blueprint's
 /// `say`.
 pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> String {
@@ -3161,6 +3275,13 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
         {
             return said;
         }
+    }
+    if let Some(said) = marks::mark_instruction(step) {
+        return said;
+    }
+    if step.goal == Goal::Forge {
+        // The watch cannot read what the bench leaves.
+        return format!("{}; then grab the item", step.say);
     }
     if step.goal == Goal::RemoveUnwanted {
         if let Some(action) = &step.action {
@@ -3224,7 +3345,7 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
             format!("{uses} for {}", word_list(&each, "or"))
         }
     };
-    match step.swap.as_ref().and_then(swap_words) {
+    match step.swap.as_ref().and_then(|swap| swap_words(swap, step, item)) {
         Some(swap) => format!("{said}; {swap}"),
         None => said,
     }
@@ -3237,12 +3358,19 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
 /// - `it removes the unrevealed desecrated suffix or +10(9-12) to
 ///   Dexterity, one at random; +23(21-25)% to Fire Resistance is fractured
 ///   and stays`;
-/// - `it removes +10(9-12) to Dexterity; …` (one candidate: certain).
-fn swap_words(swap: &EssenceSwap) -> Option<String> {
+/// - `it removes +10(9-12) to Dexterity; …` (one candidate: certain);
+/// - `it removes +10(9-12) to Dexterity or the Bloodmark, one at random`
+///   ([`marks::swap_marks`]; the step's `mark_loss` line gives the chance).
+fn swap_words(swap: &EssenceSwap, step: &StepView, item: &Item) -> Option<String> {
     if swap.removes.is_empty() {
         return None;
     }
-    let removes: Vec<String> = swap.removes.iter().map(swap_mod_words).collect();
+    let removes: Vec<String> = swap
+        .removes
+        .iter()
+        .zip(marks::swap_marks(&swap.removes, step.mark_loss.as_ref(), item))
+        .map(|(m, mark)| mark.unwrap_or_else(|| swap_mod_words(m)))
+        .collect();
     let mut said = format!("it removes {}", word_list(&removes, "or"));
     if removes.len() > 1 {
         said.push_str(", one at random");
@@ -3303,11 +3431,16 @@ pub fn survival_line(step: &StepView, item: &Item, wanted: &[Target]) -> Option<
         hits_in_total(&survival.odds)
     );
     // "Stays": the removal took the first non-target it may take that is
-    // on the item as read; "goes": it took the unrevealed one.
-    let stays_item = swap
-        .removes
-        .iter()
-        .find(|m| !m.unrevealed && !m.desecrated && m.target.is_none() && !m.lines.is_empty())
+    // on the item as read, a Bloodmark only when there is no other; "goes":
+    // it took the unrevealed one.
+    let taken = || {
+        swap.removes
+            .iter()
+            .filter(|m| !m.unrevealed && !m.desecrated && m.target.is_none() && !m.lines.is_empty())
+    };
+    let stays_item = taken()
+        .find(|m| !marks::is_mark_of(item, m))
+        .or_else(|| taken().next())
         .map_or_else(
             || item.clone(),
             |taken| without_modifier(item, |m| mod_lines(m) == taken.lines),
@@ -3346,7 +3479,7 @@ pub fn survival_line(step: &StepView, item: &Item, wanted: &[Target]) -> Option<
 
 /// Known odds as `<hits> in <total>`; unknown odds in [`odds_percent`]'s
 /// form.
-fn hits_in_total(odds: &Odds) -> String {
+pub(crate) fn hits_in_total(odds: &Odds) -> String {
     match odds {
         Odds::Known { hits, total, .. } => format!("{hits} in {total}"),
         Odds::Unknown { .. } => odds_percent(odds),
@@ -3503,7 +3636,7 @@ fn names_its_side(action: &ChosenAction) -> bool {
 }
 
 /// The currency, `with` each omen.
-fn uses_words(action: &ChosenAction) -> String {
+pub(crate) fn uses_words(action: &ChosenAction) -> String {
     let mut uses = action.name.clone();
     if !action.omen_names.is_empty() {
         uses.push_str(" with ");
@@ -3576,8 +3709,11 @@ fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) ->
         };
     }
     let floors = target_floors(item, wanted);
+    // A Forgemark or Bloodmark is no modifier to be rid of: the step's
+    // `mark_loss` line says the removal may take it.
     let unwanted: Vec<String> = removable
         .iter()
+        .filter(|m| item.modifiers[m.index].bloodmark.is_none())
         .filter(|m| {
             !m.matched().is_some_and(|found| {
                 floors
@@ -3606,7 +3742,7 @@ fn target_kind(item: &Item, id: &str) -> Option<Side> {
     })
 }
 
-fn side_word(side: Side) -> &'static str {
+pub(crate) fn side_word(side: Side) -> &'static str {
     match side {
         Side::Prefix => "prefix",
         Side::Suffix => "suffix",
@@ -3614,7 +3750,7 @@ fn side_word(side: Side) -> &'static str {
 }
 
 /// `a`, `a <last> b`, `a, b <last> c`.
-fn word_list(items: &[String], last: &str) -> String {
+pub(crate) fn word_list(items: &[String], last: &str) -> String {
     match items {
         [] => String::new(),
         [one] => one.clone(),
@@ -4137,8 +4273,14 @@ pub(crate) fn state_branch_lines(
     let starts_here = |steps: &[StepView]| steps.first().is_some_and(|s| s.id == step_id);
     let now = engine
         .and_then(|e| {
-            e.start(&g.guide.blueprint, item, targets, &g.guide.blocked)
-                .ok()
+            e.start_with_marks(
+                &g.guide.blueprint,
+                item,
+                targets,
+                &g.guide.blocked,
+                g.guide.marks,
+            )
+            .ok()
         })
         .map(|started| started.route.steps)
         .filter(|steps| starts_here(steps));
@@ -4935,6 +5077,9 @@ pub(crate) fn route_cost_view(
     });
     if !left_out.is_empty() {
         detail.push(format!("Not counting {}.", word_list(&left_out, "and")));
+    }
+    if cost::forges(&route.steps) {
+        detail.push(cost::BENCH_NOT_COUNTED.to_string());
     }
     detail.extend(amounts.iter().filter_map(|a| a.missing.clone()));
     // A total carries the chance's label, in the chance's own words.
