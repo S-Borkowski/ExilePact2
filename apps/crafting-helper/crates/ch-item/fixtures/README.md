@@ -85,6 +85,18 @@ Measured from the owner's equipment pastes in `real/` (2026-10-28):
   (kept in the value text);
 - plain `Ctrl+C` gives the same advanced text as `Ctrl+Alt+C` (one item).
 
+Measured from the owner's amulet, copied before and after forging
+(2026-12-22, `real/amulets-magic-bloodmark-advanced.txt` and
+`real/amulets-magic-bloodforged-advanced.txt`): a Bloodmark is a suffix header
+with an empty name, `""`, over a line naming the vial that ends
+` — Unscalable Value`, and is read as a Bloodmark; the forged one is a named
+`Fractured Suffix Modifier` and is not. The other vials (Komaki, Eldra,
+Sevira) have not been copied; they are read by the same form, with any name.
+
+A Forgemark has not been copied from the game. Its text is not measured and
+the parser does not guess it: no fixture holds one, and the parser's tests
+only pin that a made-up line is no mark.
+
 Corrected after the real pastes: every `{ Implicit Modifier }` line in the
 advanced constructed files had an `(implicit)` marker, and the revealed
 desecrated suffix in `gloves-rare-fractured-desecrated.txt` a

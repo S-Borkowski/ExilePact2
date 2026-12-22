@@ -51,7 +51,10 @@ enchant and corruption ones are left out):
 The result carries the data modifier id, its section and family, the derived
 tier, the tier's modifier level (what whittling compares), the game's
 `Tier:` and the fractured, desecrated and unrevealed flags; or `Unmatched`
-with the reason. An unrevealed modifier is never joined.
+with the reason. An unrevealed modifier is never joined. Nor is a Bloodmark
+not yet forged: its reason is `Unmatched::BenchMark` (`bench-mark` when
+serialised), not `NoCandidate`. A forged one is a Bloodforged modifier, which
+the data does not hold, so it stays `NoCandidate`.
 
 Measured on the five distinct real items in `ch-item`'s `fixtures/real/`,
 copied before patch 1.0: 16 of the 18 explicit modifiers join to one data

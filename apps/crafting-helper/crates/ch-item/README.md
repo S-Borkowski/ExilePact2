@@ -47,9 +47,26 @@ the first non-blank line is not `Item Class: …`. The item holds:
   ` — Unscalable Value` removed, a leading `+` kept), its values with their
   roll ranges, the unscalable flag and its markers (`(implicit)`, `(rune)`,
   `(enchant)`, `(fractured)`, `(desecrated)`, `(crafted)`);
+- for a Bloodmark not yet forged, `Modifier::bloodmark`: the vial's name from
+  its line (below, § "Bloodmarks and Forgemarks");
 - the item flags corrupted, mirrored and unidentified, and queries for M4:
-  `has_fractured`, `has_desecrated`, `has_unrevealed`, `prefix_count`,
-  `suffix_count`.
+  `has_fractured`, `has_desecrated`, `has_unrevealed`, `has_bench_mark`,
+  `prefix_count`, `suffix_count`.
+
+## Bloodmarks and Forgemarks
+
+A modifier is read as a Bloodmark only in the one form the game was seen to
+copy (the owner's amulet, 2026-12-22): a suffix whose header quotes an empty
+name, `""`, with no other flag, over one line with no value that reads
+`Bloodmarked by`, the vial's name and ` — Unscalable Value`. Any vial's name is
+taken; only Rithva's has been seen. A line that differs in any of these stays
+an ordinary modifier. The rest of the modifier (side, tier, lines) is read as
+for any other, and `Item::has_bench_mark` says whether the item holds one.
+
+Forged, it is an ordinary fractured modifier with its own name, and no
+Bloodmark. **How the game copies a Forgemark is not measured, so the parser
+does not recognise one**: it reads as an ordinary modifier, or is reported,
+whatever its text turns out to be.
 
 ## Nothing is dropped: unparsed lines
 
@@ -95,6 +112,9 @@ read the same way. From two more the same day (`fixtures/real/`): a
 Bloodmark is `{ Suffix Modifier "" (Tier: 1) }` over `Bloodmarked by Rithva`,
 its empty name read as no name; a forged one has the header word `Fractured`
 and the item a last line `Fractured Item`.
+
+Not measured, and not guessed either: a Forgemark's copy (§ "Bloodmarks and
+Forgemarks").
 
 Still guesses: the other class strings, the `Requirements:` block, the line
 markers other than `(rune)`, the `Enchant` header kind, the header word

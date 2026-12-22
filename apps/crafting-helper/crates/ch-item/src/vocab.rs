@@ -130,6 +130,20 @@ pub(crate) fn names_unrevealed(template: &str) -> bool {
         || (template.starts_with("Unrevealed ") && template.ends_with(MODIFIER_WORD))
 }
 
+/// The words of a Bloodmark's line before the vial's name (measured on one
+/// amulet, 2026-12-22, for the vial Rithva; the other vials are read by the
+/// same form). How a Forgemark is copied is not measured, so it has no entry.
+const BLOODMARKED_BY: &str = "Bloodmarked by ";
+
+/// The vial a Bloodmark's line names. Takes the line's template, so
+/// ` — Unscalable Value` is already removed.
+pub(crate) fn bloodmark_vial(template: &str) -> Option<&str> {
+    template
+        .strip_prefix(BLOODMARKED_BY)
+        .map(str::trim)
+        .filter(|vial| !vial.is_empty())
+}
+
 /// A requirement attribute, by its short or long name (guesses).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Attribute {

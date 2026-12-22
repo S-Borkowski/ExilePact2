@@ -162,6 +162,99 @@ fn a_veiled_header_over_a_desecrated_side_line_is_an_unrevealed_modifier() {
 }
 
 #[test]
+fn a_bloodmark_is_recognised_by_its_measured_form() {
+    // The form of the owner's amulet (2026-12-22), beside a plain modifier.
+    let item = with_mods(
+        "{ Prefix Modifier \"Hale\" (Tier: 4) }\n+62(60-69) to maximum Life\n{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value",
+    );
+    assert!(item.report.unparsed.is_empty() && item.report.partial.is_empty());
+    assert!(item.has_bench_mark());
+    let [plain, mark] = item.modifiers.as_slice() else {
+        panic!("two modifiers: {:?}", item.modifiers);
+    };
+    assert_eq!(plain.bloodmark, None);
+    assert_eq!(mark.bloodmark.as_deref(), Some("Rithva"));
+    // The rest of it is read as before.
+    assert_eq!((mark.kind, mark.tier), (ModKind::Suffix, Some(1)));
+    assert_eq!(mark.affix_name, None);
+    assert!(!mark.fractured && !mark.desecrated && !mark.unrevealed && !mark.crafted);
+    assert_eq!(mark.lines.len(), 1);
+    assert_eq!(mark.lines[0].template, "Bloodmarked by Rithva");
+
+    // Also when another modifier follows it.
+    let first = with_mods(
+        "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n{ Suffix Modifier \"of the Bear\" (Tier: 5) }\n+15(13-16) to Strength",
+    );
+    let marks: Vec<bool> = first
+        .modifiers
+        .iter()
+        .map(|m| m.bloodmark.is_some())
+        .collect();
+    assert_eq!(marks, [true, false]);
+}
+
+#[test]
+fn a_bloodmark_of_another_vial_reads_by_the_same_form() {
+    for vial in ["Komaki", "Eldra", "Sevira"] {
+        let item = with_mods(&format!(
+            "{{ Suffix Modifier \"\" (Tier: 1) }}\nBloodmarked by {vial} — Unscalable Value"
+        ));
+        assert_eq!(item.modifiers[0].bloodmark.as_deref(), Some(vial));
+        assert!(item.has_bench_mark());
+    }
+}
+
+#[test]
+fn a_line_that_only_resembles_a_bloodmark_is_no_mark() {
+    const HEADER: &str = "{ Suffix Modifier \"\" (Tier: 1) }";
+    const LINE: &str = "Bloodmarked by Rithva — Unscalable Value";
+    let marked = |header: &str, lines: &str| {
+        let item = with_mods(&format!("{header}\n{lines}"));
+        assert_eq!(item.modifiers.len(), 1, "{header} over {lines}");
+        assert_eq!(item.has_bench_mark(), item.modifiers[0].bloodmark.is_some());
+        item.has_bench_mark()
+    };
+    // Control: the form itself, through the same check.
+    assert!(marked(HEADER, LINE));
+
+    for header in [
+        "{ Suffix Modifier \"of Blood\" (Tier: 1) }",
+        "{ Suffix Modifier (Tier: 1) }",
+        "{ Prefix Modifier \"\" (Tier: 1) }",
+        "{ Fractured Suffix Modifier \"\" (Tier: 1) }",
+        "{ Desecrated Suffix Modifier \"\" (Tier: 1) }",
+        "{ Crafted Suffix Modifier \"\" (Tier: 1) }",
+    ] {
+        assert!(!marked(header, LINE), "{header}");
+    }
+    for lines in [
+        "Bloodmarked by Rithva",
+        "Bloodmarked by 2 Rithva — Unscalable Value",
+        "Bloodmarked by — Unscalable Value",
+        "Bloodmarked — Unscalable Value",
+        "Marked by Rithva — Unscalable Value",
+        "Grants Skill: Unleash — Unscalable Value",
+        "Bloodmarked by Rithva — Unscalable Value\n+10 to Strength",
+        "Bloodmarked by Rithva — Unscalable Value (crafted)",
+    ] {
+        assert!(!marked(HEADER, lines), "{lines}");
+    }
+}
+
+#[test]
+fn a_forgemark_copy_is_not_guessed() {
+    // How the game copies a Forgemark is not measured. This line is made up
+    // for the test: it must read as an ordinary modifier, not as a mark.
+    let item =
+        with_mods("{ Suffix Modifier \"\" (Tier: 1) }\nMade-up Forgemark line — Unscalable Value");
+    assert!(!item.has_bench_mark());
+    let m = &item.modifiers[0];
+    assert_eq!((m.kind, m.tier), (ModKind::Suffix, Some(1)));
+    assert_eq!(m.bloodmark, None);
+    assert_eq!(m.lines[0].template, "Made-up Forgemark line");
+}
+
+#[test]
 fn corruption_enhancement_header_is_a_corruption_modifier() {
     // Measured (owner's pastes, 2026-10-28): a header with no `Modifier`
     // word, in its own section above the explicit modifiers.

@@ -184,12 +184,15 @@ impl Parser {
     /// marker says what it is.
     fn modifier_section(&mut self, s: usize, lines: &[(usize, &str)]) {
         let mut current: Option<Modifier> = None;
+        // Whether the current header quotes an empty affix name.
+        let mut empty_name = false;
         for &(i, t) in lines {
             if line::is_header(t) {
                 if let Some(m) = current.take() {
-                    self.item.modifiers.push(m);
+                    self.push_under_header(m, empty_name);
                 }
                 let h = line::parse_header(t);
+                empty_name = h.empty_name;
                 let mut m = Modifier::bare(h.kind);
                 m.affix_name = h.affix_name;
                 m.tier = h.tier;
@@ -260,8 +263,17 @@ impl Parser {
             }
         }
         if let Some(m) = current {
-            self.item.modifiers.push(m);
+            self.push_under_header(m, empty_name);
         }
+    }
+
+    /// Keeps a modifier whose header and lines are all read; only then can
+    /// it be told to be a Bloodmark.
+    fn push_under_header(&mut self, mut m: Modifier, empty_name: bool) {
+        if empty_name {
+            m.bloodmark = bloodmark(&m).map(str::to_string);
+        }
+        self.item.modifiers.push(m);
     }
 
     /// Properties, item level, quality, requirements, sockets and flag lines.
@@ -550,6 +562,25 @@ fn set_flag(m: &mut Modifier, marker: Marker) {
         Marker::Crafted => m.crafted = true,
         Marker::Implicit | Marker::Rune | Marker::Enchant => {}
     }
+}
+
+/// The vial's name when a modifier under an empty affix name is in the one
+/// measured Bloodmark form: a suffix with no flag, over one line with no
+/// value and no marker that ends ` — Unscalable Value` and names a vial.
+fn bloodmark(m: &Modifier) -> Option<&str> {
+    let flagged = m.fractured || m.desecrated || m.unrevealed || m.crafted;
+    let [line] = m.lines.as_slice() else {
+        return None;
+    };
+    if m.kind != ModKind::Suffix
+        || flagged
+        || !line.unscalable
+        || !line.values.is_empty()
+        || !line.markers.is_empty()
+    {
+        return None;
+    }
+    vocab::bloodmark_vial(&line.template)
 }
 
 /// `Key: value`, where the key starts with a capital and holds only letters,

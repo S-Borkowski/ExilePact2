@@ -38,6 +38,8 @@ pub(crate) fn is_modifier_header(line: &str) -> bool {
 pub(crate) struct Header {
     pub kind: ModKind,
     pub affix_name: Option<String>,
+    /// The header quotes an empty name, `""`, as a Bloodmark's does.
+    pub empty_name: bool,
     pub tier: Option<u32>,
     pub tags: Vec<String>,
     pub fractured: bool,
@@ -53,6 +55,7 @@ pub(crate) fn parse_header(line: &str) -> Header {
     let mut h = Header {
         kind: ModKind::Unknown,
         affix_name: None,
+        empty_name: false,
         tier: None,
         tags: Vec::new(),
         fractured: false,
@@ -134,6 +137,7 @@ pub(crate) fn parse_header(line: &str) -> Header {
             Some(close) => {
                 // A Bloodmark's header has an empty name, `""`: no name.
                 h.affix_name = Some(quoted[..close].to_string()).filter(|n| !n.is_empty());
+                h.empty_name = close == 0;
                 rest = quoted[close + 1..].trim_start();
             }
             None => {

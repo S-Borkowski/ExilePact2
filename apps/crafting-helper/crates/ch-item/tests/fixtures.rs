@@ -75,6 +75,8 @@ fn real_amulet_with_a_bloodmark() {
     assert_eq!(mark.lines[0].template, "Bloodmarked by Rithva");
     assert!(mark.lines[0].unscalable && mark.lines[0].values.is_empty());
     assert!(!mark.desecrated && !mark.fractured && !mark.crafted);
+    assert_eq!(mark.bloodmark.as_deref(), Some("Rithva"));
+    assert!(item.has_bench_mark());
 }
 
 #[test]
@@ -88,6 +90,13 @@ fn real_amulet_with_the_bloodmark_forged() {
     assert_eq!(forged.affix_name.as_deref(), Some("of Blood"));
     assert_eq!(forged.lines[0].template, "Grants Skill: Unleash");
     assert!(forged.fractured && !forged.crafted && !forged.desecrated);
+}
+
+#[test]
+fn the_forged_bloodmark_is_no_mark() {
+    let item = real("amulets-magic-bloodforged-advanced.txt");
+    assert!(item.has_fractured() && !item.has_bench_mark());
+    assert!(item.modifiers.iter().all(|m| m.bloodmark.is_none()));
 }
 
 #[test]

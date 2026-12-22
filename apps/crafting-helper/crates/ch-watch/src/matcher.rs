@@ -1137,6 +1137,7 @@ fn read_item(item: &Item, rarity: Rarity, reads: &[ReadMod]) -> Item {
                 desecrated: before.map_or(r.desecrated, |m| m.desecrated),
                 unrevealed: false,
                 crafted: before.is_some_and(|m| m.crafted),
+                bloodmark: None,
                 header_line: None,
                 lines,
             }
