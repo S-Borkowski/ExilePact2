@@ -391,7 +391,7 @@ pub struct Item {
     pub corrupted: bool,
     pub mirrored: bool,
     pub unidentified: bool,
-    /// The `Corrupted` / `Mirrored` / `Unidentified` lines.
+    /// The `Corrupted` / `Mirrored` / `Unidentified` / `Fractured Item` lines.
     pub flag_lines: Vec<usize>,
     pub report: Report,
 }

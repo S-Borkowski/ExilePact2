@@ -16,4 +16,5 @@ Item Level: 76
 +75(70-84) to maximum Life
 { Suffix Modifier "of the Furnace" (Tier: 4) — Elemental, Fire, Resistance }
 +28(26-30)% to Fire Resistance
-{ Unrevealed Desecrated Suffix Modifier }
+{ Suffix Modifier "Veiled" }
+Desecrated Suffix

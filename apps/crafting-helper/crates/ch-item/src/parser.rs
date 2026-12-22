@@ -278,6 +278,8 @@ impl Parser {
                     ItemFlag::Corrupted => self.item.corrupted = true,
                     ItemFlag::Mirrored => self.item.mirrored = true,
                     ItemFlag::Unidentified => self.item.unidentified = true,
+                    // The fractured modifier's own header says which.
+                    ItemFlag::Fractured => {}
                 }
                 self.item.flag_lines.push(i);
                 continue;

@@ -142,6 +142,26 @@ fn unrevealed_desecrated_modifier_is_flagged() {
 }
 
 #[test]
+fn a_veiled_header_over_a_desecrated_side_line_is_an_unrevealed_modifier() {
+    // As the game copies one (the owner's body armour, 2026-12-22).
+    let item = parse_ok(&constructed("body-armours-rare-veiled-prefix.txt"));
+    assert!(item.report.unparsed.is_empty() && item.report.partial.is_empty());
+    let m = item.modifiers.last().unwrap();
+    assert_eq!(m.kind, ModKind::Prefix);
+    assert_eq!(m.affix_name.as_deref(), Some("Veiled"));
+    assert!(m.unrevealed && m.desecrated && !m.crafted);
+    assert_eq!(item.modifiers.iter().filter(|m| m.unrevealed).count(), 1);
+
+    let suffix = with_mods("{ Suffix Modifier \"Veiled\" }\nDesecrated Suffix");
+    let m = &suffix.modifiers[0];
+    assert!(m.kind == ModKind::Suffix && m.unrevealed && m.desecrated);
+
+    // Control: a revealed desecrated modifier stays revealed.
+    let revealed = parse_ok(&constructed("body-armours-rare-revealed-desecrated.txt"));
+    assert!(revealed.has_desecrated() && !revealed.has_unrevealed());
+}
+
+#[test]
 fn corruption_enhancement_header_is_a_corruption_modifier() {
     // Measured (owner's pastes, 2026-10-28): a header with no `Modifier`
     // word, in its own section above the explicit modifiers.

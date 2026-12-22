@@ -2416,7 +2416,16 @@ release already exists, only its assets are replaced.
   (`a_revealed_desecrated_life_prefix_beside_a_held_armour_prefix_reads`,
   `a_held_armour_prefix_inside_the_hybrids_range_still_refuses_a_new_life_line`,
   over `ch-item`'s constructed `body-armours-rare-revealed-desecrated.txt`,
-  from the owner's item of 2026-12-21). It never reads
+  from the owner's item of 2026-12-21). Since 2026-12-22 a hybrid the item
+  before the step already holds, read with the same values, is that hybrid
+  even when its lines also fit two plain modifiers: Evasion 41% and Life 42
+  on a body armour used to be refused on every hover. A hybrid the item did
+  not hold, or held beside a plain modifier with one of those lines and
+  values, is still refused: grab the item, or hold Alt
+  (`a_held_hybrid_whose_lines_fit_two_plain_modifiers_reads_unchanged`,
+  `a_step_beside_a_held_hybrid_reads_as_that_steps_change`,
+  `a_hybrids_lines_the_item_does_not_hold_as_that_hybrid_stay_ambiguous`).
+  It never reads
   one as another item. An item that already held such a plain pair, with
   the same values, (an attack weapon with increased Physical Damage and an
   Accuracy prefix, an armour with a defence and Life or Mana, a caster

@@ -132,7 +132,8 @@ pub(crate) fn parse_header(line: &str) -> Header {
     if let Some(quoted) = rest.strip_prefix('"') {
         match quoted.find('"') {
             Some(close) => {
-                h.affix_name = Some(quoted[..close].to_string());
+                // A Bloodmark's header has an empty name, `""`: no name.
+                h.affix_name = Some(quoted[..close].to_string()).filter(|n| !n.is_empty());
                 rest = quoted[close + 1..].trim_start();
             }
             None => {

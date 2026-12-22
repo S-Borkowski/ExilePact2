@@ -744,3 +744,71 @@ fn a_held_armour_prefix_inside_the_hybrids_range_still_refuses_a_new_life_line()
         ReadKind::Unreadable(Unreadable::Ambiguous)
     );
 }
+
+/// The owner's body armour whose one prefix is the hybrid `#% increased
+/// Evasion Rating` with `+# to maximum Life` (2026-12-22, constructed from
+/// their advanced copy in `ch-item`'s `fixtures/constructed/`), its values
+/// inside the plain modifiers' ranges too.
+fn evasion_life_armour_text() -> String {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ch-item/fixtures/constructed/body-armours-rare-hybrid-evasion-life.txt"
+    );
+    std::fs::read_to_string(path)
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
+        .replace("\r\n", "\n")
+}
+
+const STAGS: &str = "{ Prefix Modifier \"Stag's\" (Tier: 1) — Life, Evasion }\n41(39-42)% increased Evasion Rating\n+42(42-49) to maximum Life\n";
+const POLAR_BEAR: &str = "{ Crafted Suffix Modifier \"of the Polar Bear\" (Tier: 3) — Elemental, Cold, Resistance }\n+32(31-35)% to Cold Resistance";
+
+#[test]
+fn a_held_hybrid_whose_lines_fit_two_plain_modifiers_reads_unchanged() {
+    let text = evasion_life_armour_text();
+    let item = parse(&text);
+    for alt in [false, true] {
+        let tip = tooltip(&text, alt);
+        assert_eq!(
+            classify(&read_of(&[&tip]), &item),
+            ReadKind::Unchanged,
+            "alt {alt}"
+        );
+    }
+}
+
+#[test]
+fn a_step_beside_a_held_hybrid_reads_as_that_steps_change() {
+    // The step that added the Cold Resistance suffix.
+    let text = evasion_life_armour_text();
+    assert!(text.contains(POLAR_BEAR));
+    let before = parse(&text.replace(POLAR_BEAR, ""));
+    let read = changed(classify(&read_of(&[&tooltip(&text, false)]), &before));
+    assert_eq!(key(&read), key(&parse(&text)));
+}
+
+#[test]
+fn a_hybrids_lines_the_item_does_not_hold_as_that_hybrid_stay_ambiguous() {
+    let text = evasion_life_armour_text();
+    assert!(text.contains(STAGS));
+    let tip = tooltip(&text, false);
+    let plain_evasion =
+        "{ Prefix Modifier \"Plain\" (Tier: 7) — Evasion }\n41(27-42)% increased Evasion Rating\n";
+    for (what, before) in [
+        // One step may land the hybrid, another the two plain prefixes.
+        ("no prefix", text.replace(STAGS, "")),
+        // The hybrid with another value is not the one held.
+        ("another value", text.replace("+42(42-49)", "+45(42-49)")),
+        // The hybrid beside a plain prefix with one of its lines: that
+        // prefix removed, or the hybrid swapped for a plain Life prefix.
+        (
+            "a held plain part",
+            text.replace(STAGS, &format!("{STAGS}{plain_evasion}")),
+        ),
+    ] {
+        assert_eq!(
+            classify(&read_of(&[&tip]), &parse(&before)),
+            ReadKind::Unreadable(Unreadable::Ambiguous),
+            "{what}"
+        );
+    }
+}

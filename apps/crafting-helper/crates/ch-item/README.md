@@ -88,10 +88,18 @@ Measured from the owner's six equipment pastes in `fixtures/real/`
 line and a decimal range; and that plain `Ctrl+C` gives the advanced form.
 Every one of the six parses with no unparsed and no partly understood line.
 
+Measured from a later paste of the owner's (2026-12-22): an unrevealed
+desecrated prefix is copied as `{ Prefix Modifier "Veiled" }` over the line
+`Desecrated Prefix`, and `Crafted` is a header word. `Desecrated Suffix` is
+read the same way. From two more the same day (`fixtures/real/`): a
+Bloodmark is `{ Suffix Modifier "" (Tier: 1) }` over `Bloodmarked by Rithva`,
+its empty name read as no name; a forged one has the header word `Fractured`
+and the item a last line `Fractured Item`.
+
 Still guesses: the other class strings, the `Requirements:` block, the line
-markers other than `(rune)`, the `Enchant` header kind, the header words
-`Fractured`, `Crafted` and `Unrevealed`, how an unrevealed modifier is
-shown, `Mirrored` and `Unidentified`, negative ranges, and the short form
+markers other than `(rune)`, the `Enchant` header kind, the header word
+`Unrevealed`, the line `Unrevealed Desecrated Modifier`,
+`Mirrored` and `Unidentified`, negative ranges, and the short form
 as a whole. All of these live in one table, `src/vocab.rs`, so a correction
 from a real paste changes one place; `fixtures/README.md` lists them.
 

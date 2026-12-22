@@ -25,7 +25,9 @@
 //!   key caps.
 //!
 //! When more than one reading of the lines accounts for all of them and the
-//! readings differ, the read is unreadable. An item with an unrevealed or a
+//! readings differ, the read is unreadable, except that a hybrid the item
+//! already holds with the read values is that hybrid and not the plain
+//! modifiers of its lines ([`splits_a_held_hybrid`]). An item with an unrevealed or a
 //! fractured modifier, or a tooltip showing the line under an unrevealed one
 //! ([`UNREVEALED_NOTE`]), is unreadable too: the tooltip draws an unrevealed
 //! modifier as glyphs OCR does not read, and what it draws of a fractured
@@ -920,7 +922,17 @@ fn read_mods(
             .collect();
         distinct.entry(key).or_insert(reading);
     }
-    let mut readings = distinct.into_values();
+    let distinct: Vec<Reading> = distinct.into_values().collect();
+    let kept: Vec<Reading> = distinct
+        .iter()
+        .filter(|reading| {
+            !distinct
+                .iter()
+                .any(|other| splits_a_held_hybrid(reading, other, &search.known))
+        })
+        .cloned()
+        .collect();
+    let mut readings = kept.into_iter();
     match (readings.next(), readings.next()) {
         (None, _) if search.missing => Err(Unreadable::MissingLine),
         (None, _) => Err(Unreadable::UnaccountedLine),
@@ -932,6 +944,40 @@ fn read_mods(
             Ok(reading.into_iter().map(|(r, _)| r).collect())
         }
     }
+}
+
+/// Whether `reading` is `other` with one modifier of several lines that the
+/// item before the step holds, at the same tier and with the same values,
+/// read as modifiers of its own lines instead, none of them held: the
+/// `#% increased Evasion Rating` and `+# to maximum Life` hybrid read as the
+/// two plain prefixes. That would take a step that removes the hybrid and
+/// lands both plain modifiers on its very values, so `other`, in which the
+/// hybrid is unchanged, is the reading to keep. With one of the parts held
+/// both readings stay: the hybrid may have been swapped for the other part.
+fn splits_a_held_hybrid(reading: &Reading, other: &Reading, known: &[Known]) -> bool {
+    let same = |a: &ReadMod, b: &ReadMod| {
+        a.data.id == b.data.id && a.tier.tier == b.tier.tier && same_values(&a.values, &b.values)
+    };
+    let held = |r: &ReadMod| {
+        known.iter().any(|(id, tier, values)| {
+            *id == r.data.id && *tier == r.tier.tier && same_values(values, &r.values)
+        })
+    };
+    other.iter().enumerate().any(|(n, (hybrid, _))| {
+        if hybrid.data.lines.len() < 2 || !held(hybrid) {
+            return false;
+        }
+        // Take the rest of `other` out of `reading`: the hybrid's parts are
+        // left.
+        let mut parts: Vec<&ReadMod> = reading.iter().map(|(r, _)| r).collect();
+        for (_, (rest, _)) in other.iter().enumerate().filter(|(m, _)| *m != n) {
+            let Some(at) = parts.iter().position(|p| same(p, rest)) else {
+                return false;
+            };
+            parts.remove(at);
+        }
+        parts.len() > 1 && !parts.iter().any(|p| held(p))
+    })
 }
 
 impl Search<'_> {

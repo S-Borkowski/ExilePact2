@@ -1631,9 +1631,57 @@ normally appear on the item. An item can hold any number of Forgemarks, but
 one that already has a fractured modifier cannot be forgemarked, so every
 mark goes on before the first reforge. A Bloodmark works the same way but
 becomes an exclusive Bloodforged modifier, and an item holds only one (label:
-documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). By what
-weights a mark rolls, and whether its result counts as crafted, is not stated
-(see Gaps).
+documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17).
+
+Marking a missed desecrated or essence modifier frees its place: the item can
+then be desecrated, or given an essence, again as if it never had been.
+Several modifiers can be forgemarked, one at a time, before the item is forged
+once; forging then locks the outcome for good (label: the owner's account,
+2026-12-22). No route uses it yet.
+
+What Craft of Exile 2 does, on an Adorned Coat of item level 79 (label:
+simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
+1.0.0.5.2 data):
+
+- **The place is freed at once**, before forging. With its revealed or
+  unrevealed desecrated modifier marked, the item no longer counts as
+  desecrated; with its crafted modifier marked, it can take a crafted one
+  again. A Bloodmark replaces a suffix the same way.
+- **A mark still fills its prefix or suffix slot**, and it is on the side of
+  the modifier it replaced: an Exalted Orb added nothing to an item with six
+  marks. It carries no modifier family, so it blocks none.
+- **A mark can be lost.** On an item with one mark and three modifiers an Orb
+  of Annulment took the mark in 48 of 200 tries and a Chaos Orb in 53. A bone
+  on a full item with one mark among six took it in 28 of 200. A Fracturing
+  Orb never fractures a mark (0 of 200), though the mark counts towards the
+  four modifiers the orb needs.
+- **Forging turns every mark at once** into a fractured modifier on the
+  mark's side, not crafted (600 of 600 marks), rolled from the ordinary pool
+  by its ordinary weights (read in its code), at the mark's Minimum Modifier Level or above
+  (Perfect: never below 50). The replaced modifier's own group may come back
+  (33 of 200). The item then has a fractured modifier, so nothing on it can
+  be marked again, but it can still be desecrated or given a Perfect essence
+  if that place is free.
+- **Limits**: the plain Forgemark currencies for weapons, quivers, armour,
+  belts, amulets and rings work up to item level 64, a Bloodmark from item
+  level 65, one per item; Forgemarks and one Bloodmark can sit together.
+
+How the game copies a Bloodmark is measured (the owner's amulet, 2026-12-22,
+`ch-item/fixtures/real/amulets-magic-bloodmark-advanced.txt`): the header
+`{ Suffix Modifier "" (Tier: 1) }`, with an empty name, over `Bloodmarked by
+Rithva — Unscalable Value`, so the line names the vial. The item was Magic, so
+a mark does not need a Rare one. Craft of Exile 2's importer expects the plain
+word `Bloodmark` there, which is not what the game writes, so its words for a
+Forgemark (`Forgemark`, `Greater Forgemark`, `Perfect Forgemark`, `Upgrading
+Forgemark`) are not to be trusted either: a Forgemark's line is not
+established.
+
+Forged, that amulet read `{ Fractured Suffix Modifier "of Blood" (Tier: 1) }`
+over `Grants Skill: Unleash — Unscalable Value`, with `Fractured Item` as the
+item's last line (`amulets-magic-bloodforged-advanced.txt`, 2026-12-22): on
+one Bloodmark the game does what the simulator does, a fractured modifier on
+the mark's side that is not marked crafted.
 
 ### Forgemark currencies
 
@@ -2042,9 +2090,10 @@ a better source or measures it in the game.
 - **Omen of Sanctification** (answered 2026-12-17). The game's keyword text
   gives the 78% to 122% multiplier and says most crafting stops working on
   the item (https://poe2db.tw/us/Keywords).
-- **Forgemarks and Bloodmarks**: by what weights a mark rolls, whether its
-  result counts as crafted, whether an Upgrading Forgemark's result is
-  fractured, and what Bloodstone of Sevira does.
+- **Forgemarks and Bloodmarks**: how the game copies a Forgemark (a
+  Bloodmark's copy is measured), how the tooltip draws a mark, whether an Upgrading Forgemark's result is
+  fractured in game (it is in Craft of Exile 2's code, not tried), and what
+  Bloodstone of Sevira does.
 - **Homogenising omens**: what "the same type" matches (family, tag group).
 - **Omen of Whittling**: a fractured modifier is never removed (label:
   documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Still

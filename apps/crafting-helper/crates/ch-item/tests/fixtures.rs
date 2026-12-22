@@ -61,6 +61,36 @@ fn value(v: f64, min: f64, max: f64) -> Value {
 }
 
 #[test]
+fn real_amulet_with_a_bloodmark() {
+    // The mark's header names its side and an empty affix name, so the magic
+    // name line is the base type alone.
+    let item = real("amulets-magic-bloodmark-advanced.txt");
+    assert_eq!(item.form, Form::Advanced);
+    assert_eq!(item.rarity, Rarity::Magic);
+    assert_eq!(item.base_type.as_deref(), Some("Jade Amulet"));
+    assert_eq!((item.prefix_count(), item.suffix_count()), (0, 1));
+    let mark = item.modifiers.last().unwrap();
+    assert_eq!((mark.kind, mark.tier), (ModKind::Suffix, Some(1)));
+    assert_eq!(mark.affix_name, None);
+    assert_eq!(mark.lines[0].template, "Bloodmarked by Rithva");
+    assert!(mark.lines[0].unscalable && mark.lines[0].values.is_empty());
+    assert!(!mark.desecrated && !mark.fractured && !mark.crafted);
+}
+
+#[test]
+fn real_amulet_with_the_bloodmark_forged() {
+    let item = real("amulets-magic-bloodforged-advanced.txt");
+    assert_eq!(item.base_type.as_deref(), Some("Jade Amulet"));
+    assert_eq!((item.prefix_count(), item.suffix_count()), (0, 1));
+    assert_eq!(item.flag_lines.len(), 1, "`Fractured Item`");
+    let forged = item.modifiers.last().unwrap();
+    assert_eq!((forged.kind, forged.tier), (ModKind::Suffix, Some(1)));
+    assert_eq!(forged.affix_name.as_deref(), Some("of Blood"));
+    assert_eq!(forged.lines[0].template, "Grants Skill: Unleash");
+    assert!(forged.fractured && !forged.crafted && !forged.desecrated);
+}
+
+#[test]
 fn real_gloves_rune_and_revealed_desecrated_suffix() {
     let item = real("gloves-rare-rune-desecrated-ctrl-alt-c.txt");
     assert_eq!(item.form, Form::Advanced);

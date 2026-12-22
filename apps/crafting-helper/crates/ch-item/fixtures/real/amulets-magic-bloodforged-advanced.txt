@@ -1,0 +1,17 @@
+Item Class: Amulets
+Rarity: Magic
+Jade Amulet of Blood
+--------
+Requires: Level 25
+--------
+Item Level: 79
+--------
+{ Implicit Modifier — Attribute }
++15(10-15) to Dexterity
+--------
+Grants Skill: Level 18 Unleash
+--------
+{ Fractured Suffix Modifier "of Blood" (Tier: 1) }
+Grants Skill: Unleash — Unscalable Value
+--------
+Fractured Item
