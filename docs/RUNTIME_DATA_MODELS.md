@@ -878,11 +878,12 @@ otherwise, and adds to the waystone text layout in § "Item search box
   ends with a section of its own, `Fractured Item`; the name line ends `of
   Blood`; and the skill the modifier grants also has a section between the
   implicit and the explicit modifiers (`Grants Skill: Level 18 Unleash`).
-- **A crafted modifier** has the word `Crafted` before `Prefix` or `Suffix`
-  in its header, and no marker on its line (measured from a paste of the
-  owner's, a rare body armour, 2026-12-22; the text itself is not kept, the
-  constructed `fixtures/constructed/body-armours-rare-hybrid-evasion-life.txt`
-  follows it).
+- **A crafted modifier** has the word `Crafted` before `Suffix` in its
+  header, and no marker on its line (measured from a paste of the owner's, a
+  rare body armour, 2026-12-22; the text itself is not kept, the constructed
+  `fixtures/constructed/body-armours-rare-hybrid-evasion-life.txt` follows it
+  and holds one crafted modifier, a suffix). That a crafted prefix copies the
+  same way is not measured.
 - Not established (no real text has shown it): **a Forgemark**, whose copy
   has not been measured and which no parser here recognises; a modifier
   fractured by a Fracturing Orb, one that is both fractured and crafted

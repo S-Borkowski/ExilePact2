@@ -2813,8 +2813,11 @@ release already exists, only its assets are replaced.
     second miss keep Omen of Light or the annulment.
   - **An item that already holds a Forgemark is not recognised.** The app
     may take the Forgemark for a modifier it does not know, or not see it
-    at all, and then its slot counts are wrong. Forge such an item, or
-    craft it without the app.
+    at all, and then its slot counts are wrong. A Fracturing Orb's count
+    and odds can be wrong too: a Forgemark taken for a modifier counts as
+    one of the four the orb needs, so the app may offer the orb beside only
+    three ordinary modifiers, with odds that include the Forgemark. Forge
+    such an item, or craft it without the app.
   - **Only Rithva's Bloodmark copy is measured** (the owner's amulet,
     2026-12-22). The copies of Komaki's, Eldra's and Sevira's vials are
     read by the same form, with their own names; if the game writes one
@@ -2825,11 +2828,13 @@ release already exists, only its assets are replaced.
   - **What a Bloodmark becomes shows `odds unknown`.** No weights for
     Bloodforged modifiers are in the data. Whether the bench charges
     anything is not established, so no cost is counted for it.
-  - **A Fracturing Orb does not count a Forgemark or Bloodmark** towards the
-    four modifiers it needs. Craft of Exile 2 does count it, and never picks
-    it; the app follows GGG's text, which asks for four fracturable ones
-    (`bench-mark-unfracturable`). If the game counts it, the app refuses an
-    orb that would have worked.
+  - **The app does not count a Bloodmark among the four modifiers a
+    Fracturing Orb needs**, and leaves it out of the odds. That is how the
+    app reads GGG's text, which asks for four fracturable ones, not
+    something seen in the game: Craft of Exile 2 does count it, and never
+    picks it (`bench-mark-unfracturable`). If the game counts it, the app
+    refuses an orb that would have worked. A Forgemark on a grabbed item is
+    not left out, since the app does not recognise one (above).
   - **Marks are offered on seven state-ordered routes only, and only while
     guiding**: no planning control or setting turns them on, listed routes
     never use one, and neither do the two routes built around a fractured
@@ -3413,11 +3418,12 @@ hovers that read hybrid modifiers they used to refuse.
 - **Grab the item once it holds a Bloodmark.** The helper reads a Bloodmark,
   and a forged one, from the copied text. It does not trust a hover there,
   or right after a mark or forge step, and asks for a grab.
-- **A Fracturing Orb does not count a Bloodmark** among the four modifiers it
-  needs, and its odds leave it out. GGG's text asks for four modifiers the
-  orb can fracture; Craft of Exile 2 counts a Bloodmark but never picks it.
-  A Forgemark is not recognised, so the orb's count and odds can be wrong on
-  an item that holds one.
+- **The helper does not count a Bloodmark among the four modifiers a
+  Fracturing Orb needs**, and leaves it out of the odds. That is the
+  helper's reading of GGG's text, which asks for four modifiers the orb can
+  fracture; Craft of Exile 2 counts a Bloodmark but never picks it. A
+  Forgemark on an item you grab is not recognised and may be counted as an
+  ordinary modifier, so the orb's count and odds can be wrong there.
 - **A hybrid modifier already on the item no longer blocks the watch.** A
   body armour with 41% Evasion and 42 Life from one hybrid used to be
   refused on every hover, since the two lines also fit two plain modifiers.
