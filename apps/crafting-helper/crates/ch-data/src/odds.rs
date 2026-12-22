@@ -600,6 +600,11 @@ pub fn add_odds(item: &Item, target: &str, floor: u32, options: &AddOptions) -> 
     for m in &joined.mods {
         match m.matched() {
             Some(found) => families.extend(found.family.iter().cloned()),
+            None if m.bloodforged().is_some() => {
+                return Odds::unknown(
+                    "what a Bloodforged modifier on the item excludes is not established",
+                )
+            }
             None => {
                 return Odds::unknown(format!(
                     "modifier {:?} on the item did not join: {:?}",

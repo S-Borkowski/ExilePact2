@@ -32,9 +32,7 @@ fn a_hybrid_prefix_joins_as_one_modifier_beside_its_plain_family() {
     for m in &joined.mods {
         let found = match &m.result {
             JoinResult::Matched(found) => found,
-            JoinResult::Unmatched { reason } => {
-                panic!("{:?} did not join: {reason:?}", m.affix_name)
-            }
+            other => panic!("{:?} did not join: {other:?}", m.affix_name),
         };
         assert_eq!(found.decided_by, TierRule::AffixName, "{:?}", m.affix_name);
         assert_eq!(Some(found.tier), m.game_tier, "{:?}", m.affix_name);

@@ -14,7 +14,6 @@
       },
       "ignored": {
         "berserking": 30,
-        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -36,7 +35,6 @@
       },
       "ignored": {
         "berserking": 30,
-        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -58,7 +56,6 @@
       },
       "ignored": {
         "berserking": 30,
-        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -80,7 +77,6 @@
       },
       "ignored": {
         "berserking": 30,
-        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -102,7 +98,6 @@
       },
       "ignored": {
         "berserking": 30,
-        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -124,7 +119,6 @@
       },
       "ignored": {
         "berserking": 30,
-        "bloodmark": 3,
         "bonded": 98,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -16295,5 +16289,89 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-curse-skills-have-reduced-skill-effect-duration",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CurseDuration"
+      ],
+      "lines": [
+        "Curse Skills have #% reduced Skill Effect Duration"
+      ],
+      "values": [
+        [
+          30,
+          -50
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-shrine-buffs-you-gain-become-vampiric-shrine-buffs",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ShrinesBecomeVampireShrines"
+      ],
+      "lines": [
+        "Shrine Buffs you gain become Vampiric Shrine Buffs"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-skills-generate-glory-when-you-warcry",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GloryOnWarcry"
+      ],
+      "lines": [
+        "Skills generate # Glory when you Warcry"
+      ],
+      "values": [
+        [
+          3,
+          5
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    }
+  ]
 }

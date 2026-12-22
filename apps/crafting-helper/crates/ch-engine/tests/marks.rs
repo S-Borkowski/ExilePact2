@@ -341,13 +341,13 @@ fn a_whittle_is_not_certain_beside_a_mark() {
 
 #[test]
 fn every_bloodvial_class_has_bloodforged_modifiers_in_the_data() {
-    // The data counts, per page, the Bloodforged modifiers the extractor
-    // left out: the classes with some are exactly those a vial works on.
+    // The classes whose data lists Bloodforged modifiers, on every variant,
+    // are exactly those a vial works on.
     let mut listed = BTreeSet::new();
     for class in &ch_data::index().classes {
         let data = ch_data::class_data_by_name(&class.class).expect("an indexed class");
-        let counts: Vec<u32> =
-            data.pages.iter().map(|p| p.ignored.get("bloodmark").copied().unwrap_or(0)).collect();
+        let counts: Vec<usize> =
+            data.pages.iter().map(|p| data.bloodforged_on(&p.variant).count()).collect();
         let some = counts.iter().filter(|n| **n > 0).count();
         assert!(some == 0 || some == counts.len(), "{}: {counts:?}", class.class);
         if some > 0 {

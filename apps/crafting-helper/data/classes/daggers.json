@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 69,
         "corrupted": 12,
         "corruption_upgrade": 12,
@@ -4625,5 +4624,88 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-ambushing-hits-inflict-corrupted-blood-equal-to-of-damage",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CorruptedBloodFromAmbush"
+      ],
+      "lines": [
+        "Ambushing Hits inflict Corrupted Blood equal to #% of Damage"
+      ],
+      "values": [
+        [
+          30,
+          50
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-engulf-in-darkness-on-hit-with-chaos-skills",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GainDarkness"
+      ],
+      "lines": [
+        "Trigger Engulf In Darkness on Hit with Chaos Skills"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-impaling-blade-when-you-heavy-stun-an-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Impaling Blade when you Heavy Stun an enemy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-toxic-pustule-when-you-poison-an-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Toxic Pustule when you Poison an enemy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

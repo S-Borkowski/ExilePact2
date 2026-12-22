@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 74,
         "corrupted": 12,
         "corruption_upgrade": 12,
@@ -4948,5 +4947,88 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-impales-times-on-hit-with-slam-skills",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "SlamsInflictImpales"
+      ],
+      "lines": [
+        "Impales # times on Hit with Slam Skills"
+      ],
+      "values": [
+        [
+          1,
+          2
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-spend-an-endurance-charge-if-able-when-you-slam-to-trigger-crater",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Spend an Endurance Charge if able when you Slam to Trigger Crater"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-strikes-deal-splash-damage",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "MeleeSplash"
+      ],
+      "lines": [
+        "Strikes deal Splash Damage"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-skittering-stone-on-slam",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Skittering Stone on Slam"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

@@ -24,6 +24,16 @@ consumer. Every type a view may render derives `serde::Serialize`.
 - **Essences and liquid emotions.** `ClassData::essences_for(mod, variant,
   floor)` and `liquids_for` return the entries whose `matches[variant]` is
   that modifier at tier `floor` or better (1 is the best tier).
+- **Bloodforged modifiers** (1.0.5): what a forged Bloodmark leaves.
+  `ClassData::bloodforged` is the class's list (empty on the eight classes no
+  Bloodvial works on), `bloodforged_on(variant)` a variant's part of it,
+  `find_bloodforged(id)` one by its id, and `bloodforged_of(&modifier)` the
+  one an item's modifier is. Each is a suffix named `of Blood` of modifier
+  level 65, a static reading of poe2db's class pages. It has no tier and no
+  weight (poe2db prints only its placeholder, and nothing says they are
+  equally likely), so it is not among `mods`, in no pool and in no trade
+  search. `tags` are poe2db's faction tags as read; on an amulet they do not
+  settle which vial gives the modifier.
 - **The join.** `join(&item)` matches each prefix and suffix of a parsed
   item to a data modifier and tier (below).
 - **Odds.** `add_odds(&item, target, floor, &AddOptions)` is the chance one
@@ -47,6 +57,12 @@ enchant and corruption ones are left out):
 3. The tier is the one whose name equals the header's affix name; when no
    name or several match, the one whose every range holds the modifier's
    values. `Matched::decided_by` says which rule did.
+4. A modifier with no candidate in step 1 that is fractured, as every forged
+   mark is, joins the Bloodforged modifier with its side, its lines and, where
+   the header shows one, its affix name: `JoinResult::Bloodforged`, with the id,
+   the family list and the modifier level. `JoinedMod::bloodforged` returns
+   it; `JoinedMod::matched` stays `None`, as there is no tier. Its values are
+   not compared: no two Bloodforged modifiers of a class share their lines.
 
 The result carries the data modifier id, its section and family, the derived
 tier, the tier's modifier level (what whittling compares), the game's
@@ -56,8 +72,12 @@ not yet forged: when the item's variant is known, its reason is
 `Unmatched::BenchMark` (`bench-mark` when serialised), not `NoCandidate`. On
 an item whose variant is unknown every modifier's reason is
 `VariantUnknown`, so ask `Modifier::bloodmark` or `Item::has_bench_mark`,
-not the join, whether there is a mark. A forged one is a Bloodforged modifier, which
-the data does not hold, so it stays `NoCandidate`.
+not the join, whether there is a mark. A forged one joins its Bloodforged
+modifier (step 4). That is measured on one item, whose line is a granted
+skill; how the game copies the others is not measured, so one whose copy
+differs from poe2db's text (a line broken elsewhere, or the belts' `Legacy of
+Mage's Legacy`, where poe2db shows a keyword in a value's place) would read
+`NoCandidate`, not another modifier.
 
 Measured on the five distinct real items in `ch-item`'s `fixtures/real/`
 that were copied before patch 1.0: 16 of the 18 explicit modifiers join to one data
@@ -67,8 +87,9 @@ Hit Chance`, a jewel's critical spell damage); they joined the data of
 2026-10-28 and join nothing now. How 1.0 shows them on an item made before it
 is not established. Of those that join, the two revealed desecrated ones
 (the crossbow's `Incinerating`, the gloves' `of Exile`) join
-`normal`-section modifiers. The two amulet copies of 2026-12-22 join nothing:
-the Bloodmark is `BenchMark`, the forged one `NoCandidate`.
+`normal`-section modifiers. Of the two amulet copies of 2026-12-22 the
+Bloodmark joins nothing (`BenchMark`) and the forged one joins its
+Bloodforged modifier, `Grants Skill: Unleash`.
 
 ## Slots, pools and odds
 
@@ -98,7 +119,8 @@ the Bloodmark is `BenchMark`, the forged one `NoCandidate`.
   page weights are not `spawn` (every jewel page,
   `Body_Armours_str_dex_int`, the seven classes new in patch 1.0) unless an
   override gives every tier in the pool a weight, or when a modifier
-  already on the item did not join (its family is then unknown).
+  already on the item did not join (its family is then unknown) or is a
+  Bloodforged one (what it excludes is not established).
 - **No real weight**: poe2db prints a weight of 1 where it has none, and
   since patch 1.0 it does so for every new or moved modifier. Reading a
   class file turns that 1 into no weight (`Tier::weight` is `None`), so
@@ -287,6 +309,12 @@ data itself is refreshed by `tools/crafting_helper/poe2db.py`; a refresh
 that moves a weight or tier moves the expected numbers with it, as
 `tests/common/mod.rs` works each from the class file's own JSON, never
 through this crate's pools.
+
+`tests/bloodforged.rs` (1.0.5) holds the Bloodforged lists: the 20 classes
+that have one, found by id and by an item's lines, no weight in any file and
+none in a pool, and that no two of a class, nor an ordinary suffix, share
+their lines, which the join rests on. The owner's forged amulet joins in
+`tests/data.rs` (`the_forged_bloodmark_joins_its_bloodforged_modifier`).
 
 `tests/weights.rs` holds the honest weights: a fully weighted pool's chance is
 what it was before 1.0 (`fully_weighted_pool_odds_unchanged_baseline`), the

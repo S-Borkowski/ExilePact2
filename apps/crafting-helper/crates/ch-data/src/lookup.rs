@@ -1,12 +1,13 @@
 //! Lookups on one class's data: the variant from the base type, the
-//! modifiers valid for a variant and item level, a modifier's tiers, and the
-//! essences and liquid emotions that add a modifier at a tier or better.
+//! modifiers valid for a variant and item level, a modifier's tiers, the
+//! essences and liquid emotions that add a modifier at a tier or better, and
+//! the Bloodforged modifiers of a variant, by id or by an item's lines.
 
-use ch_item::Item;
+use ch_item::{Item, Modifier};
 use serde::Serialize;
 
 use crate::embedded::class_data;
-use crate::model::{ClassData, DataMod, Essence, Kind, Page, Section, Tier};
+use crate::model::{BloodforgedMod, ClassData, DataMod, Essence, Kind, Page, Section, Tier};
 
 /// Why an item's variant is unknown. Lookups that need a variant answer
 /// "unknown" then, never a guess.
@@ -143,6 +144,40 @@ impl ClassData {
     pub fn liquids_for(&self, mod_id: &str, variant: &str, floor: u32) -> Vec<EssenceFor<'_>> {
         matching(&self.liquid, mod_id, variant, floor)
     }
+
+    /// The Bloodforged modifier with this id.
+    pub fn find_bloodforged(&self, id: &str) -> Option<&BloodforgedMod> {
+        self.bloodforged.iter().find(|m| m.id == id)
+    }
+
+    /// The Bloodforged modifiers `variant` lists: what a Bloodmark may become
+    /// there, whichever vial left it.
+    pub fn bloodforged_on<'a>(
+        &'a self,
+        variant: &'a str,
+    ) -> impl Iterator<Item = &'a BloodforgedMod> {
+        self.bloodforged
+            .iter()
+            .filter(move |m| m.variants.iter().any(|v| v == variant))
+    }
+
+    /// The Bloodforged modifier, on any variant, an item's modifier is: a
+    /// fractured one (forging fractures what it leaves) of the same side with
+    /// its lines and, where the text shows an affix name, its name. The
+    /// values are not compared: no two of a class share their lines.
+    pub fn bloodforged_of(&self, m: &Modifier) -> Option<&BloodforgedMod> {
+        self.bloodforged.iter().find(|b| {
+            m.fractured
+                && Kind::from_item(m.kind) == Some(b.kind)
+                && m.affix_name.as_ref().is_none_or(|name| *name == b.name)
+                && same_lines(&b.lines, m)
+        })
+    }
+}
+
+/// Whether the modifier's line templates equal `lines`, in order.
+pub(crate) fn same_lines(lines: &[String], m: &Modifier) -> bool {
+    lines.len() == m.lines.len() && lines.iter().zip(&m.lines).all(|(a, b)| *a == b.template)
 }
 
 fn matching<'a>(

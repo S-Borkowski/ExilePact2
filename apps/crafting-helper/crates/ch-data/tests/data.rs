@@ -180,6 +180,7 @@ fn real_fixture_mods_join_to_data() {
                     let dm = data.find_mod(&found.mod_id).unwrap();
                     assert_eq!(dm.kind, m.kind);
                 }
+                JoinResult::Bloodforged(found) => panic!("{name}: {found:?}"),
                 JoinResult::Unmatched { reason } => {
                     assert!(
                         reworded(name, m.affix_name.as_deref()),
@@ -311,20 +312,40 @@ fn the_forged_forgemarks_join_as_fractured_modifiers() {
 }
 
 #[test]
-fn the_forged_bloodmark_does_not_join_baseline() {
-    // Forged, it is a fractured modifier of the Bloodforged pool, which the
-    // data does not hold.
-    let joined = join(&real_fixture("amulets-magic-bloodforged-advanced.txt"));
-    assert!(joined.variant.is_ok(), "{:?}", joined.variant);
+fn the_forged_bloodmark_joins_its_bloodforged_modifier() {
+    let amulet = real_fixture("amulets-magic-bloodforged-advanced.txt");
+    let joined = join(&amulet);
     let [forged] = joined.mods.as_slice() else {
         panic!("one explicit modifier: {:?}", joined.mods);
     };
     assert_eq!((forged.kind, forged.fractured), (Kind::Suffix, true));
+    let found = forged.bloodforged().expect("joins its row");
+    let row = class("Amulets").find_bloodforged(&found.mod_id).unwrap();
+    assert_eq!(row.lines, ["Grants Skill: Unleash"]);
+    assert_eq!((found.ilvl, &found.family), (65, &row.family));
+    // It is no modifier of the class's pools and has no tier.
+    assert_eq!(forged.matched(), None);
+
+    // Controls: only a fractured suffix of that name joins it. Each copy
+    // differs from the real one in one thing.
+    let result = |change: &dyn Fn(&mut ch_item::Modifier)| {
+        let mut item = amulet.clone();
+        change(item.modifiers.last_mut().unwrap());
+        join(&item).mods.remove(0).result
+    };
+    assert_eq!(result(&|_| {}), forged.result);
+    let no_candidate = JoinResult::Unmatched {
+        reason: Unmatched::NoCandidate,
+    };
+    assert_eq!(result(&|m| m.fractured = false), no_candidate);
+    assert_eq!(result(&|m| m.kind = ch_item::ModKind::Prefix), no_candidate);
     assert_eq!(
-        forged.result,
-        JoinResult::Unmatched {
-            reason: Unmatched::NoCandidate
-        }
+        result(&|m| m.affix_name = Some("of Exile".into())),
+        no_candidate
+    );
+    assert_eq!(
+        result(&|m| m.lines[0].template = "Grants Skill: Nothing".into()),
+        no_candidate
     );
 }
 

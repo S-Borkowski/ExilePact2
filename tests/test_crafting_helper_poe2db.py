@@ -370,7 +370,9 @@ class Extract(Poe2dbTestCase):
 
     def test_class_file_fields_and_page_records(self):
         self.assertEqual(list(self.gloves), ["schema", "class", "code", "source_note", "pages", "bases", "mods",
-                                             "essences", "liquid"])
+                                             "essences", "liquid", "bloodforged"])
+        # A class whose pages have none has an empty list, not a missing key.
+        self.assertEqual([d["bloodforged"] for d in (self.gloves, self.rings, self.jewels)], [[], [], []])
         self.assertEqual((self.gloves["class"], self.gloves["code"]), ("Gloves", "Gloves"))
         self.assertEqual([(p["variant"], p["url"], p["fetched"]) for p in self.gloves["pages"]],
                          [("str", "https://poe2db.tw/us/Gloves_str", "2026-10-28"),
@@ -804,6 +806,23 @@ def with_bloodmarks(html, count=2):
          "str": "Invented mark %s" % "abc"[n]} for n in range(count)]))
 
 
+def bloodforged_row(text, tags=("conquerors_lantern_mod",), family=("InventedForged",), **changes):
+    """One row of a page's `bloodmark` group in the site's shape, its text and family invented."""
+    return dict({"Name": "of Embers", "Level": "65", "ModGenerationTypeID": "2", "ModFamilyList": list(family),
+                 "DropChance": 1, "str": text, "fossil_no": list(tags), "spawn_no": ["ring", "default"],
+                 "mod_no": [], "adds_no": [], "mod_fossil_item": [], "hover": ""}, **changes)
+
+
+def with_bloodforged(html, *rows):
+    return edit_view(html, lambda v: v.__setitem__("bloodmark", list(rows)))
+
+
+GRANTS = "Grants Skill: Ember Dance"
+FLARE = "<span class='mod-value'>(15<span class=\"ndash\">\u2014</span>20)</span>% increased Flare<br/>Flares linger"
+# A value span that holds a keyword link instead of a number, as one Belts row has it.
+KEYWORD = ("Memory of <span class='mod-value'><span class=\"KeywordPopups\" data-hover=\"?s=x\">Moth's Memory"
+           "</span></span>")
+
 # The shield class of the table before 1.0 split it in three.
 SHIELDS_BEFORE_1_0 = poe2db._armour("Shields", "Shield", "Shields", ("str", "str_dex", "str_int"))
 
@@ -820,7 +839,9 @@ class Baseline(Poe2dbTestCase):
 
     def test_bloodmark_group_is_refused_baseline(self):
         html = with_bloodmarks(fixture_text("Rings"))
-        with mock.patch.object(poe2db, "IGNORED_GROUPS", poe2db.IGNORED_GROUPS - {"bloodmark"}):
+        # The old constants: neither a kept group nor a known ignored one.
+        with mock.patch.multiple(poe2db, KEPT_GROUPS=tuple(g for g in poe2db.KEPT_GROUPS if g != "bloodmark"),
+                                 IGNORED_GROUPS=poe2db.IGNORED_GROUPS - {"bloodmark"}):
             code, _, err, out_dir = self.extract_pages({"Rings": html})
         self.assertEqual(code, 1)
         self.assertIn("'bloodmark' holds 2 rows", err)
@@ -848,16 +869,6 @@ class Release10(Poe2dbTestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(run(["check", "--data", str(out_dir)])[0], 0)
         return json.loads((out_dir / "classes" / "rings.json").read_text(encoding="utf-8")), out
-
-    def test_bloodmark_group_is_ignored_and_counted(self):
-        plain, _ = self.rings(fixture_text("Rings"), "plain")
-        marked, _ = self.rings(with_bloodmarks(fixture_text("Rings"), 3), "marked")
-        self.assertEqual(marked["pages"][0]["ignored"], {"bloodmark": 3, "breach_caster": 1, "corrupted": 1})
-        self.assertNotIn("Invented mark", json.dumps(marked))
-        # Control: apart from the count the two files are the same.
-        self.assertNotIn("bloodmark", plain["pages"][0]["ignored"])
-        marked["pages"][0]["ignored"].pop("bloodmark")
-        self.assertEqual(marked, plain)
 
     def test_unused_bases_are_dropped(self):
         plain, _ = self.rings(fixture_text("Rings"), "plain")
@@ -899,6 +910,124 @@ class Release10(Poe2dbTestCase):
         self.assertIn(None, rows)
         self.assertEqual(jewels["pages"][0]["placeholders"]["desecrated"], rows.count(1))
         self.assertIn("2 ordinary-pool placeholder rows", out)
+
+
+# --------------------------------------------------------------------------
+# Bloodforged: the modifiers a forged Bloodmark leaves
+
+class Bloodforged(Poe2dbTestCase):
+    def extracted(self, pages, name="out"):
+        code, out, err, out_dir = self.extract_pages(pages, name)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(run(["check", "--data", str(out_dir)])[0], 0)
+        return {f: json.loads((out_dir / "classes" / (f + ".json")).read_text(encoding="utf-8"))
+                for f in ("gloves", "rings", "jewels")}, out
+
+    def test_bloodforged_rows_are_kept_per_class(self):
+        plain, _ = self.extracted({}, "plain")
+        rows = [bloodforged_row(GRANTS, family=()), bloodforged_row(FLARE)]
+        marked, out = self.extracted({"Rings": with_bloodforged(fixture_text("Rings"), *rows)}, "marked")
+        self.assertEqual(marked["rings"]["bloodforged"], [
+            {"id": "bloodforged-suffix-increased-flare", "kind": "suffix", "name": "of Embers", "ilvl": 65,
+             "family": ["InventedForged"], "lines": ["#% increased Flare", "Flares linger"], "values": [[15, 20]],
+             "tags": ["conquerors_lantern_mod"], "variants": ["all"]},
+            {"id": "bloodforged-suffix-grants-skill-ember-dance", "kind": "suffix", "name": "of Embers",
+             "ilvl": 65, "family": [], "lines": [GRANTS], "values": [], "tags": ["conquerors_lantern_mod"],
+             "variants": ["all"]}])
+        self.assertIn("2 Bloodforged", out)
+        self.assertNotIn("bloodmark", marked["rings"]["pages"][0]["ignored"])
+        # Controls: nothing else of that file moved, and the other classes have none.
+        self.assertEqual(dict(marked["rings"], bloodforged=[]), plain["rings"])
+        self.assertEqual((marked["gloves"], marked["jewels"]), (plain["gloves"], plain["jewels"]))
+
+    def test_a_bloodforged_row_keeps_its_faction_tags(self):
+        both = ["conquerors_moth_mod", "gem", "conquerors_lantern_mod"]
+        rows = [bloodforged_row(GRANTS, tags=both), bloodforged_row(FLARE, tags=["fire", "conquerors_moth_mod"])]
+        data, _ = self.extracted({"Rings": with_bloodforged(fixture_text("Rings"), *rows)})
+        # The faction tags only, sorted; the other mod tags are no faction's.
+        self.assertEqual([m["tags"] for m in data["rings"]["bloodforged"]],
+                         [["conquerors_moth_mod"], ["conquerors_lantern_mod", "conquerors_moth_mod"]])
+        # A row that names no faction is not what the group is known to hold.
+        for n, tags in enumerate((["gem"], [], None)):
+            html = with_bloodforged(fixture_text("Rings"), bloodforged_row(GRANTS, tags=tags or (), fossil_no=tags))
+            code, _, err, out_dir = self.extract_pages({"Rings": html}, "no-faction-%d" % n)
+            self.assertEqual(code, 1)
+            self.assertIn("Rings bloodmark row 1", err)
+            self.assertFalse(out_dir.exists())
+
+    def test_a_keyword_inside_a_value_reads_as_text(self):
+        data, _ = self.extracted({"Rings": with_bloodforged(fixture_text("Rings"), bloodforged_row(KEYWORD))})
+        kept = data["rings"]["bloodforged"][0]
+        self.assertEqual((kept["lines"], kept["values"]), (["Memory of Moth's Memory"], []))
+        # Controls: a value that is neither a number nor a keyword still stops the run,
+        # words outside a keyword link and a keyword beside a digit among them.
+        for shown in ("none", "(3?)", "", '<span class="KeywordPopups">Moth</span> 3?'):
+            with self.subTest(shown), self.assertRaises(ValueError):
+                poe2db.mod_text("Memory of <span class='mod-value'>%s</span>" % shown)
+        self.assertEqual(poe2db.mod_text("<span class='mod-value'>+(2-3)</span> to Moths"),
+                         (["+# to Moths"], [[2, 3]]))
+
+    def test_keyword_markup_in_a_bloodforged_line_shows_its_word(self):
+        # A keyword poe2db did not turn into a link, as the Slam row on the maces pages has it.
+        rows = [bloodforged_row("[Flares] <span class='mod-value'>(1-2)</span> times"),
+                bloodforged_row("+5 to [MothWing|Moth Wings]")]
+        data, _ = self.extracted({"Rings": with_bloodforged(fixture_text("Rings"), *rows)})
+        self.assertEqual([m["lines"] for m in data["rings"]["bloodforged"]], [["+# to Moth Wings"], ["Flares # times"]])
+        # Controls: brackets around anything else, and in any other group, still stop the run.
+        for n, (group, text) in enumerate((("bloodmark", "Flares [5]"), ("normal", "[Flares] linger"))):
+            html = edit_view(fixture_text("Rings"), lambda v: v.setdefault(group, []).append(bloodforged_row(text)))
+            code, _, err, out_dir = self.extract_pages({"Rings": html}, "brackets-%d" % n)
+            self.assertEqual(code, 1)
+            self.assertIn("holds a digit, `[` or markup", err)
+            self.assertFalse(out_dir.exists())
+
+    def test_a_bloodforged_weight_is_never_written(self):
+        rows = [bloodforged_row(GRANTS), bloodforged_row(FLARE, DropChance=500)]
+        data, _ = self.extracted({"Rings": with_bloodforged(fixture_text("Rings"), *rows)})
+        kept = data["rings"]["bloodforged"]
+        self.assertEqual(len(kept), 2)
+        for mod in kept:
+            self.assertNotIn("weight", mod)
+        self.assertNotIn("500", json.dumps(kept))
+        # The check refuses a file that gained one.
+        kept[0]["weight"] = 1
+        self.assertTrue(any("bloodforged 0: keys" in p for p in poe2db.check_data(data["rings"], TABLE[1])))
+
+    def test_bloodforged_rows_alike_on_several_variants_are_one_modifier(self):
+        alike, other = bloodforged_row(GRANTS), bloodforged_row(FLARE)
+        data, _ = self.extracted({"Gloves_str": with_bloodforged(fixture_text("Gloves_str"), other, alike, alike),
+                                  "Gloves_int": with_bloodforged(fixture_text("Gloves_int"), alike)})
+        self.assertEqual([(m["lines"][0], m["variants"]) for m in data["gloves"]["bloodforged"]],
+                         [("#% increased Flare", ["str"]), (GRANTS, ["str", "int"])])
+
+    def test_a_bloodmark_group_with_a_prefix_or_another_level_stops_the_run(self):
+        good = bloodforged_row(GRANTS)
+        for n, (change, word) in enumerate((({"ModGenerationTypeID": "1"}, "prefix"), ({"Level": "64"}, "64"),
+                                            ({"ModGenerationTypeID": "3"}, "generation type"))):
+            with self.subTest(word):
+                html = with_bloodforged(fixture_text("Rings"), good, bloodforged_row(FLARE, **change))
+                code, _, err, out_dir = self.extract_pages({"Rings": html}, "bad-%d" % n)
+                self.assertEqual(code, 1)
+                self.assertIn("Rings bloodmark row 2", err)
+                self.assertIn(word, err)
+                self.assertFalse(out_dir.exists())
+        # Control: the same page with both rows as the group has them extracts.
+        self.extracted({"Rings": with_bloodforged(fixture_text("Rings"), good, bloodforged_row(FLARE))}, "good")
+
+    def test_the_check_holds_the_bloodforged_rules(self):
+        rows = [bloodforged_row(GRANTS), bloodforged_row(FLARE)]
+        data, _ = self.extracted({"Rings": with_bloodforged(fixture_text("Rings"), *rows)})
+        rings = data["rings"]
+        self.assertEqual(poe2db.check_data(rings, TABLE[1]), [])
+        for field, value in (("kind", "prefix"), ("ilvl", 64), ("tags", []), ("tags", ["gem"]), ("values", []),
+                             ("variants", ["str"]), ("name", ""), ("lines", ["5% increased Flare"]),
+                             ("id", rings["bloodforged"][1]["id"]), ("id", rings["mods"][0]["id"])):
+            with self.subTest(field=field, value=value):
+                broken = copy.deepcopy(rings)
+                broken["bloodforged"][0][field] = value
+                self.assertTrue(poe2db.check_data(broken, TABLE[1]))
+        reversed_list = dict(rings, bloodforged=rings["bloodforged"][::-1])
+        self.assertTrue(any("not sorted" in p for p in poe2db.check_data(reversed_list, TABLE[1])))
 
 
 # --------------------------------------------------------------------------

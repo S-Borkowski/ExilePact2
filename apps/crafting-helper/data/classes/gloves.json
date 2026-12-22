@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -36,7 +35,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -59,7 +57,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -82,7 +79,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -105,7 +101,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -128,7 +123,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -19726,5 +19720,118 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-increased-blind-effect",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "BlindEffect"
+      ],
+      "lines": [
+        "#% increased Blind Effect"
+      ],
+      "values": [
+        [
+          40,
+          50
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-critical-strikes-have-culling-strike",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CullingStrikeOnCriticalHit"
+      ],
+      "lines": [
+        "Critical Strikes have Culling Strike"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-inflict-haunted-for-seconds-on-blinding-an-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ApplyHauntedOnBlind"
+      ],
+      "lines": [
+        "Inflict Haunted for # seconds on Blinding an enemy"
+      ],
+      "values": [
+        [
+          6,
+          6
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-pinned-you-inflict-on-rare-or-unique-targets-can-be-consumed-times-before-being-removed",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "PinBuildup"
+      ],
+      "lines": [
+        "Pinned you inflict on Rare or Unique targets can be Consumed +# times before being removed"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    }
+  ]
 }

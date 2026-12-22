@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 71,
         "corrupted": 11,
         "corruption_upgrade": 11,
@@ -4597,5 +4596,93 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-chance-to-gain-nature-s-archon-when-your-plants-overgrow",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ChanceToGainNaturesArchon"
+      ],
+      "lines": [
+        "#% chance to gain Nature's Archon when your Plants Overgrow"
+      ],
+      "values": [
+        [
+          20,
+          30
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-always-poison-on-hit-with-attacks",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ChanceToPoisonWithAttacks"
+      ],
+      "lines": [
+        "Always Poison on Hit with Attacks"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-repeatable-attacks-have-chance-to-repeat-an-additional-time",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "RepeatAttack"
+      ],
+      "lines": [
+        "Repeatable Attacks have #% chance to Repeat an additional time"
+      ],
+      "values": [
+        [
+          15,
+          25
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-toxic-pustule-when-you-poison-an-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Toxic Pustule when you Poison an enemy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

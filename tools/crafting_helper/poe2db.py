@@ -25,12 +25,13 @@ tracked.
 `extract` works offline from the cache. Each item-class page embeds one
 `new ModsView({...})` call whose argument is JSON; from it the tool keeps the
 `normal` and `desecrated` modifier rows, the `essence` and `perfect_essence`
-rows (essences and alloys) and the `liquid` rows (liquid emotions, jewels
-only), and counts every other non-empty group under the page's `ignored`
-(corruption outcomes, rune and soul-core augments, league pools, bloodmarks).
-The base types come from the page's `...Item` tab (or, on a jewel page, the
-page's own item); a base poe2db marks `[DNT-UNUSED]` is not in the game, so it
-is dropped and counted under the page's `unused_bases`. A tier row of weight 1
+rows (essences and alloys), the `liquid` rows (liquid emotions, jewels only)
+and the `bloodmark` rows (the Bloodforged modifiers a forged Bloodmark leaves,
+the class file's `bloodforged` list), and counts every other non-empty group
+under the page's `ignored` (corruption outcomes, rune and soul-core augments,
+league pools). The base types come from the page's `...Item` tab (or, on a
+jewel page, the page's own item); a base poe2db marks `[DNT-UNUSED]` is not in
+the game, so it is dropped and counted under the page's `unused_bases`. A tier row of weight 1
 is poe2db's placeholder, not a weight it knows, and each page records how many
 of its rows hold one under `placeholders`. Modifier text keeps the displayed lines only: hidden stats
 (`span.secondary`) are dropped, keyword links keep their text, `<br>` starts a
@@ -43,8 +44,14 @@ entry listing the variants it appeared on, and each is matched, per variant,
 to the modifier tier it adds: same kind and family, a tier of the same item
 level and the same value ranges, exactly one such tier, and null otherwise (a
 lone tier with other values is not what the entry adds; line text is not
-compared). Every class file is checked with `check_data` before
-anything is written, and nothing at all is written unless every class passes;
+compared). A Bloodforged row is a suffix of modifier level 65 with at least one
+faction tag (`conquerors_..._mod`); any other row in that group stops the run.
+Rows alike on several variants are one modifier listing them. It has no tiers,
+and never a weight: every one read shows poe2db's placeholder. A value that
+holds a keyword link and no digit is text, not a number, and stays in the
+line; a keyword poe2db left in the game's own markup (`[Shown]`) reads as the
+word it shows. Every class file is checked with `check_data` before anything is
+written, and nothing at all is written unless every class passes;
 a page whose structure the tool does not know (no ModsView, an unexpected
 item class or variant list, an unknown non-empty row group, a missing key, an
 unparsable value, a base count that differs from its tab header) stops it with
@@ -359,15 +366,16 @@ def fetch(cache: Path, delay: float = DEFAULT_DELAY, max_age: int = DEFAULT_MAX_
 # --------------------------------------------------------------------------
 # Reading one page
 
-KEPT_GROUPS = ("normal", "desecrated", "essence", "perfect_essence", "liquid")
+KEPT_GROUPS = ("normal", "desecrated", "essence", "perfect_essence", "liquid", "bloodmark")
 SECTIONS = ("normal", "desecrated")
 ESSENCE_GROUPS = ("essence", "perfect_essence")
+# What every row of the `bloodmark` group is on the pages read so far.
+BLOODFORGED_KIND = "suffix"
+BLOODFORGED_ILVL = 65
 # Dropped on purpose, counted under the page's `ignored`: corruption outcomes,
-# rune and soul-core augments, bloodmarks (set by their own currency, not a
-# modifier a route can aim at), and league pools whose crafting source is not
+# rune and soul-core augments, and league pools whose crafting source is not
 # established.
 IGNORED_GROUPS = frozenset({
-    "bloodmark",
     "corrupted", "corruption_upgrade", "socketable", "bonded", "marksman", "decay", "soul",
     "destruction", "berserking", "chronomancy", "rotmother",
 })
@@ -389,6 +397,7 @@ ROW_KEYS = {
     "perfect_essence": ("Name", "Level", "ModGenerationTypeID", "ModFamilyList", "str", "IsPerfect",
                         "IsAlloy", "Removes"),
     "liquid": ("Name", "Level", "ModGenerationTypeID", "ModFamilyList", "str"),
+    "bloodmark": ("Name", "Level", "ModGenerationTypeID", "ModFamilyList", "str", "fossil_no"),
 }
 WEIGHTS = ("spawn", "not-established", "none")
 # What poe2db shows for a row whose weight it does not have.
@@ -402,6 +411,12 @@ _NUM = r"[+-]?\d+(?:\.\d+)?"
 _VALUE_RE = re.compile(r"\(\s*(%s)\s*[–—-]\s*(%s)\s*\)|(\d+(?:\.\d+)?)" % (_NUM, _NUM))
 # What a `span.mod-value` may hold: a signed range or number, maybe with a `%`.
 _MOD_VALUE_RE = re.compile(r"^[+-]?(?:\(\s*%s\s*[–—-]\s*%s\s*\)|\d+(?:\.\d+)?)%%?$" % (_NUM, _NUM))
+# Which Bloodvial's faction a `bloodmark` row belongs to, among its `fossil_no` mod tags.
+_FACTION_RE = re.compile(r"^conquerors_[a-z]+_mod$")
+# The game's own keyword markup, `[Shown]` or `[Group|Shown]`, where poe2db left
+# it unresolved (docs/quest-tracker/quest-tracker-research.md has the form as
+# the client writes it).
+_KEYWORD_MARKUP_RE = re.compile(r"\[(?:[A-Za-z]+\|)?([A-Za-z][A-Za-z' ]*)\]")
 _COUNT_RE = re.compile(r"/\s*(\d+)\s*$")
 _LEVEL_RE = re.compile(r"\bLevel\s+(\d+)\b")
 _SKIP_TEXT_TAGS = frozenset({"script", "style", "template"})
@@ -432,7 +447,7 @@ def mod_text(html: str) -> tuple[list[str], list[list]]:
     """A modifier's displayed lines as templates and their values, in order.
 
     Raises ValueError for a `span.mod-value` that holds something other than a
-    number or a range.
+    number, a range or a keyword link; a keyword stays in the line as text.
     """
     return _node_text(parse_html(html))
 
@@ -453,7 +468,8 @@ def _node_text(node: Node) -> tuple[list[str], list[list]]:
             else:
                 if child.has_class("mod-value"):
                     shown = "".join(child.text().split())
-                    if not _MOD_VALUE_RE.match(shown):
+                    keyword = child.find(cls="KeywordPopups") is not None and not re.search(r"\d", shown)
+                    if not keyword and not _MOD_VALUE_RE.match(shown):
                         raise ValueError("a value reads %r" % shown)
                 walk(child)
 
@@ -536,6 +552,15 @@ def _lines(row: dict, where: str) -> tuple[list[str], list[list]]:
     return lines, values
 
 
+def _factions(value, where: str) -> list[str]:
+    """The faction tags among a row's mod tags, sorted, each once."""
+    found = sorted({t for t in value if isinstance(t, str) and _FACTION_RE.match(t)}) \
+        if isinstance(value, list) else []
+    if not found:
+        raise ExtractError("%s: fossil_no %r names no faction" % (where, value))
+    return found
+
+
 def _row(group: str, row, where: str) -> dict:
     if not isinstance(row, dict):
         raise ExtractError("%s: the row is not an object" % where)
@@ -549,6 +574,13 @@ def _row(group: str, row, where: str) -> dict:
         out["name"] = _plain(row["Name"], where)
         chance = row.get("DropChance")
         out["weight"] = None if chance is None else _int(chance, "DropChance", where)
+    elif group == "bloodmark":
+        if (out["kind"], out["ilvl"]) != (BLOODFORGED_KIND, BLOODFORGED_ILVL):
+            raise ExtractError("%s: a %s of level %d, not the %s of level %d a Bloodforged modifier is"
+                               % (where, out["kind"], out["ilvl"], BLOODFORGED_KIND, BLOODFORGED_ILVL))
+        out["name"] = _plain(row["Name"], where)
+        out["lines"] = [_KEYWORD_MARKUP_RE.sub(r"\1", line) for line in lines]
+        out["tags"] = _factions(row["fossil_no"], where)
     else:
         out["name"], out["slug"] = _anchor(row["Name"], where)
     if group in ESSENCE_GROUPS:
@@ -719,8 +751,19 @@ def entry_sort_key(entry: dict):
             entry.get("alloy", False), entry.get("removes", False))
 
 
+def bloodforged_sort_key(mod: dict):
+    return (mod["kind"], _text_key(mod["lines"]), mod["family"], json.dumps(mod["values"]), mod["tags"],
+            mod["name"], mod["ilvl"])
+
+
 def _slug(lines: list[str]) -> str:
     return "-".join(re.findall(r"[a-z]+", lines[0].lower())) or "mod"
+
+
+def _ident(base: str, used: dict[str, int]) -> str:
+    """`base`, or `base-2` and on when it was given before."""
+    used[base] = used.get(base, 0) + 1
+    return base if used[base] == 1 else "%s-%d" % (base, used[base])
 
 
 def _matches(entry: dict, mods: list[dict]) -> dict:
@@ -746,6 +789,22 @@ def placeholder_rows(mods: list[dict], variant: str) -> dict[str, int]:
     """Per section, how many of a variant's tier rows hold poe2db's placeholder weight."""
     return {section: sum(tier["weight"] == PLACEHOLDER_WEIGHT for mod in mods if mod["section"] == section
                          for tier in mod["tiers"].get(variant, [])) for section in SECTIONS}
+
+
+def _build_bloodforged(pages: list[dict], order: list[str]) -> list[dict]:
+    """The class's Bloodforged modifiers: rows alike on several variants are one, listing them."""
+    found: dict[str, dict] = {}
+    for parsed in pages:
+        for row in parsed["rows"].get("bloodmark", []):
+            kept = found.setdefault(json.dumps(row, sort_keys=True), dict(row, variants=set()))
+            kept["variants"].add(parsed["page"]["variant"])
+    done: list[dict] = []
+    used: dict[str, int] = {}
+    for mod in sorted(found.values(), key=bloodforged_sort_key):
+        mod["id"] = _ident("bloodforged-%s-%s" % (mod["kind"], _slug(mod["lines"])), used)
+        mod["variants"] = [v for v in order if v in mod["variants"]]
+        done.append({key: mod[key] for key in BLOODFORGED_KEYS})
+    return done
 
 
 def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
@@ -781,8 +840,7 @@ def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
     used: dict[str, int] = {}
     for group in sorted(groups.values(), key=mod_sort_key):
         base = ("desecrated-" if group["section"] == "desecrated" else "") + group["kind"] + "-" + _slug(group["lines"])
-        used[base] = used.get(base, 0) + 1
-        ident = base if used[base] == 1 else "%s-%d" % (base, used[base])
+        ident = _ident(base, used)
         tiers = {}
         for variant in order:
             rows = group["tiers"].get(variant)
@@ -813,6 +871,7 @@ def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
         "mods": mods,
         "essences": finish(entries["essence"]),
         "liquid": finish(entries["liquid"]),
+        "bloodforged": _build_bloodforged(pages, order),
     }
 
 
@@ -837,7 +896,8 @@ def build_catalogue(pages: list[tuple[ListPage, str, list[str]]]) -> dict:
 
 INDEX_KEYS = ["schema", "source_note", "classes"]
 INDEX_CLASS_KEYS = ["class", "file", "variants"]
-CLASS_KEYS = ["schema", "class", "code", "source_note", "pages", "bases", "mods", "essences", "liquid"]
+CLASS_KEYS = ["schema", "class", "code", "source_note", "pages", "bases", "mods", "essences", "liquid",
+              "bloodforged"]
 PAGE_KEYS = ["variant", "url", "fetched", "weights", "ignored", "unused_bases", "placeholders"]
 CATALOGUE_KEYS = ["schema", "source_note", "fetched", "pages", "names"]
 BASE_KEYS = ["name", "variant", "req_level", "implicits"]
@@ -846,6 +906,8 @@ TIER_KEYS = ["tier", "name", "ilvl", "weight", "values"]
 ESSENCE_KEYS = ["name", "slug", "group", "perfect", "alloy", "removes", "kind", "ilvl", "family", "lines",
                 "values", "variants", "matches"]
 LIQUID_KEYS = ["name", "slug", "kind", "ilvl", "family", "lines", "values", "variants", "matches"]
+# No weight: poe2db shows only its placeholder for these.
+BLOODFORGED_KEYS = ["id", "kind", "name", "ilvl", "family", "lines", "values", "tags", "variants"]
 MAX_LINE = 200
 _ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _BAD_TEXT_RE = re.compile(r"[\[<>0-9]")
@@ -1103,6 +1165,40 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
         if entries and all(isinstance(e, dict) and list(e) == keys_wanted for e in entries) \
                 and not _sorted_by(entries, entry_sort_key):
             problems.append("%s are not sorted by content" % field)
+    return problems + _check_bloodforged(data["bloodforged"], variants, set(tiers_of))
+
+
+def _check_bloodforged(mods, variants: list[str], taken: set[str]) -> list[str]:
+    """Every way a class's Bloodforged modifiers break the data rules; `taken` holds the other modifiers' ids."""
+    if not isinstance(mods, list):
+        return ["bloodforged is not a list"]
+    problems: list[str] = []
+    for n, mod in enumerate(mods):
+        where = "bloodforged %d" % n
+        if not isinstance(mod, dict) or list(mod) != BLOODFORGED_KEYS:
+            problems.append("%s: keys are not %s" % (where, BLOODFORGED_KEYS))
+            continue
+        if not isinstance(mod["id"], str) or not _ID_RE.match(mod["id"]):
+            problems.append("%s: id is not a kebab slug" % where)
+        elif mod["id"] in taken:
+            problems.append("%s: id %s is used twice" % (where, mod["id"]))
+        else:
+            taken.add(mod["id"])
+        if (mod["kind"], mod["ilvl"]) != (BLOODFORGED_KIND, BLOODFORGED_ILVL):
+            problems.append("%s: a %r of level %r, not a %s of level %d"
+                            % (where, mod["kind"], mod["ilvl"], BLOODFORGED_KIND, BLOODFORGED_ILVL))
+        _check_name(where, mod["name"], problems)
+        _check_family(where, mod["family"], problems)
+        _check_text(where, mod["lines"], mod["values"], problems)
+        tags = mod["tags"]
+        if not isinstance(tags, list) or not tags \
+                or not all(isinstance(t, str) and _FACTION_RE.match(t) for t in tags) or tags != sorted(set(tags)):
+            problems.append("%s: tags %r are not faction tags, sorted, each once" % (where, tags))
+        found = mod["variants"]
+        if not isinstance(found, list) or not found or [v for v in variants if v in found] != found:
+            problems.append("%s: variants %r are not page variants in page order" % (where, found))
+    if not problems and not _sorted_by(mods, bloodforged_sort_key):
+        problems.append("bloodforged are not sorted by content")
     return problems
 
 
@@ -1291,10 +1387,10 @@ def extract(cache: Path, out_dir: Path | None = None, out=None, table=CLASS_TABL
         os.replace(tmp, path)
     for item_class in table:
         data = files[class_file(item_class)]
-        print("%s: %d bases, %d mods, %d essences, %d liquid; %d unused bases dropped, %d ordinary-pool "
-              "placeholder rows"
+        print("%s: %d bases, %d mods, %d essences, %d liquid, %d Bloodforged; %d unused bases dropped, "
+              "%d ordinary-pool placeholder rows"
               % (item_class.name, len(data["bases"]), len(data["mods"]), len(data["essences"]),
-                 len(data["liquid"]), sum(p["unused_bases"] for p in data["pages"]),
+                 len(data["liquid"]), len(data["bloodforged"]), sum(p["unused_bases"] for p in data["pages"]),
                  sum(p["placeholders"]["normal"] for p in data["pages"])), file=out)
     if lists:
         print("%s: %d names from %d pages" % (CATALOGUE_FILE, len(files[CATALOGUE_FILE]["names"]), len(lists)),
@@ -1469,8 +1565,8 @@ def diff_text(old: dict[str, dict], new: dict[str, dict]) -> str:
         "Modifiers are matched by their text: a reworded one is one removed and one added. Side flips are "
         "modifiers of unchanged text that moved between prefix and suffix. A base is counted once per "
         "attribute variant. A placeholder row is a tier whose weight on poe2db is %d, which stands for "
-        "a weight poe2db does not have; the table counts the ordinary pool only. Essences, liquid emotions "
-        "and a base's own level and modifiers are not compared." % PLACEHOLDER_WEIGHT,
+        "a weight poe2db does not have; the table counts the ordinary pool only. Essences, liquid emotions, "
+        "Bloodforged modifiers and a base's own level and modifiers are not compared." % PLACEHOLDER_WEIGHT,
         "",
         "| Class | Modifiers | added | removed | side flips | tier values changed | Bases | added | removed "
         "| placeholder rows |",
@@ -1489,7 +1585,7 @@ def changed_classes(old: dict[str, dict], new: dict[str, dict]) -> list[str]:
 
     The new folder's classes first, then those gone. `diff`'s text is no test of
     this: it lists every pool's placeholder share, changed or not, and leaves
-    essences and liquid emotions out.
+    essences, liquid emotions and Bloodforged modifiers out.
     """
     def undated(data):
         if data is None:
