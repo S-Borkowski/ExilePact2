@@ -17,7 +17,7 @@ mod common;
 use ch_engine::ch_blueprint::Side;
 use ch_engine::ch_data::Section;
 use ch_engine::ch_item::Forgemark;
-use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepView, Target};
+use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepMiss, StepView, Switches, Target};
 use common::{crate_dir, engine, item, items_path, parse, shipped};
 use serde_json::Value;
 
@@ -41,6 +41,7 @@ const DEFENCES: &str = "desecrated-prefix-increased-global-armour-evasion-and-en
 const LOW_LIFE_ATTACK: &str = "desecrated-prefix-increased-attack-damage-while-on-low-life";
 const ARMOUR_PCT: &str = "prefix-increased-armour";
 const SPIRIT: &str = "prefix-to-spirit";
+const RARITY: &str = "prefix-increased-rarity-of-items-found";
 const FIRE: &str = "suffix-to-fire-resistance";
 const COLD: &str = "suffix-to-cold-resistance";
 const LIGHTNING: &str = "suffix-to-lightning-resistance";
@@ -488,6 +489,150 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
                 ("s1", FIRE, Some(5)),
             ],
         },
+        _ => return None,
+    })
+}
+
+/// Modifiers of `last-resort-cases.json`. Its levels matter by order alone
+/// (which one a whittle takes), so each tier here keeps the case's lowest
+/// the lowest: the Fire Resistance target's 12, but where the junk prefix's
+/// is (Increased Rarity's 10).
+const T_EVASION: &str = "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n";
+const T_EVASION_FRACTURED: &str =
+    "{ Fractured Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n";
+const T_LOW_LIFE: &str = "{ Prefix Modifier \"Stalwart\" (Tier: 5) — Life }\n+75(70-84) to maximum Life\n";
+const T_LOW_FIRE: &str =
+    "{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance\n";
+const T_HIGH_DEXTERITY: &str = "{ Suffix Modifier \"of the Fox\" (Tier: 6) — Attribute }\n+14(13-16) to Dexterity\n";
+const T_PERFECT: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nPerfect Forgemark — Unscalable Value\n";
+
+/// Mana T5, Life T4 and Fire Resistance T7 on the item, and Accuracy Rating
+/// T3 missing, which every grade's pool holds.
+const LAST_RESORT_TARGETS: Table = &[
+    ("p1", MANA, Some(5)),
+    ("p2", LIFE, Some(4)),
+    ("p3", ACC, Some(3)),
+    ("s1", FIRE, Some(7)),
+];
+/// The same with Increased Rarity T1 missing, modifier level 47: a Greater
+/// Forgemark's pool holds it and a Perfect one's does not.
+const RARITY_TARGETS: Table = &[
+    ("p1", MANA, Some(5)),
+    ("p2", LIFE, Some(4)),
+    ("p3", RARITY, Some(1)),
+    ("s1", FIRE, Some(7)),
+];
+
+/// The case whose desecrated target's lord the table has to leave out.
+const LORDLESS: &str = "last-resort-target-not-in-pool";
+
+/// One case of `last-resort-cases.json`, and the currencies blocked beside
+/// the case's own.
+fn last_resort_fixture(case: &str) -> Option<(MarksFixture, &'static [&'static str])> {
+    const FULL: &[(&str, &str)] = &[
+        ("p1", T_MANA),
+        ("junk-p1", T_EVASION),
+        ("p2", T_LIFE),
+        ("s1", T_LOW_FIRE),
+    ];
+    const WHITTLED: &[(&str, &str)] = &[
+        ("p1", T_MANA),
+        ("junk-p1", T_RARITY),
+        ("p2", T_LIFE),
+        ("s1", T_LOW_FIRE),
+    ];
+    let of = |mods, targets| (MarksFixture { mods, targets }, &[][..]);
+    Some(match case {
+        "last-resort-removal-could-take-target"
+        | "last-resort-removals-blocked"
+        | "last-resort-switch-off" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-certain-removal-first" | "last-resort-switch-off-no-offer" => {
+            of(WHITTLED, LAST_RESORT_TARGETS)
+        }
+        "last-resort-free-slot-add-first" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-blocked-side-with-a-free-slot" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-no-target-missing" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-beside-fractured" => of(
+            &[
+                ("p1", T_MANA_FRACTURED),
+                ("junk-p1", T_EVASION),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        // The case's desecrated target names no lord, and every desecrated
+        // ring prefix does: with its lord's omen blocked it reads the same.
+        LORDLESS => (
+            MarksFixture {
+                mods: FULL,
+                targets: &[
+                    ("p1", MANA, Some(5)),
+                    ("p2", LIFE, Some(4)),
+                    ("p3", LOW_LIFE_ATTACK, Some(1)),
+                    ("s1", FIRE, Some(7)),
+                ],
+            },
+            &["omen-of-the-sovereign"],
+        ),
+        // No ring prefix's best tier is below modifier level 35, so none is
+        // held by the plain grade alone, which item level 82 leaves out. A
+        // target the Greater grade alone would hold, with that grade
+        // blocked, is the same thing to the rule: no grade that fits holds
+        // it.
+        "last-resort-no-fitting-grade-holds-the-target" => (
+            MarksFixture {
+                mods: FULL,
+                targets: RARITY_TARGETS,
+            },
+            &["auric-gold"],
+        ),
+        "last-resort-highest-grade-that-holds-the-target" => of(FULL, RARITY_TARGETS),
+        "last-resort-family-first" => of(
+            &[
+                ("p1", T_MANA),
+                ("junk-p1", T_EVASION),
+                ("junk-p2", T_LOW_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-forge-miss-fails" => of(
+            &[
+                ("p1", T_MANA),
+                ("mark-p1", T_PERFECT),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-after-a-missed-forge" => of(
+            &[
+                ("p1", T_MANA),
+                ("forged-p1", T_EVASION_FRACTURED),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-two-marks-one-forge" => of(
+            &[
+                ("p1", T_MANA),
+                ("p2", T_LIFE),
+                ("junk-p1", T_EVASION),
+                ("s1", T_LOW_FIRE),
+                ("s2", T_COLD),
+                ("junk-s1", T_HIGH_DEXTERITY),
+            ],
+            &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("p3", ACC, Some(3)),
+                ("s1", FIRE, Some(7)),
+                ("s2", COLD, Some(5)),
+                ("s3", LIGHTNING, Some(3)),
+            ],
+        ),
         _ => return None,
     })
 }
@@ -955,6 +1100,150 @@ fn marks_cases_match_the_model_file() {
     assert!(
         out.is_empty(),
         "{} difference(s) between the engine and marks-cases.json:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+/// What a last-resort step is recorded by, or a step the engine offers: the
+/// lines it marks and the targets it awaits, from the aliases of `w`.
+fn compare_awaits(
+    at: &str,
+    step: &StepView,
+    w: &Value,
+    fx: &MarksFixture,
+    it: &ch_engine::ch_item::Item,
+    out: &mut Vec<String>,
+) {
+    let named = |alias: &Value| {
+        let found = fx.targets.iter().find(|(a, _, _)| *a == text(alias));
+        found.unwrap_or_else(|| panic!("{at}: no target {alias}")).1.to_string()
+    };
+    let awaits: Vec<String> = w
+        .get("awaits")
+        .and_then(Value::as_array)
+        .map(|list| list.iter().map(named).collect())
+        .unwrap_or_default();
+    if step.awaits != awaits {
+        out.push(format!("{at}: awaits {:?}, the case says {awaits:?}", step.awaits));
+    }
+    let marked = w.get("marked").map(|alias| {
+        let line = fx.mods.iter().find(|(a, _)| *a == text(alias));
+        let line = line.unwrap_or_else(|| panic!("{at}: no modifier {alias}")).1;
+        let alone = parse(&format!(
+            "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\n{line}"
+        ));
+        let lines = |m: &ch_engine::ch_item::Modifier| -> Vec<String> {
+            m.lines.iter().map(|l| l.text.clone()).collect()
+        };
+        let wanted = lines(&alone.modifiers[0]);
+        assert!(it.modifiers.iter().any(|m| lines(m) == wanted), "{at}: not on the item");
+        wanted
+    });
+    let got = step.last_resort.as_ref().map(|m| m.lines.clone());
+    if got != marked {
+        out.push(format!("{at}: marks {got:?}, the case says {marked:?}"));
+    }
+}
+
+/// The parity contract of the spec's "The last-resort mark" with the slot
+/// model: every blueprint's route on every case, what each last-resort and
+/// forge step awaits, and the offer. The `bloodforged-` cases are the spec's
+/// "A Bloodforged target", which no craft can name yet: they are counted,
+/// not compared.
+#[test]
+fn last_resort_cases_match_the_engine() {
+    let engine = shipped();
+    let mut out: Vec<String> = Vec::new();
+    let all = read_cases("slots/last-resort-cases.json");
+    let (later, cases): (Vec<&Value>, Vec<&Value>) =
+        all.iter().partition(|c| text(&c["id"]).starts_with("bloodforged-"));
+    assert_eq!((cases.len(), later.len()), (16, 14));
+    let (mut steps, mut offers, mut none) = (0, 0, 0);
+    for case in cases {
+        let id = text(&case["id"]);
+        let Some((fx, beside)) = last_resort_fixture(id) else {
+            out.push(format!("{id}: no modifiers or targets in this file's table"));
+            continue;
+        };
+        let it = marks_item(case, &fx, &mut out);
+        if id != LORDLESS {
+            lords(case, fx.targets, &it, &mut out);
+        }
+        let list = targets_of(case, fx.targets, None, &mut out);
+        let blocked: Vec<String> = case["blocked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(text)
+            .chain(beside.iter().copied())
+            .map(str::to_string)
+            .collect();
+        let on = |key: &str| case.get(key).and_then(Value::as_bool).unwrap_or(false);
+        let switches = Switches {
+            marks: on("marks"),
+            last_resort: on("last_resort"),
+        };
+        let plan = match engine.plan_with(&it, &list, &blocked, switches) {
+            Ok(p) => p,
+            Err(e) => {
+                out.push(format!("{id}: the engine refuses the item: {e}"));
+                continue;
+            }
+        };
+        targets_of(case, fx.targets, Some(&plan), &mut out);
+        let expect = case["expect"].as_object().expect("`expect` is a table");
+        for bp in V2.into_iter().chain(["chaos-reroll"]) {
+            let Some(e) = expect.get(bp) else {
+                out.push(format!("{id}: the case has no expectation for {bp}"));
+                continue;
+            };
+            compare(id, bp, &plan, e, &mut out);
+            let Some(want) = e["steps"].as_array() else {
+                continue;
+            };
+            steps += want.len();
+            let Ok(route) = route(&plan, bp) else {
+                continue;
+            };
+            for (i, (step, w)) in route.steps.iter().zip(want).enumerate() {
+                let at = format!("{id} / {bp}, step {} ({})", i + 1, step.id);
+                compare_awaits(&at, step, w, &fx, &it, &mut out);
+                let failed = w.get("miss").is_some_and(|m| text(m) == "failed");
+                if (step.miss == Some(StepMiss::Failed)) != failed {
+                    out.push(format!("{at}: miss {:?}, the case says failed = {failed}", step.miss));
+                }
+            }
+        }
+        let Some(said) = case.get("offer").and_then(Value::as_object) else {
+            continue;
+        };
+        for (bp, want) in said {
+            let at = format!("{id} / {bp}, the offer");
+            // A craft in progress: the blueprint's start conditions are not
+            // asked, so its guide is another blueprint's under its name.
+            let mut guide = engine.start("rare-clean-then-slam", &it, &list, &blocked).unwrap().guide;
+            guide.blueprint = bp.clone();
+            guide.bindings.clear();
+            match (engine.last_resort_offer(&guide, &it).unwrap(), want.is_null()) {
+                (None, true) => none += 1,
+                (Some(offer), false) => {
+                    offers += 1;
+                    let side = offer.step.side.map(Side::name);
+                    let uses = &offer.step.action.as_ref().unwrap().uses;
+                    if side != want["side"].as_str() || uses != text(&want["currency"]) {
+                        out.push(format!("{at}: {uses} on the {side:?}, the case says {want}"));
+                    }
+                    compare_awaits(&at, &offer.step, want, &fx, &it, &mut out);
+                }
+                (got, _) => out.push(format!("{at}: {:?}, the case says {want}", got.map(|o| o.step))),
+            }
+        }
+    }
+    assert!(steps > 0 && offers > 0 && none > 0, "{steps} steps, {offers} offers, {none} without");
+    assert!(
+        out.is_empty(),
+        "{} difference(s) between the engine and last-resort-cases.json:\n{}",
         out.len(),
         out.join("\n")
     );

@@ -12,7 +12,7 @@ use ch_blueprint::{Binding, Blueprint, Checked, Diagnostic};
 use ch_item::Item;
 
 use crate::catalogue::data_entries;
-use crate::context::{Ctx, Refusal, Target};
+use crate::context::{Ctx, Refusal, Switches, Target};
 
 /// A blueprint that passed the structural and the data-backed checks.
 #[derive(Debug, Clone, PartialEq)]
@@ -278,14 +278,14 @@ impl Engine {
         self.conflicts
     }
 
-    /// The item as the engine plans on it, with the craft's marks switch.
+    /// The item as the engine plans on it, with the craft's switches.
     pub(crate) fn context<'a>(
         &self,
         item: &'a Item,
         targets: &[Target],
         blocked: &'a [String],
-        marks: bool,
+        switches: Switches,
     ) -> Result<Ctx<'a>, Refusal> {
-        Ctx::new(item, targets, blocked, self.conflicts).map(|ctx| ctx.with_marks(marks))
+        Ctx::new(item, targets, blocked, self.conflicts).map(|ctx| ctx.with(switches))
     }
 }

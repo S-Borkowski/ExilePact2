@@ -65,9 +65,30 @@ the data, the join and the add and removal odds are `ch-data`'s
   on gives when a mark step would then be next: that step, the retry that
   uses the freed place, and the remainder planned with the switch on (its
   chance's uses are what a cost is read from). `None` otherwise.
+- **`Engine::plan_with`, `Engine::start_with`, `Switches` and
+  `Guide::last_resort`** (1.0.5): both of the craft's switches at once.
+  `Switches::marks` is the one above; `Switches::last_resort` lets the route
+  mark a modifier no safe way is left to remove. Each is off by default and
+  changes nothing about the other; `Guide::switches` gives both, and a guide
+  saved without one loads with it off. See "The last-resort mark" under
+  "State order in brief" below.
+- **`Engine::last_resort_offer(guide, item) ->
+  Result<Option<LastResortOffer>, GuideError>`** (1.0.5): for a guide whose
+  last-resort switch is off, the last-resort mark that turning it on would
+  make the next step, and the remainder planned with it on, for the chance
+  and the cost beside `remainder`'s without it (`None` where that route
+  cannot finish). `None` when it is on already or another step comes first.
+- **`StepView::last_resort` and `StepView::awaits`** (1.0.5, state order): on
+  a last-resort mark step what it marks, the target, the chance the forge
+  gives it, what a miss leaves and the warning (`LastResort`; such a step has
+  no `marking`, since it frees no place); on that step and on the forge step
+  the targets left to the forge. Left out where they do not apply.
 - **`StepView::marking` and `StepView::forge`** (1.0.4, state order): what a
   mark step marks (`Marking`: the mark, the side, the lines, the place it
-  frees), what a forge step does (`ForgeStep`: that it is final, and per mark its pool's
+  frees and, since 1.0.5, the `warning`: the modifier is gone the moment it
+  is marked, what it becomes, and that the forge ends all marking), what a
+  forge step does (`ForgeStep`: that it is final and, where a target is left
+  to it, that a miss ends the craft, and per mark its pool's
   size and its three most likely modifiers with their chances, or why they
   are unknown). Left out of the serialised view where they do not apply.
   `StepView::instead_of_forgemark` is never set since 1.0.5: a Forgemark is
@@ -280,7 +301,7 @@ engine computes the same numbers and picks the same steps.
   the guide picks again after every change (`Outcome::transition` is
   `picked`), is done when no target is missing (and no Forgemark or
   Bloodmark waits for the route's forge step), and stuck with every step's
-  reason otherwise.
+  reason otherwise, or with its own after a forge that missed.
 - **Certain removals first** (since 0.1.4; the spec's "Certain removals
   first"): when the first candidate is not a certain removal and a later
   one is a `remove-unwanted` step whose chosen alternative is certain
@@ -312,6 +333,32 @@ engine computes the same numbers and picks the same steps.
   may take as its own outcome, not as a miss. With the switch off, a mark or
   forge step that has nothing to do is not even named among the skipped
   ones, so a craft without marks reads as before.
+- **The last-resort mark** (since 1.0.5; the spec's section of that name;
+  `src/last_resort.rs`). With the craft's last-resort switch on, a
+  `last-resort` step puts a Forgemark on a modifier in a missing target's
+  way, for the forge to turn into that target or not. It is asked last, over
+  the step every other rule gives, and takes its place only where a side is
+  blocked and no step is left, or where that step is a removal of a wrong
+  modifier, or a safe swap, that may take a target. An add, a desecration or
+  a reveal that fits a free slot of the side comes first, a fractured
+  modifier rules it out, and a target already hit is never marked. The
+  modifier that shares its target's family goes first, then the item's
+  order; the highest Forgemark grade that fits and whose pool holds the
+  target is taken, never a Bloodvial.
+  - **An awaited target** is one a Forgemark on its side can become. It is
+    still missing, but asks for no slot and no removal. With every missing
+    target awaited and no other step left, the forge is next. It hits when
+    each of them came; a miss ends the craft (`StepMiss::Failed`, the guide
+    stuck with the reason), since what came is fractured and nothing beside
+    it can be marked.
+  - **The chance** is the target's share of its mark's pool, as if forged
+    alone. A limit: with two Forgemarks on one side and one target missing,
+    it is the chance of the first mark in the item's order that can become
+    the target. The other mark's own chance is not counted, so the number can
+    be a lower grade's while a higher one sits beside it. With two targets
+    awaited it is unknown, how marks forged together exclude each other not
+    being established, and the route's uses are the partial total, its mark
+    currencies counted.
 - **Forgemarks are planned** (since 1.0.5) with the same switch as a
   Bloodmark. After a mark step the guide reads the mark back: a Forgemark of
   another grade than the step's currency leaves is unexpected, and one in a
@@ -454,8 +501,9 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   no currency, is no target, and its forge outcome is unknown, since its text
   does not say which modifier it raises.
 - **The Forgemaster's Bench** (1.0.4) is certain, every mark finished at
-  once (`forge-marks-fractured`, simulator). What each becomes is in
-  `StepView::forge`: a Forgemark one modifier of the pool an Exalted Orb of
+  once (`forge-marks-fractured`, simulator), unless a target is left to it
+  (1.0.5, "The last-resort mark" above): its odds are then that target's.
+  What each becomes is in `StepView::forge`: a Forgemark one modifier of the pool an Exalted Orb of
   its grade draws from on its side with the item as it stands
   (`forgemark-ordinary-pool`, simulator; the basis names the two things that
   are not established: the pool's exception for a modifier whose every tier
@@ -951,6 +999,17 @@ the forge's odds, and the owner's sword with its two marks through the forge
 (`the_sword_with_two_forgemarks_ends_at_the_forge`).
 `marks_cases_match_the_model_file` (`tests/slots.rs`) runs every case of
 `tests/items/slots/marks-cases.json`, its rings built in the test.
+`tests/last_resort.rs` (1.0.5) covers the last-resort mark: what a craft
+with the switch off plans and shows, held to a recording made before the
+step existed (`last_resort_off_plans_as_before_baseline`,
+`tests/items/last-resort/off-baseline.txt`), each case with an offer and
+each without one, the grade, the forge's chance and its two outcomes, the
+words that say it is final, and the mark currency in the route's uses.
+`last_resort_cases_match_the_engine` (`tests/slots.rs`) runs the
+`last-resort-` cases of `tests/items/slots/last-resort-cases.json`: the
+routes, what each step marks and awaits, and the offers. The file's
+`bloodforged-` cases are counted, not run: no craft can name a Bloodforged
+target yet.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them
 (`three_units_convert_the_exalted_total`,

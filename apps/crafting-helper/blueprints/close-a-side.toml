@@ -35,6 +35,9 @@ bone or the omen is blocked, it closes and slams as before and says why. \
 With marks turned on for the craft, a missed desecrated or crafted modifier \
 may become a Forgemark or Bloodmark, which keeps its slot and frees its \
 place, and the Forgemaster's Bench ends the route (bench-mark-frees-place). \
+With last resort turned on, a modifier no safe removal is left for may \
+become a Forgemark too, for the forge to turn into a missing target; a miss \
+leaves another modifier there for good. \
 The preview assumes every step hits. Since 1.0.2 it names every class: \
 that the jawbone desecrates the swords, Daggers and Traps, and that a rare \
 jewel holds two prefixes and two suffixes, are not established \
@@ -266,8 +269,51 @@ currency = "greater-chaos-orb"
 [[step.action]]
 currency = "chaos-orb"
 
-# Every target placed and a Forgemark or Bloodmark on the item: the bench
-# ends the craft, whether or not marks are turned on.
+# Only with last resort turned on for the craft: where a side is blocked and
+# every other way out is blocked too or could take a target, the modifier in
+# the way becomes a Forgemark, for the forge to turn into a missing target or
+# not (docs/models/crafting-slots-spec.md, "The last-resort mark"). Asked
+# last, over the step the others give, never by its place here.
+[[step]]
+id = "mark-last-resort"
+say = "Last resort: mark the modifier in the way, for the forge to turn into a target"
+goal = "last-resort"
+
+[[step.action]]
+currency = "mark"
+
+# Only with last resort on and a Bloodforged target the one left: a Bloodvial
+# replaces a suffix, so an item with none to give gets any suffix first
+# (docs/models/crafting-slots-spec.md, "A Bloodforged target").
+[[step]]
+id = "fill-to-mark"
+say = "Add any suffix, to be marked next"
+goal = "fill"
+side = "to-mark"
+
+[[step.action]]
+currency = "exalted-orb"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "greater-exalted-orb"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "perfect-exalted-orb"
+omens = ["side-omen"]
+
+[[step.action]]
+currency = "orb-of-augmentation"
+
+[[step.action]]
+currency = "greater-orb-of-augmentation"
+
+[[step.action]]
+currency = "perfect-orb-of-augmentation"
+
+# Every target placed, or left to the forge, and a Forgemark or Bloodmark on
+# the item: the bench ends the craft, whether or not marks are turned on.
 [[step]]
 id = "forge"
 say = "Finish every Forgemark and Bloodmark at the Forgemaster's Bench"

@@ -590,7 +590,7 @@ fn guards_and_side_rules_are_refused_in_a_listed_blueprint() {
     let list = step_errors("id = \"s\"\nsay = \"Exalt\"\ngoal = \"fill\"\nside = \"open\"\n[[step.action]]\ncurrency = \"exalted-orb\"");
     assert_eq!(
         list,
-        ["case.toml:13:8: `side` is `open`, not one of prefix, suffix, target, close, blocked, unwanted"]
+        ["case.toml:13:8: `side` is `open`, not one of prefix, suffix, target, close, blocked, unwanted, to-mark"]
     );
 }
 
@@ -1047,28 +1047,37 @@ fn state_step_errors(goal: &str, extra: &str, currency: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_mark_currency_is_accepted_on_the_mark_goal() {
+fn a_mark_currency_is_accepted_on_the_mark_goals() {
     let (known, _) = mark_currencies();
     for id in known.into_iter().chain(["mark"]) {
-        let list = state_step_errors("mark", "", id);
-        assert!(list.is_empty(), "{id}: {list:#?}");
+        for goal in ["mark", "last-resort"] {
+            let list = state_step_errors(goal, "", id);
+            assert!(list.is_empty(), "{goal} {id}: {list:#?}");
+        }
     }
     // The bench is its own goal's, under its placeholder alone.
     assert!(state_step_errors("forge", "", "forge").is_empty());
-    for (goal, currency) in [("forge", "mark"), ("forge", "bloodvial-of-rithva"), ("mark", "forge"), ("mark", "chaos-orb")] {
+    for (goal, currency) in [
+        ("forge", "mark"),
+        ("forge", "bloodvial-of-rithva"),
+        ("mark", "forge"),
+        ("mark", "chaos-orb"),
+        ("last-resort", "forge"),
+        ("last-resort", "chaos-orb"),
+    ] {
         let list = state_step_errors(goal, "", currency);
         assert_eq!(list.len(), 1, "{goal} {currency}: {list:#?}");
         assert!(list[0].contains(&format!("`{currency}`")) && list[0].contains(&format!("`{goal}`")), "{list:#?}");
     }
-    // The modifier picks the side: neither step takes `bind` or `side`, and
-    // no omen changes a mark currency or the bench.
-    for goal in ["mark", "forge"] {
+    // The modifier picks the side: none of the steps takes `bind` or `side`,
+    // and no omen changes a mark currency or the bench.
+    for (goal, currency) in [("mark", "mark"), ("last-resort", "mark"), ("forge", "forge")] {
         for extra in ["bind = \"hardest\"\n", "side = \"suffix\"\n", "side = \"target\"\n"] {
-            let list = state_step_errors(goal, extra, goal);
+            let list = state_step_errors(goal, extra, currency);
             assert_eq!(list.len(), 1, "{goal} {extra}: {list:#?}");
             assert!(list[0].contains(&format!("a `{goal}` step takes no `")), "{list:#?}");
         }
-        let list = state_step_errors(goal, "", &format!("{goal}\"\nomens = [\"omen-of-light\"]\n#\""));
+        let list = state_step_errors(goal, "", &format!("{currency}\"\nomens = [\"omen-of-light\"]\n#\""));
         assert_eq!(list.len(), 1, "{list:#?}");
         assert!(list[0].contains("`omen-of-light` does not modify"), "{list:#?}");
     }
@@ -1100,7 +1109,7 @@ fn a_mark_currency_is_accepted_on_the_mark_goal() {
 #[test]
 fn a_mark_currency_is_refused_on_every_other_goal() {
     let (known, _) = mark_currencies();
-    let others = Goal::NAMES.iter().filter(|g| !["mark", "forge"].contains(g));
+    let others = Goal::NAMES.iter().filter(|g| !["mark", "last-resort", "forge"].contains(g));
     let mut goals = 0;
     for goal in others {
         goals += 1;
@@ -1111,7 +1120,7 @@ fn a_mark_currency_is_refused_on_every_other_goal() {
             // A reroll's and a remove-down's own orb rule speaks as well.
             let says = |e: &String| {
                 e.contains(&format!("`{id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench"))
-                    && e.ends_with(&format!("only a `mark` step takes it, not a `{goal}` one"))
+                    && e.ends_with(&format!("only a `mark` or `last-resort` step takes it, not a `{goal}` one"))
             };
             assert_eq!(list.iter().filter(|e| says(e)).count(), 1, "{id} {goal}: {list:#?}");
         }
@@ -1133,7 +1142,7 @@ fn upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused() {
         } else {
             "what the Forgemaster's Bench then leaves is not established"
         };
-        for goal in ["mark", "forge", "manual", "fill", "fracture", "add-wanted", "remove-unwanted"] {
+        for goal in ["mark", "last-resort", "forge", "manual", "fill", "fracture", "add-wanted", "remove-unwanted"] {
             let list = state_step_errors(goal, "", id);
             assert_eq!(list.len(), 1, "{id} {goal}: {list:#?}");
             assert!(list[0].contains(&format!("`{id}`")) && list[0].contains(reason), "{list:#?}");
@@ -1143,9 +1152,9 @@ fn upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused() {
 
 #[test]
 fn mark_and_forge_goals_are_state_order_only() {
-    for goal in ["mark", "forge"] {
+    for (goal, currency) in [("mark", "mark"), ("last-resort", "mark"), ("forge", "forge")] {
         let list = step_errors(&format!(
-            "id = \"s\"\nsay = \"Do it\"\ngoal = \"{goal}\"\n[[step.action]]\ncurrency = \"{goal}\""
+            "id = \"s\"\nsay = \"Do it\"\ngoal = \"{goal}\"\n[[step.action]]\ncurrency = \"{currency}\""
         ));
         assert_eq!(list.len(), 1, "{list:#?}");
         assert!(
@@ -1154,6 +1163,54 @@ fn mark_and_forge_goals_are_state_order_only() {
             "{list:#?}"
         );
     }
+}
+
+/// The side rule of the fill that gives a Bloodvial a suffix to mark
+/// (docs/models/crafting-slots-spec.md, "A Bloodforged target"): a `fill`
+/// step's alone, in state order.
+#[test]
+fn to_mark_is_a_fill_steps_side() {
+    let side = "side = \"to-mark\"\n";
+    assert!(state_step_errors("fill", side, "exalted-orb").is_empty());
+    for (goal, currency) in [("add-wanted", "exalted-orb"), ("remove-unwanted", "orb-of-annulment")] {
+        let list = state_step_errors(goal, side, currency);
+        assert_eq!(list.len(), 1, "{list:#?}");
+        assert!(list[0].contains("`side = \"to-mark\"` is for a `fill` step"), "{list:#?}");
+    }
+}
+
+/// "The four go together" (the spec's "Marks as recovery"): a shipped
+/// blueprint carries `mark-missed`, `mark-last-resort`, `fill-to-mark` and
+/// `forge`, the last three as its last steps, or none of them.
+#[test]
+fn the_shipped_mark_steps_go_together() {
+    let mut with = Vec::new();
+    for checked in ch_blueprint::check_shipped() {
+        let blueprint = checked.unwrap_or_else(|e| panic!("{e:?}")).blueprint;
+        let name = blueprint.id.get_ref().clone();
+        let ids: Vec<&str> = blueprint.steps.iter().map(|s| s.get_ref().id.get_ref().as_str()).collect();
+        let marks = ["mark-missed", "mark-last-resort", "fill-to-mark", "forge"];
+        let held = marks.iter().filter(|id| ids.contains(id)).count();
+        if held == 0 {
+            continue;
+        }
+        assert_eq!(held, 4, "{name}: {ids:?}");
+        assert_eq!(ids[ids.len() - 3..], marks[1..], "{name}");
+        with.push(name);
+    }
+    with.sort();
+    assert_eq!(
+        with,
+        [
+            "body-armours-single-prefix",
+            "chaos-reroll",
+            "close-a-side",
+            "essence-desecrate-double-slam",
+            "magic-augment-essence",
+            "rare-clean-then-slam",
+            "weapons-physical-generic",
+        ]
+    );
 }
 
 /// What each mark currency leaves, on which classes and sides, at which

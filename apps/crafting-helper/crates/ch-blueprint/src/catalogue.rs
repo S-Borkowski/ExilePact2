@@ -91,8 +91,9 @@ impl Effect {
     /// Whether a step with `goal` can be taken with something of this
     /// effect: a removal-only currency cannot add a wanted modifier, only a
     /// Fracturing Orb fractures, and a manual one cannot be checked by any
-    /// goal but `manual`. A mark currency serves the `mark` goal alone and
-    /// the Forgemaster's Bench the `forge` goal alone, `manual` left out.
+    /// goal but `manual`. A mark currency serves the `mark` and
+    /// `last-resort` goals alone and the Forgemaster's Bench the `forge` goal
+    /// alone, `manual` left out.
     pub fn serves(self, goal: Goal) -> bool {
         use Effect::*;
         match goal {
@@ -106,7 +107,7 @@ impl Effect {
             Goal::Convert => self == Convert,
             Goal::Fracture => self == Fracture,
             Goal::Manual => !matches!(self, Omen | Mark | Forge),
-            Goal::Mark => self == Mark,
+            Goal::Mark | Goal::LastResort => self == Mark,
             Goal::Forge => self == Forge,
             // An Orb of Annulment brings the item down; a Chaos Orb rerolls
             // the one modifier left (`validate` holds each to its orb).
@@ -707,8 +708,10 @@ pub const SWAP: &str = "swap";
 /// The placeholder currency of a `mark` step (state order): the first mark
 /// currency, a Forgemark's by grade, the lowest first, then the Bloodvials,
 /// that fits the missed modifier the step marks and that the player did not
-/// block (docs/models/crafting-slots-spec.md, "Marks as recovery"). It
-/// names no crafting item of its own.
+/// block (docs/models/crafting-slots-spec.md, "Marks as recovery"). On a
+/// `last-resort` step it is the highest Forgemark grade that can become the
+/// target, never a Bloodvial, for a target of the class's ordinary pool (the
+/// spec's "The last-resort mark"). It names no crafting item of its own.
 pub const MARK: &str = "mark";
 /// What `mark` resolves to, in the order it is tried: the Forgemarks'
 /// currencies, the grade with the lowest Minimum Modifier Level first (what

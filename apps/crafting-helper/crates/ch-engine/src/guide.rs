@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use ch_blueprint::catalogue::{Effect, MarkKind, OmenChange};
-use ch_blueprint::{Goal, Order, Rarity as BpRarity, SideRule, Spanned, Step, Transition};
+use ch_blueprint::{Goal, Order, Rarity as BpRarity, Side, SideRule, Spanned, Step, Transition};
 use ch_data::Kind;
 use ch_item::Item;
 use serde::{Deserialize, Serialize};
@@ -19,11 +19,12 @@ use serde::{Deserialize, Serialize};
 use crate::catalogue::data_entries;
 use crate::context::{
     condition_failures, kind_of, rarity_name, side_word, unknown_mark, Ctx, ModInfo, Refusal, Role,
-    State, Target,
+    State, Switches, Target,
 };
 use crate::engine::Engine;
 use crate::fracture;
-use crate::marks::{self, Marking};
+use crate::last_resort;
+use crate::marks;
 use crate::odds::has_omen_change;
 use crate::route::{
     pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick, StepView,
@@ -75,6 +76,23 @@ pub struct Guide {
     /// step the guide waits on was picked without it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub marks: bool,
+    /// The craft's last-resort switch (the same spec, "The last-resort
+    /// mark"): whether the route may mark a modifier no safe way is left to
+    /// remove, for the forge to turn into a target. Saved and left out like
+    /// [`Guide::marks`], and turned on by taking the offer
+    /// ([`Engine::last_resort_offer`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub last_resort: bool,
+}
+
+impl Guide {
+    /// Both of the craft's switches.
+    pub fn switches(&self) -> Switches {
+        Switches {
+            marks: self.marks,
+            last_resort: self.last_resort,
+        }
+    }
 }
 
 /// A guide just started: the route and the first step.
@@ -187,7 +205,7 @@ impl std::error::Error for GuideError {}
 impl Engine {
     /// Starts `blueprint`'s route on the item: the guide and its first
     /// step, or stuck when that step's preconditions fail. The craft's
-    /// marks switch is off ([`Engine::start_with_marks`]).
+    /// switches are off ([`Engine::start_with`]).
     pub fn start(
         &self,
         blueprint: &str,
@@ -208,13 +226,30 @@ impl Engine {
         blocked: &[String],
         marks: bool,
     ) -> Result<Started, GuideError> {
+        let switches = Switches {
+            marks,
+            ..Switches::default()
+        };
+        self.start_with(blueprint, item, targets, blocked, switches)
+    }
+
+    /// [`Engine::start`] with both of the craft's switches, which the guide
+    /// keeps ([`Guide::switches`]).
+    pub fn start_with(
+        &self,
+        blueprint: &str,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        switches: Switches,
+    ) -> Result<Started, GuideError> {
         let resolved = self
             .blueprint(blueprint)
             .ok_or_else(|| GuideError::UnknownBlueprint {
                 blueprint: blueprint.to_string(),
             })?;
         let ctx = self
-            .context(item, targets, blocked, marks)
+            .context(item, targets, blocked, switches)
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let route =
             route_for(&ctx, resolved).map_err(|rejection| GuideError::Rejected { rejection })?;
@@ -235,7 +270,8 @@ impl Engine {
                 route.bindings.clone()
             },
             status: Status::Active,
-            marks,
+            marks: switches.marks,
+            last_resort: switches.last_resort,
         };
         let next = if state {
             walk_state(&mut guide, &ctx, &st, steps, None)
@@ -249,7 +285,7 @@ impl Engine {
     pub fn current(&self, guide: &Guide, item: &Item) -> Result<StepView, GuideError> {
         let (steps, index, order) = self.locate(guide)?;
         let ctx = self
-            .context(item, &guide.targets, &guide.blocked, guide.marks)
+            .context(item, &guide.targets, &guide.blocked, guide.switches())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st = State::new(item, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -280,7 +316,7 @@ impl Engine {
         // The contexts borrow these while the guide moves on.
         let (targets, blocked) = (guide.targets.clone(), guide.blocked.clone());
         let ctx = self
-            .context(before, &targets, &blocked, guide.marks)
+            .context(before, &targets, &blocked, guide.switches())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st_before = State::new(before, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -349,7 +385,7 @@ impl Engine {
         }
 
         let ctx_after = self
-            .context(after, &targets, &blocked, guide.marks)
+            .context(after, &targets, &blocked, guide.switches())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let aims: Vec<usize> = view
             .targets
@@ -369,8 +405,18 @@ impl Engine {
                 .side_rule
                 .as_ref()
                 .is_some_and(|r| *r.get_ref() == SideRule::Blocked);
-        let slots_before = Slots::new(&st_before, &ctx.targets);
+        let slots_before = Slots::new(&st_before, &ctx);
         let kept = lost.is_empty();
+        // What the forge was awaited for and did not give.
+        let missed: Vec<usize> = match view.goal {
+            Goal::Forge => view
+                .awaits
+                .iter()
+                .filter_map(|m| ctx.target_index(m))
+                .filter(|&t| !st_after.present(t))
+                .collect(),
+            _ => Vec::new(),
+        };
         let hit = match view.goal {
             Goal::AddWanted | Goal::Convert | Goal::Reveal => {
                 kept && aims
@@ -406,13 +452,22 @@ impl Engine {
                     .any(|m| m.fractured && matches!(m.role, Role::Wanted(_)))
             }
             // Certain: a change that is not the step's was unexpected.
-            Goal::Mark | Goal::Forge => kept,
+            Goal::Mark | Goal::LastResort => kept,
+            // Every target that waited for it came; certain with none.
+            Goal::Forge => kept && missed.is_empty(),
             Goal::Manual => true,
         };
         if state {
             // No transitions: the next step is picked from the item.
             guide.bindings = bindings;
-            let next = walk_state(guide, &ctx_after, &st_after, steps, Some(&view.id));
+            // After a missed forge the route plans nothing more: what came
+            // instead is fractured, and nothing beside it can be marked.
+            let next = if missed.is_empty() {
+                walk_state(guide, &ctx_after, &st_after, steps, Some(&view.id))
+            } else {
+                let why = last_resort::missed_forge(&ctx, &missed);
+                stuck(guide, view.id.clone(), vec![why])
+            };
             return Ok(Outcome {
                 step: view.id,
                 result: if hit {
@@ -551,8 +606,22 @@ fn take(
         state_order::ensure_bindings(ctx, st, steps, bindings);
         let mut st = st.clone();
         state_order::mark_waiting(ctx, &mut st, steps, bindings);
-        let slots = Slots::new(&st, &ctx.targets);
-        return state_order::evaluate(ctx, &st, &slots, steps, index, bindings)
+        // The last-resort mark is asked over the step the others give, never
+        // on its own.
+        let pick = if *step.goal.get_ref() == Goal::LastResort {
+            state_order::next_step(ctx, &st, steps, bindings)
+                .map_err(|reasons| reasons.join("; "))
+                .and_then(|pick| {
+                    let first = steps[pick.index].get_ref().id.get_ref();
+                    (pick.index == index)
+                        .then_some(pick)
+                        .ok_or_else(|| format!("`{first}` comes first"))
+                })
+        } else {
+            let slots = Slots::new(&st, ctx);
+            state_order::evaluate(ctx, &st, &slots, steps, index, bindings)
+        };
+        return pick
             .map(|pick| state_order::view(ctx, &st, steps, bindings, pick))
             .map_err(|why| GuideError::StepNotTakeable {
                 step: step.id.get_ref().clone(),
@@ -793,7 +862,9 @@ fn fit_reasons(
         }
     }
 
-    let marking = view.marking.as_ref();
+    let recovery = view.marking.as_ref().map(|m| (m.leaves, m.side, &m.lines));
+    let last_resort = view.last_resort.as_ref().map(|m| (m.leaves, m.side, &m.lines));
+    let marking = recovery.or(last_resort);
     if let Some(why) = effect_misfit(action, marking, before, after, st_before, removed, added) {
         reasons.push(why);
     }
@@ -816,9 +887,11 @@ fn fit_reasons(
     reasons
 }
 
+/// `marking` is what a mark step of either kind plans: the mark it leaves,
+/// and the side and lines of the modifier it marks.
 fn effect_misfit(
     action: &ChosenAction,
-    marking: Option<&Marking>,
+    marking: Option<(MarkKind, Side, &Vec<String>)>,
     before: &Item,
     after: &Item,
     st_before: &State,
@@ -844,23 +917,23 @@ fn effect_misfit(
         // The planned modifier gone, and a mark of the planned kind come on
         // its side; a Forgemark of the grade the currency leaves.
         Effect::Mark => (
-            marking.is_some_and(|planned| {
-                let side = kind_of(planned.side);
+            marking.is_some_and(|(leaves, side, lines)| {
+                let side = kind_of(side);
                 same_rarity
-                    && matches!(removed, [m] if m.side == side && m.texts == planned.lines)
+                    && matches!(removed, [m] if m.side == side && m.texts == *lines)
                     && matches!(added, [m] if m.side == side
-                        && m.mark.is_some_and(|mark| mark.kind == planned.leaves
+                        && m.mark.is_some_and(|mark| mark.kind == leaves
                             && (mark.kind == MarkKind::Bloodmark
                                 || mark.currency == Some(action.uses.as_str()))))
             }),
             match marking {
-                Some(planned) => format!(
+                Some((leaves, _, lines)) => format!(
                     "leaves a {} in place of `{}`",
-                    match planned.leaves {
+                    match leaves {
                         MarkKind::Forgemark => "Forgemark of its own grade",
                         MarkKind::Bloodmark => "Bloodmark",
                     },
-                    planned.lines.join(" / ")
+                    lines.join(" / ")
                 ),
                 None => "marks the missed modifier".to_string(),
             },

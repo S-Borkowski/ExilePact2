@@ -213,6 +213,19 @@ pub(crate) fn side_word(kind: Kind) -> &'static str {
     }
 }
 
+/// What the player turned on for one craft
+/// (docs/models/crafting-slots-spec.md, "Marks as recovery" and "The
+/// last-resort mark"); both off by default, neither changing the other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Switches {
+    /// A missed desecrated or crafted modifier may become a Forgemark or
+    /// Bloodmark, to free its place.
+    pub marks: bool,
+    /// A modifier no safe way is left to remove may become a Forgemark, for
+    /// the forge to turn into a missing target or not.
+    pub last_resort: bool,
+}
+
 /// An item that passed the refusals, its class data and its targets.
 #[derive(Clone)]
 pub(crate) struct Ctx<'a> {
@@ -229,13 +242,20 @@ pub(crate) struct Ctx<'a> {
     /// as recovery"): off, no step leaves a Forgemark or Bloodmark. The
     /// forge step does not read it.
     pub marks: bool,
+    /// The craft's last-resort switch (the same spec, "The last-resort
+    /// mark"): off, no last-resort mark is left and no target is awaited.
+    pub last_resort: bool,
 }
 
 impl<'a> Ctx<'a> {
-    /// The same context with the craft's marks switch as given; [`Ctx::new`]
-    /// has it off.
-    pub fn with_marks(self, marks: bool) -> Ctx<'a> {
-        Ctx { marks, ..self }
+    /// The same context with the craft's switches as given; [`Ctx::new`] has
+    /// both off.
+    pub fn with(self, switches: Switches) -> Ctx<'a> {
+        Ctx {
+            marks: switches.marks,
+            last_resort: switches.last_resort,
+            ..self
+        }
     }
 
     /// Checks the refusals, in the order: class, variant, corrupted,
@@ -359,6 +379,7 @@ impl<'a> Ctx<'a> {
             blocked,
             conflicts,
             marks: false,
+            last_resort: false,
         })
     }
 
@@ -729,7 +750,7 @@ pub(crate) fn condition_failures(cond: &Condition, ctx: &Ctx, st: &State) -> Vec
 
     // The slot conditions (docs/models/crafting-slots-spec.md,
     // "Conditions"); `false` asks for the opposite.
-    let slots = Slots::new(st, targets);
+    let slots = Slots::new(st, ctx);
     let open = slots.open_count();
     let one_open = format!("{open} sides are open, not one");
     let checks: [(&Option<ch_blueprint::Spanned<bool>>, bool, &str, &str); 4] = [

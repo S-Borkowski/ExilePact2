@@ -24,10 +24,12 @@ use crate::chain::{self, ChanceLabel, Recommendation};
 use crate::chance;
 use crate::conflict;
 use crate::context::{
-    condition_failures, kind_of, side_of, side_word, Ctx, Refusal, Role, State, Target, TargetInfo,
+    condition_failures, kind_of, side_of, side_word, Ctx, Refusal, Role, State, Switches, Target,
+    TargetInfo,
 };
 use crate::engine::{Engine, Resolved};
 use crate::flux;
+use crate::last_resort::LastResort;
 use crate::fracture;
 use crate::marks::{ForgeStep, Marking};
 use crate::odds::{mark_loss, step_odds, target_difficulty};
@@ -176,6 +178,18 @@ pub struct StepView {
     /// and Bloodmark on the item may become. `None` on every other step.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forge: Option<ForgeStep>,
+    /// State order, a last-resort mark step: the modifier it marks, the
+    /// target the forge may turn it into with the chance, and what a miss
+    /// leaves (docs/models/crafting-slots-spec.md, "The last-resort mark").
+    /// `None` on every other step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_resort: Option<LastResort>,
+    /// State order: the missing targets left to a Forgemark on the item, by
+    /// data modifier id in target order: on a last-resort mark step the one
+    /// it marks for, on the forge step every one, and the forge hits when
+    /// all of them come. Empty on every other step.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub awaits: Vec<String>,
     /// Always `None` since 1.0.5: a Forgemark is planned wherever one fits,
     /// so no step stands in its place. The app still reads the field.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -263,6 +277,9 @@ pub enum StepMiss {
     FracturedNonTarget,
     /// A wrong desecrated modifier: a reveal.
     WrongReveal,
+    /// The craft ends unfinished: a forge an awaited target may not come
+    /// from. What came instead is fractured and holds the slot for good.
+    Failed,
 }
 
 /// Why a safe swap is taken where it is (docs/models/crafting-slots-spec.md,
@@ -581,8 +598,8 @@ pub struct Plan {
 impl Engine {
     /// Plans every blueprint on the item. Refuses the item up front
     /// (class, variant, corrupted, mirrored, unidentified, short form,
-    /// rarity, item level, a target not valid for it). The craft's marks
-    /// switch is off ([`Engine::plan_with_marks`]).
+    /// rarity, item level, a target not valid for it). The craft's switches
+    /// are off ([`Engine::plan_with`]).
     pub fn plan(
         &self,
         item: &Item,
@@ -604,7 +621,24 @@ impl Engine {
         blocked: &[String],
         marks: bool,
     ) -> Result<Plan, Refusal> {
-        let ctx = self.context(item, targets, blocked, marks)?;
+        let switches = Switches {
+            marks,
+            ..Switches::default()
+        };
+        self.plan_with(item, targets, blocked, switches)
+    }
+
+    /// [`Engine::plan`] with both of the craft's switches
+    /// ([`Switches::last_resort`]: docs/models/crafting-slots-spec.md, "The
+    /// last-resort mark").
+    pub fn plan_with(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        switches: Switches,
+    ) -> Result<Plan, Refusal> {
+        let ctx = self.context(item, targets, blocked, switches)?;
         let mut routes: Vec<(RouteRank, Route)> = Vec::new();
         let mut rejected = Vec::new();
         for (order, resolved) in self.blueprints().iter().enumerate() {
@@ -1043,6 +1077,8 @@ pub(crate) fn pick_step(
         mark_loss,
         marking: None,
         forge: None,
+        last_resort: None,
+        awaits: Vec::new(),
         instead_of_forgemark: None,
         tries: None,
         expected_uses: BTreeMap::new(),
@@ -1387,7 +1423,7 @@ fn goal_met(
         Goal::Manual => None,
         // State order only: `ch-blueprint` refuses each in a listed
         // blueprint.
-        Goal::RemoveDown | Goal::Reroll | Goal::Mark | Goal::Forge => Some(format!(
+        Goal::RemoveDown | Goal::Reroll | Goal::Mark | Goal::LastResort | Goal::Forge => Some(format!(
             "a listed route has no rule for a `{}` step",
             goal.name()
         )),

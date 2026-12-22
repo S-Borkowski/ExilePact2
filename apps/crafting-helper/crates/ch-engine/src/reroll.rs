@@ -14,6 +14,7 @@ use ch_item::Rarity;
 
 use crate::conflict;
 use crate::context::{side_of, side_word, Ctx, Role, State};
+use crate::last_resort;
 use crate::odds::{add_chance, removal_random, swap_removal_side, with_basis_note};
 use crate::route::{ChosenAction, Leaves};
 use crate::slots::{at_risk, take_rank, Takes, SIDES, TAKE_RANKS};
@@ -207,7 +208,8 @@ fn chaos_can_add(ctx: &Ctx, st: &State, removed: usize, t: usize) -> bool {
 /// modifier is fractured it adds without removing
 /// (`chaos-only-fractured-adds`): a target sharing no family with that
 /// modifier, on a side with a free slot as the item stands. None when the
-/// item holds no unfractured modifier otherwise.
+/// item holds no unfractured modifier otherwise, and never one left to a
+/// Forgemark on the item with last resort on.
 pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<usize> {
     if only_fractured(st) {
         return can
@@ -224,8 +226,10 @@ pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<u
     if risk.is_empty() {
         return Vec::new();
     }
+    let waits = last_resort::awaited(ctx, st);
     can.iter()
         .copied()
+        .filter(|&t| !waits.iter().any(|&(w, _)| w == t))
         .filter(|&t| risk.iter().all(|&removed| chaos_can_add(ctx, st, removed, t)))
         .collect()
 }

@@ -544,6 +544,8 @@ impl Builder<'_, '_> {
                 m.templates = Vec::new();
                 out.push((self.lead_to(wrong, bindings.clone()), q));
             }
+            // A forge without the target it was awaited from ends the attempt.
+            StepMiss::Failed => out.push((To::Failed, q)),
             _ => {
                 return Err(format!(
                     "what a miss of `{}` leads to is not followed by the route chance",

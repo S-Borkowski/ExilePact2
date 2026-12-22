@@ -356,17 +356,18 @@ pub(crate) fn step_odds(
         Goal::Manual => return None,
         Goal::RemoveDown => removal_chance(st, action),
         Goal::Reroll => crate::reroll::reroll_odds(ctx, st, aims, action),
+        Goal::LastResort => Odds::certain(
+            true,
+            "the player picks the modifier, and it becomes the Forgemark in its own slot \
+             (bench-mark-fills-slot: simulator (Craft of Exile 2), not measured in game)",
+        ),
         Goal::Mark => Odds::certain(
             true,
             "the player picks the modifier, and it becomes the Forgemark or Bloodmark in its own \
              slot, its desecrated or crafted place free again (bench-mark-frees-place and \
              bench-mark-fills-slot: simulator (Craft of Exile 2), not measured in game)",
         ),
-        Goal::Forge => Odds::certain(
-            true,
-            "every Forgemark and Bloodmark becomes a fractured modifier at once \
-             (forge-marks-fractured: simulator (Craft of Exile 2), not measured in game)",
-        ),
+        Goal::Forge => crate::marks::forge_odds(ctx, st),
     })
 }
 

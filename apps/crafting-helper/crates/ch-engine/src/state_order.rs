@@ -24,6 +24,7 @@ use crate::context::{
     condition_failures, item_rarity, kind_of, side_of, Ctx, Mark, ModInfo, Role, State,
 };
 use crate::flux;
+use crate::last_resort::{self, LastResort};
 use crate::marks;
 use crate::odds::{
     add_sides, has_omen_change, is_essence_swap, mark_loss, step_odds, swap_removal_side,
@@ -64,9 +65,12 @@ pub(crate) struct Pick {
     /// The targets a hit may produce.
     pub aims: Vec<usize>,
     pub action: ChosenAction,
-    /// A mark step: the position in the state's `mods` of the missed
+    /// A mark step of either kind: the position in the state's `mods` of the
     /// modifier it marks, and what it becomes.
     pub mark: Option<(usize, Mark)>,
+    /// A last-resort mark step: the target it marks for. A forge step:
+    /// every target left to a mark on the item, in target order.
+    pub awaits: Vec<usize>,
 }
 
 /// The route preview: the steps, those never taken (with why, on the item
@@ -303,6 +307,23 @@ fn goal_open(
         ),
         Goal::Reveal => (st.has_unrevealed(), "no unrevealed modifier"),
         Goal::RemoveUnwanted => (slots.any(|s| s.blocked), "no side is blocked"),
+        // Every target missing is left to the forge: worth it only where it
+        // frees a slot for one of them to be tried in first (the spec's
+        // "While targets are awaited").
+        Goal::RemoveDesecrated
+            if !missing.is_empty() && last_resort::to_place(ctx, st).is_empty() =>
+        {
+            (
+                st.mods.iter().any(|m| {
+                    m.desecrated
+                        && !m.unrevealed
+                        && !matches!(m.role, Role::Wanted(_))
+                        && missing.iter().any(|&t| ctx.targets[t].side == m.side)
+                }),
+                "every missing target is left to the forge, and no wrong desecrated modifier \
+                 holds a slot on its side",
+            )
+        }
         Goal::RemoveDesecrated => (st.has_desecrated(), "no desecrated modifier"),
         Goal::Fracture => (
             !st.mods.iter().any(|m| m.fractured),
@@ -322,9 +343,11 @@ fn goal_open(
         ),
         Goal::Forge if !marks::any(st) => (false, "no Forgemark or Bloodmark on the item"),
         Goal::Forge => (
-            missing.is_empty(),
+            last_resort::to_place(ctx, st).is_empty(),
             "a target is missing, and nothing can be marked after the forge",
         ),
+        Goal::LastResort if !ctx.last_resort => (false, "the craft's last-resort switch is off"),
+        Goal::LastResort => (!missing.is_empty(), "no target is missing"),
         Goal::RemoveDown => {
             let left = reroll::unfractured(st);
             if left.len() < 2 {
@@ -413,24 +436,9 @@ fn resolve_side(
             .find(|&s| slots.on(s).closable)
             .map(Some)
             .ok_or_else(|| "no side is closable".to_string()),
-        SideRule::Blocked => {
-            let blocked: Vec<Kind> = SIDES.into_iter().filter(|&s| slots.on(s).blocked).collect();
-            match blocked.as_slice() {
-                [] => Err("no side is blocked".to_string()),
-                [only] => Ok(Some(*only)),
-                _ => {
-                    let deficit = |s: Kind| slots.on(s).need as isize - slots.on(s).free as isize;
-                    let best = blocked.iter().map(|&s| deficit(s)).max().unwrap_or(0);
-                    let tied: Vec<Kind> = blocked
-                        .iter()
-                        .copied()
-                        .filter(|&s| deficit(s) == best)
-                        .collect();
-                    let missing = st.missing(ctx.targets.len());
-                    Ok(first_side(&missing, &tied).or(tied.first().copied()))
-                }
-            }
-        }
+        SideRule::Blocked => blocked_side(ctx, st, slots)
+            .map(Some)
+            .ok_or_else(|| "no side is blocked".to_string()),
         // A side holding a removable non-target: one whose unfractured
         // modifiers are all non-targets first, then the one with more
         // removable non-targets, then the prefix side.
@@ -448,7 +456,24 @@ fn resolve_side(
             .min_by_key(|(rank, _)| *rank)
             .map(|(_, side)| Some(side))
             .ok_or_else(|| "no side holds a removable non-target".to_string()),
+        // Only a Bloodforged target asks for one (the spec's "A Bloodforged
+        // target"), and no craft can name one yet.
+        SideRule::ToMark => Err("no Bloodforged target needs a suffix to mark".to_string()),
     }
+}
+
+/// The side the `blocked` side rule names: of the blocked ones the shortest
+/// of slots, then the first missing target's.
+pub(crate) fn blocked_side(ctx: &Ctx, st: &State, slots: &Slots) -> Option<Kind> {
+    let blocked: Vec<Kind> = SIDES.into_iter().filter(|&s| slots.on(s).blocked).collect();
+    let deficit = |s: Kind| slots.on(s).need as isize - slots.on(s).free as isize;
+    let best = blocked.iter().map(|&s| deficit(s)).max()?;
+    let tied: Vec<Kind> = blocked.into_iter().filter(|&s| deficit(s) == best).collect();
+    st.missing(ctx.targets.len())
+        .into_iter()
+        .map(|t| ctx.targets[t].side)
+        .find(|s| tied.contains(s))
+        .or(tied.first().copied())
 }
 
 /// Whether the item's class has a desecrated-section modifier on `side` at
@@ -549,7 +574,7 @@ fn desecration_passed_over(
     if picked <= index {
         return None;
     }
-    let slots = Slots::new(st, &ctx.targets);
+    let slots = Slots::new(st, ctx);
     let why = evaluate(ctx, st, &slots, steps, index, bindings).err()?;
     let side = ctx.targets[*last].side;
     if !has_desecration_pool(ctx, side) {
@@ -861,21 +886,26 @@ fn fit(
     }
 }
 
-/// The step at `index` as a candidate on the item, or why it is not one.
-pub(crate) fn evaluate(
+/// Why the step's guard does not hold on the item, or `None`.
+pub(crate) fn guard_fails(ctx: &Ctx, st: &State, step: &Step) -> Option<String> {
+    let failed = condition_failures(step.guard.as_ref()?.get_ref(), ctx, st);
+    (!failed.is_empty()).then(|| format!("its guard does not hold ({})", failed.join("; ")))
+}
+
+/// The target the step at `index` is bound to when its guard, its binding
+/// and its goal let it be taken, before its side and its alternatives are
+/// asked.
+fn step_open(
     ctx: &Ctx,
     st: &State,
     slots: &Slots,
     steps: &[Spanned<Step>],
     index: usize,
     bindings: &Bindings,
-) -> Result<Pick, String> {
+) -> Result<Option<usize>, String> {
     let step = steps[index].get_ref();
-    if let Some(guard) = &step.guard {
-        let failed = condition_failures(guard.get_ref(), ctx, st);
-        if !failed.is_empty() {
-            return Err(format!("its guard does not hold ({})", failed.join("; ")));
-        }
+    if let Some(why) = guard_fails(ctx, st, step) {
+        return Err(why);
     }
     let target = step_target(ctx, step, bindings);
     let binds_one = matches!(
@@ -889,9 +919,77 @@ pub(crate) fn evaluate(
         return Err("its binding is not made".to_string());
     }
     goal_open(ctx, st, slots, step, steps, bindings)?;
+    Ok(target)
+}
+
+/// The id of the first step that can put a missing target of `side` into a
+/// free slot there: an `add-wanted` step (the safe swap aside) or a
+/// `desecrate` one, one with `side = "target"` and no binding asked for that
+/// side (the spec's "The last-resort mark", condition 5).
+pub(crate) fn places_on<'a>(
+    ctx: &Ctx,
+    st: &State,
+    slots: &Slots,
+    steps: &'a [Spanned<Step>],
+    bindings: &Bindings,
+    side: Kind,
+) -> Option<&'a str> {
+    if st.rarity == Some(BpRarity::Rare) && slots.on(side).free == 0 {
+        return None;
+    }
+    let fits = |index: usize| -> bool {
+        let step = steps[index].get_ref();
+        let goal = *step.goal.get_ref();
+        if !matches!(goal, Goal::AddWanted | Goal::Desecrate) || is_swap_step(step) {
+            return false;
+        }
+        let Ok(target) = step_open(ctx, st, slots, steps, index, bindings) else {
+            return false;
+        };
+        let mut can = placeable(ctx, st, step, steps, bindings);
+        can.retain(|&t| ctx.targets[t].side == side);
+        let here = match goal {
+            Goal::Desecrate => target.is_some_and(|t| ctx.targets[t].side == side),
+            _ => !can.is_empty(),
+        };
+        let asked = step.side_rule.as_ref().map(|r| *r.get_ref()) == Some(SideRule::Target);
+        let at = if asked && target.is_none() {
+            Some(side)
+        } else {
+            match resolve_side(ctx, st, slots, step, steps, bindings) {
+                Ok(at) => at,
+                Err(_) => return false,
+            }
+        };
+        let essence_for = (binding_of(step) == Some(Binding::Essence)).then_some(target).flatten();
+        here && at.is_none_or(|s| s == side)
+            && (0..step.actions.len())
+                .any(|i| fit(ctx, st, slots, step, i, at, target, essence_for, &can).is_ok())
+    };
+    (0..steps.len())
+        .find(|&i| fits(i))
+        .map(|i| steps[i].get_ref().id.get_ref().as_str())
+}
+
+/// The step at `index` as a candidate on the item, or why it is not one. The
+/// last-resort mark never is one here: [`next_step`] asks it over what the
+/// other steps give.
+pub(crate) fn evaluate(
+    ctx: &Ctx,
+    st: &State,
+    slots: &Slots,
+    steps: &[Spanned<Step>],
+    index: usize,
+    bindings: &Bindings,
+) -> Result<Pick, String> {
+    let step = steps[index].get_ref();
+    let target = step_open(ctx, st, slots, steps, index, bindings)?;
     match *step.goal.get_ref() {
         Goal::Mark => return marks::mark_pick(ctx, st, slots, steps, index, bindings),
-        Goal::Forge => return Ok(marks::forge_pick(index)),
+        Goal::LastResort => {
+            return Err("it is asked last, over the step the others give".to_string())
+        }
+        Goal::Forge => return Ok(marks::forge_pick(ctx, st, index)),
         _ => {}
     }
     let side = resolve_side(ctx, st, slots, step, steps, bindings)?;
@@ -912,6 +1010,7 @@ pub(crate) fn evaluate(
                     aims: can,
                     action,
                     mark: None,
+                    awaits: Vec::new(),
                 });
             }
             // The reroll aims at the targets its Chaos Orb can add.
@@ -927,6 +1026,7 @@ pub(crate) fn evaluate(
                     aims,
                     action,
                     mark: None,
+                    awaits: Vec::new(),
                 });
             }
             // A plain Chaos Orb's add aims at the targets it can add
@@ -943,6 +1043,7 @@ pub(crate) fn evaluate(
                     aims,
                     action,
                     mark: None,
+                    awaits: Vec::new(),
                 });
             }
             // A flux aims at the first missing target of its type.
@@ -955,6 +1056,7 @@ pub(crate) fn evaluate(
                     aims,
                     action,
                     mark: None,
+                    awaits: Vec::new(),
                 });
             }
             Ok(action) => {
@@ -966,6 +1068,7 @@ pub(crate) fn evaluate(
                     aims,
                     action,
                     mark: None,
+                    awaits: Vec::new(),
                 });
             }
             Err(AltProblem::Blocked) => blocked += 1,
@@ -1055,7 +1158,10 @@ pub(crate) fn same_side_add<'a>(
 /// swap is not picked by file order: it is the next step when the item as
 /// it stands is where the spec's "Safe swaps" places it ([`safe_swap`]).
 /// With no target missing only the forge step is picked (the spec's "Marks
-/// as recovery"); a step [`marks::silent`] on the item gives no reason.
+/// as recovery"); a step [`marks::silent`] on the item gives no reason. The
+/// last-resort mark is asked last, and takes the place of what all of this
+/// gives where the spec's "The last-resort mark" says so
+/// ([`last_resort::pick`]).
 pub(crate) fn next_step(
     ctx: &Ctx,
     st: &State,
@@ -1074,7 +1180,32 @@ fn next_step_with(
     bindings: &Bindings,
     swaps: bool,
 ) -> Result<Pick, Vec<String>> {
-    let slots = Slots::new(st, &ctx.targets);
+    let without = next_without_last_resort(ctx, st, steps, bindings, swaps);
+    match last_resort::pick(ctx, st, steps, bindings, without.as_ref().ok()) {
+        Some(Ok(pick)) => Ok(pick),
+        Some(Err(why)) => without.map_err(|mut reasons| {
+            reasons.extend(
+                steps
+                    .iter()
+                    .map(|s| s.get_ref())
+                    .find(|s| *s.goal.get_ref() == Goal::LastResort)
+                    .map(|s| format!("`{}`: {why}", s.id.get_ref())),
+            );
+            reasons
+        }),
+        None => without,
+    }
+}
+
+/// [`next_step_with`], but for the last-resort mark.
+fn next_without_last_resort(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    bindings: &Bindings,
+    swaps: bool,
+) -> Result<Pick, Vec<String>> {
+    let slots = Slots::new(st, ctx);
     let mut reasons = Vec::new();
     let mut first: Option<Pick> = None;
     let mut picked: Option<Pick> = None;
@@ -1085,7 +1216,7 @@ fn next_step_with(
             continue;
         }
         let goal = *step.goal.get_ref();
-        if finished && goal != Goal::Forge {
+        if goal == Goal::LastResort || finished && goal != Goal::Forge {
             continue;
         }
         let candidate = evaluate(ctx, st, &slots, steps, index, bindings).and_then(|pick| {
@@ -1136,7 +1267,7 @@ fn safe_swap(
     bindings: &Bindings,
     index: usize,
 ) -> Result<Pick, String> {
-    let slots = Slots::new(st, &ctx.targets);
+    let slots = Slots::new(st, ctx);
     let pick = evaluate(ctx, st, &slots, steps, index, bindings)?;
     match swap_spot(ctx, st, steps, bindings, index) {
         Some(0) => Ok(pick),
@@ -1166,8 +1297,9 @@ fn rerolls(steps: &[Spanned<Step>]) -> bool {
 /// earliest state, on any outcome, where the swap fits and its removal is
 /// certain; with none, the fitting state with the lowest chance of losing a
 /// target, the earliest on a tie; `None` when it fits nowhere. On a
-/// blueprint with no `reroll` step (the spec's "Only where it is certain")
-/// there is no lowest-loss fallback, and a state where an unrevealed
+/// blueprint with no `reroll` step (the spec's "Only where it is certain"),
+/// and for a target left to a Forgemark on the item, there is no lowest-loss
+/// fallback, and a state where an unrevealed
 /// modifier waits for the swap's target is no swap state.
 pub(crate) fn swap_spot(
     ctx: &Ctx,
@@ -1186,7 +1318,7 @@ pub(crate) fn swap_spot(
         if reroll::swap_aim(ctx, &st).is_none() {
             continue;
         }
-        let slots = Slots::new(&st, &ctx.targets);
+        let slots = Slots::new(&st, ctx);
         if let Ok(pick) = evaluate(ctx, &st, &slots, steps, index, &bindings) {
             let waits = |t: usize| {
                 st.mods
@@ -1197,10 +1329,13 @@ pub(crate) fn swap_spot(
                 let (lost, of) = reroll::swap_loss(ctx, &st, &pick.action, t);
                 if lost == 0 {
                     certain = Some(certain.map_or(depth, |c| c.min(depth)));
-                } else if rerolls && best.is_none_or(|((l, o), d)| {
-                    let (mine, theirs) = (lost * o, l * of);
-                    mine < theirs || (mine == theirs && depth < d)
-                }) {
+                } else if rerolls
+                    && !last_resort::awaited(ctx, &st).iter().any(|&(w, _)| w == t)
+                    && best.is_none_or(|((l, o), d)| {
+                        let (mine, theirs) = (lost * o, l * of);
+                        mine < theirs || (mine == theirs && depth < d)
+                    })
+                {
                     best = Some(((lost, of), depth));
                 }
             }
@@ -1272,7 +1407,19 @@ pub(crate) fn view_with(
     };
     let odds = odds.map(on_projection);
     let instead_of_desecration = desecration_passed_over(ctx, st, steps, bindings, pick.index);
-    let marking = marks::marking(st, &pick);
+    let marking = marks::marking(ctx, st, &pick);
+    let last_resort = (goal == Goal::LastResort)
+        .then(|| last_resort::marking(ctx, st, &pick))
+        .flatten()
+        .map(|mark| LastResort {
+            chance: on_projection(mark.chance),
+            ..mark
+        });
+    let awaits = pick
+        .awaits
+        .iter()
+        .map(|&t| ctx.targets[t].mod_id.clone())
+        .collect();
     let forge = (goal == Goal::Forge).then(|| marks::forge_step(ctx, st));
     let certain = step_certain(ctx, st, step, &pick);
     let miss = miss_kind(step, &pick.action, certain);
@@ -1303,6 +1450,8 @@ pub(crate) fn view_with(
         action: Some(pick.action),
         odds,
         instead_of_desecration,
+        last_resort,
+        awaits,
         instead_of_forgemark: None,
         swap,
         hit: None,
@@ -1399,8 +1548,10 @@ fn step_certain(ctx: &Ctx, st: &State, step: &Step, pick: &Pick) -> bool {
         Goal::Fracture => crate::fracture::fracture_odds(st).percent() == Some(100.0),
         Goal::Convert => certain_convert(ctx, st, goal, pick),
         // The player picks the modifier to mark, and the bench finishes
-        // every mark (`forge-marks-fractured`).
-        Goal::Mark | Goal::Forge => true,
+        // every mark (`forge-marks-fractured`), a target waiting for one or
+        // not.
+        Goal::Mark | Goal::LastResort => true,
+        Goal::Forge => pick.awaits.is_empty(),
         _ => false,
     }
 }
@@ -1438,6 +1589,10 @@ pub(crate) fn miss_kind(step: &Step, action: &ChosenAction, certain: bool) -> St
         (Goal::Fracture, _) if certain => StepMiss::None,
         (Goal::Fracture, _) => StepMiss::FracturedNonTarget,
         (Goal::Reroll, _) => StepMiss::Repeat,
+        // A forge a target waits for: what comes instead is fractured, and
+        // nothing beside it can be marked.
+        (Goal::Forge, _) if certain => StepMiss::None,
+        (Goal::Forge, _) => StepMiss::Failed,
         (Goal::Fill, _) => StepMiss::None,
         // A Regal Orb's or a plain Chaos Orb's add that misses leaves a
         // non-target, as an exalt's does; the route chance does not follow
@@ -1760,7 +1915,7 @@ pub(crate) fn removal_split(
 /// (a whittle fits only when certain), or an essence swap whose removal
 /// may take only non-targets (under a `forced` conflict, the one
 /// conflicting modifier).
-fn certain_removal(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
+pub(crate) fn certain_removal(ctx: &Ctx, st: &State, goal: Goal, pick: &Pick) -> bool {
     let only_non_targets = |takes: Takes| {
         at_risk(st, takes)
             .into_iter()
@@ -1799,15 +1954,15 @@ pub(crate) fn apply_hit(
         1
     };
     match action.effect {
-        // The missed modifier becomes a mark in its own slot, and every
-        // mark a fractured non-target in its own (the spec's "Marks as
-        // recovery").
+        // The modifier becomes a mark in its own slot, and every mark a
+        // fractured modifier in its own (the spec's "Marks as recovery"),
+        // the target that waited for it where one did.
         Effect::Mark => {
             if let Some((at, mark)) = pick.mark {
                 return marks::marked(st, at, mark);
             }
         }
-        Effect::Forge => return marks::forged(st),
+        Effect::Forge => return marks::forged(ctx, st),
         // The safe swap: its removal's one take, then its target placed as
         // the item's crafted modifier (`one-crafted-one-desecrated`).
         Effect::Swap if action.data_backed && is_swap_step(step) => {
@@ -2092,13 +2247,28 @@ fn project_list(
             });
         }
         if first_reasons.is_none() {
-            let slots = Slots::new(&st, &ctx.targets);
+            let slots = Slots::new(&st, ctx);
+            // Off, the last-resort step is silent and its reason unread.
+            let last_resort = ctx.last_resort.then(|| {
+                let next = next_without_last_resort(ctx, &st, steps, bindings, true).ok();
+                last_resort::pick(ctx, &st, steps, bindings, next.as_ref())
+            });
+            let mut last_resort = last_resort.flatten();
             *first_reasons = Some(
                 (0..steps.len())
-                    .map(|i| match evaluate(ctx, &st, &slots, steps, i, bindings) {
-                        Ok(_) => light_waits(ctx, &st, &slots, steps, i, bindings)
-                            .unwrap_or_else(|| "not needed on the hit path".to_string()),
-                        Err(why) => why,
+                    .map(|i| {
+                        let goal = *steps[i].get_ref().goal.get_ref();
+                        let asked = match goal {
+                            Goal::LastResort => last_resort.take(),
+                            _ => None,
+                        };
+                        let pick = asked
+                            .unwrap_or_else(|| evaluate(ctx, &st, &slots, steps, i, bindings));
+                        match pick {
+                            Ok(_) => light_waits(ctx, &st, &slots, steps, i, bindings)
+                                .unwrap_or_else(|| "not needed on the hit path".to_string()),
+                            Err(why) => why,
+                        }
                     })
                     .collect(),
             );

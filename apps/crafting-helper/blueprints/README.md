@@ -58,10 +58,16 @@ directly before their `remove-desecrated` step and end with a `forge`
 step: with marks turned on for the craft, a missed desecrated or crafted
 modifier becomes a Forgemark or Bloodmark to free its place, and an item
 that holds one ends at the Forgemaster's Bench
-(`docs/models/crafting-slots-spec.md` § "Marks as recovery"). The two that
+(`docs/models/crafting-slots-spec.md` § "Marks as recovery"). Since 1.0.5
+the same seven carry `mark-last-resort` and `fill-to-mark` directly before
+their `forge` step. With last resort turned on for the craft, a modifier no
+safe removal is left for becomes a Forgemark, for the forge to turn into a
+missing target or not (§ "The last-resort mark"); `fill-to-mark` gives a
+Bloodvial a suffix to replace, for a Bloodforged target only (§ "A
+Bloodforged target"), and no craft can name one yet. The two that
 need a fractured modifier, `fractured-essence-swap` and
-`chaos-reroll-fracture-first`, carry neither: nothing beside a fractured
-modifier can be marked. Each
+`chaos-reroll-fracture-first`, carry none of these: nothing beside a
+fractured modifier can be marked. Each
 names in `relies_on` the facts its route leans on
 that no official source states. The other ten are listed:
 seven from the owner's Discord paste of 2026-10-28, `fracture-first`

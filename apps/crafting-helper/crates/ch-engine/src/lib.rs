@@ -66,6 +66,16 @@
 //!   [`Engine::mark_offer`] says what turning the switch on would give
 //!   ([`MarkOffer`]). A mark step takes the lowest Forgemark grade that
 //!   fits, and a Bloodvial last.
+//! - The last-resort mark (the spec's section of that name), in state
+//!   order: with the craft's second switch on ([`Switches::last_resort`],
+//!   [`Engine::plan_with`], [`Engine::start_with`], [`Guide::last_resort`];
+//!   off by default), a modifier no safe way is left to remove becomes a
+//!   Forgemark for the forge to turn into a missing target
+//!   ([`StepView::last_resort`], [`StepView::awaits`]), of the highest grade
+//!   whose pool holds that target. The forge then hits or ends the craft
+//!   ([`StepMiss::Failed`]). [`Engine::last_resort_offer`] says when turning
+//!   the switch on would make such a mark the next step
+//!   ([`LastResortOffer`]).
 //! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
 //!   better route while guiding"): [`Engine::remainder`], the guide's own
 //!   blueprint planned from the item now with its `[[start]]` conditions
@@ -169,6 +179,7 @@ mod flux;
 mod fracture;
 mod fractured_base;
 mod guide;
+mod last_resort;
 mod marks;
 mod odds;
 mod relax;
@@ -184,13 +195,14 @@ pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};
 pub use conflict::SwapRefusal;
-pub use context::{flexible_floor, Refusal, Target, TargetInfo};
+pub use context::{flexible_floor, Refusal, Switches, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
 pub use fracture::{FractureGamble, GambleTarget};
 pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, FracturedBase};
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };
+pub use last_resort::{LastResort, LastResortOffer};
 pub use marks::{ForgeStep, ForgedMark, ForgedMod, FreedPlace, MarkOffer, Marking, LIKELY};
 pub use odds::{
     reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,

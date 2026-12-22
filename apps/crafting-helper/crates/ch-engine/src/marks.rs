@@ -7,25 +7,40 @@
 //!
 //! `state_order` asks this module about its `mark` and `forge` steps; a
 //! mark step's own rules ask `state_order` back whether another step of the
-//! route could use the place the mark frees.
+//! route could use the place the mark frees. The mark put on a modifier
+//! nothing else can safely remove, and the target it waits for, are
+//! [`crate::last_resort`]'s; the forge step here reads that target.
 
 use ch_blueprint::catalogue::{self, Effect, Entry, MarkKind, FORGE, MARK, MARK_CURRENCIES};
-use ch_blueprint::{Goal, Order, Side, Spanned, Step};
-use ch_data::{Kind, Odds};
+use ch_blueprint::{Goal, Order, Side, SideRule, Spanned, Step};
+use ch_data::{Kind, Odds, Pool};
 use ch_item::Item;
 use serde::Serialize;
 
-use crate::context::{side_of, side_word, Ctx, Mark, ModInfo, Role, State};
+use crate::context::{side_of, side_word, Ctx, Mark, ModInfo, Role, State, Switches};
 use crate::engine::Engine;
 use crate::fracture;
 use crate::guide::{Guide, GuideError};
+use crate::last_resort;
+use crate::odds::with_basis_note;
 use crate::route::{remainder_for, BenchMark, ChosenAction, Route, StepView};
 use crate::slots::{Slots, SIDES};
 use crate::state_order::{self, Bindings, Pick};
 
+/// The modifier level a Perfect Forgemark's result starts at.
+const PERFECT_LEVEL: u32 = 50;
+
 /// The forge step's warning.
 const FINAL: &str = "Forging is final: every Forgemark and Bloodmark on the item is finished at \
      once, each becomes a fractured modifier, and nothing on the item can be marked afterwards.";
+
+/// What the forge step's warning adds where a target waits for it.
+const MAY_FAIL: &str = "If it does not give every target waiting for it, the craft has failed: what \
+     comes instead holds the slot for good.";
+
+/// Why nothing is marked beside a fractured modifier.
+pub(crate) const BESIDE_FRACTURED: &str =
+    "a fractured modifier is on the item, and nothing beside one can be marked (bench-mark-limits)";
 
 /// The English name of what the placeholder `forge` stands for.
 const BENCH: &str = "Forgemaster's Bench";
@@ -51,6 +66,9 @@ pub struct Marking {
     /// step of the preview left, what is known of it, or empty.
     pub lines: Vec<String>,
     pub frees: FreedPlace,
+    /// What cannot be undone, in words: the modifier is gone at once, what
+    /// it becomes, and that the forge ends all marking.
+    pub warning: String,
 }
 
 /// One modifier a Forgemark may become, with its chance.
@@ -84,7 +102,8 @@ pub const LIKELY: usize = 3;
 /// What a forge step does ([`StepView::forge`]).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ForgeStep {
-    /// That it is final, in words.
+    /// That it is final, in words, and where a target waits for it, that a
+    /// miss ends the craft.
     pub warning: String,
     /// Every mark on the item, in the item's order, each as if forged
     /// alone.
@@ -120,35 +139,43 @@ pub(crate) fn craft_done(ctx: &Ctx, st: &State, steps: &[Spanned<Step>]) -> bool
     st.missing(ctx.targets.len()).is_empty() && !(any(st) && has_goal(steps, Goal::Forge))
 }
 
-/// Whether the step has nothing to say on the item: a mark step while the
-/// switch is off, a forge step while it is off and no mark is on the item.
+/// Whether the step has nothing to say on the item: a mark step of either
+/// kind while its own switch is off, a forge step while both are off and no
+/// mark is on the item, and a fill that gives a Bloodvial a suffix to mark,
+/// which only a Bloodforged target asks for and no craft can name one yet.
 /// Such a step is never passed over in words, so a craft without marks
 /// reads as it did before there were any.
 pub(crate) fn silent(ctx: &Ctx, st: &State, step: &Step) -> bool {
+    if step.side_rule.as_ref().is_some_and(|r| *r.get_ref() == SideRule::ToMark) {
+        return true;
+    }
     match *step.goal.get_ref() {
         Goal::Mark => !ctx.marks,
-        Goal::Forge => !ctx.marks && !any(st),
+        Goal::LastResort => !ctx.last_resort,
+        Goal::Forge => !ctx.marks && !ctx.last_resort && !any(st),
         _ => false,
     }
 }
 
+/// Whether a Forgemark or Bloodmark may take the modifier's place: neither
+/// a target at its floor, a fractured modifier, a mark, an unrevealed
+/// modifier, nor the one Essence of the Abyss adds (not tried).
+pub(crate) fn may_mark(ctx: &Ctx, m: &ModInfo) -> bool {
+    !matches!(m.role, Role::Wanted(_))
+        && !m.fractured
+        && !m.unrevealed
+        && m.mark.is_none()
+        && !fracture::added_by(ctx, &["essence-of-the-abyss"], m)
+}
+
 /// The missed modifiers a mark step may mark, by position in `st.mods`, the
-/// revealed desecrated one first, then the crafted one: neither a target at
-/// its floor, a fractured modifier, a mark, an unrevealed modifier, nor the
-/// one Essence of the Abyss adds (not tried).
+/// revealed desecrated one first, then the crafted one ([`may_mark`]).
 pub(crate) fn missed(ctx: &Ctx, st: &State) -> Vec<usize> {
-    let may = |m: &ModInfo| {
-        !matches!(m.role, Role::Wanted(_))
-            && !m.fractured
-            && !m.unrevealed
-            && m.mark.is_none()
-            && !fracture::added_by(ctx, &["essence-of-the-abyss"], m)
-    };
     let placed = |take: &dyn Fn(&ModInfo) -> bool| -> Vec<usize> {
         SIDES
             .into_iter()
             .flat_map(|side| (0..st.mods.len()).filter(move |&i| st.mods[i].side == side))
-            .filter(|&i| may(&st.mods[i]) && take(&st.mods[i]))
+            .filter(|&i| may_mark(ctx, &st.mods[i]) && take(&st.mods[i]))
             .collect()
     };
     let mut found = placed(&|m| m.desecrated);
@@ -165,49 +192,64 @@ fn currency_for(
     written: &str,
     side: Kind,
 ) -> Result<(&'static Entry, Mark), String> {
-    let class = ctx.data.class.as_str();
     let mut whys: Vec<String> = Vec::new();
-    let tried = MARK_CURRENCIES
+    for fits in currencies(ctx, st, written, side) {
+        match fits {
+            Ok(found) => return Ok(found),
+            Err(why) => whys.push(why),
+        }
+    }
+    if whys.is_empty() {
+        whys.push(format!(
+            "no currency leaves a Forgemark or Bloodmark on {}",
+            ctx.data.class
+        ));
+    }
+    Err(whys.join("; "))
+}
+
+/// Every mark currency `written` stands for on the item's class, in the
+/// placeholder's order: what it leaves on a modifier of `side`, or why it
+/// does not fit (the spec's "Which mark currency fits").
+pub(crate) fn currencies<'a>(
+    ctx: &'a Ctx,
+    st: &'a State,
+    written: &'a str,
+    side: Kind,
+) -> impl Iterator<Item = Result<(&'static Entry, Mark), String>> + 'a {
+    MARK_CURRENCIES
         .iter()
         .copied()
-        .filter(|id| written == MARK || *id == written)
-        .filter_map(catalogue::entry);
-    for e in tried {
-        let Some(spec) = e.mark.filter(|_| e.fits_class(class)) else {
-            continue;
-        };
-        if let Some(low) = e.min_item_level.filter(|&low| ctx.item_level < low) {
-            whys.push(format!("{} needs item level {low} or higher", e.name));
-        } else if let Some(high) = e.max_item_level.filter(|&high| ctx.item_level > high) {
-            whys.push(format!("{} is for item level {high} or lower", e.name));
-        } else if spec.side.is_some_and(|s| s != side_of(side)) {
-            whys.push(format!("{} does not replace a {}", e.name, side_word(side)));
-        } else if spec.leaves == MarkKind::Bloodmark
-            && st
-                .mods
-                .iter()
-                .any(|m| m.mark.is_some_and(|mark| mark.kind == MarkKind::Bloodmark))
-        {
-            whys.push(format!("{}: an item holds one Bloodmark", e.name));
-        } else if ctx.is_blocked(e.id) {
-            whys.push(format!("{} blocked", e.name));
-        } else {
-            return Ok((
+        .filter(move |id| written == MARK || *id == written)
+        .filter_map(catalogue::entry)
+        .filter(|e| e.fits_class(ctx.data.class.as_str()))
+        .filter_map(move |e| {
+            let spec = e.mark?;
+            if let Some(low) = e.min_item_level.filter(|&low| ctx.item_level < low) {
+                return Some(Err(format!("{} needs item level {low} or higher", e.name)));
+            }
+            if let Some(high) = e.max_item_level.filter(|&high| ctx.item_level > high) {
+                return Some(Err(format!("{} is for item level {high} or lower", e.name)));
+            }
+            if spec.side.is_some_and(|s| s != side_of(side)) {
+                return Some(Err(format!("{} does not replace a {}", e.name, side_word(side))));
+            }
+            let blood = |m: &ModInfo| m.mark.is_some_and(|k| k.kind == MarkKind::Bloodmark);
+            if spec.leaves == MarkKind::Bloodmark && st.mods.iter().any(blood) {
+                return Some(Err(format!("{}: an item holds one Bloodmark", e.name)));
+            }
+            if ctx.is_blocked(e.id) {
+                return Some(Err(format!("{} blocked", e.name)));
+            }
+            Some(Ok((
                 e,
                 Mark {
                     kind: spec.leaves,
                     currency: Some(e.id),
                     upgrading: false,
                 },
-            ));
-        }
-    }
-    if whys.is_empty() {
-        whys.push(format!(
-            "no currency leaves a Forgemark or Bloodmark on {class}"
-        ));
-    }
-    Err(whys.join("; "))
+            )))
+        })
 }
 
 /// The item with the modifier at `at` turned into `mark` in its own slot.
@@ -221,11 +263,22 @@ pub(crate) fn marked(st: &State, at: usize, mark: Mark) -> State {
     after
 }
 
-/// The item with every mark finished: a fractured non-target in its slot
-/// (`forge-marks-fractured`).
-pub(crate) fn forged(st: &State) -> State {
+/// The item the forge's hit leaves: every mark a fractured modifier in its
+/// slot (`forge-marks-fractured`), the target that waited for it where one
+/// did and a non-target otherwise.
+pub(crate) fn forged(ctx: &Ctx, st: &State) -> State {
     let mut after = st.clone();
     after.projected = true;
+    for (t, at) in last_resort::awaited(ctx, st) {
+        let target = &ctx.targets[t];
+        after.mods[at] = ModInfo {
+            mod_id: Some(target.mod_id.clone()),
+            tier: Some(target.floor),
+            family: target.family.clone(),
+            fractured: true,
+            ..state_order::projected_mod(target.side, Role::Wanted(t))
+        };
+    }
     for m in after.mods.iter_mut().filter(|m| m.mark.is_some()) {
         m.mark = None;
         m.fractured = true;
@@ -248,7 +301,7 @@ fn retry(
     let mut bindings = bindings.clone();
     state_order::ensure_bindings(ctx, &after, steps, &mut bindings);
     state_order::mark_waiting(ctx, &mut after, steps, &bindings);
-    let slots = Slots::new(&after, &ctx.targets);
+    let slots = Slots::new(&after, ctx);
     let pick = (0..steps.len()).find_map(|i| {
         let step = steps[i].get_ref();
         let goal = match frees {
@@ -287,11 +340,7 @@ pub(crate) fn mark_pick(
     bindings: &Bindings,
 ) -> Result<Pick, String> {
     if st.mods.iter().any(|m| m.fractured) {
-        return Err(
-            "a fractured modifier is on the item, and nothing beside one can be marked \
-             (bench-mark-limits)"
-                .to_string(),
-        );
+        return Err(BESIDE_FRACTURED.to_string());
     }
     if let Some(add) = state_order::same_side_add(ctx, st, slots, steps, bindings) {
         return Err(format!(
@@ -317,7 +366,7 @@ pub(crate) fn mark_pick(
             }
         };
         let after = marked(st, at, mark);
-        if Slots::new(&after, &ctx.targets).on(missed.side).blocked {
+        if Slots::new(&after, ctx).on(missed.side).blocked {
             whys.push(format!(
                 "the {} side keeps no room: a Forgemark or Bloodmark frees the desecrated or \
                  crafted place, never a slot",
@@ -339,14 +388,16 @@ pub(crate) fn mark_pick(
                     entry.min_modifier_level,
                 ),
                 mark: Some((at, mark)),
+                awaits: Vec::new(),
             });
         }
     }
     Err(format!("no alternative fits ({})", whys.join("; ")))
 }
 
-/// The forge step at `index`, its goal open.
-pub(crate) fn forge_pick(index: usize) -> Pick {
+/// The forge step at `index`, its goal open: with a target waiting for a
+/// mark, it hits when every such target comes.
+pub(crate) fn forge_pick(ctx: &Ctx, st: &State, index: usize) -> Pick {
     Pick {
         index,
         side: None,
@@ -354,10 +405,11 @@ pub(crate) fn forge_pick(index: usize) -> Pick {
         aims: Vec::new(),
         action: chosen(0, FORGE, BENCH, Effect::Forge, None),
         mark: None,
+        awaits: last_resort::awaited(ctx, st).into_iter().map(|(t, _)| t).collect(),
     }
 }
 
-fn chosen(
+pub(crate) fn chosen(
     alternative: usize,
     id: &str,
     name: &str,
@@ -382,22 +434,89 @@ fn chosen(
     }
 }
 
-/// What the pick marks, for its view.
-pub(crate) fn marking(st: &State, pick: &Pick) -> Option<Marking> {
-    let (at, mark) = pick.mark?;
+/// The words of every mark step and of the offer of one (the spec's "What a
+/// mark step says"): `what` the modifier it names, `becomes` what the forge
+/// makes of the mark.
+fn mark_warning(what: &str, becomes: &str) -> String {
+    format!(
+        "{what} is gone the moment it is marked. {becomes} \
+         Forging finishes every mark on the item at once, each result is fractured, and after it \
+         nothing on the item can be marked again."
+    )
+}
+
+/// The modifier at `at` as a mark step's words name it.
+fn named(m: &ModInfo) -> String {
+    if m.texts.is_empty() {
+        format!("The {} an earlier step leaves", side_word(m.side))
+    } else {
+        format!("`{}`", m.texts.join(" / "))
+    }
+}
+
+/// The name of the Forgemark a currency leaves, by its grade.
+fn grade_name(mark: &Mark) -> &'static str {
+    match mark.currency.and_then(catalogue::entry).and_then(|e| e.min_modifier_level) {
+        Some(level) if level >= PERFECT_LEVEL => "Perfect Forgemark",
+        Some(_) => "Greater Forgemark",
+        None => "Forgemark",
+    }
+}
+
+/// [`mark_warning`] for the modifier at `at` turned into `mark`: a
+/// Forgemark's result is random, `chance` that it is the target it is
+/// marked for; a Bloodmark's one of the class's Bloodforged modifiers.
+pub(crate) fn warning(
+    ctx: &Ctx,
+    m: &ModInfo,
+    mark: &Mark,
+    chance: Option<(usize, &Odds)>,
+) -> String {
+    let side = side_word(m.side);
+    let becomes = match (mark.kind, chance) {
+        (MarkKind::Bloodmark, _) => "The Bloodmark becomes one of the item class's Bloodforged \
+             modifiers at the forge, each one's chance unknown."
+            .to_string(),
+        (MarkKind::Forgemark, None) => {
+            format!("The {} becomes a random {side} at the forge.", grade_name(mark))
+        }
+        (MarkKind::Forgemark, Some((t, odds))) => format!(
+            "The {} becomes a random {side} at the forge, `{}` at tier {} or better {}.",
+            grade_name(mark),
+            last_resort::lines_of(ctx, t).join(" / "),
+            ctx.targets[t].floor,
+            match odds.percent() {
+                Some(percent) => format!("{percent:.1}% of the time"),
+                None => "at a chance that is not known".to_string(),
+            }
+        ),
+    };
+    mark_warning(&named(m), &becomes)
+}
+
+/// What a recovery mark step marks, for its view; a last-resort mark frees
+/// no place, and has [`crate::last_resort::LastResort`] instead.
+pub(crate) fn marking(ctx: &Ctx, st: &State, pick: &Pick) -> Option<Marking> {
+    let (at, mark) = pick.mark.filter(|_| pick.awaits.is_empty())?;
     let m = &st.mods[at];
     Some(Marking {
         leaves: mark.kind,
         side: side_of(m.side),
         lines: m.texts.clone(),
         frees: frees(m),
+        warning: warning(ctx, m, &mark, None),
     })
 }
 
 /// What the forge step does on the item (the spec's "The forge's odds").
 pub(crate) fn forge_step(ctx: &Ctx, st: &State) -> ForgeStep {
+    let waits = !last_resort::awaited(ctx, st).is_empty();
     ForgeStep {
-        warning: FINAL.to_string(),
+        warning: if waits {
+            format!("{FINAL} {MAY_FAIL}")
+        } else {
+            FINAL.to_string()
+        },
         marks: st
             .mods
             .iter()
@@ -422,7 +541,83 @@ fn forged_mark(ctx: &Ctx, st: &State, side: Kind, mark: Mark) -> ForgedMark {
         basis,
         unknown,
     };
-    let unknown = |why: String| result(None, Vec::new(), None, Some(why));
+    let (pool, basis) = match forge_pool(ctx, st, side, mark) {
+        Ok(found) => found,
+        Err(why) => return result(None, Vec::new(), None, Some(why)),
+    };
+    let size = pool.entries.len();
+    if let Some(reason) = pool.unweighed() {
+        return result(Some(size), Vec::new(), Some(basis), Some(reason));
+    }
+    let mut weighed: Vec<(u64, &str)> = pool
+        .entries
+        .iter()
+        .map(|e| {
+            let weight = e.tiers.iter().filter_map(|t| t.weight).map(u64::from).sum();
+            (weight, e.id)
+        })
+        .collect();
+    // The likeliest first; the data's order on a tie.
+    weighed.sort_by_key(|(weight, _)| std::cmp::Reverse(*weight));
+    let likely = weighed
+        .into_iter()
+        .take(LIKELY)
+        .map(|(weight, id)| ForgedMod {
+            mod_id: id.to_string(),
+            lines: ctx
+                .data
+                .find_mod(id)
+                .map(|m| m.lines.clone())
+                .unwrap_or_default(),
+            odds: pool.share(weight),
+        })
+        .collect();
+    result(Some(size), likely, Some(basis), None)
+}
+
+/// The chance the forge turns the mark at `at` into target `t` at its floor
+/// or better, as if that mark were forged alone (the spec's "The forge with
+/// an awaited target").
+pub(crate) fn target_chance(ctx: &Ctx, st: &State, at: usize, t: usize) -> Odds {
+    let m = &st.mods[at];
+    let Some(mark) = m.mark else {
+        return Odds::unknown("the modifier is no mark");
+    };
+    match forge_pool(ctx, st, m.side, mark) {
+        Ok((pool, basis)) => {
+            let target = &ctx.targets[t];
+            with_basis_note(pool.odds(&target.mod_id, target.floor), &basis)
+        }
+        Err(why) => Odds::unknown(why),
+    }
+}
+
+/// The forge step's odds: certain with no target waiting for it, the one
+/// waiting target's own chance, and unknown with two or more.
+pub(crate) fn forge_odds(ctx: &Ctx, st: &State) -> Odds {
+    match last_resort::awaited(ctx, st).as_slice() {
+        [] => Odds::certain(
+            true,
+            "every Forgemark and Bloodmark becomes a fractured modifier at once \
+             (forge-marks-fractured: simulator (Craft of Exile 2), not measured in game)",
+        ),
+        [(t, at)] => target_chance(ctx, st, *at, *t),
+        more => Odds::unknown(format!(
+            "{} targets wait for one forge, and how marks forged together exclude each other is not established",
+            more.len()
+        )),
+    }
+}
+
+/// The pool a Forgemark on `side` draws its result from, with what that
+/// rests on, or why it is not known.
+fn forge_pool<'a>(
+    ctx: &'a Ctx,
+    st: &State,
+    side: Kind,
+    mark: Mark,
+) -> Result<(Pool<'a>, String), String> {
+    let unknown = |why: String| Err(why);
     if mark.kind == MarkKind::Bloodmark {
         return unknown(
             "the data has no weights for the Bloodforged modifiers a Bloodmark may become"
@@ -467,7 +662,6 @@ fn forged_mark(ctx: &Ctx, st: &State, side: Kind, mark: Mark) -> ForgedMark {
     let pool = ctx
         .data
         .add_pool(ctx.variant, ctx.item_level, &[side], &families, level);
-    let size = pool.entries.len();
     let basis = format!(
         "the pool an Exalted Orb {}draws from on the {} side (forgemark-ordinary-pool: simulator \
          (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below \
@@ -483,33 +677,7 @@ fn forged_mark(ctx: &Ctx, st: &State, side: Kind, mark: Mark) -> ForgedMark {
             "that a Forgemark whose line names no grade is the plain one is inferred, not measured"
         }
     );
-    if let Some(reason) = pool.unweighed() {
-        return result(Some(size), Vec::new(), Some(basis), Some(reason));
-    }
-    let mut weighed: Vec<(u64, &str)> = pool
-        .entries
-        .iter()
-        .map(|e| {
-            let weight = e.tiers.iter().filter_map(|t| t.weight).map(u64::from).sum();
-            (weight, e.id)
-        })
-        .collect();
-    // The likeliest first; the data's order on a tie.
-    weighed.sort_by_key(|(weight, _)| std::cmp::Reverse(*weight));
-    let likely = weighed
-        .into_iter()
-        .take(LIKELY)
-        .map(|(weight, id)| ForgedMod {
-            mod_id: id.to_string(),
-            lines: ctx
-                .data
-                .find_mod(id)
-                .map(|m| m.lines.clone())
-                .unwrap_or_default(),
-            odds: pool.share(weight),
-        })
-        .collect();
-    result(Some(size), likely, Some(basis), None)
+    Ok((pool, basis))
 }
 
 /// The first step, on the way the route takes, that uses the place a mark
@@ -546,8 +714,12 @@ impl Engine {
         if guide.marks || blueprint.order() != Order::State || !has_goal(steps, Goal::Mark) {
             return Ok(None);
         }
+        let switches = Switches {
+            marks: true,
+            ..guide.switches()
+        };
         let ctx = self
-            .context(item, &guide.targets, &guide.blocked, true)
+            .context(item, &guide.targets, &guide.blocked, switches)
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let mut st = State::new(item, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -556,7 +728,7 @@ impl Engine {
         let Ok(pick) = state_order::next_step(&ctx, &st, steps, &bindings) else {
             return Ok(None);
         };
-        let Some((at, mark)) = pick.mark else {
+        let Some((at, mark)) = pick.mark.filter(|_| pick.awaits.is_empty()) else {
             return Ok(None);
         };
         let freed = frees(&st.mods[at]);
