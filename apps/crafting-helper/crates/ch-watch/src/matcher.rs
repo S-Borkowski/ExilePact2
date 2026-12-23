@@ -793,7 +793,9 @@ fn known_mods(item: &Item) -> Vec<Known> {
 
 /// The tier a span reads as under `header`: by the header's affix name, else
 /// its tier number; else, when the item has a modifier of the same id with
-/// the same values, that modifier's tier (the modifier is unchanged); else
+/// the same values, that modifier's tier (the modifier is unchanged), even
+/// when the values lie outside that tier's range: an item that rolled before
+/// 1.0 moved the tiers keeps its rolls (shots 08 and 13); else
 /// the one tier whose ranges hold the values. Every tier on the variant
 /// counts, whatever its item level: an item can carry a tier above the one
 /// its item level allows (shot 03, 2026-10-29: `Gleaming`, item level 46 in
@@ -830,7 +832,7 @@ fn tier_of(
         .iter()
         .find(|(id, _, values)| *id == span.data.id && same_values(values, &span.values));
     if let Some((_, n, _)) = same {
-        if let Some(t) = fitting.iter().copied().find(|t| t.tier == *n) {
+        if let Some(t) = span.tiers.iter().copied().find(|t| t.tier == *n) {
             return Ok(Some(t));
         }
     }
