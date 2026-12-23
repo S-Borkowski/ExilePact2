@@ -7,7 +7,7 @@ mod common;
 use ch_engine::ch_data::{self, item_affix_limits, Kind, Section};
 use ch_engine::{
     catalogue, default_item_level, fractured_base_item, planned_item, CarriedMod, StartKinds,
-    Switches, Target,
+    StartRoutes, Switches, Target, WeakMagicPick,
 };
 use ch_item::{Item, ModKind, Rarity};
 use common::{parse, shipped, targets};
@@ -80,6 +80,11 @@ fn joined(item: &Item) -> Vec<(String, u32)> {
 
 /// The kinds of start for `list` as both the craft's targets and the picks.
 fn kinds(base: &Item, list: &[(&str, u32)], blocked: &[String]) -> StartKinds {
+    starts(base, list, blocked).kinds
+}
+
+/// The whole answer for `list` as both the craft's targets and the picks.
+fn starts(base: &Item, list: &[(&str, u32)], blocked: &[String]) -> StartRoutes {
     let wanted: Vec<Target> = list
         .iter()
         .map(|(id, tier)| Target::new(*id, Some(*tier)))
@@ -290,7 +295,8 @@ fn a_planned_item_plans_like_a_grabbed_white_one() {
 fn a_kind_with_a_start_without_a_route_is_not_asked_for() {
     // Life and physical damage at T3, worse than their two best tiers: a
     // magic ring starting with either is a weak magic start, with no route.
-    // The rule is the cause, not the count of targets.
+    // The rule is the cause, not the count of targets
+    // (`the_prefix_tier_alone_leaves_magic_out`).
     let four = [(LIFE, 3), (PHYS, 3), (CHAOS, 3), (FIRE, 3)];
     let sapphire = white("Rings", "Sapphire Ring");
     assert_eq!(kinds(&sapphire, &four, &[]), StartKinds::Rare);
@@ -299,6 +305,73 @@ fn a_kind_with_a_start_without_a_route_is_not_asked_for() {
     let gloam = white("Rings", "Gloam Ring");
     let three = [(LIFE, 2), (CHAOS, 3), (FIRE, 3)];
     assert_eq!(kinds(&gloam, &three, &[]), StartKinds::Rare);
+}
+
+#[test]
+fn the_prefix_tier_alone_leaves_magic_out() {
+    // Three targets in both, the suffixes the same: only life's tier varies.
+    let sapphire = white("Rings", "Sapphire Ring");
+    let weak = |id: &str, tier, top: &[u32]| WeakMagicPick {
+        mod_id: id.to_string(),
+        tier,
+        top: top.to_vec(),
+    };
+    let third = starts(&sapphire, &[(LIFE, 3), (CHAOS, 3), (FIRE, 3)], &[]);
+    assert_eq!(third.kinds, StartKinds::Rare);
+    assert_eq!(third.weak_magic, [weak(LIFE, 3, &[1, 2])]);
+    assert!(!third.magic_otherwise);
+    let second = starts(&sapphire, &[(LIFE, 2), (CHAOS, 3), (FIRE, 3)], &[]);
+    assert_eq!(second.kinds, StartKinds::Both);
+    assert!(second.weak_magic.is_empty() && !second.magic_otherwise);
+
+    // Every weak pick is named, not only the first.
+    let four = starts(
+        &sapphire,
+        &[(LIFE, 3), (PHYS, 3), (CHAOS, 3), (FIRE, 3)],
+        &[],
+    );
+    assert_eq!(
+        four.weak_magic,
+        [weak(LIFE, 3, &[1, 2]), weak(PHYS, 3, &[1, 2])]
+    );
+    assert!(!four.magic_otherwise);
+}
+
+#[test]
+fn a_better_magic_start_has_a_route() {
+    // The four targets that leave magic rings out: one with life at T1 or T2
+    // has a route all the same, one at T3 has none.
+    let wanted = targets(&[
+        (LIFE, Some(3)),
+        (PHYS, Some(3)),
+        (CHAOS, Some(3)),
+        (FIRE, Some(3)),
+    ]);
+    let routes = |tier| {
+        let life = carried(&[(LIFE, tier)]);
+        let ring = planned_item("Rings", "Sapphire Ring", 82, Rarity::Magic, &life).unwrap();
+        shipped().plan(&ring, &wanted, &[]).unwrap().routes.len()
+    };
+    assert!(routes(1) > 0 && routes(2) > 0);
+    assert_eq!(routes(3), 0);
+}
+
+#[test]
+fn other_reasons_are_told_apart_from_a_weak_magic_start() {
+    // No room: a magic Gloam Ring holds no prefix.
+    let three = [(LIFE, 3), (CHAOS, 3), (FIRE, 3)];
+    let gloam = starts(&white("Rings", "Gloam Ring"), &three, &[]);
+    assert_eq!(gloam.kinds, StartKinds::Rare);
+    assert!(gloam.weak_magic.is_empty() && gloam.magic_otherwise);
+    // Both: a magic Dusk Ring holds two prefixes and no suffix.
+    let dusk = starts(&white("Rings", "Dusk Ring"), &three, &[]);
+    assert_eq!(dusk.weak_magic.len(), 1);
+    assert!(dusk.magic_otherwise);
+    // No route for another reason: every currency blocked.
+    let blocked: Vec<String> = catalogue().iter().map(|c| c.id.clone()).collect();
+    let none = starts(&white("Rings", "Sapphire Ring"), &three, &blocked);
+    assert_eq!(none.kinds, StartKinds::NoneFound);
+    assert!(none.weak_magic.is_empty() && none.magic_otherwise);
 }
 
 #[test]

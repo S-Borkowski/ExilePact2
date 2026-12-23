@@ -138,12 +138,18 @@ the data, the join and the add and removal odds are `ch-data`'s
   any tier in the shipped data (82), so that every tier can be chosen; the
   first call reads every class file. See `src/planned_item.rs`.
 - **`Engine::start_kinds(base, targets, blocked, switches, picks) ->
-  Result<StartKinds, String>`**: which kinds of base a trade search should
+  Result<StartRoutes, String>`**: which kinds of base a trade search should
   ask for to finish a craft. For Magic and for Rare it builds the base with
-  one pick at a time and plans the targets on it; a kind counts only when
-  every one of those starts has a route (`Both`, `Magic`, `Rare`, or
-  `NoneFound`). A kind with no room for a pick (a magic `Gloam Ring` holds no
-  prefix) does not count. No picks, a pick the base cannot have and a craft
+  one pick at a time, at the pick's own tier, and plans the targets on it; a
+  kind counts only when every one of those starts has a route (`kinds`:
+  `Both`, `Magic`, `Rare`, or `NoneFound`). A kind with no room for a pick (a
+  magic `Gloam Ring` holds no prefix) does not count. A magic start can also
+  be turned down by `Rejection::WeakMagicStart`: a judgement that its prefix
+  is not worth an upgrade, not that no route exists, since the same base with
+  that prefix at a better tier can have one. `weak_magic` names each such pick
+  (`WeakMagicPick`: its id, its tier and the `top` tiers that would do), and
+  `magic_otherwise` says whether any magic start failed for another reason or
+  for want of room. No picks, a pick the base cannot have and a craft
   the engine refuses are errors, not `NoneFound`. It plans up to twice per
   pick: ask when the craft or the picks change, not on every view.
 - **`Engine::fracture_gamble(item, targets, blocked) ->
@@ -1008,9 +1014,13 @@ a planned Sapphire Ring like a grabbed one
 start on it: rare only with maximum Life and added Physical Damage wanted at
 T3 (`a_kind_with_a_start_without_a_route_is_not_asked_for`), both with Life at
 T2 (`both_kinds_with_routes_are_asked_for`). The cause is the
-`weak-magic-start` rule, not how many targets there are: a magic start whose
-target prefix is worse than the two best tiers it can roll has no route that
-makes it rare. Its baseline pins the text
+`weak-magic-start` rule, not how many targets there are: with the same three
+targets, Life at T3 gives rare only, naming Life and the tiers T1 and T2, and
+Life at T2 gives both (`the_prefix_tier_alone_leaves_magic_out`), and a magic
+ring with Life at T1 or T2 has a route for the four T3 targets
+(`a_better_magic_start_has_a_route`). No room on a magic base and a route
+missing for another reason are kept apart from it
+(`other_reasons_are_told_apart_from_a_weak_magic_start`). Its baseline pins the text
 `fractured_base_item` parses (`fractured_base_text_is_unchanged_baseline`).
 `tests/side_recovery.rs` (1.0.2) covers the side-only recovery loop over
 the constructed items in `tests/items/side-recovery/` (its README lists

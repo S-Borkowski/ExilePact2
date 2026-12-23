@@ -298,9 +298,10 @@ Five views since 1.0.5, the first three on another constructed ring of
   one): refused, the line quoted and where to report it.
 
 Two views plan without an item (`plan_base`), nothing grabbed: a white
-Sapphire Ring at the default item level, 82. They alone carry `imaginary`
+Sapphire Ring at the default item level, 82. They and `trade-craft-start`,
+which opens the trade panel over such a craft, alone carry `imaginary`
 (that nobody holds the item and its routes start from a white one, and why
-*Start crafting* is off), and `can_accept` is false in both:
+*Start crafting* is off), and `can_accept` is false in all three:
 
 - `craft-imaginary`: the base just planned, no target chosen.
 - `craft-imaginary-targets`: the three resistances of `craft-planning` as its
@@ -418,10 +419,12 @@ as the page sends it (the whole selection), with the default league
   craft planned on an item nobody holds (a Sapphire Ring, four targets at
   T3; nothing grabbed), so *Search for* is a base to finish the craft
   (`selection.search_for` `craft_start`, `strength` `as_good_as_hardest`):
-  the count line says in plain words what is asked for, what the minimum sum
-  means and that results come cheapest first; the engine finds no route from
-  every magic base with one of the picks, so `search_notes` says magic bases
-  are left out, then what to look at before buying; the one entry of
+  the count line says in plain words what is asked for, the minimum sum, what
+  "hardest" means and that results come cheapest first; the two prefixes are
+  wanted below their two best tiers, and the engine does not make a magic base
+  rare with such a prefix, so `search_notes` says magic bases are left out and
+  which tier of which picks would include them, then what to look at before
+  buying; the one entry of
   `searches` `asks` for rare bases and the sum, and the link leaves `:` and
   `,` literal.
 - `trade-several-bases` (`trade-several-bases.json`): Gloves, three base

@@ -16,7 +16,10 @@
 //! [`Engine::start_kinds`] answers what a trade search for a base to finish
 //! a craft should ask for: for Magic and for Rare, the base is built with
 //! one pick at a time and the craft's targets planned on it. A kind is asked
-//! for only when every such start has a route.
+//! for only when every such start has a route. A magic start without one may
+//! be the engine's judgement that its prefix is too weak to upgrade
+//! ([`Rejection::WeakMagicStart`]), not that no route exists, so those are
+//! told apart ([`StartRoutes::weak_magic`]).
 
 use std::sync::OnceLock;
 
@@ -25,6 +28,7 @@ use ch_item::{Item, ModKind, Rarity};
 
 use crate::context::{rarity_name, side_word, Switches, Target};
 use crate::engine::Engine;
+use crate::route::Rejection;
 
 /// The name line of a built Rare item.
 pub(crate) const BASE_NAME: &str = "Planned Base";
@@ -60,6 +64,31 @@ pub enum StartKinds {
     Rare,
     /// Neither: at least one start of each kind has no route.
     NoneFound,
+}
+
+/// What [`Engine::start_kinds`] answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StartRoutes {
+    pub kinds: StartKinds,
+    /// The picks whose magic start has no route because of
+    /// [`Rejection::WeakMagicStart`], in the picks' order: a magic base with
+    /// that pick at one of `top` is not held back by it.
+    pub weak_magic: Vec<WeakMagicPick>,
+    /// Whether a magic start has no route for any other reason, or a magic
+    /// base has no room for a pick.
+    pub magic_otherwise: bool,
+}
+
+/// A pick whose magic start is a weak one ([`Rejection::WeakMagicStart`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WeakMagicPick {
+    /// The pick's data modifier id.
+    pub mod_id: String,
+    /// The tier the start was built with.
+    pub tier: u32,
+    /// The best tiers the modifier can roll at the base's item level, best
+    /// first, that would do.
+    pub top: Vec<u32>,
 }
 
 /// The item level a planned item has until the player changes it: the
@@ -337,7 +366,9 @@ impl Engine {
     /// it) is built with that one pick and `targets` planned on it with the
     /// craft's blocked list and switches; the kind counts only when every one
     /// has a route. A kind whose side has no room for a pick (a magic Gloam
-    /// Ring holds no prefix) has no such start and does not count.
+    /// Ring holds no prefix) has no such start and does not count. For Magic
+    /// every start is looked at, so that the answer names each pick that is
+    /// only a weak magic start ([`StartRoutes`]).
     ///
     /// `Err` with the reason when the question cannot be asked: no picks, a
     /// pick the base cannot have, or a base or targets [`Engine::plan`]
@@ -350,7 +381,7 @@ impl Engine {
         blocked: &[String],
         switches: Switches,
         picks: &[CarriedMod],
-    ) -> Result<StartKinds, String> {
+    ) -> Result<StartRoutes, String> {
         if picks.is_empty() {
             return Err("no modifier was picked".to_string());
         }
@@ -378,27 +409,58 @@ impl Engine {
             .map(|p| shape.find(p).map(|(m, _)| m.kind))
             .collect::<Result<Vec<_>, _>>()?;
 
-        let counts = |rarity: Rarity| -> Result<bool, String> {
+        // The plan of the base with one pick; `None` when it has no room.
+        let start = |rarity: Rarity, pick: &CarriedMod, side: Kind| {
             let limits = item_affix_limits(&white, &rarity);
-            for (pick, side) in picks.iter().zip(&sides) {
-                if limits.is_none_or(|l| l.on(*side) == 0) {
-                    return Ok(false);
-                }
-                let start = shape.build(rarity.clone(), std::slice::from_ref(pick))?;
-                let plan = self
-                    .plan_with(&start, targets, blocked, switches)
-                    .map_err(|why| why.to_string())?;
-                if plan.routes.is_empty() {
-                    return Ok(false);
-                }
+            if limits.is_none_or(|l| l.on(side) == 0) {
+                return Ok(None);
             }
-            Ok(true)
+            let start = shape.build(rarity, std::slice::from_ref(pick))?;
+            self.plan_with(&start, targets, blocked, switches)
+                .map(Some)
+                .map_err(|why| why.to_string())
         };
-        Ok(match (counts(Rarity::Magic)?, counts(Rarity::Rare)?) {
-            (true, true) => StartKinds::Both,
-            (true, false) => StartKinds::Magic,
-            (false, true) => StartKinds::Rare,
-            (false, false) => StartKinds::NoneFound,
+        let mut weak_magic = Vec::new();
+        let mut magic_otherwise = false;
+        for (pick, side) in picks.iter().zip(&sides) {
+            let plan = start(Rarity::Magic, pick, *side)?;
+            if plan.as_ref().is_some_and(|p| !p.routes.is_empty()) {
+                continue;
+            }
+            // Checked last on a planned route, so that rejection alone kept
+            // its blueprint from being one.
+            let weak = plan.iter().flat_map(|p| &p.rejected).find_map(|r| {
+                let Rejection::WeakMagicStart { tier, top, .. } = &r.reason else {
+                    return None;
+                };
+                Some(WeakMagicPick {
+                    mod_id: pick.mod_id.clone(),
+                    tier: *tier,
+                    top: top.clone(),
+                })
+            });
+            match weak {
+                Some(weak) => weak_magic.push(weak),
+                None => magic_otherwise = true,
+            }
+        }
+        let magic = weak_magic.is_empty() && !magic_otherwise;
+        let mut rare = true;
+        for (pick, side) in picks.iter().zip(&sides) {
+            if start(Rarity::Rare, pick, *side)?.is_none_or(|p| p.routes.is_empty()) {
+                rare = false;
+                break;
+            }
+        }
+        Ok(StartRoutes {
+            kinds: match (magic, rare) {
+                (true, true) => StartKinds::Both,
+                (true, false) => StartKinds::Magic,
+                (false, true) => StartKinds::Rare,
+                (false, false) => StartKinds::NoneFound,
+            },
+            weak_magic,
+            magic_otherwise,
         })
     }
 }

@@ -2084,7 +2084,7 @@
       "Rings",
       "Jewels"
     ],
-    "count_line": "The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The sum reads as random adds already done for you. Results come cheapest first.",
+    "count_line": "The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.",
     "craft_mods": [
       {
         "default_reason": null,
@@ -2844,7 +2844,7 @@
       }
     ],
     "search_notes": [
-      "Magic bases are left out: not every one of your picks can start this craft on one.",
+      "Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and Adds # to # Physical Damage to Attacks to include them.",
       "Before you buy, look at the base's other modifiers: the search does not ask for free slots, and a low tier of one of your picks still adds a little to the sum but blocks that modifier."
     ],
     "searches": [

@@ -52,7 +52,10 @@
 //! as much as the hardest of them. Which rarities it asks for is the
 //! engine's answer ([`Engine::start_kinds`]): for Magic and for Rare, the
 //! base is built with one pick at a time and the craft's targets planned on
-//! it (with no craft of that class, the picks are the targets). That takes
+//! it (with no craft of that class, the picks are the targets). When magic is
+//! left out only because the engine does not make a magic base rare whose
+//! wanted prefix is weak, the note names those picks and the tier that brings
+//! magic bases back ([`weak_magic_note`]). Asking takes
 //! up to two plans per pick, so it is asked only when what it rests on
 //! changes ([`Trade::ask_starts`]), and the answer is kept. For any base one
 //! ordinary base of each fitting kind stands for the kind.
@@ -82,11 +85,13 @@ use ch_engine::ch_data::{
 };
 use ch_engine::ch_item::Rarity;
 use ch_engine::{
-    default_item_level, planned_item, CarriedMod, Engine, StartKinds, Switches, Target,
+    default_item_level, planned_item, CarriedMod, Engine, StartKinds, StartRoutes, Switches, Target,
+    WeakMagicPick,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::craft::word_list;
 use crate::view::{FloorOption, ModSide, StatusLine};
 
 /// How much of the picks a base to finish a craft must already carry.
@@ -528,23 +533,38 @@ struct StartAnswer {
 }
 
 impl StartAnswer {
-    fn new(kinds: Result<StartKinds, String>) -> StartAnswer {
-        let (rarity, note) = match kinds {
-            Ok(StartKinds::Both) => (StartRarity::NonUnique, None),
-            Ok(StartKinds::Magic) => (StartRarity::Magic, Some(left_out("Rare"))),
-            Ok(StartKinds::Rare) => (StartRarity::Rare, Some(left_out("Magic"))),
-            Ok(StartKinds::NoneFound) => (
+    /// The answer for a search over bases of `data`'s class.
+    fn new(data: &ClassData, routes: Result<StartRoutes, String>) -> StartAnswer {
+        let routes = match routes {
+            Ok(routes) => routes,
+            Err(why) => return StartAnswer::unknown(&why),
+        };
+        let (rarity, note) = match routes.kinds {
+            StartKinds::Both => (StartRarity::NonUnique, None),
+            StartKinds::Magic => (StartRarity::Magic, Some(left_out("Rare"))),
+            StartKinds::Rare if routes.magic_otherwise => {
+                (StartRarity::Rare, Some(left_out("Magic")))
+            }
+            StartKinds::Rare => (
+                StartRarity::Rare,
+                Some(weak_magic_note(data, &routes.weak_magic)),
+            ),
+            StartKinds::NoneFound => (
                 StartRarity::NonUnique,
                 Some("No route was found from a base with one of your picks: check the routes after you grab the base you buy.".to_string()),
             ),
-            Err(why) => (
-                StartRarity::NonUnique,
-                Some(format!(
-                    "Whether a magic or a rare base has a route could not be checked: {why}."
-                )),
-            ),
         };
         StartAnswer { rarity, note }
+    }
+
+    /// The question could not be asked.
+    fn unknown(why: &str) -> StartAnswer {
+        StartAnswer {
+            rarity: StartRarity::NonUnique,
+            note: Some(format!(
+                "Whether a magic or a rare base has a route could not be checked: {why}."
+            )),
+        }
     }
 }
 
@@ -552,7 +572,56 @@ fn left_out(rarity: &str) -> String {
     format!("{rarity} bases are left out: not every one of your picks can start this craft on one.")
 }
 
-/// What two answers say together: a kind counts when it counts in both.
+/// Why magic bases are left out when a weak magic start is the only cause,
+/// and what brings them back: each of `weak` by the panel's name for it, at
+/// the worst tier that would do, picks with the same tier named together.
+fn weak_magic_note(data: &ClassData, weak: &[WeakMagicPick]) -> String {
+    let mut by_tier: Vec<(Option<u32>, Vec<String>)> = Vec::new();
+    for pick in weak {
+        let name = data
+            .find_mod(&pick.mod_id)
+            .map_or_else(|| pick.mod_id.clone(), |m| m.lines.join(" / "));
+        let tier = pick.top.last().copied();
+        match by_tier.iter_mut().find(|(t, _)| *t == tier) {
+            Some((_, names)) => names.push(name),
+            None => by_tier.push((tier, vec![name])),
+        }
+    }
+    let asks: Vec<String> = by_tier
+        .iter()
+        .map(|(tier, names)| {
+            let tier = match tier {
+                Some(t) => format!("T{t} or better"),
+                None => "a better tier".to_string(),
+            };
+            format!("{tier} on {}", word_list(names, "and"))
+        })
+        .collect();
+    format!(
+        "Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for {} to include them.",
+        word_list(&asks, "and")
+    )
+}
+
+/// What two answers say together: a kind counts when it counts in both, and
+/// a pick that is a weak magic start in both needs the better of its tiers.
+fn both_routes(a: StartRoutes, b: StartRoutes) -> StartRoutes {
+    let mut weak_magic = a.weak_magic;
+    for pick in b.weak_magic {
+        match weak_magic.iter_mut().find(|p| p.mod_id == pick.mod_id) {
+            Some(same) if pick.top.last() < same.top.last() => *same = pick,
+            Some(_) => {}
+            None => weak_magic.push(pick),
+        }
+    }
+    StartRoutes {
+        kinds: both_kinds(a.kinds, b.kinds),
+        weak_magic,
+        magic_otherwise: a.magic_otherwise || b.magic_otherwise,
+    }
+}
+
+/// [`both_routes`] for the kinds.
 fn both_kinds(a: StartKinds, b: StartKinds) -> StartKinds {
     let magic = |k| matches!(k, StartKinds::Both | StartKinds::Magic);
     let rare = |k| matches!(k, StartKinds::Both | StartKinds::Rare);
@@ -581,8 +650,8 @@ impl StartQuestion {
             .collect();
         // Bases of one kind that hold as many modifiers get one answer: the
         // engine reads nothing else of a white base.
-        let mut known: Vec<(BaseKind, Result<StartKinds, String>)> = Vec::new();
-        let mut kinds = |base: &str| -> Result<StartKinds, String> {
+        let mut known: Vec<(BaseKind, Result<StartRoutes, String>)> = Vec::new();
+        let mut routes = |base: &str| -> Result<StartRoutes, String> {
             let engine = engine.ok_or("the shipped blueprints did not load")?;
             let kind = BaseKind::of(data, base, self.level)?;
             if let Some((_, answer)) = known.iter().find(|(k, _)| *k == kind) {
@@ -614,10 +683,10 @@ impl StartQuestion {
                     let all = fitting
                         .iter()
                         .map(|v| ordinary_base(data, v, self.level))
-                        .map(|base| kinds(base?))
-                        .reduce(|a, b| Ok(both_kinds(a?, b?)));
+                        .map(|base| routes(base?))
+                        .reduce(|a, b| Ok(both_routes(a?, b?)));
                     return all
-                        .map(|kinds| (None, StartAnswer::new(kinds)))
+                        .map(|routes| (None, StartAnswer::new(data, routes)))
                         .into_iter()
                         .collect();
                 }
@@ -626,7 +695,7 @@ impl StartQuestion {
         names
             .into_iter()
             .map(|name| {
-                let answer = StartAnswer::new(kinds(&name));
+                let answer = StartAnswer::new(data, routes(&name));
                 (Some(name), answer)
             })
             .collect()
@@ -1193,7 +1262,7 @@ impl Trade {
                 .into_iter()
                 .find(|(b, _)| b.as_deref() == base)
                 .map_or_else(
-                    || StartAnswer::new(Err("the craft was not planned yet".to_string())),
+                    || StartAnswer::unknown("the craft was not planned yet"),
                     |(_, answer)| answer.clone(),
                 )
         });
@@ -1602,7 +1671,7 @@ fn craft_start_line(made: &[(&Search, &Made)]) -> String {
                 .all(|e| e.weight.source != WeightSource::Default)
         };
         line.push_str(if made.iter().all(weighed) {
-            ". The sum reads as random adds already done for you"
+            ". The hardest is the pick worth the most at its floor"
         } else {
             ". The odds of these modifiers are not known, so each counts the same"
         });

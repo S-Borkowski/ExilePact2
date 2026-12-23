@@ -59,7 +59,7 @@ What the weight is:
    came out dearer to finish than a blank one (8,008 against 7,368).
 2. **The start weight the panel already shows**: a pick is worth the N of its
    "1 in N", the random modifiers added to that side for one that gives it at
-   its floor or better. Its unit is adds, not orbs, but it is known wherever
+   its floor or better. It says nothing of orbs, but it is known wherever
    the odds are, and comes from one source.
 
 Several base types:
@@ -88,18 +88,25 @@ player sets on the page.
 - **Cheapest first above a minimum sum.** The search asks for at least one
   target at its floor and, by default (*As good as the hardest one*), for a
   weighted sum of at least what the hardest target is worth at its floor.
+  "Hardest" means the pick worth the most at its floor, which need not be the
+  one with the highest 1-in-N.
   *At least one of them* drops the minimum, *Two or more* asks for two
   targets and keeps it. No sort is sent, because the two links without one
   opened cheapest first. Clicking the site's Weighted Sum column ranks the
   same results by best.
 - **The start weight is the weight**, divided by the modifier's top value as
-  in the magic search, so a pick adds at most its N. Where the picks mix real
-  weights with the stated default the two cannot be compared, so no minimum
-  is asked and the panel says why.
+  in the magic search: a pick at that top value adds its N. Both are taken at
+  the item level the search asks for, so a better tier that needs a higher
+  level can add more, and the N can differ from the odds shown on screen.
+  Where the picks mix real weights with the stated default the two cannot be
+  compared, and what a modifier with no number in its line adds is not
+  established; in both cases no minimum is asked and the panel says why.
 - **The rarity follows the routes.** Which of magic and rare is asked for
   depends on whether the engine finds a route from such a base with any one
-  of the targets on it. The engine's yes or no is reliable where its cost is
-  not.
+  of the targets on it. The base is built at each target's floor, the least
+  the search would list. A no can be the engine's judgement that a magic item
+  with a weak prefix is not worth upgrading, not that no route exists; the
+  panel then says so and which tier brings magic bases back.
 - **One button per chosen base**, at most ten. *Any* searches the class by its
   category. For armour of which only some kinds fit, it also asks for a
   minimum of the defences those kinds share. For Jewels of which only some
@@ -114,9 +121,12 @@ player sets on the page.
 
 - The player gets the cheapest base that is good enough, not a verdict. The
   best buy among the results is the player's to pick.
-- The sum counts adds, not currency. A pick's worth is as good as the spawn
-  weights behind its odds, and a high roll of a common target can still
-  outrank a low roll of a rare one.
+- The sum ranks bases; it counts neither currency nor modifiers added. A
+  pick's worth is as good as the spawn weights behind its odds, and a high
+  roll of a common target can still outrank a low roll of a rare one.
+- Magic bases can be left out although better ones would do: a link asks for
+  one set of rarities at the floors picked, so a magic base with a better tier
+  of the same prefix is missed until the player raises that floor.
 - Junk on a listing is not excluded and open slots are not asked for: naming
   every unwanted modifier would not fit a link, and how the site counts empty
   slots is `not established`. A low tier of a target's own family blocks the

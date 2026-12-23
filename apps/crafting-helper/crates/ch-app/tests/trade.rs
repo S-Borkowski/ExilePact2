@@ -1907,7 +1907,7 @@ fn trade_imaginary_craft_opens_in_craft_start_mode() {
     );
     assert_eq!(
         view.trade.count_line.as_deref(),
-        Some("The search asks for a magic or rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The sum reads as random adds already done for you. Results come cheapest first.")
+        Some("The search asks for a magic or rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.")
     );
     assert_eq!(view.trade.search_notes, [CRAFT_START_CHECK]);
     assert_eq!(
@@ -2002,14 +2002,14 @@ fn trade_craft_start_asks_for_the_kinds_with_a_route() {
     let view = open_panel(&app);
     assert_eq!(rarity_asked(&link(&view)), "nonunique");
 
-    // Four targets, whose magic start with a prefix has no route.
+    // Life and physical damage at T3, below their two best tiers: a magic
+    // start with either is a weak one, which the engine does not make rare.
     close_panel(&app);
     app.set_targets(&wanted(&FOUR));
     let view = open_panel(&app);
     assert_eq!(view.trade.selection.picks, floors(&FOUR));
     assert_eq!(rarity_asked(&link(&view)), "rare");
-    let left = "Magic bases are left out: not every one of your picks can start this craft on one.";
-    assert_eq!(view.trade.search_notes, [left, CRAFT_START_CHECK]);
+    assert_eq!(view.trade.search_notes, [WEAK_BOTH, CRAFT_START_CHECK]);
     assert!(view
         .trade
         .count_line
@@ -2066,7 +2066,7 @@ fn trade_craft_start_asks_for_the_kinds_with_a_route() {
         .map(|s| rarity_asked(s.link.as_ref().unwrap()))
         .collect();
     assert_eq!(asked, ["nonunique", "rare"]);
-    assert_eq!(view.trade.search_notes[0], format!("Gloam Ring: {left}"));
+    assert_eq!(view.trade.search_notes[0], format!("Gloam Ring: {LEFT}"));
     assert!(view
         .trade
         .count_line
@@ -2093,6 +2093,91 @@ fn trade_craft_start_asks_for_the_kinds_with_a_route() {
         "{notes:?}"
     );
     bare.shutdown();
+    app.shutdown();
+}
+
+/// Magic left out for any reason but a weak magic start alone.
+const LEFT: &str =
+    "Magic bases are left out: not every one of your picks can start this craft on one.";
+/// Magic left out for a weak magic start alone, by [`FOUR`]'s two prefixes.
+const WEAK_BOTH: &str = "Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and Adds # to # Physical Damage to Attacks to include them.";
+
+/// The one cause a better floor cures: the note names each prefix pick
+/// concerned and the tier that would do, and asking for it does.
+#[test]
+fn trade_craft_start_names_the_tier_that_brings_magic_back() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.plan_base(RINGS, Some(SAPPHIRE_RING), None);
+    app.set_targets(&wanted(&FOUR));
+    let view = open_panel(&app);
+    assert_eq!(view.trade.search_notes, [WEAK_BOTH, CRAFT_START_CHECK]);
+    // The panel's own names: each stands in a row.
+    for id in [LIFE, PHYS] {
+        let row = view.trade.craft_mods.iter().find(|r| r.mod_id == id);
+        assert!(WEAK_BOTH.contains(&row.expect("a row").text), "{id}");
+    }
+
+    // The tier it names, asked for in the panel, brings magic bases back;
+    // on one of the two alone the other is still named.
+    let picked = |list: &[(&str, u32)]| {
+        let mut sel = view.trade.selection.clone();
+        sel.picks = floors(list);
+        app.set_trade_search(&sel)
+    };
+    let one = picked(&[(LIFE, 2), (PHYS, 3), (CHAOS, 3), (FIRE, 3)]);
+    assert_eq!(rarity_asked(one.trade.link.as_ref().unwrap()), "rare");
+    assert_eq!(
+        one.trade.search_notes[0],
+        "Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on Adds # to # Physical Damage to Attacks to include them."
+    );
+    let both = picked(&[(LIFE, 2), (PHYS, 2), (CHAOS, 3), (FIRE, 3)]);
+    assert_eq!(rarity_asked(both.trade.link.as_ref().unwrap()), "nonunique");
+    assert_eq!(both.trade.search_notes, [CRAFT_START_CHECK]);
+
+    // Any base of the class: the same answer, from each kind it covers.
+    let mut any = over(RINGS, &[], &floors(&FOUR));
+    any.search_for = TradeSearchFor::CraftStart;
+    assert_eq!(
+        app.set_trade_search(&any).trade.search_notes,
+        [WEAK_BOTH, CRAFT_START_CHECK]
+    );
+
+    // At item level 70 the best two are T1 and T2 of Life, T2 and T3 of the
+    // damage: each has its own tier.
+    app.plan_base(RINGS, Some(SAPPHIRE_RING), Some(70));
+    let low = [(LIFE, 3), (PHYS, 4), (CHAOS, 3), (FIRE, 3)];
+    app.set_targets(&wanted(&low));
+    let mut sel = over(RINGS, &[SAPPHIRE_RING], &floors(&low));
+    sel.search_for = TradeSearchFor::CraftStart;
+    assert_eq!(
+        app.set_trade_search(&sel).trade.search_notes[0],
+        "Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and T3 or better on Adds # to # Physical Damage to Attacks to include them."
+    );
+    app.shutdown();
+}
+
+/// Any other cause, or a weak magic start beside one, keeps the general
+/// note: a better tier alone would not bring magic bases back.
+#[test]
+fn trade_craft_start_keeps_the_general_note_for_other_causes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    // A magic Gloam Ring has no room for a prefix. A magic Dusk Ring has
+    // none for a suffix, and life at T3 on it is a weak start besides.
+    for (base, list) in [("Gloam Ring", &THREE[..]), ("Dusk Ring", &FOUR[..])] {
+        let mut sel = over(RINGS, &[base], &floors(list));
+        sel.search_for = TradeSearchFor::CraftStart;
+        let view = send(&app, &sel);
+        assert_eq!(rarity_asked(view.trade.link.as_ref().unwrap()), "rare");
+        assert_eq!(view.trade.search_notes, [LEFT, CRAFT_START_CHECK], "{base}");
+    }
+    // The control: on a ring with room for each, the weak start alone.
+    let mut sel = over(RINGS, &[SAPPHIRE_RING, "Dusk Ring"], &floors(&FOUR));
+    sel.search_for = TradeSearchFor::CraftStart;
+    let notes = send(&app, &sel).trade.search_notes;
+    assert_eq!(notes[0], format!("Sapphire Ring: {WEAK_BOTH}"));
+    assert_eq!(notes[1], format!("Dusk Ring: {LEFT}"));
     app.shutdown();
 }
 

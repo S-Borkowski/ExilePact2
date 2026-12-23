@@ -403,9 +403,10 @@ scrolls as a whole, in the order the columns list them, left first.
 | planning | Item, *Plan without an item* folded away, then Targets | Blocked for this craft (a disclosure), then Route preview; the Start bar fixed at the column's foot |
 | guiding | Current step (with its End bar at the foot) | Item now, then History |
 
-At the minimum size (600 × 480, one column) planning reads Item, Targets,
-Blocked for this craft, Route preview, and the Start bar stays fixed at the
-window's foot above the status line, so the action is never scrolled away.
+At the minimum size (600 × 480, one column) planning reads Item, *Plan without
+an item* (folded away), Targets, Blocked for this craft, Route preview, and the
+Start bar stays fixed at the window's foot above the status line, so the action
+is never scrolled away.
 Guiding reads Current step, Item now, History, with the End bar fixed the
 same way.
 
@@ -476,7 +477,8 @@ change of mode does.
 The heading "Can't plan this item", the reason as Rust sent it (a parse
 failure, a text that is not `Ctrl+Alt+C`'s, or the engine's refusal, in
 words), then the two grab steps of mode none headed "Grab another item:",
-and the **Grabbed text** disclosure open (since 1.0.5 a mark in a wording the
+*Plan without an item* as mode none has it, and the **Grabbed text**
+disclosure open (since 1.0.5 a mark in a wording the
 helper does not know ends here: the reason quotes the line, says nothing is
 planned on the item, and asks the player to report the line at the
 repository's issues page, named in words, not as a link; the text below it
@@ -1635,7 +1637,8 @@ description is "Opens Craft of Exile in your web browser". It is styled as
 a secondary button (border, no accent fill), as Settings is, so it never
 competes with the area's one primary action (Start crafting, on an item
 nobody holds Find a base on trade, or the trade
-panel's search button while that panel is open). Its click sends
+panel's search button while that panel is open with one search; with a search
+for each base type the panel has no primary action). Its click sends
 `open_craft_of_exile {}` with no arguments, and Rust opens its one fixed
 address, `https://beta.craftofexile.com/?game=poe2`, in the default
 browser. The page holds no address: no `<a href>` to an outside page, no
@@ -1889,9 +1892,10 @@ place to **It must carry**, a native radio group sent as `strength`:
   together worth your hardest one.");
 - "Two or more" ("Two of your picks, together worth your hardest one.").
 
-Under it Rust's count line says what is asked for, what the minimum sum means
-and that results come cheapest first, and Rust's `search_notes` follow, a line
-each: a rarity left out or a route not found, why there is no minimum sum, and
+Under it Rust's count line says what is asked for, the minimum sum, what
+"hardest" means and that results come cheapest first, and Rust's `search_notes` follow, a line
+each: a rarity left out and, where a better tier would bring it back, which, or
+a route not found, why there is no minimum sum, and
 what to look at before buying. The Modifiers' help line then says "The trade
 site shows a result's total of them as its Weighted Sum." where the other
 searches say the search ranks by the weights.
@@ -1931,8 +1935,8 @@ links are folded into one closed disclosure, "Trade links: <n>", each field
 labelled "Trade link for <base type>", under the help line "Select one and
 press Ctrl+C to copy it."
 
-**The Search bar**: the window's primary button for as long as the panel
-is open, **Search on the trade site**, with an outward-arrow mark after
+**The Search bar**: with one search, the window's primary button for as long
+as the panel is open, **Search on the trade site**, with an outward-arrow mark after
 the text (hidden from screen readers) and the accessible description
 "Opens the trade site in your web browser". It sends `open_trade_search
 {}`, with no arguments; Rust opens the link it built from its own state in
@@ -2020,8 +2024,8 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Why there is no link | `Choose an item class.`, `Choose a base type.`, `Pick at least one modifier.`, `! Too many modifiers for one link: remove one.` |
 | Pick limit | `At most 8 modifiers in one search.` |
 | Base limit | `At most 10 base types in one search.` |
-| Base to finish the craft, count line | `The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The sum reads as random adds already done for you. Results come cheapest first.`; `a magic base` or `a magic or rare base` alike, `at least two of your picks, each at its floor or better`, `a least weighted sum, for each base type its own` when they differ, no sum in "At least one of them", and `The odds of these modifiers are not known, so each counts the same` with a default weight |
-| Base to finish the craft, notes | `Magic bases are left out: not every one of your picks can start this craft on one.`, `No route was found from a base with one of your picks: check the routes after you grab the base you buy.`, then always `Before you buy, look at the base's other modifiers: the search does not ask for free slots, and a low tier of one of your picks still adds a little to the sum but blocks that modifier.`; a note of some base types alone starts with the name |
+| Base to finish the craft, count line | `The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.`; `a magic base` or `a magic or rare base` alike, `at least two of your picks, each at its floor or better`, `a least weighted sum, for each base type its own` when they differ, no sum in "At least one of them", and `The odds of these modifiers are not known, so each counts the same` in place of what "hardest" means with a default weight |
+| Base to finish the craft, notes | `Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and Adds # to # Physical Damage to Attacks to include them.` when a wanted prefix below its two best tiers is the only cause: each such pick by its name in the panel, with the lowest tier that would do, picks with different tiers each with their own (`T2 or better on <pick> and T3 or better on <pick>`); `Magic bases are left out: not every one of your picks can start this craft on one.` for any other cause (`Rare bases` alike), `No route was found from a base with one of your picks: check the routes after you grab the base you buy.`, then always `Before you buy, look at the base's other modifiers: the search does not ask for free slots, and a low tier of one of your picks still adds a little to the sum but blocks that modifier.`; a note of some base types alone starts with the name |
 | What one base type's search asks for | `Rare only, a sum of 262 or more`, `Magic only`, `Magic or rare` |
 | Why a base type has no search | `Cannot roll #% increased Armour.` |
 | Kinds of base to skip | `Skip these in the results, which cannot roll every pick: Armour and Evasion; Armour and Energy Shield.` |

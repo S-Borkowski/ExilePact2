@@ -985,11 +985,12 @@ start from a bought base.
     the hardest one*, the default; or *Two or more*. The last two also ask
     for a **minimum weighted sum**: what the hardest of your picks is worth
     alone, at its floor. A pick's worth is its value times its weight over
-    its top value, as in the magic search, so the sum reads as random adds
-    already done for you, and the hardest pick is the one worth the most.
-    Where some of the picks have a real weight and others only the default,
-    the two cannot be compared: no minimum is asked for, and the panel says
-    so.
+    its top value, as in the magic search, and the hardest is the pick worth
+    the most at its floor, which need not be the one with the longest odds.
+    No minimum is asked for, and the panel says so, when a pick has no
+    number in its line (`Loads an additional bolt` on Crossbows), since how
+    the site counts it is not established, or when some of the picks have a
+    real weight and others only the default, which cannot be compared.
   - **What the order means.** The results open cheapest first, and every
     one of them is good enough by the rule above. So the first result is
     the cheapest base that is good enough, not the best buy. Click the
@@ -998,10 +999,19 @@ start from a bought base.
     name the best buy.
   - **Magic, rare or both** follows from the routes: the helper plans your
     craft from a magic and from a rare base with each of the picks on it in
-    turn, and asks for a kind only when every one of those has a route
-    (`Magic bases are left out: not every one of your picks can start this
-    craft on one.`). When neither has, it asks for both, says that no route
-    was found, and tells you to check the routes after you grab the base.
+    turn, and asks for a kind only when every one of those has a route.
+    Each start is tried at the pick's floor, the least the search would
+    list, so better magic bases can be left out too: the helper does not
+    make a magic base rare whose wanted prefix is below the two best tiers
+    it can roll, since a new base is then the better buy by its rules. The
+    panel says when that is the only reason, and what to ask for instead
+    (`Magic bases are left out: the helper does not make a magic base rare
+    when its wanted prefix is below its two best tiers. Ask for T2 or better
+    on +# to maximum Life to include them.`). For any other reason it says
+    `Magic bases are left out: not every one of your picks can start this
+    craft on one.` When neither kind has a route from every pick, it asks
+    for both, says that no route was found, and tells you to check the
+    routes after you grab the base.
   - **The item level** it suggests covers every target of the craft, also
     those the site cannot search for: the base must still be able to take
     them.
@@ -3462,9 +3472,16 @@ release already exists, only its assets are replaced.
   ([research note](crafting-helper-research.md#trade-stat-ids)). A
   whole craft planned without an item, bought and finished in the game has
   not been tried.
-- **The minimum sum counts random adds, not orbs** (since 1.0.6). It says
-  how much of the rolling a base has behind it, from the same weights as the
-  odds, not how much cheaper the craft gets.
+- **The minimum sum is for ranking only** (since 1.0.6). It comes from the
+  same kind of weights as the odds, but taken at the item level the search
+  asks for, so it need not match the odds on screen, and it does not say how
+  much cheaper the craft gets.
+- **Magic bases can be left out although a better one would do** (since
+  1.0.6). Which kinds of base are asked for is tried with each pick at its
+  floor alone. With a prefix floored below its two best tiers the search asks
+  for rare bases only, also where a magic base with a better tier of that
+  prefix has a route. When that is the only reason, the panel names the
+  prefix and the tier to ask for.
 - **A weight is one add's odds**, from the spawn weights the craft
   window's odds use (poe2db's from before 1.0, and Craft of Exile 2's
   where poe2db has none; "Known odds use weights from before 1.0 and from
@@ -3799,15 +3816,21 @@ base types, or any.
   *Find a base on trade* is the main button. It opens the trade panel filled
   with your modifiers and set to a new kind of search: a base that already
   carries at least one of them, at the tier you chose or better, and is
-  worth at least as much as the hardest one. You can ask for less (*At least
-  one of them*) or more (*Two or more*).
+  worth at least as much as the hardest one, the one worth the most at the
+  tier you chose. You can ask for less (*At least one of them*) or more (*Two
+  or more*). When one of your modifiers has no number in its line, the search
+  cannot ask for that least worth, and the panel says so.
 - **Cheapest first.** The results open with the cheapest base that is good
   enough. Click the site's Weighted Sum column to see the ones with the most
   work done first. The helper does not read the results, so which one to buy
   is up to you.
-- **Magic or rare, by what works.** The helper checks whether your craft has
-  a route from a magic and from a rare base, and leaves out the kind that
-  does not.
+- **Magic or rare, by the tiers you ask for.** The helper tries your craft
+  from a magic and from a rare base with each of your modifiers at the lowest
+  tier you accept, and leaves out a kind when one of those has no route. It
+  does not make a magic base rare when the prefix you want on it is below its
+  two best tiers, so magic bases can be left out even though a better one
+  would do. When that is the only reason, the panel tells you which tier to
+  ask for to include them.
 - **Grab the base you bought and go on.** Your targets are still there, as
   far as the base can take them, and the modifiers it came with are not
   added to them. Later grabs tick the item's own modifiers as before.
@@ -3822,9 +3845,10 @@ base types, or any.
   reminds you.
 - **What was checked.** Two of these searches, any ring and any gloves with
   Energy Shield, were opened on the trade site on 2026-12-23 and looked
-  right. The other classes, and a minimum of Armour or Evasion, use names we
-  read in the site's own list and have not checked on its results. If a
-  search comes up wrong or empty, please report it.
+  right. The other classes, a minimum of Armour or Evasion, "magic or rare",
+  and leaving out mirrored, fractured, crafted and desecrated items use names
+  we read in the site's own list and have not checked one by one on its
+  results. If a search comes up wrong or empty, please report it.
 - The magic search and the fractured search for one base type did not
   change, and the helper still sends the trade site nothing: your browser
   opens the link when you press the button.
