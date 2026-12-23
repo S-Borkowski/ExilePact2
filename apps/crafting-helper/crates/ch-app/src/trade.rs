@@ -57,11 +57,13 @@
 //! wanted prefix is weak, the note names those picks and the tier that brings
 //! magic bases back ([`weak_magic_note`]). Which tiers are weak goes by the
 //! item level, and the search lists every level from the one it asks for up:
-//! so that answer is asked again at the lowest level, and when magic bases
-//! work there the panel says so beside it ([`lower_levels_note`]). Asking
-//! takes up to three plans per pick, so it is asked only when what it rests on
-//! changes ([`Trade::ask_starts`]), and the answer is kept. For any base one
-//! ordinary base of each fitting kind stands for the kind.
+//! so the kinds are decided at a level that reaches every tier, whatever the
+//! craft's own is. A weak magic start is asked again at the lowest level, and
+//! when magic bases work there the panel says so beside it
+//! ([`lower_levels_note`]). Asking takes up to three plans per pick, so it is
+//! asked only when what it rests on changes ([`Trade::ask_starts`]), and the
+//! answer is kept. For any base one ordinary base of each fitting kind stands
+//! for the kind.
 //!
 //! *Filled from the craft* (1.0.2): opening the closed panel while the craft
 //! is planning or guiding with a target ([`CraftTargets`]) fills the
@@ -522,7 +524,10 @@ struct StartQuestion {
     scope: TradeScope,
     /// The item level the search asks for, which decides the bases it has.
     asked: Option<u32>,
-    /// The item level the bases are built at.
+    /// The item level the bases are built at: one that reaches every tier,
+    /// as the highest the search lists does. The best tiers a weak magic
+    /// start is measured against only get better with the level, so a pick
+    /// that is not a weak one here is not one at any lower level.
     level: u32,
     /// The lowest item level a listed base can finish the craft at: the one
     /// asked for, or what the picks and targets need when that is higher.
@@ -1177,11 +1182,9 @@ impl Trade {
         let (class, scope) = (sel.class.clone()?, sel.scope()?);
         let craft = self.craft_here(craft);
         let asked = self.asked_item_level(craft);
-        // The craft's own item level, unless the search asks for more.
-        let own = craft
-            .and_then(|c| c.item_level)
-            .unwrap_or_else(default_item_level);
-        let level = own.max(asked.unwrap_or(0));
+        // Not the craft's own item level: the search has no highest one, so
+        // it lists bases of every level up to where all tiers can roll.
+        let level = default_item_level().max(asked.unwrap_or(0));
         // "Any tier" is the worst one, where the engine reads no floor as the
         // best.
         let offer = trade_offer_over(&class, &scope, Some(level)).ok()?;
@@ -1950,10 +1953,11 @@ mod tests {
         assert!(!ask(&mut trade, &craft));
     }
 
-    /// The bases are built at the craft's item level, but the search lists
-    /// lower ones too. Physical damage at T3 is below the two best tiers a
-    /// ring of item level 82 rolls and among those of one of item level 60:
-    /// the note says which level it speaks for.
+    /// The search lists every item level from the one it asks for up, so the
+    /// kinds are decided at the highest, whatever the craft's own level is.
+    /// Physical damage at T3 is below the two best tiers a ring of item level
+    /// 75 or more rolls and among those of one of item level 60: the note
+    /// says which level it speaks for.
     #[test]
     fn a_magic_base_that_works_only_at_a_lower_item_level_is_said() {
         const PHYS: &str = "prefix-adds-to-physical-damage-to-attacks";
@@ -2012,7 +2016,7 @@ mod tests {
         // one base, several, and any.
         let both = [(PHYS, 3), (FIRE, 3)];
         for bases in [&["Sapphire Ring"][..], &["Sapphire Ring", "Ruby Ring"], &[]] {
-            for craft in [None, Some(82)] {
+            for craft in [None, Some(60), Some(70), Some(74), Some(82)] {
                 let got = answers(bases, None, &both, craft);
                 assert_eq!(got.len(), bases.len().max(1));
                 for answer in got {
@@ -2021,10 +2025,28 @@ mod tests {
                 }
             }
         }
-        // What the note says of item level 60: a craft planned there.
-        let at_60 = answers(&["Sapphire Ring"], None, &both, Some(60));
-        assert_eq!(at_60[0].rarity, StartRarity::NonUnique);
-        assert!(at_60[0].notes.is_empty());
+        // The tier to ask for is the one that would do at every level the
+        // search lists. At item level 70 alone T3 of the damage would.
+        let low = [(PHYS, 4), (FIRE, 3)];
+        let at_70 = answers(&["Sapphire Ring"], None, &low, Some(70));
+        assert_eq!(at_70[0].rarity, StartRarity::Rare);
+        assert_eq!(at_70[0].notes[0], weak(PHYS_NAME));
+        // What the notes say, from the engine: T3 of the damage has a route
+        // on a magic ring of item level 60 and none on one of 75.
+        let targets = both.map(|(id, floor)| Target::new(id, Some(floor)));
+        let picks = both.map(|(id, floor)| CarriedMod::new(id, Some(floor)));
+        for (level, kinds) in [
+            (60, StartKinds::Both),
+            (74, StartKinds::Both),
+            (75, StartKinds::Rare),
+            (82, StartKinds::Rare),
+        ] {
+            let white = planned_item("Rings", "Sapphire Ring", level, Rarity::Normal, &[]);
+            let routes = engine
+                .start_kinds(&white.unwrap(), &targets, &[], Switches::default(), &picks)
+                .unwrap();
+            assert_eq!(routes.kinds, kinds, "item level {level}");
+        }
 
         // The controls: no lower level is listed; life at T3 is weak at 60
         // too; and with the tier the note names, nothing is left out.
@@ -2032,9 +2054,11 @@ mod tests {
         assert_eq!(high[0].notes, [weak(PHYS_NAME)]);
         let life = answers(&["Sapphire Ring"], None, &[(LIFE, 3), (FIRE, 3)], None);
         assert_eq!(life[0].notes, [weak("+# to maximum Life")]);
-        let better = answers(&["Sapphire Ring"], None, &[(PHYS, 2), (FIRE, 3)], None);
-        assert_eq!(better[0].rarity, StartRarity::NonUnique);
-        assert!(better[0].notes.is_empty());
+        for craft in [None, Some(70)] {
+            let better = answers(&["Sapphire Ring"], None, &[(PHYS, 2), (FIRE, 3)], craft);
+            assert_eq!(better[0].rarity, StartRarity::NonUnique);
+            assert!(better[0].notes.is_empty());
+        }
     }
 
     #[test]
