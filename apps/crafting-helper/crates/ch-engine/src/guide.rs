@@ -387,7 +387,7 @@ impl Engine {
                     m.fractured && m.mod_id.is_none() && m.side == ctx.targets[t].side
                 })?;
                 missed.retain(|&other| other != t);
-                Some(unread_forge(&ctx, t, came))
+                Some(unread_forge(&ctx, t, came, after))
             });
             // With no other target missed nothing is known to have failed.
             if missed.is_empty() {
@@ -778,17 +778,25 @@ fn diff<'a>(before: &'a [ModInfo], after: &'a [ModInfo]) -> (Vec<&'a ModInfo>, V
 }
 
 /// What is said of a forge whose Bloodmark, left for the Bloodforged target
-/// `t`, became `came`, which joins nothing. How the game copies a
-/// Bloodforged modifier is measured for one only (ch-data's README, the
-/// join's step 4), so this one may be the target.
-fn unread_forge(ctx: &Ctx, t: usize, came: &ModInfo) -> String {
+/// `t`, became `came` on the item `after`, which joins nothing. How the game
+/// copies a Bloodforged modifier is measured for one only (ch-data's README,
+/// the join's step 4), so this one may be the target. The join compares the
+/// affix name too, where the text shows one, so both names are given: the
+/// lines may be the target's to the letter.
+fn unread_forge(ctx: &Ctx, t: usize, came: &ModInfo, after: &Item) -> String {
+    let named = |name: Option<&String>| name.map_or(String::new(), |n| format!(", named `{n}`,"));
+    let name = after.modifiers[came.index].affix_name.as_ref();
+    // Compared only where the item shows a name.
+    let wanted = ctx.data.find_bloodforged(&ctx.targets[t].mod_id).filter(|_| name.is_some());
     format!(
-        "the forge's result could not be read: `{}` matches no Bloodforged modifier the helper \
-         knows, so whether it is `{}` is not known. Compare the two before giving the item up, \
-         and please report that line at github.com/S-Borkowski/ExilePact2/issues, so the helper \
-         can learn it",
+        "the forge's result could not be read: `{}`{} matches no Bloodforged modifier the helper \
+         knows, so whether it is `{}`{} is not known. Compare the two before giving the item up, \
+         and please report that modifier, its name and its lines, at \
+         github.com/S-Borkowski/ExilePact2/issues, so the helper can learn it",
         came.shown(),
-        last_resort::lines_of(ctx, t).join(" / ")
+        named(name),
+        last_resort::lines_of(ctx, t).join(" / "),
+        named(wanted.map(|b| &b.name)),
     )
 }
 
@@ -1156,6 +1164,20 @@ mod tests {
             panic!("{status:?}")
         };
         assert!(failed.concat().contains("the craft failed"), "{failed:?}");
+    }
+
+    #[test]
+    fn an_unread_forge_names_what_the_join_compares() {
+        // Its line is the target's to the letter; the name is what differs,
+        // so the message must hold it.
+        let named = "{ Fractured Suffix Modifier \"of Gore\" (Tier: 1) }\nGrants Skill: Unleash — Unscalable Value\n";
+        let one = [("prefix-to-maximum-mana", Some(6)), (UNLEASH, None)];
+        let (outcome, _) = forge(&one, &[P_MANA, S_RITHVA], &[P_MANA, named]);
+        assert_eq!(outcome.result, OutcomeKind::Unexpected);
+        let said = outcome.reasons.concat();
+        for part in ["`Grants Skill: Unleash — Unscalable Value`", "`of Gore`", "`of Blood`", "not known"] {
+            assert!(said.contains(part), "{part}: {said}");
+        }
     }
 
     #[test]

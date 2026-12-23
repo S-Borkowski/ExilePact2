@@ -328,9 +328,10 @@ pub struct Entry {
     /// `Some` for an omen.
     pub omen: Option<OmenSpec>,
     /// `Some` for a currency that leaves a Forgemark or a Bloodmark. `None`
-    /// for the Sanguar currencies and Bloodstone of Sevira, whose
-    /// [`Effect::Mark`] is all that is known: what the first leave once
-    /// forged, and what the last does, is not established.
+    /// for the Sanguar currencies and Bloodstone of Sevira, which no
+    /// blueprint may use: what one of the first leaves is raised by one tier
+    /// at the forge, but its text does not say which modifier that is, and
+    /// what the last does is not established.
     pub mark: Option<MarkSpec>,
 }
 
@@ -419,8 +420,9 @@ const fn flux(id: &'static str, name: &'static str, effect: Effect) -> Entry {
     }
 }
 
-/// A mark currency whose result is not established: a Sanguar currency or
-/// Bloodstone of Sevira.
+/// A mark currency no blueprint may use: a Sanguar currency, whose mark's
+/// text does not say which modifier it stands for, or Bloodstone of Sevira,
+/// whose effect is not established.
 const fn unread_mark(
     id: &'static str,
     name: &'static str,
@@ -598,8 +600,8 @@ pub const CATALOGUE: &[Entry] = &[
     forgemark("auric-gold", "Auric Gold", JEWELLERY, GOLD_CLASSES, Some(35), None),
     forgemark("eternal-gold", "Eternal Gold", JEWELLERY, GOLD_CLASSES, Some(50), None),
     forgemark("raw-bloodstone", "Raw Bloodstone", JEWELS, ItemGroup::Jewels.classes(), None, None),
-    // Raise a marked modifier one tier (documented); what is left once
-    // forged is not established. By their text the Thread also marks belts
+    // Raise a marked modifier one tier (documented); the mark's text does not
+    // say which modifier that is, so no route uses them. By their text the Thread also marks belts
     // but no amulet or ring, and the Oil no belt.
     unread_mark("sanguar-resin", "Sanguar Resin", WEAPONS, Some(35)),
     unread_mark("sanguar-thread", "Sanguar Thread", ARMOUR_AND_BELTS, Some(35)),

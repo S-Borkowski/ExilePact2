@@ -1140,7 +1140,7 @@ fn upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused() {
         let reason = if id == "bloodstone-of-sevira" {
             "no effect text is known for it"
         } else {
-            "what the Forgemaster's Bench then leaves is not established"
+            "its text does not say which modifier it stands for"
         };
         for goal in ["mark", "last-resort", "forge", "manual", "fill", "fracture", "add-wanted", "remove-unwanted"] {
             let list = state_step_errors(goal, "", id);

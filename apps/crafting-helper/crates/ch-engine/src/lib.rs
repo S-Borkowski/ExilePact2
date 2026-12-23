@@ -75,7 +75,8 @@
 //!   whose pool holds that target. The forge then hits or ends the craft
 //!   ([`StepMiss::Failed`]). [`Engine::last_resort_offer`] says when turning
 //!   the switch on would make such a mark the next step
-//!   ([`LastResortOffer`]).
+//!   ([`LastResortOffer`]), and where it has no route to show, why
+//!   ([`NoRemainder`]).
 //! - A Bloodforged modifier as a target (the spec's "A Bloodforged
 //!   target"), in state order: [`TargetInfo::is_bloodforged`], with no
 //!   section and no tier. The same last-resort step leaves its Bloodmark,
@@ -212,7 +213,7 @@ pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, Fr
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };
-pub use last_resort::{LastResort, LastResortOffer};
+pub use last_resort::{LastResort, LastResortOffer, NoRemainder};
 pub use marks::{ForgeStep, ForgedMark, ForgedMod, FreedPlace, MarkOffer, Marking, LIKELY};
 pub use odds::{
     reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,

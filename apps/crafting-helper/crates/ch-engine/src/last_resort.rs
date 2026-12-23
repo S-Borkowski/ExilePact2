@@ -21,6 +21,7 @@
 //! unknown.
 
 use std::collections::HashSet;
+use std::fmt;
 
 use ch_blueprint::catalogue::MarkKind;
 use ch_blueprint::{Goal, Order, Side, Spanned, Step};
@@ -34,7 +35,7 @@ use crate::engine::Engine;
 use crate::guide::{Guide, GuideError};
 use crate::marks;
 use crate::reroll::{self, is_swap_step};
-use crate::route::{remainder_for, Route, StepView};
+use crate::route::{remainder_for, Rejection, Route, StepView};
 use crate::slots::{take_rank, Slots, SIDES, TAKE_RANKS};
 use crate::state_order::{self, Bindings, Pick};
 
@@ -76,6 +77,34 @@ pub struct LastResortOffer {
     /// where that route cannot finish, or, its bindings made afresh, does
     /// not begin with this step.
     pub remainder: Option<Route>,
+    /// Which of the two it is where there is none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub no_remainder: Option<NoRemainder>,
+}
+
+/// Why an offer has no route ([`LastResortOffer::remainder`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum NoRemainder {
+    /// With the switch on the route does not finish from the item.
+    CannotFinish { rejection: Rejection },
+    /// It finishes, but planned afresh its first step is not the offered
+    /// mark: `step` is that step's id, the last-resort step's own where it
+    /// marks something else.
+    BeginsElsewhere { step: String },
+}
+
+impl fmt::Display for NoRemainder {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NoRemainder::CannotFinish { rejection } => {
+                write!(f, "its route does not finish from this item: {rejection}")
+            }
+            NoRemainder::BeginsElsewhere { step } => {
+                write!(f, "its route, planned afresh, begins with `{step}` and not with this mark")
+            }
+        }
+    }
 }
 
 /// Why the step is not one while its switch is off.
@@ -484,10 +513,22 @@ impl Engine {
         let step = state_order::view(&ctx, &st, steps, &bindings, next);
         // The route binds afresh, so its own first step is asked too: the
         // same one, carrying its place in that route.
-        let remainder = remainder_for(&ctx, resolved)
-            .ok()
-            .filter(|r| r.steps.first().is_some_and(|s| s.last_resort == step.last_resort));
+        let (remainder, no_remainder) = match remainder_for(&ctx, resolved) {
+            Err(rejection) => (None, Some(NoRemainder::CannotFinish { rejection })),
+            Ok(r) => match r.steps.first() {
+                Some(s) if s.last_resort == step.last_resort => (Some(r), None),
+                // A target is missing, so there is a first step.
+                first => {
+                    let step = first.map(|s| s.id.clone()).unwrap_or_default();
+                    (None, Some(NoRemainder::BeginsElsewhere { step }))
+                }
+            },
+        };
         let step = remainder.as_ref().map_or(step, |r| r.steps[0].clone());
-        Ok(Some(LastResortOffer { step, remainder }))
+        Ok(Some(LastResortOffer {
+            step,
+            remainder,
+            no_remainder,
+        }))
     }
 }

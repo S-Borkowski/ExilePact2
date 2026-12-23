@@ -49,8 +49,8 @@ fluxes before their `remove` (`remove-down`) step
 `magic-augment-essence`, `weapons-physical-generic` and
 `body-armours-single-prefix` carry an `alchemy` step after `transmute`
 and a `regal` step after `essence`, and `close-a-side` and
-`rare-clean-then-slam` have a plain `chaos` step last before their `forge`
-step, each taken only
+`rare-clean-then-slam` have a plain `chaos` step last before their
+last-resort and `forge` steps, each taken only
 where the step before it is no candidate (since 1.0.2;
 `docs/crafting-helper/blueprints.md` § "State-ordered blueprints").
 Since 1.0.4 the first six and `chaos-reroll` carry a `mark-missed` step

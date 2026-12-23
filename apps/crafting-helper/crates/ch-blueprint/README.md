@@ -97,8 +97,10 @@ side and its change.
   narrower than their groups; `Entry::fits_class` reads the exact ones. The
   grade is the Minimum Modifier Level (none, 35, 50), and only the plain
   Crimson Iron, Scarlet Hide and Vermilion Gold stop at item level 64. The
-  three Sanguar currencies and Bloodstone of Sevira have no `MarkSpec`: what
-  they leave is not established, so no blueprint may name them on any goal.
+  three Sanguar currencies and Bloodstone of Sevira have no `MarkSpec`, so no
+  blueprint may name them on any goal. What a Sanguar currency leaves is
+  raised by one tier at the forge, but its text does not say which modifier
+  that is; what the Bloodstone does is not established.
   The 14 are for a `mark` or a `last-resort` step alone.
 
 - **Ids**: the English name in lower kebab case, apostrophes dropped

@@ -14,7 +14,7 @@ use ch_engine::ch_blueprint::{Goal, Order, Side};
 use ch_engine::ch_data::{join, variant_of, Kind};
 use ch_engine::cost::{forges, route_cost, PriceBook};
 use ch_engine::{
-    Engine, Guide, LastResortOffer, Next, Odds, OutcomeKind, Placed, Plan, Route, Status, StepMiss,
+    Engine, Guide, GuideError, LastResortOffer, Next, NoRemainder, Odds, OutcomeKind, Placed, Plan, Route, Status, StepMiss,
     StepView, Switches, Target,
 };
 use ch_item::Item;
@@ -477,6 +477,49 @@ fn the_offer_names_the_modifier_and_the_forge_chance() {
     assert_eq!(saved["last_resort"], serde_json::Value::Bool(true));
     assert!(saved.get("marks").is_none(), "{saved}");
     assert_eq!(serde_json::from_value::<Guide>(saved).unwrap(), on);
+}
+
+/// An offer without a route says which of the two reasons it is: the route
+/// cannot finish, or it does and its first step is another.
+#[test]
+fn an_offer_without_a_route_says_why() {
+    let engine = shipped();
+    let (it, list) = full_prefixes();
+    let full = guide(&engine, "rare-clean-then-slam", &it, &list);
+    assert_eq!(offer(&engine, &full, &it).unwrap().no_remainder, None);
+
+    // Beside the prefix to mark, a suffix only a desecration places.
+    let mut list = list;
+    list.extend(targets(&[(SKILL_SPEED, None)]));
+
+    // Every bone blocked, nothing ever places it.
+    let mut g = Guide { targets: list.clone(), ..full };
+    g.blocked = blocked(&["preserved-collarbone", "ancient-collarbone", "gnawed-collarbone"]);
+    g.bindings.clear();
+    let made = offer(&engine, &g, &it).expect("an offer");
+    assert_eq!((made.step.goal, &made.remainder), (Goal::LastResort, &None));
+    let on = Guide { last_resort: true, ..g };
+    let Err(GuideError::Rejected { rejection }) = engine.remainder(&on, &it) else {
+        panic!("the route finishes")
+    };
+    let why = made.no_remainder.expect("why there is no route");
+    assert!(why.to_string().contains(&rejection.to_string()), "{why}");
+    assert_eq!(why, NoRemainder::CannotFinish { rejection });
+
+    // Every removal blocked, and the guide's desecration bound to the prefix,
+    // whose side is full: nothing else is left. Bound afresh, the desecration
+    // goes to the suffix first, and the route finishes.
+    let mut g = guide(&engine, "essence-desecrate-double-slam", &it, &full_prefixes().1);
+    g.targets = list;
+    g.blocked = blocked(&REMOVALS);
+    g.bindings = ["desecrate", "reveal", "light"].map(|s| (s.to_string(), ACCURACY.to_string())).into();
+    let made = offer(&engine, &g, &it).expect("an offer");
+    assert_eq!((made.step.goal, &made.remainder), (Goal::LastResort, &None));
+    let on = Guide { last_resort: true, ..g };
+    let first = engine.remainder(&on, &it).expect("a route that finishes").steps[0].id.clone();
+    let why = made.no_remainder.expect("why there is no route");
+    assert!(why.to_string().contains(&format!("`{first}`")), "{why}");
+    assert_eq!(why, NoRemainder::BeginsElsewhere { step: first });
 }
 
 #[test]

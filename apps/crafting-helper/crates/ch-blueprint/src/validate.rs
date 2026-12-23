@@ -1026,13 +1026,14 @@ fn check_action(errors: &mut Errors<'_>, step: &Step, action: &crate::model::Act
             action.currency.span(),
             format!("step `{id}`: unknown currency `{currency_id}`"),
         ),
-        // Refused on every goal: what they leave is not known, so no step
-        // could say what the item is afterwards.
+        // Refused on every goal: neither a Sanguar currency's mark nor
+        // Bloodstone of Sevira's effect can be read, so no step could say
+        // what the item is afterwards.
         Some(Currency::Static(e)) if e.effect == Effect::Mark && e.mark.is_none() => {
             let why = if currency_id == "bloodstone-of-sevira" {
                 "no effect text is known for it"
             } else {
-                "it marks a modifier to be raised a tier, and what the Forgemaster's Bench then leaves is not established"
+                "it marks a modifier to be raised a tier, and its text does not say which modifier it stands for"
             };
             errors.push(
                 action.currency.span(),
