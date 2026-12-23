@@ -799,9 +799,10 @@ otherwise, and adds to the waystone text layout in § "Item search box
   three still count as shields, as Bucklers do. One Hand Swords, Two Hand
   Swords, Daggers and Traps are new; Traps count as martial weapons
   (https://pathofexile2.com/community/post/12865, posted and read
-  2026-12-17). What the game prints after `Item Class:` for these seven, and
-  the word on their tooltips, is not established: no such item has been
-  copied. The crafting helper expects poe2db's plural names in the copy
+  2026-12-17). What the game prints after `Item Class:` is measured for one of
+  these seven, `Two Hand Swords` (the owner's sword, 2026-12-22, below); for
+  the other six, and for the word on the tooltips of all seven, it is not
+  established. The crafting helper expects poe2db's plural names in the copy
   (`Tower Shields`, `One Hand Swords`, `Traps`) and one item of them on the
   tooltip (`Tower Shield`).
 - **Requirements are one line**: `Requires: Level 80, 101 Int`,
@@ -873,6 +874,29 @@ otherwise, and adds to the waystone text layout in § "Item search box
   replaces it whole and keeps nothing of what it was, so its header has
   neither the word `Desecrated` nor `Crafted` (the owner's account from play,
   2026-12-22; no copy of such an item is kept).
+- **A Forgemark not yet forged** is the same header, on a prefix or on a
+  suffix, over one line that names its grade, not its currency (measured, one
+  item: the owner's Magic two hand sword of item level 24, 2026-12-22, copy
+  key not stated). An Upgrading Forgemark is `{ Suffix Modifier "" (Tier: 1)
+  }` over `Upgrading Forgemark — Unscalable Value`
+  (`fixtures/real/two-hand-swords-magic-upgrading-forgemark-advanced.txt`);
+  the line does not say which modifier it stands for. The next copy adds a
+  second mark on the prefix, `{ Prefix Modifier "" (Tier: 1) }` over
+  `Forgemark — Unscalable Value`
+  (`fixtures/real/two-hand-swords-magic-forgemarks-advanced.txt`): the
+  physical damage prefix it replaced was gone at once, with its effect
+  (Physical Damage 44-81 to 30-55). That the bare word is the plain grade's
+  is inferred, not measured: which currency was used was not said, and the
+  forge turned it into a modifier of modifier level 16, below what a Greater
+  (35) or a Perfect one (50) may give. So a Forgemark needs no Rare item, and
+  two of different kinds sit together. One on a Rare item, or on a desecrated
+  or crafted modifier, has not been copied.
+- **A Greater and a Perfect Forgemark** are assumed, not measured, to copy as
+  `Greater Forgemark — Unscalable Value` and `Perfect Forgemark — Unscalable
+  Value` under the same header (the owner's decision, 2026-12-22; the words of
+  Craft of Exile 2's importer, two of whose four are confirmed by the sword
+  and whose word for a Bloodmark is wrong). `ch-item` keeps any other text
+  under an empty-named header as an unknown mark and never guesses a grade.
 - **The same Bloodmark forged** (measured, the same amulet, 2026-12-22,
   `fixtures/real/amulets-magic-bloodforged-advanced.txt`) is a fractured
   suffix with a name of its own: `{ Fractured Suffix Modifier "of Blood"
@@ -882,14 +906,30 @@ otherwise, and adds to the waystone text layout in § "Item search box
   ends with a section of its own, `Fractured Item`; the name line ends `of
   Blood`; and the skill the modifier grants also has a section between the
   implicit and the explicit modifiers (`Grants Skill: Level 18 Unleash`).
+- **The same Forgemarks forged** (measured, the same sword, 2026-12-22,
+  `fixtures/real/two-hand-swords-magic-forgemarks-forged-advanced.txt`): one
+  forge finished both marks at once, each on its own side, as a fractured
+  modifier with its own name and family tags, neither marked crafted, and
+  `Fractured Item` ends the text. The Forgemark became `{ Fractured Prefix
+  Modifier "Smoking" (Tier: 8) … }`, a modifier of another family than the
+  one it had replaced. The Upgrading one became `{ Fractured Suffix Modifier
+  "of Regrowth" (Tier: 2) … }`, one tier above the tier 3 it was before the
+  mark (the owner's account). That tier has modifier level 30 in poe2db's
+  data, above the sword's item level, so the result was not held to the item
+  level (seen once; nothing documents it).
+- **A requirement can be marked `(augmented)`** (measured, the same three
+  copies): `Requires: Level 27, 50 (augmented) Str, 36 (augmented) Dex`. Why
+  it is marked is not established. `Item Class: Two Hand Swords` is measured
+  by the same copies.
 - **A crafted modifier** has the word `Crafted` before `Suffix` in its
   header, and no marker on its line (measured from a paste of the owner's, a
   rare body armour, 2026-12-22; the text itself is not kept, the constructed
   `fixtures/constructed/body-armours-rare-hybrid-evasion-life.txt` follows it
   and holds one crafted modifier, a suffix). That a crafted prefix copies the
   same way is not measured.
-- Not established (no real text has shown it): **a Forgemark**, whose copy
-  has not been measured and which no parser here recognises; a modifier
+- Not established (no real text has shown it): a Greater or a Perfect
+  Forgemark (assumed, above); a Forgemark on a Rare item or on a desecrated
+  or crafted modifier; a modifier
   fractured by a Fracturing Orb, one that is both fractured and crafted
   (1.0's Essence of the Breach and Liquid Contempts add such a modifier:
   documented, GGG's 1.0.0 notes and https://poe2db.tw/us/Essence, read

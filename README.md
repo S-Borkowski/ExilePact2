@@ -122,7 +122,10 @@ take the step in the game and hover the item, and the app reads the item's
 tooltip from the game's window with Windows' own OCR and says whether the
 step hit or missed and what is next; when it cannot read the item, you
 grab it again. After a missed reveal or essence it can offer to turn the
-missed suffix into a Bloodmark, so the step can be tried again. Its
+missed modifier into a Forgemark or a Bloodmark, so the step can be tried
+again, and when no safe way is left it can offer a Forgemark as a last
+resort, with the chance that the forge gives the missing target. A
+Bloodforged modifier can be a target too, its odds unknown. Its
 modifier data and crafting rules are Path of Exile 2 1.0's. While a
 craft is guided and the game is in front, a
 click-through overlay over the game shows the current step, where a hit
@@ -137,7 +140,8 @@ currencies, the trade League (with a refresh icon that asks GGG's public
 Currency Exchange data which leagues traded in a recent hour, only when
 clicked), *Show average cost* (off by default; when on, the app asks that
 data once per start for one recent hour and shows each step's and the
-craft's average cost at your league's prices) and, like the siblings', an
+craft's average cost at your league's prices, as one amount in Divine,
+Chaos and Exalted Orbs) and, like the siblings', an
 update check that runs only when you ask (*Check now*, or *Automatically
 check for updates*, off by default) and an install of a signed newer
 version on a button press ([`docs/app-updates.md`](docs/app-updates.md));
