@@ -19,11 +19,14 @@ overlay over the game shows the current step, where a hit and a miss go
 and the last outcome. The app reads the clipboard once per grab and never
 watches it; copies of the game's window stay in memory. It uses no
 keyboard hook, sends the game no keys, reads no game memory, moves no
-mouse and clicks nothing. A button opens Craft of Exile in your web
+mouse and clicks nothing. You can also plan a craft without an item: pick
+a class, a base type and an item level, and see the routes, chances and
+costs before you own the base. A button opens Craft of Exile in your web
 browser for the crafting this app does not cover, and the *Find a base on
 trade* panel opens a trade site search, in the same browser, for a magic
-base that already carries the modifiers you want, or a rare base with one
-of them fractured, so a craft can start from a bought base.
+base that already carries the modifiers you want, a rare base with one of
+them fractured, or a base to finish the craft you planned, so a craft can
+start from a bought base.
 
 - UI direction, windows and states: [`ui-design.md`](ui-design.md)
 - The design reviews: the craft window's direction, before it was built
@@ -48,7 +51,9 @@ of them fractured, so a craft can start from a bought base.
   [`docs/adr/0001-crafting-helper-route-design.md`](../adr/0001-crafting-helper-route-design.md);
   which crafting items reach which classes and routes, and the route order
   since 1.0.2:
-  [ADR 0005](../adr/0005-crafting-helper-no-limit-without-a-game-fact.md)
+  [ADR 0005](../adr/0005-crafting-helper-no-limit-without-a-game-fact.md);
+  why the search for a base to finish a craft looks as it does:
+  [ADR 0007](../adr/0007-crafting-helper-imaginary-base-search.md)
 - The item text parser the app uses:
   [`apps/crafting-helper/crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md)
 - How the app updates itself, shared with the quest tracker and the
@@ -85,7 +90,7 @@ of them fractured, so a craft can start from a bought base.
     not a grab.
 - **The craft window** is the main window's craft area, in one of four
   modes:
-  - **Nothing grabbed**: how to grab.
+  - **Nothing grabbed**: how to grab, and *Plan without an item* (below).
   - **Can't plan this item**: the last grab is not an item a blueprint
     plans for (a text that is not an item copied with `Ctrl+Alt+C`, or the
     engine's refusal, such as a corrupted item), with the reason in words
@@ -610,7 +615,8 @@ of them fractured, so a craft can start from a bought base.
     still listed and filtered, its checkbox disabled, and says why on
     hover (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`). A chosen
     one is never disabled: unticking it frees its side and re-enables
-    the rest. Since a grab ticks the item's own modifiers, a rare with
+    the rest. Since a grab ticks the item's own modifiers (but for the
+    first grab after a craft planned without an item, below), a rare with
     three prefixes arrives with its prefix side full; untick one to pick
     another prefix.
 
@@ -637,6 +643,30 @@ of them fractured, so a craft can start from a bought base.
     you would any target. A list that would take a side past its limit
     is refused whole, and the status line says why (`Prefixes over the
     limit: 3 on the item + 1 chosen = 4 of 3`).
+
+    The one exception is the first item the helper can plan for that you
+    grab after planning without an item (since 1.0.6): that is the base you
+    bought. The planned targets that still fit it are kept, the status line
+    counts the dropped ones, and none of its own modifiers is ticked, since
+    you did not ask for them. A refused grab in between does not use this
+    up. Every grab after it ticks the item's own modifiers as above.
+
+    **Plan without an item** (since 1.0.6) plans a craft on an item you do
+    not hold. Under the grab prompt, or folded under the item while
+    planning, pick an **item class**, a **base type** (the list has a
+    filter) and an **item level** (1 to 100; 82 by default, at which every
+    tier can roll), and press *Plan this base*. A white item of that base
+    becomes the planning item, marked *Planned base*: choose targets as on
+    a grabbed item, and the routes, chances and, with *Show average cost*
+    on, costs show for it. Plan again to change the base or the level: the
+    targets that still fit are kept, and the base price is cleared, as by a
+    grab. A craft in progress has to be ended first. The routes start from
+    a **white** item, so a base you buy with modifiers on it gets its own
+    routes when you grab it. There is nothing to guide yet, so *Start
+    crafting* is off and says so, and **Find a base on trade** (below) is
+    the main button in its place. After you buy, copy and grab the base,
+    this craft's targets and blocked list are still there. The planned item
+    is in memory only (Known limitations).
   - **Guiding**: the current step with its odds and two lines, where a
     hit and where a miss go, and the screen watch's line (below); the item
     as last grabbed or read; and the history of each step's outcome, each
@@ -832,8 +862,9 @@ of them fractured, so a craft can start from a bought base.
   its line count and where it came from ("from the hotkey" or "from a
   paste"). A text whose first line does not start with `Item Class: ` is
   still shown, with a warning that it does not look like an item copied
-  with `Ctrl+Alt+C`. A grab and the craft are kept in memory only: nothing
-  of either is saved, and the next grab replaces the item.
+  with `Ctrl+Alt+C`; an item planned without a grab has no text. A grab, a
+  planned base and the craft are kept in memory only: nothing of them is
+  saved, and the next grab replaces the item.
 - **A grab is refused** when the clipboard or the paste holds no text, only
   whitespace, or more than 65,536 bytes (UTF-8), or when the clipboard could
   not be read. The status line says why and the last grab stays. A refused
@@ -851,9 +882,10 @@ of them fractured, so a craft can start from a bought base.
   the other (Privacy).
 - **Find a base on trade** (since 0.1.3), a button in the main window's
   header, shows a panel in place of the craft area for starting a craft
-  from a bought base. Pick an **item class**, a **base type**, an optional
+  from a bought base. Pick an **item class**, its **base types** (one,
+  several or any: below), an optional
   **minimum item level** (1 to 100; a higher level reaches better tiers)
-  and up to 8 **modifiers** from the base's ordinary-pool prefixes and
+  and up to 8 **modifiers** from the bases' ordinary-pool prefixes and
   suffixes, each "Any tier" or "At least T<n>". Once a modifier has a
   floor, the blank item-level field suggests the level the most demanding
   floor tier needs (since 0.1.4; at least T2 movement speed on boots
@@ -870,7 +902,8 @@ of them fractured, so a craft can start from a bought base.
   every weight on the side is a stated default of 1.0, tagged "default"
   with its reason (since 1.0.1; before, only that modifier's was).
   **Search for** (since 1.0.1) chooses *A magic base* (the default, the
-  search below) or *A rare base with a fractured modifier*, the start of a
+  search below), *A base to finish this craft* (since 1.0.6, below) or *A
+  rare base with a fractured modifier*, the start of a
   Chaos reroll route: the search then asks for a **rare**, fractured,
   uncorrupted item of that base whose one pick is fractured (`The search
   asks for a rare item with +# to maximum Life fractured.`), by the trade
@@ -893,7 +926,8 @@ of them fractured, so a craft can start from a bought base.
   its weight and a rarer modifier counts for more). The site opens the
   results sorted by price: click the Weighted Sum column to rank them by
   that sum. The link is also shown,
-  read-only, to select and copy yourself. A modifier with more than one line (a hybrid), or one
+  read-only, to select and copy yourself (one for each base type, folded
+  away, when there are several). A modifier with more than one line (a hybrid), or one
   the trade site has no stat for, is listed under *Not searchable on
   trade* with the reason. The panel never buys, whispers, copies to the
   clipboard or touches the game, and the craft goes on underneath: *Back
@@ -903,13 +937,16 @@ of them fractured, so a craft can start from a bought base.
   target fills it with the item's class, its base type (when the class's
   list has it), and each target the base offers and the site can search,
   at most 8, at its floor in force (`At least T3`); item level, *Search
-  for* and *Match* stay as they were, and the status line says how many
+  for* and *Match* stay as they were (but a craft planned without an item
+  sets *Search for* to *A base to finish this craft*, since 1.0.6), and the
+  status line says how many
   were filled and what was left out (`Filled from the craft: 3 modifiers
   at their floors.`); a target only an essence adds is left out, counted
   as `1 only an essence adds`, and listed under *Not searchable on trade*,
   since the trade site's stat list has no id for it (1.0.2). An edited
   selection survives a close and reopen
-  until the craft's class, base, targets or floors change. While the
+  until the craft's class, base, targets or floors change, or the bought
+  base takes the place of a planned one. While the
   panel's class is the craft item's, the craft's targets lead the
   modifiers as their own group, **From the craft**, rarest first by the
   start weight at the floor in force (a default weight last, target order
@@ -919,6 +956,68 @@ of them fractured, so a craft can start from a bought base.
   route. The two rank different things (how rare a modifier is, how well a
   route runs from it fractured), so their first entries can differ. How it looks:
   [`ui-design.md`](ui-design.md) § "Find a base on trade".
+- **Several base types, or any** (since 1.0.6), in every kind of search.
+  Tick up to 10 base types of the class, or **Any base type**. The
+  modifiers offered are those any of them can roll, and one that some of
+  them cannot says so (`Not on Barbed Bracers`).
+  - **Several** give a button each (`Search Sapphire Ring`), and one press
+    opens one page: nothing we have read of the site's search shows a link
+    that names two base types. A base type that cannot roll every pick
+    keeps its button, greyed, beside the modifier it lacks (`Cannot roll
+    #% increased Armour.`).
+  - **Any base type** gives one search, by the site's category for the
+    class. On Gloves, Boots, Helmets and Body Armours, where only some
+    kinds of base can roll your picks, the search also asks for at least 1
+    of each defence those kinds share. That cannot leave out a hybrid base,
+    so where a kind that does not fit still shows, the panel names it to
+    skip (`Skip these in the results, which cannot roll every pick: Armour
+    and Evasion; Armour and Energy Shield.`). On Jewels, where only some
+    fit, there is a button for each that does. Where none fits, the panel
+    says why and there is no search.
+- **A base to finish this craft** (since 1.0.6), the third choice under
+  *Search for*, and the one the panel opens on from a craft planned without
+  an item. It looks for a base that already carries one or more of your
+  picks, and leaves the rest to you. It asks for buyout and in-person
+  listings, and for no corrupted, mirrored, fractured, crafted or
+  desecrated item, so that the craft's one crafted and one desecrated
+  modifier are still free.
+  - **It must carry** says how much: *At least one of them*; *As good as
+    the hardest one*, the default; or *Two or more*. The last two also ask
+    for a **minimum weighted sum**: what the hardest of your picks is worth
+    alone, at its floor. A pick's worth is its value times its weight over
+    its top value, as in the magic search, so the sum reads as random adds
+    already done for you, and the hardest pick is the one worth the most.
+    Where some of the picks have a real weight and others only the default,
+    the two cannot be compared: no minimum is asked for, and the panel says
+    so.
+  - **What the order means.** The results open cheapest first, and every
+    one of them is good enough by the rule above. So the first result is
+    the cheapest base that is good enough, not the best buy. Click the
+    site's Weighted Sum column to rank the same results by how much of the
+    work they already carry. The app never reads the results, so it cannot
+    name the best buy.
+  - **Magic, rare or both** follows from the routes: the helper plans your
+    craft from a magic and from a rare base with each of the picks on it in
+    turn, and asks for a kind only when every one of those has a route
+    (`Magic bases are left out: not every one of your picks can start this
+    craft on one.`). When neither has, it asks for both, says that no route
+    was found, and tells you to check the routes after you grab the base.
+  - **The item level** it suggests covers every target of the craft, also
+    those the site cannot search for: the base must still be able to take
+    them.
+  - **Before you buy**, look at the base's other modifiers, as the panel
+    says: the search asks for no free slot, and a low tier of one of your
+    picks blocks that modifier and still adds a little to the sum.
+  - **What was checked on the site.** On 2026-12-23 the owner opened two
+    links of this search, any ring and any gloves with Energy Shield, and
+    both looked right: the class, the minimum sum, cheapest first, instant
+    buyout listings and Energy Shield on every pair. The site's names for
+    the other classes, for a minimum of Armour or Evasion, for "magic or
+    rare" and for each item state left out but corrupted were read in its
+    public list and not checked one by one
+    ([research note](crafting-helper-research.md#trade-stat-ids)). Why the
+    search looks like this:
+    [ADR 0007](../adr/0007-crafting-helper-imaginary-base-search.md).
 - **The trade league**: the search opens in the league chosen in
   Settings, *Trade* (`Conquerors of Wraeclast` by default since 1.0.1). The
   **League** dropdown offers the four leagues this version shipped with, and the
@@ -1102,7 +1201,11 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
   - The craft window's commands, one line each: `craft: <n> targets` (`1 target`),
     `craft: <n> blocked for this craft`, `craft: route <blueprint id>`,
     `craft: accepted <blueprint id>`, `craft: ended`, or `craft: refused:
-    <reason>` for one the app did not take. While guiding, each grab that
+    <reason>` for one the app did not take. Since 1.0.6 `plan_base` writes
+    `craft: a class chosen to plan a base of` when only a class was picked,
+    and `craft: a base planned` for a base, with the count of targets it
+    could not keep (`craft: a base planned, 2 targets dropped`); neither
+    names the class or the base. While guiding, each grab that
     is a step's result adds `craft: hit at <step id>`, `craft: miss at
     <step id>` or `craft: unexpected at <step id>`, and a grab of the item
     the screen just read `craft: grab matches the screen`. Each change read
@@ -1149,12 +1252,15 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
   - The trade panel's and the league list's `trade:` lines, counts and
     reasons only, never a league, a base, a modifier or the link:
     - `trade: opened, <n> modifiers, at least <k>` (`1 modifier`) after
-      *Search on the trade site* opened the search, `trade: open failed:
+      *Search on the trade site*, or since 1.0.6 one base type's button,
+      opened the search, followed where it is so by `, a base to finish a
+      craft`, `, any base` and `, one of <b> base types`; `trade: open failed:
       <error>` when the browser could not be asked to open it (the link in
       the error replaced by `the trade search`), and `trade: refused:
       <reason>` for a selection the app did not take or a search it could
-      not open (no class, base type or pick, a link over 2,000
-      characters);
+      not open (no class, base type or pick, more than 10 base types, a
+      base type that lacks a pick, no base type that takes the picks, a
+      link over 2,000 characters);
     - `trade: leagues refreshed, <n> leagues, <a> added, <s> skipped`
       (`1 league`) when a refresh's answer was taken, and `trade: league
       refresh refused: <reason>` when it was not (the request failed, the
@@ -1192,9 +1298,11 @@ crafting on Craft of Exile* button, the *Find a base on trade* button and
 the *Settings* button; under it, the craft area (or the trade panel in its
 place), in two columns from 880 px wide and one below; last, the status
 line. With nothing grabbed, the craft area says how to grab (`Ctrl+Alt+C`
-in the game, then the current hotkey or `Ctrl+V` here). The status line is
+in the game, then the current hotkey or `Ctrl+V` here) and offers *Plan
+without an item* under it. The status line is
 the app's last message: `Grabbed an item: N lines.` (with how many targets
-the new item dropped, when it cannot roll them), `Not grabbed: <reason>.`,
+the new item dropped, when it cannot roll them), `Planning without an item:
+<base>, item level <n>.` (with the same count), `Not grabbed: <reason>.`,
 the warning for a text that does not look like an item, what a craft
 command did or why it was refused (`Targets not changed: <reason>.` and the
 like, with nothing changed), a step's outcome while guiding (ending
@@ -1292,14 +1400,22 @@ closing the main window quits the app with it. From the top:
 - "Created by ST4H" at the bottom.
 
 The main window's commands are `get_view`, `grab_text` (the paste's text),
-`open_settings`, and the craft window's `set_targets` (the whole list of
+`open_settings`, and the craft window's `plan_base` (since 1.0.6: a class, a
+base type or none, and an item level or none; with a base type a white item
+of it at that level, 82 with none, becomes the planning item, the targets
+that still fit are kept and the base price is cleared; with none only the
+picker's class and level change; an unknown class or base type, a level
+outside 1 to 100 or a craft in progress refuses it whole, and nothing of it
+is saved), `set_targets` (the whole list of
 targets, each a modifier id and a floor or none), `set_craft_blocked` (the
 craft's whole blocked list, catalogue ids only; never saved),
 `set_base_price` (what the planning item's base cost, a number of Exalted
 Orbs from 0 up, or none to clear it; kept in memory for the craft until
-the next grab, never saved, and refused with *Show average cost* off),
+the next grab or planned base, never saved, and refused with *Show average
+cost* off),
 `choose_route` (a blueprint id the preview offers; the fracture offer's
-*Preview Route <n>* sends it too), `accept_craft`, since 1.0.2
+*Preview Route <n>* sends it too), `accept_craft` (refused on a planned
+base, which nobody holds), since 1.0.2
 `switch_route` (a blueprint id the better-route proposal shows: that route
 starts on the item as it is now, the history cleared; refused, with the
 craft and the proposal unchanged and the status line saying why, when no
@@ -1312,12 +1428,17 @@ and `keep_route` (no argument: dismisses the proposal and the offer to
 mark, the route kept),
 `end_craft` and `open_craft_of_exile`, which takes no argument: the
 address is the app's own; and the trade panel's `set_trade_search` (the
-panel's whole selection: whether it is open, the class, the base type,
-the minimum item level, the picks, each a modifier id and a floor or
-none, *Both slots*, and since 1.0.1 `fractured`, *Search for*'s rare base
-with a fractured modifier; no field names an address) and
+panel's whole selection: whether it is open, the class, the base types, at
+most 10, or `any_base`, the minimum item level, the picks, each a modifier
+id and a floor or none, *Both slots*, and since 1.0.6 `search_for`, one of
+`magic`, `fractured` and `craft_start` (`fractured` was a switch of its own
+from 1.0.1), and `strength`, one of `at_least_one`, `as_good_as_hardest` and
+`two_or_more`; no field names an address),
 `open_trade_search`, which takes no argument: the app builds the link from
-its own state. Each craft and trade command answers with the view. Both
+its own state, and refuses when there is one for each of several base types;
+and since 1.0.6 `open_trade_base`, which takes a base type's name: the app
+looks it up among the links it built itself and opens nothing for any other
+value. Each craft and trade command answers with the view. Both
 windows may send `get_catalogue`, which answers the catalogue grouped by
 kind, each entry's id and English name. The main window is sent `ch:view`,
 which carries the craft part (its mode and what the mode shows), the
@@ -1465,7 +1586,8 @@ write a row by hand.
   (without Alt: the plain tooltip reads best). The overlay never takes
   focus and lets every click and the cursor through.
 - **What it keeps of a grab**: the text, in memory, until the next grab or
-  until the app quits, and the craft built on it (the item, the targets,
+  until the app quits, and the craft built on it, or on a base planned
+  without an item (the item, the targets,
   the craft's blocked changes, the guide and its history, and the item the
   screen last read, as modifiers, not text), in memory until the app
   quits. None of it is saved, and none of the text is logged; `diag.log`
@@ -1478,28 +1600,35 @@ write a row by hand.
   click the league refresh icon, opening Craft of Exile or the trade search in
   the default browser when you press its button and, when you press the
   install button, replacing its own exe.
-- **Two web addresses, each opened only by its button.** *Explore more
+- **Two web addresses, each opened only when you press a button.** *Explore more
   crafting on Craft of Exile* asks Windows to open
   `https://beta.craftofexile.com/?game=poe2` in your default browser, and
-  *Search on the trade site* (the trade panel) asks it to open
+  *Search on the trade site* (the trade panel), or since 1.0.6 the button of
+  one of several base types, asks it to open
   `https://www.pathofexile.com/trade2/search/poe2/` followed by the
   league and `?q=` and the search, both percent-encoded, so the league
   cannot leave its place in the address; nothing else. Both prefixes are
   fixed in the app (`ch-app`'s `CRAFT_OF_EXILE_URL` and
   `TRADE_SEARCH_URL`), no command takes an address (the trade search's
   command, `open_trade_search`, takes no argument: its link is built from
-  the app's own state), and the pages hold none and
+  the app's own state; `open_trade_base` takes a base type's name, looked up
+  among the links the app built, and any other value opens nothing), and
+  the pages hold none and
   cannot open one themselves (no link, no `window.open`; the opener
   plugin's own commands are granted to no window). The app itself sends
   nothing for either; the page loads in your browser, which connects to
   the site as for any page you open (neither site is part of this
-  project). Nothing of your item, targets or craft goes with either. **The
-  trade search's link carries** the base type, the minimum item level if
-  you set one, the league and the trade site's ids of the modifiers you
+  project). Nothing of your item or craft goes with either but what the
+  trade panel shows. **The
+  trade search's link carries** the base type, or the class for *Any base
+  type*, the minimum item level, typed or
+  suggested, the league and the trade site's ids of the modifiers you
   picked, with a minimum value where you chose a tier floor and each
   one's weight (for *A rare base with a fractured modifier*, since 1.0.1:
   the one pick's fractured stat id with its floor, and the rarity and
-  fractured filters, no weight); the site sees them, with
+  fractured filters, no weight; for *A base to finish this craft*, since
+  1.0.6: also the minimum sum, the rarity the routes allow and the item
+  states left out); the site sees them, with
   your browser's own cookies and session there, as for any search you
   make. The app sends the trade site no search itself (it never asks the
   site for a search id: the link is built on this machine) and writes
@@ -1587,7 +1716,10 @@ write a row by hand.
   and nothing in the app fetches that site. 1.0.2's short odds, flexible
   floor, cost total, fractured-base note and trade fill are
   worked out on this machine and send nothing, and so are 1.0.5's carried
-  amounts, last-resort offer and Bloodforged targets. A mark the app does
+  amounts, last-resort offer and Bloodforged targets, and 1.0.6's planned
+  base and the plans that decide which rarity a search asks for. The search
+  for a base to finish a craft is a link your browser opens like the other
+  two: the app sends the site nothing and reads no listing. A mark the app does
   not know is shown to you with a request to report it; the app sends no
   report.
 - **What it writes**: `settings.json` and `diag.log` in its folder (Command
@@ -1613,19 +1745,19 @@ write a row by hand.
 
 | Path | What it holds |
 |---|---|
-| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on), and with `show_cost` on the craft window's average cost in words (`craft.rs`: each step's, the route's per attempt and per finished item or its partial total, the thin mark, the reroll routes compared by cost, and the base price `set_base_price` keeps for the craft in memory; the numbers are `ch-engine`'s `cost.rs`, which since 1.0.5 also carries each amount between the orbs (`cost::carried`)). Both requests are the shell's `fetch_exchange_hour`. Since 1.0.4 `marks.rs`: the offer to mark a missed modifier and since 1.0.5 the last-resort offer, the words of the mark and forge steps, a mark on a grabbed item, the refusal of an unknown one, and what the watch is told of a step. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
+| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the links, one per base type, and since 1.0.6 the question to the engine of which rarities a base to finish a craft may have, asked only when the selection or the craft changes), the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on), and with `show_cost` on the craft window's average cost in words (`craft.rs`: each step's, the route's per attempt and per finished item or its partial total, the thin mark, the reroll routes compared by cost, and the base price `set_base_price` keeps for the craft in memory; the numbers are `ch-engine`'s `cost.rs`, which since 1.0.5 also carries each amount between the orbs (`cost::carried`)). Both requests are the shell's `fetch_exchange_hour`. Since 1.0.4 `marks.rs`: the offer to mark a missed modifier and since 1.0.5 the last-resort offer, the words of the mark and forge steps, a mark on a grabbed item, the refusal of an unknown one, and what the watch is told of a step. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
 | `apps/crafting-helper/crates/ch-watch/` | The screen watch's pure part, with no thread, clock or Windows call: the locator that finds item tooltips in a copy of the game's client (`locator.rs`), the reader that OCRs each tooltip's crop through the calls it is given and reports one under the overlay as covered (`reader.rs`), the matcher that tells no tooltip, covered, another item, unreadable (with the reason), unchanged or changed from the read lines, the item the step was shown on and what that step can add and remove (`matcher.rs`, `text.rs`), and `item_key`, what "the same item" means for the guide. Takes the quest tracker's `qt-screen`, and `qt-capture` for its screenshot tests alone. |
 | `apps/quest-tracker/crates/qt-screen/`, `qt-capture/` | The quest tracker's screen crates, taken **by path and unchanged**: `qt-screen` (the image, the boxes, the OCR line, the fuzzy match) by `ch-watch` and the glue, `qt-capture` (the game's client area, the GDI copy, the overlay's own rect and Windows' OCR) by the glue and by `ch-watch`'s tests. Each takes its package keys from its own workspace; a change there is a change to this app ([Maintenance triggers](#maintenance-triggers)). |
 | `apps/crafting-helper/crates/ch-item/` | The item text parser, a std-only crate; the craft window parses each grab with it: [`crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md). |
-| `apps/crafting-helper/crates/ch-data/` | The modifier data under `data/`, embedded at build time: an item's variant from its base type, what it can roll at its item level, the join of each parsed modifier to its data modifier and tier, the affix limits (`AFFIX_LIMITS`), and one step's add and removal odds, or `unknown` with the reason, with the weight overrides (`overrides.rs`); and the `trade` module, pure and offline: the trade stat ids (`trade-stats.json`, embedded), a modifier's start weight or the stated default, what a base offers the trade panel, and the trade site's search JSON ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md) § "Trade: start weights and the search query"). |
+| `apps/crafting-helper/crates/ch-data/` | The modifier data under `data/`, embedded at build time: an item's variant from its base type, what it can roll at its item level, the join of each parsed modifier to its data modifier and tier, the affix limits (`AFFIX_LIMITS`), and one step's add and removal odds, or `unknown` with the reason, with the weight overrides (`overrides.rs`); and the `trade` module, pure and offline: the trade stat ids (`trade-stats.json`, embedded), a modifier's start weight or the stated default, what one base type, several or any offer the trade panel, each class's category on the site, and the trade site's search JSON ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md) § "Trade: start weights and the search query"). |
 | `apps/crafting-helper/crates/ch-blueprint/` | The blueprint format: the model (`model.rs`, listed and state order), the static catalogue of currencies, omens, bones, fluxes and catalysts with their ids, and the not-established fact ids `relies_on` may name (`catalogue.rs`), the structural validator whose every error is `<path>:<line>:<col>: <message>` (`validate.rs`), and the shipped blueprints, embedded by `build.rs`. |
-| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the mark and forge steps, the offer and what a mark may become (`marks.rs`), since 1.0.5 the last-resort mark (`last_resort.rs`) and a Bloodforged target (`bloodforged.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, routes compared by cost only when every currency of both has a price, and since 1.0.5 an amount carried between the orbs, `carried`; held to `tests/items/cost/cost-cases.json` and `carry-cases.json`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
+| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the mark and forge steps, the offer and what a mark may become (`marks.rs`), since 1.0.5 the last-resort mark (`last_resort.rs`) and a Bloodforged target (`bloodforged.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, routes compared by cost only when every currency of both has a price, and since 1.0.5 an amount carried between the orbs, `carried`; held to `tests/items/cost/cost-cases.json` and `carry-cases.json`), since 1.0.6 an item built from a base type and which kinds of bought base have a route (`planned_item.rs`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
 | `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured, simulator or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules (since 1.0.5 § "The last-resort mark" and § "A Bloodforged target" among them), the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
 | `docs/models/crafting-cost-spec.md` | Since 1.0.1: what one hour's answer of GGG's exchange data holds and our rule from it to a price in Exalted Orbs, what a step and a route cost, the partial total, the thin mark, the comparison by cost and since 1.0.5 how an amount is carried between the orbs to be shown, each claim labelled documented, measured, our rule or not established. The cost model (`cost_model.py`) is built from it alone, and the engine and `ch-app` are held to its case files. |
 | `apps/crafting-helper/crates/ch-engine/tests/items/cost/` | Since 1.0.1: the cost model's three case files, `price-cases.json` (hand-written answers of a few markets each and the prices the rule gives), `cost-cases.json` (routes' costs, partial totals and comparisons) and since 1.0.5 `carry-cases.json` (an amount and two prices, and the carried amount shown), read by `cost_model.py check`, `ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs`. |
 | `apps/crafting-helper/blueprints/` | The shipped blueprints, one TOML file each: how to write one is [`blueprints.md`](blueprints.md). |
 | `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the exchange data's fetch for the prices and the league list (`ep_net::fetch_exchange_hour`) over the shared `ep-net`, and the restart into an installed update. |
-| `apps/crafting-helper/src/` | The main page (`App.svelte`; the shared parts under `components/`: the grab prompt, the grabbed text, the status line and `CurrencyPicker.svelte`; the craft area under `craft/`, one component per part, from `CraftArea.svelte`; the trade panel under `trade/`, `TradePanel.svelte` and `TradeModifiers.svelte`; the commands `bridge.ts`, the paste route `paste.ts`, the view's types `ipc.ts`), the Settings window's page under `src/settings/` (`settings.html`, one component per section, listed in `sections.ts`, the league's `TradeSection.svelte` among them) and the overlay's under `src/overlay/` (`overlay.html`, `Overlay.svelte`: the step panel). |
+| `apps/crafting-helper/src/` | The main page (`App.svelte`; the shared parts under `components/`: the grab prompt, the grabbed text, the status line, `CurrencyPicker.svelte` and since 1.0.6 `BaseList.svelte`, the filtered list of base types; the craft area under `craft/`, one component per part, from `CraftArea.svelte`, *Plan without an item* in `PlanBase.svelte`; the trade panel under `trade/`, `TradePanel.svelte` and `TradeModifiers.svelte`; the commands `bridge.ts`, the paste route `paste.ts`, the view's types `ipc.ts`), the Settings window's page under `src/settings/` (`settings.html`, one component per section, listed in `sections.ts`, the league's `TradeSection.svelte` among them) and the overlay's under `src/overlay/` (`overlay.html`, `Overlay.svelte`: the step panel). |
 | `apps/crafting-helper/theme/` | The quest tracker's theme files, copied byte for byte (`theme.test.ts`, `steel-kit.test.ts`): `tokens.css` and `fonts/` (the Claude theme) and `exile.css` (the Exile palette); the kit's two rasters in `materials/raster/`; and `materials/requested/`, where requested art is dropped in by name beside its `manifest.json` (it holds the owner's eight delivered files, stored byte for byte) ([`design/ASSET-REQUESTS.md`](design/ASSET-REQUESTS.md)). The Exile theme's own rules are `src/steel.css`, its frame `src/components/MaterialFrame.svelte`. |
 | `apps/crafting-helper/PRODUCT.md` | Since 1.0.2: the app's own product brief, tracked, which the design skills (`impeccable`, `taste-skill`) load before a design pass; before it they found the repository root's untracked `PRODUCT.md`, which describes the Quest Tracker. Every fact in it is taken from [`ui-design.md`](ui-design.md), this guide and `theme/`, and `ui-design.md` wins where they disagree (there is no `DESIGN.md`). The app's `.gitignore` keeps it tracked (`!/PRODUCT.md`) where a local exclude ignores every `PRODUCT.md`. The design pass over 1.0.2's cost line, fracture offer and better route is [`design/review-1-0-2-fracture.md`](design/review-1-0-2-fracture.md). |
 | `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible), since 1.0.2 `cost-line.mjs` (every cost total on one line of its own inside its pane; § "Command reference") and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
@@ -1654,7 +1786,8 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test settings # the saved settings, the blocked list, the catalogue
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test overlay  # the overlay: when it shows, where it sits, what it says
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test watch    # the screen watch, fake backend
-cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test trade    # the trade panel and its link, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test imaginary  # planning without an item, and the grab after it, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test trade    # the trade panel and its links, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test trade_leagues  # the league setting and its refresh, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test prices  # the cost switch, the one price request per open, the hour, the price rule, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test cost  # the average cost on the craft window, the base price, the old league's stamp
@@ -1670,6 +1803,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test last_resort  # the last-resort mark, its offer, the forge's hit and miss
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test bloodforged  # a Bloodforged target: when it can be chosen, its vial, its unknown odds
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test better_route  # a guide's remainder and the windfall rule
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test planned_item  # an item built from a base type, and which kinds of bought base have a route
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked        # the locator, reader and matcher, synthetic images and lines
 CH_TOOLTIP_SHOTS="$USERPROFILE/crafting-helper-shots" cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --test shots -- --include-ignored  # reads images and OCR: the owner's screenshots
 cargo run --release --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --example shot_timings -- <image.png> [left top right bottom]  # reads an image and OCR: one shot's times
@@ -2225,6 +2359,32 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   `craft-last-resort-step`, `craft-forge-awaited`,
   `craft-bloodforged-target` and `grab-unknown-mark` show each in the
   browser preview.
+- **Planning without an item, and a base to finish it (1.0.6).**
+  `ch-engine`'s `tests/planned_item.rs` builds every base type of the data
+  as an item (`every_base_in_the_data_builds_a_planned_item`), plans one
+  like a grabbed white one (`a_planned_item_plans_like_a_grabbed_white_one`)
+  and holds which kinds of bought base have a route. `ch-app`'s
+  `tests/imaginary.rs` drives `plan_base` through `App`, beside
+  `nothing_planned_leaves_the_start_view_unchanged_baseline`: the routes,
+  chance and cost of a planned base, no guide on it
+  (`an_imaginary_item_cannot_start_a_craft_and_says_why`), the bought base
+  keeping the targets with none of its own ticked
+  (`a_bought_base_keeps_the_targets_and_ticks_none_of_its_own`), a refused
+  grab in between, the grab after that as before
+  (`the_grab_after_that_ticks_its_own_mods_as_before`), and nothing saved
+  or logged (`an_imaginary_item_is_never_saved_or_logged`). The two
+  `tests/trade.rs` hold the searches for several base types, for any and
+  for a base to finish a craft against literal queries, beside
+  `one_base_queries_are_unchanged_baseline` and
+  `trade_one_base_links_are_unchanged_baseline`; that a base type's name
+  opens only a link the app built
+  (`trade_open_base_opens_only_a_link_the_app_built`); and the two links
+  the owner opened on the site, byte for byte
+  (`trade_craft_start_links_are_the_two_checked_on_the_site`). No test
+  contacts the site. The page's `src/craft/plan-base.test.ts` and
+  `src/trade/trade-panel.test.ts` render the view fixtures
+  `craft-imaginary`, `craft-imaginary-targets`, `trade-craft-start`,
+  `trade-several-bases`, `trade-any-base` and `trade-any-none-fits`.
 - `tests.test_crafting_helper_mechanics_doc` reads
   [`crafting-mechanics.md`](crafting-mechanics.md): its headings, a
   source for every entry, and since 0.1.4 every guide fact labelled
@@ -2255,14 +2415,15 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   called once in the glue and registered without its link handler, and no
   command taking an address or a path (`open_craft_of_exile`,
   `open_trade_search` and `refresh_trade_leagues` take only the app
-  state); the one request beside GitHub's, one hour of GGG's exchange
+  state, `open_trade_base` that and a base type's name); the one request beside GitHub's, one hour of GGG's exchange
   data (`web.poecdn.com`): `ep-net`'s `EXCHANGE_HOST` and
   `EXCHANGE_PATH_PREFIX` pinned and defined once outside tests, and
   `ep_net::fetch_exchange_hour` named by the glue alone, once, and by no source of the quest tracker, the
   waystone roller or `ep-update`; no address, `window.open`, change of
   `location`, new-window link or opener command in the pages, and the
-  bridge declaring each of the three commands once, taking
-  `Record<string, never>`; the pinned CSP, the three windows'
+  bridge declaring each of the first three commands once, taking
+  `Record<string, never>`, and `open_trade_base` once, taking
+  `{ base: string }`; the pinned CSP, the three windows'
   capabilities and the overlay window's settings; one version everywhere
   (`ch-item`'s included); every member crate but `ch-item` taking its
   package keys and external dependencies from the workspace; and every
@@ -3260,12 +3421,50 @@ release already exists, only its assets are replaced.
   below its best tier. The ranking is a guide, not the odds. (Until Live
   2, 2026-10-30, the weight was over the floor's minimum roll, which let a
   high roll of a commoner modifier outrank the rarer one at its floor.)
-- **The trade page opens sorted by price.** The link asks for the
+- **The trade page opens sorted by price.** The magic search's link asks for the
   weighted sum as the sort (`sort: {"statgroup.1":"desc"}`), yet in Live
   3 (2026-10-30) the trade site opened the search sorted by price;
   whether the site honours a sort carried in the link is not
   established. Click the Weighted Sum column to rank the results by
-  rarity.
+  rarity. The search for a base to finish a craft asks for no order: the
+  two links of it that were opened came up cheapest first (the owner,
+  2026-12-23), which is the order it relies on.
+- **An imaginary item is not saved** (since 1.0.6). The item planned
+  without a grab, its targets and the panel's selection last until the app
+  closes. There is one at a time and no list of them, and it cannot be
+  guided, since there is no item to watch.
+- **One button for each base type** (since 1.0.6). Several base types give
+  one button and one page each, at most 10: no source we have read shows
+  the site taking two base types in one link. *Any base type* is one
+  search, but for Jewels of which only some fit.
+- **No empty slot is asked for** (since 1.0.6). A base to finish a craft can
+  come up with no free prefix or suffix left. The site lists stats for empty
+  prefixes and suffixes, but how it counts them is not established, so the
+  search does not use them.
+- **Unwanted modifiers are not excluded** (since 1.0.6). Naming each one
+  would not fit in a link. A result can carry junk you have to remove, or a
+  low tier of one of your targets, which blocks that target and still adds a
+  little to the sum. Read the base's modifiers before you buy.
+- **Some base names are not on the trade site's list** (since 1.0.6). 32 of
+  our base types, counted once per class, are not in the site's item list of
+  2026-12-17 (`Golden Hoop` and `Dark Staff`, for example), so a search by
+  such a name may find nothing.
+- **A base name with several entries uses the first** (since 1.0.6). A few
+  names stand more than once in the data (`Two-Stone Ring`, by its implicit;
+  some armours). Planning without an item takes the first entry, so its
+  implicit, and for three body armours its modifiers, can differ from those
+  of the base you buy. The routes are worked out again when you grab it.
+- **The search for a base to finish a craft was checked on two links**
+  (since 1.0.6), any ring and any gloves with Energy Shield (the owner,
+  2026-12-23). The other classes' categories, the minimum of Armour and of
+  Evasion, "magic or rare" and each item state left out but corrupted were
+  read in the site's public list, not checked one by one
+  ([research note](crafting-helper-research.md#trade-stat-ids)). A
+  whole craft planned without an item, bought and finished in the game has
+  not been tried.
+- **The minimum sum counts random adds, not orbs** (since 1.0.6). It says
+  how much of the rolling a base has behind it, from the same weights as the
+  odds, not how much cheaper the craft gets.
 - **A weight is one add's odds**, from the spawn weights the craft
   window's odds use (poe2db's from before 1.0, and Craft of Exile 2's
   where poe2db has none; "Known odds use weights from before 1.0 and from
@@ -3419,8 +3618,8 @@ release already exists, only its assets are replaced.
   1.0.2) against the refreshed data, and mapping the trade stat ids again, which refreshes their
   fractured ids too. A new item class also needs its one string in `ch-item`'s
   `model.rs`, its tooltip word in `ch-watch`'s `matcher.rs`, a row in
-  `poe2db.py`'s class table and a place in one of `trade_stats.py`'s three
-  class sets. The screen watch
+  `poe2db.py`'s class table, a place in one of `trade_stats.py`'s three
+  class sets and its trade category in `ch-data`'s `TRADE_CATEGORIES`. The screen watch
   matches tooltip lines against the same data, so run `ch-watch`'s tests
   (and the real-shot run where the shots are) after a refresh.
 - **A data refresh**: an essence, alloy or liquid emotion renamed or
@@ -3513,7 +3712,20 @@ release already exists, only its assets are replaced.
   `trade-stats.json` whose modifier ids are not the class files'. A change
   to the search address or the query's form: `TRADE_SEARCH_URL` in
   `ch-app`'s `trade.rs` and the guard's `TRADE_SEARCH_URL` together, or
-  `ch-data`'s `trade_query`, with this guide's Privacy section.
+  `ch-data`'s `base_query`, with this guide's Privacy section.
+- **The trade site changing its filter ids** (since 1.0.6; the lists at
+  `https://www.pathofexile.com/api/trade2/data/filters` and
+  `.../data/items`, read by hand on 2026-12-17): a class's category is in
+  `TRADE_CATEGORIES`, the Armour, Evasion and Energy Shield keys in
+  `DEFENCES`, the item states left out in `SPENT_STATES`, and the rarity and
+  listing options in `StartRarity` and `craft_start_query`, all in
+  `ch-data`'s `trade.rs`. Change them with the literal queries in both
+  `tests/trade.rs`, the table in the research note
+  ([Trade stat ids](crafting-helper-research.md#trade-stat-ids)) and its
+  labels: a new id is a static reading until a link with it was opened on
+  the site. The same goes when a link with no sort stops opening cheapest
+  first; [ADR 0007](../adr/0007-crafting-helper-imaginary-base-search.md)
+  names the fallbacks.
 - **GGG's exchange data changing its host or shape** (since 1.0.1; the
   feed at `https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, read
   in GGG's developer reference): a new host or path means `ep-net`'s
@@ -3571,6 +3783,51 @@ release already exists, only its assets are replaced.
   built with the old key cannot install a release signed with the new one.
 
 ## Release notes
+
+### 1.0.6
+
+Plan a craft before you own the base, then let the helper look for a base
+that already has some of the work done. The trade panel also takes several
+base types, or any.
+
+- **Plan without an item.** Pick a class, a base type and an item level in
+  the craft window, choose your modifiers, and see the routes, the chances
+  and, with *Show average cost* on, the costs, for a white item of that
+  base. You cannot start the guide on it, since there is no item yet. It is
+  kept until you close the helper and never saved.
+- **A base to finish this craft.** From a craft planned without an item,
+  *Find a base on trade* is the main button. It opens the trade panel filled
+  with your modifiers and set to a new kind of search: a base that already
+  carries at least one of them, at the tier you chose or better, and is
+  worth at least as much as the hardest one. You can ask for less (*At least
+  one of them*) or more (*Two or more*).
+- **Cheapest first.** The results open with the cheapest base that is good
+  enough. Click the site's Weighted Sum column to see the ones with the most
+  work done first. The helper does not read the results, so which one to buy
+  is up to you.
+- **Magic or rare, by what works.** The helper checks whether your craft has
+  a route from a magic and from a rare base, and leaves out the kind that
+  does not.
+- **Grab the base you bought and go on.** Your targets are still there, as
+  far as the base can take them, and the modifiers it came with are not
+  added to them. Later grabs tick the item's own modifiers as before.
+- **Several base types, or any base type.** Every search in the panel now
+  takes up to 10 base types, with one button and one page for each, or any
+  base of the class in one search. A base type that cannot roll all your
+  modifiers is greyed and says which one it lacks. Where the site still shows
+  kinds of base that do not fit, the panel tells you which to skip.
+- **Look before you buy.** The search does not ask for an empty slot and
+  does not leave out unwanted modifiers. A low tier of a modifier you want
+  is in the way, although it counts a little toward the sum. The panel
+  reminds you.
+- **What was checked.** Two of these searches, any ring and any gloves with
+  Energy Shield, were opened on the trade site on 2026-12-23 and looked
+  right. The other classes, and a minimum of Armour or Evasion, use names we
+  read in the site's own list and have not checked on its results. If a
+  search comes up wrong or empty, please report it.
+- The magic search and the fractured search for one base type did not
+  change, and the helper still sends the trade site nothing: your browser
+  opens the link when you press the button.
 
 ### 1.0.5
 

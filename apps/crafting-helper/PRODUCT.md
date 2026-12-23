@@ -27,7 +27,8 @@ is Rust (the `ch-app` and `ch-engine` crates).
 
 Path of Exile 2 players crafting an item, between attempts: they copy the
 item in the game, grab it into the app, and read the route's odds, chance
-and cost to decide their next step. While a craft is guided they glance at
+and cost to decide their next step. Or they have no item yet: they plan the
+craft on a base type and look for a base to buy. While a craft is guided they glance at
 the current step and whether the last try worked, then go back to the game.
 The game runs in English.
 
@@ -44,7 +45,12 @@ time, classifying each re-grab as a Hit, a Miss or Unexpected. With
 amount carried between the orbs (`1 Divine, 3 Chaos, 15 Exalted`). Two
 further buttons open Craft of Exile
 and the *Find a base on trade* panel, which builds a trade site search for
-a magic base.
+a magic base, a rare base with a fractured modifier or a base to finish the
+craft, over one base type, several or any of the class. *Plan without an
+item* plans the same way from a class, a base type and an item level, for an
+item the player does not hold: it shows routes, chance and cost but cannot be
+guided, and its main button is *Find a base on trade*. The bought base, once
+grabbed, keeps the planned targets.
 
 ## Operating Context
 
@@ -91,7 +97,8 @@ a magic base.
   clipboard on its own; the app sends the game nothing and reads the screen
   only.
 - **Network.** The app opens two outside pages from addresses held in Rust
-  (Craft of Exile, the trade site's search) and sends one request of its
+  (Craft of Exile, the trade site's search), reads nothing back from either,
+  and sends one request of its
   own, to GGG's public Currency Exchange data, besides the update check.
 - **Sizes.** Usable from 600 × 480; spacing on the 4 px grid; no text
   under 12 px, Cinzel no smaller than 13 px.

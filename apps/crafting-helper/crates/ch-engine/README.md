@@ -1005,9 +1005,12 @@ the better route (`fractured_base_headline_prefers_the_better_route`).
 magic and a rare item (`every_base_in_the_data_builds_a_planned_item`), plans
 a planned Sapphire Ring like a grabbed one
 (`a_planned_item_plans_like_a_grabbed_white_one`), and holds the kinds of
-start on it: rare only with four targets
-(`a_kind_with_a_start_without_a_route_is_not_asked_for`), both with three
-(`both_kinds_with_routes_are_asked_for`). Its baseline pins the text
+start on it: rare only with maximum Life and added Physical Damage wanted at
+T3 (`a_kind_with_a_start_without_a_route_is_not_asked_for`), both with Life at
+T2 (`both_kinds_with_routes_are_asked_for`). The cause is the
+`weak-magic-start` rule, not how many targets there are: a magic start whose
+target prefix is worse than the two best tiers it can roll has no route that
+makes it rare. Its baseline pins the text
 `fractured_base_item` parses (`fractured_base_text_is_unchanged_baseline`).
 `tests/side_recovery.rs` (1.0.2) covers the side-only recovery loop over
 the constructed items in `tests/items/side-recovery/` (its README lists

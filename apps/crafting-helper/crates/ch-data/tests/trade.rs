@@ -1642,8 +1642,8 @@ fn craft_start_excludes_items_whose_one_offs_are_used() {
     }
 }
 
-/// Buyout and in-person listings of the caller's rarity, and no order: the
-/// link opens by price whatever it asks.
+/// Buyout and in-person listings of the caller's rarity, and no order: two
+/// links without one opened cheapest first (measured: the owner, 2026-12-23).
 #[test]
 fn craft_start_asks_for_buyout_listings_and_no_order() {
     for (rarity, option) in [

@@ -114,7 +114,9 @@ pub enum Section {
     /// other modifiers no class pool holds (1.0.2). Not in any class file:
     /// derived when the class is loaded ([`crate::embedded_class`], the
     /// rule in `essence_only.rs`), with one tier per variant and no weight,
-    /// so no pool, weight or trade path ever counts it.
+    /// so no pool or weight counts it and no trade search asks for it. Its
+    /// level does count toward the item level a search suggests
+    /// ([`crate::suggested_item_level_over`]).
     Essence,
 }
 

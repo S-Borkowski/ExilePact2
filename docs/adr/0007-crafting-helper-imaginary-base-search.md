@@ -102,7 +102,9 @@ player sets on the page.
   not.
 - **One button per chosen base**, at most ten. *Any* searches the class by its
   category. For armour of which only some kinds fit, it also asks for a
-  minimum of the defences those kinds share.
+  minimum of the defences those kinds share. For Jewels of which only some
+  fit, *Any* gives one search per fitting base, since no filter tells jewels
+  apart.
 - **The targets are kept on the bought base.** The first successful grab after
   a craft planned without an item keeps the targets that still fit and does
   not tick the item's own modifiers. Later grabs behave as before.

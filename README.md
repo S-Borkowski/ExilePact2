@@ -145,10 +145,12 @@ Chaos and Exalted Orbs) and, like the siblings', an
 update check that runs only when you ask (*Check now*, or *Automatically
 check for updates*, off by default) and an install of a signed newer
 version on a button press ([`docs/app-updates.md`](docs/app-updates.md));
-otherwise it makes no network request. *Find a base on trade* builds an
-official trade-site search for a magic base with the modifiers you pick,
-or a rare base with one of them fractured, and opens it in your browser;
-the app sends that search nothing itself.
+otherwise it makes no network request. You can also plan a craft without an
+item, from a class, a base type and an item level. *Find a base on trade*
+builds an official trade-site search for a magic base with the modifiers you
+pick, a rare base with one of them fractured, or a base to finish the craft
+you planned, over one base type, several or any of the class, and opens it
+in your browser; the app sends the trade site nothing itself.
 
 - Guide (privacy, commands, known limitations, release notes):
   [`docs/crafting-helper/README.md`](docs/crafting-helper/README.md)

@@ -12,9 +12,9 @@
 //! fractured stat id as the mapping ships it (never made by renaming the
 //! explicit id's prefix); and a base to finish a craft, an unspoilt item
 //! already worth at least as much as the hardest pick. Whether a fractured
-//! modifier also matches its explicit id is not established; that the
-//! fractured search returns what it should is not verified on the site's
-//! results.
+//! modifier also matches its explicit id is not established. The owner
+//! checked on the site, 2026-12-18, that the fractured search's results
+//! honour it, for one base.
 //!
 //! One search names one base type or, with none, any base of the class by
 //! the site's category ([`trade_category`]). Several chosen bases are one
@@ -40,7 +40,8 @@ pub const MAX_TRADE_PICKS: usize = 8;
 pub const DEFAULT_WEIGHT: f64 = 1.0;
 
 /// Each item class's category on the trade site: the id its filter list
-/// gives `type_filters.category` (static reading, 2026-12-17).
+/// gives `type_filters.category` (static reading, 2026-12-17; the owner saw
+/// `accessory.ring` and `armour.gloves` take effect, 2026-12-23).
 const TRADE_CATEGORIES: [(&str, &str); 28] = [
     ("Daggers", "weapon.dagger"),
     ("One Hand Swords", "weapon.onesword"),
@@ -83,7 +84,8 @@ pub fn trade_category(class: &str) -> Option<&'static str> {
 
 /// The defences an armour variant's name stands for: the part of the name,
 /// the site's `equipment_filters` key and the word for it (static reading of
-/// poe2db's armour cards; the keys are from the site's filter list).
+/// poe2db's armour cards; the keys are from the site's filter list, and the
+/// owner saw an `es` minimum take effect, 2026-12-23).
 const DEFENCES: [(&str, &str, &str); 3] = [
     ("str", "ar", "Armour"),
     ("dex", "ev", "Evasion"),
@@ -1336,10 +1338,9 @@ const SPENT_STATES: [(&str, bool); 5] = [
 /// buyout or in-person listing (`available`) of the caller's rarity, in none
 /// of [`SPENT_STATES`], with a count group over the picks at their floors
 /// and a weight group whose sum has a minimum ([`minimum_sum`]), as the
-/// strength asks. No `sort`: a `?q=` link opens by price whatever it asks
-/// (measured 2026-10-30), which is the order wanted. That a weight group
-/// takes a minimum is a static reading (Path of Building's PoE2 source,
-/// 2026-12-23).
+/// strength asks. No `sort`: two links without one opened cheapest first,
+/// the order wanted. That order, `available` and the weight group's minimum
+/// are measured on those two links (the owner, 2026-12-23).
 ///
 /// Refused where *two or more* cannot be met: with fewer than two stats
 /// picked, or for magic items alone with every pick on one side.

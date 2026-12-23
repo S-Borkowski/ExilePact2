@@ -288,7 +288,9 @@ fn a_planned_item_plans_like_a_grabbed_white_one() {
 
 #[test]
 fn a_kind_with_a_start_without_a_route_is_not_asked_for() {
-    // Four targets: a magic ring with a target prefix has no route.
+    // Life and physical damage at T3, worse than their two best tiers: a
+    // magic ring starting with either is a weak magic start, with no route.
+    // The rule is the cause, not the count of targets.
     let four = [(LIFE, 3), (PHYS, 3), (CHAOS, 3), (FIRE, 3)];
     let sapphire = white("Rings", "Sapphire Ring");
     assert_eq!(kinds(&sapphire, &four, &[]), StartKinds::Rare);

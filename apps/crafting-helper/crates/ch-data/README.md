@@ -267,10 +267,10 @@ fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
   fractured search takes one modifier: remove <n>` (the caller keeps the
   picks), and a pick without fractured ids with `NO_FRACTURED_STAT`;
   `Searchability::fractured` holds the ids, empty when there are none. The
-  names (the `fractured.` group, `fractured_item`, `rare`) are a static
-  reading of the site's lists of 2026-12-17; whether a fractured modifier
-  also matches its `explicit.` id is not established, and that the site's
-  results honour the search is not verified (the owner's in-game check 1).
+  names (the `fractured.` group, `fractured_item`, `rare`) come from the
+  site's lists of 2026-12-17, and the owner checked on the site on
+  2026-12-18, for one base, that its results honour the search. Whether a
+  fractured modifier also matches its `explicit.` id is not established.
   The magic search's query is unchanged, byte for byte
   (`magic_search_is_unchanged_baseline`).
 - **The suggested item level** (`suggested_item_level(class, base,
@@ -300,12 +300,14 @@ base type, or none for **any base of the class**, and a `SearchMode`: `Magic`,
   picks the others lack. For any base the same answers name **kinds**, the
   bases sharing one modifier pool: `Armour and Evasion`, or a jewel's name.
 - **Any base** (`any_base`): no `type`, but the class's category
-  (`trade_category`, all 28 classes; a static reading of the site's filter
-  list, 2026-12-17). Four cases:
+  (`trade_category`, all 28 classes; `accessory.ring` and `armour.gloves`
+  measured on the site by the owner, 2026-12-23, the rest a static reading of
+  the site's filter list, 2026-12-17). Four cases:
   - every kind takes the picks, or the class has one kind: the category alone;
   - only some kinds of an armour do: `equipment_filters` also asks for at
     least 1 of each defence (`ar`, `ev`, `es`) every fitting kind has, read
-    from the variant's name (static reading). A minimum cannot rule out a
+    from the variant's name (static reading; the `es` minimum itself is
+    measured, 2026-12-23, `ar` and `ev` are not). A minimum cannot rule out a
     hybrid, so `TradeQuery::skip` names the kinds that still show and cannot
     take the picks;
   - only some jewels do: `AnyBase::Each` names them, one search per base, as
@@ -324,9 +326,11 @@ base type, or none for **any base of the class**, and a `SearchMode`: `Magic`,
   in person), the rarity the caller passes (`nonunique`, `rare` or `magic`:
   which of them has a route is the engine's to say), and not corrupted,
   mirrored, fractured, crafted or desecrated, so the craft's one-offs are
-  still free. No `sort`, as the link opens by price whatever it asks
-  (measured 2026-10-30). The other names are static readings of the site's
-  filter list. `StartStrength` sets how much the base must already carry:
+  still free. No `sort`, as two links without one opened cheapest first.
+  That order and `available` are measured (the owner, 2026-12-23), and so are
+  `magic`, `rare` and `corrupted` in the older searches; `nonunique` and the
+  other four exclusions are static readings of the site's filter list.
+  `StartStrength` sets how much the base must already carry:
 
   | Strength | Count | Minimum sum |
   |---|---|---|
@@ -334,8 +338,8 @@ base type, or none for **any base of the class**, and a `SearchMode`: `Magic`,
   | `AsGoodAsHardest` (default) | 1 | the hardest pick's |
   | `TwoOrMore` | 2 | the hardest pick's |
 
-  The **minimum sum** is the weight group's `value.min` (static reading, Path
-  of Building's PoE2 source, 2026-12-23): the highest, over the picks, of the
+  The **minimum sum** is the weight group's `value.min` (measured on two
+  links: the owner, 2026-12-23): the highest, over the picks, of the
   trade weight times the floor's value, rounded down to three significant
   digits, so that the hardest pick at its floor passes alone. It is left out,
   and `minimum_note` says why, when the picks mix real and default weights
@@ -352,8 +356,12 @@ The site's query keys come from its public filter list (2026-10-29). Live 3
 (2026-10-30) confirmed that the `?q=` link loads with the Count group
 (min 2) and the Weighted Sum group holding the chosen stats and their
 weights, as the owner read them on the page; the `statgroup` sort did not
-take (the page opened sorted by price), and anything else about how the
-site applies the query is not established.
+take (the page opened sorted by price). The later checks, of the fractured
+search (2026-12-18) and of two links of the search for a base to finish a
+craft (2026-12-23), are named where each search is described above; anything
+else about how the site applies the query is not established. The table of
+every part and its label is in the research note
+([§ "Trade stat ids"](../../../../docs/crafting-helper/crafting-helper-research.md#trade-stat-ids)).
 
 ## Tests
 
