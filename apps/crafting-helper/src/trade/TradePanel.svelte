@@ -6,7 +6,10 @@
   // next view, and a refusal leaves the selection as it was. The page holds
   // no address and builds no link: the link is Rust's, shown read-only as
   // text, and the Search button sends `open_trade_search` with nothing, so
-  // the app opens what it built from its own state.
+  // the app opens what it built from its own state. With several base types
+  // each has a search of its own: the Search bar holds a button for each,
+  // which sends `open_trade_base` with the base type's name alone, and one
+  // that cannot take the picks is greyed beside Rust's reason.
   //
   // Layout: from 880 px two columns, about 45 % and 55 %, each scrolling on
   // its own (Base, Search for, Match, League and the link left; Modifiers
@@ -14,12 +17,16 @@
   // scrolling as a whole (Base, Search for, Modifiers, Match, League and the
   // link), the bar at the window's foot.
   //
-  // *Search for* (since 1.0.1): a magic base, or a rare base with the one
-  // pick fractured. In the fractured mode the Match group is left out (one
+  // *Search for* (since 1.0.1): a magic base, a rare base with the one pick
+  // fractured, or a base to finish the craft, whose own group (*It must
+  // carry*) takes Match's place, with Rust's notes under its count line. In the fractured mode the Match group is left out (one
   // pick has no slots to match) and Rust's count line sits under Search for;
   // switching keeps every pick, and Rust says how many to remove.
   import type { Send } from '../bridge';
-  import type { TradePickChoice, TradeSelection, TradeView } from '../ipc';
+  import type { StartStrength, TradePickChoice, TradeSearchFor, TradeSelection, TradeView } from '../ipc';
+  import BaseList from '../components/BaseList.svelte';
+  import { parseLevel } from '../components/level';
+  import { plainSelection } from './selection';
   import TradeModifiers from './TradeModifiers.svelte';
 
   let { trade, send }: { trade: TradeView; send: Send } = $props();
@@ -30,6 +37,33 @@
   // The level the picked floors need, which the search uses while the field
   // is blank: the field's placeholder, and named by the help line.
   const suggested = $derived(trade.suggested_item_level);
+  // Each base type has its own search and its own button: several of them,
+  // or any jewel where some kinds alone fit, one of them included.
+  const perBase = $derived(trade.searches.length > 1 || (sel.any_base && trade.searches.length > 0));
+  const links = $derived(trade.searches.flatMap((s) => (s.link === null ? [] : [{ base: s.base, link: s.link }])));
+
+  const SEARCH_FOR: Array<{ value: TradeSearchFor; name: string; hint: string }> = [
+    { value: 'magic', name: 'A magic base', hint: 'Carries your picks; you craft it from magic.' },
+    {
+      value: 'fractured',
+      name: 'A rare base with a fractured modifier',
+      hint: 'Has your one pick fractured, so a Chaos reroll keeps it.',
+    },
+    {
+      value: 'craft_start',
+      name: 'A base to finish this craft',
+      hint: 'Already carries one or more of your picks; you craft the rest.',
+    },
+  ];
+  const STRENGTHS: Array<{ value: StartStrength; name: string; hint: string }> = [
+    { value: 'at_least_one', name: 'At least one of them', hint: 'Any one of your picks, however common.' },
+    {
+      value: 'as_good_as_hardest',
+      name: 'As good as the hardest one',
+      hint: 'One of your picks or more, together worth your hardest one.',
+    },
+    { value: 'two_or_more', name: 'Two or more', hint: 'Two of your picks, together worth your hardest one.' },
+  ];
 
   // The item level the player has typed but the view does not hold yet:
   // `typed`, the field's text since it was last committed; `sent`, the level
@@ -38,14 +72,6 @@
   // view's old level and undid the one just typed (Live 2).
   let typed: string | null = null;
   let sent: { view: TradeView; level: number | null } | null = null;
-
-  /** A field's text as a level to send: empty is none, `undefined` is not a whole number. */
-  function parseLevel(raw: string): number | null | undefined {
-    const text = raw.trim();
-    if (text === '') return null;
-    const level = Number(text);
-    return Number.isInteger(level) && level >= 0 && level <= 0xffff_ffff ? level : undefined;
-  }
 
   /** The level to send with any change: what was typed, else what was sent, else the view's. */
   function currentLevel(): number | null {
@@ -57,16 +83,7 @@
 
   /** The view's selection as plain objects, with `change` applied: what `set_trade_search` sends. */
   function selectionWith(change: Partial<TradeSelection>): TradeSelection {
-    return {
-      open: sel.open,
-      class: sel.class,
-      base: sel.base,
-      item_level: currentLevel(),
-      picks: sel.picks.map((p) => ({ mod_id: p.mod_id, floor: p.floor })),
-      both_slots: sel.both_slots,
-      fractured: sel.fractured,
-      ...change,
-    };
+    return { ...plainSelection(sel), item_level: currentLevel(), ...change };
   }
 
   function setSearch(change: Partial<TradeSelection>): void {
@@ -81,11 +98,17 @@
     setSearch({ class: value });
   }
 
-  function chooseBase(event: Event): void {
-    const select = event.currentTarget as HTMLSelectElement;
-    const value = select.value === '' ? null : select.value;
-    select.value = sel.base ?? '';
-    setSearch({ base: value });
+  /** A base type checked joins the ones chosen, and takes the place of *Any base type*. */
+  function pickBase(name: string, on: boolean): void {
+    const others = sel.bases.filter((base) => base !== name);
+    setSearch({ any_base: false, bases: on ? [...others, name] : others });
+  }
+
+  function setAnyBase(event: Event): void {
+    const box = event.currentTarget as HTMLInputElement;
+    const any = box.checked;
+    box.checked = sel.any_base;
+    setSearch({ any_base: any, bases: [] });
   }
 
   /**
@@ -109,26 +132,52 @@
     typed = (event.currentTarget as HTMLInputElement).value;
   }
 
-  function setBothSlots(event: Event, both: boolean): void {
-    // The group shows the view's choice until the next view says otherwise.
+  /** A radio group shows the view's choice, `value`, until the next view says otherwise. */
+  function showChoice(event: Event, value: string): void {
     const group = (event.currentTarget as HTMLInputElement).closest('fieldset');
     for (const radio of group?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []) {
-      radio.checked = (radio.value === 'both') === sel.both_slots;
+      radio.checked = radio.value === value;
     }
+  }
+
+  function setBothSlots(event: Event, both: boolean): void {
+    showChoice(event, sel.both_slots ? 'both' : 'one');
     setSearch({ both_slots: both });
   }
 
-  function setFractured(event: Event, fractured: boolean): void {
-    // The group shows the view's choice until the next view says otherwise.
-    const group = (event.currentTarget as HTMLInputElement).closest('fieldset');
-    for (const radio of group?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []) {
-      radio.checked = (radio.value === 'fractured') === sel.fractured;
-    }
-    setSearch({ fractured });
+  function setSearchFor(event: Event, search_for: TradeSearchFor): void {
+    showChoice(event, sel.search_for);
+    setSearch({ search_for });
+  }
+
+  function setStrength(event: Event, strength: StartStrength): void {
+    showChoice(event, sel.strength);
+    setSearch({ strength });
   }
 
   const pick = (picks: TradePickChoice[]): void => setSearch({ picks });
 </script>
+
+<!-- What the search asks for, Rust's words: under the choice they follow. -->
+{#snippet asksFor()}
+  {#if trade.count_line}
+    <p class="count-line" id="{uid}-count">{trade.count_line}</p>
+  {/if}
+  {#if trade.search_notes.length > 0}
+    <ul class="search-notes">
+      {#each trade.search_notes as note (note)}<li>{note}</li>{/each}
+    </ul>
+  {/if}
+  {#if trade.skip_line}
+    <p class="skip-line">{trade.skip_line}</p>
+  {/if}
+{/snippet}
+
+{#snippet outMark()}
+  <svg class="out" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+    <path d="M4.5 2.5h5v5M9.5 2.5 3 9" fill="none" stroke="currentColor" stroke-width="1.5" />
+  </svg>
+{/snippet}
 
 <div class="trade" data-trade>
   <div class="head">
@@ -154,15 +203,20 @@
             {/each}
           </select>
         </div>
-        <div class="field-row">
-          <label class="label" for="{uid}-base-type">Base type</label>
-          <select id="{uid}-base-type" class="field" value={sel.base ?? ''} disabled={sel.class === null} onchange={chooseBase}>
-            <option value="" selected={sel.base === null}>Choose a base</option>
-            {#each trade.bases as name (name)}
-              <option value={name} selected={name === sel.base}>{name}</option>
-            {/each}
-          </select>
-        </div>
+        <fieldset class="base-types">
+          <legend class="label">Base types</legend>
+          {#if sel.class === null}
+            <p class="prompt">Choose an item class to see its base types.</p>
+          {:else}
+            <label class="any-base">
+              <input type="checkbox" checked={sel.any_base} onchange={setAnyBase} />
+              <span>Any base type</span>
+            </label>
+            {#key sel.class}
+              <BaseList names={trade.bases} chosen={sel.bases} canAdd={trade.can_add_base} why={trade.base_limit} onpick={pickBase} />
+            {/key}
+          {/if}
+        </fieldset>
         <div class="field-row">
           <label class="label" for="{uid}-level">Minimum item level</label>
           <input
@@ -192,29 +246,36 @@
 
       <fieldset
         class="group search-for"
-        aria-describedby={sel.fractured && trade.count_line ? `${uid}-count` : undefined}
+        aria-describedby={sel.search_for === 'fractured' && trade.count_line ? `${uid}-count` : undefined}
       >
         <legend class="section-title caps">Search for</legend>
-        <label class="choice">
-          <input type="radio" data-art-placeholder="ch-radio" name="{uid}-search-for" value="magic" checked={!sel.fractured} onchange={(e) => setFractured(e, false)} />
-          <span class="choice-text">
-            <span class="choice-name">A magic base</span>
-            <span class="hint">Carries your picks; you craft it from magic.</span>
-          </span>
-        </label>
-        <label class="choice">
-          <input type="radio" data-art-placeholder="ch-radio" name="{uid}-search-for" value="fractured" checked={sel.fractured} onchange={(e) => setFractured(e, true)} />
-          <span class="choice-text">
-            <span class="choice-name">A rare base with a fractured modifier</span>
-            <span class="hint">Has your one pick fractured, so a Chaos reroll keeps it.</span>
-          </span>
-        </label>
-        {#if sel.fractured && trade.count_line}
-          <p class="count-line" id="{uid}-count">{trade.count_line}</p>
-        {/if}
+        {#each SEARCH_FOR as choice (choice.value)}
+          <label class="choice">
+            <input type="radio" data-art-placeholder="ch-radio" name="{uid}-search-for" value={choice.value} checked={sel.search_for === choice.value} onchange={(e) => setSearchFor(e, choice.value)} />
+            <span class="choice-text">
+              <span class="choice-name">{choice.name}</span>
+              <span class="hint">{choice.hint}</span>
+            </span>
+          </label>
+        {/each}
+        {#if sel.search_for === 'fractured'}{@render asksFor()}{/if}
       </fieldset>
 
-      {#if !sel.fractured}
+      {#if sel.search_for === 'craft_start'}
+      <fieldset class="group strength" aria-describedby={trade.count_line ? `${uid}-count` : undefined}>
+        <legend class="section-title caps">It must carry</legend>
+        {#each STRENGTHS as choice (choice.value)}
+          <label class="choice">
+            <input type="radio" data-art-placeholder="ch-radio" name="{uid}-strength" value={choice.value} checked={sel.strength === choice.value} onchange={(e) => setStrength(e, choice.value)} />
+            <span class="choice-text">
+              <span class="choice-name">{choice.name}</span>
+              <span class="hint">{choice.hint}</span>
+            </span>
+          </label>
+        {/each}
+        {@render asksFor()}
+      </fieldset>
+      {:else if sel.search_for === 'magic'}
       <fieldset class="group match" aria-describedby={trade.count_line ? `${uid}-count` : undefined}>
         <legend class="section-title caps">Match</legend>
         <label class="choice">
@@ -231,9 +292,7 @@
             <span class="hint">Any one of your picks.</span>
           </span>
         </label>
-        {#if trade.count_line}
-          <p class="count-line" id="{uid}-count">{trade.count_line}</p>
-        {/if}
+        {@render asksFor()}
       </fieldset>
       {/if}
 
@@ -244,7 +303,26 @@
           <button type="button" class="btn small" onclick={() => send('open_settings', {})}>Change</button>
           {#if trade.league_note}<span class="league-note">{trade.league_note}</span>{/if}
         </p>
-        {#if trade.link !== null}
+        {#if perBase}
+          {#if links.length > 0}
+            <details class="links">
+              <summary>Trade links: {links.length}</summary>
+              <p class="help" id="{uid}-link-help">Select one and press Ctrl+C to copy it.</p>
+              {#each links as { base, link }, i (base)}
+                <label class="label" for="{uid}-link-{i}">Trade link for {base}</label>
+                <textarea
+                  id="{uid}-link-{i}"
+                  class="field link"
+                  readonly
+                  rows="3"
+                  spellcheck="false"
+                  aria-describedby="{uid}-link-help"
+                  value={link}
+                ></textarea>
+              {/each}
+            </details>
+          {/if}
+        {:else if trade.link !== null}
           <label class="label" for="{uid}-link">Trade link</label>
           <textarea
             id="{uid}-link"
@@ -268,18 +346,43 @@
   <div class="bar search-bar">
     <!-- Sends the command alone: the app opens the link it built from its
          own state in the default browser, and this page holds none. -->
-    <button
-      type="button"
-      class="btn primary search"
-      aria-describedby="{uid}-opens"
-      disabled={!trade.can_search}
-      onclick={() => send('open_trade_search', {})}
-    >
-      <span>Search on the trade site</span>
-      <svg class="out" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
-        <path d="M4.5 2.5h5v5M9.5 2.5 3 9" fill="none" stroke="currentColor" stroke-width="1.5" />
-      </svg>
-    </button>
+    {#if perBase}
+      <div class="base-searches" role="group" aria-labelledby="{uid}-each">
+        <p class="each" id="{uid}-each">One search for each base type:</p>
+        <ul>
+          {#each trade.searches as search, i (search.base)}
+            <li>
+              <button
+                type="button"
+                class="btn search"
+                aria-describedby={search.link === null ? `${uid}-search-${i}` : `${uid}-opens`}
+                disabled={search.link === null}
+                onclick={() => send('open_trade_base', { base: search.base })}
+              >
+                <span>Search {search.base}</span>
+                {@render outMark()}
+              </button>
+              {#if search.link === null}
+                <span class="reason" id="{uid}-search-{i}">{search.why_not}</span>
+              {:else if search.asks}
+                <span class="asks">{search.asks}</span>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {:else}
+      <button
+        type="button"
+        class="btn primary search"
+        aria-describedby="{uid}-opens"
+        disabled={!trade.can_search}
+        onclick={() => send('open_trade_search', {})}
+      >
+        <span>Search on the trade site</span>
+        {@render outMark()}
+      </button>
+    {/if}
     <span class="visually-hidden" id="{uid}-opens">Opens the trade site in your web browser</span>
     {#if trade.why_not}
       <p class="why" data-kind={trade.why_not.kind}>
@@ -345,7 +448,8 @@
     order: 2;
   }
 
-  .match {
+  .match,
+  .strength {
     order: 3;
   }
 
@@ -396,8 +500,35 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .base-types {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space-unit) * 2);
+    min-width: 0;
+  }
+
+  /* Any base type stands on the column's edge, over the list it replaces. */
+  .any-base {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--space-unit) * 2);
+    min-height: var(--size-button);
+    color: var(--color-text-primary);
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+    cursor: pointer;
+  }
+
+  .any-base input {
+    flex: none;
+    margin: 0;
+  }
+
   .help,
+  .prompt,
   .hint,
+  .skip-line,
+  .search-notes,
   .count-line {
     margin: 0;
     color: var(--color-text-muted);
@@ -405,8 +536,19 @@
     line-height: var(--line-step);
   }
 
-  .count-line {
+  .count-line,
+  .skip-line,
+  .search-notes {
     color: var(--color-text-secondary);
+  }
+
+  .search-notes,
+  .base-searches ul {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space-unit) * 2);
+    padding: 0;
+    list-style: none;
   }
 
   .choice {
@@ -509,6 +651,68 @@
 
   .out {
     flex: none;
+  }
+
+  /* The links of several base types, folded away: each is three lines of an
+     address nobody reads unless the browser fails. */
+  .links summary {
+    color: var(--color-text-secondary);
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+    cursor: pointer;
+  }
+
+  .links .label {
+    display: block;
+    padding: calc(var(--space-unit) * 2) 0 var(--space-unit);
+  }
+
+  /* A button for each base type with what is said of it beside it, side by
+     side while they fit. Ten would take the pane over, so they scroll past
+     four rows, and past two in one column, where the pane is short. */
+  .base-searches {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: calc(var(--space-unit) * 2);
+    min-width: 0;
+  }
+
+  .each,
+  .asks,
+  .reason {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+  }
+
+  .base-searches ul {
+    flex-flow: row wrap;
+    gap: calc(var(--space-unit) * 2) calc(var(--space-unit) * 3);
+    max-height: 72px;
+    margin: 0;
+    overflow-y: auto;
+  }
+
+  @media (min-width: 880px) {
+    .base-searches ul {
+      max-height: 148px;
+    }
+  }
+
+  .base-searches li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-unit) calc(var(--space-unit) * 3);
+    max-width: 100%;
+  }
+
+  .asks,
+  .reason {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .why {

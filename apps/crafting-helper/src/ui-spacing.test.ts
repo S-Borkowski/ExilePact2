@@ -351,6 +351,22 @@ describe('spacing and alignment', { timeout: 20_000 }, () => {
     expect(boxes.flatMap((b) => checkboxProblems(b, vars))).toEqual([]);
   });
 
+  it('base_type_boxes_align_with_their_labels', async () => {
+    // The trade panel's base types, *Any base type* included, and the radios
+    // of *Plan without an item*: the same row again.
+    const vars = await tokens();
+    for (const [name, boxesOf] of [
+      ['trade-several-bases', '.base-types input[type=checkbox]'],
+      ['craft-imaginary', '.plan-base input[type=radio]'],
+    ]) {
+      const r = await renderView(fixtureView(name));
+      mounted.push(r);
+      const boxes = Array.from(r.root.querySelectorAll<HTMLInputElement>(boxesOf));
+      expect(boxes.length, name).toBeGreaterThan(5);
+      expect(boxes.flatMap((b) => checkboxProblems(b, vars)), name).toEqual([]);
+    }
+  });
+
   it('button_text_keeps_its_inner_padding', async () => {
     // Every button and text control in the main window (planning, guiding,
     // the trade panel) and the Settings window (the Trade section's
@@ -361,11 +377,13 @@ describe('spacing and alignment', { timeout: 20_000 }, () => {
     // better route's Keep and Switch (`craft-better-route`) among them;
     // since 1.0.4 the two of the offer to mark a missed modifier
     // (`craft-mark-offer`), since 1.0.5 the last-resort offer's
-    // (`craft-last-resort-offer`).
+    // (`craft-last-resort-offer`). The picker of *Plan without an item*, an
+    // imaginary item's two buttons and the trade panel's button a base type
+    // (`empty`, `craft-imaginary`, `trade-several-bases`) are among them too.
     const vars = await tokens();
     const problems: string[] = [];
     let seen = 0;
-    for (const name of ['craft-planning', 'craft-guiding', 'craft-done', 'trade-picking', 'craft-reroll-choice', 'craft-better-route', 'craft-mark-offer', 'craft-last-resort-offer']) {
+    for (const name of ['craft-planning', 'craft-guiding', 'craft-done', 'trade-picking', 'craft-reroll-choice', 'craft-better-route', 'craft-mark-offer', 'craft-last-resort-offer', 'empty', 'craft-imaginary', 'trade-several-bases']) {
       const r = await renderView(fixtureView(name));
       mounted.push(r);
       for (const el of controls(r.root)) {

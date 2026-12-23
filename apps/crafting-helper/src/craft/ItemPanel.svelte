@@ -4,17 +4,21 @@
   // tier and tags in words, then the grabbed text, closed. Every value is
   // the view's; "target" is Rust's judgement (`meets_target`), not the page's,
   // and so is what a Forgemark or Bloodmark is (`mark`, 1.0.5): its name a
-  // tag as the others, what the forge does with it under them.
-  import type { CraftItemView, GrabView, ItemModView } from '../ipc';
+  // tag as the others, what the forge does with it under them. An item nobody
+  // holds (*Plan without an item*) says so in words, under its facts.
+  import type { CraftItemView, GrabView, ImaginaryView, ItemModView } from '../ipc';
   import GrabbedText from '../components/GrabbedText.svelte';
 
   let {
     item,
     grab,
+    imaginary,
     modeHeading = false,
   }: {
     item: CraftItemView;
     grab: GrabView | null;
+    /** Set on an item nobody holds: what Rust says of it. */
+    imaginary?: ImaginaryView;
     /** This panel's heading is the mode's first, which takes the focus when the mode changes. */
     modeHeading?: boolean;
   } = $props();
@@ -45,6 +49,9 @@
     {title}
   </h2>
   <p class="facts">{facts}</p>
+  {#if imaginary}
+    <p class="not-held"><span class="tag">Planned base</span> <span class="note">{imaginary.routes_note}</span></p>
+  {/if}
 
   {#each sides as group (group.side)}
     <h3 class="section-title caps" id="{uid}-{group.side}">{group.label}</h3>
@@ -93,7 +100,8 @@
     font-weight: 700;
   }
 
-  .facts {
+  .facts,
+  .not-held {
     margin: 0;
     color: var(--color-text-secondary);
     font-size: var(--size-step);

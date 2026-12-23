@@ -398,9 +398,9 @@ scrolls as a whole, in the order the columns list them, left first.
 
 | Mode | Left column | Right column |
 |---|---|---|
-| none | The grab prompt, across both columns | |
-| refused | The refusal and the grab prompt, across both columns | |
-| planning | Item, then Targets | Blocked for this craft (a disclosure), then Route preview; the Start bar fixed at the column's foot |
+| none | The grab prompt, then *Plan without an item*, across both columns | |
+| refused | The refusal, the grab prompt, *Plan without an item* and the grabbed text, across both columns | |
+| planning | Item, *Plan without an item* folded away, then Targets | Blocked for this craft (a disclosure), then Route preview; the Start bar fixed at the column's foot |
 | guiding | Current step (with its End bar at the foot) | Item now, then History |
 
 At the minimum size (600 × 480, one column) planning reads Item, Targets,
@@ -439,7 +439,37 @@ at 960 × 680 and 600 × 480.
 "Nothing grabbed yet. To grab an item:" and two numbered steps, "In the
 game, hover the item and press `Ctrl+Alt+C`" and "Press `<hotkey>`, or press
 `Ctrl+V` in this window", the hotkey taken from the view. This is M3's empty
-state, unchanged.
+state. Under it stands the picker below.
+
+**Plan without an item** (`craft/PlanBase.svelte`,
+`crafting-helper-imaginary-base`): a craft on an item the player does not
+hold yet, chosen here rather than grabbed. A section headed "Plan without an
+item", the help line "Choose a base type to plan a craft on an item you do
+not hold yet, then look for that base on trade.", then:
+
+- **Item class**, a native select: "Choose a class", then the view's classes
+  (`craft.plan_base.classes`). Choosing one sends `plan_base { class, base:
+  null, level }`, because Rust then lists that class's base types; nothing is
+  planned yet. The select shows the view's class until the next view.
+- **Base type**, once a class is chosen: a filter field "Filter base types"
+  over a list of native radios in a box that scrolls past 168 px, since a
+  class can have over a hundred names. The chosen name is also written above
+  the filter, "Chosen: Sapphire Ring", where neither the filter nor the
+  scroll hides it. With no match: "No base type matches “<text>”."
+- **Item level**, a number field holding the view's level (82, the level at
+  which every tier can roll), with the help line "From 1 to 100. At 82 every
+  tier can roll." Empty is the default, shown as the placeholder.
+- **Plan this base**, the primary button here, which sends `plan_base {
+  class, base, level }`. Disabled, it says why beside it: "Choose an item
+  class first.", "Choose a base type first." or "The item level is a whole
+  number."
+
+The base type and the level are the page's own until that press, which sends
+one command. So an arrow key moving through the radios plans nothing on its
+way, and a view that changes neither (the prices arriving, a status) leaves
+both as the player set them. A level out of range is Rust's to refuse, in the
+status line. Planning moves the focus to the planned item's title, as any
+change of mode does.
 
 ### Mode refused: the grab cannot be planned
 
@@ -472,6 +502,21 @@ saying what the Forgemaster's Bench does with it (`The forge turns it into a
 random suffix, fractured.`): the copied line alone (`Forgemark — Unscalable
 Value`) does not. An item with no explicit modifier says "No explicit modifiers."
 Under the lists, the **Grabbed text** disclosure, closed.
+
+**An item nobody holds** (planned by *Plan without an item*; the view's
+`planning.imaginary`) is marked in words under its facts: the tag "Planned
+base", then Rust's `routes_note` ("You do not hold this item. These routes
+start from a white one: a base you buy gets its own routes when you grab
+it."). It has no grabbed text. The rest of planning is a grabbed item's:
+targets, blocked currencies, the route, its chance and cost.
+
+**Changing what is planned** (left, between the item and the targets). The
+picker of § "Mode none" folded into a disclosure, closed. On a grabbed item
+its summary is "Plan without an item" and its help line "Planning a base
+replaces the item above. Targets that still fit are kept."; on an item nobody
+holds, "Change the base or item level" and "Targets that still fit are
+kept.", with the planned base and level filled in. *Plan this base* is a
+secondary button there. While guiding there is none: the app refuses it.
 
 **Targets** (left, under the item). The heading "Targets" and the help
 line "T1 is the best tier; a floor keeps a roll at that tier or better.",
@@ -543,6 +588,12 @@ craft cannot keep at that tier is left unticked, without a message. After a
 grab that enters planning again, the list is the targets chosen before that
 still fit the new item, in their order while their side has room under its
 limit, then the new item's own modifiers not already in it that still fit.
+The one exception is the first successful grab after an item nobody holds:
+that is the bought base, and none of its own modifiers is ticked, since they
+are not what the craft was planned for. Only the planned targets that still
+fit it are kept, and the status line counts the dropped ones. A refused grab
+in between does not use this up, and the grab after it ticks an item's own
+modifiers as before.
 The list is Rust's; the page sends nothing for it, and unticking works
 as for any target. An item with no explicit modifier starts with none.
 
@@ -1033,8 +1084,12 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
   label, which since 1.0.2 names a tier a guaranteed currency lowers it
   to: `As high as possible (T2, T3 accepted)`.
 
-**The Start bar** (fixed at the right column's foot): the primary button
-**Start crafting**, which sends `accept_craft {}`, enabled only when the
+**The Start bar** (fixed at the right column's foot). On an item nobody holds
+its primary button is **Find a base on trade**, which opens the trade panel as
+the header's button does, and **Start crafting** stands after it as a
+secondary button, always disabled beside Rust's `start_off` ("There is no item
+to guide yet: buy the base, then grab it."). On a grabbed item: the primary
+button **Start crafting**, which sends `accept_craft {}`, enabled only when the
 view's `can_accept` is true; while it is disabled, a line beside it says
 why ("Pick a target first." with no target, "No route to start." with no
 route).
@@ -1488,6 +1543,7 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 
 | What | Form |
 |---|---|
+| An item nobody holds (`crafting-helper-imaginary-base`) | `planning.imaginary`: `routes_note`, `You do not hold this item. These routes start from a white one: a base you buy gets its own routes when you grab it.`, and `start_off`, `There is no item to guide yet: buy the base, then grab it.`; the status line `Planning without an item: Sapphire Ring, item level 82.`, and with a class alone `Rings: choose a base type.` |
 | Known odds | `~12% (8000 of 69500 weight, pre-1.0 weights from poe2db fetched 2026-12-17)`: the percent as an integer from 10 up, with one decimal from 1 to under 10, `under 1%` above 0 and under 1; then the basis in brackets. 100 % is `certain (<basis>)`. Since 1.0.1 a basis that counts poe2db's weights says they are from before 1.0 and when the page was fetched, and one that counts a weight from another source says `<n> of <m> tier weights from <source> read <date>` (none ships yet). A flux's and a Fracturing Orb's chance counts modifiers, not weights, and its basis says what it leaves out. Since 0.2.0 an exalt with Omen of Catalysing Exaltation shows the plain slam's numbers, its basis ending `, the catalyst's favour is not counted (Omen of Catalysing Exaltation)`: the helper reads no catalyst quality. Since 0.3.0 a Well of Souls reveal shows an estimate in the same form, its basis saying so, naming the not-established facts it rests on and, when an ordinary target counts, also giving that Exalted Orb draw's weight count and where its weights come from (`~12% (an estimate: the first option one of 12 exclusive suffix modifiers; …, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-17); …; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)`); it is styled like any other known odds |
 | Average tries (since 1.0.1) | a step line's `tries`, on a step the route repeats until it lands: `On average <n> tries.`, `<n>` the solver's expected tries for the step, one decimal under 10, a whole number from 10 up with a thousands separator past 999 (`On average 8.3 tries.`, `On average 145 tries.`). Null on a step taken once, a certain step and a step with unknown odds |
 | Route chance (since 1.0.1) | the preview's `chance`: `~<p> that the craft finishes, misses and loops counted (<label>)`, `<p>` in the odds' percent forms (`certain` without `~`), `<label>` the weakest link of every chance it counts, in the odds' own words for their sources (as the Blocker line ends): `an estimate: <what>`, then weights from Craft of Exile 2 (with poe2db's own where both are counted, joined by `; `), then `pre-1.0 weights from poe2db fetched <date>`. An estimate met only after a miss, on no step of the list, is `an estimate: a step reached after a miss has estimated odds`. Unknown: `unknown: step <n>, <instruction>, has odds unknown: <reason>. Up to step <n>, on average: <uses>.`; for a step of the list whose odds are known but whose chain is not (a loop that never ends), `unknown: step <n>, <instruction>: <reason>.`; for a step off the list, `unknown: a step off this list (<the blueprint's words>): <reason>.`; for a reason of the route's own (a listed route, more than <cap> states), `unknown: <reason>.` (`unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.`). The route select's short form is `~<p>`, `certain` or `chance unknown`. Since 1.0.2 the line itself is that short form, and what followed it is the route's `chance_detail`, shown on demand; the line shows the route's `chance_words`, the short form but `always finishes (misses are retried)` for a certain route with a step that can miss its first try, `always finishes` for one with none |
@@ -1542,7 +1598,12 @@ summaries), its disclosure "Average uses, <basis>" (the basis Rust's), and its b
 Since 1.0.4: the heading "Mark the missed modifier", its labels "Frees",
 "Then", "Risk", "Last" and "Cost", its disclosure "What it counts" and its
 buttons "Mark it and go on" and "Keep this route"; a forge step's labels
-"Final" and "Outcome". Since 1.0.5: the heading "Mark a modifier as a last
+"Final" and "Outcome". Since `crafting-helper-imaginary-base`: the heading
+"Plan without an item", its summaries "Plan without an item" and "Change the
+base or item level", its labels "Item class", "Base type", "Filter base types",
+"Chosen: <name>" and "Item level", its button "Plan this base", its help and
+reason lines (§ "Mode none", § "Mode planning"), and the tag "Planned base".
+Since 1.0.5: the heading "Mark a modifier as a last
 resort", the labels "Chance", "Miss" and "Final" in both offers and on a mark
 step, and the group heading "Bloodforged".
 Labels: "Filter modifiers",
@@ -1572,7 +1633,8 @@ text `Explore more crafting on Craft of Exile` (the owner's words) and an
 outward-arrow mark after it (hidden from screen readers); its accessible
 description is "Opens Craft of Exile in your web browser". It is styled as
 a secondary button (border, no accent fill), as Settings is, so it never
-competes with the area's one primary action (Start crafting, or the trade
+competes with the area's one primary action (Start crafting, on an item
+nobody holds Find a base on trade, or the trade
 panel's search button while that panel is open). Its click sends
 `open_craft_of_exile {}` with no arguments, and Rust opens its one fixed
 address, `https://beta.craftofexile.com/?game=poe2`, in the default
@@ -1589,7 +1651,11 @@ one button opens a trade site search for a **magic** item of that base
 carrying them, ranked by their rarity. Its one question is *"which magic
 bases on trade already carry what I want?"*. Since 1.0.1 it can instead
 search for a **rare** base with one chosen modifier **fractured**, the
-start of a Chaos reroll route (§ "The controls", Search for). The app sends the trade site
+start of a Chaos reroll route, or, since `crafting-helper-imaginary-base`,
+for a **base to finish this craft**: one that already carries some of the
+targets, cheapest first (measured on two links: owner, 2026-12-23; § "The
+controls", Search for). It takes one base
+type, several, or any of the class. The app sends the trade site
 nothing for it: Rust builds the link from its fixed prefix, the league
 (Settings, Trade) and the query, and the default browser loads it. The
 panel never buys, whispers, copies to the clipboard or touches the game.
@@ -1618,7 +1684,9 @@ in Rust's memory for this run, kept while the panel is closed (reopening
 shows it as it was) and never saved.
 
 Focus: opening moves focus to the panel's heading; closing, either way,
-moves it to the header's Find a base on trade button.
+moves it to the header's Find a base on trade button. Opened from the Start
+bar of an item nobody holds (§ "Mode planning"), it goes back to that button
+while it is still there.
 
 **Filled from the craft** (since 1.0.2). Opening the panel while a craft
 is planning or guiding with a target, Rust fills the selection: the
@@ -1627,7 +1695,9 @@ target the base offers and the site can search, at most 8, at its floor
 in force; the status line says how many and what was left out. An edited
 selection is kept across a close and reopen until the craft's class,
 base, targets or floors change. The page sends nothing new: the fill is
-Rust's answer to the same `set_trade_search` with `open: true`.
+Rust's answer to the same `set_trade_search` with `open: true`. From an item
+nobody holds, *Search for* arrives on "A base to finish this craft"; from a
+grabbed one, on the magic search as before.
 
 ### Layout
 
@@ -1639,12 +1709,12 @@ as the craft area's headings).
 
 | Width | Left column | Right column |
 |---|---|---|
-| from 880 px (960 × 680 by default) | Base, then Match, then League and the Trade link; the Search bar fixed at the column's foot | Modifiers |
-| below 880 px (down to 600 × 480) | Base, Modifiers, Match, League and the Trade link, in that order; the Search bar fixed at the window's foot above the status line | |
+| from 880 px (960 × 680 by default) | Base, Search for, then Match (or It must carry), then League and the Trade link; the Search bar fixed at the column's foot | Modifiers |
+| below 880 px (down to 600 × 480) | Base, Search for, Modifiers, Match (or It must carry), League and the Trade link, in that order; the Search bar fixed at the window's foot above the status line | |
 
-At 960 × 680 the left column's groups (three fields, two choices, the
-league line and a three-line link) fit without scrolling above the Search
-bar, and the right column holds the modifier list, which is the long part.
+At 960 × 680 the left column scrolls under the Search bar, which stays in
+view (its groups fitted without scrolling until the base types became a
+list), and the right column holds the modifier list.
 At 600 × 480 the Modifiers groups scroll together in a sunken box past
 200 px, so Match and the link are not a whole base's list away, and the
 Search bar stays in view, as the craft's Start bar does.
@@ -1662,11 +1732,12 @@ anywhere rather than overflow its box at 600 px.
 
 ### The controls
 
-Every change sends `set_trade_search { search: { open, class, base,
-item_level, picks: [{ mod_id, floor }], both_slots } }` with the **whole
-selection**, as `set_targets` sends the whole target list: `class` and
-`base` are `null` until chosen, `item_level` is `null` for none, `floor`
-is `null` for "Any tier". No field names an address, and the page sends
+Every change sends `set_trade_search { search: { open, class, bases,
+any_base, item_level, picks: [{ mod_id, floor }], both_slots, search_for,
+strength } }` with the **whole selection**, as `set_targets` sends the whole
+target list: `class` is `null` until chosen, `bases` is empty until one is
+and with `any_base`, `item_level` is `null` for none, `floor` is `null` for
+"Any tier". No field names an address, and the page sends
 no link. Rust validates and sends the next view; a refusal leaves the
 selection as it was and says why in the status line with `!`.
 
@@ -1677,11 +1748,21 @@ selection as it was and says why in the status line with `!`.
   order (Rust's names: "Rings", "Gloves", "Jewels", …). Choosing a class
   clears the base and the picks (Rust does it, and the status line says
   how many picks were cleared, so a slip of the select is not silent).
-- **Base type**, a native select labelled "Base type": "Choose a base",
-  then the chosen class's bases in the view's order ("Sapphire Ring").
-  Disabled until a class is chosen. Choosing another base keeps the picks
-  the new base offers and drops the rest; the status line says how many
-  were dropped (Rust's words).
+- **Base types**, a group of native checkboxes (one select of one base
+  until `crafting-helper-imaginary-base`). Before a class is chosen: "Choose
+  an item class to see its base types." Then **Any base type**, and under it
+  the class's base types in the view's order, in the list of § "Mode none"
+  (`components/BaseList.svelte`: the filter "Filter base types", the box that
+  scrolls past 168 px, "Chosen: Ancient Mitts, Bolstered Mitts" above them).
+  Checking a name adds it, unchecking drops it; checking *Any base type*
+  clears the names, and checking a name clears *Any base type*. Each box shows
+  the view's choice until the next view. At most **10**: then Rust's line `At
+  most 10 base types in one search.` shows above the list and the unchecked
+  names are disabled with it as their description. The modifiers offered are
+  those any chosen base rolls. A change keeps the picks still offered and
+  drops the rest, and with no base type left the picks are cleared; the status
+  line says how many (Rust's words). To move from one base to another without
+  losing the picks, check the new one before unchecking the old.
 - **Minimum item level**, a number field labelled "Minimum item level",
   with the help line "Optional. Empty searches any item level; a higher
   level reaches better tiers." It sends on change (Enter, or leaving the
@@ -1734,6 +1815,11 @@ is one line:
   "default" after the number, as an outlined caption-size tag (the
   "target" tag's style), never a colour or a mark alone.
 
+With several base types or any, a row that not all of them can roll says so
+under its text, picked or not, as the checkbox's description: "Not on Barbed
+Bracers", or with any base type the kinds of base, "Not on these kinds of
+base: Evasion; Energy Shield" (the view's `lacked_by`).
+
 A picked row adds, under its text:
 
 - its **floor select**, labelled "Floor for <modifier text>", whose
@@ -1765,11 +1851,13 @@ cannot pick. A base with none leaves the disclosure out.
 
 **Search for** (since 1.0.1; a group headed "Search for", a native radio
 group in the Base column, under Minimum item level): "A magic base" (the
-default, the search as it was) and "A rare base with a fractured
-modifier", each with a muted line under its label, "Carries your picks;
-you craft it from magic." and "Has your one pick fractured, so a Chaos
-reroll keeps it.". Its value rides in `set_trade_search` as `fractured`
-(`false` by default). In 1.0.1 the fractured choice carried a tag saying
+default, the search as it was), "A rare base with a fractured modifier" and,
+since `crafting-helper-imaginary-base`, "A base to finish this craft", each
+with a muted line under its label, "Carries your picks; you craft it from
+magic.", "Has your one pick fractured, so a Chaos reroll keeps it." and
+"Already carries one or more of your picks; you craft the rest.". Its value
+rides in `set_trade_search` as `search_for` (`magic`, `fractured` or
+`craft_start`; a `fractured` switch before). In 1.0.1 the fractured choice carried a tag saying
 its results were not yet checked, and a line saying what to check; the owner
 checked the search on 2026-12-18 ("it does work, just tested it"), and
 1.0.2 drops both, so the choice is its name and its line like the magic
@@ -1792,6 +1880,25 @@ In the fractured mode:
   row's tooltip and the checkbox's description;
 - the weights, the floors, the item level and the league work as in the
   magic search, and the link and the Search button are the same controls.
+
+In the search for a **base to finish this craft**, the Match group gives its
+place to **It must carry**, a native radio group sent as `strength`:
+
+- "At least one of them" ("Any one of your picks, however common.");
+- "As good as the hardest one", the default ("One of your picks or more,
+  together worth your hardest one.");
+- "Two or more" ("Two of your picks, together worth your hardest one.").
+
+Under it Rust's count line says what is asked for, what the minimum sum means
+and that results come cheapest first, and Rust's `search_notes` follow, a line
+each: a rarity left out or a route not found, why there is no minimum sum, and
+what to look at before buying. The Modifiers' help line then says "The trade
+site shows a result's total of them as its Weighted Sum." where the other
+searches say the search ranks by the weights.
+
+With **any base type**, Rust's `skip_line` stands under the count line in
+every mode when the site still shows kinds of base that cannot roll every
+pick, naming them to skip.
 
 **Match** (a group headed "Match", a native radio group): "Both slots"
 (the default) and "At least one", each with a muted line under its label
@@ -1819,7 +1926,10 @@ link", then the link in a **read-only** multi-line field (a `textarea` with
 anywhere, focusable and selectable so the keyboard can scroll it), and the
 help line "Select it and press Ctrl+C to copy it." The page never makes
 it a link: no `<a href>`, no `window.open`, no change of `location`; the
-app writes nothing to the clipboard.
+app writes nothing to the clipboard. With a search for each base type the
+links are folded into one closed disclosure, "Trade links: <n>", each field
+labelled "Trade link for <base type>", under the help line "Select one and
+press Ctrl+C to copy it."
 
 **The Search bar**: the window's primary button for as long as the panel
 is open, **Search on the trade site**, with an outward-arrow mark after
@@ -1830,13 +1940,28 @@ the default browser. It is enabled only when the view says a search can
 be opened; while disabled, the line beside it says why, as Rust sends it.
 A failure to open shows in the status line with `!`.
 
+**A search for each base type.** One link names one base type (as far as
+anything read of the site's search shows; a static reading), so with several
+(or with any jewel, where only some kinds fit) the bar holds a button for each
+of the view's `searches` in place of that one button: the line "One search for
+each base type:", then "Search <base type>" with the same outward arrow and
+description, side by side while they fit. Each sends `open_trade_base { base
+}`, the name alone, and opens one page. A base type that cannot take the picks
+is not dropped: its button is disabled beside Rust's reason (`Cannot roll #%
+increased Armour.`), which is also its description. In the search for a base
+to finish the craft each button has Rust's `asks` beside it (`Rare only, a sum
+of 262 or more`), since the bases may differ. They are equal choices, so they
+are secondary buttons and the bar has no primary one. They scroll past four
+rows, and past two below 880 px, so ten of them never take the pane.
+
 ### Each state
 
 - **No class** (the panel just opened, the default): Item class on
-  "Choose a class", Base type disabled; the Modifiers column says "Choose
+  "Choose a class", Base types saying "Choose an item class to see its base
+  types."; the Modifiers column says "Choose
   an item class to see its modifiers."; no count line, no link; the
   Search button disabled beside Rust's `Choose an item class.`
-- **No base**: a class chosen, Base type on "Choose a base"; Modifiers
+- **No base**: a class chosen, no base type checked; Modifiers
   says "Choose a base type to see its modifiers."; disabled beside
   `Choose a base type.`
 - **No pick**: the base's rows, each with its weight, none checked; no
@@ -1867,6 +1992,16 @@ A failure to open shows in the status line with `!`.
 - **Fractured, several picks**: the same, with the Search button disabled
   beside Rust's `! A fractured search takes one modifier: remove <n>.` and
   no link; the picks are all kept.
+- **A base to finish this craft** (`trade-craft-start`): the panel opened from
+  an item nobody holds: the third choice, It must carry on "As good as the
+  hardest one", the count line, the notes, the link and the Search button.
+- **Several base types** (`trade-several-bases`): a button for each in the
+  Search bar, one greyed with its reason, the links folded away.
+- **Any base type** (`trade-any-base`): one link and the one Search button, the
+  kinds of base to skip named under the count line.
+- **Any base type, none fits** (`trade-any-none-fits`): no link; disabled
+  beside Rust's `! No Gloves base can roll all 2 modifiers together: remove
+  one.`
 
 ### The trade panel's Rust-produced copy
 
@@ -1884,6 +2019,13 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Count line | `The search asks for two: one prefix and one suffix.`, `The search asks for at least one of your picks.`, `Your picks are all suffixes and a magic item holds one, so the search asks for one.` (prefixes alike) |
 | Why there is no link | `Choose an item class.`, `Choose a base type.`, `Pick at least one modifier.`, `! Too many modifiers for one link: remove one.` |
 | Pick limit | `At most 8 modifiers in one search.` |
+| Base limit | `At most 10 base types in one search.` |
+| Base to finish the craft, count line | `The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The sum reads as random adds already done for you. Results come cheapest first.`; `a magic base` or `a magic or rare base` alike, `at least two of your picks, each at its floor or better`, `a least weighted sum, for each base type its own` when they differ, no sum in "At least one of them", and `The odds of these modifiers are not known, so each counts the same` with a default weight |
+| Base to finish the craft, notes | `Magic bases are left out: not every one of your picks can start this craft on one.`, `No route was found from a base with one of your picks: check the routes after you grab the base you buy.`, then always `Before you buy, look at the base's other modifiers: the search does not ask for free slots, and a low tier of one of your picks still adds a little to the sum but blocks that modifier.`; a note of some base types alone starts with the name |
+| What one base type's search asks for | `Rare only, a sum of 262 or more`, `Magic only`, `Magic or rare` |
+| Why a base type has no search | `Cannot roll #% increased Armour.` |
+| Kinds of base to skip | `Skip these in the results, which cannot roll every pick: Armour and Evasion; Armour and Energy Shield.` |
+| Any base, none fits | `! No Gloves base can roll all 2 modifiers together: remove one.` |
 | League | the saved league's id (`Conquerors of Wraeclast`) |
 | League note (since 1.0.1) | `The saved league is not in the current list and may have ended.`; null while a list holds the league. It names no league |
 | The link | `https://www.pathofexile.com/trade2/search/poe2/<league>?q=<query>`, both percent-encoded |
@@ -1893,17 +2035,26 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 ### The trade panel's UI-owned copy
 
 Buttons: "Find a base on trade", "Back to the craft", "Search on the trade
-site", "Change". Headings and labels: "Find a base on trade", "Base",
-"Item class", "Base type", "Minimum item level", "Modifiers", "Filter
+site", "Search <base type>", "Change". Headings and labels: "Find a base on
+trade", "Base", "Item class", "Base types", "Any base type", "Filter base
+types", "Chosen: <names>", "One search for each base type:", "Trade links:
+<n>", "Trade link for <base type>", "Minimum item level", "Modifiers", "Filter
 modifiers", "Prefixes", "Suffixes", "<n> picked", "Floor for <modifier
 text>", the tag "default", "Not searchable on trade: <n>", "prefix",
 "suffix", "Match", "Both slots", "At least one", "League", "Trade link",
 and since 1.0.1 "Search for", "A magic base", "A rare base with a
 fractured modifier", and the lines "Carries your picks; you craft it
 from magic." and "Has your one pick fractured, so a Chaos reroll keeps
-it." (1.0.1's tag on the fractured choice and its line are gone since
+it.", and since `crafting-helper-imaginary-base` "A base to finish this
+craft", "Already carries one or more of your picks; you craft the rest.", "It
+must carry", "At least one of them", "As good as the hardest one", "Two or
+more" and their three lines (§ "The controls"), "Not on <base types>" and "Not
+on these kinds of base: <kinds>" (1.0.1's tag on the fractured choice and its line are gone since
 1.0.2).
-Placeholders, hints and help: "Choose a class", "Choose a base", "Optional.
+Placeholders, hints and help: "Choose a class", "Choose an item class to see
+its base types.", "No base type matches “<text>”.", "Select one and press
+Ctrl+C to copy it.", "The trade site shows a result's total of them as its
+Weighted Sum.", "Optional.
 Empty searches any item level; a higher level reaches better tiers." (no
 floor picked), "Optional. Empty searches item level <n> and up, which your
 tier floors need; a higher level reaches better tiers." (a suggestion
@@ -2129,6 +2280,8 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `craft-mark-offer`, `craft-mark-step`, `craft-forge` (since 1.0.4) | A missed reveal with the offer to mark it (cost off); the offer taken, the mark step current and the history empty; the forge step with its final warning and one Bloodmark's outcome |
 | `craft-last-resort-offer`, `craft-last-resort-step`, `craft-forge-awaited` (since 1.0.5) | The prefixes full with a target missing, and the last-resort offer (cost off); the offer taken, the mark step current with its chance, miss and final warning; the Forgemark on the item, named, and the forge its target waits for, whose miss ends the craft |
 | `craft-bloodforged-target` (since 1.0.5) | An amulet with a Bloodforged modifier chosen: the picker's last group with its note, every other row disabled with its reason, `odds unknown` for it in the picker, the chosen list, the route's target list and its mark and forge steps |
+| `craft-imaginary` (`crafting-helper-imaginary-base`) | A white Sapphire Ring at item level 82 planned without an item, no target yet: "Planned base" and the note under its facts, the picker folded under it, *Find a base on trade* the main button, Start crafting disabled with Rust's reason |
+| `craft-imaginary-targets` (`crafting-helper-imaginary-base`) | The same with the three resistances as targets: the route, chance and tries a white ring has; Start crafting still disabled |
 | `grab-unknown-mark` (since 1.0.5) | A mark in a wording the helper does not know: the item refused, the line quoted and where to report it |
 | `trade-empty` | The trade panel just opened over a planning craft: no class chosen, the Search button disabled with `Choose an item class.` |
 | `trade-picking` | Rings, Sapphire Ring, item level 75, one prefix and one suffix picked at Any tier, Both slots: the count line asks for two, every row's weight (each suffix's the default, with the picked one's reason), the link shown, Search enabled |
@@ -2137,6 +2290,11 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `trade-floor` | Boots, Bangled Sandals, the item level blank, movement speed picked at least T2: the field's placeholder `65`, the help line saying the search uses item level 65 and up, the link's item-level filter 65 |
 | `trade-refused` | After `trade-picking`, a `set_trade_search` naming a base the class does not have: `!` the reason in the status line, the selection and the link kept |
 | `trade-fractured` (since 1.0.1) | "A rare base with a fractured modifier" with one pick: no Match group, the count line asking for it fractured, the link shown, rows without a fractured stat disabled with their reason |
+| `trade-from-craft` (since 1.0.2) | The panel opened over a planning craft and filled from it: the three resistances at their floors, leading as "From the craft" |
+| `trade-craft-start` (`crafting-helper-imaginary-base`) | Opened over an item nobody holds, four targets at T3: "A base to finish this craft", It must carry on "As good as the hardest one", the count line with the sum, the note that magic bases are left out and what to look at before buying |
+| `trade-several-bases` (`crafting-helper-imaginary-base`) | Three Gloves base types, two picks: a button for each, Barbed Bracers' greyed beside `Cannot roll #% increased Armour.`, two links folded away, that row's "Not on Barbed Bracers" |
+| `trade-any-base` (`crafting-helper-imaginary-base`) | The same picks with *Any base type*: one link by the class, the kinds of base to skip |
+| `trade-any-none-fits` (`crafting-helper-imaginary-base`) | Any Gloves with two picks no kind of base rolls together: no link, the Search button disabled beside `!` the reason |
 | `prices-asking`, `prices-ready`, `prices-none` (`crafting-helper-1-0-cost`) | *Show average cost* saved on and nothing grabbed: the price request in flight, read, and failed. The page draws nothing of them without a route |
 | `cost-priced` | The fractured target's Chaos reroll, priced: the Cost line per attempt, the thin mark, the stamp, the empty Base price field, each step's cost |
 | `cost-compared` | Both reroll routes priced: the recommendation compares cost per finished item, the base not counted |
@@ -2236,7 +2394,20 @@ none.
   the app, carries no such mark and says whether the panel is open
   (`aria-pressed`).
 - Opening the trade panel moves focus to its heading; closing it moves
-  focus back to the header's Find a base on trade button.
+  focus back to the button that opened it, the header's or the Start bar's
+  (the header's when that one is gone).
+- *Plan without an item* is native controls in tab order: the class select,
+  the filter, the base types as one radio group (one tab stop, the arrow keys
+  move in it and send nothing), the level, Plan this base. The disabled button
+  says why in text beside it. An item nobody holds is told by the words
+  "Planned base" and Rust's note, not by a colour.
+- The trade panel's base types are native checkboxes in a labelled group,
+  *Any base type* first, each a tab stop that Space toggles; the filter before
+  them shortens the way, and "Chosen: …" names what is checked. At the limit
+  the disabled ones are described by Rust's line.
+- The buttons of several base types are a group labelled by its line. Each
+  names its base type and says it opens the web browser; a disabled one is
+  described by its reason, which also stands beside it.
 - The trade panel's modifier rows are checkboxes in two labelled groups;
   each row's weight sits inside its label, so a screen reader hears "+# to
   maximum Life, weight 12.4" (", default" after a default weight). Rows
@@ -2264,7 +2435,8 @@ none.
   offer (since 1.0.5) are each a group labelled by its heading, which
   describes both its buttons; the cost and chance disclosures are
   native `details`. Announcement and focus are the better route's.
-- A disabled Start crafting says why in text beside it.
+- A disabled Start crafting says why in text beside it, on an item nobody
+  holds too, where the reason is Rust's.
 - End craft's in-place question is a group with its sentence as the label;
   focus moves to its Keep crafting button when it opens, so a second
   Enter does not end the craft.
@@ -2340,6 +2512,8 @@ on, the Exile theme's well texture counted as its `--color-panel-bg`):
 | `craft/Targets.svelte` | `.target-text` | `--color-text-primary` | `--color-panel-raised` |
 | `craft/ItemPanel.svelte` | `.item-title` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/ItemPanel.svelte` | `.line` | `--color-text-primary` | `--color-panel-bg` |
+| `components/BaseList.svelte` | `.names` | `--color-text-primary` | `--color-panel-bg` |
+| `components/BaseList.svelte` | `.name` | `--color-text-primary` | `--color-panel-sunken` |
 | `trade/TradeModifiers.svelte` | `.name` | `--color-text-primary` | `--color-panel-sunken` |
 | `trade/TradeModifiers.svelte` | `.weight` | `--color-text-primary` | `--color-panel-sunken` |
 | `overlay/Overlay.svelte` | `.instruction` | `--color-text-primary` | `--color-panel-bg` |
@@ -2393,8 +2567,9 @@ the Settings window) set two rules, each pinned by a page test in
   row, which centres it on the text's line (`align-items: center`); the
   box drops the browser's own margins, so it starts on the group heading's
   edge, and its name starts two space units (8 px) after it. The currency
-  picker's entries, its "Blocked only" toggle, the target choices and the
-  trade panel's modifier rows all follow it.
+  picker's entries, its "Blocked only" toggle, the target choices, the base
+  types (radios and checkboxes) and the trade panel's modifier rows all
+  follow it.
 
 Fixed by the review:
 
