@@ -1,17 +1,31 @@
 //! Forgemarks and Bloodmarks in the craft window
-//! (docs/models/crafting-slots-spec.md, "Marks as recovery";
-//! docs/crafting-helper/ui-design.md § "Mode guiding"): the offer to turn a
-//! missed modifier into one, the words of the steps that leave, risk and
-//! finish them, and what the screen watch is told of a step. What is
-//! offered, risked and forged is the engine's; only the words are made
-//! here. These marks are not the Mark of the Abyssal Lord, so no line says
-//! a bare "the mark".
+//! (docs/models/crafting-slots-spec.md, "Marks as recovery", "The
+//! last-resort mark" and "A Bloodforged target";
+//! docs/crafting-helper/ui-design.md § "Mode guiding"): the offers to turn a
+//! modifier into one, the words of the steps that leave, risk and finish
+//! them, how one on a grabbed item is named, and what the screen watch is
+//! told of a step. What is offered, risked and forged is the engine's, and so
+//! is every warning that a mark is final; only the other words are made here.
+//! These marks are not the Mark of the Abyssal Lord, so no line of the app's
+//! says a bare "the mark".
 //!
-//! - **The offer** ([`Offered`]): after a kept outcome, while the guide is
+//! - **The offers** ([`Offered`]): after a kept outcome, while the guide is
 //!   active or stuck, `ch_engine::Engine::mark_offer` says whether the
 //!   craft's marks switch, off when a craft starts, would make a mark step
-//!   the next one. Taking it ([`Offered::take`]) turns the switch on in the
-//!   guide itself, so it holds for this craft alone.
+//!   the next one; where it would not, `Engine::last_resort_offer` (1.0.5)
+//!   asks the same of the last-resort switch. One is up at a time, the
+//!   recovery first: it frees a place, and the last resort is a gamble that
+//!   ends the craft on a miss. Taking one ([`Offered::take`]) turns its
+//!   switch on in the guide itself, so it holds for this craft alone. A last
+//!   resort without a route is not offered, and `diag.log` holds the engine's
+//!   reason (`ch_engine::NoRemainder`): the route is planned again once it is
+//!   taken, and there would be none, or one that begins with another step.
+//! - **A mark on a grabbed item** ([`bench_mark_view`]): a Forgemark by its
+//!   grade, a Bloodmark, and what the forge does with it. One in a wording
+//!   `ch-item` does not know refuses the item ([`UNKNOWN_MARK`]). A
+//!   bare Forgemark whose grade the engine does not know
+//!   (`ch_engine::unknown_grade`) is planned with, and says so with the same
+//!   request to report its line.
 //! - **What the watch is told** ([`step_change`]): the most explicit
 //!   modifiers the step can add and remove, from its chosen action, as the
 //!   guide itself expects them (`ch-engine`'s `effect_misfit`), so a hover
@@ -24,76 +38,158 @@ use ch_engine::ch_blueprint::{Goal, Side};
 use ch_engine::ch_data::Odds;
 use ch_engine::ch_item::Item;
 use ch_engine::{
-    catalogue_item, ChosenAction, Engine, ForgeStep, ForgedMark, FreedPlace, Guide, MarkOffer,
-    Marking, Next, Route, Started, Status, StepView, SwapMod,
+    catalogue_item, unknown_grade, ChosenAction, Engine, ForgeStep, ForgedMark, FreedPlace, Guide, LastResort,
+    MarkOffer, Marking, Next, Route, Started, Status, StepView, SwapMod, Target,
 };
 use ch_engine::{BenchMark, MarkLoss};
+use ch_engine::ch_item::{Forgemark, Modifier};
 use ch_watch::{MostChange, StepChange};
 
 use crate::craft::{
-    currency_name, hits_in_total, mod_text, odds_percent, route_cost_view, side_word,
+    currency_name, hits_in_total, mod_text, odds_detail, odds_percent, route_cost_view, side_word,
     step_instruction, uses_words, word_list, Costing,
 };
-use crate::view::{ForgeStepView, MarkCostView, MarkOfferView, MarkRiskView};
+use crate::view::{
+    BenchMarkView, ForgeStepView, LastResortOfferView, LastResortStepView, MarkCostView,
+    MarkOfferView, MarkRiskView,
+};
 
-/// The sentence the status line ends with after an outcome that raised the
-/// offer: the overlay shows nothing of it.
-pub const OFFER_POINTER: &str = "A Bloodmark is offered in the helper's window.";
+/// The status line once the offer to mark a missed modifier is taken.
+pub const MARKS_ON: &str =
+    "Marking missed modifiers is on for this craft. This craft's history is cleared.";
 
-/// The status line once the offer is taken.
-pub const MARKS_ON: &str = "Bloodmarks are on for this craft. This craft's history is cleared.";
+/// The status line once the last-resort offer is taken (1.0.5).
+pub const LAST_RESORT_ON: &str = "Last resort is on for this craft. This craft's history is cleared.";
 
-/// The offer's Risk line when no later step of its route could take one.
-/// That route assumes every step hits, so a removal only a miss leads to is
-/// not in it; the step itself says so when the guide reaches it.
-pub const NO_RISK: &str = "If every step hits, no later step can take the Bloodmark. A step after a miss might, and says so when it comes.";
-
-/// What the offer's note always says.
+/// What the note of the offer to mark a missed modifier always says.
 pub const OFFER_NOTE: &str = "Nothing is marked unless you choose. Choosing it holds for this craft only: the route is planned again from this item, and this craft's history is cleared.";
 
-/// The offer's Cost line with *Show average cost* off.
-pub const OFFER_COST_OFF: &str =
-    "Off. Turn on Show average cost in Settings to see what finishing costs with the Bloodmark and without it.";
+/// What the last-resort offer's note always says.
+pub const LAST_RESORT_NOTE: &str = "Nothing is marked unless you choose. Choosing it holds for this craft only: the route is planned again from this item, a later last resort is a step of it without a second offer, and this craft's history is cleared.";
+
+/// Beside the picker's Bloodforged rows (1.0.5): how one is made, and that
+/// the choice turns the craft's last-resort switch on
+/// (`ch_engine::needs_last_resort`).
+pub const BLOODFORGED_NOTE: &str = "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft.";
+
+/// The request to report a mark's line that has just been quoted, and where
+/// (1.0.5): after a wording `ch-item` does not know, and after a bare
+/// Forgemark whose grade is not known.
+pub const REPORT_LINE: &str = "Please report that line, so the helper can learn it: github.com/S-Borkowski/ExilePact2/issues";
+
+/// After the engine's refusal of an item with a mark in a wording `ch-item`
+/// does not know, which quotes the line (1.0.5): what that means;
+/// [`REPORT_LINE`] follows it. The Greater and the Perfect Forgemark's wordings are
+/// assumed, so one that copies in words `ch-item` does not know ends here;
+/// one that copied as the bare `Forgemark` would be read as plain instead at
+/// item level 64 or below and on a Jewel, and as of an unknown grade above it
+/// ([`bench_mark_view`]).
+pub const UNKNOWN_MARK: &str = "Nothing is planned on this item, because the helper would have to guess what the forge makes of it.";
 
 /// The offer raised by the last kept outcome, with the rest of the guide's
 /// own route from the same item for its cost.
 #[derive(Debug, Clone)]
 pub(crate) struct Offered {
-    offer: MarkOffer,
+    kind: Offer,
+    /// The mark step that would be next.
+    step: StepView,
+    /// The route from it to the forge.
+    remainder: Route,
     rest: Option<Route>,
 }
 
+/// Which switch the offer turns on.
+#[derive(Debug, Clone)]
+enum Offer {
+    /// The marks switch: a missed modifier is marked, and `retry` is the
+    /// step that uses the place it frees.
+    Missed { retry: Box<StepView> },
+    /// The last-resort switch.
+    LastResort,
+}
+
 impl Offered {
-    /// What turning the marks switch on gives `guide` on `item`: `None` on a
-    /// guide that waits for no step, and where the engine offers nothing.
+    /// What turning the marks switch on gives `guide` on `item`, else what
+    /// the last-resort switch does: `None` on a guide that waits for no step,
+    /// and where the engine offers nothing.
     pub(crate) fn new(engine: &Engine, guide: &Guide, item: &Item) -> Result<Option<Offered>, String> {
         if !matches!(guide.status, Status::Active | Status::Stuck { .. }) {
             return Ok(None);
         }
-        let offer = engine.mark_offer(guide, item).map_err(|e| e.to_string())?;
+        let raised = |kind, step, remainder| {
+            Ok(Some(Offered {
+                kind,
+                step,
+                remainder,
+                rest: engine.remainder(guide, item).ok(),
+            }))
+        };
         // Kept only when it can be shown whole: what is pointed at is there.
         let whole = |o: &MarkOffer| {
             o.step.marking.is_some() && o.step.action.is_some() && forge_of(&o.remainder.steps).is_some()
         };
-        Ok(offer.filter(whole).map(|offer| Offered {
-            offer,
-            rest: engine.remainder(guide, item).ok(),
-        }))
+        let missed = engine.mark_offer(guide, item).map_err(|e| e.to_string())?;
+        if let Some(o) = missed.filter(whole) {
+            return raised(Offer::Missed { retry: Box::new(o.retry) }, o.step, o.remainder);
+        }
+        let Some(o) = engine.last_resort_offer(guide, item).map_err(|e| e.to_string())? else {
+            return Ok(None);
+        };
+        let Some(remainder) = o.remainder else {
+            let why = o.no_remainder.map_or("it has no route".to_string(), |why| why.to_string());
+            return Err(format!("a last resort is next, but {why}"));
+        };
+        if o.step.last_resort.is_none() || o.step.action.is_none() {
+            return Err("a last resort is next, but its step names no modifier or no currency".to_string());
+        }
+        raised(Offer::LastResort, o.step, remainder)
     }
 
-    /// The currency the offer spends, by id, for `diag.log`.
-    pub(crate) fn currency(&self) -> &str {
-        self.offer.step.action.as_ref().map_or("none", |a| a.uses.as_str())
+    /// The `diag.log` line of the outcome that raised it: the currency by id.
+    pub(crate) fn raised_line(&self) -> String {
+        let currency = self.step.action.as_ref().map_or("none", |a| a.uses.as_str());
+        match self.kind {
+            Offer::Missed { .. } => format!("craft: mark offered: {currency}"),
+            Offer::LastResort => format!("craft: last resort offered: {currency}"),
+        }
     }
 
-    /// The guide with the marks switch on, planned again from the item: the
-    /// offer's route, on its mark step. Not `Engine::start_with_marks`: a
+    /// The sentence the status line ends with after an outcome that raised
+    /// the offer: the overlay shows nothing of it.
+    pub(crate) fn pointer(&self) -> String {
+        let last = match self.kind {
+            Offer::Missed { .. } => "",
+            Offer::LastResort => "last-resort ",
+        };
+        format!("A {last}{} is offered in the helper's window.", self.kind_word())
+    }
+
+    /// Once it is taken, the `diag.log` line and the status line.
+    pub(crate) fn taken(&self) -> (&'static str, &'static str) {
+        match self.kind {
+            Offer::Missed { .. } => ("craft: marks on", MARKS_ON),
+            Offer::LastResort => ("craft: last resort on", LAST_RESORT_ON),
+        }
+    }
+
+    /// `Forgemark` or `Bloodmark`: what its step leaves.
+    fn kind_word(&self) -> &'static str {
+        let leaves = (self.step.marking.as_ref().map(|m| m.leaves))
+            .or(self.step.last_resort.as_ref().map(|l| l.leaves));
+        kind_word(leaves.unwrap_or(MarkKind::Forgemark))
+    }
+
+    /// The guide with the offer's switch on, planned again from the item: the
+    /// offer's route, on its mark step. Not `Engine::start_with`: a
     /// route that starts on a Magic item no longer starts on the Rare one it
     /// made. The engine's refusal of the step, in its words, otherwise.
     pub(crate) fn take(&self, engine: &Engine, guide: &Guide, item: &Item) -> Result<Started, String> {
         let mut guide = guide.clone();
-        guide.marks = true;
-        guide.step.clone_from(&self.offer.step.id);
+        match self.kind {
+            Offer::Missed { .. } => guide.marks = true,
+            Offer::LastResort => guide.last_resort = true,
+        }
+        guide.step.clone_from(&self.step.id);
         guide.tries = 0;
         // The offer's route binds afresh.
         guide.bindings.clear();
@@ -101,18 +197,83 @@ impl Offered {
         let step = engine.current(&guide, item).map_err(|e| e.to_string())?;
         Ok(Started {
             guide,
-            route: self.offer.remainder.clone(),
+            route: self.remainder.clone(),
             next: Next::Step {
                 step: Box::new(step),
             },
         })
     }
 
-    /// The offer in the page's words, with *Show average cost* on the cost
-    /// of both ways to finish (`costing`).
+    /// With *Show average cost* on (`costing`), what finishing costs with
+    /// the offer's mark and without it.
+    fn costs(&self, costing: Option<&Costing>) -> [Option<MarkCostView>; 2] {
+        let cost = |label: String, route: Option<&Route>| {
+            let c = route_cost_view(route?, &[], costing?, None)?;
+            Some(MarkCostView {
+                label,
+                text: c.text,
+                detail: c.detail.into_iter().chain(c.thin).collect(),
+            })
+        };
+        [
+            cost(format!("With the {}", self.kind_word()), Some(&self.remainder)),
+            cost("This route without it".to_string(), self.rest.as_ref()),
+        ]
+    }
+
+    /// The Cost line with *Show average cost* off.
+    fn cost_off(&self, costing: Option<&Costing>) -> Option<String> {
+        costing.is_none().then(|| {
+            format!(
+                "Off. Turn on Show average cost in Settings to see what finishing costs with the {} and without it.",
+                self.kind_word()
+            )
+        })
+    }
+
+    /// The last-resort offer in the page's words, with *Show average cost*
+    /// on the cost of both ways to finish (`costing`); `None` on the other
+    /// offer.
+    pub(crate) fn last_resort_view(
+        &self,
+        guide: &Guide,
+        costing: Option<&Costing>,
+    ) -> Option<LastResortOfferView> {
+        let Offer::LastResort = self.kind else {
+            return None;
+        };
+        let mark = self.step.last_resort.as_ref()?;
+        let action = self.step.action.as_ref()?;
+        let forge = last_resort_step(&self.step, &guide.targets)?;
+        let [marked, kept] = self.costs(costing);
+        Some(LastResortOfferView {
+            blueprint: guide.blueprint.clone(),
+            lead: format!(
+                "{} turns {} into a {}.",
+                uses_words(action),
+                last_resort_words(mark),
+                mark_name(mark.leaves, action)
+            ),
+            chance: forge.chance,
+            chance_detail: forge.chance_detail,
+            miss: forge.miss,
+            warning: mark.warning.clone(),
+            marked,
+            kept,
+            cost_off: self.cost_off(costing),
+            note: LAST_RESORT_NOTE.to_string(),
+        })
+    }
+
+    /// The offer to mark a missed modifier in the page's words, with *Show
+    /// average cost* on the cost of both ways to finish (`costing`); `None`
+    /// on the last-resort offer.
     pub(crate) fn view(&self, guide: &Guide, item: &Item, costing: Option<&Costing>) -> Option<MarkOfferView> {
-        let marking = self.offer.step.marking.as_ref()?;
-        let action = self.offer.step.action.as_ref()?;
+        let Offer::Missed { retry } = &self.kind else {
+            return None;
+        };
+        let marking = self.step.marking.as_ref()?;
+        let action = self.step.action.as_ref()?;
         let kind = kind_word(marking.leaves);
         let frees = match marking.frees {
             FreedPlace::Desecrated => "one desecrated place, so a bone fits again",
@@ -121,35 +282,39 @@ impl Offered {
             }
         };
         let mut risks = Vec::new();
-        later_risks(self.offer.remainder.steps.get(1..).unwrap_or_default(), &mut risks);
+        later_risks(self.remainder.steps.get(1..).unwrap_or_default(), &mut risks);
         if risks.is_empty() {
+            // The route assumes every step hits, so a removal only a miss
+            // leads to is not in it; the step itself says so when the guide
+            // reaches it.
             risks.push(MarkRiskView {
-                text: NO_RISK.to_string(),
+                text: format!(
+                    "If every step hits, no later step can take the {kind}. A step after a miss might, and says so when it comes."
+                ),
                 warning: false,
             });
         }
-        let bench = forge_of(&self.offer.remainder.steps)?;
-        let cost = |label: &str, route: Option<&Route>| {
-            let c = route_cost_view(route?, &[], costing?, None)?;
-            Some(MarkCostView {
-                label: label.to_string(),
-                text: c.text,
-                detail: c.detail.into_iter().chain(c.thin).collect(),
-            })
-        };
+        let (bench, _) = forge_of(&self.remainder.steps)?;
+        let [marked, kept] = self.costs(costing);
         Some(MarkOfferView {
             blueprint: guide.blueprint.clone(),
-            lead: format!("{} turns {} into a {kind}.", uses_words(action), marked_words(marking)),
+            lead: format!(
+                "{} turns {} into a {}.",
+                uses_words(action),
+                marked_words(marking),
+                mark_name(marking.leaves, action)
+            ),
             frees: format!(
                 "The item's {frees}. The {kind} keeps the {} slot.",
                 side_word(marking.side)
             ),
-            retry: format!("{}.", step_instruction(&self.offer.retry, item, &guide.targets)),
+            retry: format!("{}.", step_instruction(retry, item, &guide.targets)),
             risks,
-            last: format!("{}. {}", bench.0, bench.1.warning),
-            marked: cost(&format!("With the {kind}"), Some(&self.offer.remainder)),
-            kept: cost("This route without it", self.rest.as_ref()),
-            cost_off: costing.is_none().then(|| OFFER_COST_OFF.to_string()),
+            last: format!("{bench}."),
+            warning: marking.warning.clone(),
+            marked,
+            kept,
+            cost_off: self.cost_off(costing),
             note: OFFER_NOTE.to_string(),
         })
     }
@@ -197,6 +362,95 @@ fn kind_word(kind: MarkKind) -> &'static str {
     }
 }
 
+/// The mark a currency leaves, a Forgemark by its grade: the currency's
+/// minimum modifier level tells it, as the engine tells it
+/// (`forgemark-grade-wording`): none for the plain one, 50 for the Perfect.
+fn mark_name(kind: MarkKind, action: &ChosenAction) -> &'static str {
+    match (kind, action.min_modifier_level) {
+        (MarkKind::Bloodmark, _) => "Bloodmark",
+        (MarkKind::Forgemark, None) => "Forgemark",
+        (MarkKind::Forgemark, Some(50..)) => "Perfect Forgemark",
+        (MarkKind::Forgemark, Some(_)) => "Greater Forgemark",
+    }
+}
+
+/// A Forgemark or Bloodmark `m` on `item` as its panel names it, and what the
+/// forge does with it; `None` for any other modifier. A bare Forgemark whose
+/// grade the engine does not know says why, and asks to report the line. A
+/// mark in an unknown wording is none here: the item that holds one is
+/// refused.
+pub(crate) fn bench_mark_view(item: &Item, m: &Modifier, side: &str) -> Option<BenchMarkView> {
+    let mut random = format!("The forge turns it into a random {side}, fractured.");
+    if let Some(why) = unknown_grade(item, m) {
+        random.push_str(&format!(" Odds unknown: {why}. {REPORT_LINE}"));
+    }
+    let (name, text) = match m.forgemark {
+        Some(Forgemark::Plain) => ("Forgemark", random),
+        Some(Forgemark::Greater) => ("Greater Forgemark", random),
+        Some(Forgemark::Perfect) => ("Perfect Forgemark", random),
+        Some(Forgemark::Upgrading) => (
+            "Upgrading Forgemark",
+            "The forge raises the modifier it stands for by one tier; the copied text does not say which modifier that is.".to_string(),
+        ),
+        None if m.bloodmark.is_some() => (
+            "Bloodmark",
+            "The forge turns it into one of the item class's Bloodforged modifiers, fractured.".to_string(),
+        ),
+        None => return None,
+    };
+    Some(BenchMarkView {
+        name: name.to_string(),
+        text,
+    })
+}
+
+/// The modifier a last-resort step marks, by its text on the item, or by its
+/// side when an earlier step of the preview left it.
+fn last_resort_words(mark: &LastResort) -> String {
+    if mark.lines.is_empty() {
+        format!("the {} an earlier step leaves", side_word(mark.side))
+    } else {
+        mod_text(&mark.lines)
+    }
+}
+
+/// What a last-resort step gambles on: the forge's chance of the target it is
+/// for, at its floor among `wanted`, and what a miss leaves. `None` on any
+/// other step.
+///
+/// - `~7.4% that the forge turns it into +# to Accuracy Rating at tier 3 or
+///   better.`;
+/// - `odds unknown whether the forge turns it into Grants Skill: Unleash.` (a
+///   Bloodforged target has one tier and no known chance).
+pub(crate) fn last_resort_step(step: &StepView, wanted: &[Target]) -> Option<LastResortStepView> {
+    let mark = step.last_resort.as_ref()?;
+    let floor = (wanted.iter().find(|t| t.mod_id == mark.target))
+        .and_then(|t| t.floor)
+        .map(|f| format!(" at tier {f} or better"))
+        .unwrap_or_default();
+    let that = match mark.chance {
+        Odds::Known { .. } => "that",
+        Odds::Unknown { .. } => "whether",
+    };
+    Some(LastResortStepView {
+        chance: format!(
+            "{} {that} the forge turns it into {}{floor}.",
+            odds_percent(&mark.chance),
+            mod_text(&mark.target_lines)
+        ),
+        chance_detail: odds_detail(&mark.chance),
+        miss: mark.miss.clone(),
+    })
+}
+
+/// What cannot be undone on a mark step, either kind, in the engine's words;
+/// `None` on any other step.
+pub fn mark_warning(step: &StepView) -> Option<String> {
+    let warning = (step.marking.as_ref().map(|m| &m.warning))
+        .or(step.last_resort.as_ref().map(|l| &l.warning));
+    warning.cloned()
+}
+
 /// The missed modifier a mark step marks, by its text on the item, or by
 /// its side when an earlier step of the preview left it.
 fn marked_words(marking: &Marking) -> String {
@@ -208,23 +462,33 @@ fn marked_words(marking: &Marking) -> String {
 }
 
 /// A mark step's instruction: the currency, the modifier it goes on with its
-/// side, what it leaves, and the grab after it, since the watch reads no
-/// Forgemark or Bloodmark (`Bloodvial of Rithva on 10(8-12)% increased
-/// Cooldown Recovery Rate (suffix), which becomes a Bloodmark; then grab the
-/// item`). `None` on any other step.
+/// side, what it leaves (for a last-resort one, and the target it is for),
+/// and the grab after it, since the watch reads no Forgemark or Bloodmark:
+///
+/// - `Auric Gold on 10(8-12)% increased Cooldown Recovery Rate (suffix),
+///   which becomes a Greater Forgemark; then grab the item`;
+/// - `Eternal Gold on +90(80-107) to Evasion Rating (prefix), which becomes a
+///   Perfect Forgemark for +# to Accuracy Rating; then grab the item`.
+///
+/// `None` on any other step.
 pub(crate) fn mark_instruction(step: &StepView) -> Option<String> {
-    let marking = step.marking.as_ref()?;
     let action = step.action.as_ref()?;
-    let what = marked_words(marking);
-    let side = if marking.lines.is_empty() {
+    let (what, on, side, leaves, target) = if let Some(m) = &step.marking {
+        (marked_words(m), &m.lines, m.side, m.leaves, String::new())
+    } else {
+        let m = step.last_resort.as_ref()?;
+        let target = format!(" for {}", mod_text(&m.target_lines));
+        (last_resort_words(m), &m.lines, m.side, m.leaves, target)
+    };
+    let side = if on.is_empty() {
         String::new()
     } else {
-        format!(" ({})", side_word(marking.side))
+        format!(" ({})", side_word(side))
     };
     Some(format!(
-        "{} on {what}{side}, which becomes a {}; then grab the item",
+        "{} on {what}{side}, which becomes a {}{target}; then grab the item",
         uses_words(action),
-        kind_word(marking.leaves)
+        mark_name(leaves, action)
     ))
 }
 
@@ -267,19 +531,6 @@ pub fn mark_loss_line(step: &StepView) -> Option<String> {
         "{}{rest}. If it goes, its slot is free again and the craft goes on.",
         first.to_uppercase()
     ))
-}
-
-/// The fallback line of a step taken in a Forgemark's place: `<used, with
-/// its omens> instead of a Forgemark: <reason>`, the reason the engine's
-/// (`StepView::instead_of_forgemark`). `None` when none would have been
-/// left.
-pub fn forgemark_fallback_line(step: &StepView) -> Option<String> {
-    let why = step.instead_of_forgemark.as_deref()?;
-    let used = step
-        .action
-        .as_ref()
-        .map_or_else(|| "this step".to_string(), uses_words);
-    Some(format!("{used} instead of a Forgemark: {why}"))
 }
 
 /// A forge step's warning and outcomes; `None` on any other step.
@@ -345,18 +596,18 @@ pub(crate) fn swap_marks(removes: &[SwapMod], loss: Option<&MarkLoss>, item: &It
     named
 }
 
-/// Whether `m` is a Bloodmark on `item`, by its lines.
+/// Whether `m` is a Forgemark or Bloodmark on `item`, by its lines.
 pub(crate) fn is_mark_of(item: &Item, m: &SwapMod) -> bool {
     !m.lines.is_empty()
         && item.modifiers.iter().any(|x| {
-            x.bloodmark.is_some() && x.lines.iter().map(|l| &l.text).eq(m.lines.iter())
+            x.is_bench_mark() && x.lines.iter().map(|l| &l.text).eq(m.lines.iter())
         })
 }
 
 /// Whether the step leaves a Forgemark or Bloodmark, or finishes them: a
 /// hover tells nothing after it.
 pub(crate) fn marks_or_forges(step: &StepView) -> bool {
-    matches!(step.goal, Goal::Mark | Goal::Forge)
+    matches!(step.goal, Goal::Mark | Goal::LastResort | Goal::Forge)
 }
 
 /// What the step can do to the item, for the watch. The most it can add and
@@ -406,7 +657,7 @@ fn most_change(action: &ChosenAction) -> Option<MostChange> {
 mod tests {
     use super::*;
     use ch_engine::ch_item;
-    use ch_engine::{ForgedMod, Target};
+    use ch_engine::{ForgedMod, NoRemainder};
 
     const MANA: &str = "prefix-to-maximum-mana";
     const FIRE: &str = "suffix-to-fire-resistance";
@@ -425,7 +676,9 @@ mod tests {
         "{ Desecrated Prefix Modifier \"Amanamu's\" (Tier: 1) — Remnant }\nRemnants you create have 12(8-15)% increased effect\n";
     const S_CRAFTED: &str =
         "{ Crafted Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+23(21-25)% to Cold Resistance\n";
-    const S_MARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
+    /// The Greater one: at item level 76 the plain grade's currency does not
+    /// fit.
+    const S_MARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nGreater Forgemark — Unscalable Value\n";
 
     fn item(rarity: &str, names: &str, mods: &[&str]) -> Item {
         ch_item::parse(&format!(
@@ -487,10 +740,11 @@ mod tests {
         assert_eq!(outcome.result, ch_engine::OutcomeKind::Hit, "{:?}", outcome.reasons);
     }
 
-    /// A step taken where a Forgemark would have been left says why, in the
-    /// Fallback line's words.
+    /// A missed prefix is offered a Forgemark, as a missed suffix is (until
+    /// 1.0.5 its copy was not known, and none was); with its currency blocked,
+    /// the next grade's, by its name.
     #[test]
-    fn a_step_in_a_forgemarks_place_says_why() {
+    fn a_missed_prefix_is_offered_a_forgemark_by_its_grade() {
         let engine = Engine::shipped().unwrap();
         let list = targets(&[
             (MANA, Some(2)),
@@ -498,23 +752,79 @@ mod tests {
             (FIRE, Some(5)),
         ]);
         let missed = rare(&[P_MANA, P_WRONG, S_FIRE]);
-        let start = |marks| {
-            engine
-                .start_with_marks("rare-clean-then-slam", &missed, &list, &[], marks)
-                .unwrap()
+        let lead = |blocked: &[String]| {
+            let own = engine.start("rare-clean-then-slam", &missed, &list, blocked).unwrap();
+            let offered = Offered::new(&engine, &own.guide, &missed).unwrap().expect("an offer");
+            assert!(offered.last_resort_view(&own.guide, None).is_none());
+            offered.view(&own.guide, &missed, None).unwrap().lead
         };
-        let line = forgemark_fallback_line(first(&start(true))).expect("a line");
-        assert!(line.contains(" instead of a Forgemark: how the game copies a Forgemark"), "{line}");
-        assert_eq!(forgemark_fallback_line(first(&start(false))), None);
-        // No Forgemark is offered either.
-        assert!(Offered::new(&engine, &start(false).guide, &missed).unwrap().is_none());
+        // Item level 76: the plain grade's currency goes no higher than 64.
+        let greater = lead(&[]);
+        assert!(greater.starts_with("Auric Gold turns ") && greater.ends_with(" into a Greater Forgemark."), "{greater}");
+        let perfect = lead(&["auric-gold".to_string()]);
+        assert!(perfect.starts_with("Eternal Gold turns ") && perfect.ends_with(" into a Perfect Forgemark."), "{perfect}");
+    }
+
+    /// A last resort without a route is not offered, and `diag.log` holds
+    /// the engine's own reason: its route does not finish, or it does and,
+    /// planned afresh, begins with another step.
+    #[test]
+    fn a_last_resort_without_a_route_is_refused_for_the_reason_that_applies() {
+        const ACCURACY: &str = "prefix-to-accuracy-rating";
+        let engine = Engine::shipped().unwrap();
+        // The prefixes are full and an accuracy prefix is missing.
+        let full = rare(&[
+            "{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n",
+            "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n",
+            "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n",
+            "{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance\n",
+        ]);
+        let list = targets(&[
+            (MANA, Some(5)),
+            ("prefix-to-maximum-life", Some(4)),
+            (ACCURACY, Some(3)),
+            (FIRE, Some(7)),
+        ]);
+        let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        let start = |blueprint: &str| engine.start(blueprint, &full, &list, &[]).unwrap().guide;
+        let refused = |guide: &Guide| {
+            let made = engine.last_resort_offer(guide, &full).unwrap().expect("a last resort is next");
+            assert!(made.remainder.is_none());
+            let why = made.no_remainder.expect("the engine says why");
+            let said = Offered::new(&engine, guide, &full).expect_err("no offer is shown");
+            assert!(said.contains(&why.to_string()), "{said}\nengine: {why}");
+            (why, said)
+        };
+
+        // The control: the same item with its removals blocked is offered it.
+        let mut guide = start("essence-desecrate-double-slam");
+        guide.blocked = ids(&["orb-of-annulment", "omen-of-whittling"]);
+        assert!(Offered::new(&engine, &guide, &full).unwrap().is_some());
+
+        // A desecrated suffix is wanted too. With its desecration bound to
+        // the full side the mark is next; bound afresh, the route begins with
+        // the desecration, and finishes.
+        guide.targets.extend(targets(&[(SKILL_SPEED, None)]));
+        guide.bindings = ["desecrate", "reveal", "light"].map(|s| (s.to_string(), ACCURACY.to_string())).into();
+        let (why, said) = refused(&guide);
+        assert!(matches!(why, NoRemainder::BeginsElsewhere { .. }), "{why:?}");
+        assert!(!said.contains("does not finish"), "{said}");
+
+        // With every bone blocked nothing ever places it.
+        let mut guide = start("rare-clean-then-slam");
+        guide.targets.extend(targets(&[(SKILL_SPEED, None)]));
+        guide.blocked = ids(&["preserved-collarbone", "ancient-collarbone", "gnawed-collarbone"]);
+        guide.bindings.clear();
+        let (why, said) = refused(&guide);
+        assert!(matches!(why, NoRemainder::CannotFinish { .. }), "{why:?}");
+        assert!(said.contains("does not finish from this item: "), "{said}");
     }
 
     /// After a missed essence the retry's own removal can take the
-    /// Bloodmark, which the preview left and the item does not hold: the
+    /// Forgemark, which the preview left and the item does not hold: the
     /// offer names the chance, and the swap's words name it.
     #[test]
-    fn a_swap_names_the_bloodmark_it_may_take() {
+    fn a_swap_names_the_forgemark_it_may_take() {
         let engine = Engine::shipped().unwrap();
         let list = targets(&[(REGEN, Some(2))]);
         let missed = rare(&[P_ACCURACY, S_CRAFTED]);
@@ -523,20 +833,20 @@ mod tests {
         let view = offered.view(&own.guide, &missed, None).unwrap();
         assert!(view.frees.starts_with("The item's one crafted place"), "{}", view.frees);
         assert!(
-            view.retry.contains("it removes +150(124-167) to Accuracy Rating or the Bloodmark, one at random"),
+            view.retry.contains("it removes +150(124-167) to Accuracy Rating or the Forgemark, one at random"),
             "{}",
             view.retry
         );
         assert_eq!(view.risks.len(), 1);
         let risk = &view.risks[0];
-        assert!(risk.warning && risk.text.contains("may take the Bloodmark 1 in 2 (~50%): "), "{}", risk.text);
+        assert!(risk.warning && risk.text.contains("may take the Forgemark 1 in 2 (~50%): "), "{}", risk.text);
         assert!(risk.text.contains("swap-removal-takes-mark: not established"), "{}", risk.text);
 
         // The same on the item that holds it.
         let marked = rare(&[P_ACCURACY, S_MARK]);
         let started = engine.start("rare-clean-then-slam", &marked, &list, &[]).unwrap();
         let said = step_instruction(first(&started), &marked, &list);
-        assert!(said.contains("or the Bloodmark, one at random"), "{said}");
+        assert!(said.contains("or the Forgemark, one at random"), "{said}");
     }
 
     #[test]
@@ -623,7 +933,7 @@ mod tests {
             assert_eq!(with(effect, omens), most, "{effect:?} {omens:?}");
         }
         assert!(!step_change(step).marks_or_forges);
-        for goal in [Goal::Mark, Goal::Forge] {
+        for goal in [Goal::Mark, Goal::LastResort, Goal::Forge] {
             let mut step = step.clone();
             step.goal = goal;
             assert!(step_change(&step).marks_or_forges, "{goal:?}");

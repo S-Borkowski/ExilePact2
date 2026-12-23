@@ -10,7 +10,10 @@
 //!   [`ClassData::essences_for`], [`ClassData::liquids_for`]: what a variant
 //!   and item level can roll, and which essences add a modifier at a floor.
 //! - [`join`]: each explicit modifier of a parsed item matched to its data
-//!   modifier and tier.
+//!   modifier and tier, or to its Bloodforged modifier.
+//! - [`ClassData::bloodforged_on`], [`ClassData::find_bloodforged`],
+//!   [`ClassData::bloodforged_of`]: what a forged Bloodmark may be on a
+//!   variant, with no weight and in no pool.
 //! - [`ClassData::add_essence_only`], [`essence_only_id`]: the modifiers only
 //!   an essence adds (a Perfect essence's own among them), loaded as the
 //!   [`Section::Essence`] section so a craft can aim at one (1.0.2).
@@ -51,11 +54,13 @@ pub use embedded::{
     EMBEDDED_CLASSES, TRADE_STATS_JSON,
 };
 pub use essence_only::essence_only_id;
-pub use join::{join, join_one, Join, JoinResult, JoinedMod, Matched, TierRule, Unmatched};
+pub use join::{
+    join, join_one, BloodforgedMatch, Join, JoinResult, JoinedMod, Matched, TierRule, Unmatched,
+};
 pub use lookup::{variant_of, EssenceFor, ValidMod, ValidMods, VariantUnknown};
 pub use model::{
-    low_high, Base, ClassData, DataMod, Essence, EssenceMatch, Implicit, Index, IndexClass, Kind,
-    Page, PageWeights, Section, Tier, WeightBasis, PLACEHOLDER_WEIGHT,
+    low_high, Base, BloodforgedMod, ClassData, DataMod, Essence, EssenceMatch, Implicit, Index,
+    IndexClass, Kind, Page, PageWeights, Section, Tier, WeightBasis, PLACEHOLDER_WEIGHT,
 };
 pub use odds::{
     add_odds, affix_limits, item_affix_limits, removal_odds, AddOptions, AffixLimits,

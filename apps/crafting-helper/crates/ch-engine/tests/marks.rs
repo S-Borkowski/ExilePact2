@@ -3,12 +3,13 @@
 //! recovery"): one explicit modifier on its side with no family, not
 //! desecrated and not crafted, that a random removal may take, a Fracturing
 //! Orb neither counts nor picks and Omen of Whittling is not certain beside.
-//! Only a Bloodmark is ever read from an item. These marks are not the Mark
-//! of the Abyssal Lord.
+//! A mark in a wording the reader does not know refuses the item. These marks
+//! are not the Mark of the Abyssal Lord.
 //!
 //! Over the owner's amulet (`ch-item/fixtures/real/`) and constructed rares:
-//! real affix names, tiers and ranges from the data, and the Bloodmark's
-//! measured form.
+//! real affix names, tiers and ranges from the data, the Bloodmark's and the
+//! plain and Upgrading Forgemark's measured forms, and the Greater and
+//! Perfect one's assumed wording.
 
 mod common;
 
@@ -32,12 +33,17 @@ const S_COLD: &str =
 const S_DEXTERITY: &str = "{ Suffix Modifier \"of the Lynx\" (Tier: 7) — Attribute }\n+10(9-12) to Dexterity\n";
 const S_MARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
 
-/// A rare Amethyst Ring at item level 76 with these explicit modifiers.
-fn ring(mods: &[&str]) -> Item {
+/// A rare Amethyst Ring at this item level with these explicit modifiers.
+fn ring_at(level: u32, mods: &[&str]) -> Item {
     parse(&format!(
-        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n--------\n{}",
+        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: {level}\n--------\n{}",
         mods.concat()
     ))
+}
+
+/// [`ring_at`] item level 76.
+fn ring(mods: &[&str]) -> Item {
+    ring_at(76, mods)
 }
 
 /// Two prefixes and a suffix, and the Bloodmark: one mark among four.
@@ -143,6 +149,122 @@ fn the_bloodmarked_amulet_holds_a_mark_in_a_suffix_slot() {
     let step = first(&annul, &parse(&forged), &list);
     assert_eq!(step.mark_loss, None);
     assert_eq!(step.odds.unwrap().percent(), Some(100.0));
+}
+
+/// A Forgemark of these words on a side, as the item text has it.
+fn forgemark(side: &str, words: &str) -> String {
+    format!("{{ {side} Modifier \"\" (Tier: 1) }}\n{words} — Unscalable Value\n")
+}
+
+#[test]
+fn a_grabbed_forgemark_holds_its_slot_and_its_grade() {
+    let list = targets(&[(MANA, Some(5))]);
+    let annul = listed(REMOVE, "orb-of-annulment", "");
+    // On either side it fills a slot there: the third prefix or suffix.
+    for (side, others) in [("Prefix", [P_ACCURACY, P_RARITY]), ("Suffix", [S_COLD, S_DEXTERITY])] {
+        let needs = case(
+            "order = \"state\"\nrelies_on = []",
+            "rarity = [\"rare\"]",
+            &format!(
+                "[[step]]\nid = \"s\"\nsay = \"Exalt\"\ngoal = \"add-wanted\"\nbind = \"any-remaining\"\nguard = {{ free_{}es_at_least = 1 }}\n[[step.action]]\ncurrency = \"exalted-orb\"\n",
+                side.to_lowercase()
+            ),
+        );
+        let mark = forgemark(side, "Forgemark");
+        let refused = |mods: &[&str]| {
+            let plan = plan(&needs, &ring(mods), &targets(&[(MANA, Some(5)), (FIRE, Some(5))]));
+            plan.rejected.first().map(|r| r.reason.to_string())
+        };
+        let why = refused(&[others[0], others[1], &mark]).expect("no free slot");
+        assert!(why.contains(&format!("0 free {} slots", side.to_lowercase())), "{why}");
+        // Control: without it the side has a slot.
+        let why = refused(&others).unwrap_or_default();
+        assert!(!why.contains("0 free"), "{why}");
+    }
+
+    // Its line gives the grade, and the class's currency of that grade is
+    // the one that left it.
+    for (level, words, currency) in [
+        (64, "Forgemark", Some("vermilion-gold")),
+        // The plain currency stops at item level 64: whose the bare line is
+        // there is not known.
+        (76, "Forgemark", None),
+        (76, "Greater Forgemark", Some("auric-gold")),
+        (76, "Perfect Forgemark", Some("eternal-gold")),
+        // Its text does not say which modifier it raises, and no step leaves
+        // one.
+        (76, "Upgrading Forgemark", None),
+    ] {
+        for (side, on) in [("Prefix", Side::Prefix), ("Suffix", Side::Suffix)] {
+            let step = first(&annul, &ring_at(level, &[P_ACCURACY, S_COLD, &forgemark(side, words)]), &list);
+            let loss = step.mark_loss.expect("the removal may take it");
+            let [mark] = loss.marks.as_slice() else {
+                panic!("{loss:?}")
+            };
+            assert_eq!((mark.kind, mark.side), (MarkKind::Forgemark, on), "{words}");
+            assert_eq!(mark.currency.as_deref(), currency, "{words} at {level}");
+        }
+    }
+    // Another class, its own currency; a Jewel has the plain grade alone.
+    let on = |class: &str, base: &str, words: &str| {
+        let it = parse(&format!(
+            "Item Class: {class}\nRarity: Rare\nDoom Edge\n{base}\n--------\nItem Level: 60\n--------\n{}",
+            forgemark("Prefix", words)
+        ));
+        let (data, variant) = ch_data::variant_of(&it).unwrap();
+        let any = data
+            .mods
+            .iter()
+            .find(|m| m.section == ch_data::Section::Normal && m.tiers_on(variant).iter().any(|t| t.ilvl <= 60))
+            .unwrap();
+        let text = format!(
+            "id = \"case\"\nname = \"Case\"\nclasses = [\"{class}\"]\nsource = \"ch-engine tests\"\n\n[[start]]\nrarity = [\"rare\"]\n\n[[step]]\nid = \"s\"\nsay = \"Do it\"\n{REMOVE}\n[[step.action]]\ncurrency = \"orb-of-annulment\"\n"
+        );
+        let engine = Engine::new(vec![ch_engine::ch_blueprint::check("case.toml", &text).unwrap()]).unwrap();
+        let list = [Target::new(&any.id, Some(99))];
+        first(&engine, &it, &list).mark_loss.expect("the mark is at risk").marks[0].currency.clone()
+    };
+    assert_eq!(on("Two Hand Swords", "Arced Blade", "Greater Forgemark").as_deref(), Some("sanguine-iron"));
+    assert_eq!(on("Jewels", "Ruby", "Forgemark").as_deref(), Some("raw-bloodstone"));
+    assert_eq!(on("Jewels", "Ruby", "Greater Forgemark"), None);
+
+    // The chance to lose one is the Bloodmark's, and says that it is taken
+    // to hold for a Forgemark; a Bloodmark's own says nothing of it.
+    let taken = "taken to hold for a Forgemark";
+    let mark = forgemark("Suffix", "Forgemark");
+    let (marks, of, hits, total, basis) = known(loss(&annul, &ring(&[P_MANA, P_ACCURACY, S_COLD, &mark])));
+    assert_eq!((marks, of, hits, total), (1, 4, 1, 4));
+    assert!(basis.contains("bench-mark-removable") && basis.contains(taken), "{basis}");
+    let (.., basis) = known(loss(&annul, &ring(&FOUR)));
+    assert!(!basis.contains(taken), "{basis}");
+}
+
+#[test]
+fn an_item_with_an_unknown_mark_is_refused_with_its_line() {
+    let engine = shipped();
+    let list = targets(&[(MANA, Some(5))]);
+    let strange = forgemark("Suffix", "Superior Forgemark");
+    let line = "Superior Forgemark — Unscalable Value";
+    let it = ring(&[P_ACCURACY, &strange]);
+    // With targets and without: the app reads an item before it has any.
+    for list in [list.as_slice(), &[]] {
+        let refusal = engine.plan(&it, list, &[]).unwrap_err();
+        assert!(refusal.to_string().contains(line), "{refusal}");
+        let value = serde_json::to_value(&refusal).unwrap();
+        assert_eq!((value["refusal"].as_str(), value["line"].as_str()), (Some("unknown-mark"), Some(line)));
+    }
+    let refused = engine.start("rare-clean-then-slam", &it, &list, &[]).unwrap_err().to_string();
+    assert!(refused.contains(line), "{refused}");
+    // A Bloodmark's words on a prefix are no Bloodmark.
+    let prefix = S_MARK.replace("Suffix", "Prefix");
+    let refusal = engine.plan(&ring(&[&prefix]), &list, &[]).unwrap_err();
+    assert!(refusal.to_string().contains("Bloodmarked by Rithva"), "{refusal}");
+    // Controls: every known mark is planned with.
+    for words in ["Forgemark", "Greater Forgemark", "Perfect Forgemark", "Upgrading Forgemark"] {
+        let it = ring(&[P_ACCURACY, &forgemark("Suffix", words)]);
+        assert!(engine.plan(&it, &list, &[]).is_ok(), "{words}");
+    }
+    assert!(engine.plan(&ring(&[P_ACCURACY, S_MARK]), &list, &[]).is_ok());
 }
 
 #[test]
@@ -341,13 +463,13 @@ fn a_whittle_is_not_certain_beside_a_mark() {
 
 #[test]
 fn every_bloodvial_class_has_bloodforged_modifiers_in_the_data() {
-    // The data counts, per page, the Bloodforged modifiers the extractor
-    // left out: the classes with some are exactly those a vial works on.
+    // The classes whose data lists Bloodforged modifiers, on every variant,
+    // are exactly those a vial works on.
     let mut listed = BTreeSet::new();
     for class in &ch_data::index().classes {
         let data = ch_data::class_data_by_name(&class.class).expect("an indexed class");
-        let counts: Vec<u32> =
-            data.pages.iter().map(|p| p.ignored.get("bloodmark").copied().unwrap_or(0)).collect();
+        let counts: Vec<usize> =
+            data.pages.iter().map(|p| data.bloodforged_on(&p.variant).count()).collect();
         let some = counts.iter().filter(|n| **n > 0).count();
         assert!(some == 0 || some == counts.len(), "{}: {counts:?}", class.class);
         if some > 0 {

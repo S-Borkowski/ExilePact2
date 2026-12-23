@@ -756,7 +756,7 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
             if matches!(goal, Goal::RemoveDown | Goal::Reroll) {
                 errors.push(s.goal.span(), format!("step `{id}`: a `{goal}` step needs `order = \"state\"`"));
             }
-            if matches!(goal, Goal::Mark | Goal::Forge) {
+            if matches!(goal, Goal::Mark | Goal::LastResort | Goal::Forge) {
                 errors.push(
                     s.goal.span(),
                     format!("step `{id}`: a `{goal}` step needs `order = \"state\"`: whether one can be taken is picked from the item as it stands, not from a place in a list"),
@@ -769,6 +769,12 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
             errors.push(
                 rule.span(),
                 format!("step `{id}`: `side = \"unwanted\"` is for a `remove-down` step, not a `{goal}` one"),
+            );
+        }
+        if *rule.get_ref() == SideRule::ToMark && goal != Goal::Fill {
+            errors.push(
+                rule.span(),
+                format!("step `{id}`: `side = \"to-mark\"` is for a `fill` step, not a `{goal}` one"),
             );
         }
     }
@@ -806,15 +812,17 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
     check_say(errors, s);
 }
 
-/// A `mark` step marks the missed modifier it finds and a `forge` step
-/// finishes every Forgemark and Bloodmark at once, so neither takes a
-/// target or a side (docs/models/crafting-slots-spec.md, "Marks as
-/// recovery").
+/// A `mark` step marks the missed modifier it finds, a `last-resort` step the
+/// modifier in a target's way, and a `forge` step finishes every Forgemark
+/// and Bloodmark at once, so none of them takes a target or a side
+/// (docs/models/crafting-slots-spec.md, "Marks as recovery" and "The
+/// last-resort mark").
 fn check_mark_keys(errors: &mut Errors<'_>, step: &Step) {
     let id = step.id.get_ref();
     let goal = *step.goal.get_ref();
     let picks = match goal {
         Goal::Mark => "the missed modifier it marks",
+        Goal::LastResort => "the modifier in a target's way",
         Goal::Forge => "the Forgemarks and Bloodmarks on the item",
         _ => return,
     };
@@ -1018,23 +1026,24 @@ fn check_action(errors: &mut Errors<'_>, step: &Step, action: &crate::model::Act
             action.currency.span(),
             format!("step `{id}`: unknown currency `{currency_id}`"),
         ),
-        // Refused on every goal: what they leave is not known, so no step
-        // could say what the item is afterwards.
+        // Refused on every goal: neither a Sanguar currency's mark nor
+        // Bloodstone of Sevira's effect can be read, so no step could say
+        // what the item is afterwards.
         Some(Currency::Static(e)) if e.effect == Effect::Mark && e.mark.is_none() => {
             let why = if currency_id == "bloodstone-of-sevira" {
                 "no effect text is known for it"
             } else {
-                "it marks a modifier to be raised a tier, and what the Forgemaster's Bench then leaves is not established"
+                "it marks a modifier to be raised a tier, and its text does not say which modifier it stands for"
             };
             errors.push(
                 action.currency.span(),
                 format!("step `{id}`: no blueprint may use `{currency_id}`: {why}"),
             );
         }
-        Some(Currency::Static(e)) if e.effect == Effect::Mark && goal != Goal::Mark => errors.push(
+        Some(Currency::Static(e)) if e.effect == Effect::Mark && !e.effect.serves(goal) => errors.push(
             action.currency.span(),
             format!(
-                "step `{id}`: `{currency_id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench; only a `mark` step takes it, not a `{goal}` one"
+                "step `{id}`: `{currency_id}` leaves a Forgemark or a Bloodmark for the Forgemaster's Bench; only a `mark` or `last-resort` step takes it, not a `{goal}` one"
             ),
         ),
         Some(c) if !c.effect().serves(goal) => errors.push(

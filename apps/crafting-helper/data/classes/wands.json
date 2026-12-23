@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 78,
         "corrupted": 14,
         "corruption_upgrade": 14,
@@ -3924,5 +3923,64 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-physical-spell-hits-inflict-bleeding",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "PhysicalSpellsInflictBleed"
+      ],
+      "lines": [
+        "Physical Spell Hits inflict Bleeding"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-accelerated-growth-when-you-drench-an-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Accelerated Growth when you Drench an enemy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-elemental-discharge-when-you-consume-ignite",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Elemental Discharge when you Consume Ignite"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
   // The fracture offer (since 1.0.2, `ui-design.md` § "Short odds, the cost
-  // in three units and the fractured base", the fracture offer): in the
+  // and the fractured base", the fracture offer): in the
   // Route part, under the cost (under the chance and average uses with the
   // cost off) and above From a fractured base, drawn only when the view
   // carries `fracture_offer`, which Rust sends exactly when the plan holds a

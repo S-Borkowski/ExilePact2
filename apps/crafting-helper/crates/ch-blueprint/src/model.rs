@@ -157,6 +157,10 @@ named_enum! {
         /// unfractured modifiers are all non-targets, then the one with more
         /// removable non-targets, then the prefix side (`remove-down` only).
         Unwanted = "unwanted",
+        /// The suffix side, where a Bloodforged target needs a suffix to
+        /// mark; otherwise none (a `fill` step only; the spec's "A
+        /// Bloodforged target").
+        ToMark = "to-mark",
     }
 }
 
@@ -207,6 +211,10 @@ named_enum! {
         /// free again (docs/models/crafting-slots-spec.md, "Marks as
         /// recovery"). Not the Mark of the Abyssal Lord.
         Mark = "mark",
+        /// State order only: a modifier no safe way is left to remove becomes
+        /// a mark, for a target the forge may turn it into
+        /// (docs/models/crafting-slots-spec.md, "The last-resort mark").
+        LastResort = "last-resort",
         /// State order only: the Forgemaster's Bench turns every Forgemark
         /// and Bloodmark on the item into a finished, fractured modifier at
         /// once; the last step of a craft that left one.
@@ -575,7 +583,7 @@ impl From<StepFile> for Step {
 
 impl Step {
     /// Every word a step's `side` may hold: the sides, then the rules.
-    pub const SIDE_WORDS: &'static [&'static str] = &["prefix", "suffix", "target", "close", "blocked", "unwanted"];
+    pub const SIDE_WORDS: &'static [&'static str] = &["prefix", "suffix", "target", "close", "blocked", "unwanted", "to-mark"];
 
     /// The transition on a hit, with the default applied. `until_holds`
     /// says whether the step's `until` holds on the new item (`true` when
@@ -606,9 +614,9 @@ pub struct Action {
     /// placeholder `desecrate` (the bones that fit the item), `reveal`
     /// (the reveal at the Well of Souls), `swap` (state order: the swap
     /// currency of the first missing target one aims at, placed where its
-    /// removal is safe), `mark` (a `mark` step: the mark currency that fits
-    /// the missed modifier) or `forge` (a `forge` step: the Forgemaster's
-    /// Bench).
+    /// removal is safe), `mark` (a `mark` or `last-resort` step: the mark
+    /// currency that fits the modifier it marks) or `forge` (a `forge` step:
+    /// the Forgemaster's Bench).
     pub currency: Spanned<String>,
     /// Omen ids, or the placeholder `side-omen` (the Sinistral or Dextral
     /// omen of this currency for the bound target's side).

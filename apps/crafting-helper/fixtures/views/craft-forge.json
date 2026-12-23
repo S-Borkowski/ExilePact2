@@ -47,6 +47,10 @@
             "lines": [
               "Bloodmarked by Rithva — Unscalable Value"
             ],
+            "mark": {
+              "name": "Bloodmark",
+              "text": "The forge turns it into one of the item class's Bloodforged modifiers, fractured."
+            },
             "meets_target": false,
             "side": "suffix",
             "tier": null,
@@ -67,7 +71,7 @@
           "fallback": null,
           "forge": {
             "outcomes": [
-              "Bloodmark on a suffix (Bloodvial of Rithva): odds unknown: the data has no weights for the Bloodforged modifiers a Bloodmark may become."
+              "Bloodmark on a suffix (Bloodvial of Rithva): odds unknown: the data has no weights for the Bloodforged modifiers a Bloodmark may become, 5 of them on Rings, and their number is no chance."
             ],
             "warning": "Forging is final: every Forgemark and Bloodmark on the item is finished at once, each becomes a fractured modifier, and nothing on the item can be marked afterwards."
           },

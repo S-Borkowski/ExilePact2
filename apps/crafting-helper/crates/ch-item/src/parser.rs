@@ -4,8 +4,8 @@
 
 use crate::line::{self, Note};
 use crate::model::{
-    Form, Item, ItemClass, ItemLevel, Line, Marker, ModKind, ModLine, Modifier, ParseError,
-    Partial, Property, Quality, Rarity, Report, Requirements, Sockets, Unparsed,
+    Forgemark, Form, Item, ItemClass, ItemLevel, Line, Marker, ModKind, ModLine, Modifier,
+    ParseError, Partial, Property, Quality, Rarity, Report, Requirements, Sockets, Unparsed,
 };
 use crate::vocab::{self, Attribute, ItemFlag};
 
@@ -272,10 +272,11 @@ impl Parser {
     }
 
     /// Keeps a modifier whose header and lines are all read; only then can
-    /// it be told to be a Bloodmark. An empty affix name on anything else is
-    /// noted: only a Bloodmark's header has been seen to quote one, so it may
-    /// be a mark the parser does not know. With a part not understood
-    /// (`noted`) the form is not the measured one, so it is no Bloodmark.
+    /// it be told to be a Bloodmark or a Forgemark. An empty affix name on
+    /// anything else makes it an unknown mark, which keeps its text and is
+    /// noted: only a mark's header has been seen to quote one. With a part
+    /// not understood (`noted`) the form is not a known one, so it is an
+    /// unknown mark too.
     fn push_under_header(
         &mut self,
         s: usize,
@@ -286,8 +287,15 @@ impl Parser {
         if let Some((i, header)) = empty_name {
             if !noted {
                 m.bloodmark = bloodmark(&m).map(str::to_string);
+                m.forgemark = forgemark(&m);
             }
-            if m.bloodmark.is_none() {
+            if m.bloodmark.is_none() && m.forgemark.is_none() {
+                let lines: Vec<&str> = m.lines.iter().map(|l| l.text.as_str()).collect();
+                m.unknown_mark = Some(if lines.is_empty() {
+                    header.to_string()
+                } else {
+                    lines.join("\n")
+                });
                 self.partial(
                     i,
                     s,
@@ -394,13 +402,18 @@ impl Parser {
     }
 
     /// `Requires: Level 45, 63 Str, 41 Int`, where an entry the character
-    /// does not meet carries `(unmet)`: `108 (unmet) Dex`.
+    /// does not meet carries `(unmet)`: `108 (unmet) Dex`. One may also carry
+    /// `(augmented)`: `50 (augmented) Str`.
     fn requires_line(&mut self, i: usize, s: usize, t: &str, value: &str) {
         self.requirements().lines.push(i);
         for entry in value.split(',').map(str::trim).filter(|e| !e.is_empty()) {
             let all: Vec<&str> = entry.split_whitespace().collect();
-            let words: Vec<&str> = all.iter().copied().filter(|w| *w != vocab::UNMET).collect();
-            let unmet = words.len() < all.len();
+            let augmented_word = vocab::AUGMENTED.trim_start();
+            let words: Vec<&str> = all
+                .iter()
+                .copied()
+                .filter(|w| *w != vocab::UNMET && *w != augmented_word)
+                .collect();
             let understood = match words.as_slice() {
                 [vocab::KEY_LEVEL, n] => match n.parse::<u32>() {
                     Ok(n) => {
@@ -429,13 +442,13 @@ impl Parser {
                         reason: "requirement entry not understood".to_string(),
                     },
                 );
-            } else if unmet {
+            } else {
                 let key = if words[0] == vocab::KEY_LEVEL {
                     words[0]
                 } else {
                     words[1]
                 };
-                self.requirements().unmet.push(key.to_string());
+                self.flag_requirement(key, &all);
             }
         }
     }
@@ -461,10 +474,9 @@ impl Parser {
             },
             _ => false,
         };
-        if understood && value.split_whitespace().any(|w| w == vocab::UNMET) {
-            self.requirements().unmet.push(key.to_string());
-        }
-        if !understood {
+        if understood {
+            self.flag_requirement(key, &value.split_whitespace().collect::<Vec<_>>());
+        } else {
             self.requirements().other.push(t.to_string());
             self.partial(
                 i,
@@ -475,6 +487,17 @@ impl Parser {
                     reason: "requirement entry not understood".to_string(),
                 },
             );
+        }
+    }
+
+    /// Lists `key` under each word its requirement entry carries.
+    fn flag_requirement(&mut self, key: &str, words: &[&str]) {
+        let r = self.requirements();
+        if words.contains(&vocab::UNMET) {
+            r.unmet.push(key.to_string());
+        }
+        if words.contains(&vocab::AUGMENTED.trim_start()) {
+            r.augmented.push(key.to_string());
         }
     }
 
@@ -590,23 +613,30 @@ fn set_flag(m: &mut Modifier, marker: Marker) {
     }
 }
 
-/// The vial's name when a modifier under an empty affix name is in the one
-/// measured Bloodmark form: a suffix with no flag, over one line with no
-/// value and no marker that ends ` — Unscalable Value` and names a vial.
-fn bloodmark(m: &Modifier) -> Option<&str> {
+/// The line of a modifier in the form both marks share: no flag, over one
+/// line with no value and no marker that ends ` — Unscalable Value`.
+fn mark_line(m: &Modifier) -> Option<&ModLine> {
     let flagged = m.fractured || m.desecrated || m.unrevealed || m.crafted;
     let [line] = m.lines.as_slice() else {
         return None;
     };
-    if m.kind != ModKind::Suffix
-        || flagged
-        || !line.unscalable
-        || !line.values.is_empty()
-        || !line.markers.is_empty()
-    {
-        return None;
-    }
+    let plain = line.unscalable && line.values.is_empty() && line.markers.is_empty();
+    (plain && !flagged).then_some(line)
+}
+
+/// The vial's name when a modifier under an empty affix name is in the one
+/// measured Bloodmark form: a suffix whose line ([`mark_line`]) names a vial.
+fn bloodmark(m: &Modifier) -> Option<&str> {
+    let line = mark_line(m).filter(|_| m.kind == ModKind::Suffix)?;
     vocab::bloodmark_vial(&line.template)
+}
+
+/// The grade when a modifier under an empty affix name is in the measured
+/// Forgemark form: a prefix or a suffix whose line ([`mark_line`]) is a
+/// Forgemark's words and ` — Unscalable Value`, nothing else.
+fn forgemark(m: &Modifier) -> Option<Forgemark> {
+    let line = mark_line(m).filter(|_| matches!(m.kind, ModKind::Prefix | ModKind::Suffix))?;
+    vocab::forgemark(line.text.strip_suffix(vocab::UNSCALABLE)?)
 }
 
 /// `Key: value`, where the key starts with a capital and holds only letters,

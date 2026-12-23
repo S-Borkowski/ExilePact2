@@ -118,19 +118,16 @@
             "cost": {
               "amounts": [
                 {
-                  "amount": "181",
-                  "missing": null,
-                  "unit": "Exalted Orbs"
+                  "amount": "1",
+                  "unit": "Divine"
                 },
                 {
-                  "amount": "60",
-                  "missing": null,
-                  "unit": "Chaos Orbs"
+                  "amount": "10",
+                  "unit": "Chaos"
                 },
                 {
-                  "amount": "60",
-                  "missing": null,
-                  "unit": "Divine Orbs"
+                  "amount": "6",
+                  "unit": "Exalted"
                 }
               ],
               "at_least": false,
@@ -138,8 +135,8 @@
               "breakdown": [
                 {
                   "name": "Chaos Orb",
-                  "price": "3 Exalted Orbs",
-                  "share": "3 Exalted Orbs",
+                  "price": "8 Exalted Orbs",
+                  "share": "8 Exalted Orbs",
                   "uses": "1"
                 },
                 {
@@ -202,7 +199,7 @@
                 "The base is not counted.",
                 "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
               ],
-              "text": "about 181 Exalted Orbs · 60 Chaos Orbs · 60 Divine Orbs per attempt",
+              "text": "1 Divine, 10 Chaos, 6 Exalted per attempt",
               "thin": null
             },
             "detail": null,
@@ -211,24 +208,17 @@
             "least": {
               "amounts": [
                 {
-                  "amount": "21",
-                  "missing": null,
-                  "unit": "Exalted Orbs"
+                  "amount": "3",
+                  "unit": "Chaos"
                 },
                 {
-                  "amount": "7",
-                  "missing": null,
-                  "unit": "Chaos Orbs"
-                },
-                {
-                  "amount": "7",
-                  "missing": null,
-                  "unit": "Divine Orbs"
+                  "amount": "2",
+                  "unit": "Exalted"
                 }
               ],
               "at_least": false,
               "label": "If every step lands first time",
-              "text": "If every step lands first time: about 21 Exalted Orbs · 7 Chaos Orbs · 7 Divine Orbs",
+              "text": "If every step lands first time: 3 Chaos, 2 Exalted",
               "words": null
             },
             "mark": "Cheapest",
@@ -238,24 +228,21 @@
             "to_finish": {
               "amounts": [
                 {
-                  "amount": "181",
-                  "missing": null,
-                  "unit": "Exalted Orbs"
+                  "amount": "1",
+                  "unit": "Divine"
                 },
                 {
-                  "amount": "60",
-                  "missing": null,
-                  "unit": "Chaos Orbs"
+                  "amount": "10",
+                  "unit": "Chaos"
                 },
                 {
-                  "amount": "60",
-                  "missing": null,
-                  "unit": "Divine Orbs"
+                  "amount": "6",
+                  "unit": "Exalted"
                 }
               ],
               "at_least": false,
               "label": "On average, to finish",
-              "text": "On average, to finish: about 181 Exalted Orbs · 60 Chaos Orbs · 60 Divine Orbs",
+              "text": "On average, to finish: 1 Divine, 10 Chaos, 6 Exalted",
               "words": null
             },
             "uses_basis": "to finish"
@@ -331,19 +318,16 @@
           "cost": {
             "amounts": [
               {
-                "amount": "192",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "1",
+                "unit": "Divine"
               },
               {
-                "amount": "64",
-                "missing": null,
-                "unit": "Chaos Orbs"
+                "amount": "12",
+                "unit": "Chaos"
               },
               {
-                "amount": "64",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "2",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
@@ -351,8 +335,8 @@
             "breakdown": [
               {
                 "name": "Chaos Orb",
-                "price": "3 Exalted Orbs",
-                "share": "3.8 Exalted Orbs",
+                "price": "8 Exalted Orbs",
+                "share": "10 Exalted Orbs",
                 "uses": "1.3"
               },
               {
@@ -445,55 +429,41 @@
               "The base is not counted.",
               "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "about 192 Exalted Orbs · 64 Chaos Orbs · 64 Divine Orbs per finished item",
+            "text": "1 Divine, 12 Chaos, 2 Exalted per finished item",
             "thin": null
           },
           "first_step": "Chaos Orb with Omen of Whittling to remove +26(25-27) to Dexterity, the lowest-level modifier",
           "least": {
             "amounts": [
               {
-                "amount": "27",
-                "missing": null,
-                "unit": "Exalted Orbs"
-              },
-              {
-                "amount": "9",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "9",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "4",
+                "unit": "Chaos"
               }
             ],
             "at_least": false,
             "label": "If every step lands first time",
-            "text": "If every step lands first time: about 27 Exalted Orbs · 9 Chaos Orbs · 9 Divine Orbs",
+            "text": "If every step lands first time: 4 Chaos",
             "words": null
           },
           "title": "Finish this route",
           "to_finish": {
             "amounts": [
               {
-                "amount": "192",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "1",
+                "unit": "Divine"
               },
               {
-                "amount": "64",
-                "missing": null,
-                "unit": "Chaos Orbs"
+                "amount": "12",
+                "unit": "Chaos"
               },
               {
-                "amount": "64",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "2",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
             "label": "On average, to finish",
-            "text": "On average, to finish: about 192 Exalted Orbs · 64 Chaos Orbs · 64 Divine Orbs",
+            "text": "On average, to finish: 1 Divine, 12 Chaos, 2 Exalted",
             "words": null
           },
           "uses_basis": "to finish"
@@ -505,7 +475,7 @@
             "text": "+#% to Cold Resistance"
           }
         ],
-        "lead": "Best: Another route from this item, about 181 against about 192 Exalted Orbs per finished item.",
+        "lead": "Best: Another route from this item, 1 Divine, 10 Chaos, 6 Exalted against 1 Divine, 12 Chaos, 2 Exalted per finished item.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
         "text": "+#% to Cold Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating; pre-1.0 weights from poe2db fetched 2026-12-17)."
       },
@@ -517,7 +487,7 @@
         "on_miss": "On a miss: the next step is picked from the item after the miss",
         "step": {
           "blocker": null,
-          "cost": "about 6 Exalted Orbs on average",
+          "cost": "1 Chaos, 3 Exalted on average",
           "fallback": null,
           "id": "remove",
           "instruction": "Chaos Orb with Omen of Whittling to remove +26(25-27) to Dexterity, the lowest-level modifier",

@@ -49,7 +49,8 @@ shapes are true. Texts the owner copies in the game go to `real/` instead
 | `rings-magic-unidentified.txt` | Rings, unidentified magic: the name line is the base type |
 
 The seven files of the classes new in patch 1.0 are constructed like the
-rest: no item of these classes has been copied from the game. Their base
+rest. Of these classes only a Two Hand Sword has been copied from the game
+(`real/two-hand-swords-magic-*.txt`). Their base
 names, affix names, tiers and ranges are poe2db's (`data/classes/`, fetched
 2026-12-17), so that they also join the data; their properties, requirements
 and rare names are invented, and their class strings are poe2db's plural
@@ -95,12 +96,21 @@ Sevira) have not been copied; they are read by the same form, with any name.
 A mark placed on a desecrated or a crafted suffix keeps nothing of what it
 replaced, so its header is the same plain one (the owner, 2026-12-22, from
 play; no copy of such an item is kept). The tests pin that a header with
-`Desecrated` or `Crafted` is no mark and is noted.
+`Desecrated` or `Crafted` is no Bloodmark and is noted.
 
-A Forgemark has not been copied from the game. Its text is not measured and
-the parser does not guess it: no fixture holds one, and the parser's tests
-only pin that a made-up line is no mark, and that an empty affix name on it
-is noted.
+Measured from the owner's Magic Two Hand Sword, copied three times
+(2026-12-22, `real/two-hand-swords-magic-*.txt`): an Upgrading Forgemark on a
+suffix, then a Forgemark of the bare wording on the prefix beside it, then both
+forged. That the bare wording is the plain grade's is inferred, not measured:
+which currency was used was not said, and the sword's item level, 24, is below
+the minimums of a Greater (35) and a Perfect one (50), under which, by our
+reading of poe2db, their currencies cannot be used. A Forgemark is an
+empty-named header over `Forgemark` or `Upgrading Forgemark`
+and ` — Unscalable Value`. The same texts mark a requirement entry
+`50 (augmented) Str`. Assumed, not measured: a Greater and a Perfect one
+read `Greater Forgemark` and `Perfect Forgemark` in the same form; no fixture
+holds one, and the tests build them by hand. Any other text under an
+empty-named header is an unknown mark: kept as copied and noted, never guessed.
 
 Corrected after the real pastes: every `{ Implicit Modifier }` line in the
 advanced constructed files had an `(implicit)` marker, and the revealed
@@ -111,10 +121,10 @@ the kind and the flag now come from the header alone, as in the game.
 Still guessed, because no real text has shown them yet:
 
 - the class strings of the other classes (`Body Armours`, `Foci` and the
-  rest), the seven of patch 1.0 included (`Tower Shields`, `Crest Shields`,
-  `Targes`, `One Hand Swords`, `Two Hand Swords`, `Daggers`, `Traps`). Each
-  is one string in `src/model.rs` (`ItemClass::as_str`), so a real copy that
-  differs changes one line;
+  rest), six of the seven of patch 1.0 included (`Tower Shields`, `Crest
+  Shields`, `Targes`, `One Hand Swords`, `Daggers`, `Traps`; `Two Hand Swords`
+  is measured). Each is one string in `src/model.rs` (`ItemClass::as_str`), so
+  a real copy that differs changes one line;
 - the `Requirements:` block form;
 - the line markers `(implicit)`, `(enchant)`, `(fractured)`,
   `(desecrated)`, `(crafted)` anywhere (the short form uses them);

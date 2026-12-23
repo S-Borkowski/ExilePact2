@@ -355,7 +355,7 @@ fn an_item_with_an_essence_only_modifier_joins_it() {
         .iter()
         .filter_map(|m| match &m.result {
             JoinResult::Matched(x) => Some((x.mod_id.clone(), x.section, x.tier, x.decided_by)),
-            JoinResult::Unmatched { .. } => None,
+            JoinResult::Bloodforged(_) | JoinResult::Unmatched { .. } => None,
         })
         .collect();
     assert_eq!(found.len(), 3, "{:?}", joined.mods);

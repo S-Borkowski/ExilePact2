@@ -9,11 +9,12 @@
 
 use ch_blueprint::catalogue::{id_from_name, SwapKind, SWAP};
 use ch_blueprint::{Side, Step};
-use ch_data::{low_high, Kind, Odds, Section};
+use ch_data::{low_high, Kind, Odds};
 use ch_item::Rarity;
 
 use crate::conflict;
 use crate::context::{side_of, side_word, Ctx, Role, State};
+use crate::last_resort;
 use crate::odds::{add_chance, removal_random, swap_removal_side, with_basis_note};
 use crate::route::{ChosenAction, Leaves};
 use crate::slots::{at_risk, take_rank, Takes, SIDES, TAKE_RANKS};
@@ -67,7 +68,7 @@ pub(crate) fn reroll_one(st: &State) -> Option<usize> {
 /// (`swap_currency_with_other_values_than_its_tier_aims_at_nothing`).
 pub(crate) fn swap_currency(ctx: &Ctx, t: usize) -> Option<String> {
     let target = &ctx.targets[t];
-    if target.section != Section::Normal {
+    if !target.is_normal() {
         return None;
     }
     let tiers = ctx.data.mod_tiers(&target.mod_id, ctx.variant)?;
@@ -207,7 +208,8 @@ fn chaos_can_add(ctx: &Ctx, st: &State, removed: usize, t: usize) -> bool {
 /// modifier is fractured it adds without removing
 /// (`chaos-only-fractured-adds`): a target sharing no family with that
 /// modifier, on a side with a free slot as the item stands. None when the
-/// item holds no unfractured modifier otherwise.
+/// item holds no unfractured modifier otherwise, and never one left to a
+/// Forgemark on the item with last resort on.
 pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<usize> {
     if only_fractured(st) {
         return can
@@ -224,8 +226,10 @@ pub(crate) fn chaos_add_placeable(ctx: &Ctx, st: &State, can: &[usize]) -> Vec<u
     if risk.is_empty() {
         return Vec::new();
     }
+    let waits = last_resort::awaited(ctx, st);
     can.iter()
         .copied()
+        .filter(|&t| !waits.iter().any(|&(w, _)| w == t))
         .filter(|&t| risk.iter().all(|&removed| chaos_can_add(ctx, st, removed, t)))
         .collect()
 }
@@ -300,6 +304,8 @@ pub(crate) fn leaves_behind(ctx: &Ctx, st: &State, before_reroll: bool) -> Leave
     let excluded: Vec<usize> = st
         .missing(ctx.targets.len())
         .into_iter()
+        // No add and no swap brings a Bloodforged target.
+        .filter(|&t| !ctx.targets[t].is_bloodforged())
         .filter(|&t| ctx.targets[t].family.iter().any(|f| held.contains(&f)))
         .collect();
     let id = |t: &usize| ctx.targets[*t].mod_id.clone();

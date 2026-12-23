@@ -91,8 +91,9 @@ impl Effect {
     /// Whether a step with `goal` can be taken with something of this
     /// effect: a removal-only currency cannot add a wanted modifier, only a
     /// Fracturing Orb fractures, and a manual one cannot be checked by any
-    /// goal but `manual`. A mark currency serves the `mark` goal alone and
-    /// the Forgemaster's Bench the `forge` goal alone, `manual` left out.
+    /// goal but `manual`. A mark currency serves the `mark` and
+    /// `last-resort` goals alone and the Forgemaster's Bench the `forge` goal
+    /// alone, `manual` left out.
     pub fn serves(self, goal: Goal) -> bool {
         use Effect::*;
         match goal {
@@ -106,7 +107,7 @@ impl Effect {
             Goal::Convert => self == Convert,
             Goal::Fracture => self == Fracture,
             Goal::Manual => !matches!(self, Omen | Mark | Forge),
-            Goal::Mark => self == Mark,
+            Goal::Mark | Goal::LastResort => self == Mark,
             Goal::Forge => self == Forge,
             // An Orb of Annulment brings the item down; a Chaos Orb rerolls
             // the one modifier left (`validate` holds each to its orb).
@@ -290,8 +291,8 @@ pub enum MarkKind {
 
 /// The mark part of a catalogue entry: which mark it leaves, and on what
 /// (docs/models/crafting-slots-spec.md, "Marks as recovery"). Its grade is
-/// the entry's `min_modifier_level`, its item-level limit the entry's
-/// `max_item_level` or `min_item_level`.
+/// the entry's `min_modifier_level`, its item-level limits the entry's
+/// `max_item_level` and `min_item_level`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub struct MarkSpec {
     pub leaves: MarkKind,
@@ -322,14 +323,20 @@ pub struct Entry {
     /// The highest item level it may be used on (Gnawed bones and the plain
     /// Forgemark currencies: 64).
     pub max_item_level: Option<u32>,
-    /// The lowest item level it may be used on (the Bloodvials: 65).
+    /// The lowest item level it may be used on: a Bloodvial's 65 (simulator),
+    /// and for a Greater or a Perfect Forgemark currency the
+    /// `min_modifier_level` of the mark it leaves, 35 or 50. That a currency
+    /// with a Minimum Modifier Level cannot be used on an item below it is
+    /// documented (poe2db); that this holds for these currencies is our
+    /// reading.
     pub min_item_level: Option<u32>,
     /// `Some` for an omen.
     pub omen: Option<OmenSpec>,
     /// `Some` for a currency that leaves a Forgemark or a Bloodmark. `None`
-    /// for the Sanguar currencies and Bloodstone of Sevira, whose
-    /// [`Effect::Mark`] is all that is known: what the first leave once
-    /// forged, and what the last does, is not established.
+    /// for the Sanguar currencies and Bloodstone of Sevira, which no
+    /// blueprint may use: what one of the first leaves is raised by one tier
+    /// at the forge, but its text does not say which modifier that is, and
+    /// what the last does is not established.
     pub mark: Option<MarkSpec>,
 }
 
@@ -418,8 +425,9 @@ const fn flux(id: &'static str, name: &'static str, effect: Effect) -> Entry {
     }
 }
 
-/// A mark currency whose result is not established: a Sanguar currency or
-/// Bloodstone of Sevira.
+/// A mark currency no blueprint may use: a Sanguar currency, whose mark's
+/// text does not say which modifier it stands for, or Bloodstone of Sevira,
+/// whose effect is not established.
 const fn unread_mark(
     id: &'static str,
     name: &'static str,
@@ -440,7 +448,9 @@ const fn unread_mark(
     }
 }
 
-/// A currency that leaves a Forgemark, on either side.
+/// A currency that leaves a Forgemark, on either side. Its grade's minimum
+/// modifier level is also the lowest item level it may be used on
+/// ([`Entry::min_item_level`]).
 const fn forgemark(
     id: &'static str,
     name: &'static str,
@@ -451,6 +461,7 @@ const fn forgemark(
 ) -> Entry {
     Entry {
         min_modifier_level: mml,
+        min_item_level: mml,
         mark: Some(MarkSpec {
             leaves: MarkKind::Forgemark,
             side: None,
@@ -597,8 +608,8 @@ pub const CATALOGUE: &[Entry] = &[
     forgemark("auric-gold", "Auric Gold", JEWELLERY, GOLD_CLASSES, Some(35), None),
     forgemark("eternal-gold", "Eternal Gold", JEWELLERY, GOLD_CLASSES, Some(50), None),
     forgemark("raw-bloodstone", "Raw Bloodstone", JEWELS, ItemGroup::Jewels.classes(), None, None),
-    // Raise a marked modifier one tier (documented); what is left once
-    // forged is not established. By their text the Thread also marks belts
+    // Raise a marked modifier one tier (documented); the mark's text does not
+    // say which modifier that is, so no route uses them. By their text the Thread also marks belts
     // but no amulet or ring, and the Oil no belt.
     unread_mark("sanguar-resin", "Sanguar Resin", WEAPONS, Some(35)),
     unread_mark("sanguar-thread", "Sanguar Thread", ARMOUR_AND_BELTS, Some(35)),
@@ -705,25 +716,28 @@ pub const REVEAL: &str = "reveal";
 /// item of its own.
 pub const SWAP: &str = "swap";
 /// The placeholder currency of a `mark` step (state order): the first mark
-/// currency, a Forgemark's by grade, Perfect first, then the Bloodvials,
+/// currency, a Forgemark's by grade, the lowest first, then the Bloodvials,
 /// that fits the missed modifier the step marks and that the player did not
-/// block (docs/models/crafting-slots-spec.md, "Marks as recovery"). It
-/// names no crafting item of its own.
+/// block (docs/models/crafting-slots-spec.md, "Marks as recovery"). On a
+/// `last-resort` step it is the highest Forgemark grade that can become the
+/// target, never a Bloodvial, for a target of the class's ordinary pool (the
+/// spec's "The last-resort mark"). It names no crafting item of its own.
 pub const MARK: &str = "mark";
 /// What `mark` resolves to, in the order it is tried: the Forgemarks'
-/// currencies, the grade with the highest Minimum Modifier Level first,
+/// currencies, the grade with the lowest Minimum Modifier Level first (what
+/// a recovery mark becomes does not matter, so the cheapest that fits),
 /// then the Bloodvials. The mark currencies whose result is not
 /// established (no [`MarkSpec`]) are not among them.
 pub const MARK_CURRENCIES: &[&str] = &[
-    "sovereign-iron",
-    "sanguine-iron",
     "crimson-iron",
-    "undying-hide",
-    "incurable-hide",
+    "sanguine-iron",
+    "sovereign-iron",
     "scarlet-hide",
-    "eternal-gold",
-    "auric-gold",
+    "incurable-hide",
+    "undying-hide",
     "vermilion-gold",
+    "auric-gold",
+    "eternal-gold",
     "raw-bloodstone",
     "bloodvial-of-komaki",
     "bloodvial-of-eldra",
@@ -1045,6 +1059,8 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "forge-marks-fractured",
     "forgemark-ordinary-pool",
     "bench-mark-limits",
+    "forgemark-grade-wording",
+    "bloodforged-vial-split",
     "swap-removal-takes-mark",
     "whittling-beside-mark",
     "rare-jewel-two-two",
@@ -1059,6 +1075,16 @@ pub const NOT_ESTABLISHED: &[&str] = &[
 /// The catalogue entry for an id.
 pub fn entry(id: &str) -> Option<&'static Entry> {
     CATALOGUE.iter().find(|e| e.id == id)
+}
+
+/// The currencies that leave a Forgemark on `class`, the lowest grade first:
+/// plain, Greater, Perfect; on Jewels the plain one alone.
+pub fn forgemark_currencies(class: &str) -> impl Iterator<Item = &'static Entry> + '_ {
+    MARK_CURRENCIES
+        .iter()
+        .filter_map(|id| entry(id))
+        .filter(|e| e.mark.is_some_and(|m| m.leaves == MarkKind::Forgemark))
+        .filter(move |e| e.fits_class(class))
 }
 
 /// The bones of a group, in the order the `desecrate` placeholder tries

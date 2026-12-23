@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 6,
         "bonded": 72,
         "corrupted": 12,
         "corruption_upgrade": 12,
@@ -4628,5 +4627,131 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-chance-to-daze-on-hit",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "DazeBuildup"
+      ],
+      "lines": [
+        "#% chance to Daze on Hit"
+      ],
+      "values": [
+        [
+          10,
+          20
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-freeze-you-inflict-can-be-consumed-times-before-being-removed",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "AdditionalFreezeConsumption"
+      ],
+      "lines": [
+        "Freeze you inflict can be Consumed +# times before being removed"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-spend-a-power-charge-if-able-when-you-hit-an-enemy-to-trigger-moonbeams",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-strikes-deal-splash-damage",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "MeleeSplash"
+      ],
+      "lines": [
+        "Strikes deal Splash Damage"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-ice-fragments-when-you-hit-a-frozen-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Ice Fragments when you Hit a Frozen enemy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-skittering-stone-on-slam",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Skittering Stone on Slam"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

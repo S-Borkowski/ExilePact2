@@ -22,7 +22,7 @@
 //! item when every routed entry has a full cost, otherwise the highest
 //! known route chance; a tie goes to the hardest, then list order.
 
-use ch_data::{low_high, Kind, Section, WeightSource, WeightSources};
+use ch_data::{low_high, Kind, WeightSource, WeightSources};
 use ch_item::{Item, ModKind};
 
 use crate::context::{Ctx, Refusal, Target, TargetInfo};
@@ -269,7 +269,7 @@ impl Engine {
         }
         let mut out = Vec::new();
         for (t, info) in ctx.targets.iter().enumerate() {
-            if info.section != Section::Normal {
+            if !info.is_normal() {
                 continue;
             }
             let weight = known_weight(&ctx, info);

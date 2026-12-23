@@ -50,7 +50,13 @@ const COST_PARTS = '.cost, .cost-line, .cost-breakdown, .cost-thin, .prices-line
  * Words only the cost's lines and labels carry ("per finished item" alone is
  * not one: the recommendation by uses says it).
  */
-const COST_WORDS = /Base price|No prices:|Prices:|Exalted Orbs (?:per|on average)|Thinly traded/;
+const COST_WORDS = /Base price|No prices:|Prices:|\d (?:Divine|Chaos|Exalted) (?:per|on average)|Thinly traded/;
+
+/** Whether `words` are one amount carried between the orbs (`ui-design.md` § "Average cost"): each orb once, in this order, a whole number each. */
+function isCarried(words: string): boolean {
+  const orbs = words.split(', ').map((part) => part.match(/^[1-9][\d,]* (Divine|Chaos|Exalted)$/)?.[1]);
+  return orbs.every((orb) => orb !== undefined) && orbs.join() === ['Divine', 'Chaos', 'Exalted'].filter((o) => orbs.includes(o)).join();
+}
 
 describe('the average cost', () => {
   // Measured at most 3302 ms with the suite run alone (2026-12-18).
@@ -83,7 +89,7 @@ describe('the average cost', () => {
     const view = fixtureView('cost-priced');
     const route = view.craft.planning!.preview!.route!;
     const cost = route.cost!;
-    expect(cost.text).toMatch(/^about \d+ Exalted Orbs · [\d.]+ Chaos Orbs · [\d.]+ Divine Orbs per attempt$/);
+    expect(isCarried(cost.text.replace(/ per attempt$/, '')), cost.text).toBe(true);
     const { root } = await render(view);
     const part = root.querySelector('.route')!;
 
@@ -104,11 +110,7 @@ describe('the average cost', () => {
     // Each step's cost after its average tries, as Rust wrote it.
     const steps = [...part.querySelectorAll('ol.steps > li')];
     expect(steps.map((li) => text(li.querySelector('.step-cost')))).toEqual(route.steps.map((s) => s.cost));
-    expect(route.steps.map((s) => s.cost)).toEqual([
-      'about 3 Exalted Orbs on average',
-      'about 3 Exalted Orbs on average',
-      'about 68 Exalted Orbs on average',
-    ]);
+    expect(route.steps.map((s) => s.cost)).toEqual(['3 Exalted on average', '3 Exalted on average', '8 Chaos, 4 Exalted on average']);
     const facts = [...steps[2].querySelectorAll('.odds, .tries, .step-cost')].map((el) => el.className.split(' ')[0]);
     expect(facts).toEqual(['odds', 'tries', 'step-cost']);
 
@@ -126,7 +128,7 @@ describe('the average cost', () => {
     const view = fixtureView('cost-base-price');
     expect(view.craft.planning!.base_price).toBe('5');
     const cost = view.craft.planning!.preview!.route!.cost!;
-    expect(cost.text).toMatch(/^about \d+ Exalted Orbs · \d+ Chaos Orbs · \d+ Divine Orbs per finished item$/);
+    expect(isCarried(cost.text.replace(/ per finished item$/, '')), cost.text).toBe(true);
     expect(cost.detail[0]).toBe('The base at 5 Exalted Orbs is counted once per attempt.');
     expect(cost.breakdown.at(-1)!.name).toBe('The base');
     const { root, bridge } = await render(view);
@@ -168,10 +170,14 @@ describe('the average cost', () => {
     const line = root.querySelector('.route .cost-line')!;
     expect(line.getAttribute('data-complete')).toBe('false');
     expect(line.getAttribute('data-at-least')).toBe('true');
-    expect(text(line.querySelector('.line'))).toBe('at least 13 Exalted Orbs · 4.3 Chaos Orbs · 4.3 Divine Orbs per attempt');
+    expect(text(line.querySelector('.line'))).toBe('at least 1 Chaos, 5 Exalted per attempt');
     // What it leaves out is in the detail, on demand.
     expect(texts(root, '.route .cost-breakdown .cost-detail')).toContain(
       'Not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown).',
+    );
+    // The Divine Orb had no price that hour: not in the amount, named there.
+    expect(texts(root, '.route .cost-breakdown .cost-detail')).toContain(
+      'No Divine Orb amount: no market against the Exalted Orb in the league that hour.',
     );
     // With the chance unknown there is no average uses line: the cost
     // follows the chance and its detail.
@@ -237,60 +243,67 @@ describe('the average cost', () => {
     expect(rec.by_cost).toBe(true);
     const { root } = await render(view);
     expect(text(root.querySelector('.route .recommendation .line'))).toBe(rec.text);
-    expect(rec.text).toMatch(/about \d+ Exalted Orbs per finished item, against about \d+ Exalted Orbs for Route \d+/);
+    const [, best, other] = rec.text.match(/: (.+) per finished item, against (.+) for Route \d+/)!;
+    expect([best, other].map(isCarried), rec.text).toEqual([true, true]);
   });
 
   it('guiding_card_shows_the_steps_cost', async () => {
     // The guide's card shows the current step's cost as the preview does.
     const view = fixtureView('craft-guiding');
     view.prices = { ...fixtureView('prices-ready').prices! };
-    view.craft.guiding!.step!.step.cost ='about 12.5 Exalted Orbs on average';
+    view.craft.guiding!.step!.step.cost ='1 Chaos, 5 Exalted on average';
     const { root } = await render(view);
-    expect(text(root.querySelector('.guide .step-cost'))).toBe('about 12.5 Exalted Orbs on average');
+    expect(text(root.querySelector('.guide .step-cost'))).toBe('1 Chaos, 5 Exalted on average');
     // The stamp and the Cost line are planning's.
     expect(root.querySelector('.guide .cost, .guide .prices-line, .guide .base-price')).toBeNull();
   });
 
-  it('route_cost_shows_three_units_side_by_side', async () => {
-    // Since 1.0.2: one line, "Cost" then Rust's headline, the Exalted,
-    // Chaos and Divine amounts side by side in that order, each its own
-    // element, the line reading word for word as Rust wrote it.
+  it('route_cost_shows_one_carried_amount', async () => {
+    // Since 1.0.5: one line, "Cost" then Rust's headline, one amount carried
+    // between the orbs, its parts in the order Divine, Chaos, Exalted, each
+    // its own element, the line reading word for word as Rust wrote it.
+    const drawn = new Set<string>();
     for (const name of ['cost-priced', 'cost-compared', 'cost-base-price', 'cost-partial', 'cost-old-league', 'cost-fractured-base']) {
       const view = fixtureView(name);
       const cost = view.craft.planning!.preview!.route!.cost!;
-      expect(cost.amounts.map((a) => a.unit), name).toEqual(['Exalted Orbs', 'Chaos Orbs', 'Divine Orbs']);
       const { root } = await render(view);
       const line = root.querySelector('.route .cost-line')!;
       expect(text(line.querySelector('.line')), name).toBe(cost.text);
       const amounts = [...line.querySelectorAll('.amount')];
-      expect(amounts.map((el) => el.getAttribute('data-unit')), name).toEqual(cost.amounts.filter((a) => a.amount !== null).map((a) => a.unit));
-      expect(amounts.map((el) => text(el.querySelector('.value'))), name).toEqual(cost.amounts.filter((a) => a.amount !== null).map((a) => a.amount));
+      expect(amounts.length, name).toBeGreaterThan(0);
+      const orbs = amounts.map((el) => el.getAttribute('data-unit')!);
+      expect(orbs, name).toEqual(cost.amounts.map((a) => a.unit));
+      expect(orbs, name).toEqual(['Divine', 'Chaos', 'Exalted'].filter((o) => orbs.includes(o)));
+      expect(amounts.map((el) => text(el.querySelector('.unit'))), name).toEqual(orbs);
+      expect(amounts.map((el) => text(el.querySelector('.value'))), name).toEqual(cost.amounts.map((a) => a.amount));
       expect(text(line.querySelector('.basis')), name).toBe(cost.basis);
-      expect(text(line.querySelector('.qualifier')), name).toBe(cost.at_least ? 'at least' : 'about');
+      // "At least" for a lower bound, and no other word before the amount.
+      expect(line.querySelectorAll('.qualifier').length, name).toBe(cost.at_least ? 1 : 0);
+      if (cost.at_least) expect(text(line.querySelector('.qualifier')), name).toBe('at least');
+      orbs.forEach((o) => drawn.add(o));
     }
+    // The fixtures between them show every orb.
+    expect(drawn.size).toBe(3);
 
-    // An orb with no price that hour is left out of the line; its reason is
-    // in the detail Rust sends, and the other units still show.
-    const partial = fixtureView('cost-priced');
-    const cost = partial.craft.planning!.preview!.route!.cost!;
-    cost.amounts[2] = { unit: 'Divine Orbs', amount: null, missing: 'No Divine Orb amount: no price that hour.' };
-    cost.text = cost.text.replace(/ · [\d.,]+ Divine Orbs/, '');
-    cost.detail = [...cost.detail, 'No Divine Orb amount: no price that hour.'];
-    const p = await render(partial);
-    const line = p.root.querySelector('.route .cost-line')!;
-    expect(text(line.querySelector('.line'))).toBe(cost.text);
-    expect([...line.querySelectorAll('.amount')].map((el) => el.getAttribute('data-unit'))).toEqual(['Exalted Orbs', 'Chaos Orbs']);
-    expect(texts(p.root, '.route .cost-breakdown .cost-detail')).toContain('No Divine Orb amount: no price that hour.');
-
-    // An amount of exactly 1 names its orb in the singular, as Rust does.
+    // One part alone has no comma; where the amount rounds to nothing (below
+    // half an Exalted Orb) Rust's words stand where the number does.
     const one = fixtureView('cost-priced');
     const c1 = one.craft.planning!.preview!.route!.cost!;
-    c1.amounts[2] = { ...c1.amounts[2], amount: '1' };
+    c1.amounts = [{ unit: 'Exalted', amount: 'less than 1' }];
+    c1.text = `less than 1 Exalted ${c1.basis}`;
     const o = await render(one);
-    expect(text(o.root.querySelector('.route .cost-line .amount[data-unit="Divine Orbs"]'))).toBe('· 1 Divine Orb');
-    // The separator rides with the amount after it, so a wrapped line never
-    // ends on it; the first amount has none.
-    expect(o.root.querySelector('.route .cost-line .amount[data-unit="Exalted Orbs"] .sep')).toBeNull();
+    expect(text(o.root.querySelector('.route .cost-line .line'))).toBe(c1.text);
+    expect(o.root.querySelector('.route .cost-line .sep')).toBeNull();
+
+    // A partial total that rounds to nothing: `at least` before Rust's own
+    // words for it (since 1.0.5), never `at least less than 1`.
+    const part = fixtureView('cost-priced');
+    const cp = part.craft.planning!.preview!.route!.cost!;
+    cp.at_least = true;
+    cp.amounts = [{ unit: 'Exalted', amount: 'a fraction of 1' }];
+    cp.text = `at least a fraction of 1 Exalted ${cp.basis}`;
+    const q = await render(part);
+    expect(text(q.root.querySelector('.route .cost-line .line'))).toBe(cp.text);
 
     // With no number Rust's sentence is the line, and no amount is drawn.
     const none = fixtureView('cost-priced');
@@ -335,8 +348,8 @@ describe('the average cost', () => {
   });
 
   it('fractured_base_note_shows_the_hardest_target', async () => {
-    // Under the cost: the hardest target's base first with its cost in the
-    // three units, the other targets in a closed disclosure, and what the
+    // Under the cost: the hardest target's base first with its cost, one
+    // carried amount, the other targets in a closed disclosure, and what the
     // note does not count, all Rust's words.
     const view = fixtureView('cost-fractured-base');
     const preview = view.craft.planning!.preview!;
@@ -357,7 +370,7 @@ describe('the average cost', () => {
     expect(headline.getAttribute('data-mod')).toBe(fb.headline!.mod_id);
     expect(text(headline.querySelector('.fb-text'))).toBe(fb.headline!.text);
     expect(text(headline.querySelector('.fb-result'))).toBe(fb.headline!.result);
-    expect(fb.headline!.result).toMatch(/Exalted Orbs · .* Chaos Orbs · .* Divine Orbs per /);
+    expect(isCarried(fb.headline!.result.replace(/ per (attempt|finished item)$/, '')), fb.headline!.result).toBe(true);
     const others = note.querySelector<HTMLDetailsElement>('details.fb-others')!;
     expect(others.open).toBe(false);
     expect(text(others.querySelector('summary'))).toBe(`The other targets: ${fb.others.length}`);
@@ -383,14 +396,14 @@ describe('the average cost', () => {
 });
 
 // Since 1.0.2 (`crafting-helper-1-0-2-fracture`, `ui-design.md` § "Short
-// odds, the cost in three units and the fractured base", the Cost line): the
+// odds, the cost and the fractured base", the Cost line): the
 // label, the total and the basis each on a line of their own, the total
 // never wrapping. jsdom does no layout, so these pin the structure and the
 // styles that ship; `scripts/cost-line.mjs` measures the lines in Edge.
 
 /** The cost fixtures whose route cost has an amount to show. */
 const WITH_AMOUNTS = COST_FIXTURE_NAMES.filter((n) =>
-  (fixtureView(n).craft.planning?.preview?.route?.cost?.amounts ?? []).some((a) => a.amount !== null),
+  (fixtureView(n).craft.planning?.preview?.route?.cost?.amounts ?? []).length > 0,
 );
 
 /** Whether `words` appear in `within`, in order, each a whole word. */
@@ -405,7 +418,7 @@ function inOrder(within: string, words: string[]): boolean {
   return true;
 }
 
-/** The route's cost with no number: Rust's sentence alone, as `route_cost_shows_three_units_side_by_side` builds it. */
+/** The route's cost with no number: Rust's sentence alone, as `route_cost_shows_one_carried_amount` builds it. */
 function withoutAmounts(name: string): View {
   const view = fixtureView(name);
   const cost = view.craft.planning!.preview!.route!.cost!;
@@ -420,6 +433,12 @@ function withoutAmounts(name: string): View {
     thin: null,
   };
   return view;
+}
+
+/** What a line's amount is worth in Exalted Orbs, at the `cost-*` fixtures' hour. */
+function worth(line: { amounts: { unit: string; amount: string }[] }): number {
+  const rates: Record<string, number> = { Divine: 100, Chaos: 8, Exalted: 1 };
+  return line.amounts.reduce((sum, a) => sum + Number(a.amount.replace(/,/g, '')) * rates[a.unit], 0);
 }
 
 describe('the cost total on its own line', () => {
@@ -444,11 +463,10 @@ describe('the cost total on its own line', () => {
       expect(inOrder(block, line.split(' ')), `${name}: "${block}" reads "${line}"`).toBe(true);
     }
     // Negative control: the words out of order are caught.
-    expect(inOrder('Cost about 3 Exalted Orbs per attempt', ['per', 'attempt', 'about'])).toBe(false);
+    expect(inOrder('Cost 1 Chaos, 3 Exalted per attempt', ['per', 'attempt', 'Chaos,'])).toBe(false);
   });
 
   it('cost_total_sits_on_its_own_line', async () => {
-    const source = new TextDecoder().decode(await readBytes('./craft/RoutePreview.svelte'));
     for (const name of WITH_AMOUNTS) {
       const view = fixtureView(name);
       const cost = view.craft.planning!.preview!.route!.cost!;
@@ -460,37 +478,14 @@ describe('the cost total on its own line', () => {
       // The qualifier and the amounts, nothing else: Rust's line without the basis.
       expect(text(total), name).toBe(cost.text.slice(0, -` ${cost.basis}`.length));
       expect(cost.text.endsWith(` ${cost.basis}`), name).toBe(true);
-      expect(text(total.querySelector('.qualifier')), name).toBe(cost.at_least ? 'at least' : 'about');
+      expect(total.querySelector('.qualifier') !== null, name).toBe(cost.at_least);
       expect([...total.querySelectorAll('.amount')].map((el) => el.getAttribute('data-unit')), name).toEqual(
-        cost.amounts.filter((a) => a.amount !== null).map((a) => a.unit),
+        cost.amounts.map((a) => a.unit),
       );
       // A block of its own that never wraps.
       const style = getComputedStyle(total);
       expect(style.display, name).toBe('block');
       expect(style.whiteSpace, name).toBe('nowrap');
-      // Each orb's first word shows; the rest of its name stays in the text
-      // for a screen reader, in an element of its own the narrow total hides
-      // from sight only.
-      for (const unit of total.querySelectorAll('.unit')) {
-        const [first, ...rest] = text(unit).split(' ');
-        expect(['Exalted', 'Chaos', 'Divine'], name).toContain(first);
-        expect(text(unit.querySelector('.unit-rest')), name).toBe(rest.join(' '));
-        expect(unit.firstChild?.textContent, name).toBe(first);
-      }
-    }
-
-    // The short names are switched by the cost block's own width, a
-    // container query that hides the rest of each name as `.visually-hidden`
-    // does (`app.css`), never by the window's width.
-    const style = source.slice(source.indexOf('<style>'));
-    expect(style).toMatch(/\.cost\s*\{[^}]*container:\s*cost\s*\/\s*inline-size;/);
-    // The same width in the block's own em (its 16 px), so the switch moves
-    // with the text size (text 200 %, `corner-safety`).
-    const rule = style.match(/@container cost \(width < (\d+)px\) or \(width < ([\d.]+)em\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
-    expect(rule, 'the container query that shortens the names').not.toBeNull();
-    expect(Number(rule![2]) * 16).toBe(Number(rule![1]));
-    for (const declaration of ['position: absolute', 'top: 0', 'left: 0', 'width: 1px', 'height: 1px', 'overflow: hidden', 'clip: rect(0 0 0 0)']) {
-      expect(rule![3]).toContain(declaration);
     }
 
     // Negative control: a line with no amount is prose and may wrap.
@@ -531,19 +526,18 @@ describe('the cost total on its own line', () => {
     // lines, If every step lands first time (the least it can cost, one
     // lucky pass down the route) and On average, to finish, each line's label (a row
     // label, with a colon) on a line of its own above its total, the total
-    // never wrapping, the short orb names by the column's own width. Both
+    // never wrapping. Both
     // lines always in amounts. No trailing basis and no Breakdown there.
     // `scripts/cost-line.mjs` measures these totals in Edge too.
     const view = fixtureView('cost-better-route');
     const p = view.craft.guiding!.proposal!;
     const data = [p.current, ...p.alternatives];
-    expect(data.every((c) => c.cost !== undefined && c.cost.amounts.some((a) => a.amount !== null))).toBe(true);
+    expect(data.every((c) => c.cost !== undefined && c.cost.amounts.length > 0)).toBe(true);
     // Every column has a step that can miss, the certain alternative too:
     // the least is below the average to finish in each.
-    const exalted = (line: { amounts: { amount: string | null }[] }) => Number(line.amounts[0].amount);
     for (const c of data) {
       expect([c.least?.words, c.to_finish?.words]).toEqual([null, null]);
-      expect(exalted(c.least!)).toBeLessThan(exalted(c.to_finish!));
+      expect(worth(c.least!)).toBeLessThan(worth(c.to_finish!));
     }
     const { root } = await render(view);
     const columns = [...root.querySelectorAll('.proposal .proposal-column')];
@@ -579,35 +573,14 @@ describe('the cost total on its own line', () => {
         }
         expect(total, where).not.toBeNull();
         expect(text(total), where).toBe(cost.text.slice(`${cost.label}: `.length));
-        expect(text(total!.querySelector('.qualifier')), where).toBe(cost.at_least ? 'at least' : 'about');
+        expect(total!.querySelector('.qualifier') !== null, where).toBe(cost.at_least);
         expect(getComputedStyle(total!).display, where).toBe('block');
         expect(getComputedStyle(total!).whiteSpace, where).toBe('nowrap');
-        expect(total!.querySelectorAll('.amount').length, where).toBe(3);
-        for (const unit of total!.querySelectorAll('.unit')) {
-          const [first, ...rest] = text(unit).split(' ');
-          expect(['Exalted', 'Chaos', 'Divine'], where).toContain(first);
-          expect(text(unit.querySelector('.unit-rest')), where).toBe(rest.join(' '));
-        }
+        expect([...total!.querySelectorAll('.unit')].map((u) => text(u)), where).toEqual(cost.amounts.map((a) => a.unit));
       }
       // No Breakdown in a column: the note says what is left out.
       expect(column.querySelector('.cost-breakdown'), where).toBeNull();
       expect(texts(column, 'summary'), where).not.toContain('Breakdown');
-    }
-
-    // The short names switch by the column cost's own width, at the same
-    // width as the route's Cost block.
-    const source = new TextDecoder().decode(await readBytes('./craft/BetterRoute.svelte'));
-    const style = source.slice(source.indexOf('<style>'));
-    expect(style).toMatch(/\.column-cost\s*\{[^}]*container:\s*column-cost\s*\/\s*inline-size;/);
-    const rule = style.match(/@container column-cost \(width < (\d+)px\) or \(width < ([\d.]+)em\)\s*\{\s*\.unit-rest\s*\{([^}]*)\}/);
-    expect(rule, 'the container query that shortens the names').not.toBeNull();
-    const route = new TextDecoder()
-      .decode(await readBytes('./craft/RoutePreview.svelte'))
-      .match(/@container cost \(width < (\d+)px\) or \(width < ([\d.]+)em\)/);
-    expect(rule![1]).toBe(route![1]);
-    expect(rule![2]).toBe(route![2]);
-    for (const declaration of ['position: absolute', 'top: 0', 'left: 0', 'width: 1px', 'height: 1px', 'overflow: hidden', 'clip: rect(0 0 0 0)']) {
-      expect(rule![3]).toContain(declaration);
     }
 
     // Negative control: with the cost off (`craft-better-route`) the columns
@@ -640,7 +613,6 @@ describe('the cost total on its own line', () => {
     const totals = [...column.querySelectorAll('.cost-entry .cost-total')].map((t) => text(t));
     expect(totals).toEqual([p.current.least!.text, p.current.to_finish!.text].map((t) => t.slice(t.indexOf(': ') + 2)));
     expect(totals[0]).not.toBe(totals[1]);
-    const exalted = (line: { amounts: { amount: string | null }[] }) => Number(line.amounts[0].amount);
-    expect(exalted(p.current.least!)).toBeLessThan(exalted(p.current.to_finish!));
+    expect(worth(p.current.least!)).toBeLessThan(worth(p.current.to_finish!));
   });
 });

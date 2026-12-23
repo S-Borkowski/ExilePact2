@@ -10,7 +10,6 @@
 //! nothing when a route already exists.
 
 use ch_blueprint::catalogue::id_from_name;
-use ch_data::Section;
 use ch_item::Item;
 use serde::Serialize;
 
@@ -82,7 +81,7 @@ impl Engine {
 
         let mut candidates: Vec<Candidate> = Vec::new();
         for (t, info) in plan.targets.iter().enumerate() {
-            if info.section != Section::Normal {
+            if !info.is_normal() {
                 continue;
             }
             let entries = data.essences.iter().chain(data.liquid.iter());

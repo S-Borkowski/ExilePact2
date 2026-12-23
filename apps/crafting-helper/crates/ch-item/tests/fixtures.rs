@@ -5,7 +5,7 @@
 
 mod common;
 
-use ch_item::{Form, Item, ItemClass, ModKind, Modifier, Range, Rarity, Value};
+use ch_item::{Forgemark, Form, Item, ItemClass, ModKind, Modifier, Range, Rarity, Value};
 use common::{constructed, constructed_dir, parse_ok, read, real_dir, txt_files};
 
 #[test]
@@ -97,6 +97,81 @@ fn the_forged_bloodmark_is_no_mark() {
     let item = real("amulets-magic-bloodforged-advanced.txt");
     assert!(item.has_fractured() && !item.has_bench_mark());
     assert!(item.modifiers.iter().all(|m| m.bloodmark.is_none()));
+}
+
+#[test]
+fn real_sword_with_an_upgrading_forgemark() {
+    let item = real("two-hand-swords-magic-upgrading-forgemark-advanced.txt");
+    assert_eq!(item.form, Form::Advanced);
+    assert_eq!(item.class, ItemClass::TwoHandSwords);
+    assert_eq!(item.rarity, Rarity::Magic);
+    assert_eq!(item.base_type.as_deref(), Some("Arced Blade"));
+    assert_eq!((item.prefix_count(), item.suffix_count()), (1, 1));
+    let r = item.requirements.as_ref().unwrap();
+    assert_eq!(
+        (r.level, r.strength, r.dexterity),
+        (Some(27), Some(50), Some(36))
+    );
+    assert_eq!(r.augmented, ["Str", "Dex"]);
+    let [heavy, mark] = item.modifiers.as_slice() else {
+        panic!("two modifiers: {:?}", item.modifiers);
+    };
+    assert_eq!(heavy.affix_name.as_deref(), Some("Heavy"));
+    assert_eq!(heavy.lines[0].values, [value(47.0, 40.0, 49.0)]);
+    assert!(!heavy.is_bench_mark());
+    assert_eq!((mark.kind, mark.tier), (ModKind::Suffix, Some(1)));
+    assert_eq!(mark.affix_name, None);
+    assert_eq!(mark.forgemark, Some(Forgemark::Upgrading));
+    assert_eq!((&mark.bloodmark, &mark.unknown_mark), (&None, &None));
+    assert_eq!(mark.lines[0].template, "Upgrading Forgemark");
+    assert!(mark.lines[0].unscalable && mark.lines[0].values.is_empty());
+    assert!(item.has_bench_mark() && !item.has_fractured());
+}
+
+#[test]
+fn real_sword_with_two_forgemarks() {
+    // Both affix names are gone, so the magic name line is the base type
+    // alone.
+    let item = real("two-hand-swords-magic-forgemarks-advanced.txt");
+    assert_eq!(item.base_type.as_deref(), Some("Arced Blade"));
+    let marks: Vec<_> = item
+        .modifiers
+        .iter()
+        .map(|m| (m.kind, m.forgemark))
+        .collect();
+    assert_eq!(
+        marks,
+        [
+            (ModKind::Prefix, Some(Forgemark::Plain)),
+            (ModKind::Suffix, Some(Forgemark::Upgrading)),
+        ]
+    );
+    assert!(item.has_bench_mark() && !item.has_fractured());
+    assert_eq!(item.unknown_marks().count(), 0);
+}
+
+#[test]
+fn real_sword_with_both_forgemarks_forged() {
+    let item = real("two-hand-swords-magic-forgemarks-forged-advanced.txt");
+    assert_eq!(item.base_type.as_deref(), Some("Arced Blade"));
+    assert_eq!(item.flag_lines.len(), 1, "`Fractured Item`");
+    let forged: Vec<_> = item
+        .modifiers
+        .iter()
+        .map(|m| (m.kind, m.affix_name.as_deref(), m.tier))
+        .collect();
+    assert_eq!(
+        forged,
+        [
+            (ModKind::Prefix, Some("Smoking"), Some(8)),
+            (ModKind::Suffix, Some("of Regrowth"), Some(2)),
+        ]
+    );
+    for m in &item.modifiers {
+        assert!(m.fractured && !m.crafted && !m.desecrated, "{m:?}");
+        assert!(!m.is_bench_mark(), "{m:?}");
+    }
+    assert!(!item.has_bench_mark());
 }
 
 #[test]

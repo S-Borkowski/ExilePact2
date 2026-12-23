@@ -1,0 +1,187 @@
+{
+  "craft": {
+    "guiding": {
+      "blueprint": "rare-clean-then-slam",
+      "history": [
+        {
+          "instruction": "Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for +# to maximum Life or +# to Accuracy Rating",
+          "number": 1,
+          "result": "hit",
+          "source": "grab",
+          "step": "side-slam",
+          "summary": "gained +# to maximum Life (T3)"
+        }
+      ],
+      "item": {
+        "base_type": "Amethyst Ring",
+        "class": "Rings",
+        "item_level": 82,
+        "modifiers": [
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+95(90-104) to maximum Mana"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+90(80-107) to Evasion Rating"
+            ],
+            "meets_target": false,
+            "side": "prefix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+90(85-99) to maximum Life"
+            ],
+            "meets_target": true,
+            "side": "prefix",
+            "tier": 3,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+13(11-15)% to Fire Resistance"
+            ],
+            "meets_target": true,
+            "side": "suffix",
+            "tier": 7,
+            "unrevealed": false
+          }
+        ],
+        "name": "Doom Loop",
+        "rarity": "Rare"
+      },
+      "last_resort_offer": {
+        "blueprint": "rare-clean-then-slam",
+        "chance": "~7.4% that the forge turns it into +# to Accuracy Rating at tier 3 or better.",
+        "chance_detail": "1200 of 16200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
+        "cost_off": "Off. Turn on Show average cost in Settings to see what finishing costs with the Forgemark and without it.",
+        "lead": "Eternal Gold turns +90(80-107) to Evasion Rating into a Perfect Forgemark.",
+        "miss": "Any other result is fractured and holds the prefix slot for good, and the craft has failed.",
+        "note": "Nothing is marked unless you choose. Choosing it holds for this craft only: the route is planned again from this item, a later last resort is a step of it without a second offer, and this craft's history is cleared.",
+        "warning": "`+90(80-107) to Evasion Rating` is gone the moment it is marked. The Perfect Forgemark becomes a random prefix at the forge, `+# to Accuracy Rating` at tier 3 or better 7.4% of the time. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again."
+      },
+      "reasons": [],
+      "route_name": "Clean a rare, then side slams",
+      "status": "active",
+      "step": {
+        "on_hit": "On a hit: use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to Accuracy Rating",
+        "on_miss": "On a miss: the next step is picked from the item after the miss",
+        "step": {
+          "blocker": null,
+          "fallback": null,
+          "id": "remove",
+          "instruction": "Orb of Annulment with Omen of Sinistral Annulment to remove +90(80-107) to Evasion Rating; it takes one modifier at random",
+          "note": null,
+          "number": 2,
+          "odds": "~33%",
+          "odds_detail": "1 of 3 removable modifiers are not wanted",
+          "outcomes": [],
+          "reach": null,
+          "risk": "Takes a target 2 in 3: +# to maximum Mana or +# to maximum Life.",
+          "survival": null,
+          "targets": [],
+          "tries": null,
+          "uses": [
+            "Orb of Annulment",
+            "Omen of Sinistral Annulment"
+          ]
+        },
+        "try_number": 1
+      },
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      }
+    },
+    "mode": "guiding",
+    "planning": null,
+    "refusal": null
+  },
+  "grab": {
+    "line_count": 15,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 82\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": {
+      "instruction": "Orb of Annulment with Omen of Sinistral Annulment to remove +90(80-107) to Evasion Rating; it takes one modifier at random",
+      "last": {
+        "instruction": "Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for +# to maximum Life or +# to Accuracy Rating",
+        "number": 1,
+        "result": "hit",
+        "source": "grab",
+        "step": "side-slam",
+        "summary": "gained +# to maximum Life (T3)"
+      },
+      "odds": "takes a target 2 in 3; ~33%",
+      "odds_warning": true,
+      "on_hit": "On a hit: use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to Accuracy Rating",
+      "on_miss": "On a miss: the next step is picked from the item after the miss",
+      "route_name": "Clean a rare, then side slams",
+      "status": "active",
+      "step_number": 2,
+      "try_number": 1,
+      "uses": [
+        "Orb of Annulment",
+        "Omen of Sinistral Annulment"
+      ],
+      "watch": {
+        "text": "Screen reading is not available: grab the item after each step.",
+        "warning": false
+      },
+      "why": null
+    },
+    "position": "top-center",
+    "visible": false
+  },
+  "status": {
+    "kind": "info",
+    "text": "Hit: gained +# to maximum Life (T3). A last-resort Forgemark is offered in the helper's window."
+  },
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

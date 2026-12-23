@@ -16,7 +16,8 @@ mod common;
 
 use ch_engine::ch_blueprint::Side;
 use ch_engine::ch_data::Section;
-use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepView, Target};
+use ch_engine::ch_item::Forgemark;
+use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepMiss, StepView, Switches, Target};
 use common::{crate_dir, engine, item, items_path, parse, shipped};
 use serde_json::Value;
 
@@ -40,6 +41,7 @@ const DEFENCES: &str = "desecrated-prefix-increased-global-armour-evasion-and-en
 const LOW_LIFE_ATTACK: &str = "desecrated-prefix-increased-attack-damage-while-on-low-life";
 const ARMOUR_PCT: &str = "prefix-increased-armour";
 const SPIRIT: &str = "prefix-to-spirit";
+const RARITY: &str = "prefix-increased-rarity-of-items-found";
 const FIRE: &str = "suffix-to-fire-resistance";
 const COLD: &str = "suffix-to-cold-resistance";
 const LIGHTNING: &str = "suffix-to-lightning-resistance";
@@ -356,7 +358,8 @@ fn fixture(case: &str) -> Option<Fixture> {
 /// One case of `marks-cases.json`: the modifier behind each alias of its
 /// abstract item (the item text is built from them, on the side and in the
 /// order the case has them), and its targets. Real affix names, tiers and
-/// ranges from the data; the Bloodmark's measured form.
+/// ranges from the data; the Bloodmark's and the Upgrading Forgemark's
+/// measured forms, and the Greater Forgemark's assumed wording.
 struct MarksFixture {
     mods: &'static [(&'static str, &'static str)],
     targets: Table,
@@ -382,6 +385,13 @@ const T_WRONG_SUFFIX: &str =
 const T_WRONG_PREFIX: &str =
     "{ Desecrated Prefix Modifier \"Amanamu's\" (Tier: 1) — Remnant }\nRemnants you create have 12(8-15)% increased effect\n";
 const T_BLOODMARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
+const T_FORGEMARK: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nGreater Forgemark — Unscalable Value\n";
+const T_UPGRADING: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nUpgrading Forgemark — Unscalable Value\n";
+/// The helmet's of the cases at item levels 34 to 50: what Essence of Hysteria
+/// adds to a ring is level 55, and to a helmet level 5.
+const T_LOW_ACCURACY: &str = "{ Prefix Modifier \"Focused\" (Tier: 7) — Attack }\n+70(61-84) to Accuracy Rating\n";
+const T_LOW_CRAFTED: &str =
+    "{ Crafted Suffix Modifier \"of the Narwhal\" (Tier: 6) — Elemental, Cold, Resistance }\n+17(16-20)% to Cold Resistance\n";
 
 /// Mana T5, Life T4 and Fire Resistance T5, and Skill Speed missing.
 const REVEAL_TARGETS: Table = &[
@@ -392,12 +402,14 @@ const REVEAL_TARGETS: Table = &[
 ];
 /// Mana T5 and Life T4, Accuracy Rating T3 the hardest.
 const PREFIX_TARGETS: Table = &[("p1", MANA, Some(5)), ("p2", LIFE, Some(4)), ("p3", ACC, Some(3))];
+/// Essence of Hysteria's modifier on a helmet.
+const HELMET_ESSENCE_TARGETS: Table = &[("s1", "suffix-to-level-of-all-minion-skills", Some(2))];
 /// Essence of Hysteria's modifier on a ring.
 const ESSENCE_TARGETS: Table = &[("s1", "suffix-increased-mana-regeneration-rate", Some(2))];
 
 fn marks_fixture(case: &str) -> Option<MarksFixture> {
     Some(match case {
-        "mark-wrong-reveal-suffix" => MarksFixture {
+        "mark-wrong-reveal-suffix" | "mark-wrong-reveal-suffix-vial" => MarksFixture {
             mods: &[("p1", T_MANA), ("p2", T_LIFE), ("s1", T_FIRE), ("junk-d1", T_WRONG_SUFFIX)],
             targets: REVEAL_TARGETS,
         },
@@ -410,9 +422,18 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
             ],
             targets: REVEAL_TARGETS,
         },
-        "mark-missed-essence-suffix" | "mark-below-item-level-65" => MarksFixture {
+        "mark-missed-essence-suffix"
+        | "mark-plain-grade-at-item-level-64"
+        | "mark-below-item-level-65" => MarksFixture {
             mods: &[("junk-p1", T_ACCURACY), ("junk-c1", T_CRAFTED)],
             targets: ESSENCE_TARGETS,
+        },
+        "mark-greater-grade-below-item-level-35"
+        | "mark-greater-grade-at-item-level-35"
+        | "mark-perfect-grade-below-item-level-50"
+        | "mark-perfect-grade-at-item-level-50" => MarksFixture {
+            mods: &[("junk-p1", T_LOW_ACCURACY), ("junk-c1", T_LOW_CRAFTED)],
+            targets: HELMET_ESSENCE_TARGETS,
         },
         "mark-side-without-room" => MarksFixture {
             mods: &[
@@ -430,7 +451,7 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
                 ("s3", SKILL_SPEED, None),
             ],
         },
-        "mark-second-bloodmark" => MarksFixture {
+        "mark-second-bloodmark" | "mark-forgemark-beside-bloodmark" => MarksFixture {
             mods: &[
                 ("p1", T_MANA),
                 ("p2", T_LIFE),
@@ -443,7 +464,7 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
                 ("s1", SKILL_SPEED, None),
             ],
         },
-        "mark-prefix-miss-forgemarks-off" => MarksFixture {
+        "mark-prefix-miss-forgemark" => MarksFixture {
             mods: &[("p1", T_MANA), ("junk-d1", T_WRONG_PREFIX), ("s1", T_FIRE)],
             targets: &[
                 ("p1", MANA, Some(5)),
@@ -458,6 +479,10 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
         "mark-held-switch-off" => MarksFixture {
             mods: &[("p1", T_MANA), ("p2", T_LIFE), ("mark-s1", T_BLOODMARK)],
             targets: PREFIX_TARGETS,
+        },
+        "mark-held-forgemarks" => MarksFixture {
+            mods: &[("p1", T_MANA), ("mark-p1", T_FORGEMARK), ("mark-s1", T_UPGRADING)],
+            targets: &[("p1", MANA, Some(5)), ("s1", FIRE, Some(5))],
         },
         "mark-loss-one-in-four" | "mark-loss-one-in-six" => MarksFixture {
             mods: &[
@@ -482,7 +507,344 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
     })
 }
 
-/// The case's item: a rare Amethyst Ring at its item level, with the
+/// Modifiers of `last-resort-cases.json`. Its levels matter by order alone
+/// (which one a whittle takes), so each tier here keeps the case's lowest
+/// the lowest: the Fire Resistance target's 12, but where the junk prefix's
+/// is (Increased Rarity's 10).
+const T_EVASION: &str = "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n";
+const T_EVASION_FRACTURED: &str =
+    "{ Fractured Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n";
+const T_LOW_LIFE: &str = "{ Prefix Modifier \"Stalwart\" (Tier: 5) — Life }\n+75(70-84) to maximum Life\n";
+const T_LOW_FIRE: &str =
+    "{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance\n";
+const T_HIGH_DEXTERITY: &str = "{ Suffix Modifier \"of the Fox\" (Tier: 6) — Attribute }\n+14(13-16) to Dexterity\n";
+const T_PERFECT: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nPerfect Forgemark — Unscalable Value\n";
+const T_BARE: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nForgemark — Unscalable Value\n";
+
+/// Mana T5, Life T4 and Fire Resistance T7 on the item, and Accuracy Rating
+/// T3 missing, which every grade's pool holds.
+const LAST_RESORT_TARGETS: Table = &[
+    ("p1", MANA, Some(5)),
+    ("p2", LIFE, Some(4)),
+    ("p3", ACC, Some(3)),
+    ("s1", FIRE, Some(7)),
+];
+/// The same with Increased Rarity T1 missing, modifier level 47: a Greater
+/// Forgemark's pool holds it and a Perfect one's does not.
+const RARITY_TARGETS: Table = &[
+    ("p1", MANA, Some(5)),
+    ("p2", LIFE, Some(4)),
+    ("p3", RARITY, Some(1)),
+    ("s1", FIRE, Some(7)),
+];
+
+/// The Bloodforged cases' items: a ring's one Bloodforged target, and the
+/// amulets', by the vials that give each.
+const RESERVATION: &str = "bloodforged-suffix-increased-reservation-efficiency-of-skills";
+const BLOOD_GROUND: &str =
+    "bloodforged-suffix-skills-which-can-be-boosted-by-elemental-ground-surfaces-can";
+const DARKNESS: &str = "bloodforged-suffix-gain-darkness-on-hit-with-chaos-skills";
+const WARCRY_LEVEL: &str = "bloodforged-suffix-to-level-of-all-warcry-skill-gems";
+const IMPALE: &str = "bloodforged-suffix-surpassing-chance-to-extract-an-additional-impale";
+const T_AMULET_MANA: &str =
+    "{ Prefix Modifier \"Gentian\" (Tier: 6) — Mana }\n+95(90-104) to maximum Mana\n";
+const T_AMULET_FIRE: &str =
+    "{ Suffix Modifier \"of the Furnace\" (Tier: 4) — Elemental, Fire, Resistance }\n+27(26-30)% to Fire Resistance\n";
+const T_AMULET_COLD: &str =
+    "{ Suffix Modifier \"of the Narwhal\" (Tier: 6) — Elemental, Cold, Resistance }\n+17(16-20)% to Cold Resistance\n";
+const T_MELEE_LEVEL: &str =
+    "{ Suffix Modifier \"of Dueling\" (Tier: 2) — Attack, Gem }\n+2 to Level of all Melee Skills\n";
+const T_SPELL_LEVEL: &str =
+    "{ Suffix Modifier \"of the Enchanter\" (Tier: 2) — Caster, Gem }\n+2 to Level of all Spell Skills\n";
+const T_TRAP_ACCURACY: &str =
+    "{ Prefix Modifier \"Consistent\" (Tier: 6) — Attack }\n+150(124-167) to Accuracy Rating\n";
+const T_TRAP_DEXTERITY: &str =
+    "{ Suffix Modifier \"of the Falcon\" (Tier: 5) — Attribute }\n+18(17-20) to Dexterity\n";
+const T_TRAP_INTELLIGENCE: &str =
+    "{ Suffix Modifier \"of the Augur\" (Tier: 5) — Attribute }\n+18(17-20) to Intelligence\n";
+/// The one prefix of any class that shares a family with a Bloodforged
+/// modifier. It is a desecrated one; its header leaves the word out, as the
+/// case's junk is not.
+const T_IMPALE: &str =
+    "{ Prefix Modifier \"Amanamu's\" (Tier: 1) — Physical, Attack }\n40(30-50)% Surpassing chance to extract an additional Impale\n";
+
+/// Mana T5 and Fire Resistance T5 on the ring, and the Bloodforged target.
+const RING_BLOODFORGED: Table = &[
+    ("p1", MANA, Some(5)),
+    ("s1", FIRE, Some(5)),
+    ("b1", RESERVATION, None),
+];
+
+/// The amulets' target only a Rithva Bloodmark gives, its family that of the
+/// level of all Melee and of all Spell Skills.
+const AMULET_WARCRY: Table = &[
+    ("p1", MANA, Some(6)),
+    ("s1", FIRE, Some(4)),
+    ("b1", WARCRY_LEVEL, None),
+];
+
+/// The base and class of a case's item. A ring but for the helmet of the
+/// cases that need a crafted modifier of a low level, for the amulets' vials,
+/// and for the family cases: no modifier of a ring shares a family with one
+/// of its Bloodforged ones, so the abstract ring stands on a class that has
+/// the pair, the amulets' `+# to Level of all Warcry Skill Gems` (Rithva's
+/// alone, as a ring's vial is), and for a prefix of the family the traps.
+fn head(case: &str) -> &'static str {
+    match case {
+        "mark-greater-grade-below-item-level-35"
+        | "mark-greater-grade-at-item-level-35"
+        | "mark-perfect-grade-below-item-level-50"
+        | "mark-perfect-grade-at-item-level-50" => {
+            "Item Class: Helmets\nRarity: Rare\nDoom Loop\nBrimmed Helm\n--------\n"
+        }
+        "bloodforged-target-family-not-markable" => {
+            "Item Class: Traps\nRarity: Rare\nDoom Loop\nAmphora Trap\n--------\n"
+        }
+        "bloodforged-target-preferred-vial"
+        | "bloodforged-target-other-vial"
+        | "bloodforged-target-one-vial-blocked"
+        | "bloodforged-target-family-suffix-first"
+        | "bloodforged-target-two-suffixes-of-its-family"
+        | "bloodforged-target-family-of-another-target"
+        | "bloodforged-target-bloodmark-beside-its-family" => {
+            "Item Class: Amulets\nRarity: Rare\nDoom Loop\nJade Amulet\n--------\n"
+        }
+        _ => "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\n",
+    }
+}
+
+/// The cases whose Bloodforged target cannot be chosen at all (the spec's
+/// "When it can be chosen"), with what the refusal names: the model, which
+/// has no picker, finds no route instead.
+const NOT_CHOSEN: [(&str, &str); 2] = [
+    ("bloodforged-target-below-item-level-65", "item level 65"),
+    ("bloodforged-target-family-of-another-target", "family"),
+];
+
+/// The case whose desecrated target's lord the table has to leave out.
+const LORDLESS: &str = "last-resort-target-not-in-pool";
+
+/// One case of `last-resort-cases.json`, and the currencies blocked beside
+/// the case's own.
+fn last_resort_fixture(case: &str) -> Option<(MarksFixture, &'static [&'static str])> {
+    const FULL: &[(&str, &str)] = &[
+        ("p1", T_MANA),
+        ("junk-p1", T_EVASION),
+        ("p2", T_LIFE),
+        ("s1", T_LOW_FIRE),
+    ];
+    const WHITTLED: &[(&str, &str)] = &[
+        ("p1", T_MANA),
+        ("junk-p1", T_RARITY),
+        ("p2", T_LIFE),
+        ("s1", T_LOW_FIRE),
+    ];
+    let of = |mods, targets| (MarksFixture { mods, targets }, &[][..]);
+    Some(match case {
+        "last-resort-removal-could-take-target"
+        | "last-resort-removals-blocked"
+        | "last-resort-switch-off" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-certain-removal-first" | "last-resort-switch-off-no-offer" => {
+            of(WHITTLED, LAST_RESORT_TARGETS)
+        }
+        "last-resort-free-slot-add-first" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-blocked-side-with-a-free-slot" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-no-target-missing" => of(FULL, LAST_RESORT_TARGETS),
+        "last-resort-beside-fractured" => of(
+            &[
+                ("p1", T_MANA_FRACTURED),
+                ("junk-p1", T_EVASION),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        // The case's desecrated target names no lord, and every desecrated
+        // ring prefix does: with its lord's omen blocked it reads the same.
+        LORDLESS => (
+            MarksFixture {
+                mods: FULL,
+                targets: &[
+                    ("p1", MANA, Some(5)),
+                    ("p2", LIFE, Some(4)),
+                    ("p3", LOW_LIFE_ATTACK, Some(1)),
+                    ("s1", FIRE, Some(7)),
+                ],
+            },
+            &["omen-of-the-sovereign"],
+        ),
+        // No ring prefix's best tier is below modifier level 35, so none is
+        // held by the plain grade alone, which item level 82 leaves out. A
+        // target the Greater grade alone would hold, with that grade
+        // blocked, is the same thing to the rule: no grade that fits holds
+        // it.
+        "last-resort-no-fitting-grade-holds-the-target" => (
+            MarksFixture {
+                mods: FULL,
+                targets: RARITY_TARGETS,
+            },
+            &["auric-gold"],
+        ),
+        "last-resort-highest-grade-that-holds-the-target" => of(FULL, RARITY_TARGETS),
+        "last-resort-family-first" => of(
+            &[
+                ("p1", T_MANA),
+                ("junk-p1", T_EVASION),
+                ("junk-p2", T_LOW_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-forge-miss-fails" => of(
+            &[
+                ("p1", T_MANA),
+                ("mark-p1", T_PERFECT),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-bare-forgemark-at-item-level-64"
+        | "last-resort-bare-forgemark-above-item-level-64" => of(
+            &[
+                ("p1", T_MANA),
+                ("mark-p1", T_BARE),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-after-a-missed-forge" => of(
+            &[
+                ("p1", T_MANA),
+                ("forged-p1", T_EVASION_FRACTURED),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-two-marks-one-forge" => of(
+            &[
+                ("p1", T_MANA),
+                ("p2", T_LIFE),
+                ("junk-p1", T_EVASION),
+                ("s1", T_LOW_FIRE),
+                ("s2", T_COLD),
+                ("junk-s1", T_HIGH_DEXTERITY),
+            ],
+            &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("p3", ACC, Some(3)),
+                ("s1", FIRE, Some(7)),
+                ("s2", COLD, Some(5)),
+                ("s3", LIGHTNING, Some(3)),
+            ],
+        ),
+        "bloodforged-target-mark-and-forge"
+        | "bloodforged-target-below-item-level-65"
+        | "bloodforged-target-last-resort-off" => of(
+            &[("p1", T_MANA), ("s1", T_FIRE), ("junk-s1", T_COLD)],
+            RING_BLOODFORGED,
+        ),
+        "bloodforged-target-fills-a-suffix-to-mark" => {
+            of(&[("p1", T_MANA), ("s1", T_FIRE)], RING_BLOODFORGED)
+        }
+        "bloodforged-target-marked-last" => of(
+            &[("p1", T_MANA), ("p2", T_LIFE), ("junk-s1", T_COLD)],
+            &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("p3", ACC, Some(3)),
+                ("b1", RESERVATION, None),
+            ],
+        ),
+        "bloodforged-target-no-suffix-to-mark" => of(
+            &[("p1", T_MANA), ("s1", T_FIRE), ("s2", T_COLD), ("mark-s1", T_UPGRADING)],
+            &[
+                ("p1", MANA, Some(5)),
+                ("s1", FIRE, Some(5)),
+                ("s2", COLD, Some(5)),
+                ("b1", RESERVATION, None),
+            ],
+        ),
+        "bloodforged-target-beside-an-awaited-one" => of(
+            &[
+                ("p1", T_MANA),
+                ("junk-p1", T_EVASION),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+                ("junk-s1", T_COLD),
+            ],
+            &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("p3", ACC, Some(3)),
+                ("s1", FIRE, Some(7)),
+                ("b1", RESERVATION, None),
+            ],
+        ),
+        "bloodforged-target-preferred-vial" | "bloodforged-target-other-vial" => of(
+            &[("p1", T_AMULET_MANA), ("s1", T_AMULET_FIRE), ("junk-s1", T_AMULET_COLD)],
+            &[("p1", MANA, Some(6)), ("s1", FIRE, Some(4)), ("b1", BLOOD_GROUND, None)],
+        ),
+        "bloodforged-target-one-vial-blocked" => of(
+            &[("p1", T_AMULET_MANA), ("s1", T_AMULET_FIRE), ("junk-s1", T_AMULET_COLD)],
+            &[("p1", MANA, Some(6)), ("s1", FIRE, Some(4)), ("b1", DARKNESS, None)],
+        ),
+        "bloodforged-target-family-suffix-first" => of(
+            &[
+                ("p1", T_AMULET_MANA),
+                ("s1", T_AMULET_FIRE),
+                ("junk-s1", T_AMULET_COLD),
+                ("junk-s2", T_MELEE_LEVEL),
+            ],
+            AMULET_WARCRY,
+        ),
+        "bloodforged-target-two-suffixes-of-its-family" => of(
+            &[
+                ("p1", T_AMULET_MANA),
+                ("s1", T_AMULET_FIRE),
+                ("junk-s1", T_SPELL_LEVEL),
+                ("junk-s2", T_MELEE_LEVEL),
+            ],
+            AMULET_WARCRY,
+        ),
+        "bloodforged-target-bloodmark-beside-its-family" => of(
+            &[
+                ("p1", T_AMULET_MANA),
+                ("s1", T_AMULET_FIRE),
+                ("mark-s", T_BLOODMARK),
+                ("junk-s2", T_MELEE_LEVEL),
+            ],
+            AMULET_WARCRY,
+        ),
+        "bloodforged-target-family-of-another-target" => of(
+            &[("p1", T_AMULET_MANA), ("s1", T_MELEE_LEVEL), ("junk-s1", T_AMULET_COLD)],
+            &[
+                ("p1", MANA, Some(6)),
+                ("s1", "suffix-to-level-of-all-melee-skills", Some(2)),
+                ("b1", WARCRY_LEVEL, None),
+            ],
+        ),
+        "bloodforged-target-family-not-markable" => of(
+            &[
+                ("p1", T_TRAP_ACCURACY),
+                ("junk-p1", T_IMPALE),
+                ("s1", T_TRAP_DEXTERITY),
+                ("junk-s1", T_TRAP_INTELLIGENCE),
+            ],
+            &[
+                ("p1", ACC, Some(6)),
+                ("s1", "suffix-to-dexterity", Some(5)),
+                ("b1", IMPALE, None),
+            ],
+        ),
+        _ => return None,
+    })
+}
+
+/// The case's item: a rare of its [`head`] at its item level, with the
 /// fixture's modifier for each alias.
 fn marks_item(case: &Value, fx: &MarksFixture, out: &mut Vec<String>) -> ch_engine::ch_item::Item {
     let id = text(&case["id"]);
@@ -497,23 +859,35 @@ fn marks_item(case: &Value, fx: &MarksFixture, out: &mut Vec<String>) -> ch_engi
         }
     }
     let it = parse(&format!(
-        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: {}\n--------\n{lines}",
+        "{}Item Level: {}\n--------\n{lines}",
+        head(id),
         case["item_level"]
     ));
     // The flags the case gives each modifier are the text's.
     let written = case["prefixes"].as_array().unwrap().iter().chain(case["suffixes"].as_array().unwrap());
     let flag = |m: &Value, key: &str| m[key].as_bool().unwrap_or(false);
     let wanted: Vec<_> = written
-        .map(|m| (flag(m, "desecrated"), flag(m, "crafted"), m["mark"] == "bloodmark"))
+        .map(|m| (flag(m, "desecrated"), flag(m, "crafted"), m["mark"].as_str(), m["grade"].as_str()))
         .collect();
+    let mark = |m: &ch_engine::ch_item::Modifier| match (&m.bloodmark, m.forgemark) {
+        (Some(_), _) => Some("bloodmark"),
+        (None, Some(_)) => Some("forgemark"),
+        (None, None) => None,
+    };
+    let grade = |f: Forgemark| match f {
+        Forgemark::Plain => "plain",
+        Forgemark::Greater => "greater",
+        Forgemark::Perfect => "perfect",
+        Forgemark::Upgrading => "upgrading",
+    };
     let got: Vec<_> = it
         .modifiers
         .iter()
-        .map(|m| (m.desecrated, m.crafted, m.bloodmark.is_some()))
+        .map(|m| (m.desecrated, m.crafted, mark(m), m.forgemark.map(grade)))
         .collect();
     if got != wanted {
         out.push(format!(
-            "{id}: (desecrated, crafted, Bloodmark) is {got:?} on the item, {wanted:?} in the case"
+            "{id}: (desecrated, crafted, mark, grade) is {got:?} on the item, {wanted:?} in the case"
         ));
     }
     it
@@ -722,10 +1096,10 @@ fn targets_of(
             } else {
                 "Suffix"
             };
-            let pool = if text(&t["pool"]) == "desecrated" {
-                Section::Desecrated
-            } else {
-                Section::Normal
+            let pool = match text(&t["pool"]) {
+                "desecrated" => Some(Section::Desecrated),
+                "bloodforged" => None,
+                _ => Some(Section::Normal),
             };
             if format!("{:?}", info.side) != side || info.section != pool {
                 out.push(format!(
@@ -934,6 +1308,165 @@ fn marks_cases_match_the_model_file() {
     assert!(
         out.is_empty(),
         "{} difference(s) between the engine and marks-cases.json:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+/// What a last-resort step is recorded by, or a step the engine offers: the
+/// lines it marks and the targets it awaits, from the aliases of `w`.
+fn compare_awaits(
+    at: &str,
+    step: &StepView,
+    w: &Value,
+    fx: &MarksFixture,
+    it: &ch_engine::ch_item::Item,
+    out: &mut Vec<String>,
+) {
+    let named = |alias: &Value| {
+        let found = fx.targets.iter().find(|(a, _, _)| *a == text(alias));
+        found.unwrap_or_else(|| panic!("{at}: no target {alias}")).1.to_string()
+    };
+    let awaits: Vec<String> = w
+        .get("awaits")
+        .and_then(Value::as_array)
+        .map(|list| list.iter().map(named).collect())
+        .unwrap_or_default();
+    if step.awaits != awaits {
+        out.push(format!("{at}: awaits {:?}, the case says {awaits:?}", step.awaits));
+    }
+    let marked = w.get("marked").map(|alias| {
+        // A modifier an earlier step added has no lines to show yet.
+        if text(alias) == "filler" {
+            return Vec::new();
+        }
+        let line = fx.mods.iter().find(|(a, _)| *a == text(alias));
+        let line = line.unwrap_or_else(|| panic!("{at}: no modifier {alias}")).1;
+        let alone = parse(&format!("{}{line}", head("")));
+        let lines = |m: &ch_engine::ch_item::Modifier| -> Vec<String> {
+            m.lines.iter().map(|l| l.text.clone()).collect()
+        };
+        let wanted = lines(&alone.modifiers[0]);
+        assert!(it.modifiers.iter().any(|m| lines(m) == wanted), "{at}: not on the item");
+        wanted
+    });
+    let got = step.last_resort.as_ref().map(|m| m.lines.clone());
+    if got != marked {
+        out.push(format!("{at}: marks {got:?}, the case says {marked:?}"));
+    }
+}
+
+/// The parity contract of the spec's "The last-resort mark" with the slot
+/// model: every blueprint's route on every case, what each last-resort and
+/// forge step awaits, and the offer. The `bloodforged-` cases are the spec's
+/// "A Bloodforged target".
+#[test]
+fn last_resort_cases_match_the_engine() {
+    let engine = shipped();
+    let mut out: Vec<String> = Vec::new();
+    let all = read_cases("slots/last-resort-cases.json");
+    let bloodforged = all.iter().filter(|c| text(&c["id"]).starts_with("bloodforged-")).count();
+    assert_eq!((all.len(), bloodforged), (33, 15));
+    let (mut steps, mut offers, mut none) = (0, 0, 0);
+    for case in &all {
+        let id = text(&case["id"]);
+        let Some((fx, beside)) = last_resort_fixture(id) else {
+            out.push(format!("{id}: no modifiers or targets in this file's table"));
+            continue;
+        };
+        let it = marks_item(case, &fx, &mut out);
+        if id != LORDLESS {
+            lords(case, fx.targets, &it, &mut out);
+        }
+        let list = targets_of(case, fx.targets, None, &mut out);
+        let blocked: Vec<String> = case["blocked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(text)
+            .chain(beside.iter().copied())
+            .map(str::to_string)
+            .collect();
+        let on = |key: &str| case.get(key).and_then(Value::as_bool).unwrap_or(false);
+        let switches = Switches {
+            marks: on("marks"),
+            last_resort: on("last_resort"),
+        };
+        let not_chosen = NOT_CHOSEN.iter().find(|(case, _)| *case == id);
+        let plan = match engine.plan_with(&it, &list, &blocked, switches) {
+            Ok(p) => p,
+            Err(ch_engine::Refusal::TargetNotValid { why, .. })
+                if not_chosen.is_some_and(|(_, names)| why.contains(names)) =>
+            {
+                // Nothing to plan, so the case may expect no route.
+                for (bp, e) in case["expect"].as_object().unwrap() {
+                    if e.get("rejected").is_none() {
+                        out.push(format!("{id} / {bp}: refused ({why}), the case has a route"));
+                    }
+                }
+                continue;
+            }
+            Err(e) => {
+                out.push(format!("{id}: the engine refuses the item: {e}"));
+                continue;
+            }
+        };
+        if not_chosen.is_some() {
+            out.push(format!("{id}: the engine takes a target the spec says cannot be chosen"));
+        }
+        targets_of(case, fx.targets, Some(&plan), &mut out);
+        let expect = case["expect"].as_object().expect("`expect` is a table");
+        for bp in V2.into_iter().chain(["chaos-reroll"]) {
+            let Some(e) = expect.get(bp) else {
+                out.push(format!("{id}: the case has no expectation for {bp}"));
+                continue;
+            };
+            compare(id, bp, &plan, e, &mut out);
+            let Some(want) = e["steps"].as_array() else {
+                continue;
+            };
+            steps += want.len();
+            let Ok(route) = route(&plan, bp) else {
+                continue;
+            };
+            for (i, (step, w)) in route.steps.iter().zip(want).enumerate() {
+                let at = format!("{id} / {bp}, step {} ({})", i + 1, step.id);
+                compare_awaits(&at, step, w, &fx, &it, &mut out);
+                let failed = w.get("miss").is_some_and(|m| text(m) == "failed");
+                if (step.miss == Some(StepMiss::Failed)) != failed {
+                    out.push(format!("{at}: miss {:?}, the case says failed = {failed}", step.miss));
+                }
+            }
+        }
+        let Some(said) = case.get("offer").and_then(Value::as_object) else {
+            continue;
+        };
+        for (bp, want) in said {
+            let at = format!("{id} / {bp}, the offer");
+            // A craft in progress: the blueprint's start conditions are not
+            // asked, so its guide is another blueprint's under its name.
+            let mut guide = engine.start("rare-clean-then-slam", &it, &list, &blocked).unwrap().guide;
+            guide.blueprint = bp.clone();
+            guide.bindings.clear();
+            match (engine.last_resort_offer(&guide, &it).unwrap(), want.is_null()) {
+                (None, true) => none += 1,
+                (Some(offer), false) => {
+                    offers += 1;
+                    let side = offer.step.side.map(Side::name);
+                    let uses = &offer.step.action.as_ref().unwrap().uses;
+                    if side != want["side"].as_str() || uses != text(&want["currency"]) {
+                        out.push(format!("{at}: {uses} on the {side:?}, the case says {want}"));
+                    }
+                    compare_awaits(&at, &offer.step, want, &fx, &it, &mut out);
+                }
+                (got, _) => out.push(format!("{at}: {:?}, the case says {want}", got.map(|o| o.step))),
+            }
+        }
+    }
+    assert!(steps > 0 && offers > 0 && none > 0, "{steps} steps, {offers} offers, {none} without");
+    assert!(
+        out.is_empty(),
+        "{} difference(s) between the engine and last-resort-cases.json:\n{}",
         out.len(),
         out.join("\n")
     );

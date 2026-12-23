@@ -372,6 +372,21 @@ pub struct ItemModView {
     pub unrevealed: bool,
     /// It is a chosen target at its floor or better.
     pub meets_target: bool,
+    /// Since 1.0.5, what a Forgemark or Bloodmark is. Absent (not `null`) on
+    /// every other modifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<BenchMarkView>,
+}
+
+/// A Forgemark or Bloodmark on the item (1.0.5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BenchMarkView {
+    /// `Forgemark`, by its grade (`Greater Forgemark`, `Perfect Forgemark`,
+    /// `Upgrading Forgemark`), or `Bloodmark`.
+    pub name: String,
+    /// What the Forgemaster's Bench does with it.
+    pub text: String,
 }
 
 /// One option of a target's floor select.
@@ -412,7 +427,7 @@ pub struct TargetChoice {
     pub essence: Option<String>,
 }
 
-/// The target choices for the item's base, in three groups.
+/// The target choices for the item's base, in groups.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TargetChoices {
@@ -424,6 +439,38 @@ pub struct TargetChoices {
     /// either side, each naming its essence (1.0.2). A craft holds at most
     /// one: an item holds one crafted modifier.
     pub essence: Vec<TargetChoice>,
+    /// Since 1.0.5, the class's Bloodforged modifiers, which only a Bloodmark
+    /// gives, at the Forgemaster's Bench. Absent (not `null`) for a class
+    /// that has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bloodforged: Option<BloodforgedChoices>,
+}
+
+/// The Bloodforged group of the target choices (1.0.5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BloodforgedChoices {
+    /// That each needs a Bloodmark, that forging is final, and that choosing
+    /// one turns the last resort on.
+    pub note: String,
+    pub choices: Vec<BloodforgedChoiceView>,
+}
+
+/// A Bloodforged modifier of the item's class: one tier, so no floors.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BloodforgedChoiceView {
+    /// The data modifier id `set_targets` sends, with no floor.
+    pub mod_id: String,
+    pub side: ModSide,
+    /// Its lines with each value as `#`, joined by ` / `.
+    pub text: String,
+    /// `odds unknown`: no source counts how often a Bloodmark becomes which.
+    pub odds: String,
+    /// `None` when it can be chosen, or is; otherwise why not, the row's
+    /// tooltip: the engine's reason (the item level, a second one, a target
+    /// of its family, a fractured modifier), or its side is full.
+    pub disabled: Option<String>,
 }
 
 /// A chosen target.
@@ -444,6 +491,11 @@ pub struct ChosenTarget {
     /// (the best tier, or the tier a usable guaranteed currency adds).
     pub floor_in_force: u32,
     pub best_tier: u32,
+    /// Since 1.0.5, on a Bloodforged target: `odds unknown`, where another
+    /// target has its floor. It has one tier, so `floor` is `None` and both
+    /// tiers are 1. Absent (not `null`) on every other target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub odds: Option<String>,
 }
 
 /// Where a blocked id of this craft comes from.
@@ -496,7 +548,8 @@ pub struct StepLineView {
     pub instruction: String,
     /// The texts of the target modifiers a hit of this step may place, as
     /// the planning list writes them; empty for a step that places none
-    /// (a removal or a manual step).
+    /// (a removal or a manual step). On a last-resort mark and on the forge
+    /// after it, the target the forge is asked for.
     pub targets: Vec<String>,
     /// The currency's name, then each omen's; empty for a manual step.
     pub uses: Vec<String>,
@@ -544,9 +597,9 @@ pub struct StepLineView {
     /// is then never the last of a list it splits.
     pub outcomes: Vec<OutcomeView>,
     /// With *Show average cost* on and the hour's prices read, on a step
-    /// whose expected uses the route worked out: `about <x> Exalted Orbs on
-    /// average`, or, when it spends a currency with no price, `no price for
-    /// <name>` instead of a number (`crate::craft::step_cost_line`). Absent
+    /// whose expected uses the route worked out: `3 Chaos, 5 Exalted on
+    /// average`, one carried amount, or, when it spends a currency with no
+    /// price, `no price for <name>` instead of a number (`crate::craft::step_cost_line`). Absent
     /// (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<String>,
@@ -556,11 +609,37 @@ pub struct StepLineView {
     /// (not `null`) on every other step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mark_loss: Option<String>,
+    /// Since 1.0.5, on a step that leaves a Forgemark or Bloodmark, of
+    /// either kind: the engine's warning that the modifier is gone, what it
+    /// becomes and that forging ends all marking. Absent (not `null`) on
+    /// every other step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark_warning: Option<String>,
+    /// Since 1.0.5, on a last-resort mark step: the chance it gambles on.
+    /// Absent (not `null`) on every other step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_resort: Option<LastResortStepView>,
     /// Since 1.0.4, on a forge step: that it is final, and what each
     /// Forgemark and Bloodmark on the item may become. Absent (not `null`)
     /// on every other step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forge: Option<ForgeStepView>,
+}
+
+/// What a last-resort mark step gambles on (1.0.5,
+/// docs/models/crafting-slots-spec.md § "The last-resort mark").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LastResortStepView {
+    /// `~7.4% that the forge turns it into <target> at tier 3 or better.`,
+    /// or `odds unknown whether …` (`crate::marks`).
+    pub chance: String,
+    /// What the chance counts and its labels, or why it is unknown, opened
+    /// on demand (`crate::craft::odds_detail`).
+    pub chance_detail: String,
+    /// The engine's words for a miss: what came instead is fractured, and
+    /// the craft has failed.
+    pub miss: String,
 }
 
 /// What a forge step says beside its instruction (1.0.4,
@@ -625,25 +704,25 @@ pub struct RecommendationView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RouteCostView {
-    /// The headline in one line: `about <x> Exalted Orbs · <y> Chaos Orbs ·
-    /// <z> Divine Orbs per finished item` (per finished item when the
-    /// chance is known and below certain, `per attempt` otherwise), `at
-    /// least …` for a partial total, an orb with no price left out; or why
-    /// there is no number (`No number: not counting …`, `No average cost:
-    /// …`).
+    /// The headline in one line: `1 Divine, 3 Chaos, 15 Exalted per
+    /// finished item`, one amount carried between the orbs
+    /// (`ch_engine::cost::carried`; per finished item when the chance is
+    /// known and below certain, `per attempt` otherwise), `at least …` for
+    /// a partial total; or why there is no number (`No number: not counting
+    /// …`, `No average cost: …`).
     pub text: String,
     /// `per finished item` or `per attempt`; `None` with no number.
     pub basis: Option<String>,
-    /// The headline's amounts, side by side: the Exalted, Chaos and Divine
-    /// Orbs, in that order; empty with no number.
+    /// The parts of the headline's one amount that are shown: Divine, Chaos
+    /// and Exalted, in that order, none of them 0; empty with no number.
     pub amounts: Vec<CostAmountView>,
     /// The headline is a lower bound: something is left out.
     pub at_least: bool,
     /// The detail, opened on demand, one sentence each: whether the base
     /// price is counted, what a partial total leaves out (`Not counting <n>
     /// <name> (no price) and everything from step <k> (odds unknown).`), an
-    /// orb with no amount and why, and the chance's label in brackets, in
-    /// the chance's own words.
+    /// orb the amount leaves out and why (`No <orb> amount: <why>.`), and
+    /// the chance's label in brackets, in the chance's own words.
     pub detail: Vec<String>,
     /// The breakdown, opened on demand: each currency and omen the headline
     /// counts, by catalogue id, then the base when it is counted.
@@ -656,17 +735,17 @@ pub struct RouteCostView {
     pub thin: Option<String>,
 }
 
-/// One unit of a route's headline cost.
+/// One part of a cost's carried amount.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CostAmountView {
-    /// `Exalted Orbs`, `Chaos Orbs` or `Divine Orbs`.
+    /// `Divine`, `Chaos` or `Exalted`.
     pub unit: String,
-    /// The amount in the tries' form (`1,240`, `5.1`, `under 0.1`); `None`
-    /// when the orb has no price that hour.
-    pub amount: Option<String>,
-    /// With no amount: `No <orb> amount: <why>.`
-    pub missing: Option<String>,
+    /// How many, a whole number (`1,240`); for a whole amount that rounds
+    /// to nothing (below half an Exalted Orb), `less than 1` of `Exalted`, or
+    /// `a fraction of 1` of a partial total, which `at_least` puts `at least`
+    /// in front of.
+    pub amount: String,
 }
 
 /// One line of a route cost's breakdown.
@@ -861,8 +940,8 @@ pub struct FracturedBaseEntry {
     /// `From a base with <target text> fractured at T<floor>`.
     pub text: String,
     /// What that base takes: with *Show average cost* on and a number, the
-    /// cost per finished item in the three units (`about <x> Exalted Orbs ·
-    /// …`); otherwise the route's chance in short (`~75%`, `certain`,
+    /// cost per finished item, one carried amount (`1 Divine, 3 Chaos per
+    /// finished item`); otherwise the route's chance in short (`~75%`, `certain`,
     /// `chance unknown`); `no route` when the engine plans none;
     /// `cannot be planned: <reason>` when the base could not be built or
     /// the engine refused it (`crate::craft::FRACTURED_BASE_REFUSED`).
@@ -993,11 +1072,48 @@ pub struct GuidingView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proposal: Option<RouteProposalView>,
     /// Since 1.0.4: after an outcome left a missed desecrated or crafted
-    /// modifier the route would turn into a Bloodmark next, were the craft's
-    /// marks switch on (`ch_engine::Engine::mark_offer`). Absent (not
-    /// `null`) otherwise.
+    /// modifier the route would turn into a Forgemark or Bloodmark next, were
+    /// the craft's marks switch on (`ch_engine::Engine::mark_offer`). Absent
+    /// (not `null`) otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mark_offer: Option<MarkOfferView>,
+    /// Since 1.0.5: after an outcome left a target the route would gamble a
+    /// marked modifier on next, were the craft's last-resort switch on
+    /// (`ch_engine::Engine::last_resort_offer`), never beside `mark_offer`.
+    /// Absent (not `null`) otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_resort_offer: Option<LastResortOfferView>,
+}
+
+/// The offer to mark a modifier as a last resort (1.0.5, `ui-design.md` §
+/// "Mode guiding", The last-resort offer). `switch_route` with `blueprint`
+/// takes it, `keep_route` dismisses it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LastResortOfferView {
+    /// What `switch_route` takes to turn the last-resort switch on: the
+    /// guide's own blueprint.
+    pub blueprint: String,
+    /// `<currency> turns <modifier> into a <Perfect> Forgemark.`
+    pub lead: String,
+    /// The step's own chance, its detail and what a miss leaves
+    /// ([`LastResortStepView`]).
+    pub chance: String,
+    pub chance_detail: String,
+    pub miss: String,
+    /// The engine's warning that the mark and the forge are final.
+    pub warning: String,
+    /// With *Show average cost* on and prices read: finishing with the
+    /// Forgemark, and finishing this route without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marked: Option<MarkCostView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept: Option<MarkCostView>,
+    /// With *Show average cost* off, the Cost line in place of the amounts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_off: Option<String>,
+    /// That nothing is marked unasked, and what taking the offer does.
+    pub note: String,
 }
 
 /// The offer to mark a missed modifier (1.0.4, `ui-design.md` § "Mode
@@ -1009,20 +1125,23 @@ pub struct MarkOfferView {
     /// What `switch_route` takes to turn the marks switch on: the guide's
     /// own blueprint.
     pub blueprint: String,
-    /// `<currency> turns <modifier> into a Bloodmark.`
+    /// `<currency> turns <modifier> into a Greater Forgemark.`: what it
+    /// leaves, a Forgemark by its grade, or a Bloodmark.
     pub lead: String,
     /// The place that comes free, and that the slot does not.
     pub frees: String,
     /// The instruction of the step that uses the freed place.
     pub retry: String,
-    /// Each later step that could take the Bloodmark while every step hits,
+    /// Each later step that could take that mark while every step hits,
     /// or one line that none can. Never empty.
     pub risks: Vec<MarkRiskView>,
-    /// The Forgemaster's Bench, last, and the engine's warning that forging
-    /// is final.
+    /// The Forgemaster's Bench, last.
     pub last: String,
-    /// With *Show average cost* on and prices read: finishing with the
-    /// Bloodmark, and finishing this route without it.
+    /// Since 1.0.5, the engine's warning that the mark and the forge are
+    /// final.
+    pub warning: String,
+    /// With *Show average cost* on and prices read: finishing with the mark,
+    /// and finishing this route without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marked: Option<MarkCostView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1039,7 +1158,7 @@ pub struct MarkOfferView {
 #[serde(deny_unknown_fields)]
 pub struct MarkRiskView {
     pub text: String,
-    /// It is a chance to lose the Bloodmark, not the line that none is.
+    /// It is a chance to lose the mark, not the line that none is.
     pub warning: bool,
 }
 
@@ -1048,7 +1167,7 @@ pub struct MarkRiskView {
 #[serde(deny_unknown_fields)]
 pub struct MarkCostView {
     pub label: String,
-    /// The route's cost in the three units, or why there is no number
+    /// The route's cost, one carried amount, or why there is no number
     /// (`crate::craft::route_cost_view`).
     pub text: String,
     /// What the number counts and leaves out: the base, each currency with
@@ -1063,8 +1182,8 @@ pub struct MarkCostView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RouteProposalView {
-    /// The best alternative named, first: `Best: <title>, about <x> against
-    /// about <y> Exalted Orbs per finished item.` when the alternatives are
+    /// The best alternative named, first: `Best: <title>, <x> against <y>
+    /// per finished item.`, each one carried amount, when the alternatives are
     /// ranked by cost, `Best: <title>, <p>, against <q> to finish this
     /// route.` when by chance, `always finishes` for a certain route's
     /// chance (`crate::craft::proposal_view`).
@@ -1150,9 +1269,8 @@ pub struct ProposalColumnView {
 pub struct ProposalCostLineView {
     /// `If every step lands first time` or `On average, to finish`.
     pub label: String,
-    /// The whole line: `<label>: about <x> Exalted Orbs · <y> Chaos Orbs ·
-    /// <z> Divine Orbs`, `at least …` for a partial total, or `<label>:
-    /// <words>`.
+    /// The whole line: `<label>: 1 Divine, 3 Chaos, 15 Exalted`, `at least
+    /// …` for a partial total, or `<label>: <words>`.
     pub text: String,
     /// The amounts, as [`RouteCostView::amounts`]; empty with `words`.
     pub amounts: Vec<CostAmountView>,

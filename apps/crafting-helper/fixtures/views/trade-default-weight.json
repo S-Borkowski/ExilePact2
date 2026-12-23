@@ -9,6 +9,46 @@
       },
       "can_accept": true,
       "choices": {
+        "bloodforged": {
+          "choices": [
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-increased-reservation-efficiency-of-skills",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased Reservation Efficiency of Skills"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-increased-skill-speed-while-in-storm-skills-you-use-yourself",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased Skill Speed while in Storm Skills you use yourself"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-to-level-of-all-wind-skill-gems",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "+# to Level of all Wind Skill Gems"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-break-of-armour-on-heavy-stunning-an-enemy",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Break #% of Armour on Heavy Stunning an Enemy"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-enemies-in-your-storms-have-to-all-elemental-resistances",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Enemies in your Storms have #% to all Elemental Resistances"
+            }
+          ],
+          "note": "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft."
+        },
         "desecrated": [
           {
             "best_tier": 1,

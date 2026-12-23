@@ -612,8 +612,9 @@ pub fn item_unreadable_line(why: Unreadable) -> String {
 
 /// Whether `why` comes from the item the step was shown on (`item`, the
 /// demand's), not from the read: a modifier of it the data does not hold,
-/// an unrevealed or fractured modifier it has itself, a Forgemark or
-/// Bloodmark it holds, or a `step` that leaves or finishes one. A
+/// an unrevealed or fractured modifier it has itself, a Forgemark, a
+/// Bloodmark or an unknown mark it holds, or a `step` that leaves or finishes
+/// one. A
 /// `NotEstablished` the read brought, on a plain item, does not.
 pub(crate) fn from_the_item(why: Unreadable, item: Option<&Item>, step: StepChange) -> bool {
     match why {

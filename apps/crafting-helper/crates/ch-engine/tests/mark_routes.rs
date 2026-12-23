@@ -1,18 +1,17 @@
 //! Forgemarks and Bloodmarks as recovery in the state-ordered routes
 //! (docs/models/crafting-slots-spec.md, "Marks as recovery"): the mark step
 //! behind the craft's marks switch, the forge step that ends the craft, the
-//! guide through both, the offer, and what only the test switch plans. The
-//! abstract cases are `tests/slots.rs`'s (`marks_cases_match_the_model_file`);
-//! these pin what the case file does not say.
+//! guide through both, and the offer. The abstract cases are `tests/slots.rs`'s
+//! (`marks_cases_match_the_model_file`); these pin what the case file does not
+//! say.
 //!
 //! Over constructed rings (real affix names, tiers and ranges from the data,
-//! the Bloodmark's measured form) and the owner's amulet
+//! the Bloodmark's and the plain Forgemark's measured forms, the Greater and
+//! the Perfect one's assumed wording) and the owner's amulet and sword
 //! (`ch-item/fixtures/real/`). These marks are not the Mark of the Abyssal
 //! Lord.
 
 mod common;
-
-use std::path::Path;
 
 use ch_engine::ch_blueprint::catalogue::MarkKind;
 use ch_engine::ch_blueprint::{Goal, Side};
@@ -22,7 +21,7 @@ use ch_engine::{
     LIKELY,
 };
 use ch_item::Item;
-use common::{blocked, next_step, observe, parse, real_text, shipped, targets};
+use common::{blocked, next_step, observe, parse, real, real_text, shipped, targets};
 use serde_json::Value;
 
 const MANA: &str = "prefix-to-maximum-mana";
@@ -53,12 +52,20 @@ const P_RARITY: &str = "{ Prefix Modifier \"Magpie's\" (Tier: 3) — Drop }\n9(8
 const S_COLD: &str =
     "{ Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+23(21-25)% to Cold Resistance\n";
 const S_MARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
+const S_PLAIN: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nForgemark — Unscalable Value\n";
+/// What Auric Gold leaves, by the assumed wording.
+const S_GREATER: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nGreater Forgemark — Unscalable Value\n";
+const P_GREATER: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nGreater Forgemark — Unscalable Value\n";
 /// What a Bloodmark becomes: a fractured suffix the data does not have.
 const S_FORGED: &str =
     "{ Fractured Suffix Modifier \"of Blood\" (Tier: 1) }\nGrants Skill: Unleash — Unscalable Value\n";
 
 const COLD: &str = "suffix-to-cold-resistance";
 const LOW_LIFE_ATTACK: &str = "desecrated-prefix-increased-attack-damage-while-on-low-life";
+
+/// A ring's Forgemark currencies, by grade; blocked, a mark step is left with
+/// the Bloodvial.
+const GOLDS: [&str; 3] = ["vermilion-gold", "auric-gold", "eternal-gold"];
 
 /// The blueprints with a mark and a forge step that start on a rare ring.
 const ON_A_RARE: [&str; 4] = [
@@ -144,6 +151,12 @@ fn why_not_marked(route: &Route) -> &str {
     &skipped.unwrap_or_else(|| panic!("{}: {:?}", route.blueprint, route.skipped)).why
 }
 
+/// The mark steps' currencies of `route`.
+fn mark_currencies(route: &Route) -> Vec<&str> {
+    let marks = route.steps.iter().filter(|s| s.goal == Goal::Mark);
+    marks.map(|s| s.action.as_ref().unwrap().uses.as_str()).collect()
+}
+
 /// A guide with the switch on, and its first step.
 fn start_marked(engine: &Engine, it: &Item, list: &[Target]) -> (Guide, StepView) {
     let started = engine
@@ -211,12 +224,12 @@ fn a_wrong_revealed_suffix_is_marked_then_desecrated_again() {
         let step = &route.steps[0];
         assert_eq!((step.id.as_str(), step.side), ("mark-missed", Some(Side::Suffix)));
         let action = step.action.as_ref().unwrap();
-        assert_eq!((action.currency.as_str(), action.uses.as_str()), ("bloodvial-of-rithva", "bloodvial-of-rithva"));
-        assert_eq!(action.name, "Bloodvial of Rithva");
+        assert_eq!((action.currency.as_str(), action.uses.as_str()), ("auric-gold", "auric-gold"));
+        assert_eq!(action.name, "Auric Gold");
         assert!(action.omens.is_empty() && !action.removes);
         assert_eq!(step.odds.as_ref().and_then(Odds::percent), Some(100.0));
         let marking = step.marking.as_ref().expect("what it marks");
-        assert_eq!((marking.leaves, marking.side), (MarkKind::Bloodmark, Side::Suffix));
+        assert_eq!((marking.leaves, marking.side), (MarkKind::Forgemark, Side::Suffix));
         assert_eq!(marking.frees, FreedPlace::Desecrated);
         assert_eq!(marking.lines, ["10(8-12)% increased Cooldown Recovery Rate"]);
         assert!(route.steps[1..].iter().all(|s| s.marking.is_none()));
@@ -231,16 +244,19 @@ fn a_wrong_revealed_suffix_is_marked_then_desecrated_again() {
     let (guide, step) = start_marked(&engine, &it, &list);
     assert!(guide.marks);
     assert_eq!(step.goal, Goal::Mark);
-    let after = ring(&[P_MANA, P_LIFE, S_FIRE, S_MARK]);
+    let after = ring(&[P_MANA, P_LIFE, S_FIRE, S_GREATER]);
     let mut observed = guide.clone();
     let outcome = observe(&engine, &mut observed, &it, &after);
     assert_eq!((outcome.result, outcome.reasons.as_slice()), (OutcomeKind::Hit, &[] as &[String]));
     assert_eq!(next_step(&outcome.next).goal, Goal::Desecrate);
     // Anything else is unexpected: a mark in another modifier's place, a
-    // mark beside the wrong modifier, another modifier in its place.
+    // mark beside the wrong modifier, another modifier in its place, and a
+    // mark of another kind or grade than the step's currency leaves.
     for (what, other) in [
-        ("another modifier marked", ring(&[P_MANA, P_LIFE, S_WRONG, S_MARK])),
-        ("nothing marked", ring(&[P_MANA, P_LIFE, S_FIRE, S_WRONG, S_MARK])),
+        ("another modifier marked", ring(&[P_MANA, P_LIFE, S_WRONG, S_GREATER])),
+        ("nothing marked", ring(&[P_MANA, P_LIFE, S_FIRE, S_WRONG, S_GREATER])),
+        ("a Bloodmark", ring(&[P_MANA, P_LIFE, S_FIRE, S_MARK])),
+        ("another grade", ring(&[P_MANA, P_LIFE, S_FIRE, S_PLAIN])),
         ("no mark", ring(&[P_MANA, P_LIFE, S_FIRE, S_COLD])),
         ("only removed", ring(&[P_MANA, P_LIFE, S_FIRE])),
     ] {
@@ -326,7 +342,7 @@ fn a_second_bloodmark_is_never_planned() {
     let engine = shipped();
     let list = targets(&[(MANA, Some(5)), (LIFE, Some(4)), (SKILL_SPEED, None)]);
     let it = ring(&[P_MANA, P_LIFE, S_MARK, S_WRONG]);
-    for route in marked(&engine, &it, &list, &[]) {
+    for route in marked(&engine, &it, &list, &blocked(&GOLDS)) {
         let why = why_not_marked(&route);
         assert!(why.contains("an item holds one Bloodmark"), "{why}");
         assert_eq!(
@@ -341,48 +357,54 @@ fn a_bloodmark_needs_item_level_65_and_a_suffix() {
     let engine = shipped();
     let (_, list) = missed_essence();
     let mods = [P_ACCURACY, S_CRAFTED];
-    for route in marked(&engine, &ring_at(64, &mods), &list, &[]) {
+    let golds = blocked(&GOLDS);
+    for route in marked(&engine, &ring_at(64, &mods), &list, &golds) {
         let why = why_not_marked(&route);
         assert!(why.contains("Bloodvial of Rithva needs item level 65 or higher"), "{why}");
     }
-    for route in marked(&engine, &ring_at(65, &mods), &list, &[]) {
-        assert_eq!(route.steps[0].goal, Goal::Mark);
+    for route in marked(&engine, &ring_at(65, &mods), &list, &golds) {
+        assert_eq!(mark_currencies(&route), ["bloodvial-of-rithva"]);
     }
-    // The vial on the player's blocked list.
-    for route in marked(&engine, &ring_at(65, &mods), &list, &blocked(&["bloodvial-of-rithva"])) {
+    // The vial on the player's blocked list as well.
+    let cannot = [golds.clone(), blocked(&["bloodvial-of-rithva"])].concat();
+    for route in marked(&engine, &ring_at(65, &mods), &list, &cannot) {
         let why = why_not_marked(&route);
         assert!(why.contains("Bloodvial of Rithva blocked"), "{why}");
     }
     // A missed prefix.
-    for route in marked(&engine, &ring(&[P_CRAFTED]), &list, &[]) {
+    for route in marked(&engine, &ring(&[P_CRAFTED]), &list, &golds) {
         let why = why_not_marked(&route);
         assert!(why.contains("Bloodvial of Rithva does not replace a prefix"), "{why}");
     }
 }
 
 #[test]
-fn a_prefix_miss_keeps_omen_of_light_while_forgemarks_are_unread() {
+fn a_prefix_miss_is_marked_with_a_forgemark() {
     let engine = shipped();
     let (it, list) = missed_prefix();
     for route in marked(&engine, &it, &list, &[]) {
-        assert_eq!(goals(&route), [Goal::RemoveDesecrated, Goal::Desecrate, Goal::Reveal]);
-        let light = &route.steps[0];
-        assert_eq!(light.action.as_ref().unwrap().omens, ["omen-of-light"]);
-        // It stands in a Forgemark's place and says why, once.
-        let why = light.instead_of_forgemark.as_deref().expect("why no Forgemark");
-        assert!(why.contains("how the game copies a Forgemark has not been measured"), "{why}");
-        assert!(why.contains("the helper could not read the item afterwards"), "{why}");
-        assert!(route.steps[1..].iter().all(|s| s.instead_of_forgemark.is_none()));
-        assert!(why_not_marked(&route).contains(why));
+        assert_eq!(goals(&route), [Goal::Mark, Goal::Desecrate, Goal::Reveal, Goal::Forge]);
+        let step = &route.steps[0];
+        assert_eq!(step.side, Some(Side::Prefix));
+        let marking = step.marking.as_ref().unwrap();
+        assert_eq!((marking.leaves, marking.side), (MarkKind::Forgemark, Side::Prefix));
+        assert_eq!(marking.frees, FreedPlace::Desecrated);
     }
-    // With the switch off the step says nothing of one; nor where a
-    // Bloodmark is left.
-    for route in &plan(&engine, &it, &list).routes {
-        assert!(route.steps.iter().all(|s| s.instead_of_forgemark.is_none()));
+    // The guide reads the mark back and uses the freed place.
+    let (mut guide, _) = start_marked(&engine, &it, &list);
+    let after = ring(&[P_MANA, P_GREATER, S_FIRE]);
+    let outcome = observe(&engine, &mut guide, &it, &after);
+    assert_eq!(outcome.result, OutcomeKind::Hit, "{:?}", outcome.reasons);
+    assert_eq!(next_step(&outcome.next).goal, Goal::Desecrate);
+    // Control: a Bloodvial goes on no prefix, so with the Forgemarks blocked
+    // Omen of Light takes the miss, as with the switch off.
+    let routes = marked(&engine, &it, &list, &blocked(&GOLDS));
+    for route in routes.iter().chain(&plan(&engine, &it, &list).routes) {
+        assert!(route.steps.iter().all(|s| s.goal != Goal::Mark), "{}", route.blueprint);
     }
-    let (it, list) = missed_reveal();
-    for route in marked(&engine, &it, &list, &[]) {
-        assert!(route.steps.iter().all(|s| s.instead_of_forgemark.is_none()));
+    for route in &routes {
+        assert_eq!(goals(route), [Goal::RemoveDesecrated, Goal::Desecrate, Goal::Reveal]);
+        assert_eq!(route.steps[0].action.as_ref().unwrap().omens, ["omen-of-light"]);
     }
 }
 
@@ -532,13 +554,14 @@ fn the_mark_offer_gives_the_step_the_retry_and_the_remainder() {
     let engine = shipped();
     for ((it, list), retry) in [
         (missed_reveal(), Goal::Desecrate),
+        (missed_prefix(), Goal::Desecrate),
         (missed_essence(), Goal::AddWanted),
     ] {
         for blueprint in ON_A_RARE {
             let guide = engine.start(blueprint, &it, &list, &[]).unwrap().guide;
             let offer = engine.mark_offer(&guide, &it).unwrap().expect("an offer");
             assert_eq!((offer.step.id.as_str(), offer.step.goal), ("mark-missed", Goal::Mark));
-            assert_eq!(offer.step.marking.as_ref().unwrap().leaves, MarkKind::Bloodmark);
+            assert_eq!(offer.step.marking.as_ref().unwrap().leaves, MarkKind::Forgemark);
             assert_eq!(offer.retry.goal, retry);
             // The remainder is the route the guide has once the switch is on.
             let mut on = guide.clone();
@@ -552,12 +575,17 @@ fn the_mark_offer_gives_the_step_the_retry_and_the_remainder() {
             assert_eq!(engine.mark_offer(&on, &it).unwrap(), None);
         }
     }
-    // No mark step would be next: a prefix miss, a craft with no miss, and
-    // a miss an exalt on its side still goes ahead of.
-    let (prefix, prefix_list) = missed_prefix();
+    // No mark step would be next: a craft with no miss, a miss an exalt on
+    // its side still goes ahead of, and one whose every mark currency is
+    // blocked.
+    let (it, list) = missed_prefix();
+    let guide = engine
+        .start("rare-clean-then-slam", &it, &list, &blocked(&GOLDS))
+        .unwrap()
+        .guide;
+    assert_eq!(engine.mark_offer(&guide, &it).unwrap(), None);
     let waits = targets(&[(MANA, Some(5)), (LIFE, Some(4)), (FIRE, Some(5))]);
     for (it, list) in [
-        (prefix, prefix_list),
         (ring(&[P_MANA]), targets(&[(MANA, Some(5)), (LIFE, Some(4))])),
         (ring(&[P_MANA, P_LIFE, S_WRONG]), waits),
     ] {
@@ -577,42 +605,141 @@ fn the_mark_offer_gives_the_step_the_retry_and_the_remainder() {
     assert_eq!(serde_json::from_value::<Guide>(saved).unwrap(), on);
 }
 
-/// The mark steps' currencies of `route`.
-fn mark_currencies(route: &Route) -> Vec<&str> {
-    let marks = route.steps.iter().filter(|s| s.goal == Goal::Mark);
-    marks.map(|s| s.action.as_ref().unwrap().uses.as_str()).collect()
+/// The owner's sword of 2026-12-22, marked by hand: `(one, both, forged)`,
+/// an Upgrading Forgemark on its suffix beside the physical prefix, a plain
+/// one in that prefix's place too, and both forged at once.
+fn swords() -> (Item, Item, Item) {
+    (
+        real("two-hand-swords-magic-upgrading-forgemark-advanced.txt"),
+        real("two-hand-swords-magic-forgemarks-advanced.txt"),
+        real("two-hand-swords-magic-forgemarks-forged-advanced.txt"),
+    )
+}
+
+const PHYSICAL: &str = "prefix-increased-physical-damage";
+const REGROWTH: &str = "suffix-grants-life-per-enemy-hit";
+
+/// The marks a forge step finishes.
+fn forged_marks(step: &StepView) -> &[ch_engine::ForgedMark] {
+    assert_eq!(step.goal, Goal::Forge);
+    &step.forge.as_ref().expect("what the bench does").marks
 }
 
 #[test]
-fn forgemark_steps_plan_only_behind_the_test_switch() {
-    let test = shipped().with_forgemarks();
-    let (it, list) = missed_prefix();
-    for route in marked(&test, &it, &list, &[]) {
-        assert_eq!(goals(&route), [Goal::Mark, Goal::Desecrate, Goal::Reveal, Goal::Forge]);
-        assert_eq!(mark_currencies(&route), ["eternal-gold"]);
-        let marking = route.steps[0].marking.as_ref().unwrap();
-        assert_eq!((marking.leaves, marking.side), (MarkKind::Forgemark, Side::Prefix));
-        assert!(route.steps.iter().all(|s| s.instead_of_forgemark.is_none()));
+fn a_grabbed_upgrading_forgemark_has_unknown_forge_odds() {
+    let engine = shipped();
+    let (one, _, _) = swords();
+    // Its prefix is the target, so the bench is the one step left, whatever
+    // the switch says.
+    let list = targets(&[(PHYSICAL, Some(8))]);
+    let started = engine.start("magic-augment-essence", &one, &list, &[]).unwrap();
+    let [mark] = forged_marks(next_step(&started.next)) else {
+        panic!("{:?}", started.next)
+    };
+    assert_eq!((mark.mark.kind, mark.mark.side), (MarkKind::Forgemark, Side::Suffix));
+    assert_eq!(mark.mark.currency, None);
+    assert_eq!((mark.pool, mark.likely.len(), &mark.basis), (None, 0, &None));
+    let why = mark.unknown.as_deref().unwrap();
+    assert!(why.contains("Upgrading Forgemark") && why.contains("does not say which modifier"), "{why}");
+    // It is no target: a craft that wants what the owner had marked still
+    // misses it, and says nothing of getting it from the bench.
+    let regrowth = targets(&[(PHYSICAL, Some(8)), (REGROWTH, None)]);
+    for route in &plan(&engine, &one, &regrowth).routes {
+        assert_ne!(route.steps[0].goal, Goal::Forge, "{}", route.blueprint);
     }
-    // By grade, Perfect first; the plain one is for item level 64 or lower,
-    // so above it nothing is left on a prefix.
-    let cannot = blocked(&["eternal-gold"]);
-    for route in marked(&test, &it, &list, &cannot) {
-        assert_eq!(mark_currencies(&route), ["auric-gold"]);
-    }
-    let cannot = blocked(&["eternal-gold", "auric-gold"]);
-    for route in marked(&test, &it, &list, &cannot) {
-        let why = why_not_marked(&route);
-        assert!(why.contains("Vermilion Gold is for item level 64 or lower"), "{why}");
-    }
-    let (_, essence) = missed_essence();
-    for route in marked(&test, &ring_at(64, &[P_ACCURACY, S_CRAFTED]), &essence, &cannot) {
-        assert_eq!(mark_currencies(&route), ["vermilion-gold"]);
+    // Control: a plain one in its place has a pool.
+    let text = real_text("two-hand-swords-magic-upgrading-forgemark-advanced.txt");
+    let plain = parse(&text.replace("Upgrading Forgemark", "Forgemark"));
+    let started = engine.start("magic-augment-essence", &plain, &list, &[]).unwrap();
+    let [mark] = forged_marks(next_step(&started.next)) else {
+        panic!("{:?}", started.next)
+    };
+    assert_eq!(mark.mark.currency.as_deref(), Some("crimson-iron"));
+    assert!(mark.pool.is_some_and(|n| n > 0) && mark.unknown.is_none(), "{mark:?}");
+}
+
+#[test]
+fn the_sword_with_two_forgemarks_ends_at_the_forge() {
+    let engine = shipped();
+    let list = targets(&[(PHYSICAL, Some(8))]);
+    let pair = [(Side::Prefix, Some("crimson-iron")), (Side::Suffix, None)];
+    // As the owner had it, both slots of a Magic item marked: the target has
+    // room only where a mark goes, the step says so, and the mark that is
+    // left waits for the bench at the end.
+    let (_, both, _) = swords();
+    let plan = plan(&engine, &both, &list);
+    let route = plan.routes.iter().find(|r| r.blueprint == "magic-augment-essence").expect("a route");
+    assert_eq!(goals(route), [Goal::RemoveUnwanted, Goal::AddWanted, Goal::Forge]);
+    let loss = route.steps[0].mark_loss.as_ref().expect("the annulment takes a mark");
+    let seen: Vec<_> = loss.marks.iter().map(|m| (m.side, m.currency.as_deref())).collect();
+    assert_eq!((seen.as_slice(), loss.of), (&pair[..], 2));
+    assert_eq!(forged_marks(&route.steps[2]).len(), 1);
+
+    // The same two marks and what they became, beside the target on a rare
+    // sword: the bench is next, and the guide takes the forged pair.
+    let heavy = "{ Prefix Modifier \"Heavy\" (Tier: 8) — Damage, Physical, Attack }\n47(40-49)% increased Physical Damage\n";
+    let rare = |name: &str, titled: &str, header: &str| {
+        let text = real_text(name).replace("\r\n", "\n");
+        assert!(text.contains(titled) && text.contains(header), "{text}");
+        parse(
+            &text
+                .replace(&format!("Rarity: Magic\n{titled}\n"), "Rarity: Rare\nDoom Edge\nArced Blade\n")
+                .replace(header, &format!("{heavy}{header}")),
+        )
+    };
+    let marked = rare("two-hand-swords-magic-forgemarks-advanced.txt", " Arced Blade ", "{ Prefix Modifier");
+    let forged = rare(
+        "two-hand-swords-magic-forgemarks-forged-advanced.txt",
+        "Smoking Arced Blade of Regrowth",
+        "{ Fractured Prefix Modifier",
+    );
+    let started = engine.start("rare-clean-then-slam", &marked, &list, &[]).unwrap();
+    let mut guide = started.guide;
+    let marks = forged_marks(next_step(&started.next));
+    let seen: Vec<_> = marks.iter().map(|m| (m.mark.side, m.mark.currency.as_deref())).collect();
+    assert_eq!(seen, pair);
+    assert!(marks[0].pool.is_some_and(|n| n > 0) && marks[1].pool.is_none());
+    let outcome = observe(&engine, &mut guide, &marked, &forged);
+    assert_eq!(outcome.result, OutcomeKind::Hit, "{:?}", outcome.reasons);
+    assert_eq!((outcome.next, guide.status), (Next::Done, Status::Done));
+}
+
+/// A mark step's result copied in a wording the reader does not know: the
+/// guide says which line, and stays where it was.
+#[test]
+fn a_mark_that_copies_in_another_wording_is_refused_with_its_line() {
+    let engine = shipped();
+    let (it, list) = missed_reveal();
+    let (mut guide, _) = start_marked(&engine, &it, &list);
+    let before = guide.clone();
+    let strange = S_GREATER.replace("Greater Forgemark", "Superior Forgemark");
+    let after = ring(&[P_MANA, P_LIFE, S_FIRE, &strange]);
+    let refused = engine.observe(&mut guide, &it, &after).unwrap_err().to_string();
+    assert!(refused.contains("Superior Forgemark — Unscalable Value"), "{refused}");
+    assert_eq!(guide, before);
+}
+
+/// A Forgemark needs nothing but the craft's own marks switch.
+#[test]
+fn forgemarks_resolve_in_a_shipped_route() {
+    let engine = shipped();
+    for (it, list) in [missed_reveal(), missed_prefix(), missed_essence()] {
+        for route in marked(&engine, &it, &list, &[]) {
+            assert_eq!(mark_currencies(&route), ["auric-gold"], "{}", route.blueprint);
+            let leaves = route.steps[0].marking.as_ref().unwrap().leaves;
+            assert_eq!(leaves, MarkKind::Forgemark);
+            assert_eq!(route.steps.last().unwrap().goal, Goal::Forge);
+        }
+        // Control: the craft's switch off, none.
+        for route in &plan(&engine, &it, &list).routes {
+            assert!(route.steps.iter().all(|s| s.goal != Goal::Mark));
+        }
     }
     // A Forgemark beside the Bloodmark, and one bench for both.
+    let (_, list) = missed_prefix();
     let both = ring(&[P_MANA, P_WRONG, S_FIRE, S_MARK]);
-    for route in marked(&test, &both, &list, &[]) {
-        assert_eq!(mark_currencies(&route), ["eternal-gold"]);
+    for route in marked(&engine, &both, &list, &[]) {
+        assert_eq!(mark_currencies(&route), ["auric-gold"]);
         let forge = route.steps.last().unwrap().forge.as_ref().unwrap();
         let kinds: Vec<_> = forge.marks.iter().map(|m| (m.mark.kind, m.mark.side)).collect();
         assert_eq!(
@@ -620,44 +747,160 @@ fn forgemark_steps_plan_only_behind_the_test_switch() {
             [(MarkKind::Forgemark, Side::Prefix), (MarkKind::Bloodmark, Side::Suffix)]
         );
     }
-    // The test switch does not turn the craft's own switch on.
-    for route in &plan(&test, &it, &list).routes {
-        assert!(route.steps.iter().all(|s| s.goal != Goal::Mark));
-    }
-
-    // Shipped it is off, and no source outside the tests turns it on (its
-    // definition aside).
-    assert_ne!(shipped(), test);
-    let mut offenders = Vec::new();
-    for dir in ["crates", "src"] {
-        scan(&common::crate_dir().join("../..").join(dir), &mut offenders);
-    }
-    assert!(offenders.is_empty(), "with_forgemarks called outside the tests: {offenders:?}");
 }
 
-/// Every `src/` file under `dir` that calls `with_forgemarks`.
-fn scan(dir: &Path, offenders: &mut Vec<String>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for path in entries.flatten().map(|e| e.path()) {
-        if path.is_dir() {
-            scan(&path, offenders);
-        } else if path.extension().is_some_and(|e| e == "rs")
-            && path.components().any(|c| c.as_os_str() == "src")
-        {
-            let text = std::fs::read_to_string(&path).unwrap_or_default();
-            let calls = text.matches("with_forgemarks(").count();
-            if calls > text.matches("pub fn with_forgemarks(").count() {
-                offenders.push(path.display().to_string());
-            }
+#[test]
+fn a_recovery_mark_takes_the_lowest_grade_that_fits() {
+    let engine = shipped();
+    let (it, list) = missed_essence();
+    let low = ring_at(64, &[P_ACCURACY, S_CRAFTED]);
+    // What is blocked, and what a suffix miss is then marked with: by grade,
+    // the lowest first, and the Bloodvial after every Forgemark.
+    for (item, cannot, marks_with) in [
+        (&low, &[][..], "vermilion-gold"),
+        (&low, &["vermilion-gold"][..], "auric-gold"),
+        (&low, &["vermilion-gold", "auric-gold"][..], "eternal-gold"),
+        (&it, &[][..], "auric-gold"),
+        (&it, &["auric-gold"][..], "eternal-gold"),
+        (&it, &["auric-gold", "eternal-gold"][..], "bloodvial-of-rithva"),
+    ] {
+        for route in marked(&engine, item, &list, &blocked(cannot)) {
+            assert_eq!(mark_currencies(&route), [marks_with], "{cannot:?} {}", route.blueprint);
         }
     }
 }
 
 #[test]
+fn the_plain_grade_stops_at_item_level_64() {
+    let engine = shipped();
+    let (_, list) = missed_essence();
+    // Nothing but the plain grade and the vial left.
+    let cannot = blocked(&["auric-gold", "eternal-gold"]);
+    let mods = [P_ACCURACY, S_CRAFTED];
+    for route in marked(&engine, &ring_at(64, &mods), &list, &cannot) {
+        assert_eq!(mark_currencies(&route), ["vermilion-gold"]);
+    }
+    for route in marked(&engine, &ring_at(65, &mods), &list, &cannot) {
+        assert_eq!(mark_currencies(&route), ["bloodvial-of-rithva"]);
+    }
+    // On a prefix, where no vial goes, nothing is left and the reason says so.
+    let (it, list) = missed_prefix();
+    for route in marked(&engine, &it, &list, &cannot) {
+        let why = why_not_marked(&route);
+        assert!(why.contains("Vermilion Gold is for item level 64 or lower"), "{why}");
+    }
+}
+
+/// A missed essence on a rare helmet: Essence of Hysteria's suffix there is
+/// modifier level 5, so the item may be of any level the mark currencies'
+/// limits ask about.
+fn missed_essence_helmet(level: u32) -> (Item, Vec<Target>) {
+    let it = parse(&format!(
+        "Item Class: Helmets\nRarity: Rare\nDoom Loop\nBrimmed Helm\n--------\nItem Level: {level}\n--------\n{}{}",
+        "{ Prefix Modifier \"Focused\" (Tier: 7) — Attack }\n+70(61-84) to Accuracy Rating\n",
+        "{ Crafted Suffix Modifier \"of the Narwhal\" (Tier: 6) — Elemental, Cold, Resistance }\n+17(16-20)% to Cold Resistance\n",
+    ));
+    (it, targets(&[("suffix-to-level-of-all-minion-skills", Some(2))]))
+}
+
+#[test]
+fn a_recovery_mark_is_never_a_grade_above_the_item_level() {
+    let engine = shipped();
+    // By item level, what is blocked and what a miss is then marked with:
+    // the Greater currency needs 35, the Perfect one 50.
+    for (level, cannot, marks_with) in [
+        (34, &[][..], Some("scarlet-hide")),
+        (34, &["scarlet-hide"][..], None),
+        (35, &["scarlet-hide"][..], Some("incurable-hide")),
+        (49, &["scarlet-hide", "incurable-hide"][..], None),
+        (50, &["scarlet-hide", "incurable-hide"][..], Some("undying-hide")),
+    ] {
+        let (it, list) = missed_essence_helmet(level);
+        let cannot = blocked(cannot);
+        let plan = engine.plan_with_marks(&it, &list, &cannot, true).unwrap();
+        let route = plan.routes.iter().find(|r| r.blueprint == "rare-clean-then-slam").expect("a route");
+        let got = mark_currencies(route);
+        assert_eq!(got, marks_with.into_iter().collect::<Vec<_>>(), "item level {level}, {cannot:?}");
+        // The offer to mark is the same choice.
+        let guide = engine.start("rare-clean-then-slam", &it, &list, &cannot).unwrap().guide;
+        let offer = engine.mark_offer(&guide, &it).unwrap();
+        let uses = offer.as_ref().map(|o| o.step.action.as_ref().unwrap().uses.as_str());
+        assert_eq!(uses, marks_with, "item level {level}, {cannot:?}");
+        if marks_with.is_none() {
+            let why = why_not_marked(route);
+            assert!(why.contains("Undying Hide needs item level 50 or higher"), "{why}");
+            assert_eq!(why.contains("Incurable Hide needs item level 35 or higher"), level < 35, "{why}");
+        }
+    }
+}
+
+#[test]
+fn a_bare_forgemark_above_item_level_64_has_an_unknown_grade() {
+    let engine = shipped();
+    let list = targets(&[(MANA, Some(5))]);
+    let forge = |it: &Item, list: &[Target]| {
+        let started = engine.start("rare-clean-then-slam", it, list, &[]).unwrap_or_else(|e| panic!("{e}"));
+        let [mark] = forged_marks(next_step(&started.next)) else {
+            panic!("{:?}", started.next)
+        };
+        mark.clone()
+    };
+    for level in [65, 82] {
+        let mark = forge(&ring_at(level, &[P_MANA, S_PLAIN]), &list);
+        // The item is taken, and the mark is a Forgemark on its side.
+        assert_eq!((mark.mark.kind, mark.mark.side), (MarkKind::Forgemark, Side::Suffix));
+        assert_eq!(mark.mark.currency, None);
+        assert_eq!((mark.pool, mark.likely.len(), &mark.basis), (None, 0, &None));
+        let why = mark.unknown.as_deref().unwrap();
+        for said in ["`Forgemark — Unscalable Value`", &format!("item level {level}"), "item level 64", "not known"] {
+            assert!(why.contains(said), "{said}: {why}");
+        }
+        assert!(!why.contains("Upgrading"), "{why}");
+        // Controls: the lines that name a grade do so at any level.
+        let mark = forge(&ring_at(level, &[P_MANA, S_GREATER]), &list);
+        assert_eq!((mark.mark.currency.as_deref(), &mark.unknown), (Some("auric-gold"), &None));
+        let upgrading = S_PLAIN.replace("Forgemark", "Upgrading Forgemark");
+        let why = forge(&ring_at(level, &[P_MANA, &upgrading]), &list).unknown.unwrap();
+        assert!(why.contains("does not say which modifier"), "{why}");
+    }
+    // Where the plain grade's currency works it is the plain grade.
+    let mark = forge(&ring_at(64, &[P_MANA, S_PLAIN]), &list);
+    assert_eq!((mark.mark.currency.as_deref(), &mark.unknown), (Some("vermilion-gold"), &None));
+    assert!(mark.pool.is_some_and(|n| n > 0));
+}
+
+#[test]
+fn a_plain_forgemark_the_route_placed_keeps_its_grade() {
+    let engine = shipped();
+    let (_, list) = missed_essence();
+    let it = ring_at(64, &[P_ACCURACY, S_CRAFTED]);
+    let plain = |step: &StepView| {
+        let [mark] = forged_marks(step) else {
+            panic!("{step:?}")
+        };
+        assert_eq!((mark.mark.currency.as_deref(), &mark.unknown), (Some("vermilion-gold"), &None));
+        assert!(mark.pool.is_some_and(|n| n > 0), "{mark:?}");
+    };
+    let started = engine.start_with_marks("rare-clean-then-slam", &it, &list, &[], true).unwrap();
+    // In the preview, and once it is grabbed.
+    plain(started.route.steps.last().unwrap());
+    let mut guide = started.guide;
+    let after = ring_at(64, &[P_ACCURACY, S_PLAIN]);
+    let outcome = observe(&engine, &mut guide, &it, &after);
+    assert_eq!(outcome.result, OutcomeKind::Hit, "{:?}", outcome.reasons);
+    plain(engine.remainder(&guide, &after).unwrap().steps.last().unwrap());
+
+    // A Greater one that copied bare is still not what the step leaves.
+    let (it, _) = missed_essence();
+    let (mut guide, step) = start_marked(&engine, &it, &list);
+    assert_eq!(step.action.unwrap().uses, "auric-gold");
+    let outcome = observe(&engine, &mut guide, &it, &ring(&[P_ACCURACY, S_PLAIN]));
+    assert_eq!(outcome.result, OutcomeKind::Unexpected, "{:?}", outcome.reasons);
+}
+
+#[test]
 fn a_forgemarks_forge_odds_are_the_sides_pool_at_its_grade() {
-    let test = shipped().with_forgemarks();
+    let engine = shipped();
     let (it, list) = missed_prefix();
     let (data, variant) = variant_of(&it).unwrap();
     // The families still on the item: the wrong modifier is gone, so its
@@ -667,14 +910,14 @@ fn a_forgemarks_forge_odds_are_the_sides_pool_at_its_grade() {
         .flat_map(|id| data.find_mod(id).unwrap().family.clone())
         .collect();
     let mut sizes = Vec::new();
-    for (cannot, grade) in [(vec![], 50), (blocked(&["eternal-gold"]), 35)] {
+    for (cannot, grade) in [(vec![], 35), (blocked(&["auric-gold"]), 50)] {
         let pool = data.add_pool(variant, 76, &[Kind::Prefix], &families, Some(grade));
         assert_eq!(pool.unweighed(), None);
         let weight = |id: &str| -> u64 {
             let entry = pool.entries.iter().find(|e| e.id == id).expect("in the pool");
             entry.tiers.iter().map(|t| u64::from(t.weight.unwrap())).sum()
         };
-        for route in marked(&test, &it, &list, &cannot) {
+        for route in marked(&engine, &it, &list, &cannot) {
             let forge = route.steps.last().unwrap().forge.clone().unwrap();
             let [mark] = forge.marks.as_slice() else {
                 panic!("{forge:?}")
@@ -701,6 +944,7 @@ fn a_forgemarks_forge_odds_are_the_sides_pool_at_its_grade() {
                 "whose every tier is below the minimum level",
                 "as if forged alone",
                 "how marks forged together exclude each other is not established",
+                "forgemark-grade-wording: not established",
             ] {
                 assert!(basis.contains(said), "{said}: {basis}");
             }
@@ -708,21 +952,22 @@ fn a_forgemarks_forge_odds_are_the_sides_pool_at_its_grade() {
         }
     }
     // The grade tells: the lower minimum leaves more tiers.
-    assert!(sizes.first() < sizes.last(), "{sizes:?}");
+    assert!(sizes.first() > sizes.last(), "{sizes:?}");
 }
 
 #[test]
 fn a_bloodmarks_forge_odds_are_unknown() {
     let engine = shipped();
     let (it, list) = missed_reveal();
-    for route in marked(&engine, &it, &list, &[]) {
+    for route in marked(&engine, &it, &list, &blocked(&GOLDS)) {
         let forge = route.steps.last().unwrap().forge.as_ref().unwrap();
         let [mark] = forge.marks.as_slice() else {
             panic!("{forge:?}")
         };
         assert_eq!((mark.mark.kind, mark.mark.side), (MarkKind::Bloodmark, Side::Suffix));
         assert_eq!(mark.mark.currency.as_deref(), Some("bloodvial-of-rithva"));
-        assert_eq!((mark.pool, mark.likely.len(), &mark.basis), (None, 0, &None));
+        // The five the data lists for a ring, and no chance for any.
+        assert_eq!((mark.pool, mark.likely.len(), &mark.basis), (Some(5), 0, &None));
         let why = mark.unknown.as_deref().unwrap();
         assert!(why.contains("no weights for the Bloodforged modifiers"), "{why}");
     }

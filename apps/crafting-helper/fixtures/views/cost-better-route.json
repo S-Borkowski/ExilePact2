@@ -107,19 +107,12 @@
             "cost": {
               "amounts": [
                 {
-                  "amount": "26",
-                  "missing": null,
-                  "unit": "Exalted Orbs"
+                  "amount": "3",
+                  "unit": "Chaos"
                 },
                 {
-                  "amount": "8.8",
-                  "missing": null,
-                  "unit": "Chaos Orbs"
-                },
-                {
-                  "amount": "8.8",
-                  "missing": null,
-                  "unit": "Divine Orbs"
+                  "amount": "2",
+                  "unit": "Exalted"
                 }
               ],
               "at_least": false,
@@ -161,7 +154,7 @@
                 "The base is not counted.",
                 "(an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
               ],
-              "text": "about 26 Exalted Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs per attempt",
+              "text": "3 Chaos, 2 Exalted per attempt",
               "thin": null
             },
             "detail": null,
@@ -171,23 +164,12 @@
               "amounts": [
                 {
                   "amount": "3",
-                  "missing": null,
-                  "unit": "Exalted Orbs"
-                },
-                {
-                  "amount": "1",
-                  "missing": null,
-                  "unit": "Chaos Orbs"
-                },
-                {
-                  "amount": "1",
-                  "missing": null,
-                  "unit": "Divine Orbs"
+                  "unit": "Exalted"
                 }
               ],
               "at_least": false,
               "label": "If every step lands first time",
-              "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
+              "text": "If every step lands first time: 3 Exalted",
               "words": null
             },
             "mark": "Most likely",
@@ -197,24 +179,17 @@
             "to_finish": {
               "amounts": [
                 {
-                  "amount": "26",
-                  "missing": null,
-                  "unit": "Exalted Orbs"
+                  "amount": "3",
+                  "unit": "Chaos"
                 },
                 {
-                  "amount": "8.8",
-                  "missing": null,
-                  "unit": "Chaos Orbs"
-                },
-                {
-                  "amount": "8.8",
-                  "missing": null,
-                  "unit": "Divine Orbs"
+                  "amount": "2",
+                  "unit": "Exalted"
                 }
               ],
               "at_least": false,
               "label": "On average, to finish",
-              "text": "On average, to finish: about 26 Exalted Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs",
+              "text": "On average, to finish: 3 Chaos, 2 Exalted",
               "words": null
             },
             "uses_basis": "to finish"
@@ -254,19 +229,12 @@
           "cost": {
             "amounts": [
               {
-                "amount": "25",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "3",
+                "unit": "Chaos"
               },
               {
-                "amount": "8.4",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "8.4",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "1",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
@@ -314,7 +282,7 @@
               "The base is not counted.",
               "(an estimate: a step reached after a miss has estimated odds)"
             ],
-            "text": "about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs per finished item",
+            "text": "3 Chaos, 1 Exalted per finished item",
             "thin": null
           },
           "first_step": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",
@@ -322,47 +290,29 @@
             "amounts": [
               {
                 "amount": "3",
-                "missing": null,
-                "unit": "Exalted Orbs"
-              },
-              {
-                "amount": "1",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "1",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
             "label": "If every step lands first time",
-            "text": "If every step lands first time: about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb",
+            "text": "If every step lands first time: 3 Exalted",
             "words": null
           },
           "title": "Finish this route",
           "to_finish": {
             "amounts": [
               {
-                "amount": "25",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "3",
+                "unit": "Chaos"
               },
               {
-                "amount": "8.4",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "8.4",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "1",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
             "label": "On average, to finish",
-            "text": "On average, to finish: about 25 Exalted Orbs · 8.4 Chaos Orbs · 8.4 Divine Orbs",
+            "text": "On average, to finish: 3 Chaos, 1 Exalted",
             "words": null
           },
           "uses_basis": "to finish"
@@ -386,7 +336,7 @@
         "on_miss": "On a miss: the next step is picked from the item after the miss",
         "step": {
           "blocker": null,
-          "cost": "about 3 Exalted Orbs on average",
+          "cost": "3 Exalted on average",
           "fallback": null,
           "id": "swap",
           "instruction": "Essence of Hysteria on the prefix side for #% increased Damage with Bow Skills; it removes the unrevealed desecrated prefix or +200(168-236) to Accuracy Rating, one at random; 20(18-25)% increased Projectile Speed is fractured and stays",

@@ -191,6 +191,10 @@ pub struct Requirements {
     /// gives `Dex`), as written: the character copying the item does not
     /// meet it. Says nothing about the item itself.
     pub unmet: Vec<String>,
+    /// The key of each entry the text marks `(augmented)` (`50 (augmented)
+    /// Str` gives `Str`), as written. The numbers are the ones shown; what
+    /// raised or lowered them is not established.
+    pub augmented: Vec<String>,
     /// Entries the parser did not recognise, as written (also reported as
     /// partly understood).
     pub other: Vec<String>,
@@ -299,6 +303,27 @@ pub struct ModLine {
     pub markers: Vec<Marker>,
 }
 
+/// Which Forgemark a mark's line names. The line names no currency.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Forgemark {
+    /// `Forgemark`: the line is measured. That it is the plain grade's is
+    /// inferred, not measured: the owner did not say which currency was
+    /// used, and the sword's item level, 24, is below the minimum modifier
+    /// level of the two higher grades (35 and 50), under which, by our
+    /// reading of poe2db, their currencies cannot be used. The parser says
+    /// `Plain` at every item level: that the plain grade's currency stops at
+    /// item level 64 on every class but Jewels, so that the grade is not known
+    /// above it, is `ch-engine`'s to say (`ch_engine::unknown_grade`).
+    Plain,
+    /// `Greater Forgemark`: the wording is assumed, not measured.
+    Greater,
+    /// `Perfect Forgemark`: the wording is assumed, not measured.
+    Perfect,
+    /// `Upgrading Forgemark`: measured. The text does not say which modifier
+    /// it stands for.
+    Upgrading,
+}
+
 /// One modifier: a header and the lines under it, or a single line with no
 /// header.
 #[derive(Debug, Clone, PartialEq)]
@@ -316,9 +341,16 @@ pub struct Modifier {
     pub crafted: bool,
     /// The vial's name when this is a Bloodmark not yet forged
     /// (`Bloodmarked by Rithva` gives `Rithva`). A forged one is an ordinary
-    /// fractured modifier. How a Forgemark is copied is not measured, so
-    /// none is recognised.
+    /// fractured modifier.
     pub bloodmark: Option<String>,
+    /// The grade when this is a Forgemark not yet forged; its side is
+    /// `kind`. A forged one is an ordinary fractured modifier.
+    pub forgemark: Option<Forgemark>,
+    /// The text as copied when the header quotes an empty name, as a mark's
+    /// does, and the modifier is no Bloodmark and no Forgemark in a wording
+    /// the parser knows: the line under the header (several are kept on
+    /// lines of their own), or the header when nothing is under it.
+    pub unknown_mark: Option<String>,
     pub header_line: Option<usize>,
     /// The modifier's lines; empty for a header with nothing under it.
     pub lines: Vec<ModLine>,
@@ -336,9 +368,17 @@ impl Modifier {
             unrevealed: false,
             crafted: false,
             bloodmark: None,
+            forgemark: None,
+            unknown_mark: None,
             header_line: None,
             lines: Vec::new(),
         }
+    }
+
+    /// Whether this is a mark for the Forgemaster's Bench that is not forged
+    /// yet, of a kind the parser knows or not. It stands for no modifier.
+    pub fn is_bench_mark(&self) -> bool {
+        self.bloodmark.is_some() || self.forgemark.is_some() || self.unknown_mark.is_some()
     }
 }
 
@@ -416,9 +456,19 @@ impl Item {
     }
 
     /// Whether the item holds a mark for the Forgemaster's Bench that is not
-    /// forged yet. Only a Bloodmark is recognised ([`Modifier::bloodmark`]).
+    /// forged yet: a Bloodmark ([`Modifier::bloodmark`]), a Forgemark
+    /// ([`Modifier::forgemark`]) or an unknown mark
+    /// ([`Modifier::unknown_mark`]).
     pub fn has_bench_mark(&self) -> bool {
-        self.modifiers.iter().any(|m| m.bloodmark.is_some())
+        self.modifiers.iter().any(Modifier::is_bench_mark)
+    }
+
+    /// Each unknown mark's text as copied, in text order: what to report
+    /// when the item looks marked in a wording the parser does not know.
+    pub fn unknown_marks(&self) -> impl Iterator<Item = &str> {
+        self.modifiers
+            .iter()
+            .filter_map(|m| m.unknown_mark.as_deref())
     }
 
     pub fn prefix_count(&self) -> usize {

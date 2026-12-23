@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 8,
         "breach_caster": 40,
         "breach_minion": 38,
         "breach_otherworldly": 16,
@@ -4322,5 +4321,168 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-increased-bonuses-gained-from-left-equipped-ring",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "RingBonuses"
+      ],
+      "lines": [
+        "#% increased bonuses gained from left Equipped Ring"
+      ],
+      "values": [
+        [
+          15,
+          20
+        ]
+      ],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-increased-bonuses-gained-from-right-equipped-ring",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "RingBonuses"
+      ],
+      "lines": [
+        "#% increased bonuses gained from right Equipped Ring"
+      ],
+      "values": [
+        [
+          15,
+          20
+        ]
+      ],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-charm-slots",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "AdditionalCharm"
+      ],
+      "lines": [
+        "+# Charm Slots"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-purity-of-fire",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Purity of Fire"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-purity-of-ice",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Purity of Ice"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-purity-of-lightning",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Purity of Lightning"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-legacy-of-mage-s-legacy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "MagesLegacy"
+      ],
+      "lines": [
+        "Legacy of Mage's Legacy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-blood-nova-when-you-use-a-life-flask",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Blood Nova when you use a Life Flask"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

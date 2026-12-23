@@ -40,8 +40,9 @@ they want with a tier floor each, previews the route the engine chose
 (each step's currency, omens and odds, and the fallbacks taken because
 something is blocked), and, once accepted, guides the craft one step at a
 time, classifying each re-grab as a Hit, a Miss or Unexpected. With
-*Show average cost* on, the route also carries its average cost in
-Exalted, Chaos and Divine Orbs. Two further buttons open Craft of Exile
+*Show average cost* on, the route also carries its average cost, one
+amount carried between the orbs (`1 Divine, 3 Chaos, 15 Exalted`). Two
+further buttons open Craft of Exile
 and the *Find a base on trade* panel, which builds a trade site search for
 a magic base.
 
@@ -78,8 +79,8 @@ a magic base.
   odds read "odds unknown", an unknown chance "chance unknown", with the
   reason on demand.
 - **Every number carries its label.** Odds, chance, uses and cost each sit
-  beside their word (Uses, Chance, Cost), every amount names its unit
-  written out, and a total built on an estimate or old weights says so in
+  beside their word (Uses, Chance, Cost), a cost names each orb by its first
+  word, and a total built on an estimate or old weights says so in
   the same words as the chance. Odds, tiers, try counts and weights use
   tabular figures.
 - **Emphasis.** Text the player acts on or compares (the step's

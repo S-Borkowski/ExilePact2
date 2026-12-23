@@ -494,7 +494,7 @@ fn an_essence_only_target_floor_is_its_one_tier() {
         let plan = planned(&engine, TALISMAN, &list);
         let info = plan.targets.iter().find(|i| i.mod_id == ICE).unwrap();
         assert_eq!((info.floor, info.best_tier, info.flexible), (1, 1, false), "{floor:?} {flexible}");
-        assert_eq!(info.section, ch_data::Section::Essence);
+        assert_eq!(info.section, Some(ch_data::Section::Essence));
     }
     // Below its essence's level it is not valid at all.
     let low = common::item_text(TALISMAN).replace("Item Level: 80", "Item Level: 70");
@@ -663,7 +663,7 @@ fn gloves_crit_melee_is_shipped_again() {
         .plan(&gloves, &list, &[])
         .unwrap_or_else(|e| panic!("the gloves are refused: {e}"));
     let info = plan.targets.iter().find(|i| i.mod_id == HYSTERIA_GLOVES).unwrap();
-    assert_eq!(info.section, ch_data::Section::Essence);
+    assert_eq!(info.section, Some(ch_data::Section::Essence));
     let route = route_of(&plan, "gloves-crit-melee");
     let hysteria = route
         .steps

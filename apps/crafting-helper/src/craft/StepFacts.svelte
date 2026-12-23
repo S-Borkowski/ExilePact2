@@ -26,7 +26,10 @@
   // disclosure the keyboard reaches. Since 1.0.4 (§ "Mode guiding", A step
   // beside a Forgemark or Bloodmark): a second risk line on a removal that
   // may take one, and on the forge step its final warning (the warning ink,
-  // as the risks) and what each may become.
+  // as the risks) and what each may become. Since 1.0.5 a step that leaves
+  // one carries the same Final line, and a last-resort one before it the
+  // forge's chance of its target, the detail on demand, and what a miss
+  // leaves.
   import type { StepLineView } from '../ipc';
 
   let { step }: { step: StepLineView } = $props();
@@ -72,6 +75,17 @@
 {/if}
 {#if step.mark_loss !== undefined}
   <p class="risk mark-loss"><span class="label caps">Risk</span> <span class="line">{step.mark_loss}</span></p>
+{/if}
+{#if step.last_resort !== undefined}
+  <p class="last-chance"><span class="label caps">Chance</span> <span class="line">{step.last_resort.chance}</span></p>
+  <details class="odds-detail last-chance-detail">
+    <summary>{step.last_resort.chance.startsWith('odds unknown') ? 'Why the odds are unknown' : 'How the odds are counted'}</summary>
+    <p class="detail">{step.last_resort.chance_detail}</p>
+  </details>
+  <p class="final"><span class="label caps">Miss</span> <span class="line">{step.last_resort.miss}</span></p>
+{/if}
+{#if step.mark_warning !== undefined}
+  <p class="final"><span class="label caps">Final</span> <span class="line">{step.mark_warning}</span></p>
 {/if}
 {#if step.forge !== undefined}
   <p class="final"><span class="label caps">Final</span> <span class="line">{step.forge.warning}</span></p>
@@ -126,6 +140,13 @@
     font-weight: 500;
   }
 
+  /* The number a last resort is taken for, as the step's own odds. */
+  .last-chance .line {
+    color: var(--color-text-primary);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Unknown odds are said in words; the plain weight sets them apart. */
   .odds[data-known='false'] {
     font-weight: 400;
@@ -152,6 +173,7 @@
   .survival .label,
   .blocker .label,
   .risk .label,
+  .last-chance .label,
   .final .label,
   .forge-outcomes .label,
   .note .label {

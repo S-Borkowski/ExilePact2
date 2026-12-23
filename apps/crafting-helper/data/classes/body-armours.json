@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 5,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -35,7 +34,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 5,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -57,7 +55,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 5,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -79,7 +76,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 6,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -101,7 +97,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 6,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -123,7 +118,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 6,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -145,7 +139,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 7,
         "bonded": 99,
         "corrupted": 8,
         "corruption_upgrade": 8,
@@ -21700,5 +21693,185 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-of-elemental-damage-taken-recouped-as-life",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "#% of Elemental Damage taken Recouped as Life"
+      ],
+      "values": [
+        [
+          15,
+          20
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "int",
+        "str_int",
+        "dex_int",
+        "str_dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-of-evasion-rating-also-grants-elemental-damage-reduction",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "#% of Evasion Rating also grants Elemental Damage reduction"
+      ],
+      "values": [
+        [
+          10,
+          15
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "dex",
+        "str_dex",
+        "dex_int",
+        "str_dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-reduced-armour-break-taken",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ArmourBreakTaken"
+      ],
+      "lines": [
+        "#% reduced Armour Break taken"
+      ],
+      "values": [
+        [
+          100,
+          100
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "str_dex",
+        "str_int",
+        "str_dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-corrupted-blood-cannot-be-inflicted-on-you",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CorruptedBlood"
+      ],
+      "lines": [
+        "Corrupted Blood cannot be inflicted on you"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int",
+        "str_dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-gain-of-maximum-life-as-extra-maximum-energy-shield",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "MaximumEnergyShieldAsPercentageOfLife"
+      ],
+      "lines": [
+        "Gain #% of maximum Life as Extra maximum Energy Shield"
+      ],
+      "values": [
+        [
+          5,
+          10
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int",
+        "str_dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-heart-of-ice",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Heart of Ice"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int",
+        "str_dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-withering-presence",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Withering Presence"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int",
+        "str_dex_int"
+      ]
+    }
+  ]
 }

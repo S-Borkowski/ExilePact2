@@ -4,12 +4,13 @@ This spec writes down, in our own words, how the Crafting Helper turns one
 hour of GGG's public Currency Exchange feed into a price for each crafting
 item, and a route's expected currency uses into an average cost. The stdlib
 model (`tools/crafting_helper/cost_model.py`) is built from this file alone,
-and the engine (`ch-engine`) is held to the model through two shared case
-files under `apps/crafting-helper/crates/ch-engine/tests/items/cost/`:
-`price-cases.json` (§ "The case files") for the price, `cost-cases.json`
-for the cost. The chance and the expected uses a cost is built on are the
-slot spec's ([`crafting-slots-spec.md`](crafting-slots-spec.md) § "Route
-chance and expected uses"); nothing here changes them.
+and the engine (`ch-engine`) is held to the model through three shared case
+files under `apps/crafting-helper/crates/ch-engine/tests/items/cost/`
+(§ "The case files"): `price-cases.json` for the price, `cost-cases.json`
+for the cost, `carry-cases.json` for how an amount is shown. The chance and
+the expected uses a cost is built on are the slot spec's
+([`crafting-slots-spec.md`](crafting-slots-spec.md) § "Route chance and
+expected uses"); nothing here changes them.
 
 A gap this spec does not answer is fixed here, with a label, before the
 model or the engine guesses it.
@@ -135,8 +136,9 @@ All **our rule**, built on the slot spec's expected uses.
 - **A route's cost for one attempt** is, for each currency in the route's
   expected uses over one attempt, the expected uses times its price,
   summed. An attempt ends at done or failed, as in the slot spec.
-- Numbers are kept unrounded; the app rounds only to show them (the tries'
-  form of `ui-design.md`).
+- Numbers are kept unrounded; the app rounds only to show them: a cost as
+  § "The cost as one carried amount" says, the uses and the breakdown in the
+  tries' form of `ui-design.md`.
 
 ### The cost per finished item and the base price
 
@@ -171,8 +173,11 @@ All **our rule**, built on the slot spec's expected uses.
 
 ### The cost in three units
 
-All **our rule** (1.0.2). The route's cost is shown as one headline amount
-in three units, with what it counts listed on demand.
+All **our rule** (1.0.2; how it is shown, 1.0.5). The route's cost is one
+headline total, worked out in Exalted Orbs and over the Chaos and Divine
+Orb's prices, with what it counts listed on demand. It is **shown** once,
+as the carried amount of the next section, never as the same total in
+several units side by side.
 
 - **The basis.** The headline is **per finished item** when the route's
   chance is known, above 0 and below certain: the cost per finished item
@@ -184,12 +189,13 @@ in three units, with what it counts listed on demand.
   per-attempt basis once, since every attempt starts on a bought base.
 - **No headline** when the attempt has no number (nothing it spends has a
   price, or the route has no total at all).
-- **The three units.** The headline in Exalted Orbs is always shown. In
-  Chaos Orbs it is the Exalted amount over the Chaos Orb's price, in Divine
-  Orbs over the Divine Orb's price, each that orb's rate under § "From the
-  answer to a price", item 3 (catalogue ids `chaos-orb` and `divine-orb`).
+- **The three units.** The headline in Exalted Orbs is always given, and is
+  the number the carried amount is made from. In Chaos Orbs it is the
+  Exalted amount over the Chaos Orb's price, in Divine Orbs over the Divine
+  Orb's price, each that orb's rate under § "From the answer to a price",
+  item 3 (catalogue ids `chaos-orb` and `divine-orb`).
   An orb with no price that hour has no amount: it is left out, with the
-  reason its price has none, and the other units still show.
+  reason its price has none, and the other units still stand.
 - **At least.** A headline whose total is not complete (a currency left out
   for want of a price, or an unknown step) is a lower bound and says "at
   least"; the detail names what it leaves out, as § "What a partial total
@@ -204,6 +210,65 @@ in three units, with what it counts listed on demand.
   itself per attempt). The shares sum to the headline in Exalted Orbs. The
   thinly-traded mark and the weights' sources are part of the detail, not
   the headline.
+
+### The cost as one carried amount
+
+All **our rule** (1.0.5). A cost is shown as one amount carried between the
+three orbs, as coins are counted out: `1 Divine, 3 Chaos, 15 Exalted`. This
+is only how a cost is written down. What it is (expected uses times price,
+unrounded, in Exalted Orbs), its basis and its "at least" are the sections'
+above.
+
+It is worked out from three numbers of one price snapshot: the amount in
+Exalted Orbs, unrounded and above 0, and the Chaos Orb's and the Divine
+Orb's prices in Exalted Orbs, each of which may be absent (no price that
+hour).
+
+1. **Which orbs have a part.** The Exalted Orb always. The Chaos Orb when it
+   has a price above 1. The Divine Orb when it has a price above that of the
+   orb below it: the Chaos Orb's price when the Chaos Orb has a part, else 1.
+   An orb without a part is left out and named with why: it has no price, or
+   it is worth no more than the orb below it this hour.
+2. **Fill from the top.** As many whole Divine Orbs as the amount holds, then
+   as many whole Chaos Orbs as what is left holds; the rest is in Exalted
+   Orbs.
+3. **Round once, at the bottom.** The Exalted rest is rounded to the nearest
+   whole orb, a half up. No part has decimals.
+4. **Carry.** No part shows an amount worth one or more of the next orb up.
+   When the rounded Exalted part is worth at least one Chaos Orb it becomes
+   one more Chaos Orb and no Exalted Orbs. Then, when the Chaos and the
+   Exalted part together are worth at least one Divine Orb, they become one
+   more Divine Orb and nothing else. Where the Chaos Orb has no part, the
+   Exalted part carries straight into the Divine Orb.
+5. **Write it.** The parts in the order Divine, Chaos, Exalted, each its
+   whole number (a thousands separator past 999) and the orb's first word,
+   joined by a comma and a space. A part of zero is left out: `1 Divine` when
+   that is the whole amount.
+6. **Below one.** An amount whose every part is zero after rounding is
+   written `less than 1 Exalted`. An amount of exactly 0 is no cost line and
+   has no carried amount: a step that spends nothing shows none.
+
+What is shown is therefore never more than half an Exalted Orb away from the
+unrounded amount. Whether an amount holds a whole orb, reaches a half or
+carries is read with a tolerance of 1e-9 orbs, so that the last binary digit of
+a sum never writes two Chaos Orbs as `1 Chaos, 8 Exalted`.
+
+- **Each amount is rounded on its own**, from its own unrounded number, so
+  the step amounts on screen need not add up to the route's.
+- **One snapshot.** Every amount of one view is converted with the prices of
+  the one hour that view names. A new hour changes them all together.
+- **At least** goes in front of the amount, for a total that leaves something
+  out. Where the counted part rounds to nothing (rule 6: it is below half an
+  Exalted Orb) such a total is written `at least a fraction of 1 Exalted`, not
+  `at least less than 1 Exalted`: it is a lower bound of a cost that is not
+  known, not a small cost. A full total that rounds to nothing stays `less
+  than 1 Exalted`. "At least" is no input of the carried amount: whoever writes
+  it in front changes the words. A step that spends a currency with no price
+  still shows no amount and names the currency.
+- When the league traded nothing that hour nothing has a price, the Exalted
+  Orb included: there is no total, and so no carried amount.
+- The breakdown and the typed base price stay in Exalted Orbs: they are the
+  arithmetic behind the amount.
 
 ## Comparing routes
 
@@ -224,12 +289,12 @@ unfractured start:
 
 ## The case files
 
-Both files live in
+The three files live in
 `apps/crafting-helper/crates/ch-engine/tests/items/cost/`, with a README
 saying what each kind of case is. Each is `{spec, about, cases}`
 (`price-cases.json` also has `quotes`), and each case has an `id`, a
 `kind`, an `about`, its input and `expect`, the output the model computes
-(`py -3 -m tools.crafting_helper.cost_model show`). `check` holds both
+(`py -3 -m tools.crafting_helper.cost_model show`). `check` holds all three
 files against the model; an expectation is never edited to match the model
 or the engine: a difference is a spec or model defect. Numbers agree within
 1e-9.
@@ -258,8 +323,15 @@ or the engine: a difference is a spec or model defect. Numbers agree within
   `missing-price`, `unknown-step`, `certain-route`, `with-base-price`,
   `no-base-price`, `compare-by-cost`, `compare-falls-back-to-uses`,
   `three-units`, `unit-without-price`.
+- **`carry-cases.json`**: a case gives an amount in Exalted Orbs and the
+  Chaos and the Divine Orb's prices (null without one). `expect` gives the
+  carried amount (§ "The cost as one carried amount"): each orb's part (null
+  for an orb without one), the text, and the orbs left out with why
+  (`no-price`, or `not-above`: worth no more than the orb below it). The
+  kinds: `filled`, `zero-part`, `rounded`, `carried`, `below-one`,
+  `left-out`.
 
-No answer in either file is a real hour, and no price in them is a market
+No answer in these files is a real hour, and no price in them is a market
 price.
 
 **Checked by simulation** (the model only): for every route of

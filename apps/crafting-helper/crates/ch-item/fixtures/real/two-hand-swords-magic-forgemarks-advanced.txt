@@ -1,0 +1,16 @@
+Item Class: Two Hand Swords
+Rarity: Magic
+ Arced Blade 
+--------
+Physical Damage: 30-55
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.30
+--------
+Requires: Level 27, 50 (augmented) Str, 36 (augmented) Dex
+--------
+Item Level: 24
+--------
+{ Prefix Modifier "" (Tier: 1) }
+Forgemark — Unscalable Value
+{ Suffix Modifier "" (Tier: 1) }
+Upgrading Forgemark — Unscalable Value

@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 5,
         "breach_caster": 49,
         "breach_minion": 36,
         "breach_otherworldly": 16,
@@ -5333,5 +5332,127 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-increased-reservation-efficiency-of-skills",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ReducedManaReservationsCost"
+      ],
+      "lines": [
+        "#% increased Reservation Efficiency of Skills"
+      ],
+      "values": [
+        [
+          5,
+          10
+        ]
+      ],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-increased-skill-speed-while-in-storm-skills-you-use-yourself",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "IncreasedSkillSpeed"
+      ],
+      "lines": [
+        "#% increased Skill Speed while in Storm Skills you use yourself"
+      ],
+      "values": [
+        [
+          10,
+          12
+        ]
+      ],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-to-level-of-all-wind-skill-gems",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Wind Skill Gems"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-break-of-armour-on-heavy-stunning-an-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ArmourBreak"
+      ],
+      "lines": [
+        "Break #% of Armour on Heavy Stunning an Enemy"
+      ],
+      "values": [
+        [
+          10,
+          25
+        ]
+      ],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-enemies-in-your-storms-have-to-all-elemental-resistances",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "EnemyElementalResistanceInStorms"
+      ],
+      "lines": [
+        "Enemies in your Storms have #% to all Elemental Resistances"
+      ],
+      "values": [
+        [
+          -25,
+          -15
+        ]
+      ],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

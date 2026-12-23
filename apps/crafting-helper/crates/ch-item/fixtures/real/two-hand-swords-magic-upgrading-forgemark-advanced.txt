@@ -1,0 +1,16 @@
+Item Class: Two Hand Swords
+Rarity: Magic
+Heavy Arced Blade 
+--------
+Physical Damage: 44-81 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.30
+--------
+Requires: Level 27, 50 (augmented) Str, 36 (augmented) Dex
+--------
+Item Level: 24
+--------
+{ Prefix Modifier "Heavy" (Tier: 8) — Damage, Physical, Attack }
+47(40-49)% increased Physical Damage
+{ Suffix Modifier "" (Tier: 1) }
+Upgrading Forgemark — Unscalable Value

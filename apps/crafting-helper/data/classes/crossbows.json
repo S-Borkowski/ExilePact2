@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 69,
         "corrupted": 11,
         "corruption_upgrade": 11,
@@ -4788,5 +4787,69 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-chance-to-double-projectiles-of-merging-skills",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "AdditionalProjectiles"
+      ],
+      "lines": [
+        "#% chance to double Projectiles of Merging Skills"
+      ],
+      "values": [
+        [
+          15,
+          25
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-the-final-bolt-of-crossbow-attacks-inflicts-bleeding-on-hit",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CrossbowLastBoltBleeds"
+      ],
+      "lines": [
+        "The final bolt of Crossbow Attacks inflicts Bleeding on Hit"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-ice-fragments-when-you-hit-a-frozen-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Ice Fragments when you Hit a Frozen enemy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

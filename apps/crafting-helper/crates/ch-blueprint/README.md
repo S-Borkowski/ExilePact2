@@ -56,14 +56,18 @@ it does not know.
   one. `side` is `prefix` or `suffix` in either (`Step::side`), or, in
   state order, a rule word (`Step::side_rule`): `target` (the bound
   target's side, or the open side with the most targets the step can
-  place), `close` (the closable side), `blocked` (the blocked side).
+  place), `close` (the closable side), `blocked` (the blocked side),
+  `to-mark` (since 1.0.5, on a `fill` step only: the suffix side, where a
+  Bloodforged target needs a suffix to mark and the item has none to give).
 - **`goal`**: `add-wanted`, `remove-unwanted`, `fill`, `desecrate`,
   `reveal`, `remove-desecrated`, `convert`, `fracture` (since 0.1.4: a
   target became fractured; only a currency of effect `fracture`, the
   Fracturing Orb, serves it), `mark` and `forge` (since 1.0.4, state order
   only: a missed modifier became a Forgemark or Bloodmark, and the
-  Forgemaster's Bench finished every one on the item), `manual`. A `mark`
-  step has no `side` and no `bind`: the missed modifier decides both.
+  Forgemaster's Bench finished every one on the item), `last-resort` (since
+  1.0.5, state order only: a modifier in a target's way became a mark, for
+  the forge to turn into that target), `manual`. A `mark` or `last-resort`
+  step has no `side` and no `bind`: the modifier it marks decides both.
 - **`bind`**: `essence`, `hardest`, `any-remaining`, `last-remaining`. A
   `reveal` or `convert` step needs one.
 - **`[[step.action]]`**: `currency` and optional `omens`. The route takes
@@ -84,18 +88,24 @@ each with its id, name, kind, effect (`transmute`, `augment`, `upgrade`,
 `alchemy`, `add`, `swap`, `remove`, `convert`, `desecrate`, `reveal`,
 `reroll-values`, `fracture`, `mark`, `manual`), Minimum Modifier Level, the
 item groups it applies to, its highest item level (Gnawed bones: 64), its
-lowest (the Bloodvials: 65) and, for an omen, the currency it modifies, its
-side and its change.
+lowest (the Greater and Perfect Forgemark currencies: 35 and 50; the
+Bloodvials: 65) and, for an omen, the currency it modifies, its side and its
+change.
 
 - **Mark currencies** (1.0.4): the 14 that leave a known mark carry a
   `MarkSpec`: a Forgemark or a Bloodmark (`MarkKind`), the one side it goes
   on (a Bloodvial replaces a suffix only) and their exact classes, which are
   narrower than their groups; `Entry::fits_class` reads the exact ones. The
   grade is the Minimum Modifier Level (none, 35, 50), and only the plain
-  Crimson Iron, Scarlet Hide and Vermilion Gold stop at item level 64. The
-  three Sanguar currencies and Bloodstone of Sevira have no `MarkSpec`: what
-  they leave is not established, so no blueprint may name them on any goal.
-  The 14 are for a `mark` step alone.
+  Crimson Iron, Scarlet Hide and Vermilion Gold stop at item level 64
+  (simulator). A Greater or Perfect currency's minimum is its lowest item
+  level too: poe2db documents that for a currency with a Minimum Modifier
+  Level, and that it holds for these is our reading. The
+  three Sanguar currencies and Bloodstone of Sevira have no `MarkSpec`, so no
+  blueprint may name them on any goal. What a Sanguar currency leaves is
+  raised by one tier at the forge, but its text does not say which modifier
+  that is; what the Bloodstone does is not established.
+  The 14 are for a `mark` or a `last-resort` step alone.
 
 - **Ids**: the English name in lower kebab case, apostrophes dropped
   (`Hinekora's Lock` is `hinekoras-lock`; `id_from_name`). The settings'
@@ -122,7 +132,11 @@ side and its change.
   modifier on a `LORD_CLASSES` class and the omen is not blocked, and
   nothing otherwise (the spec's "`lord-omen`"; the engine resolves it).
   `mark` (1.0.4), on a `mark` step, is the first of `MARK_CURRENCIES` that
-  fits the item and the missed modifier's side; `forge`, on a `forge` step,
+  fits the item and the missed modifier's side: the lowest Forgemark grade
+  first (since 1.0.5), then the Bloodvials. On a `last-resort` step (1.0.5)
+  it is the highest Forgemark grade that fits and can become the target, or
+  the Bloodvial that gives a Bloodforged one. `forgemark_currencies(class)`
+  gives a class's Forgemark currencies in that order. `forge`, on a `forge` step,
   is the Forgemaster's Bench, which nothing blocks and no cost counts.
 - **Fact ids**: `NOT_ESTABLISHED` lists exactly the ids of the rows
   labelled not established or simulator in the spec's facts table, in its
@@ -200,10 +214,11 @@ next starts:
    Level (`check_jewel_grades`). A `fracture` step whose action cannot
    fracture is the existing goal check (`Effect::serves`). Since 1.0 pass 3
    refuses the class `Shields` with the three names that took its place,
-   a Forgemark or Bloodmark currency on any goal but `mark` (1.0.4; and the
-   three Sanguar currencies and Bloodstone of Sevira on that one too), a
-   `mark` or `forge` step in a listed blueprint, a `mark` step with a `side`
-   or a `bind` (`check_mark_keys`), anything crafted or a Fracturing Orb
+   a Forgemark or Bloodmark currency on any goal but `mark` and `last-resort`
+   (1.0.4; and the three Sanguar currencies and Bloodstone of Sevira on
+   those too), a `mark`, `last-resort` or `forge` step in a listed blueprint,
+   a `mark` or `last-resort` step with a `side` or a `bind`
+   (`check_mark_keys`), `side = "to-mark"` on any goal but `fill` (1.0.5), anything crafted or a Fracturing Orb
    after a Breach or Contempt step (`check_permanent_crafted`). Since 1.0.3 the
    orb after Essence of the Abyss is accepted on any start: the mark counts
    towards its four (`abyss-mark-fracturable`).
@@ -252,7 +267,10 @@ in `a_sided_desecration_needs_its_side_omen`; `modifier_count_conditions_parse`
 reads the two count keys). It also reads the spec's facts table against
 `NOT_ESTABLISHED`, and holds every mark currency's mark, side, classes,
 grade and item levels (`each_mark_currency_names_its_classes_and_levels`)
-and where one may stand (`a_mark_currency_is_accepted_on_the_mark_goal`,
+and where one may stand (`a_mark_currency_is_accepted_on_the_mark_goals`,
 `a_mark_currency_is_refused_on_every_other_goal`,
 `upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused`,
-`mark_and_forge_goals_are_state_order_only`).
+`mark_and_forge_goals_are_state_order_only`), that `to-mark` is a fill's
+side (`to_mark_is_a_fill_steps_side`), and that a shipped blueprint has the
+steps for marks all or not at all, in their order
+(`the_shipped_mark_steps_go_together`).

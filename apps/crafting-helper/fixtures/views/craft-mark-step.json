@@ -66,7 +66,8 @@
           "blocker": null,
           "fallback": null,
           "id": "mark-missed",
-          "instruction": "Bloodvial of Rithva on 10(8-12)% increased Cooldown Recovery Rate (suffix), which becomes a Bloodmark; then grab the item",
+          "instruction": "Auric Gold on 10(8-12)% increased Cooldown Recovery Rate (suffix), which becomes a Greater Forgemark; then grab the item",
+          "mark_warning": "`10(8-12)% increased Cooldown Recovery Rate` is gone the moment it is marked. The Greater Forgemark becomes a random suffix at the forge. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again.",
           "note": null,
           "number": 1,
           "odds": "certain",
@@ -78,7 +79,7 @@
           "targets": [],
           "tries": null,
           "uses": [
-            "Bloodvial of Rithva"
+            "Auric Gold"
           ]
         },
         "try_number": 1
@@ -101,7 +102,7 @@
   "hotkey": "Ctrl+Alt+X",
   "overlay": {
     "guide": {
-      "instruction": "Bloodvial of Rithva on 10(8-12)% increased Cooldown Recovery Rate (suffix), which becomes a Bloodmark; then grab the item",
+      "instruction": "Auric Gold on 10(8-12)% increased Cooldown Recovery Rate (suffix), which becomes a Greater Forgemark; then grab the item",
       "last": null,
       "odds": "certain",
       "odds_warning": false,
@@ -112,7 +113,7 @@
       "step_number": 1,
       "try_number": 1,
       "uses": [
-        "Bloodvial of Rithva"
+        "Auric Gold"
       ],
       "watch": {
         "text": "Screen reading is not available: grab the item after each step.",
@@ -125,7 +126,7 @@
   },
   "status": {
     "kind": "info",
-    "text": "Bloodmarks are on for this craft. This craft's history is cleared."
+    "text": "Marking missed modifiers is on for this craft. This craft's history is cleared."
   },
   "theme": "exile",
   "trade": {

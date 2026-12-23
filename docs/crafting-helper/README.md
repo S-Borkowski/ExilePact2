@@ -234,8 +234,10 @@ of them fractured, so a craft can start from a bought base.
     How they work: [`blueprints.md`](blueprints.md) § "The seed
     blueprints".
 
-    **Short odds, the flexible floor, the cost in three units, the
-    fractured base and the fracture offer** (since 1.0.2). Why: [ADR 0004](../adr/0004-crafting-helper-short-chance-flexible-floor-three-units.md).
+    **Short odds, the flexible floor, the cost, the fractured base and the
+    fracture offer** (since 1.0.2). Why: [ADR 0004](../adr/0004-crafting-helper-short-chance-flexible-floor-three-units.md),
+    and for how a cost is written since 1.0.5
+    [ADR 0006](../adr/0006-crafting-helper-carried-cost.md).
     - **The odds and the chance are short.** A step's odds read as a
       percentage or a word alone (`~14%`, `~5.0%`, `under 1%`, `certain`,
       `no chance`, `odds unknown`; a removal that may take a target keeps
@@ -257,32 +259,36 @@ of them fractured, so a craft can start from a bought base.
       for it, and an Exalted Orb's chance counts T1 to T3 alike. An
       explicit "At least T<n>" is never lowered, and a desecrated target
       is never flexible.
-    - **The cost in three units.** The **Cost** line gives one total in
-      Exalted, Chaos and Divine Orbs side by side (`about <x> Exalted Orbs
-      · <y> Chaos Orbs · <z> Divine Orbs per finished item`, each the
-      Exalted total divided by that orb's price in Exalted Orbs), per
-      finished item when the route's chance is known and below certain and
-      per attempt otherwise; `at least` starts a total that leaves
-      something out. An orb with no price that hour is left out, with why.
+    - **The cost is one amount, carried between the orbs** (written so
+      since 1.0.5). The **Cost** line reads the way coins are counted out,
+      `1 Divine, 3 Chaos, 15 Exalted per finished item`: as many whole
+      Divine Orbs as the total holds, then whole Chaos Orbs, and the rest in
+      Exalted Orbs, rounded to a whole one. A part of 0 is left out, and a
+      total that rounds to nothing (below half an Exalted Orb) reads `less
+      than 1 Exalted`. It is per finished item when the route's chance is
+      known and below certain and per attempt otherwise; `at least` starts a
+      total that leaves something out (`at least a fraction of 1 Exalted`
+      when what is counted rounds to nothing). The Chaos or the Divine Orb
+      gets no part when it has no price that hour, or was worth no more than
+      the orb below it; the detail says which and why. Every amount on screen
+      is converted at the prices of the one hour the stamp names and rounded
+      on its own, so the steps' amounts need not add up to the route's.
       *Breakdown* under it opens each currency and omen it counts with its
       average uses, price and share in Exalted Orbs, the base when it is
       counted, what a partial total leaves out, the thinly traded mark and
-      the chance's label. The conversion is
+      the chance's label. The rule is ours:
       [`crafting-cost-spec.md`](../models/crafting-cost-spec.md) § "The cost
-      in three units". The total sits on its own line: the label "Cost"
-      above it, the basis (`per finished item`, `per attempt`) below it, and the amounts
-      on one line that never wraps and never runs out of its pane, at every
-      supported window size in both themes. Where the pane is too narrow
-      for the orbs' full names, the total shows their first word
-      (`Exalted`, `Chaos`, `Divine`); a screen reader still hears the full
-      names, and *Breakdown* keeps them.
+      as one carried amount". The total sits on its own line: the label
+      "Cost" above it, the basis (`per finished item`, `per attempt`) below
+      it, and the amount on one line that never wraps and never runs out of
+      its pane, at every supported window size in both themes.
     - **What a fractured base would cost.** Under the cost (or the chance,
       with the cost off), **From a fractured base** shows what the same
       targets would take from a rare base of this item with one target
       already fractured at its floor: the best route first (the lowest
       cost per finished item when every entry has one, otherwise the
       highest chance; on a tie, the target hardest to roll, by its known
-      start weight at its floor), with its cost in the three units, or its
+      start weight at its floor), with its cost, or its
       route's short chance with the cost off, `no route`, or `cannot be
       planned:` and the reason when the base could not be built or
       planned; the other targets on demand. A refused base never leads,
@@ -478,13 +484,13 @@ of them fractured, so a craft can start from a bought base.
     switch on, it asks GGG's public Currency Exchange data for one
     completed hour, once (Privacy), and reads the prices of your trade
     league from that answer on this machine. Each step then shows its
-    average spend after its average tries (`about 3 Exalted Orbs on
+    average spend after its average tries (`1 Chaos, 5 Exalted on
     average`): the step's average uses of each currency, omen, bone,
     essence and retry, times that item's price. Under the average uses a
-    **Cost** line gives one attempt's average spend, and, when the route's
-    chance is known and below certain, the spend per finished item (`about
-    65 Exalted Orbs per attempt; about 93 Exalted Orbs per finished item
-    with the base at 5 Exalted Orbs`). The **Base price** field beside it is
+    **Cost** line gives the route's average spend: per finished item when
+    the route's chance is known and below certain, per attempt otherwise
+    (`1 Divine, 3 Chaos, 15 Exalted per finished item`; how the amount is
+    written is above). The **Base price** field beside it is
     the one price you type: what you paid for the base, in Exalted Orbs,
     counted once per finished item, kept in memory for this craft and
     never saved; left empty, the per-item spend says it leaves the base
@@ -501,8 +507,9 @@ of them fractured, so a craft can start from a bought base.
     traded).`). An item with no trade in that hour has no price, never a
     price of zero: the total leaves it out and names it with its average
     uses, and a route with an unknown step counts up to that step and names
-    it (`about 13 Exalted Orbs, not counting 1.1 Omen of Abyssal Echoes (no
-    price) and everything from step 4 (odds unknown)`). A cost built on an
+    it (`at least 1 Chaos, 5 Exalted per attempt`, with `Not counting 1.1
+    Omen of Abyssal Echoes (no price) and everything from step 4 (odds
+    unknown).` in the detail). A cost built on an
     estimate or on pre-1.0 weights says so in its chance's words. When
     every currency of both offered reroll routes has a price, the
     recommendation compares them by spend per finished item and says so;
@@ -660,8 +667,9 @@ of them fractured, so a craft can start from a bought base.
     says which in words (*More likely*, *Cheaper* or *More likely and
     cheaper*). The block **A better route** then sits above the Current
     step and opens by naming the best alternative (`Best: Another route
-    from this item, about 25 against about 222 Exalted Orbs per finished
-    item.`), its routes in columns side by side: the current route first,
+    from this item, 3 Chaos, 1 Exalted against 2 Divine, 2 Chaos, 6 Exalted
+    per finished item.`), its routes in columns side by side: the current
+    route first,
     then the best alternative, tagged *Cheapest* (or *Cheapest, less
     likely*) when ranked by cost and *Most likely* when ranked by chance,
     then the other. Each column has its chance (a route that recovers from
@@ -671,7 +679,7 @@ of them fractured, so a craft can start from a bought base.
     Settings turns it on), its average uses and its first step; the
     current route's column says *The route you are on.* where the others
     say why they are better. The cost has two
-    lines in Exalted, Chaos and Divine Orbs: **If every step lands first
+    lines, each one carried amount: **If every step lands first
     time:** the least the route can cost, one lucky pass with each step
     used once, and **On average, to finish:** what it costs once misses,
     retries and restarts are counted. **Average uses, to finish** opens to each currency and omen
@@ -686,64 +694,139 @@ of them fractured, so a craft can start from a bought base.
     takes no focus when it appears; the status line ends `A better route
     is proposed in the helper's window.` The overlay shows nothing of it.
 
-    **Mark a missed modifier** (since 1.0.4). An item holds one desecrated
-    and one crafted modifier, so a reveal that gave the wrong one, or an
-    essence that did, has to come off before it can be tried again. The
-    Bloodmark of 1.0 is another way: a Bloodvial turns a suffix into a
-    Bloodmark, which keeps the suffix slot but frees the desecrated or
-    crafted place at once, so a bone or an essence fits again
+    **Mark a missed modifier** (since 1.0.4; with a Forgemark since 1.0.5).
+    An item holds one desecrated and one crafted modifier, so a reveal that
+    gave the wrong one, or an essence that did, has to come off before it can
+    be tried again. The Forgemarks and Bloodmarks of 1.0 are another way: a
+    currency turns the modifier into one, which keeps the slot but frees the
+    desecrated or crafted place at once, so a bone or an essence fits again
     (`bench-mark-frees-place`, simulator (Craft of Exile 2), not measured
     in game).
-    - **The offer.** When an outcome leaves such a missed suffix and the
+    - **The offer.** When an outcome leaves such a missed modifier and the
       route could use the freed place, the block **Mark the missed
       modifier** appears above the Current step (under *A better route*
-      when both show). It says what is marked and with which Bloodvial
-      (`Bloodvial of Rithva turns 10(8-12)% increased Cooldown Recovery
-      Rate into a Bloodmark.`), what that frees, the step that then tries
-      again, each later step that could take the Bloodmark while every step
+      when both show). It says what is marked and with which currency
+      (`Auric Gold turns 10(8-12)% increased Cooldown Recovery Rate into a
+      Greater Forgemark.`), what that frees, the step that then tries
+      again, each later step that could take the Forgemark while every step
       hits, with its chance (or `If every step hits, no later step can take
-      the Bloodmark. A step after a miss might, and says so when it
-      comes.`), that the
-      Forgemaster's Bench comes last and is final, and, with *Show average
-      cost* on, what finishing costs with the Bloodmark and without it.
+      the Forgemark. A step after a miss might, and says so when it
+      comes.`), that the Forgemaster's Bench comes last, and, with *Show
+      average cost* on, what finishing costs with the Forgemark and without
+      it. **Final** (since 1.0.5) warns, in the warning colour, that the
+      modifier is gone the moment it is marked, what the forge makes of it,
+      and that forging finishes every mark at once, fractures each result
+      and leaves nothing on the item that can be marked.
       Nothing is marked unless you choose: **Mark it and go on** turns
       marks on for this craft alone, plans the route again from the item
       and clears this craft's history; **Keep this route** dismisses the
       offer. The next kept outcome replaces or clears it. The status line
-      ends `A Bloodmark is offered in the helper's window.`; the overlay
+      ends `A Forgemark is offered in the helper's window.`; the overlay
       shows nothing of the offer.
-    - **When it is offered.** The missed modifier is a suffix, the item is
-      item level 65 or above, holds no Bloodmark and no fractured modifier,
-      and is of a class a Bloodvial reaches: Komaki's on Bows, Crossbows,
-      Daggers, One and Two Hand Maces and Swords, Quarterstaves, Spears,
-      Staves, Talismans, Traps and Wands; Eldra's on Body Armours, Boots,
-      Gloves and Helmets; Rithva's on Amulets and Rings; Sevira's on
-      Amulets and Belts. The missing suffix targets must still fit beside
-      the Bloodmark, and a blocked Bloodvial is not offered. Otherwise the
-      route goes on as before, with Omen of Light or an annulment. With
-      marks on, a step taken where a Forgemark would have done says in its
-      Fallback line why there is none.
+    - **When it is offered.** The item holds no fractured modifier, a mark
+      currency fits, and the targets still missing on that side fit beside
+      the mark. What the missed modifier becomes does not matter to the
+      craft, so the lowest Forgemark grade that fits is named: the plain one
+      up to item level 64, the Greater one above it (on a jewel Raw
+      Bloodstone, at any level). A grade the item's level is too low for is
+      never named, whatever you blocked: the Greater one needs item level 35,
+      the Perfect one 50 (our reading of poe2db's minimums, not measured in
+      game). A Forgemark goes on a prefix or a suffix
+      and on every class. Where every Forgemark that fits is blocked, a
+      Bloodvial is named: on a suffix only, from item level 65, one per
+      item, Komaki's on Bows, Crossbows, Daggers, One and Two Hand Maces and
+      Swords, Quarterstaves, Spears, Staves, Talismans, Traps and Wands;
+      Eldra's on Body Armours, Boots, Gloves and Helmets; Rithva's on
+      Amulets and Rings; Sevira's on Amulets and Belts. Otherwise the route
+      goes on as before, with Omen of Light or an annulment.
     - **It can be lost before the bench.** An Orb of Annulment, a Chaos Orb
-      or a Perfect essence, alloy or liquid emotion may take the Bloodmark
-      with it. Such a step carries a second **Risk** line (`May take the
-      Bloodmark 1 in 4 (~25%): …. If it goes, its slot is free again and
-      the craft goes on.`). The chance takes every modifier as equally
-      likely, which is not established. Losing it is not a miss.
+      or a Perfect essence, alloy or liquid emotion may take the Forgemark
+      or Bloodmark with it. Such a step carries a second **Risk** line (`May
+      take the Forgemark 1 in 4 (~25%): …. If it goes, its slot is free
+      again and the craft goes on.`). The chance takes every modifier as
+      equally likely, which is not established, and the simulator's tries
+      behind it do not say which kind of mark they used: that they hold for
+      a Forgemark is assumed. Losing it is not a miss.
     - **The last step is the Forgemaster's Bench**, once every target is on
       the item. The same routes end there on a grabbed item that already
-      holds a Bloodmark, whether or not marks are on. **Final** warns that forging finishes
-      every Forgemark and Bloodmark at once, each as a fractured modifier,
-      and that nothing on the item can be marked afterwards; **Outcome**
-      gives what the Bloodmark may become as `odds unknown`.
+      holds a Forgemark or Bloodmark, whether or not marks are on. **Final**
+      warns that forging finishes every Forgemark and Bloodmark at once,
+      each as a fractured modifier, and that nothing on the item can be
+      marked afterwards; **Outcome** gives how many modifiers a Forgemark
+      may become with the three likeliest and their chances, and a Bloodmark,
+      an Upgrading Forgemark or a bare one whose grade is not known (below)
+      as `odds unknown`, with why.
     - **Grab, do not hover.** On the mark step, on the forge step and for as
-      long as the item holds a Bloodmark, the watch line asks for a grab
-      (`Can't read the item (a Forgemark or Bloodmark): grab the item after
-      each step.`): how the game's tooltip draws a Bloodmark is not
+      long as the item holds a Forgemark or Bloodmark, the watch line asks
+      for a grab (`Can't read the item (a Forgemark or Bloodmark): grab the
+      item after each step.`): how the game's tooltip draws one is not
       established.
+
+    **Mark a modifier as a last resort** (since 1.0.5). On an ordinary
+    modifier you do not want, a Forgemark frees no slot. All it buys is the
+    forge's roll in that slot, which may be the target you are missing or
+    not, so the helper offers it last and calls it what it is.
+    - **When it is offered.** While a craft is guided, after a kept outcome:
+      a target is missing, its side is full, and either every other way out
+      is blocked or the next step is a removal that could take a target. It
+      is never offered while an add, a reveal, a certain removal or the
+      recovery above is next, on an item with a fractured modifier, for a
+      target the forge cannot give (a desecrated or essence-only one, or a
+      floor the item cannot reach), or where the route would not finish, or
+      would finish but, planned afresh, begin with another step. It never
+      names a target that is already on the item at its floor.
+    - **What it says.** The block **Mark a modifier as a last resort** names
+      the modifier it would remove and the currency, the highest grade that
+      fits and can become the target (`Eternal Gold turns +90(80-107) to
+      Evasion Rating into a Perfect Forgemark.`). **Chance** is the forge's
+      chance of the target (`~7.4% that the forge turns it into +# to
+      Accuracy Rating at tier 3 or better.`); **Miss**, in the warning
+      colour, that any other result is fractured, holds the slot for good
+      and ends the craft; **Final**, as above. With *Show average cost* on
+      it gives what finishing costs with the Forgemark and without it.
+    - **Choosing it.** **Mark it and go on** turns the last resort on for
+      this craft alone and plans the route again; a later last-resort mark
+      of the same craft is then a step with the same warning, without a
+      second offer. **Keep this route** dismisses it. The app marks nothing
+      itself. The status line ends `A last-resort Forgemark is offered in
+      the helper's window.`
+    - **The forge then decides.** Its step names the target that waits for
+      it, its odds are the forge's chance of that target, and a miss ends
+      the craft.
+
+    **A Bloodforged modifier as a target** (since 1.0.5). The target list's
+    last group, *Bloodforged*, holds the modifiers a forged Bloodmark can
+    become on this class (20 classes have some). Choose one, on an item of
+    item level 65 or above: the route puts every other target in place
+    first, then a Bloodvial marks one suffix (it adds any suffix first when
+    the item has none to give and a slot is free), and the bench turns it
+    into one of the class's Bloodforged modifiers. Its chance is always
+    `odds unknown`: poe2db lists no weight for them, and nothing says they
+    are equally likely. So the route's chance is unknown and its cost is
+    `at least`. Choosing one turns the last resort on for the craft, and the
+    list says so. One can be chosen per item, and one that cannot be reached
+    is greyed out with the reason. On an amulet the Bloodvial follows from
+    the target: two of the nine come from Rithva's alone, two from Sevira's
+    alone, five from either (`bloodforged-vial-split`, simulator (Craft of
+    Exile 2), not measured in game).
+
+    **A Forgemark on an item you grab** (since 1.0.5). The item panel names
+    it by its grade (`Forgemark`, `Greater Forgemark`, `Perfect Forgemark`,
+    `Upgrading Forgemark`, or `Bloodmark`) and says what the forge does with
+    it. The words a Greater and a Perfect one are told by are assumed, not
+    measured. A mark in any other wording is reported, never guessed: the
+    item is refused, the line is quoted, and the message asks you to report
+    it at the project's issues page. A bare `Forgemark` on an item above item
+    level 64, except on a Jewel, is not refused, but which grade it is is not
+    known: the currency that leaves a plain one does not work there
+    (simulator (Craft of Exile 2), not measured in game). The panel says so,
+    quotes the line and asks for the same report, the forge step shows it as
+    `odds unknown`, and no target is left to it. The app sends nothing itself.
 
     These marks are not the Mark of the Abyssal Lord. The rules are the
     spec's: [`crafting-slots-spec.md`](../models/crafting-slots-spec.md)
-    § "Marks as recovery".
+    § "Marks as recovery", § "The last-resort mark" and § "A Bloodforged
+    target".
 
   Each grab's text, as copied, is under a *Grabbed text* disclosure with
   its line count and where it came from ("from the hotkey" or "from a
@@ -901,8 +984,8 @@ of them fractured, so a craft can start from a bought base.
   the item, and does not apply that change again). Since 1.0.4 lines that
   fit more than one modifier are settled, where they can be, by the most
   the step shown can add and remove, which assumes you took that step; and
-  an item with a Bloodmark on it, or a step that leaves or forges one,
-  always asks for a grab. A grab always works and wins over a read in
+  an item with a Forgemark or Bloodmark on it, or a step that leaves or
+  forges one, always asks for a grab. A grab always works and wins over a read in
   flight; a grab of the item the screen just read is not a second outcome
   ("This is the item the screen read: the grab replaces it, and the craft
   is unchanged."). One line in the guiding card and the overlay says what
@@ -1027,9 +1110,15 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
     `craft: miss at <step id> (from the screen)`, or `watch: unexpected
     change at <step id> not applied`. Since 1.0.4 an outcome that raised
     the offer to mark a missed modifier adds `craft: mark offered:
-    <currency id>`, and one whose offer the engine refused to read `craft:
-    mark offer refused: <reason>`. Only counts, ids (blueprints, steps,
-    modifiers, currencies) and reasons: no item text.
+    <currency id>`; since 1.0.5 the last-resort offer adds `craft: last
+    resort offered: <currency id>`, and taking an offer `craft: marks on` or
+    `craft: last resort on`. `craft: mark offer refused: <reason>` is written
+    when the engine refused to say whether there is an offer and, since
+    1.0.5, when a last resort is next but is not offered, which is no fault:
+    its route does not finish from the item, or finishes but, planned afresh,
+    begins with another step. The reason says which. Only counts, ids
+    (blueprints, steps, modifiers, currencies) and reasons: no item text, but
+    for a modifier a reason names.
   - The screen watch's lines, each written when what it says changes,
     never per read. None holds OCR text, a window title or a pixel:
     - `watch: on (OCR en-US)` or `watch: refused: no English OCR`, at the
@@ -1216,8 +1305,9 @@ starts on the item as it is now, the history cleared; refused, with the
 craft and the proposal unchanged and the status line saying why, when no
 proposal is shown, it does not offer that route, or the engine refuses
 to start it; since 1.0.4, while the offer to mark a missed modifier is
-shown, the guide's own blueprint id accepts it: the craft's marks switch
-goes on and the route is planned again from the item, the history cleared)
+shown, and since 1.0.5 the last-resort offer, the guide's own blueprint id
+accepts it: the craft's marks switch, or its last-resort switch, goes on and
+the route is planned again from the item, the history cleared)
 and `keep_route` (no argument: dismisses the proposal and the offer to
 mark, the route kept),
 `end_craft` and `open_craft_of_exile`, which takes no argument: the
@@ -1268,11 +1358,11 @@ Three page measurements have no npm name and run with `node` from the
 repository's root, each in the installed Edge, headless: `scroll-height.mjs`
 and `radio-focus.mjs` (§ "Working on the app"), and, since 1.0.2,
 `node apps/crafting-helper/scripts/cost-line.mjs`, which checks that every
-view fixture's cost total, and a stress total of seven-figure amounts,
-lays out as one line of its own inside its pane in both themes at 960 ×
-680, 880 × 680 and 600 × 480, and that the short orb names switch on below
-the width the full names need. `--self-check` runs its positive control
-alone; `--total=<selector>` measures another element as the total. It
+view fixture's cost total, and a stress total written into its place (`at
+least 1,250,000 Divine, 12,500 Chaos, 1,250 Exalted`), lays out as one line
+of its own inside its pane, the label and the basis on lines of their own,
+in both themes at 960 × 680, 880 × 680 and 600 × 480. `--self-check` runs
+its positive control alone; `--total=<selector>` measures another element as the total. It
 exits 1 on a failure and 2 when Edge or the page cannot start.
 
 The data extractor, `py -3 -m tools.crafting_helper.poe2db`, is described in
@@ -1325,7 +1415,7 @@ run time:
 | `py -3 -m tools.crafting_helper.price_ids extract [--market FILE] [--out FILE]` | Offline: writes `apps/crafting-helper/data/price-ids.json`, one row per catalogue item with the base item id the exchange data names it by (the page's own `Type` row), the page's URL and the day it was read, or no id and the reason. Two items with one id stop it with nothing written. `--market` takes a local copy of one hour's answer, kept outside the checkout, and marks each id as seen trading in that hour or not. |
 | `py -3 -m tools.crafting_helper.price_ids check [--data FILE]` | Holds the shipped file to its rules and to the catalogue (the same ids in the same order, an id for each of the Exalted, Chaos and Divine Orb); prints each problem and exits 1 on any. |
 | `py -3 -m tools.crafting_helper.price_feed probe <id> [--save DIR]` | One GET for one hour of the exchange data, `<id>` the unix time the hour starts at, refused unsent for an hour that has not been over for an hour (`SETTLE_SECONDS`, the same margin as the app's). Prints the status, the caching headers, the size and one word, `replaced`, `sticky` or `not-established`. It exists for the measurement in [`price-feed-research.md`](price-feed-research.md); an answer is kept only with `--save`, outside every checkout. |
-| `py -3 -m tools.crafting_helper.cost_model check` / `show` | The cost model, stdlib only and built from [`docs/models/crafting-cost-spec.md`](../models/crafting-cost-spec.md) alone: `check` prices and costs every case of `ch-engine`'s `tests/items/cost/price-cases.json` and `cost-cases.json` and names each difference (`ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs` hold the app to the same files); `show` prints what it computes, for writing a new case. It sends nothing. |
+| `py -3 -m tools.crafting_helper.cost_model check` / `show` | The cost model, stdlib only and built from [`docs/models/crafting-cost-spec.md`](../models/crafting-cost-spec.md) alone: `check` prices and costs every case of `ch-engine`'s `tests/items/cost/price-cases.json` and `cost-cases.json`, carries every case of `carry-cases.json` beside them (since 1.0.5), and names each difference (`ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs` hold the app to the same files); `show` prints what it computes, for writing a new case. `--price`, `--cost`, `--carry` and `--chance` name another file for each. It sends nothing. |
 
 **Refreshing the price ids when the catalogue gains an item.** A new
 catalogue entry (`ch-blueprint`'s `catalogue.rs`, then
@@ -1495,8 +1585,11 @@ write a row by hand.
   local files and imports no network module: Craft of Exile 2's data was
   saved once, by hand, by a developer (Command reference), and no tool
   and nothing in the app fetches that site. 1.0.2's short odds, flexible
-  floor, cost in three units, fractured-base note and trade fill are
-  worked out on this machine and send nothing.
+  floor, cost total, fractured-base note and trade fill are
+  worked out on this machine and send nothing, and so are 1.0.5's carried
+  amounts, last-resort offer and Bloodforged targets. A mark the app does
+  not know is shown to you with a request to report it; the app sends no
+  report.
 - **What it writes**: `settings.json` and `diag.log` in its folder (Command
   reference). The log holds the hotkey, the grabs' line counts, refusals,
   the blocked list's length, the `craft:` lines, the `overlay:` and
@@ -1520,16 +1613,16 @@ write a row by hand.
 
 | Path | What it holds |
 |---|---|
-| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on), and with `show_cost` on the craft window's average cost in words (`craft.rs`: each step's, the route's per attempt and per finished item or its partial total, the thin mark, the reroll routes compared by cost, and the base price `set_base_price` keeps for the craft in memory; the numbers are `ch-engine`'s `cost.rs`). Both requests are the shell's `fetch_exchange_hour`. Since 1.0.4 `marks.rs`: the offer to mark a missed modifier, the words of the mark and forge steps, and what the watch is told of a step. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
+| `apps/crafting-helper/crates/ch-app/` | The app's logic without Tauri: the store, the grab's checks and normalisation (`grab.rs`), the hotkey's rules (`hotkey.rs`), the saved settings, the blocked currencies and the catalogue grouped for the pickers (`settings.rs`), the craft window (`craft.rs`: its four modes in memory, what a grab does to it, its commands' rules, its view from the engine's plan, guide and outcomes, the copy the design marks Rust's, and `CRAFT_OF_EXILE_URL`), the views (`view.rs`, the IPC contract `src/ipc.ts` mirrors), the commands, the overlay over the game (`overlay.rs`: where it sits from the game's client area, the setting and its size, and the step it shows), the screen watch (`screen.rs`: the `ScreenBackend` trait the glue implements, `GAME_WINDOW_TITLE`, the watch thread with its timings, and the watch's lines; `craft.rs`'s `Craft::screen_change` applies a confirmed read), and the update commands and ticker (`updates.rs`, over the shared `ep-update`), the *Find a base on trade* panel (`trade.rs`: the selection, its rules and view, `TRADE_SEARCH_URL`, the percent-encoding and the link) the trade league (`league.rs`: the `trade_league` setting's rules, the shipped list and `DEFAULT_TRADE_LEAGUE`, and the league names of the refresh's answer read, filtered and added to the list), and the prices (`prices.rs`: the hour asked for, `data/price-ids.json` embedded, and our rule from one hour's answer to a price; the price request at start with `show_cost` on), and with `show_cost` on the craft window's average cost in words (`craft.rs`: each step's, the route's per attempt and per finished item or its partial total, the thin mark, the reroll routes compared by cost, and the base price `set_base_price` keeps for the craft in memory; the numbers are `ch-engine`'s `cost.rs`, which since 1.0.5 also carries each amount between the orbs (`cost::carried`)). Both requests are the shell's `fetch_exchange_hour`. Since 1.0.4 `marks.rs`: the offer to mark a missed modifier and since 1.0.5 the last-resort offer, the words of the mark and forge steps, a mark on a grabbed item, the refusal of an unknown one, and what the watch is told of a step. Tested through a recording fake shell, a fake screen backend, a fake transport and a temporary store. |
 | `apps/crafting-helper/crates/ch-watch/` | The screen watch's pure part, with no thread, clock or Windows call: the locator that finds item tooltips in a copy of the game's client (`locator.rs`), the reader that OCRs each tooltip's crop through the calls it is given and reports one under the overlay as covered (`reader.rs`), the matcher that tells no tooltip, covered, another item, unreadable (with the reason), unchanged or changed from the read lines, the item the step was shown on and what that step can add and remove (`matcher.rs`, `text.rs`), and `item_key`, what "the same item" means for the guide. Takes the quest tracker's `qt-screen`, and `qt-capture` for its screenshot tests alone. |
 | `apps/quest-tracker/crates/qt-screen/`, `qt-capture/` | The quest tracker's screen crates, taken **by path and unchanged**: `qt-screen` (the image, the boxes, the OCR line, the fuzzy match) by `ch-watch` and the glue, `qt-capture` (the game's client area, the GDI copy, the overlay's own rect and Windows' OCR) by the glue and by `ch-watch`'s tests. Each takes its package keys from its own workspace; a change there is a change to this app ([Maintenance triggers](#maintenance-triggers)). |
 | `apps/crafting-helper/crates/ch-item/` | The item text parser, a std-only crate; the craft window parses each grab with it: [`crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md). |
 | `apps/crafting-helper/crates/ch-data/` | The modifier data under `data/`, embedded at build time: an item's variant from its base type, what it can roll at its item level, the join of each parsed modifier to its data modifier and tier, the affix limits (`AFFIX_LIMITS`), and one step's add and removal odds, or `unknown` with the reason, with the weight overrides (`overrides.rs`); and the `trade` module, pure and offline: the trade stat ids (`trade-stats.json`, embedded), a modifier's start weight or the stated default, what a base offers the trade panel, and the trade site's search JSON ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md) § "Trade: start weights and the search query"). |
 | `apps/crafting-helper/crates/ch-blueprint/` | The blueprint format: the model (`model.rs`, listed and state order), the static catalogue of currencies, omens, bones, fluxes and catalysts with their ids, and the not-established fact ids `relies_on` may name (`catalogue.rs`), the structural validator whose every error is `<path>:<line>:<col>: <message>` (`validate.rs`), and the shipped blueprints, embedded by `build.rs`. |
-| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the mark and forge steps, the offer and what a mark may become (`marks.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, and routes compared by cost only when every currency of both has a price; held to `tests/items/cost/cost-cases.json`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
-| `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured, simulator or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules, the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
-| `docs/models/crafting-cost-spec.md` | Since 1.0.1: what one hour's answer of GGG's exchange data holds and our rule from it to a price in Exalted Orbs, what a step and a route cost, the partial total, the thin mark and the comparison by cost, each claim labelled documented, measured, our rule or not established. The cost model (`cost_model.py`) is built from it alone, and the engine and `ch-app` are held to its case files. |
-| `apps/crafting-helper/crates/ch-engine/tests/items/cost/` | Since 1.0.1: the cost model's case files, `price-cases.json` (hand-written answers of a few markets each and the prices the rule gives) and `cost-cases.json` (routes' costs, partial totals and comparisons), read by `cost_model.py check`, `ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs`. |
+| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the mark and forge steps, the offer and what a mark may become (`marks.rs`), since 1.0.5 the last-resort mark (`last_resort.rs`) and a Bloodforged target (`bloodforged.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, routes compared by cost only when every currency of both has a price, and since 1.0.5 an amount carried between the orbs, `carried`; held to `tests/items/cost/cost-cases.json` and `carry-cases.json`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
+| `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured, simulator or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules (since 1.0.5 § "The last-resort mark" and § "A Bloodforged target" among them), the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
+| `docs/models/crafting-cost-spec.md` | Since 1.0.1: what one hour's answer of GGG's exchange data holds and our rule from it to a price in Exalted Orbs, what a step and a route cost, the partial total, the thin mark, the comparison by cost and since 1.0.5 how an amount is carried between the orbs to be shown, each claim labelled documented, measured, our rule or not established. The cost model (`cost_model.py`) is built from it alone, and the engine and `ch-app` are held to its case files. |
+| `apps/crafting-helper/crates/ch-engine/tests/items/cost/` | Since 1.0.1: the cost model's three case files, `price-cases.json` (hand-written answers of a few markets each and the prices the rule gives), `cost-cases.json` (routes' costs, partial totals and comparisons) and since 1.0.5 `carry-cases.json` (an amount and two prices, and the carried amount shown), read by `cost_model.py check`, `ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs`. |
 | `apps/crafting-helper/blueprints/` | The shipped blueprints, one TOML file each: how to write one is [`blueprints.md`](blueprints.md). |
 | `apps/crafting-helper/src-tauri/` | The Tauri glue: the global hotkey, single instance, the Win32 clipboard read and the refusal tone, the commands, the Settings window (label `settings`) and the overlay (label `overlay`, made click-through at start, moved where `ch-app` places it and shown without taking focus), the screen watch's real backend (`screen.rs`, over `qt-capture` and `ch-watch`'s reader) and the one file that reads the window in front and its title (`game_window.rs`), each window with its capability under `capabilities/`, opening Craft of Exile's address and the trade search's link through `tauri-plugin-opener` from Rust alone (registered without its link handler, no `opener:` permission in any capability), the update transport and the exchange data's fetch for the prices and the league list (`ep_net::fetch_exchange_hour`) over the shared `ep-net`, and the restart into an installed update. |
 | `apps/crafting-helper/src/` | The main page (`App.svelte`; the shared parts under `components/`: the grab prompt, the grabbed text, the status line and `CurrencyPicker.svelte`; the craft area under `craft/`, one component per part, from `CraftArea.svelte`; the trade panel under `trade/`, `TradePanel.svelte` and `TradeModifiers.svelte`; the commands `bridge.ts`, the paste route `paste.ts`, the view's types `ipc.ts`), the Settings window's page under `src/settings/` (`settings.html`, one component per section, listed in `sections.ts`, the league's `TradeSection.svelte` among them) and the overlay's under `src/overlay/` (`overlay.html`, `Overlay.svelte`: the step panel). |
@@ -1569,9 +1662,13 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test route_chance  # the chance, tries, recommendation, risk, split and refused-swap lines, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test fracture_offer  # the fracture offer in planning, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test better_route  # the better-route proposal, switch_route and keep_route, fake shell
-cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test marks  # the offer to mark, the mark and forge steps, the risk line, fake shell
-cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test marks  # what a Bloodmark is to the slots and the odds
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test marks  # both offers to mark, the mark and forge steps, the risk line, a grabbed mark, Bloodforged targets, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-item --locked --test mods  # how a Bloodmark and a Forgemark read, and an unknown mark
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test bloodforged  # each class's Bloodforged modifiers, with no weight
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test marks  # what a mark is to the slots and the odds
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test mark_routes  # the mark and forge steps, the switch, the offer
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test last_resort  # the last-resort mark, its offer, the forge's hit and miss
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test bloodforged  # a Bloodforged target: when it can be chosen, its vial, its unknown odds
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test better_route  # a guide's remainder and the windfall rule
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked        # the locator, reader and matcher, synthetic images and lines
 CH_TOOLTIP_SHOTS="$USERPROFILE/crafting-helper-shots" cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch --locked --test shots -- --include-ignored  # reads images and OCR: the owner's screenshots
@@ -1617,7 +1714,7 @@ py -3 -m unittest tests.test_crafting_helper_weight_overrides                   
 py -3 -m unittest tests.test_crafting_helper_coe2_weights                             # the weight comparison: both sites' shapes, made up; no network
 py -3 -m unittest tests.test_crafting_helper_price_ids                                 # the price id table: fetch on a fake site, extract, check, the shipped file
 py -3 -m unittest tests.test_crafting_helper_price_feed                                # the feed probe on a fake sender; the app's and ep-net's margin equal the tool's
-py -3 -m unittest tests.test_crafting_helper_cost_model                                # the cost model: its baselines, the price and cost cases, the seeded simulation
+py -3 -m unittest tests.test_crafting_helper_cost_model                                # the cost model: its baselines, the price, cost and carry cases, the seeded simulation
 py -3 -m tools.crafting_helper.price_ids check                                         # the shipped price-ids.json against its rules and the catalogue
 py -3 -m tools.crafting_helper.cost_model check                                        # the cost model against its case files
 py -3 -m tools.crafting_helper.poe2db check                                            # every shipped data file against its schema
@@ -2090,27 +2187,44 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   surfaces loads the app's own brief, `apps/crafting-helper/PRODUCT.md`
   (above), and is recorded in
   [`design/review-1-0-2-fracture.md`](design/review-1-0-2-fracture.md).
-- **Forgemarks and Bloodmarks (1.0.4).** The rules are the spec's §
-  "Marks as recovery", modelled in `slot_model.py` (the `Marks` tests of
-  `tests.test_crafting_helper_slot_model`); its cases are
-  `ch-engine/tests/items/slots/marks-cases.json`, which `tests/slots.rs`
-  runs through the engine (`marks_cases_match_the_model_file`).
+- **Forgemarks and Bloodmarks (1.0.4, Forgemarks since 1.0.5).** The rules
+  are the spec's § "Marks as recovery" and, since 1.0.5, § "The last-resort
+  mark" and § "A Bloodforged target", modelled in `slot_model.py`
+  (`tests.test_crafting_helper_slot_model`); the cases are
+  `ch-engine/tests/items/slots/marks-cases.json` and
+  `last-resort-cases.json`, which `tests/slots.rs` runs through the engine
+  (`marks_cases_match_the_model_file`,
+  `last_resort_cases_match_the_engine`).
   `ch-item`'s `tests/mods.rs` reads the owner's two amulet copies
   (`fixtures/real/amulets-magic-bloodmark-advanced.txt` and
-  `amulets-magic-bloodforged-advanced.txt`) and pins that no Forgemark
-  line is guessed (`a_forgemark_copy_is_not_guessed`). `ch-engine`'s
-  `tests/marks.rs` holds what a Bloodmark is to the slots and the odds, and
-  `tests/mark_routes.rs` the two steps, the offer and the guide, beside
-  `marks_off_never_plans_a_mark_step_baseline`; the Forgemark rules are
-  tested there behind `Engine::with_forgemarks`, which no source file may
-  call. `ch-watch`'s `tests/matcher.rs` holds the hover bound
+  `amulets-magic-bloodforged-advanced.txt`) and three sword copies
+  (`two-hand-swords-magic-upgrading-forgemark-advanced.txt`,
+  `two-hand-swords-magic-forgemarks-advanced.txt` and
+  `two-hand-swords-magic-forgemarks-forged-advanced.txt`), reads the Greater
+  and the Perfect Forgemark by their assumed wording
+  (`greater_and_perfect_forgemarks_read_by_the_assumed_form`), and pins that
+  any other wording is reported
+  (`an_unknown_mark_wording_is_reported_not_guessed`). `ch-data`'s
+  `tests/bloodforged.rs` holds each class's Bloodforged list, with no
+  weight. `ch-engine`'s `tests/marks.rs` holds what a mark is to the slots
+  and the odds, `tests/mark_routes.rs` the recovery mark and the forge, the
+  offer and the guide, beside `marks_off_never_plans_a_mark_step_baseline`,
+  `tests/last_resort.rs` the last-resort mark beside
+  `last_resort_off_plans_as_before_baseline`, and `tests/bloodforged.rs` a
+  Bloodforged target. `ch-watch`'s `tests/matcher.rs` holds the hover bound
   (`a_step_that_adds_one_modifier_settles_a_newly_landed_hybrid` and its
-  refusals) and that an item with a Bloodmark is unreadable
-  (`an_item_with_a_bloodmark_is_unreadable_on_hover`). `ch-app`'s
-  `tests/marks.rs` holds the offer, its acceptance, the forge step's
-  warning, the risk line, both costs and the watch line; the page's
+  refusals) and that an item with a mark is unreadable
+  (`an_item_with_a_bloodmark_is_unreadable_on_hover`,
+  `an_item_with_a_forgemark_is_unreadable_on_hover`,
+  `an_item_with_an_unknown_mark_is_unreadable_on_hover`). `ch-app`'s
+  `tests/marks.rs` holds both offers, their acceptance, the warnings, the
+  risk line, both costs, the watch line, a mark on a grabbed item and the
+  picker's Bloodforged group; the page's
   `src/app.test.ts` draws them. The view fixtures `craft-mark-offer`,
-  `craft-mark-step` and `craft-forge` show each in the browser preview.
+  `craft-mark-step`, `craft-forge`, `craft-last-resort-offer`,
+  `craft-last-resort-step`, `craft-forge-awaited`,
+  `craft-bloodforged-target` and `grab-unknown-mark` show each in the
+  browser preview.
 - `tests.test_crafting_helper_mechanics_doc` reads
   [`crafting-mechanics.md`](crafting-mechanics.md): its headings, a
   source for every entry, and since 0.1.4 every guide fact labelled
@@ -2336,15 +2450,16 @@ release already exists, only its assets are replaced.
 - **Nothing of 1.0 was tried in the game.** The 1.0 rules come from GGG's
   patch notes, poe2db and, where the text says so, Craft of Exile 2's
   simulator; none was measured in game, but for what the owner's amulet
-  showed of one Bloodmark (below), and the screen reader has not been
-  run on a screenshot of a 1.0 tooltip (its real-shot set is from
+  showed of one Bloodmark and the owner's sword of two Forgemarks (below),
+  and the screen reader has not been run on a screenshot of a 1.0 tooltip (its real-shot set is from
   2026-10-29). What no source answers, what the app does meanwhile and the
   cheapest check for each are in [`patch-1-0.md`](patch-1-0.md)
   § "Not established".
 - **The names of the seven new classes are poe2db's.** The text the game
   prints after `Item Class:` for Tower Shields, Crest Shields, Targes, One
-  Hand Swords, Two Hand Swords, Daggers and Traps, and the word its tooltip
-  shows, are not established. The app expects poe2db's plural in the copy
+  Hand Swords, Daggers and Traps, and the word its tooltip shows for any of
+  the seven, are not established; `Two Hand Swords` is measured (the owner's
+  copied sword, 2026-12-22). The app expects poe2db's plural in the copy
   and its singular on the tooltip (`Tower Shield`). If the game writes
   another name, a grab of that class is refused as unknown until one string
   in `ch-item` is changed.
@@ -2490,8 +2605,9 @@ release already exists, only its assets are replaced.
   Alt, as the watch line says. When the reason lies in the item being
   crafted (a modifier the data does not know, or a tier that cannot be
   told on an item whose own copy has an unrevealed or fractured modifier, or
-  a Bloodmark on it), hovering differently cannot help, and the line says `Can't read the item
-  (<reason>): grab the item after each step.` instead.
+  a Forgemark or Bloodmark on it), hovering differently cannot help, and the
+  line says `Can't read the item (<reason>): grab the item after each
+  step.` instead.
   **A hybrid modifier's summed line** cannot be read either. Where a
   hybrid (two lines under one modifier, such as increased Physical Damage
   with Accuracy) shares a line with a plain modifier on the item, the
@@ -2815,53 +2931,98 @@ release already exists, only its assets are replaced.
     that it is never picked, `abyss-mark-unfracturable`, is refuted). If
     the game never picks it, the app offers the orb where only three count
     and its odds beside the mark are too low for the targets.
-  - **Marking a missed modifier uses a Bloodmark only** (since 1.0.4). How
-    the game copies a Forgemark has not been measured, so the app could not
-    read the item afterwards, and it never plans one. What is left is a
-    Bloodvial: a suffix, item level 65 or above, one per item, on the 20
-    classes a vial reaches (not Bucklers, the three shield classes, Foci,
-    Quivers, Sceptres or Jewels). A missed prefix, a lower item level and a
-    second miss keep Omen of Light or the annulment.
-  - **An item that already holds a Forgemark is not recognised.** The app
-    may take the Forgemark for a modifier it does not know, or not see it
-    at all, and then its slot counts are wrong. A Fracturing Orb's count
-    and odds can be wrong too: a Forgemark taken for a modifier counts as
-    one of the four the orb needs, so the app may offer the orb beside only
-    three ordinary modifiers, with odds that include the Forgemark. Forge
-    such an item, or craft it without the app.
+  - **Greater and Perfect Forgemarks are read by an assumed wording**
+    (since 1.0.5). How the game copies a plain and an Upgrading Forgemark
+    is measured (the owner's sword, 2026-12-22); that the bare `Forgemark`
+    is the plain grade's is inferred from the sword's item level, 24: by our
+    reading of poe2db's minimums, a Greater Forgemark cannot be put on an
+    item below item level 35, nor a Perfect one below 50. `Greater
+    Forgemark` and `Perfect Forgemark` are Craft of Exile 2's words, not
+    seen in the game. If the game writes one in words the helper does not
+    know, the grab is refused with the line. A higher grade that copied as
+    the bare `Forgemark` is caught in part. On an item above item level 64,
+    where the currency of a plain one does not work (Craft of Exile 2, not
+    measured in game; not a Jewel, whose Raw Bloodstone has no such limit by
+    our reading), a bare `Forgemark` has an unknown grade: its outcome is
+    `odds unknown`, no target is left to it, and the item panel asks you to
+    report the line. At item level 64 or below, or on a Jewel, it is not
+    caught: the mark would be read as a plain one, and what the forge can
+    give it would be counted for the plain grade. Right after a mark step for
+    a higher grade such a grab is called an unexpected change; on an item you
+    bring with the mark on it, nothing says so.
+  - **A mark in an unknown wording refuses the item.** Nothing is planned on
+    it, and the message quotes the line and asks you to report it.
+  - **A Forgemark on a Rare item, or put on a desecrated or crafted
+    modifier, has not been copied** from the game: every measured one sat on
+    an ordinary modifier of a Magic item. The recovery offer marks just such
+    modifiers; it rests on the owner's account that a mark keeps nothing of
+    what it replaced.
   - **Only Rithva's Bloodmark copy is measured** (the owner's amulet,
     2026-12-22). The copies of Komaki's, Eldra's and Sevira's vials are
     read by the same form, with their own names; if the game writes one
-    differently, the grab after the mark step reads as unexpected.
-  - **An item with a Bloodmark cannot be read by hovering**, nor can the
-    result of a mark or forge step: grab the item. Once forged, it holds a
-    fractured modifier, which a hover does not read either.
-  - **What a Bloodmark becomes shows `odds unknown`.** No weights for
-    Bloodforged modifiers are in the data. Whether the bench charges
-    anything is not established, so no cost is counted for it.
-  - **The app does not count a Bloodmark among the four modifiers a
-    Fracturing Orb needs**, and leaves it out of the odds. That is how the
-    app reads GGG's text, which asks for four fracturable ones, not
-    something seen in the game: Craft of Exile 2 does count such a mark, and
-    never picks it (`bench-mark-unfracturable`; which kind of mark was tried
-    is not recorded). If the game counts it, the app
-    refuses an orb that would have worked. A Forgemark on a grabbed item is
-    not left out, since the app does not recognise one (above).
+    differently, the grab after the mark step is refused as an unknown mark.
+  - **What an Upgrading Forgemark becomes is not shown.** Its text does not
+    say which modifier it stands for, so on an item you grab its outcome is
+    `odds unknown`, and it is never counted as a target. Sanguar Resin,
+    Thread and Oil, which leave one, and Bloodstone of Sevira, whose effect
+    no source gives, are in no route. They can be blocked by name.
+  - **An item with a Forgemark or Bloodmark cannot be read by hovering**,
+    nor can the result of a mark or forge step: grab the item. Once forged,
+    it holds a fractured modifier, which a hover does not read either.
+  - **Bloodforged odds are unknown.** No weight is known for any
+    Bloodforged modifier, and nothing says they are equally likely, so what
+    a Bloodmark becomes, and a route to a Bloodforged target, show `odds
+    unknown`. Beside a Bloodforged modifier already on the item an add's
+    odds are unknown too: what it keeps out of the pool is not established.
+    Whether the bench charges anything is not established either, so no cost
+    is counted for it.
+  - **Which Bloodvial gives which modifier on an amulet is a simulator
+    reading** (`bloodforged-vial-split`, simulator (Craft of Exile 2), not
+    measured in game, 2026-12-22). For Spellslinger, Sigil of Power and
+    Blood Ground, which the app takes from either vial, poe2db's tags name
+    one alone; with that one blocked the app still offers the other.
+  - **One Bloodforged modifier has been copied from the game** (`Grants
+    Skill: Unleash`). If another is written differently from poe2db's text,
+    the grab after the forge says that it could not be read and quotes the
+    modifier, its name and its lines, to report: the craft is then called
+    neither done nor failed, unless another target left to the same forge
+    was missed.
+  - **A last resort's miss ends the craft.** What comes instead is fractured
+    and holds the slot for good, and nothing on the item can be marked again
+    (documented, and what the simulator does; not measured in the game).
+    Desecrating such an item, or giving it a Perfect essence, still works in
+    the simulator; the app plans nothing after the forge.
+  - **With two Forgemarks on one side, a last resort's chance is one mark's
+    only**: that of the first in the item's order that can become the
+    target, as if it were forged alone. The other mark's own chance is not
+    counted, so the number can be a lower grade's while a higher one sits
+    beside it. With two targets left to one forge the chance is unknown.
+  - **A last resort is not offered where a side's only unwanted modifier is
+    a desecrated one**: Omen of Light is its way out, and with that omen
+    blocked the route is stuck instead. Nor is it offered for the Chaos
+    reroll's own gamble, whose odds the route already shows.
+  - **The app does not count a Forgemark or Bloodmark among the four
+    modifiers a Fracturing Orb needs**, and leaves it out of the odds. That
+    is how the app reads GGG's text, which asks for four fracturable ones,
+    not something seen in the game: Craft of Exile 2 does count such a mark,
+    and never picks it (`bench-mark-unfracturable`; which kind of mark was
+    tried is not recorded). If the game counts it, the app refuses an orb
+    that would have worked.
   - **Marks are offered on seven state-ordered routes only, and only while
-    guiding**: no planning control or setting turns them on, listed routes
+    guiding**: no planning control or setting turns them on (choosing a
+    Bloodforged target turns the last resort on), listed routes
     never use one, and neither do the two routes built around a fractured
     modifier (`fractured-essence-swap`, `chaos-reroll-fracture-first`),
     because nothing beside a fractured modifier can be marked.
-  - **What the mark steps rest on was not tried in the game**, but for one
-    Bloodmark copied before and after forging. That the place is freed at
-    once, that a Bloodmark can be lost and the item level limit are the
-    simulator's (Craft of Exile 2), not measured in game, and which kind of
-    mark was on the item when it was lost there is not recorded; that a swap
+  - **Most of what the mark steps rest on was not tried in the game.**
+    Measured are one Bloodmark and two Forgemarks, copied before and after
+    one forge each. That the place is freed at once, that a mark can be lost
+    and the item level limits are the simulator's (Craft of Exile 2), not
+    measured in game. Which kind of mark was on the item when it was lost
+    there is not recorded, so the chance to lose a Forgemark is assumed to be
+    the same; that a swap
     currency's removal can take one (`swap-removal-takes-mark`) is not
     established and is counted as if it can.
-  - **Bloodstone of Sevira and Sanguar Resin, Thread and Oil are in no
-    route.** They can be blocked by name; what they leave is not
-    established.
   - **Two routes were retired with 1.0**: gloves with critical damage and
     the Time-Lost jewel with a larger radius
     ([`blueprints.md`](blueprints.md), "Retired with 1.0"). The gloves
@@ -3122,6 +3283,11 @@ release already exists, only its assets are replaced.
   are a fair price is a judgement, not a fact. The cost itself is an
   average over many crafts, like the average tries it is built on, and
   only as good as the chance it rests on, whose label it carries.
+- **A cost is shown in whole orbs** (since 1.0.5). Only the last part, in
+  Exalted Orbs, is rounded, so an amount is at most half an Exalted Orb away
+  from what was worked out, and one below that reads `less than 1 Exalted`.
+  Each amount is rounded on its own: the steps' need not add up to the
+  route's. *Breakdown* stays in Exalted Orbs, with one decimal under ten.
 - **The hour asked for is one to two hours old** (since 1.0.1). The app
   asks for the latest hour that ended at least an hour before, by the
   PC's UTC clock. That margin is our judgement, not GGG's: the feed
@@ -3262,7 +3428,10 @@ release already exists, only its assets are replaced.
   needs a catalogue entry in `ch-blueprint`'s `catalogue.rs`. Run
   `check_blueprints` on `apps/crafting-helper/blueprints/` and the
   `ch-data` and `ch-engine` tests ([`blueprints.md`](blueprints.md)); the
-  odds anchors in `ch-data`'s tests change with the weights. A refresh that
+  odds anchors in `ch-data`'s tests change with the weights. `extract`
+  writes each class's Bloodforged list again (since 1.0.5): a new row on the
+  Amulets page needs its vial in `AMULET_VIALS`, or no vial gives it. A
+  refresh that
   changes a tier `weight-overrides.json` covers (poe2db giving it a real
   weight, the tier gone or renumbered) makes `ch-data` refuse the row and
   `weight_overrides check` fail: the research files are then stale. Look
@@ -3306,16 +3475,26 @@ release already exists, only its assets are replaced.
   `ch-blueprint`'s `tests/conflicts.rs`, which holds every shipped value
   `refused`, changes with it. A refusal measured in the game relabels the
   fact and changes no value.
-- **A paste of an item with a Forgemark on it, not yet forged**: keep it
+- **A paste of an item with a Greater or a Perfect Forgemark, or with a
+  Forgemark on a Rare item or on a desecrated or crafted modifier**: keep it
   byte for byte under `ch-item`'s `fixtures/real/` and record the form in
   [`docs/RUNTIME_DATA_MODELS.md`](../RUNTIME_DATA_MODELS.md) § "Item text
-  (Ctrl+Alt+C and Ctrl+C)". It starts the follow-up work
-  (`crafting-helper-forgemark-read`): the recogniser in `ch-item`, then the
-  engine's Forgemark switch (`Engine::with_forgemarks`, for tests alone
-  until then), with the Known limitations above. No code may guess the
-  line first (`a_forgemark_copy_is_not_guessed`). A paste of a Bloodmark
-  from Komaki's, Eldra's or Sevira's vial that differs from the measured form
-  changes the same recogniser.
+  (Ctrl+Alt+C and Ctrl+C)". A Greater or Perfect one that copies as assumed
+  turns `forgemark-grade-wording` into a measured fact (the spec's table,
+  `ch-blueprint`'s `NOT_ESTABLISHED`, the blueprints' `relies_on`, the words
+  "assumed" here); one that differs changes the recogniser in `ch-item`
+  (`vocab.rs`, `parser.rs`) first. A player's report of an unknown mark is
+  the same trigger, as is a paste of a Bloodmark from Komaki's, Eldra's or
+  Sevira's vial that differs from the measured form. So is a report of a bare
+  `Forgemark` above item level 64 on anything but a Jewel: either a higher
+  grade copies bare, or the plain currency works above 64 after all
+  (`bench-mark-limits`), and which currency left the mark tells the two apart.
+- **A weight for a Bloodforged modifier**, or a source for how likely each
+  is: `ch-data` keeps none (`bloodforged`), and `ch-engine`'s forge odds,
+  the picker's `odds unknown` and the Known limitations change with it. A
+  measured result on an amulet that the vial split does not allow changes
+  `bloodforged-vial-split` in the spec and `AMULET_VIALS` in `ch-engine`'s
+  `bloodforged.rs`.
 - **A screenshot of the tooltip of an item with a Forgemark or Bloodmark**,
   with its copy beside it: once how the tooltip draws one is measured,
   `ch-watch` can read such an item on hover instead of asking for a grab.
@@ -3392,6 +3571,72 @@ release already exists, only its assets are replaced.
   built with the old key cannot install a release signed with the new one.
 
 ## Release notes
+
+### 1.0.5
+
+Forgemarks: the helper reads them from the copied item, uses them to recover
+from a miss, and can offer one as a last resort when a craft is stuck. A
+Bloodforged modifier can be a target, and every cost reads as one amount.
+
+- **Forgemarks are read from the copied item.** Grab an item with a Forgemark
+  on it and the helper names it by its grade and says what the forge does
+  with it. The Upgrading Forgemark and the one the game writes as a bare
+  `Forgemark`, taken to be the plain one, are read as the game was seen to
+  write them. For a Greater and a Perfect one the wording is assumed, not
+  measured. A mark in a wording the helper does not know refuses the item,
+  shows you the line and asks you to report it; it is never guessed. Hovering
+  still does not read an item with a mark: grab it.
+- **A bare `Forgemark` above item level 64 is not taken for a plain one.** In
+  Craft of Exile 2 the currency that leaves a plain one works up to item level
+  64 on everything but jewels, as we read it; that was not measured in game.
+  So above it the helper does not guess which grade the line is. It still
+  plans with the item, shows what the forge makes of that mark as
+  `odds unknown`, and asks you to report the line.
+- **No Forgemark your item's level is too low for.** By our reading of
+  poe2db's minimums, not measured in game, a Greater one needs item level 35
+  and a Perfect one item level 50. Below that the helper does not suggest it,
+  even when you blocked the grade that would fit.
+- **A missed modifier can become a Forgemark, not only a Bloodmark.** The
+  offer to mark a missed desecrated or crafted modifier now works on a prefix
+  too, at every item level and on every class. It names the lowest grade that
+  fits, and a Bloodvial only where you blocked the Forgemarks.
+- **A Forgemark as a last resort.** While a craft is guided and the side your
+  missing target needs is full, with every other way out blocked or able to
+  take a target, the helper offers to mark one modifier you do not want and
+  leave the target to the forge. It names the modifier that would be gone,
+  the chance the forge gives the target and, with *Show average cost* on, the
+  cost with and without it. Nothing is marked unless you press **Mark it and
+  go on**, and a target already on the item at its chosen tier or better is
+  never offered. A target below that tier counts as a modifier you do not
+  want, so the helper may offer to mark it.
+- **Every mark step warns that it is final**, and so does the forge step, in
+  the warning colour. All of them say that forging finishes every mark at
+  once, leaves each result fractured, and that nothing on the item can be
+  marked afterwards. The offers and the mark step also say that the marked
+  modifier is gone at once and what the forge puts in its place. The forge
+  step adds, where a target waits for it, that the craft has failed if the
+  forge does not give it.
+- **What the forge gives depends on the mark.** A plain, Greater or Perfect
+  Forgemark becomes a random modifier, a Bloodmark one of the class's
+  Bloodforged modifiers. An Upgrading Forgemark raises the modifier it stands
+  for by one tier; its text does not say which, so the helper cannot either,
+  and no route uses one.
+- **A Bloodforged modifier can be a target.** Pick one in the new
+  *Bloodforged* group, on an item of item level 65 or above: the route marks
+  a suffix for it last, after every other target. Its chance is always `odds
+  unknown`, since no source gives a weight for these modifiers. On an amulet
+  the helper names the Bloodvial that can give it, which is Craft of Exile
+  2's answer and was not measured in game.
+- **A cost is one amount.** With *Show average cost* on, a cost reads
+  `1 Divine, 3 Chaos, 15 Exalted` instead of the same total in three orbs
+  side by side. Only the Exalted part is rounded, to a whole orb. An orb with
+  no price that hour is left out, and the detail says so. What a cost counts
+  did not change.
+- **For blueprint authors.** A goal, `last-resort`, and a side rule,
+  `to-mark` (on a `fill` step), both for `order = "state"` blueprints. The
+  placeholder `mark` now takes the lowest Forgemark grade that fits on a
+  `mark` step, and the highest that can become the target on a `last-resort`
+  step.
 
 ### 1.0.4
 

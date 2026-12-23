@@ -6,6 +6,10 @@ Accepted, 2026-12-18. Ships with Crafting Helper 1.0.2. Refines how
 [ADR 0002](0002-crafting-helper-weight-sources.md)'s "every chance says
 which weights it counted" is shown; it does not supersede it.
 
+Superseded in part, 2026-12-22: since 1.0.5 a cost is one amount carried
+between the orbs, not one total in three units side by side
+([ADR 0006](0006-crafting-helper-carried-cost.md)). The rest stands.
+
 ## Context
 
 The owner's review of 1.0.1, 2026-12-18, raised three things about the

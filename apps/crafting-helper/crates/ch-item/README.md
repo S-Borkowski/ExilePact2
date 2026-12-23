@@ -36,8 +36,8 @@ the first non-blank line is not `Item Class: …`. The item holds:
   Shields and Targes, is `Other` now), rarity, the rare's name, the base type and the raw name
   lines;
 - item level, quality (with its augmented flag), requirements (level and
-  each attribute, which of them the text marks `(unmet)`, anything else kept
-  as text), sockets (text and count),
+  each attribute, which of them the text marks `(unmet)` or
+  `(augmented)`, anything else kept as text), sockets (text and count),
   properties in order (`name`, value text, augmented) and description lines;
 - every modifier in text order: kind (`Prefix`, `Suffix`, `Implicit`, `Rune`,
   `Enchant`, `Corruption` for a `{ Corruption Enhancement }` header,
@@ -47,11 +47,14 @@ the first non-blank line is not `Item Class: …`. The item holds:
   ` — Unscalable Value` removed, a leading `+` kept), its values with their
   roll ranges, the unscalable flag and its markers (`(implicit)`, `(rune)`,
   `(enchant)`, `(fractured)`, `(desecrated)`, `(crafted)`);
-- for a Bloodmark not yet forged, `Modifier::bloodmark`: the vial's name from
-  its line (below, § "Bloodmarks and Forgemarks");
+- for a mark not yet forged (below, § "Bloodmarks and Forgemarks"), one of
+  `Modifier::bloodmark`, the vial's name from its line;
+  `Modifier::forgemark`, the grade (`Forgemark::Plain`, `Greater`, `Perfect`
+  or `Upgrading`); and `Modifier::unknown_mark`, the text of a mark in a
+  wording the parser does not know;
 - the item flags corrupted, mirrored and unidentified, and queries for M4:
   `has_fractured`, `has_desecrated`, `has_unrevealed`, `has_bench_mark`,
-  `prefix_count`, `suffix_count`.
+  `unknown_marks`, `prefix_count`, `suffix_count`.
 
 ## Bloodmarks and Forgemarks
 
@@ -60,21 +63,50 @@ copy (the owner's amulet, 2026-12-22): a suffix whose header quotes an empty
 name, `""`, with no other flag, over one line with no value that reads
 `Bloodmarked by`, the vial's name and ` — Unscalable Value`, with no part of
 the header or the line left unread. Any vial's name is taken; only Rithva's
-has been seen. A modifier that differs in any of these stays an ordinary one;
-where its header quotes an empty name, a partial note on the header says
-`empty affix name, not a known mark`. The rest of the modifier (side, tier, lines) is read as
-for any other, and `Item::has_bench_mark` says whether the item holds one.
+has been seen.
 
-Forged, it is an ordinary fractured modifier with its own name, and no
-Bloodmark. **How the game copies a Forgemark is not measured, so the parser
-does not recognise one**: it reads as an ordinary modifier, or is reported,
-whatever its text turns out to be.
+A modifier is read as a Forgemark in the same form on either side, a prefix or
+a suffix, when the words before ` — Unscalable Value` are exactly one of these.
+The side is the modifier's `kind`; the line names no currency.
+
+| Words | Grade | Known as |
+|---|---|---|
+| `Forgemark` | plain | the copy is measured (the owner's sword, 2026-12-22, a prefix); that it is the plain grade's is inferred, since which currency was used was not said: the sword is item level 24, and by our reading of poe2db's minimums a Greater one cannot be put on an item below item level 35, nor a Perfect one below 50 |
+| `Upgrading Forgemark` | Upgrading | measured (the same sword, a suffix); the text does not say which modifier it stands for |
+| `Greater Forgemark` | Greater | assumed, not measured (the owner's decision, 2026-12-22) |
+| `Perfect Forgemark` | Perfect | assumed, not measured (the same) |
+
+**Any other modifier whose header quotes an empty name is an unknown mark**,
+never a guessed one: a wording not in the table, a Bloodmark on a prefix, a
+second line, a flag in the header, or a part left unread. An unknown mark keeps
+its line as copied (`Modifier::unknown_mark`; the header when no line is under
+it), `Item::unknown_marks` lists them, and a partial note on the header says
+`empty affix name, not a known mark`. A recognised mark leaves no note. A
+modifier whose header quotes a name, or no name at all, is an ordinary one
+whatever its line says.
+
+So a Greater or Perfect Forgemark that copies in words not in the table ends as
+an unknown mark. One case this crate does not catch: a higher grade that copied
+as the bare `Forgemark` would be read as plain, a wrong grade with no note. The
+sword shows only that one mark, inferred to be a plain one, copies bare; it does
+not show that the other two grades do not. The crate knows no currency, so it
+says `Plain` at every item level. `ch-engine` (`unknown_grade`) takes a bare one
+above item level 64, on any class but Jewels, to be of an unknown grade, because
+the plain grade's currency does not work there. At item level 64 or below, or on
+a Jewel, the case stays uncaught.
+
+The rest of a mark (side, tier, lines) is read as for any other modifier, and
+`Item::has_bench_mark` says whether the item holds one of the three kinds.
+Forged, a mark is an ordinary fractured modifier with its own name, and no
+mark.
 
 A mark placed on a desecrated or a crafted suffix, the kind the helper marks,
 has the same plain header: the mark replaces the modifier whole and keeps
 nothing of what it was (the owner, 2026-12-22, from play; no copy of such an
-item is kept). A header that does say `Desecrated` or `Crafted` is therefore
-no mark.
+item is kept). An empty-named header that does say `Desecrated` or `Crafted` is
+therefore no known mark but an unknown one. A Forgemark on a Rare item, or on a
+desecrated or crafted modifier, has not been copied; it is read by the same
+form.
 
 ## Nothing is dropped: unparsed lines
 
@@ -120,10 +152,14 @@ desecrated prefix is copied as `{ Prefix Modifier "Veiled" }` over the line
 read the same way. From two more the same day (`fixtures/real/`): a
 Bloodmark is `{ Suffix Modifier "" (Tier: 1) }` over `Bloodmarked by Rithva`,
 its empty name read as no name; a forged one has the header word `Fractured`
-and the item a last line `Fractured Item`.
+and the item a last line `Fractured Item`. And from three of one Magic Two
+Hand Sword, the same day: the plain and the Upgrading Forgemark's copy (§
+"Bloodmarks and Forgemarks"), the class string `Two Hand Swords`, the
+requirement entry `50 (augmented) Str` (why it is marked is not established),
+and that one forge turns both marks into fractured modifiers.
 
-Not measured, and not guessed either: a Forgemark's copy (§ "Bloodmarks and
-Forgemarks").
+Assumed, not measured: the wording of a Greater and a Perfect Forgemark (the
+same section).
 
 Still guesses: the other class strings, the `Requirements:` block, the line
 markers other than `(rune)`, the `Enchant` header kind, the header word

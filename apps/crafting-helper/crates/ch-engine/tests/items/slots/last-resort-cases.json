@@ -1,0 +1,1597 @@
+{
+  "spec": "docs/models/crafting-slots-spec.md",
+  "about": "The contract between the slot model (tools/crafting_helper/slot_model.py) and the engine's parity test for the spec's \"The last-resort mark\" and \"A Bloodforged target\". Written by hand from the spec in the form of marks-cases.json, with these keys beside its own. 'last_resort': true turns the craft's last-resort switch on (absent: off). A base-pool target's 'forge_pool' lists the Forgemark grades whose pool holds it at its floor (absent: all three); a target of pool 'bloodforged' may list the 'vials' that give it, the preferred one first (absent: the class's). A last-resort step records 'marked', the modifier it marks ('filler' for one the route added), and 'awaits', its target. A forge step with awaited targets records them as 'awaits', and 'miss' as failed; the projection follows its hit. 'offer', on a case with the switch off, is per blueprint the last-resort step turning it on would make next, or null, with the blueprint's start conditions left out, as for a craft in progress. A modifier's level is its tier's item level; only the order matters. Never edit an expectation to match the engine: a difference is settled by the spec.",
+  "cases": [
+    {
+      "id": "last-resort-removal-could-take-target",
+      "about": "The prefixes are full of two targets and one junk, and the prefix target p3 is missing. The junk is not the item's lowest level, so no whittle is certain, and the annulment confined to the prefixes may take a target two times in three. With last resort on, a Perfect Forgemark (Eternal Gold, the highest grade that holds p3) goes on the junk, p3 awaits it, and the forge comes next. The chaos reroll's own remove-down is no reason to mark.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-removals-blocked",
+      "about": "The same item with every removal on the blocked list. Nothing can free a prefix slot, so there is no next step while the prefix side is blocked, and the junk is marked. close-a-side still closes the suffix side first, as it would with last resort off: a fill is a step like any other. With the annulment blocked the chaos reroll has no way on either, so it marks too.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": ["orb-of-annulment", "omen-of-whittling"],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-greater-exaltation"]},
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-certain-removal-first",
+      "about": "The same item with the junk at the item's one lowest level: the whittle is certain to take it, so nothing is marked although last resort is on. The chaos reroll takes it too, ahead of its uncertain remove-down (certain removals first).",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 20},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-free-slot-add-first",
+      "about": "A free prefix slot and one prefix target missing: the last-target desecration fits, no side is blocked, and nothing is marked.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-blocked-side-with-a-free-slot",
+      "about": "One prefix slot is free and two prefix targets are missing, so the side is blocked and the next step is an annulment that may take p1. An exalt or a desecration could still put a target into the free slot, so nothing is marked, and the route is what it is with last resort off.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-dextral-exaltation"]},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-sinistral-exaltation"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-no-target-missing",
+      "about": "Every target is on the item beside the junk: the craft is done, and nothing is marked.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"complete": true, "steps": []},
+        "essence-desecrate-double-slam": {"complete": true, "steps": []},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"complete": true, "steps": []},
+        "chaos-reroll": {"complete": true, "steps": []}
+      }
+    },
+    {
+      "id": "last-resort-beside-fractured",
+      "about": "`last-resort-removal-could-take-target` with p1 fractured: no mark goes on an item with a fractured modifier, so the route keeps the annulment that may take p2.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60, "fractured": true},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-target-not-in-pool",
+      "about": "The same item, its missing target a desecrated-pool one: no Forgemark becomes that, so nothing is marked.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "desecrated", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-no-fitting-grade-holds-the-target",
+      "about": "p3 is in the plain grade's pool only, and at item level 82 no plain Forgemark works on a ring: nothing is marked.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null, "forge_pool": ["plain"]},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-highest-grade-that-holds-the-target",
+      "about": "p3 is in the plain and the Greater grade's pools: the highest grade that holds it is Greater, Auric Gold.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null, "forge_pool": ["plain", "greater"]},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "auric-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "auric-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "auric-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-family-first",
+      "about": "Two junk prefixes beside p1, and p2 is missing. junk-p2 shares p2's family, so while it is on the item no pool holds p2: it is marked, although junk-p1 is listed first. (The chaos reroll annuls both.)",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "junk-p2", "role": "junk", "level": 40, "family": "f-p2"}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null, "family": "f-p2"},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p2", "awaits": ["p2"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p2"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p2", "awaits": ["p2"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p2"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p2", "awaits": ["p2"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p2"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-switch-off",
+      "about": "`last-resort-removal-could-take-target` with last resort off: every route is what it is without the rule, and the offer names what turning it on would make the next step.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "offer": {
+        "close-a-side": {"side": "prefix", "currency": "eternal-gold", "marked": "junk-p1", "awaits": ["p3"]},
+        "essence-desecrate-double-slam": {"side": "prefix", "currency": "eternal-gold", "marked": "junk-p1", "awaits": ["p3"]},
+        "magic-augment-essence": {"side": "prefix", "currency": "eternal-gold", "marked": "junk-p1", "awaits": ["p3"]},
+        "rare-clean-then-slam": {"side": "prefix", "currency": "eternal-gold", "marked": "junk-p1", "awaits": ["p3"]},
+        "chaos-reroll": null
+      },
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-switch-off-no-offer",
+      "about": "`last-resort-certain-removal-first` with last resort off: a certain removal is left, so nothing is offered.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 20},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "offer": {
+        "close-a-side": null,
+        "essence-desecrate-double-slam": null,
+        "magic-augment-essence": null,
+        "rare-clean-then-slam": null,
+        "chaos-reroll": null
+      },
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-forge-miss-fails",
+      "about": "The junk is marked already, and p3 awaits the mark: it needs no slot, so no removal is made for it, and the forge is the next step. A hit is p3; a miss fails the craft.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "perfect"},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-bare-forgemark-at-item-level-64",
+      "about": "`last-resort-forge-miss-fails` with a bare Forgemark on the item, at item level 64: Vermilion Gold works there, so the line is read as the plain grade, p3 awaits it and the forge is next.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 64,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "plain"},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "desecration_pool": [],
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-bare-forgemark-above-item-level-64",
+      "about": "The same ring at item level 65, where Vermilion Gold does not work: the bare line's grade is not known, so nothing awaits the mark. It is a removable non-target like any other, and it cannot be marked again, so the routes are `last-resort-switch-off`'s, with the annulment that may take the mark one time in three. The chaos reroll does not go down to one modifier beside a mark, so its removal is the same. Once the mark is gone no forge is left.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 65,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "plain"},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-after-a-missed-forge",
+      "about": "What that miss leaves: a fractured modifier that is no target holds the third prefix slot for good. No removal can take it and nothing can be marked beside it, so no route finishes; the chaos reroll says so before it starts.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "forged-p1", "role": "junk", "fractured": true},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "route-cannot-finish"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "fractured-slot-used"}}
+      }
+    },
+    {
+      "id": "last-resort-two-marks-one-forge",
+      "about": "Both sides are full of two targets and one junk, and each misses a target. The prefix side comes first (p3 is the first missing target), then the suffix side, and one forge finishes both marks. close-a-side does not start: no side is open.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52},
+        {"alias": "junk-p1", "role": "junk", "level": 45}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30},
+        {"alias": "s2", "role": "target", "level": 35},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s3", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "eternal-gold", "omens": [], "marked": "junk-s1", "awaits": ["s3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3", "s3"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "eternal-gold", "omens": [], "marked": "junk-s1", "awaits": ["s3"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3", "s3"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "remove-down", "side": "suffix", "currency": "orb-of-annulment", "omens": ["omen-of-dextral-annulment"], "certain": false},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-sinistral-exaltation"]},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-mark-and-forge",
+      "about": "Every other target is on the item, so the junk suffix is marked with Rithva's vial, the Bloodforged target b1 awaits it, and the forge ends the craft: done or failed, its odds unknown. close-a-side does not start: both sides are open and none is needed.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-marked-last",
+      "about": "A prefix target is missing too. It is the last target a step can place, so the last-target desecration places it first, and the suffix is marked after it. The chaos reroll annuls the junk suffix on its way down, so it adds a suffix again to have one to mark: the prefixes are full by then, so the exalt needs no omen.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "suffix", "currency": "orb-of-annulment", "omens": ["omen-of-dextral-annulment"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": []},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "filler", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-fills-a-suffix-to-mark",
+      "about": "The one suffix is a target, and a Bloodvial replaces a suffix: with a slot free, an Exalted Orb with Omen of Dextral Exaltation adds any suffix first, and that one is marked.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-dextral-exaltation"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "filler", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-dextral-exaltation"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "filler", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-dextral-exaltation"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "filler", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-no-suffix-to-mark",
+      "about": "The suffixes are two targets and an Upgrading Forgemark: no slot is free and none of the three may be marked, so the target cannot be reached.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "s2", "role": "target", "level": 44},
+        {"alias": "mark-s1", "role": "junk", "mark": "forgemark", "grade": "upgrading"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "route-cannot-finish"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-below-item-level-65",
+      "about": "`bloodforged-target-mark-and-forge` at item level 64: a Bloodvial needs 65, so no route finishes. (The picker does not offer the target there.)",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 64,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-last-resort-off",
+      "about": "The same item with last resort off: nothing is marked, so no route finishes. Choosing the target turns the switch on.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-preferred-vial",
+      "about": "An amulet's target either vial gives, whose tags point to Sevira: with both open her vial is taken.",
+      "class": "Amulets",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "vials": ["bloodvial-of-sevira", "bloodvial-of-rithva"]}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-sevira", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-sevira", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-sevira", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-other-vial",
+      "about": "The same with Sevira's vial blocked: Rithva's gives it too.",
+      "class": "Amulets",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "vials": ["bloodvial-of-sevira", "bloodvial-of-rithva"]}
+      ],
+      "blocked": ["bloodvial-of-sevira"],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-one-vial-blocked",
+      "about": "A target only Sevira's vial gives, with that vial blocked: Rithva's cannot give it, so no route finishes.",
+      "class": "Amulets",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "vials": ["bloodvial-of-sevira"]}
+      ],
+      "blocked": ["bloodvial-of-sevira"],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-beside-an-awaited-one",
+      "about": "Both rules on one item: the junk prefix is marked for p3 as a last resort, and because one forge finishes every mark, the junk suffix is marked for b1 before it. The chaos reroll annuls both and marks an added suffix.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3", "b1"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3", "b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "prefix", "currency": "eternal-gold", "omens": [], "marked": "junk-p1", "awaits": ["p3"]},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s1", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3", "b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false},
+            {"goal": "remove-down", "side": "suffix", "currency": "orb-of-annulment", "omens": ["omen-of-dextral-annulment"], "certain": false},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "fill", "side": "suffix", "currency": "exalted-orb", "omens": []},
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "filler", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-family-suffix-first",
+      "about": "Two junk suffixes, and the second shares the Bloodforged target's family: it is the one marked, not the first listed, because the forge gives nothing of a family still on the item and the mark takes it off. The suffix side is full, so close-a-side starts too: its closed side is there and nothing else is left to do.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40},
+        {"alias": "junk-s2", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "last-resort", "side": "suffix", "currency": "bloodvial-of-rithva", "omens": [], "marked": "junk-s2", "awaits": ["b1"]},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["b1"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "bloodforged-target-family-not-markable",
+      "about": "A junk prefix shares the Bloodforged target's family. A Bloodmark takes a suffix, so the prefix stays and the forge cannot give the target: no mark is made, the route takes no removal for it, and nothing finishes. close-a-side does not start: both sides are open.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-family-of-another-target",
+      "about": "Another target, s1, shares the Bloodforged target's family. The two can never be on one item, and a target is never marked: no mark, and no route. close-a-side does not start: both sides are open.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48, "family": "f"},
+        {"alias": "junk-s1", "role": "junk", "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f"},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "no-start-fits"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-bloodmark-beside-its-family",
+      "about": "The item already holds a Bloodmark, beside a junk suffix of the Bloodforged target's family. The forge cannot give the target while that suffix is on the item, so the mark is awaited by nothing and the forge is no candidate: no route.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "mark-s", "role": "junk", "mark": "bloodmark", "vial": "bloodvial-of-rithva"},
+        {"alias": "junk-s2", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "route-cannot-finish"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    },
+    {
+      "id": "bloodforged-target-two-suffixes-of-its-family",
+      "about": "Both junk suffixes share the Bloodforged target's family. Marking either leaves the other on the item, and the forge gives nothing of a family still there: neither is marked, the route takes no removal for them, and nothing finishes. The suffix side is full, so close-a-side starts and then has no step.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 48},
+        {"alias": "junk-s1", "role": "junk", "level": 40, "family": "f"},
+        {"alias": "junk-s2", "role": "junk", "level": 40, "family": "f"}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null, "family": "f"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {"rejected": {"kind": "route-cannot-finish"}},
+        "essence-desecrate-double-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {"rejected": {"kind": "route-cannot-finish"}},
+        "chaos-reroll": {"rejected": {"kind": "route-cannot-finish"}}
+      }
+    }
+  ]
+}

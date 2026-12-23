@@ -15,8 +15,8 @@
   // words, never by colour; the current column Rust's neutral line), the
   // chance in Rust's words and how it is counted, the cost (with *Show
   // average cost* on two labelled lines, If every step lands first time
-  // (the least it can cost) then On average, to finish, each in the three
-  // units; off, Rust's line saying so), the average
+  // (the least it can cost) then On average, to finish, each one amount
+  // carried between the orbs; off, Rust's line saying so), the average
   // uses folded (closed, its summary naming Rust's basis; opened, one
   // currency or omen a line), the first step, a fracture column's
   // gamble, then Keep this route or Switch to this route, each described by
@@ -24,7 +24,6 @@
   // takes the accent: the app proposes, the player chooses. Then Rust's note.
   import type { Send } from '../bridge';
   import type { PricesView, ProposalAlternativeView, ProposalColumnView, ProposalCostLineView, RouteProposalView } from '../ipc';
-  import { firstWord, restWords } from './words';
 
   let { proposal, prices, send }: { proposal: RouteProposalView; prices: PricesView | undefined; send: Send } = $props();
 
@@ -43,19 +42,17 @@
 </script>
 
 <!-- One labelled line of the Cost row: Rust's label and a colon in the
-     row labels' style, then the total, as the route's Cost line has it (the
-     total never wrapping, and a narrow column shows each orb's first word,
-     the rest hidden from sight only), or Rust's words in its place. -->
+     row labels' style, then the total, as the route's Cost line has it (one
+     carried amount, never wrapping), or Rust's words in its place. -->
 {#snippet costEntry(line: ProposalCostLineView)}
-  {@const shown = line.amounts.filter((a) => a.amount !== null)}
   <span class="cost-entry"
     ><span class="entry-label label caps">{line.label}:</span>
     {#if line.words !== null}<span class="cost-words">{line.words}</span
       >{:else}<span class="cost-total"
-        ><span class="qualifier">{line.at_least ? 'at least' : 'about'}</span>
-        {#each shown as amount, j (amount.unit)}{#if j > 0}{' '}{/if}<span class="amount" data-unit={amount.unit}
-            >{#if j > 0}<span class="sep">{'· '}</span>{/if}<span class="value">{amount.amount}</span>
-            <span class="unit">{firstWord(amount)}<span class="unit-rest">{restWords(amount)}</span></span></span
+        >{#if line.at_least}<span class="qualifier">at least</span>{' '}{/if}{#each line.amounts as amount, j (amount.unit)}{#if j > 0}{' '}{/if}<span
+            class="amount"
+            data-unit={amount.unit}
+            ><span class="value">{amount.amount}</span>{' '}<span class="unit">{amount.unit}</span>{#if j < line.amounts.length - 1}<span class="sep">,</span>{/if}</span
           >{/each}</span
       >{/if}</span
   >
@@ -296,11 +293,6 @@
   /* The cost: the row's label, then two labelled lines, each line's label
      (the row labels' style, with a colon) on a line of its own above its
      total; the total never wraps. */
-  .column-cost {
-    position: relative;
-    container: column-cost / inline-size;
-  }
-
   .cost-line {
     font-variant-numeric: tabular-nums;
   }
@@ -374,25 +366,6 @@
 
   .uses-list .value {
     font-weight: 600;
-  }
-
-  /* A column narrower than the written-out stress total shows each orb's
-     first word, at the route's Cost block's own switch; the rest of the name
-     is hidden from sight only, pinned to the block's top left corner. Its em
-     form moves the switch with the text size, as there. */
-  @container column-cost (width < 408px) or (width < 25.5em) {
-    .unit-rest {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
   }
 
   .column-first-step .label {

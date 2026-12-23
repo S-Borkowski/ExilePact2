@@ -15,6 +15,67 @@
       },
       "can_accept": true,
       "choices": {
+        "bloodforged": {
+          "choices": [
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-increased-bonuses-gained-from-left-equipped-ring",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased bonuses gained from left Equipped Ring"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-increased-bonuses-gained-from-right-equipped-ring",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased bonuses gained from right Equipped Ring"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-charm-slots",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "+# Charm Slots"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-fire",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Fire"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-ice",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Ice"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-lightning",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Lightning"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-legacy-of-mage-s-legacy",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Legacy of Mage's Legacy"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-trigger-blood-nova-when-you-use-a-life-flask",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Trigger Blood Nova when you use a Life Flask"
+            }
+          ],
+          "note": "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft."
+        },
         "desecrated": [
           {
             "best_tier": 1,

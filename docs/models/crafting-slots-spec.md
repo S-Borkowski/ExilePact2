@@ -8,8 +8,9 @@ the engine (`ch-engine`) is held to the model through the shared case file
 `apps/crafting-helper/crates/ch-engine/tests/items/slots/cases.json`, and
 beside it `reveal-odds.json` (§ "Reveal odds"), `reroll-cases.json`
 (§ "Chaos reroll"), `route-chance.json` (§ "Route chance and expected
-uses") and `marks-cases.json` (§ "Marks as recovery"). Why the design is
-shaped this way:
+uses"), `marks-cases.json` (§ "Marks as recovery") and
+`last-resort-cases.json` (§ "The last-resort mark" and § "A Bloodforged
+target"). Why the design is shaped this way:
 [ADR 0001](../adr/0001-crafting-helper-route-design.md).
 
 A gap this spec does not answer is fixed here, with a label, before the
@@ -27,8 +28,10 @@ as issue #35 reviewed it), and on 2026-12-17 what 1.0 changed. A row with no
 it; that is "not mentioned", not a check of the game. Every change 1.0 made,
 with its source, is in
 [`patch-1-0.md`](../crafting-helper/patch-1-0.md). Nothing here comes from
-the game client, but for what two pastes of the owner's amulet showed on
-2026-12-22 (the measured row below), and no page's text is copied.
+the game client, but for what two pastes of the owner's amulet and three of
+the owner's sword showed on 2026-12-22 (the measured row below). No page is
+copied; a row may quote short modifier lines of the game, with their source
+and date, as `bloodforged-vial-split` does.
 
 Accepted sources for a new fact, since 2026-12-17 (the owner's rule): GGG's
 own sites (pathofexile2.com, pathofexile.com), poe2db, and Craft of Exile 2.
@@ -48,7 +51,7 @@ Each fact carries one label:
 
 | Label | Means | From the research's label |
 |---|---|---|
-| measured | Observed in the game by this project, with the session named. | (none; the project's own.) No whole fact below is measured yet. Three links are, on one Magic amulet of the owner's, 2026-12-22 (its two pastes, `ch-item/fixtures/real/amulets-magic-bloodmark-advanced.txt` and `amulets-magic-bloodforged-advanced.txt`): how a Bloodmark of Rithva's vial copies (in no row: § "Marks as recovery", "Read back"), that a Bloodmark needs no Rare item (`bench-mark-limits`), and that forging it left a fractured suffix not marked crafted (`forge-marks-fractured`). The two rows say so in their text and keep their own label. |
+| measured | Observed in the game by this project, with the session named. | (none; the project's own.) No whole fact below is measured yet. Some links are, on two Magic items of the owner's, 2026-12-22. An amulet (two pastes, `ch-item/fixtures/real/amulets-magic-bloodmark-advanced.txt` and `amulets-magic-bloodforged-advanced.txt`) shows how a Bloodmark of Rithva's vial copies, that a Bloodmark needs no Rare item, and that forging it left a fractured suffix not marked crafted. A two hand sword (three pastes, `two-hand-swords-magic-upgrading-forgemark-advanced.txt`, `two-hand-swords-magic-forgemarks-advanced.txt` and `two-hand-swords-magic-forgemarks-forged-advanced.txt`, beside them) shows how a Forgemark of the bare wording and an Upgrading one copy (that the bare wording is the plain grade's is inferred, not measured: § "Marks as recovery", "Read back"), that they go on a Magic item, one on its prefix and one on its suffix, that a mark replaces the modifier whole, and what one forge made of both. How a Bloodmark, the bare and the Upgrading Forgemark copy is in no row (§ "Marks as recovery", "Read back"); what a Greater and a Perfect one are assumed to copy as is the row `forgemark-grade-wording`; the rest is in `bench-mark-limits`, `forge-marks-fractured`, `forgemark-ordinary-pool` and `forge-upgrading-one-tier`, whose rows say so in their text and keep their own label. |
 | documented | Stated by GGG's patch notes or poe2db's item and keyword text (before 1.0, the wiki's copy of patch notes too). | `documented` |
 | simulator | What Craft of Exile 2's simulator did, tried repeatedly with the number of tries given. Its full wording, in a fact, a document or the app, is exactly `simulator (Craft of Exile 2), not measured in game`. By the owner's rule of 2026-12-21 it counts as confirmed game behaviour; it still never becomes documented or measured without another source (measured means observed in the game by this project). | `simulator` |
 | not established | Stated only by a community guide (named in the fact), inferred from other facts, or answered by no source. | `community` and `not established` |
@@ -117,7 +120,7 @@ label to measured and names the session; it does not change the id.
 | `lord-with-side-omen` | not established | A lord's omen (Omen of the Sovereign for Ulaman, the Liege for Amanamu, the Blackblooded for Kurgal) and a Sinistral or Dextral Necromancy omen used on one desecration both apply: the desecrated modifier is that lord's, on that side (the domistae codex; poe2db documents each omen alone, a lord's omen guaranteeing that lord's modifier on a weapon or jewellery desecration). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks and https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#abyss, fetched 2026-10-30; https://poe2db.tw/us/Omen, fetched 2026-10-28 |
 | `lord-omen-classes` | not established | The classes a lord's omen works on (poe2db names weapons and jewellery): the jawbone classes but Quivers, and Amulets and Rings. Whether a Belt or a Quiver counts is not stated, so neither takes one (the owner's default, 2026-10-30). | https://poe2db.tw/us/Omen, fetched 2026-10-28 |
 | `catalysing-with-side-omen` | not established | Omen of Catalysing Exaltation and a Sinistral or Dextral Exaltation omen used on one Exalted Orb both apply: the catalyst's favour and the side restriction (the domistae codex says omens of different kinds stack; no source tests these two together). | https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens, fetched 2026-10-30 |
-| `family-excludes` | simulator | Two explicit modifiers that share any family name exclude each other, a prefix and a suffix included: a random add never brings a modifier sharing a family with one on the item. The family lists are poe2db's, used unchanged; the simulator's own lists matched them on 19 of 19 spot-checked modifiers across eight classes (one difference outside the check, a jewel liquid emotion), and its code applies the same any-shared-name rule. simulator (Craft of Exile 2), not measured in game. | https://poe2db.tw/us/Boots_dex, fetched 2026-10-28; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
+| `family-excludes` | simulator | Two explicit modifiers that share any family name exclude each other, a prefix and a suffix included: a random add never brings a modifier sharing a family with one on the item. The family lists are poe2db's, used unchanged; the simulator's own lists matched them on 19 of 19 spot-checked modifiers across eight classes (one difference outside the check, a jewel liquid emotion), and its code applies the same any-shared-name rule. A Bloodforged result follows the rule too: the forge takes every mark off the item, then draws each result through the filter an Exalted Orb's add goes through, which drops a modifier, ordinary or Bloodforged, that shares a family with an explicit modifier then on the item. Its data gives the amulet's `+# to Level of all Warcry Skill Gems` and `+# to Level of all Melee Skills` one family, `IncreaseSocketedGemLevel`, as poe2db does. That part was read in the site's code and data on 2026-12-22, not counted. simulator (Craft of Exile 2), not measured in game. | https://poe2db.tw/us/Boots_dex, fetched 2026-10-28; https://poe2db.tw/us/Amulets, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 and 2026-12-22 (its 1.0.0.5.2 data) |
 | `chaos-replacement-family` | simulator | The modifier a Chaos Orb adds may be of the family of the modifier it removed, and is never of a family still on the item after the removal. On boots with four modifiers the removal varied over all four and the new modifier avoided the families that stayed; on a rare with one fractured and one other modifier the other was removed in 200 of 200 tries, and in 2 of them the same modifier came back. simulator (Craft of Exile 2), not measured in game. GGG and poe2db say only that it removes a random modifier and adds a random one. | https://poe2db.tw/us/Chaos_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `chaos-replacement-side` | not established | The modifier a Chaos Orb adds may land on either side that has a free slot once the removal is made, like an Exalted Orb's add. No source states the side; the simulator's tries were not counted by side, so this is inferred from `exalt-adds-one` and `open-side-landing`. | https://poe2db.tw/us/Chaos_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `chaos-only-fractured-adds` | simulator | On a rare whose only modifier is fractured, a Chaos Orb adds one modifier and removes none: on boots it did so in 200 of 200 tries (simulator (Craft of Exile 2), not measured in game). It never removes the fractured one (`fractured-not-removed`), and where the add lands is `chaos-replacement-side`'s. The tester then took it for something the site alone does; by the owner's rule of 2026-12-21 the simulator's answer stands. Not tried: an item with two or more modifiers, all fractured; any class but boots; and which Chaos Orb grade the tries used is not recorded. The helper applies the rule to every class and to every grade (a Greater or Perfect Chaos Orb still keeps its Minimum Modifier Level), on this one record. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
@@ -127,11 +130,15 @@ label to measured and names the session; it does not change the id.
 | `fracture-any-class` | simulator | No item class the helper covers is unfracturable: the simulator offers the Fracturing Orb on every equipment class and every jewel (it does not offer it on charms, flasks, relics or strongboxes, which the helper does not cover). simulator (Craft of Exile 2), not measured in game; no GGG or poe2db text names an exception. | https://poe2db.tw/us/Fracturing_Orb, fetched 2026-12-17; https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-17 (its 1.0.0.5.2 data) |
 | `bench-mark-frees-place` | simulator | Putting a Forgemark or Bloodmark in place of the item's desecrated modifier, revealed or not, or of its crafted modifier, frees that place at once, before the item is forged: the item no longer counts as desecrated, or as holding a crafted modifier, and can be desecrated, or take a crafted currency, again. simulator (Craft of Exile 2), not measured in game; the number of tries is not recorded. The owner's account of 2026-12-22 says the same. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
 | `bench-mark-fills-slot` | simulator | A Forgemark or Bloodmark fills the prefix or suffix slot of the modifier it replaced, on that modifier's side: an Exalted Orb added nothing to an item holding six marks, which shows that the slots are taken and no more. It carries no modifier family; how the simulator showed that is not recorded. simulator (Craft of Exile 2), not measured in game; the number of tries is not recorded. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
-| `bench-mark-removable` | simulator | A Forgemark or Bloodmark can be lost before the item is forged. On an item with one mark and three modifiers an Orb of Annulment took the mark in 48 of 200 tries and a Chaos Orb in 53 of 200; a bone on a full item with one mark among six took it in 28 of 200. simulator (Craft of Exile 2), not measured in game. Which kind of mark the tries used is not recorded; the counts are taken to hold for a Bloodmark. The counts fit one chance in four (50 of 200) and in six (33 of 200), which is `removal-equally-likely`, itself not established. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
+| `bench-mark-removable` | simulator | A Forgemark or Bloodmark can be lost before the item is forged. On an item with one mark and three modifiers an Orb of Annulment took the mark in 48 of 200 tries and a Chaos Orb in 53 of 200; a bone on a full item with one mark among six took it in 28 of 200. simulator (Craft of Exile 2), not measured in game. Which kind of mark the tries used is not recorded; the counts are taken to hold for a Bloodmark and, since 1.0.5, for a Forgemark too, which is an assumption. The counts fit one chance in four (50 of 200) and in six (33 of 200), which is `removal-equally-likely`, itself not established. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
 | `bench-mark-unfracturable` | simulator | A Fracturing Orb never picks a Forgemark or Bloodmark: 0 of 200 tries, simulator (Craft of Exile 2), not measured in game. Which kind of mark the tries used is not recorded; the count is taken to hold for both. The simulator does count the mark towards the four modifiers the orb needs. The helper does not: GGG's text asks four fracturable modifiers, which wins over the simulator as it does in `fracture-count-excludes-unfracturable`, and the owner decided it so for a mark on 2026-12-22. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://pathofexile2.com/community/post/683, fetched 2026-12-17 |
-| `forge-marks-fractured` | simulator | Forging the item at the Forgemaster's Bench turns every Forgemark and Bloodmark on it at once into a finished modifier, on the mark's side, fractured and not crafted: 600 of 600 marks, simulator (Craft of Exile 2), not measured in game. Which kind of mark those were is not recorded; the count is taken to hold for both. One link is measured: the owner's Magic amulet of 2026-12-22, whose Bloodmark came out as one fractured suffix, not marked crafted. The item then holds a fractured modifier, so nothing on it can be marked again (`bench-mark-limits`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
-| `forgemark-ordinary-pool` | simulator | A forged Forgemark becomes a modifier of the ordinary pool of its side, by that pool's ordinary weights, at or above the mark's minimum modifier level (none for a plain Forgemark, 35 for Greater, 50 for Perfect). That the weights are the ordinary ones was read in the site's code, not counted. Tried: a Perfect Forgemark never gave a modifier below level 50 (the number of tries is not recorded), and the replaced modifier's own group came back in 33 of 200. simulator (Craft of Exile 2), not measured in game. The three levels are documented. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
-| `bench-mark-limits` | simulator | An item with a fractured modifier takes no Forgemark or Bloodmark, and an item holds at most one Bloodmark (both documented, poe2db's keyword text). A Bloodmark replaces a suffix (documented, poe2db's item text). The plain Forgemark currencies for weapons, quivers, armour, belts, amulets and rings work up to item level 64 and a Bloodmark from item level 65, and Forgemarks and one Bloodmark can sit together: simulator (Craft of Exile 2), not measured in game; the number of tries is not recorded. The limit of 64 is read as the plain grade's only, because the simulator's own tries used the Perfect grade at item level 79. That a Bloodmark needs no Rare item is measured: the owner's amulet of 2026-12-22 is Magic. That a Forgemark needs none is not measured. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
+| `forge-marks-fractured` | simulator | Forging the item at the Forgemaster's Bench turns every Forgemark and Bloodmark on it at once into a finished modifier, on the mark's side, fractured and not crafted: 600 of 600 marks, simulator (Craft of Exile 2), not measured in game. Which kind of mark those were is not recorded; the count is taken to hold for both. Two forges are measured, both of 2026-12-22: the owner's Magic amulet, whose Bloodmark came out as one fractured suffix, not marked crafted, and the owner's Magic two hand sword, whose Forgemark of the bare wording (its prefix; that it is the plain grade's is inferred, not measured: § "Marks as recovery", "Read back") and Upgrading Forgemark (its suffix) both came out of one forge as fractured modifiers, each on its own side, not marked crafted. The item then holds a fractured modifier, so nothing on it can be marked again (`bench-mark-limits`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
+| `forgemark-ordinary-pool` | simulator | A forged Forgemark becomes a modifier of the ordinary pool of its side, by that pool's ordinary weights, at or above the mark's minimum modifier level (none for a plain Forgemark, 35 for Greater, 50 for Perfect). That the weights are the ordinary ones was read in the site's code, not counted. Tried: a Perfect Forgemark never gave a modifier below level 50 (the number of tries is not recorded), and the replaced modifier's own group came back in 33 of 200. simulator (Craft of Exile 2), not measured in game. The three levels are documented, and so is that the result is random. Seen once in the game: the Forgemark of the bare wording on the owner's sword of 2026-12-22 (that it is the plain grade's is inferred, not measured: § "Marks as recovery", "Read back") became a fire damage prefix, of another family than the physical one it had replaced, which shows an ordinary modifier and nothing of the weights. An Upgrading Forgemark is not one of these (`forge-upgrading-one-tier`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
+| `bench-mark-limits` | simulator | An item with a fractured modifier takes no Forgemark or Bloodmark, and an item holds at most one Bloodmark (both documented, poe2db's keyword text). A Bloodmark replaces a suffix (documented, poe2db's item text). The plain Forgemark currencies for weapons, quivers, armour, belts, amulets and rings work up to item level 64 and a Bloodmark from item level 65, and Forgemarks and one Bloodmark can sit together: simulator (Craft of Exile 2), not measured in game; the number of tries is not recorded. The limit of 64 is read as the plain grade's only, because the simulator's own tries used the Perfect grade at item level 79. Measured, on the owner's items of 2026-12-22: neither kind needs a Rare item (the amulet and the sword are Magic), a Forgemark goes on a prefix or on a suffix, and two Forgemarks of different kinds sit together. Not measured: a Forgemark on a Rare item, or on a desecrated or crafted modifier. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
+| `forgemark-grade-wording` | not established | A Greater and a Perfect Forgemark copy as `Greater Forgemark — Unscalable Value` and `Perfect Forgemark — Unscalable Value`, under the same empty-named header as the bare `Forgemark` and the Upgrading one. Assumed, not measured: the owner's decision of 2026-12-22. The words are the ones Craft of Exile 2's importer reads; two of its four, the bare `Forgemark` and `Upgrading Forgemark`, are confirmed as the game's by the owner's sword (that the bare one is the plain grade's is inferred, not measured), and its word for a Bloodmark was wrong. A line in any other wording is an unknown mark, never a grade; a higher grade that copied as the bare `Forgemark` would be read as plain at item level 64 or below or on a Jewel, never as an unknown mark; above item level 64 on any other class a bare `Forgemark` has an unknown grade, since the plain grade's currency does not work there (§ "Marks as recovery", "Read back"). | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
+| `forge-upgrading-one-tier` | documented | A forged Upgrading Forgemark becomes the modifier it replaced, one tier higher; it is not random. Seen once in the game: the suffix of the owner's sword of 2026-12-22 was tier 3 before the mark (the owner's account) and came out at tier 2 (its paste). That the result is fractured rests on that paste, not on the keyword text. That tier has modifier level 30 in poe2db's data, above the sword's item level 24, so the result was not held to the item level: seen once, documented nowhere. The copied text of the mark does not say which modifier it stands for (measured, the same sword). | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
+| `bloodforged-pool` | documented | A forged Bloodmark becomes one of the Bloodforged modifiers of the item's class. poe2db's class pages list them apart from the ordinary ones: 173 rows on the pages of 20 classes, every one a suffix named `of Blood` at modifier level 65, with no tiers. The list differs by attribute variant on armour. Bucklers, Crest Shields, Foci, Quivers, Sceptres, Targes, Tower Shields and Jewels have none. No weight is known: every row holds the placeholder poe2db writes where it has none. | https://poe2db.tw/us/Amulets and the other class pages `apps/crafting-helper/data/classes/` names in `pages`, fetched 2026-12-17; https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
+| `bloodforged-vial-split` | simulator | On an amulet, which takes two vials, the vial decides which of the nine Bloodforged modifiers can come. From the Bloodvial of Rithva only: `Warcries inflict Blind` and `+# to Level of all Warcry Skill Gems`. From the Bloodvial of Sevira only: `Opening Blows Leech #% of Physical Attack Damage as Life` and `Gain # Darkness on Hit with Chaos Skills`. From either: the five that grant Unleash, Impurity, Spellslinger, Sigil of Power and Blood Ground. So each vial may give 7 of the 9. 2026-12-22, 1,000 forges per vial from one marked amulet, simulator (Craft of Exile 2), not measured in game. The counts are not odds: the site gives all nine the same placeholder weight, and Unleash came about twice as often as each other for no reason found. poe2db's faction tags agree on six and name one vial for the other three (Spellslinger and Sigil of Power for Rithva, Blood Ground for Sevira); the simulator wins, and the vial the tags name can give the modifier by both. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
 | `swap-removal-takes-mark` | not established | The removal a swap currency makes (a Perfect or corrupted essence, an alloy, a liquid emotion) may take a Forgemark or Bloodmark. It was not tried in the simulator, and no accepted source says either way, so it is counted, as an unrevealed modifier is: the mark is one of the modifiers the removal may take, each equally likely (`removal-equally-likely`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (not tried there); https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
 | `whittling-beside-mark` | not established | Which modifier Omen of Whittling's Chaos Orb takes on an item that holds a Forgemark or Bloodmark. The omen takes the lowest-level modifier (`whittling-lowest`), and a mark's modifier level is not known, so a whittle is never certain beside one and the routes do not take it there. | https://poe2db.tw/us/Omen_of_Whittling, fetched 2026-10-29 |
 | `rare-jewel-two-two` | not established | A rare jewel holds at most two prefixes and two suffixes (the owner's default of 2026-10-29, which `ch-data`'s affix limits carry). poe2db's 1.0 keyword text gives three and three for a rare and names no exception. In-game check 7 settles it. | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
@@ -172,7 +179,7 @@ still names it then describes its retired file.
 | `lord-with-side-omen` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | Each desecration that carries `side-omen` also carries `lord-omen` (§ "`lord-omen`"): for one lord's desecrated target it names that lord's omen beside the Necromancy omen. The plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, so it names the lord's omen alone (added 2026-10-30). |
 | `lord-omen-classes` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | `lord-omen` resolves only on the lord classes; on the blueprints' armour classes, Belts and Quivers it resolves to nothing. |
 | `catalysing-with-side-omen` | `jewellery-catalyst-exalt` | Each slam names Omen of Catalysing Exaltation beside the side's Exaltation omen. |
-| `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict, and since 1.0.2 `rare-clean-then-slam` and `close-a-side` for their plain Chaos Orb's add as well (§ "Regal, Alchemy and Chaos in state order"). |
+| `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict, and since 1.0.2 `rare-clean-then-slam` and `close-a-side` for their plain Chaos Orb's add as well (§ "Regal, Alchemy and Chaos in state order"). Every one of them but `chaos-reroll-fracture-first` also reads by it whether a mark can become a missing target, a Bloodforged one included (§ "The last-resort mark" and § "A Bloodforged target"). |
 | `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` does the same for each modifier its removal may take (§ "Regal, Alchemy and Chaos in state order"). |
 | `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target on either side with a free slot once the removal is made; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` counts one only where its side has that free slot whichever modifier the removal takes. |
 | `chaos-only-fractured-adds` | `close-a-side`, `rare-clean-then-slam` | Since 1.0.3 the plain Chaos Orb step fits a rare whose only modifier is fractured, adds a target on a side with a free slot and removes nothing, and its odds are the add's alone (§ "Regal, Alchemy and Chaos in state order"). |
@@ -186,8 +193,10 @@ still names it then describes its retired file.
 | `bench-mark-removable` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | An annulment or a plain Chaos Orb before the forge may take the mark, and the step carries that chance. |
 | `bench-mark-unfracturable` | `fracture-first`, `chaos-reroll-fracture-first` | The Fracturing Orb's step neither counts a mark towards the four nor has it in the pool its odds are over. |
 | `forge-marks-fractured` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | The `forge` step is last and final: every mark becomes a fractured modifier at once. |
-| `forgemark-ordinary-pool` | none | No shipped route plans a Forgemark while its copy is not measured; the engine's forge odds for one are built and tested behind a test-only switch and name the fact in their basis. |
+| `forgemark-ordinary-pool` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | The forge's odds for a Forgemark, and whether a last-resort mark can become the missing target (§ "The last-resort mark"). |
 | `bench-mark-limits` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | Where a mark currency fits: no fractured modifier, one Bloodmark, a suffix, the item level. |
+| `forgemark-grade-wording` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | A mark step may place a Greater or a Perfect Forgemark, and the guide reads it back by that wording. |
+| `bloodforged-vial-split` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | On an amulet, which vial the mark step takes for a Bloodforged target (§ "A Bloodforged target"). |
 | `swap-removal-takes-mark` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | Each has the safe swap; with a mark on the item its removal counts the mark among what it may take. |
 | `whittling-beside-mark` | `body-armours-single-prefix`, `chaos-reroll`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic` | A route that can hold a mark takes no whittle while it does. |
 | `rare-jewel-two-two` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | On a rare jewel every route that names Jewels counts two slots a side: the reroll routes, and since 1.0.2 the six bone routes and the catalyst route. |
@@ -212,7 +221,8 @@ on the item as it stands. The model and the engine compute the same ones.
   unrevealed ones included.
 - **free** = cap - mods.
 - **need**: the targets of side s that are not on the item at their floor,
-  from both pools (base and desecrated), less one while an unrevealed
+  from both pools (base and desecrated), leaving out an awaited one and a
+  Bloodforged one (both below), less one while an unrevealed
   modifier on s waits for the target its desecration was bound to. On a
   Magic item need is at most cap minus the targets already on s (the rest
   wait for the item to turn rare).
@@ -247,13 +257,41 @@ reads it as one explicit modifier:
 - It is not fractured, never a target and never wanted.
 - It is a removable non-target: a side it sits on can be **blocked**, and a
   removal step may aim at it there, only where its side is blocked.
-- It carries its kind, Forgemark or Bloodmark, and its currency where that
-  is known: a Bloodmark's vial from its line, a Forgemark's grade only when
-  the route itself placed it.
+- It carries its kind, Forgemark or Bloodmark, and what its line names: a
+  Bloodmark's vial, or a Forgemark's grade (plain, Greater, Perfect or
+  Upgrading). The line never names a Forgemark's currency; it is the item
+  class's currency of that grade (§ "Marks as recovery", "Which mark currency
+  fits"), and an Upgrading one's is not asked, since no route uses it.
 
 Forged (§ "What each crafting item does to the slots"), it is a fractured
-non-target and no longer a mark. An item text's forged Bloodmark is read the
-same way: a fractured modifier that is not in the data, with no family.
+modifier and no longer a mark: the target that awaited it when that target
+came, and a non-target otherwise.
+
+**Awaited** (added 2026-12-22, § "The last-resort mark"). With the craft's
+last resort on, a missing target is awaited when a mark on its side can
+become it at the forge:
+
+- a base-pool target awaits a Forgemark whose **forge pool holds it**: the
+  mark's grade reaches a tier at or above the target's floor, and no other
+  modifier on the item shares the target's family. An Upgrading Forgemark
+  never holds a target, nor does a bare one above item level 64, whose grade
+  is not known (§ "Marks as recovery", "A grabbed mark");
+- a Bloodforged target awaits a Bloodmark whose vial gives it, while no other
+  modifier on the item and no other target shares the target's family
+  (`family-excludes`; § "A Bloodforged target");
+- marks and targets are matched one to one. Targets are taken in target
+  order, and one is awaited when a mark can still be found for it and for
+  every target awaited before it.
+
+An awaited target is still missing. It needs no free slot, because its slot
+is the mark's, so it is not counted in **need**, and no removal is made for
+its sake (§ "The last-resort mark"). An add may still place it where a slot is
+free. With last resort off nothing is awaited. If the mark is lost, the target
+is simply missing again, beside the slot the mark left free.
+
+A **Bloodforged target** is never counted in need, awaited or not: it takes
+the slot of a suffix that is already there. It does count among the targets a
+side has to hold ("Not fitting", below).
 
 **At risk** (what a removal may actually take, for its odds and for "could
 take a target"):
@@ -298,9 +336,9 @@ of the rarity the item has after the currency.
 | `chaos-orb`, Greater, Perfect (the reroll, § "Chaos reroll") | A rare item whose one unfractured modifier is a non-target, and a missing target the orb can add. | That modifier goes, then one random modifier is added: never of a family that stays, possibly of the removed one's family, on a side with a free slot once the removal is made. | `chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
 | `chaos-orb`, Greater, Perfect (a state-ordered add since 1.0.2, § "Regal, Alchemy and Chaos in state order") | A rare item whose every modifier that is not fractured is a non-target, and a missing target the orb can add whichever of them it removes; or, since 1.0.3, a rare item whose only modifier is fractured, and a missing target of another family on a side with a free slot. | One of those modifiers goes, then one random modifier is added by the reroll's rules. Beside a lone fractured modifier nothing goes: one random modifier is added on a side with a free slot (`chaos-only-fractured-adds`), and a listed Chaos Orb's odds there are the add's alone. | `chaos-replacement-family`, `chaos-replacement-side`, `chaos-only-fractured-adds`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
 | `fracturing-orb` (listed blueprints and `chaos-reroll-fracture-first`) | A rare item with no fractured modifier and at least four explicit modifiers that are not desecrated and not unrevealed (the Mark of the Abyssal Lord counts among them). | No slot changes: one of those modifiers, picked at random, becomes fractured. Its odds for a target are the targets among them over their number (equal chance each is how "random" is read here; the simulator's 200 tries fell 50, 51, 44 and 55). The mark is one of the modifiers it may pick, so where the item holds it the odds are still the targets over the pool: one target among the mark and three others is 1 in 4. A Forgemark or Bloodmark is another thing: it is neither counted among the four nor in the pool. | `fracture-four-mods`, `desecrated-unfracturable`, `unrevealed-unfracturable`, `fracture-count-excludes-unfracturable`, `abyss-mark-fracturable`, `bench-mark-unfracturable`, `fracture-equally-likely`, `fracture-any-class` |
-| A Forgemark currency (Crimson, Sanguine and Sovereign Iron; Scarlet, Incurable and Undying Hide; Vermilion, Auric and Eternal Gold; Raw Bloodstone), since 2026-12-22 | A magic or rare item (that a Magic one will do is measured for a Bloodmark only), of the currency's classes and at an item level it works on (§ "Marks as recovery"), with no fractured modifier. | No slot count changes: a modifier the player chooses becomes a Forgemark in its own slot, and a desecrated or crafted place it held is free at once. An item holds any number. Built and tested, never planned by a shipped route: how the game copies a Forgemark is not measured. | `bench-mark-frees-place`, `bench-mark-fills-slot`, `bench-mark-limits` |
+| A Forgemark currency (Crimson, Sanguine and Sovereign Iron; Scarlet, Incurable and Undying Hide; Vermilion, Auric and Eternal Gold; Raw Bloodstone), since 2026-12-22 | A magic or rare item (a Magic one measured, a Rare one not), of the currency's classes and at an item level it works on (§ "Marks as recovery"), with no fractured modifier. | No slot count changes: a modifier the player chooses becomes a Forgemark in its own slot, and a desecrated or crafted place it held is free at once. The modifier is gone the moment it is marked, its effect and tags with it (measured for a Forgemark of the bare wording). An item holds any number. | `bench-mark-frees-place`, `bench-mark-fills-slot`, `bench-mark-limits`, `forgemark-grade-wording` |
 | A Bloodvial (of Komaki, Eldra, Rithva, Sevira), since 2026-12-22 | The same, at item level 65 or above, a suffix to replace, and no Bloodmark on the item. | The same: the chosen suffix becomes a Bloodmark. | `bench-mark-frees-place`, `bench-mark-fills-slot`, `bench-mark-limits` |
-| The Forgemaster's Bench (`forge`), since 2026-12-22 | An item that holds a Forgemark or Bloodmark. | No slot count changes: every mark becomes at once a fractured modifier, not crafted, in its own slot. A Forgemark's comes from its side's ordinary pool; a Bloodmark's is a Bloodforged modifier. Nothing on the item can be marked afterwards. The bench is no catalogue item, and whether it charges anything is not established, so no cost is counted. | `forge-marks-fractured`, `forgemark-ordinary-pool`, `bench-mark-limits` |
+| The Forgemaster's Bench (`forge`), since 2026-12-22 | An item that holds a Forgemark or Bloodmark. | No slot count changes: every mark becomes at once a fractured modifier, not crafted, in its own slot. A plain, Greater or Perfect Forgemark's is random, from its side's ordinary pool; an Upgrading Forgemark's is the modifier it replaced, one tier higher; a Bloodmark's is one of the class's Bloodforged modifiers. Nothing on the item can be marked afterwards. The bench is no catalogue item, and whether it charges anything is not established, so no cost is counted. | `forge-marks-fractured`, `forgemark-ordinary-pool`, `forge-upgrading-one-tier`, `bloodforged-pool`, `bloodforged-vial-split`, `bench-mark-limits` |
 | Perfect and special essences (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach): the essence swap (engine-only in state order) | A rare item, a modifier the removal may take, and room on the added modifier's side once the removal is made. | Like a Chaos Orb whose added modifier is chosen: one modifier goes, then the essence's modifier is added on its side. Essence of the Breach's modifier arrives fractured as well as crafted, so nothing removes it and no later crafted currency fits the item. The removal is taken from the Crystallisation omen's side; with no omen, from the side the essence's modifier belongs to when that side is full; otherwise from either side. It may take any modifier that is not fractured, the Abyss mark and desecrated ones included (they are exclusions of a Fracturing Orb only). Certain when every modifier it may take is a non-target. With a modifier of its modifier's family on the item, the conflict value decides (§ "Swap currency and modifier conflicts"): refused as shipped; forced, the removal is that modifier. With a crafted modifier on the item it is refused. | `essence-magic-to-rare`, `one-crafted-one-desecrated`, `side-crystallisation`, `crystallisation-special-essences`, `essence-full-side-removal`, `essence-takes-desecrated`, `fractured-not-removed`, `removal-equally-likely`, `breach-contempt-fractured-crafted`, `swap-family-refused`, `crafted-second-refused`, `family-excludes` |
 | An alloy (listed blueprints, and state order's safe swap) | A rare item with no crafted modifier and a modifier the removal may take. | Like the essence swap: one modifier goes, from the Crystallisation omen's side when one is active, else from its modifier's side when that side is full, then the alloy's crafted modifier is added on its side. A conflict is decided as for the essence swap. | `alloy-counts-as-crafted`, `side-crystallisation`, `fractured-not-removed`, `essence-full-side-removal`, `swap-family-refused`, `crafted-second-refused` |
 | A liquid emotion (listed blueprints, and state order's safe swap) | A rare jewel with no crafted modifier and a modifier the removal may take. | Like the alloy. Potent Liquid Contempt and Ancient Potent Liquid Contempt (a Time-Lost jewel for the Ancient one): the liquid's modifier is fractured, crafted, and allows one modifier more on the side it is not on. Nothing takes it off again, so the extra slot stays, the liquid's own slot stays used, and no later liquid emotion or other crafted currency fits the jewel. | `breach-contempt-fractured-crafted`, `one-crafted-one-desecrated`, `fractured-not-removed`, `swap-family-refused`, `crafted-second-refused` |
@@ -352,10 +390,12 @@ blueprints that use them, for the engine's state-ordered essence swap
 (§ "Certain removals first"), and for the two chaos reroll blueprints,
 which use the Fracturing Orb and the Chaos Orb reroll (§ "Chaos reroll").
 A mark currency and the Forgemaster's Bench reach seven state-ordered
-routes through one step each since 2026-12-22 (§ "Marks as recovery").
+routes since 2026-12-22, through the recovery mark step and the forge step
+(§ "Marks as recovery") and through the last-resort mark step (§ "The
+last-resort mark").
 The model has those two, the safe swap, the fluxes, the Regal, Alchemy
-and plain Chaos steps, and the mark and the forge, and none of the rest. An alloy's modifier counts as the item's one
-crafted modifier (`alloy-counts-as-crafted`), and a hybrid modifier takes
+and plain Chaos steps, and the marks and the forge, and none of the rest. An
+alloy's modifier counts as the item's one crafted modifier (`alloy-counts-as-crafted`), and a hybrid modifier takes
 one slot (`hybrid-one-slot`), so the accounting above already counts it as
 one modifier.
 
@@ -378,13 +418,19 @@ hold:
      desecrated modifier;
    - `reveal`: an unrevealed modifier is on the item;
    - `remove-unwanted`: a side is blocked;
-   - `remove-desecrated`: a desecrated modifier is on the item;
+   - `remove-desecrated`: a desecrated modifier is on the item (where every
+     missing target is awaited, only on an awaited target's side: § "The
+     last-resort mark");
    - `convert` (since 1.0.2): a missing target it can place is a plain
      resistance one of its fluxes makes (§ "A flux in state order");
    - `mark` (since 2026-12-22): the marks switch is on and the item holds a
      missed modifier (§ "Marks as recovery");
+   - `last-resort` (since 2026-12-22): the craft's last resort is on and a
+     target is missing (§ "The last-resort mark" and § "A Bloodforged target"
+     hold the rest of its conditions);
    - `forge` (since 2026-12-22): the item holds a Forgemark or Bloodmark
-     and no target is missing (§ "Marks as recovery");
+     and no target is missing (§ "Marks as recovery"), or every missing one is
+     awaited (§ "The last-resort mark");
 4. its side rule finds a side (below; a step without `side` needs none);
 5. it can be taken: an alternative fits (below), and for an add, a fill or
    an essence a free slot exists where the action lands; for a desecration
@@ -394,8 +440,12 @@ hold:
 The **next step** is the first candidate in file order, unless § "Certain
 removals first" moves a later one ahead of it, and leaving out a
 `remove-desecrated` step that waits (§ "A wrong reveal waits for the
-same-side exalt"). With no target missing no step is picked but the
-`forge` step, on an item that still holds a Forgemark or Bloodmark. With
+same-side exalt"). Two steps are not picked by file order: `swap` (§ "Safe
+swaps") and `mark-last-resort`, which is asked last, once the pick without it
+is known (§ "The last-resort mark"). With no target missing no step is picked
+but the `forge` step, on an item that still holds a Forgemark or Bloodmark.
+With a Bloodforged target the only one missing, no step is picked but
+`mark-last-resort`, `fill-to-mark` and `forge` (§ "A Bloodforged target"). With
 none, the
 craft is **done** when no target is missing, and otherwise **stuck**, and
 the guide names each step's reason (guard false, goal met, no side, no free
@@ -414,6 +464,10 @@ as the item allows it: `essence` on a magic item, to the first missing
 target in target order that an unblocked essence adds; `hardest` while a
 target is missing. A binding whose target is later placed stays made, and
 the step it binds then has its goal met.
+
+No binding is ever made to a Bloodforged target, and each reads the missing
+targets without it, so the last ordinary target is still the last one
+(added 2026-12-22). An awaited target counts as missing here.
 
 `last-remaining` in state order (added 2026-10-30) is made afresh before
 every pick, on the item as it stands: to the one missing target when
@@ -454,6 +508,7 @@ chaos reroll adds `fractured` and `fracture_fits` (§ "Chaos reroll").
 | `close` | The closable side. |
 | `blocked` | The blocked side; with two, the larger deficit (need - free) first, ties to the side of the first missing target in target order. |
 | `unwanted` | A side holding a removable non-target: one whose unfractured modifiers are all non-targets first, then the one with more removable non-targets, ties to the prefix side (§ "Chaos reroll"). |
+| `to-mark` | The suffix side, where a Bloodforged target needs a suffix to mark (§ "A Bloodforged target"); otherwise none. |
 
 `side-omen` resolves to the currency's Sinistral omen on the prefix side
 and its Dextral omen on the suffix side. On an Exalted Orb of any grade
@@ -733,7 +788,8 @@ implement them.
   - an `alchemy` step right after `transmute` in the same three, guarded
     to a normal item: taken where no transmutation fits;
   - a `chaos` step as the last step of `rare-clean-then-slam` and
-    `close-a-side` (but for the `forge` step, since 2026-12-22), guarded to a rare item: taken where no exalt or
+    `close-a-side` (but for `mark-last-resort`, `fill-to-mark` and `forge`,
+    since 2026-12-22), guarded to a rare item: taken where no exalt or
     earlier step fits.
 
   None of them has the goal `reroll`, which the route order reads.
@@ -925,31 +981,38 @@ the desecrated or crafted place that modifier held (`bench-mark-frees-place`,
 simulator (Craft of Exile 2), not measured in game), so a missed reveal or a
 missed essence can be tried again without being removed first. The mark stays
 in its slot until the Forgemaster's Bench turns it into a finished, fractured
-modifier. The facts are the `bench-mark-`, `forge-` and `forgemark-` rows of
-§ "Facts", with `swap-removal-takes-mark` and `whittling-beside-mark`; when a
-route marks, and what, is our rule. These marks are not the Mark of the
-Abyssal Lord.
+modifier. The facts are the `bench-mark-`, `forge-`, `forgemark-` and
+`bloodforged-` rows of § "Facts", with `swap-removal-takes-mark` and
+`whittling-beside-mark`; when a route marks, and what, is our rule. These
+marks are not the Mark of the Abyssal Lord. This section is the recovery
+mark, which frees a place and loses nothing the craft wanted. Marking an
+unwanted modifier for the forge's roll is § "The last-resort mark".
 
-**The marks switch.** One boolean per craft, off by default. With it off no
-mark step is ever a candidate, and an item without a mark is planned as it
-was before this section. The player turns it on for one craft while guiding.
-The forge step does not read it.
+**The marks switch.** One boolean per craft, off by default. With it off
+`mark-missed` is never a candidate, and an item without a mark is planned as
+it was before this section. The player turns it on for one craft while guiding.
+The forge step does not read it, and it is not the last-resort switch: each is
+turned on by itself.
 
 **Which blueprints carry the steps.** The seven state-ordered ones that never
 need a fractured modifier: `body-armours-single-prefix`, `chaos-reroll`,
 `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`,
 `rare-clean-then-slam` and `weapons-physical-generic`.
-`fractured-essence-swap` and `chaos-reroll-fracture-first` carry neither,
+`fractured-essence-swap` and `chaos-reroll-fracture-first` carry none of them,
 because no mark goes on an item with a fractured modifier
 (`bench-mark-limits`), and no listed blueprint does.
 
 | Step | Goal | Bind, `when`, side, guard | Alternative | Where it is listed |
 |---|---|---|---|---|
 | `mark-missed` | `mark` | none | the placeholder `mark` | directly before the `remove-desecrated` step (`light` or `light-last`) |
+| `mark-last-resort` | `last-resort` | none | the placeholder `mark` | directly before `fill-to-mark`; not picked by file order (§ "The last-resort mark") |
+| `fill-to-mark` | `fill` | side `to-mark` | `exalted-orb`, `greater-exalted-orb`, `perfect-exalted-orb`, each with `side-omen`; then `orb-of-augmentation`, `greater-orb-of-augmentation`, `perfect-orb-of-augmentation` | directly before `forge` (§ "A Bloodforged target") |
 | `forge` | `forge` | none | the placeholder `forge`, the Forgemaster's Bench | last |
 
-**A mark step is a candidate** on the item as it stands when all of these
-hold:
+The four go together: a blueprint carries all of them or none.
+
+**The recovery mark step, `mark-missed`, is a candidate** on the item as it
+stands when all of these hold:
 
 1. The marks switch is on.
 2. No modifier on the item is fractured (`bench-mark-limits`).
@@ -960,7 +1023,7 @@ hold:
    a fractured modifier, another mark, an unrevealed modifier (the route
    reveals it first), the modifier Essence of the Abyss adds (not tried), or
    an ordinary modifier, whose marking would free nothing. The game lets the
-   player choose any modifier; this limit is ours.
+   player choose any modifier; this limit is the recovery mark's, and ours.
 4. A **mark currency fits** the modifier (below).
 5. Its side keeps room: with the modifier marked, the side is not blocked
    (§ "Slot accounting"). A mark frees a place, never a slot.
@@ -986,46 +1049,106 @@ away from the mark.
 its side, by the rules of § "Slot accounting". The record names goal `mark`,
 the modifier's side and the currency the placeholder resolved to.
 
-**Which mark currency fits.** The first in this order that names the item's
-class, works at its item level (an unknown item level fits none that has a
-limit), may replace a modifier on that side, is not on the player's blocked
-list and can be read back from the item:
+**Which mark currency fits.** One that names the item's class, works at its
+item level (an unknown item level fits none that has a limit), may replace a
+modifier on that side and is not on the player's blocked list. The recovery
+mark takes the first that fits in this order. What it becomes does not matter,
+so the lowest Forgemark grade comes first, and a Bloodvial last:
 
-| Currency | Classes | Minimum modifier level | Item level |
-|---|---|---|---|
-| `sovereign-iron`, `sanguine-iron`, `crimson-iron` | the 14 weapon classes (Sceptres and Talismans among them) and Quivers | 50, 35, none | `crimson-iron`: at most 64 |
-| `undying-hide`, `incurable-hide`, `scarlet-hide` | the armour classes, Foci and Belts | 50, 35, none | `scarlet-hide`: at most 64 |
-| `eternal-gold`, `auric-gold`, `vermilion-gold` | Amulets, Rings | 50, 35, none | `vermilion-gold`: at most 64 |
-| `raw-bloodstone` | Jewels | none | no limit |
-| `bloodvial-of-komaki` | Bows, Crossbows, Daggers, One Hand Maces, One Hand Swords, Quarterstaves, Spears, Staves, Talismans, Traps, Two Hand Maces, Two Hand Swords, Wands | (a Bloodmark) | at least 65 |
-| `bloodvial-of-eldra` | Body Armours, Boots, Gloves, Helmets | (a Bloodmark) | at least 65 |
-| `bloodvial-of-rithva` | Amulets, Rings | (a Bloodmark) | at least 65 |
-| `bloodvial-of-sevira` | Amulets, Belts | (a Bloodmark) | at least 65 |
+| Currency | Classes | Grade | Minimum modifier level | Item level |
+|---|---|---|---|---|
+| `crimson-iron`, `sanguine-iron`, `sovereign-iron` | the 14 weapon classes (Sceptres and Talismans among them) and Quivers | plain, Greater, Perfect | none, 35, 50 | `crimson-iron`: at most 64; `sanguine-iron`: at least 35; `sovereign-iron`: at least 50 |
+| `scarlet-hide`, `incurable-hide`, `undying-hide` | the armour classes, Foci and Belts | plain, Greater, Perfect | none, 35, 50 | `scarlet-hide`: at most 64; `incurable-hide`: at least 35; `undying-hide`: at least 50 |
+| `vermilion-gold`, `auric-gold`, `eternal-gold` | Amulets, Rings | plain, Greater, Perfect | none, 35, 50 | `vermilion-gold`: at most 64; `auric-gold`: at least 35; `eternal-gold`: at least 50 |
+| `raw-bloodstone` | Jewels | plain | none | no limit |
+| `bloodvial-of-komaki` | Bows, Crossbows, Daggers, One Hand Maces, One Hand Swords, Quarterstaves, Spears, Staves, Talismans, Traps, Two Hand Maces, Two Hand Swords, Wands | (a Bloodmark) | none | at least 65 |
+| `bloodvial-of-eldra` | Body Armours, Boots, Gloves, Helmets | (a Bloodmark) | none | at least 65 |
+| `bloodvial-of-rithva` | Amulets, Rings | (a Bloodmark) | none | at least 65 |
+| `bloodvial-of-sevira` | Amulets, Belts | (a Bloodmark) | none | at least 65 |
 
 - A Bloodvial replaces a suffix only, and only while the item holds no
   Bloodmark. A Forgemark goes on either side, and an item holds any number
   (`bench-mark-limits`).
+- A Greater currency needs item level 35 and a Perfect one item level 50,
+  the minimum modifier level of the mark each leaves. That a currency with a
+  Minimum Modifier Level cannot be used on an item whose item level is below
+  it is documented (https://poe2db.tw/us/Minimum_Modifier_Level, fetched
+  2026-10-28); that this holds for the currencies that place these marks is
+  our reading, not measured. The upper limit of the plain currencies is
+  `bench-mark-limits`'s (simulator).
+- While a Bloodforged target is missing, a recovery mark never takes a
+  Bloodvial: the item's one Bloodmark is that target's.
+- A last-resort mark reads the same table the other way round, the highest
+  grade first (§ "The last-resort mark").
 - The classes are read from poe2db's item texts (documented, fetched
   2026-12-17): which class counts as a weapon or as armour is our reading,
   the one the bones use, and a vial's classes are its group's less those
   poe2db lists no Bloodforged modifier for.
-- **Read back**: a Bloodmark's copy is measured for Rithva's vial, on one
-  Magic amulet. That the other three copy in the same form is not measured:
-  it is the owner's reading, and the reader takes any other form for no mark.
-  A mark placed on a desecrated or a crafted suffix, which is where these
-  routes place one, replaces the modifier whole and keeps nothing of what it
-  was (the owner, 2026-12-22, from play; no copy of such an item is kept),
-  so its header is the same plain one. How the game copies a
-  Forgemark is not established, so the helper could not follow the item
-  after one, and **no shipped route plans a Forgemark**. The rules for them
-  are built and tested behind a test-only switch (the model: a case's
-  `forgemarks`). Where only a Forgemark would fit, the mark step does not
-  fit, and that is its reason.
-- Sanguar Resin, Thread and Oil and Bloodstone of Sevira are in no route.
+- Sanguar Resin, Thread and Oil (the Upgrading Forgemark's currencies) and
+  Bloodstone of Sevira are in no route.
+
+**Read back.** A mark copies as a modifier with an empty affix name, over one
+line that names it:
+
+| Line | Mark | Known as |
+|---|---|---|
+| `Forgemark — Unscalable Value` | a plain Forgemark; above the item level its class's plain currency works at, a Forgemark whose grade is not known ("A grabbed mark", below) | the wording measured, on the prefix of one Magic sword; the grade inferred (below) |
+| `Upgrading Forgemark — Unscalable Value` | an Upgrading Forgemark | measured, on the suffix of the same sword |
+| `Greater Forgemark — Unscalable Value`, `Perfect Forgemark — Unscalable Value` | a Forgemark of that grade | assumed, not measured (`forgemark-grade-wording`) |
+| `Bloodmarked by Rithva — Unscalable Value` | a Bloodmark of the Bloodvial of Rithva | measured, on one Magic amulet |
+| the same with Komaki, Eldra or Sevira | a Bloodmark of that vial | the owner's reading, not measured |
+
+- That the bare wording is the plain grade's is inferred, not measured:
+  which currency was used was not said. The inference rests on the sword's
+  item level, 24. poe2db documents that a currency with a Minimum Modifier
+  Level cannot be used on an item whose item level is below it, and gives a
+  Greater Forgemark the minimum 35 and a Perfect one 50
+  (https://poe2db.tw/us/Minimum_Modifier_Level, fetched 2026-10-28 for the
+  rule, 2026-12-17 for the rule and the two marks), so neither could have been
+  put on this sword. That the rule holds for the currencies that place those
+  two marks is our reading. What the forge made of the mark, a modifier of
+  modifier level 16 in poe2db's data, does not tell the grades apart: a family
+  whose every reachable tier is below the minimum is excepted from it
+  (`currency-min-level`), and whether that carries to a Forgemark is not
+  established ("The forge's odds", below).
+  The sword does not show that the other two grades do not copy bare. One
+  that did would be read as plain at item level 64 or below, and on a Jewel
+  at any level, never as an unknown mark. Above item level 64 on any other
+  class its grade is not known.
+- The mark replaces the modifier whole and keeps nothing of what it was. That
+  is measured for a Forgemark of the bare wording on an ordinary modifier: the sword's
+  physical prefix was gone and its damage fell with it. On a desecrated or a
+  crafted modifier, which is where a recovery mark goes, it is the owner's
+  account from play of 2026-12-22, and no copy of such an item is kept.
+- **A grabbed mark**, one the item came with, is the same mark as one the
+  route placed. A Forgemark's line gives its grade, and the class's currency
+  of that grade gives its forge pool. An Upgrading Forgemark's line does not
+  say which modifier it stands for, so what it becomes cannot be named: its
+  forge outcome is `odds unknown`, with that reason. It is never a target and
+  never awaited.
+- **A bare `Forgemark` above item level 64** on a class whose plain currency
+  stops there, which is every class but Jewels, has an unknown grade (the
+  owner's decision, 2026-12-23): a plain Forgemark's currency does not work on
+  such an item, so the line may be a higher grade's that copied bare, and
+  which one is not guessed. No currency is named for it, its forge outcome is
+  `odds unknown` with that reason, no target awaits it, and the player is
+  asked to report the line. The item is not refused: the wording is a known
+  one, and the mark holds its slot and is forged like any other. The upper
+  limit is `bench-mark-limits`'s (simulator), and that it is the plain grade's
+  alone is our reading there. An unknown item level fits no currency that has
+  a limit, so there the grade is unknown too (model only: the engine refuses
+  an item without one). A plain Forgemark the route placed stays plain, since
+  its currency worked on the item. At item level 64 or below, and on a Jewel,
+  the bare line is read as plain.
+- **An unknown mark** is a modifier with an empty affix name whose line is
+  none of these. It is never read as the nearest known one. The item is
+  refused, and the refusal names the line, so that a wording this table does
+  not have is reported and not guessed. The model has no such item.
 
 **The forge step is a candidate** when the item holds at least one mark and
-no target is missing, whatever the switch says: an item that came with a
-mark still ends at the bench. While a target is missing it is not. Its hit is
+no target is missing, whatever the switches say: an item that came with a
+mark still ends at the bench. While a target is missing it is not, but for
+the awaited targets of § "The last-resort mark". Its hit is
 certain: every mark becomes a fractured non-target on its side at once
 (`forge-marks-fractured`), and the craft is done. Our rule is that the forge
 is last: afterwards the item holds a fractured modifier, so nothing on it can
@@ -1062,21 +1185,288 @@ check, in two shapes: one mark among four modifiers is 1 in 4 (48 and 53 of
   it stands: the marked modifier is gone, so its own family may come back,
   and every family still on the item is left out (`forgemark-ordinary-pool`,
   simulator). The weights and their label are the shipped ones.
+- An Upgrading Forgemark's result has unknown odds: which modifier it raises
+  is not in its text ("Read back", above).
+- A bare Forgemark's above item level 64, on any class but Jewels, has unknown
+  odds: its grade is not known, and with it the minimum modifier level of its
+  pool ("A grabbed mark", above). The reason quotes the line and names the
+  item level and the limit.
 - Two things are not established, and the basis says so. One is whether
   poe2db's exception for a family whose every tier is below the minimum
   (`currency-min-level`) carries to a Forgemark; the exalt's pool is taken as
   it is. The other is how marks forged together exclude each other, so each
-  is given as if forged alone.
-- A Bloodmark's result has unknown odds: the data holds no weights for
-  Bloodforged modifiers.
+  is given as if forged alone. The reading of the simulator in
+  `family-excludes` (every mark comes off, then each result is filtered
+  against the explicit modifiers then on the item) does not record whether a
+  result drawn earlier in the same forge counts as on the item.
+- A Bloodmark's result has unknown odds: no weights are known for Bloodforged
+  modifiers (`bloodforged-pool`). The step says how many the class has on this
+  variant, and how many of them its vial may give where that differs.
+
+**What a mark step says** (engine and app). A mark step, either kind, and the
+offer of either say that they are final: the named modifier is gone the moment
+it is marked; what the mark becomes at the forge, by kind (§ "What each
+crafting item does to the slots"); and that forging finishes every mark at
+once, that each result is fractured, and that nothing on the item can be
+marked again.
 
 **The parity file.**
 `apps/crafting-helper/crates/ch-engine/tests/items/slots/marks-cases.json`
 has the form of `cases.json`, and each case records the five of the seven
 blueprints the model has: the four v2 ones and `chaos-reroll`. A modifier may
 be a `mark` (`bloodmark` or `forgemark`), on the side it is listed on, and
-`crafted`. A case may turn the switch on (`marks`) and names the item's level
-(`item_level`). A difference is settled here, never by editing the file.
+`crafted`. A Forgemark names its `grade` (`plain`, `greater`, `perfect` or
+`upgrading`), and a Bloodmark may name its `vial`. A case may turn the switch
+on (`marks`) and names the item's level (`item_level`). A difference is
+settled here, never by editing the file.
+
+### The last-resort mark
+
+Added 2026-12-22. A Forgemark put on an unwanted modifier frees no slot
+(`bench-mark-fills-slot`), so on an ordinary modifier the only thing it buys
+is the forge's roll in that slot. That roll is random over the side's pool,
+and a miss leaves a fractured modifier there for good. The helper offers it as
+a last resort only: where a side is blocked and every other way out is blocked
+too or could take a target. The facts are those of § "Marks as recovery"; the
+rule is ours.
+
+**The last-resort switch.** One boolean per craft, `last resort`, off by
+default, beside the marks switch and independent of it. Only the player turns
+it on, by accepting the offer, or by choosing a Bloodforged target (§ "A
+Bloodforged target"). With it off, no last-resort mark is ever a candidate and
+no target is awaited, so every route is what it is without this section. A
+guide saved without the switch loads with it off.
+
+**The step.** `mark-last-resort`, goal `last-resort`, with the placeholder
+`mark`. The seven blueprints of § "Marks as recovery" carry it.
+`fractured-essence-swap`, `chaos-reroll-fracture-first` and the listed
+blueprints do not. It is not picked by file order. Before every pick, the
+route's **next step without it** is found first, by every other rule of this
+spec, a safe swap included. Then the last-resort step takes that step's place
+when all of these hold:
+
+1. Last resort is on.
+2. A target is missing that is neither awaited (§ "Slot accounting") nor
+   Bloodforged.
+3. No modifier on the item is fractured (`bench-mark-limits`).
+4. There is a **side to save**:
+   - **blocked**: there is no next step without it, and a side is blocked
+     (§ "Slot accounting"). This is where the player's blocked list has taken
+     every removal. With two such sides, the one the `blocked` side rule
+     names is tried first, then the other;
+   - **ruin**: the next step without it is a `remove-unwanted` step whose
+     chosen alternative has a target among what it may take: the side to save
+     is the one it resolved. Or it is a swap (§ "Safe swaps") whose random
+     removal has: the side to save is its target's, when that side is blocked.
+5. No missing target can go into a free slot of that side: no `add-wanted`
+   step (`swap` aside) and no `desecrate` step has its guard, its binding and
+   an alternative that fits, with a missing target of that side to place
+   there. A step with `side = "target"` and no binding is asked for that side.
+6. The side holds a **markable** modifier: one that is not a target at or
+   above its floor (a target already hit is never marked), not fractured, not
+   unrevealed, not a mark, and not the modifier Essence of the Abyss adds (not
+   tried). A desecrated or a crafted one may be marked.
+7. A Forgemark currency fits (§ "Marks as recovery", "Which mark currency
+   fits") whose forge pool on that side holds a missing target of that side
+   that is not awaited, with the markable modifier gone: the grade reaches a
+   tier at or above the target's floor, and no other modifier on the item
+   shares its family.
+
+**Which modifier, which target, which grade.** The pairs of a markable
+modifier and a missing target are tried in this order, and the first for which
+a currency fits is taken. First come the pairs that share a family, because
+such a modifier keeps its target out of every pool; then every other pair.
+Within each group, modifiers go in the item's order (fillers last) and targets
+in target order. For the pair, the highest grade that fits and holds the
+target is taken (Perfect, Greater, plain): the forge's roll is the point here,
+and a higher grade leaves the lower tiers out. A Bloodvial is never a last
+resort for an ordinary target, since a Bloodmark becomes a Bloodforged
+modifier only.
+
+**What does not start it.** It is never a candidate while a reveal, a certain
+removal or a recovery mark is the next step, nor while an add fits a free slot
+of the side to save. A Chaos reroll's own gamble does not start it either:
+neither its `reroll` nor its uncertain `remove-down` is a `ruin`, since their
+odds are what that route is. A full side whose only non-target is desecrated
+is not blocked by § "Slot accounting" (Omen of Light's modifier is not
+removable), so it does not start it.
+
+**Its hit is certain**: the modifier becomes a Forgemark in its own slot, and
+its target is awaited from then on. The record names goal `last-resort`, the
+side, the currency, `marked` (the modifier; a projected filler is written
+`filler`) and `awaits` (a list with the target it was marked for).
+
+**While targets are awaited** (§ "Slot accounting"):
+
+- No removal is made for an awaited target's sake. It is in no side's need, so
+  it blocks none. A safe swap aims at one only where its removal is certain,
+  never at the lowest loss, and a plain Chaos Orb never aims at one.
+- Where every missing target is awaited or Bloodforged, a `remove-desecrated`
+  step is a candidate only when a revealed desecrated non-target sits on the
+  side of an awaited target. Taking it is certain and leaves that target a
+  free slot to be tried in before the forge.
+- An add, a desecration or a reveal that fits a free slot still places it.
+
+**The forge with an awaited target.** The forge step is a candidate when the
+item holds a mark and every missing target is awaited. It is listed last, so
+it is taken only when no other step is a candidate. It has two outcomes:
+
+- **done**: every awaited target came. Each is on the item, fractured, in its
+  mark's slot, and every other mark is a fractured non-target;
+- **failed**: any of them did not. A fractured non-target holds the slot for
+  good, nothing on the item can be marked again, and the route plans nothing
+  more, as after any failed attempt.
+
+While guiding, a Bloodforged target adds a third result, one that could not
+be read (§ "A Bloodforged target", "A result that could not be read").
+
+With one awaited target the chance of done is the forge pool's: the target's
+tiers at or above its floor over the pool of its mark, with the weights' own
+label and `forgemark-ordinary-pool` in the basis. With another mark beside it,
+the chance is still its own mark's, as if forged alone, and the basis says so.
+That is a limit where two Forgemarks sit on the side of the one missing
+target: the chance shown is that of the first mark in the item's order that
+can become the target. The other mark's own chance to give it is not counted,
+so the number can be a lower grade's while a higher one sits beside it.
+With two or more awaited targets the chance is unknown: how marks forged
+together exclude each other is not established (§ "Marks as recovery", the
+forge's odds). The step records `awaits` (the
+awaited targets, in target order) and `miss`, `failed`; the projection follows
+the hit.
+
+**The offer** (engine and app). While a craft is guided with last resort off,
+the engine asks whether turning it on would make a last-resort mark the next
+step. If so the helper offers it. The offer names the modifier that would be
+marked, the currency, the target and the chance the forge gives it, what a
+miss leaves, and what every mark step says (§ "Marks as recovery"). It is made
+on a kept outcome while guiding, never while planning. Accepting turns last
+resort on for this craft, and the route is planned again from the item; every
+later last-resort mark of the craft is then a step with the same warning,
+without a second offer. Dismissing changes nothing. The helper never acts in
+the game.
+
+**The parity file.**
+`apps/crafting-helper/crates/ch-engine/tests/items/slots/last-resort-cases.json`
+has the form of `marks-cases.json` and records the same five blueprints.
+Beside its keys:
+
+- a case turns the switch on with `last_resort`;
+- a base-pool target may name its `forge_pool`: the Forgemark grades whose
+  pool on its side holds it at or above its floor, by tier and item level
+  alone (absent: all three). The model has no pools and no tiers, so the case
+  gives this; the family rule of condition 7 is the model's;
+- a Bloodforged target has `pool` `bloodforged` and may name its `vials` and
+  its `family` (§ "A Bloodforged target"; absent: it shares a family with
+  nothing, as every `Grants Skill` one does);
+- a case with the switch off may record the `offer` per blueprint: null, or
+  the `side`, `currency`, `marked` and `awaits` of the step it would make
+  next. The blueprint's start conditions are left out of it, as they are for a
+  craft in progress (§ "A better route while guiding", the remainder).
+
+### A Bloodforged target
+
+Added 2026-12-22. A Bloodforged modifier can be a craft's target. Only a
+Bloodmark and the forge place it: never an add, a desecration, an essence or a
+swap. The facts are `bloodforged-pool`, `bloodforged-vial-split`,
+`family-excludes` and the marks' own; the rule is ours.
+
+**When it can be chosen** (engine and app). The item's class and variant list
+it, the item level is known and at least 65, and no other Bloodforged target
+is chosen, because an item holds one Bloodmark. No other chosen target shares
+its family either: the two can never be on one item (`family-excludes`), and
+the picker names the other one. It is a suffix target with no floor: there are
+no tiers. An item that already holds it, forged, has the target hit. An item
+with any other fractured modifier cannot reach it, and the picker says why.
+Choosing it turns the craft's last resort on, since no route to it exists
+otherwise; the picker says before the craft starts that it needs a Bloodmark
+and that forging is final.
+
+**Marked last.** The `mark-last-resort` step marks for it when all of these
+hold:
+
+1. Last resort is on and the Bloodforged target is missing and not awaited.
+2. Every other target is on the item or awaited, and no other step is a
+   candidate.
+3. No modifier on the item is fractured, and it holds no Bloodmark.
+4. A vial fits: it names the class, the item level is at least 65, it is not
+   blocked and it gives the target (below). And the forge can give it: no
+   other target shares its family, and no modifier on the item does, but for
+   one markable suffix at most ("A modifier of its family", below).
+5. The suffix side holds a markable modifier (§ "The last-resort mark",
+   condition 6). The one that shares the target's family is taken where there
+   is one; otherwise the first in the item's order, fillers last.
+
+An awaited target may still be missing at condition 2, because one forge
+finishes every mark: a Bloodmark could not follow it.
+
+**A modifier of its family.** The forge never gives a modifier that shares a
+family with one still on the item (`family-excludes`, simulator (Craft of
+Exile 2), not measured in game), so beside such a modifier the chance is zero,
+not unknown, and no mark is made for it. An unwanted suffix of the family is
+the one to mark, because the mark takes it off the item and holds no family
+itself. On an amulet the target `+# to Level of all Warcry Skill Gems` meets
+this: the ordinary suffixes to the level of all Melee, Minion, Projectile,
+Spell and Trap Skills and the desecrated one to the level of all Skills are of
+its family. Where the modifier in the way cannot be the one marked (a target,
+a prefix, the suffix Essence of the Abyss adds, or a second one of the family),
+condition 4 does not hold: nothing is marked or filled for the target, and the
+step's reason names the modifier and says that the forge cannot give the
+target while it is on the item. With the target the only one missing that is a
+route that cannot finish. The route takes no removal for it ("What else is
+picked", below). If the player takes the modifier off, the route is planned
+again from the item. A Bloodmark already on the item beside such a modifier
+awaits nothing (§ "Slot accounting", "Awaited"), so the forge is no candidate
+there either.
+
+**Which vial.** Outside Amulets a class takes one vial. On an amulet the
+target decides, by `bloodforged-vial-split` (simulator (Craft of Exile 2), not
+measured in game): a target only one vial gives refuses the other, and with
+that vial blocked the reason names it. A target either vial gives takes
+whichever is not blocked; with both open it takes the one poe2db's tags point
+to, and catalogue order (Rithva, then Sevira) when it has both tags. The step
+names the fact in its basis. In a case, a target's `vials` lists the vials
+that give it, the preferred one first (absent: the class's, in catalogue
+order). A Bloodmark already on the item awaits the target only when its vial
+gives it and nothing else on the item shares the target's family.
+
+**No suffix to mark.** A Bloodvial replaces a suffix, so there must be one.
+Where conditions 1 to 4 hold, the suffix side holds no markable modifier and
+has a free slot, the side rule `to-mark` resolves to the suffix side and the
+`fill-to-mark` step adds any suffix there, which is then marked. Without
+`side-omen`'s Dextral Exaltation an exalt could land on the prefix side, so
+where the omen would be named and is blocked the step does not fit. An
+augmentation serves a Magic item. With no free slot either, the target cannot
+be reached, and the step's reason says that a Bloodvial replaces a suffix and
+the item has none to give.
+
+**What else is picked.** While the Bloodforged target is the only one missing,
+only `mark-last-resort`, `fill-to-mark` and `forge` are picked: nothing else
+could bring it, and a removal or a reveal would only risk what is there.
+
+**The forge** is a candidate as § "The last-resort mark" has it, and so are
+its two outcomes: a miss is a failed craft. Its chance is `odds unknown`. The
+reason names that no weights are known for Bloodforged modifiers, and how many
+the vial may give on this class and variant (7 on an amulet, by the split).
+The simulator's weight is the placeholder 1, and a count of its results is not
+a chance either. So the route's chance is unknown from that step, and its cost
+is the partial total up to it.
+
+**A result that could not be read** (engine only; the model has no such item).
+The game's copy is measured for one Bloodforged modifier only, so what the
+Bloodmark became may be the target in a wording the data does not have. Where
+the target is not on the item and a fractured modifier that joins no data came
+on its side, the target is not called missed:
+
+- no other awaited target was missed: the outcome is an unexpected change, and
+  the guide stops to plan again. Its reason quotes the modifier as copied, name
+  and lines, with the target's beside them, says that whether it is the target
+  is not known, and asks for a report;
+- another awaited target was missed too: the craft has failed, as above, and
+  that reason stands second.
+
+**A blueprint without the steps** cannot place a Bloodforged target and offers
+no route to one: in state order it is `route-cannot-finish`, `no-candidate`,
+in listed order `bloodforged-target-unplaced` (§ "Rejections").
 
 ### Rejections
 
@@ -1085,6 +1475,10 @@ the engine serialises it (`kind`, kebab case):
 
 1. `class-not-covered`: the blueprint does not name the item's class.
 2. `no-start-fits`: no `[[start]]` alternative holds.
+   - `bloodforged-target-unplaced` (2026-12-22; listed order only, and the
+     engine's only): a Bloodforged target is missing, and no listed blueprint
+     has a mark and a forge step. It is the first check after the start,
+     before any step is picked.
 3. `targets-exceed-slots` (new): a side's targets alone exceed its Rare cap
    (the item's own rare limit, § "Slot accounting").
    - `fractured-slot-used` (2026-12-17; the chaos reroll blueprints only):
@@ -1117,9 +1511,9 @@ the engine serialises it (`kind`, kebab case):
    data, so a magic level-82 boot with T3 movement speed as a target is
    rejected and one with T2 is not).
 
-`every-alternative-blocked`, `no-alternative-fits` and `cannot-bind` stay
-listed order's; in state order a step they would describe is simply not a
-candidate.
+`every-alternative-blocked`, `no-alternative-fits`, `cannot-bind` and
+`bloodforged-target-unplaced` are listed order's; in state order a step they
+would describe is simply not a candidate.
 
 ### Listed order (the baseline only)
 
@@ -1169,8 +1563,10 @@ takes if each one hits, starting from the item as it stands:
      first modifier its removal may take (prefixes first, fillers last)
      and places its first aim (§ "Regal, Alchemy and Chaos in state
      order", added 2026-12-19).
-   - a mark step turns its missed modifier into a mark in place; a forge
-     turns every mark into a fractured non-target in place. In every order
+   - a mark step, either kind, turns its modifier into a mark in place; a
+     forge turns every mark into a fractured modifier in place, the awaited
+     target where one awaited it (its hit, § "The last-resort mark") and a
+     non-target otherwise. In every order
      above that ends "fillers last", a Forgemark or Bloodmark comes after
      the fillers (§ "Marks as recovery", added 2026-12-22).
 4. Repeat from 1.
@@ -1459,7 +1855,8 @@ blueprint names (fewest first), then by load order (file name).
 `rare-clean-then-slam`'s steps (§ "The last-target desecration"). `swap`
 is placed by § "Safe swaps", not by file order. Since 2026-12-22
 `chaos-reroll` alone also has `mark-missed` before its `light-last` and
-`forge` as its last step (§ "Marks as recovery").
+`mark-last-resort`, `fill-to-mark` and `forge` as its last steps (§ "Marks as
+recovery").
 
 **The three starts.**
 
@@ -1575,7 +1972,8 @@ reads them):
 | `reroll` | `repeat` |
 | an add with an Exalted Orb, Augmentation or Transmutation | `filler` |
 | a reveal | `wrong-reveal` |
-| a fill, a desecration, a magic-to-rare essence, a mark step, the forge | `none` |
+| a fill, a desecration, a magic-to-rare essence, a mark step, a last-resort mark step, the forge with no awaited target | `none` |
+| the forge with an awaited target | `failed` |
 
 `hit` is `done` on the last step of a complete route, `split` on a
 removal that splits into outcomes (§ "Safe swaps"; the record is defined
@@ -1780,7 +2178,8 @@ as before.
   state with the lowest chance of losing a target, the earliest on a tie;
   any other blueprint does not take it, and on one a state where an
   unrevealed desecrated modifier waits for its target is passed over
-  (above, "Only where it is certain"). The walk stops, on
+  (above, "Only where it is certain"). An awaited target never takes the
+  lowest-loss state (§ "The last-resort mark"). The walk stops, on
   each outcome, at the first state where its target is no longer missing.
   On an outcome where it fits nowhere it is not taken, and the route goes
   on without it (a Chaos Orb loop for its target, say). Where it fits on
@@ -1878,8 +2277,14 @@ unknown (the step's odds are unknown).
   so the same holds for a route that reaches one (added 2026-12-19, §
   "Regal, Alchemy and Chaos in state order").
 - A manual step is certain and spends no counted currency.
-- A mark step and the forge are certain: a mark step spends one of its
-  currency, the forge no counted currency (added 2026-12-22).
+- A mark step, either kind, and a forge with no awaited target are certain: a
+  mark step spends one of its currency, the forge no counted currency (added
+  2026-12-22).
+- A forge with one awaited base-pool target ends the attempt either way: done
+  with the chance its forge pool gives, failed with the rest. With two or more
+  awaited targets, or a Bloodforged one, its odds are unknown, so the route's
+  chance is unknown and its uses are the partial total up to the forge, the
+  mark currencies among them (§ "The last-resort mark", added 2026-12-22).
 - A removal that takes a Forgemark or Bloodmark is followed like any other
   take of a non-target: the item goes on without the mark. It is not a
   failed attempt (§ "Marks as recovery", added 2026-12-22).
@@ -2168,16 +2573,18 @@ chance; and a lead line names it against the remainder, by both totals
 per finished item or by both chances.
 
 **The cost basis** (our rule; the prices are the cost spec's). The
-remainder and the alternatives are costed in the three units of
+remainder and the alternatives are costed as
 [`crafting-cost-spec.md`](crafting-cost-spec.md) § "The cost in three
-units" with no base price for any of them: the item is already paid for,
+units" has it, each amount shown as one carried amount (its § "The cost as
+one carried amount"), with no base price for any of them: the item is already
+paid for,
 as the fractured-base note's costs also leave the base price out. Per
 finished item counts a failed attempt as starting again on a like item,
 the assumption § "Route chance and expected uses" states for the
 recommendation; the proposal states it beside its numbers. Under that
 assumption a failed try can always be repeated, so every column shows
 the least it can cost and its average to finish (the attempt over the
-chance), both in the three units. The least is one pass down the hit
+chance), each one carried amount. The least is one pass down the hit
 path, the route's projection, every step landing on its first use: each
 step's currency and its omens once, a manual step nothing, no miss, retry,
 fallback or restart (`ch_engine::cost::least_spend`). At a split removal
@@ -2491,7 +2898,11 @@ Invariants over every case and every route:
   first one's modifier is gone (§ "The side-only recovery loop").
 - What a forged Forgemark or Bloodmark becomes: the forge's weights are the
   engine's (§ "Marks as recovery", The forge's odds). The model forges a
-  mark into a fractured non-target and gives it no odds. It has no Mark of
+  mark into a fractured non-target, or into the target that awaited it, and
+  gives neither odds. Which grades hold a target, and which vials give a
+  Bloodforged one, a case says (`forge_pool`, `vials`). An unknown mark, the
+  picker's checks on a Bloodforged target and the words of an offer are the
+  engine's and the app's. The model has no Mark of
   the Abyssal Lord either, so that one is never marked is the engine's rule
   to hold.
 - Tiers, and so the `weak-magic-start` rejection (engine-only).

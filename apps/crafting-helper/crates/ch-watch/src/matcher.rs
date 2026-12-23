@@ -38,8 +38,9 @@
 //! the line under an unrevealed one ([`UNREVEALED_NOTE`]), is unreadable
 //! too: the tooltip draws an unrevealed modifier as glyphs OCR does not
 //! read, and what it draws of a fractured one is not established. Nor is how
-//! it draws a Forgemark or a Bloodmark not yet forged: an item that holds one
-//! (the item reader recognises only a Bloodmark) is unreadable, and after a
+//! it draws a Forgemark or a Bloodmark not yet forged: an item that holds one,
+//! or a mark in a wording the item reader does not know
+//! ([`Item::has_bench_mark`]), is unreadable, and after a
 //! step that leaves or forges one ([`StepChange::marks_or_forges`]) a read
 //! that is not the item unchanged is unreadable, never a change, since OCR
 //! may read the marked modifier as simply gone.
@@ -159,9 +160,10 @@ pub enum Unreadable {
     Cut,
     /// More than one tooltip carries the item's base type.
     SeveralTooltips,
-    /// An unrevealed or fractured modifier, or a Forgemark or Bloodmark on
-    /// the item or left or forged by the step: what the tooltip shows of one
-    /// is not established.
+    /// An unrevealed or fractured modifier, a Forgemark or Bloodmark on the
+    /// item or left or forged by the step, or a mark on the item in a wording
+    /// the item reader does not know: what the tooltip shows of one is not
+    /// established.
     NotEstablished,
     /// One of the item's explicit modifiers is not in the data, so whether
     /// the read is the item unchanged or changed cannot be told.
@@ -182,7 +184,7 @@ impl Unreadable {
             Unreadable::Cut => "the tooltip is cut by the window's edge",
             Unreadable::SeveralTooltips => "two tooltips carry the base type",
             Unreadable::NotEstablished => {
-                "an unrevealed or fractured modifier, or a Forgemark or Bloodmark"
+                "an unrevealed or fractured modifier, a Forgemark, a Bloodmark, or a mark in an unknown wording"
             }
             Unreadable::UnknownModifier => "a modifier of the item is not in the data",
         }
@@ -302,8 +304,8 @@ fn classify_boxes(
         .collect();
     // An unrevealed modifier shows as glyphs OCR does not read, so neither
     // an item that has one nor a tooltip that shows one can be read; what a
-    // fractured modifier or a Forgemark or Bloodmark looks like is not
-    // established.
+    // fractured modifier, a Forgemark, a Bloodmark or an unknown mark looks
+    // like is not established.
     let note = prepare(UNREVEALED_NOTE).masked;
     if headers.iter().flatten().any(|h| h.not_established)
         || item.has_unrevealed()
@@ -1239,6 +1241,8 @@ fn read_item(item: &Item, rarity: Rarity, reads: &[ReadMod]) -> Item {
                 unrevealed: false,
                 crafted: before.is_some_and(|m| m.crafted),
                 bloodmark: None,
+                forgemark: None,
+                unknown_mark: None,
                 header_line: None,
                 lines,
             }

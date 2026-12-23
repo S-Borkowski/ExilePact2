@@ -114,7 +114,8 @@ chosen:
   random, with its odds and no fallback line (the engine passed the
   whittle over by its own rule). Both branch lines say the next step is
   picked from the item (no route's start fits the full belt, and a step
-  missed).
+  missed). Since 1.0.5 its `last_resort_offer` stakes that modifier on the
+  missing prefix instead: the removal may take a target.
 
 Two craft states use the magic Heavy Belt of `ch-engine`'s relaxation
 tests (`crates/ch-engine/tests/items/relax/belt-magic-life.txt`,
@@ -253,22 +254,51 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
 
 Three views (since 1.0.4) guide a constructed ring
 (`crates/ch-app/tests/marks.rs`'s) on `rare-clean-then-slam`; no other view
-carries `mark_offer`, `mark_loss` or `forge`:
+carries `mark_offer`:
 
 - `craft-mark-offer.json`: the Well of Souls missed the last target, and the
   guiding view's `mark_offer` offers to turn the missed desecrated suffix
-  into a Bloodmark: what it frees, the step that uses the freed place, the
-  one line that no later step can take the Bloodmark if every step hits, the
-  bench and its
-  final warning, `cost_off` (the cost is off here; the pages' tests set the
-  two costs themselves) and the note. The guide stays on its step, and the
-  status line ends `A Bloodmark is offered in the helper's window.`
+  into a Forgemark (a Greater one: at item level 76 the plain grade's
+  currency does not fit): what it frees, the step that uses the freed place,
+  the one line that no later step can take the Forgemark if every step hits,
+  the bench, the engine's final `warning`, `cost_off` (the cost is off here;
+  the pages' tests set the two costs themselves) and the note. The guide
+  stays on its step, and the status line ends `A Forgemark is offered in the
+  helper's window.`
 - `craft-mark-step.json`: the offer taken: the craft's marks switch on, the
-  history cleared, the mark step (`Bloodvial of Rithva on …, which becomes a
-  Bloodmark; then grab the item`) the current one.
+  history cleared, the mark step (`Auric Gold on …, which becomes a Greater
+  Forgemark; then grab the item`) the current one, with its `mark_warning`.
 - `craft-forge.json`: a ring that holds its one target and a Bloodmark (the
-  measured line's form): the forge step, its `forge` the final warning and
-  one outcome, `odds unknown`.
+  measured line's form, named by the item's `mark`): the forge step, its
+  `forge` the final warning and one outcome, `odds unknown`.
+
+Five views since 1.0.5, the first three on another constructed ring of
+`marks.rs`'s, item level 82, on the same route:
+
+- `craft-last-resort-offer.json`: two slams filled the prefixes with one
+  target still missing, so the next step is an annulment that may take a
+  target, and the guiding view's `last_resort_offer` stakes the unwanted
+  prefix instead: Eternal Gold, the Perfect Forgemark it leaves, the forge's
+  chance of the target, what a miss leaves, the final warning, `cost_off` and
+  the note. The status line ends `A last-resort Forgemark is offered in the
+  helper's window.`
+- `craft-last-resort-step.json`: the offer taken: the last-resort switch on,
+  the history cleared, the mark step the current one with its `last_resort`
+  (the chance, its detail, the miss) and `mark_warning`.
+- `craft-forge-awaited.json`: the Forgemark on the ring (the Perfect one's
+  wording is assumed), named by its `mark`: the forge step, its target and
+  the odds of it, the warning and the miss line saying a miss ends the craft.
+- `craft-bloodforged-target.json`: planning a rare Jade Amulet with a mana
+  prefix and a Bloodforged modifier (`Grants Skill: Unleash`) as targets: the
+  `bloodforged` group with its note, every other row's reason, `odds unknown`
+  on each and on the chosen target, and the route that marks the cold
+  resistance suffix with a Bloodvial and forges, its chance unknown.
+- `grab-unknown-mark.json`: the marks ring with a suffix line that names a
+  mark in a wording the item reader does not know (`Grand Forgemark`, a made-up
+  one): refused, the line quoted and where to report it.
+
+A planning view of a class that has Bloodforged modifiers carries their
+group; one of a class that has none (quivers, jewels) leaves it out.
 
 Since 1.0.2 a planning view whose plan holds a route that begins with the
 Fracturing Orb carries the preview's `fracture_offer`: the orb on the item
@@ -386,16 +416,17 @@ against the Exalted Orb) for the hour to 18:00 UTC on 2026-12-17:
 The six `cost-*` views are the average cost (`crafting-helper-1-0-cost`):
 a start with *Show average cost* saved on whose open read a hand-written
 hour in which the default league traded every catalogue item with a feed
-id against the Exalted Orb at 3 Exalted Orbs each, 100 of each (none of it
-a market price), then an item planned on a route. Only with the switch on
+id against the Exalted Orb, the Chaos Orb at 8 Exalted Orbs, the Divine
+Orb at 100 and every other at 3, 100 of each (none of it a market price),
+then an item planned on a route. Only with the switch on
 does a route carry `cost`, a step `cost`, the recommendation `by_cost` and
 the planning view `base_price`; every other view lacks the fields
-(absent, not `null`).
+(absent, not `null`). Since 1.0.5 every cost is one amount carried between
+the orbs (`1 Divine, 5 Chaos, 4 Exalted`), its `amounts` the parts shown.
 
 - `cost-priced`: the ring with a fractured target on the Chaos reroll
-  route, which always finishes: `about <x> Exalted Orbs per attempt`
-  with the chance's label, each step's `about <x> Exalted Orbs on
-  average`, and the Perfect Chaos Orb (4 traded) marked thinly traded.
+  route, which always finishes: `9 Chaos, 2 Exalted per attempt`
+  with the chance's label, each step's (`3 Exalted on average`), and the Perfect Chaos Orb (4 traded) marked thinly traded.
   The four fluxes are blocked for this craft, so the route is the Chaos
   Orb loop (since 1.0.2 a flux would turn the Cold Resistance into the
   missing Fire one first).
@@ -403,12 +434,14 @@ the planning view `base_price`; every other view lacks the fields
   reroll routes priced, so the recommendation compares cost per finished
   item (`by_cost`), the base not counted.
 - `cost-base-price`: the same ring on the fracture-first route with a base
-  price of 5 typed: `about <y> Exalted Orbs per finished item with the
-  base at 5 Exalted Orbs`, counted in the comparison too, and the planning
+  price of 5 typed: `11 Chaos, 5 Exalted per finished item` with the base
+  in it, counted in the comparison too, and the planning
   view's `base_price` `5`.
 - `cost-partial`: the blocker's belt and route with Omen of Abyssal Echoes
-  in no market: `about <x> Exalted Orbs, not counting 1.1 Omen of Abyssal
-  Echoes (no price) and everything from step 4 (odds unknown)`.
+  and the Divine Orb in no market: `at least 1 Chaos, 5 Exalted per
+  attempt`, the detail `Not counting 1.1 Omen of Abyssal Echoes (no price)
+  and everything from step 4 (odds unknown).` and why the amount has no
+  Divine Orb (`No Divine Orb amount: …`).
 - `cost-no-trades`: the default league traded nothing that hour: no cost
   anywhere, the recommendation by uses as before, and `No prices: there
   were no trades in Conquerors of Wraeclast in the hour to …`.
@@ -416,8 +449,8 @@ the planning view `base_price`; every other view lacks the fields
   prices were read: the costs stay, and the stamp says `(prices from
   Conquerors of Wraeclast; the next open asks for Standard)`.
 - `cost-fractured-base` (since 1.0.2): the belt on the fracture-first
-  route, its cost in three units (`about <x> Exalted Orbs · <y> Chaos Orbs
-  · <z> Divine Orbs per finished item`: `amounts` one per orb, `basis`,
+  route, its cost as one carried amount (`10 Chaos, 6 Exalted per
+  finished item`: `amounts` one per part shown, `basis`,
   `at_least` false, and the `breakdown` rows with their uses, price and
   share), and the planning preview's `fractured_base`: the headline target
   (the hardest, by its trade weight) with its route and cost from a base
@@ -431,10 +464,9 @@ the planning view `base_price`; every other view lacks the fields
   `Cheaper` or `More likely and cheaper` as well as `More likely`.
   Every column carries the Cost row's two lines, `least` and
   `to_finish`: the current route (~85%) `If every step lands first time:
-  about 3 Exalted Orbs · 1 Chaos Orb · 1 Divine Orb` and `On average, to
-  finish: about 25 Exalted Orbs · …`; the alternative, which always
-  finishes, the same least and `On average, to finish: about 26 Exalted
-  Orbs · 8.8 Chaos Orbs · 8.8 Divine Orbs`, about one Exalted Orb dearer
+  3 Exalted` and `On average, to finish: 3 Chaos, 1 Exalted`; the alternative, which always
+  finishes, the same least and `On average, to finish: 3 Chaos, 2
+  Exalted`, about one Exalted Orb dearer
   to finish, so the alternatives are ranked by chance and it is marked
   `Most likely`.
 - `cost-better-route-fracture` (since 1.0.2): the proposal with a fracture
@@ -445,15 +477,17 @@ the planning view `base_price`; every other view lacks the fields
   every modifier on them a target at its tier and increased Evasion Rating
   missing: the slam landed Fire Resistance, the harder of its two aims.
   Both alternatives are `Cheaper` and ranked by cost, the cheapest
-  first: another route (about 25 Exalted Orbs per finished item), marked
+  first: another route (`3 Chaos, 1 Exalted` to finish), marked
   `Cheapest` and named by the lead line `Best: Another route from this
-  item, about 25 against about 222 Exalted Orbs per finished item.`, then
-  `"kind": "fracture"` (fracture Fire Resistance, about 144, with the
+  item, 3 Chaos, 1 Exalted against 2 Divine, 2 Chaos, 6 Exalted per
+  finished item.`, then
+  `"kind": "fracture"` (fracture Fire Resistance, `1 Divine, 5 Chaos, 4
+  Exalted`, with the
   gamble's `odds`, `text` and `detail`): three columns, every one always
   finishing (`chance` `certain`, `chance_words` `always finishes (misses
   are retried)`; the Fracturing Orb cannot miss here, every modifier it
-  may pick being a target). Their least is about 3, 9 and 6 Exalted
-  Orbs, each below its average to finish (222, 25, 144): every route has
+  may pick being a target). Their least is `3 Exalted`, `1 Chaos,
+  1 Exalted` and `6 Exalted`, each below its average to finish: every route has
   a step that can miss.
 - `cost-better-route-destructive` (since 1.0.2): a step whose miss ends
   the attempt, the cost on. Fracturing first (`chaos-reroll-fracture-first`)
@@ -467,10 +501,11 @@ the planning view `base_price`; every other view lacks the fields
   leaves two suffix slots for three suffix targets: the current column's
   `chance` and `chance_words` are both `~78%`, never `always finishes`, its
   `average_uses` count the Fracturing Orb 1.3 times to finish, and its
-  `least` (`about 27 Exalted Orbs · …`) is below its `to_finish`
-  (`about 192 Exalted Orbs · …`). The one alternative, another route
+  `least` (`4 Chaos`) is below its `to_finish`
+  (`1 Divine, 12 Chaos, 2 Exalted`). The one alternative, another route
   from the item (`always finishes (misses are retried)`, at least
-  about 21 and about 181 Exalted Orbs to finish), is `More likely and
+  `3 Chaos, 2 Exalted` and on average `1 Divine, 10 Chaos, 6 Exalted` to
+  finish), is `More likely and
   cheaper`, marked `Cheapest` (the
   boots of `tests/better_route.rs`
   `a_fracture_that_can_miss_onto_a_non_target_never_always_finishes`).

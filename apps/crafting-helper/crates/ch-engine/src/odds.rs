@@ -9,10 +9,11 @@
 //! bone's level 40 when the route's desecration takes one
 //! (`ancient-bone-reveal-level`).
 
-use ch_blueprint::catalogue::{self, Effect, OmenChange};
+use ch_blueprint::catalogue::{self, Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
 use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
 
+use crate::bloodforged;
 use crate::catalogue::data_entries;
 use crate::conflict;
 use crate::context::{item_rarity, kind_of, side_of, side_word, Ctx, ModInfo, Role, State};
@@ -147,7 +148,7 @@ fn reveal_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction) -> 
     let ordinary: Vec<usize> = on_side
         .iter()
         .copied()
-        .filter(|&t| ctx.targets[t].section == Section::Normal)
+        .filter(|&t| ctx.targets[t].is_normal())
         .collect();
 
     // n: the class's exclusive modifiers on the side at the item's level,
@@ -356,17 +357,21 @@ pub(crate) fn step_odds(
         Goal::Manual => return None,
         Goal::RemoveDown => removal_chance(st, action),
         Goal::Reroll => crate::reroll::reroll_odds(ctx, st, aims, action),
+        Goal::LastResort if leaves_bloodmark(action) => {
+            Odds::certain(true, bloodforged::mark_basis(ctx, &action.uses))
+        }
+        Goal::LastResort => Odds::certain(
+            true,
+            "the player picks the modifier, and it becomes the Forgemark in its own slot \
+             (bench-mark-fills-slot: simulator (Craft of Exile 2), not measured in game)",
+        ),
         Goal::Mark => Odds::certain(
             true,
             "the player picks the modifier, and it becomes the Forgemark or Bloodmark in its own \
              slot, its desecrated or crafted place free again (bench-mark-frees-place and \
              bench-mark-fills-slot: simulator (Craft of Exile 2), not measured in game)",
         ),
-        Goal::Forge => Odds::certain(
-            true,
-            "every Forgemark and Bloodmark becomes a fractured modifier at once \
-             (forge-marks-fractured: simulator (Craft of Exile 2), not measured in game)",
-        ),
+        Goal::Forge => crate::marks::forge_odds(ctx, st),
     })
 }
 
@@ -434,6 +439,13 @@ pub(crate) const SWAP_TAKES_DESECRATED: &str = "the revealed desecrated modifier
 pub(crate) const SWAP_MISS_FULL_SIDE: &str = "a target it takes is followed by the route chance \
      (from the full side: essence-full-side-removal, simulator; each modifier equally likely: \
      removal-equally-likely, not established)";
+
+/// Whether the mark currency leaves a Bloodmark: a Bloodvial.
+fn leaves_bloodmark(action: &ChosenAction) -> bool {
+    catalogue::entry(&action.uses)
+        .and_then(|e| e.mark)
+        .is_some_and(|m| m.leaves == MarkKind::Bloodmark)
+}
 
 /// An essence swap: a Perfect or special essence (`Effect::Swap`), which
 /// removes a modifier, like a Chaos Orb, before adding its own. Alloys and
@@ -625,7 +637,8 @@ pub(crate) fn mark_loss(
         } else {
             1
         };
-        mark_loss_odds(marks.len(), risk.len(), removals, action.data_backed)
+        let forgemark = marks.iter().any(|m| m.kind == MarkKind::Forgemark);
+        mark_loss_odds(marks.len(), risk.len(), removals, action.data_backed, forgemark)
     };
     Some(MarkLoss {
         marks,
@@ -636,10 +649,15 @@ pub(crate) fn mark_loss(
 
 /// The chance that `removals` (one, or two with Omen of Greater Annulment)
 /// random takes among `of` modifiers include one of the `marks`, each
-/// modifier as likely. The basis names its weakest link first.
-fn mark_loss_odds(marks: usize, of: usize, removals: usize, swap: bool) -> Odds {
+/// modifier as likely. The basis names its weakest link first, and with a
+/// `forgemark` among them that the simulator's counts are taken to hold for
+/// one: which kind of mark its tries used is not recorded.
+fn mark_loss_odds(marks: usize, of: usize, removals: usize, swap: bool, forgemark: bool) -> Odds {
     let fact = if swap {
         "swap-removal-takes-mark: not established"
+    } else if forgemark {
+        "bench-mark-removable: simulator (Craft of Exile 2), not measured in game, on marks of a \
+         kind not recorded; taken to hold for a Forgemark"
     } else {
         "bench-mark-removable: simulator (Craft of Exile 2), not measured in game"
     };
@@ -706,7 +724,7 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
             if let Some(tier) = tier {
                 // An essence-only target (1.0.2): its essence is the only
                 // thing that adds it, crafted, one per item.
-                let add = if target.section == ch_data::Section::Essence {
+                let add = if target.section == Some(ch_data::Section::Essence) {
                     Odds::certain(
                         true,
                         format!(
@@ -855,7 +873,7 @@ fn pool_chance(
     };
     if aims
         .iter()
-        .any(|&t| ctx.targets[t].section == Section::Desecrated)
+        .any(|&t| ctx.targets[t].section == Some(Section::Desecrated))
     {
         return Odds::unknown("a desecrated modifier has no established weight");
     }
@@ -877,6 +895,9 @@ fn pool_chance(
                 "the modifier `{}` did not join the data",
                 m.shown()
             ));
+        }
+        if let Some(why) = bloodforged::pool_unknown(ctx, m) {
+            return Odds::unknown(why);
         }
         families.extend(m.family.iter().cloned());
     }

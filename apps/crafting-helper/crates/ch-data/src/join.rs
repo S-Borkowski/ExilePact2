@@ -8,16 +8,20 @@
 //! 3. The tier is the one whose name equals the header's affix name; when
 //!    no name or several match, the one whose every range holds the
 //!    modifier's values. Which rule decided is kept.
+//! 4. A fractured modifier with no candidate in 1 joins the Bloodforged
+//!    modifier with its lines and name ([`ClassData::bloodforged_of`]), its
+//!    own kind of result: it has no tier and is in no pool.
 //!
-//! An unrevealed modifier and a Bloodmark not yet forged are never joined,
-//! each with its own reason when the item's variant is known (with an
+//! An unrevealed modifier and a mark not yet forged (a Bloodmark, a
+//! Forgemark, or a mark in a wording the item reader does not know) are never
+//! joined, each with its own reason when the item's variant is known (with an
 //! unknown one every modifier's reason is that); implicit, rune, enchant and
 //! corruption modifiers are not explicit and are left out.
 
 use ch_item::{Item, Modifier};
 use serde::Serialize;
 
-use crate::lookup::{variant_of, VariantUnknown};
+use crate::lookup::{same_lines, variant_of, VariantUnknown};
 use crate::model::{low_high, ClassData, DataMod, Kind, Section, Tier};
 
 /// Slack for comparing a decimal value against a range bound.
@@ -48,11 +52,20 @@ pub struct JoinedMod {
 }
 
 impl JoinedMod {
-    /// The match, when there is one.
+    /// The match among the class's modifiers, when there is one; `None` for a
+    /// Bloodforged modifier, which has no tier.
     pub fn matched(&self) -> Option<&Matched> {
         match &self.result {
             JoinResult::Matched(m) => Some(m),
-            JoinResult::Unmatched { .. } => None,
+            JoinResult::Bloodforged(_) | JoinResult::Unmatched { .. } => None,
+        }
+    }
+
+    /// The Bloodforged modifier it is, when it is one.
+    pub fn bloodforged(&self) -> Option<&BloodforgedMatch> {
+        match &self.result {
+            JoinResult::Bloodforged(m) => Some(m),
+            JoinResult::Matched(_) | JoinResult::Unmatched { .. } => None,
         }
     }
 }
@@ -61,7 +74,21 @@ impl JoinedMod {
 #[serde(tag = "status", rename_all = "kebab-case")]
 pub enum JoinResult {
     Matched(Matched),
-    Unmatched { reason: Unmatched },
+    /// A forged Bloodmark: a modifier of the class's Bloodforged list.
+    Bloodforged(BloodforgedMatch),
+    Unmatched {
+        reason: Unmatched,
+    },
+}
+
+/// The Bloodforged modifier a modifier joined to.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct BloodforgedMatch {
+    /// Its id ([`ClassData::find_bloodforged`]).
+    pub mod_id: String,
+    pub family: Vec<String>,
+    /// The modifier level.
+    pub ilvl: u32,
 }
 
 /// The data modifier and tier a modifier joined to.
@@ -91,13 +118,14 @@ pub enum TierRule {
 pub enum Unmatched {
     /// Not yet revealed: its lines are not the modifier's.
     Unrevealed,
-    /// A Bloodmark not yet forged: it stands for no modifier of the data.
+    /// A Bloodmark, a Forgemark or an unknown mark, not yet forged: it stands
+    /// for no modifier of the data.
     BenchMark,
     /// The item's variant is unknown.
     VariantUnknown,
     /// No modifier of the class has these lines on this side.
     NoCandidate,
-    /// Modifiers with these lines exist, none with tiers on the variant.
+    /// Modifiers with these lines exist, none on the variant.
     NotOnVariant { candidates: Vec<String> },
     /// No tier's name or ranges fit.
     NoTier { candidates: Vec<String> },
@@ -144,20 +172,28 @@ pub fn join_one(data: &ClassData, variant: &str, kind: Kind, m: &Modifier) -> Jo
     if m.unrevealed {
         return unmatched(Unmatched::Unrevealed);
     }
-    if m.bloodmark.is_some() {
+    if m.is_bench_mark() {
         return unmatched(Unmatched::BenchMark);
     }
     let candidates: Vec<&DataMod> = data
         .mods
         .iter()
-        .filter(|d| {
-            d.kind == kind
-                && d.lines.len() == m.lines.len()
-                && d.lines.iter().zip(&m.lines).all(|(a, b)| *a == b.template)
-        })
+        .filter(|d| d.kind == kind && same_lines(&d.lines, m))
         .collect();
     if candidates.is_empty() {
-        return unmatched(Unmatched::NoCandidate);
+        return match data.bloodforged_of(m) {
+            Some(b) if b.variants.iter().any(|v| v == variant) => {
+                JoinResult::Bloodforged(BloodforgedMatch {
+                    mod_id: b.id.clone(),
+                    family: b.family.clone(),
+                    ilvl: b.ilvl,
+                })
+            }
+            Some(b) => unmatched(Unmatched::NotOnVariant {
+                candidates: vec![b.id.clone()],
+            }),
+            None => unmatched(Unmatched::NoCandidate),
+        };
     }
     let ids = |list: &[&DataMod]| list.iter().map(|d| d.id.clone()).collect::<Vec<_>>();
     let on_variant: Vec<&DataMod> = candidates

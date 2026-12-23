@@ -10,6 +10,67 @@
       },
       "can_accept": true,
       "choices": {
+        "bloodforged": {
+          "choices": [
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-increased-bonuses-gained-from-left-equipped-ring",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased bonuses gained from left Equipped Ring"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-increased-bonuses-gained-from-right-equipped-ring",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased bonuses gained from right Equipped Ring"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-charm-slots",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "+# Charm Slots"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-fire",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Fire"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-ice",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Ice"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-lightning",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Lightning"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-legacy-of-mage-s-legacy",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Legacy of Mage's Legacy"
+            },
+            {
+              "disabled": null,
+              "mod_id": "bloodforged-suffix-trigger-blood-nova-when-you-use-a-life-flask",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Trigger Blood Nova when you use a Life Flask"
+            }
+          ],
+          "note": "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft."
+        },
         "desecrated": [
           {
             "best_tier": 1,
@@ -1312,7 +1373,7 @@
         "fractured_base": {
           "headline": {
             "mod_id": "prefix-increased-flask-mana-recovery-rate",
-            "result": "about 50 Exalted Orbs · 17 Chaos Orbs · 17 Divine Orbs per attempt",
+            "result": "6 Chaos, 2 Exalted per attempt",
             "route": "Close the finished side, then slam the open one",
             "text": "From a base with #% increased Flask Mana Recovery rate fractured at T5"
           },
@@ -1320,13 +1381,13 @@
           "others": [
             {
               "mod_id": "prefix-to-armour",
-              "result": "about 60 Exalted Orbs · 20 Chaos Orbs · 20 Divine Orbs per attempt",
+              "result": "7 Chaos, 4 Exalted per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +# to Armour fractured at T4"
             },
             {
               "mod_id": "prefix-to-maximum-life",
-              "result": "about 57 Exalted Orbs · 19 Chaos Orbs · 19 Divine Orbs per attempt",
+              "result": "7 Chaos, 1 Exalted per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +# to maximum Life fractured at T4"
             }
@@ -1372,7 +1433,7 @@
         "recommendation": {
           "by_cost": true,
           "route": 5,
-          "text": "Route 5, fracture a target first: about 93 Exalted Orbs per finished item, against about 106 Exalted Orbs for Route 6, annul down to one modifier, the base at 5 Exalted Orbs counted in both. A failed attempt counts as starting again on a like item."
+          "text": "Route 5, fracture a target first: 11 Chaos, 5 Exalted per finished item, against 1 Divine, 6 Exalted for Route 6, annul down to one modifier, the base at 5 Exalted Orbs counted in both. A failed attempt counts as starting again on a like item."
         },
         "rejected": [],
         "relaxation": null,
@@ -1384,19 +1445,12 @@
           "cost": {
             "amounts": [
               {
-                "amount": "93",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "11",
+                "unit": "Chaos"
               },
               {
-                "amount": "31",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "31",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "5",
+                "unit": "Exalted"
               }
             ],
             "at_least": false,
@@ -1480,7 +1534,7 @@
               "The base at 5 Exalted Orbs is counted once per attempt.",
               "(an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.76% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "about 93 Exalted Orbs · 31 Chaos Orbs · 31 Divine Orbs per finished item",
+            "text": "11 Chaos, 5 Exalted per finished item",
             "thin": null
           },
           "name": "Fracture a target, annul down, then Chaos Orb",
@@ -1488,7 +1542,7 @@
           "steps": [
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "fracture",
               "instruction": "Fracturing Orb: one of the modifiers it can pick becomes fractured",
@@ -1508,7 +1562,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
@@ -1528,7 +1582,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "remove-down",
               "instruction": "Annul down to one unfractured modifier (Sinistral or Dextral Annulment when the other side holds a target)",
@@ -1548,7 +1602,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 18 Exalted Orbs on average",
+              "cost": "2 Chaos, 2 Exalted on average",
               "fallback": null,
               "id": "reroll",
               "instruction": "Chaos Orb until the one unfractured modifier is a target",
@@ -1568,7 +1622,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 15 Exalted Orbs on average",
+              "cost": "1 Chaos, 7 Exalted on average",
               "fallback": null,
               "id": "desecrate-last",
               "instruction": "Use Omen of Sinistral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for +# to maximum Life",
@@ -1591,7 +1645,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 7.6 Exalted Orbs on average",
+              "cost": "1 Chaos on average",
               "fallback": null,
               "id": "reveal-last",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +# to maximum Life (prefix)",

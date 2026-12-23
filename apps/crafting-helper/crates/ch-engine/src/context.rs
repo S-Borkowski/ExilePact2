@@ -4,12 +4,13 @@
 
 use std::fmt;
 
-use ch_blueprint::catalogue::{entry, id_from_name, ConflictValue, MarkKind};
+use ch_blueprint::catalogue::{entry, forgemark_currencies, id_from_name, ConflictValue, MarkKind};
 use ch_blueprint::{Condition, Rarity as BpRarity, Side};
 use ch_data::{AffixLimits, ClassData, Join, Kind, Section, VariantUnknown};
-use ch_item::{Form, Item, Modifier, Rarity};
+use ch_item::{Forgemark, Form, Item, Modifier, Rarity};
 use serde::{Deserialize, Serialize};
 
+use crate::bloodforged::{self, Other};
 use crate::slots::Slots;
 
 /// The fact an essence-only target's limit of one rests on.
@@ -85,19 +86,37 @@ pub fn flexible_floor(
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TargetInfo {
     pub mod_id: String,
-    /// The floor in force: the one asked for, or the best reachable tier.
+    /// The floor in force: the one asked for, or the best reachable tier; 0
+    /// on a Bloodforged modifier, which has no tiers.
     pub floor: u32,
-    /// The best tier the item's level reaches on its variant.
+    /// The best tier the item's level reaches on its variant; 0 on a
+    /// Bloodforged modifier.
     pub best_tier: u32,
     /// The floor in force is the flexible one ([`Target::flexible`] on a
     /// floor-less normal-section target): `floor` may then be worse than
     /// `best_tier`, lowered to what a guaranteed currency adds.
     pub flexible: bool,
-    /// `desecrated`: only desecration can place it.
-    pub section: Section,
+    /// The section of the class's modifiers it is in: `desecrated`, only
+    /// desecration can place it. `None`: a Bloodforged modifier, which is in
+    /// none of them, and only a Bloodmark and the forge place it
+    /// (docs/models/crafting-slots-spec.md, "A Bloodforged target").
+    pub section: Option<Section>,
     pub side: Kind,
     pub family: Vec<String>,
     pub lines: Vec<String>,
+}
+
+impl TargetInfo {
+    /// A Bloodforged modifier: a forged Bloodmark, never an add, a
+    /// desecration, an essence or a swap.
+    pub fn is_bloodforged(&self) -> bool {
+        self.section.is_none()
+    }
+
+    /// A target of the class's ordinary pool.
+    pub(crate) fn is_normal(&self) -> bool {
+        self.section == Some(Section::Normal)
+    }
 }
 
 /// Why the engine will not plan for an item at all.
@@ -117,6 +136,12 @@ pub enum Refusal {
     Unidentified,
     /// Modifier lines without headers: no tiers to read.
     ShortForm,
+    /// It holds a mark in a wording the item reader does not know
+    /// (`ch_item::Item::unknown_marks`): what it is, is not guessed.
+    UnknownMark {
+        /// The mark's line as copied; the first, when there are more.
+        line: String,
+    },
     /// Not Normal, Magic or Rare.
     Rarity {
         rarity: String,
@@ -141,12 +166,23 @@ impl fmt::Display for Refusal {
             Refusal::Mirrored => f.write_str("the item is mirrored"),
             Refusal::Unidentified => f.write_str("the item is unidentified"),
             Refusal::ShortForm => f.write_str("the item text has no modifier headers, so no tiers"),
+            Refusal::UnknownMark { line } => write!(
+                f,
+                "the item holds what looks like a Forgemark or Bloodmark in a wording the helper \
+                 does not know: `{line}`"
+            ),
             Refusal::Rarity { rarity } => write!(f, "a {rarity} item cannot be crafted"),
             Refusal::NoItemLevel => f.write_str("the item text gives no item level"),
             Refusal::NoTargets => f.write_str("no target modifier was given"),
             Refusal::TargetNotValid { mod_id, why } => write!(f, "target `{mod_id}`: {why}"),
         }
     }
+}
+
+/// The refusal of an item with a mark in an unknown wording.
+pub(crate) fn unknown_mark(item: &Item) -> Option<Refusal> {
+    let line = item.unknown_marks().next()?.to_string();
+    Some(Refusal::UnknownMark { line })
 }
 
 /// The blueprint's word for an item's rarity, for Normal, Magic and Rare.
@@ -196,6 +232,19 @@ pub(crate) fn side_word(kind: Kind) -> &'static str {
     }
 }
 
+/// What the player turned on for one craft
+/// (docs/models/crafting-slots-spec.md, "Marks as recovery" and "The
+/// last-resort mark"); both off by default, neither changing the other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Switches {
+    /// A missed desecrated or crafted modifier may become a Forgemark or
+    /// Bloodmark, to free its place.
+    pub marks: bool,
+    /// A modifier no safe way is left to remove may become a Forgemark, for
+    /// the forge to turn into a missing target or not.
+    pub last_resort: bool,
+}
+
 /// An item that passed the refusals, its class data and its targets.
 #[derive(Clone)]
 pub(crate) struct Ctx<'a> {
@@ -212,24 +261,25 @@ pub(crate) struct Ctx<'a> {
     /// as recovery"): off, no step leaves a Forgemark or Bloodmark. The
     /// forge step does not read it.
     pub marks: bool,
-    /// A Forgemark may be planned: tests only
-    /// ([`crate::Engine::with_forgemarks`]).
-    pub forgemarks: bool,
+    /// The craft's last-resort switch (the same spec, "The last-resort
+    /// mark"): off, no last-resort mark is left and no target is awaited.
+    pub last_resort: bool,
 }
 
 impl<'a> Ctx<'a> {
-    /// The same context with the craft's marks switch and the tests'
-    /// Forgemark switch as given; [`Ctx::new`] has both off.
-    pub fn with_marks(self, marks: bool, forgemarks: bool) -> Ctx<'a> {
+    /// The same context with the craft's switches as given; [`Ctx::new`] has
+    /// both off.
+    pub fn with(self, switches: Switches) -> Ctx<'a> {
         Ctx {
-            marks,
-            forgemarks,
+            marks: switches.marks,
+            last_resort: switches.last_resort,
             ..self
         }
     }
 
     /// Checks the refusals, in the order: class, variant, corrupted,
-    /// mirrored, unidentified, short form, rarity, item level, targets.
+    /// mirrored, unidentified, short form, unknown mark, rarity, item level,
+    /// targets.
     pub fn new(
         item: &'a Item,
         targets: &[Target],
@@ -252,6 +302,9 @@ impl<'a> Ctx<'a> {
         if item.form == Form::Short {
             return Err(Refusal::ShortForm);
         }
+        if let Some(refusal) = unknown_mark(item) {
+            return Err(refusal);
+        }
         if bp_rarity(&item.rarity).is_none() {
             return Err(Refusal::Rarity {
                 rarity: rarity_name(&item.rarity),
@@ -273,7 +326,9 @@ impl<'a> Ctx<'a> {
                 why,
             };
             let Some(m) = data.find_mod(&t.mod_id) else {
-                return Err(invalid(format!("{} has no such modifier", data.class)));
+                let info = bloodforged_info(data, variant, item_level, &t.mod_id, &infos);
+                infos.push(info.map_err(invalid)?);
+                continue;
             };
             let best = m
                 .tiers_on(variant)
@@ -308,7 +363,7 @@ impl<'a> Ctx<'a> {
             // documented), and an essence's is crafted: one essence-only
             // target at most.
             if m.section == Section::Essence {
-                if let Some(other) = infos.iter().find(|o| o.section == Section::Essence) {
+                if let Some(other) = infos.iter().find(|o| o.section == Some(Section::Essence)) {
                     return Err(invalid(format!(
                         "only an essence adds it, as it does the target `{}`, and an item holds \
                          one crafted modifier ({ONE_CRAFTED})",
@@ -330,7 +385,7 @@ impl<'a> Ctx<'a> {
                 floor,
                 best_tier: best,
                 flexible,
-                section: m.section,
+                section: Some(m.section),
                 side: m.kind,
                 family: m.family.clone(),
                 lines: m.lines.clone(),
@@ -345,7 +400,7 @@ impl<'a> Ctx<'a> {
             blocked,
             conflicts,
             marks: false,
-            forgemarks: false,
+            last_resort: false,
         })
     }
 
@@ -356,6 +411,45 @@ impl<'a> Ctx<'a> {
     pub fn target_index(&self, mod_id: &str) -> Option<usize> {
         self.targets.iter().position(|t| t.mod_id == mod_id)
     }
+}
+
+/// The Bloodforged modifier `id` as a target of an item, or why it cannot be
+/// one beside the targets before it. It has no tiers: no floor counts.
+fn bloodforged_info(
+    data: &ClassData,
+    variant: &str,
+    item_level: u32,
+    id: &str,
+    before: &[TargetInfo],
+) -> Result<TargetInfo, String> {
+    let Some(m) = data.find_bloodforged(id) else {
+        return Err(format!("{} has no such modifier", data.class));
+    };
+    if !m.variants.iter().any(|v| v == variant) {
+        return Err(format!("no Bloodmark on {} `{variant}` becomes it", data.class));
+    }
+    let others: Vec<Other> = before
+        .iter()
+        .map(|o| Other {
+            mod_id: &o.mod_id,
+            lines: &o.lines,
+            family: &o.family,
+            bloodforged: o.is_bloodforged(),
+        })
+        .collect();
+    if let Some(why) = bloodforged::problem(m, Some(item_level), &others) {
+        return Err(why);
+    }
+    Ok(TargetInfo {
+        mod_id: m.id.clone(),
+        floor: 0,
+        best_tier: 0,
+        flexible: false,
+        section: None,
+        side: m.kind,
+        family: m.family.clone(),
+        lines: m.lines.clone(),
+    })
 }
 
 /// What one explicit modifier is to the craft.
@@ -377,16 +471,53 @@ pub(crate) struct Mark {
     pub kind: MarkKind,
     /// The catalogue currency that left it, where that is known.
     pub currency: Option<&'static str>,
+    /// An Upgrading Forgemark: only ever read from an item, as no step
+    /// leaves one, and its text does not say which modifier it stands for.
+    pub upgrading: bool,
+    /// A bare Forgemark read from an item the plain grade's currency does not
+    /// work on ([`plain_stops`]): which grade it is, is not known.
+    pub grade_unknown: bool,
+}
+
+/// The highest item level the currency of a plain Forgemark works at on
+/// `class`, where an item of `level` is not within it, as an unknown level
+/// is not; `None` where it works.
+pub(crate) fn plain_stops(class: &str, level: Option<u32>) -> Option<u32> {
+    let highest = forgemark_currencies(class).next()?.max_item_level?;
+    level.is_none_or(|level| level > highest).then_some(highest)
 }
 
 impl Mark {
-    /// The mark an item's modifier is. Only a Bloodmark is ever read from
-    /// an item: how the game copies a Forgemark is not measured.
-    fn of(m: &Modifier) -> Option<Mark> {
-        let vial = m.bloodmark.as_ref()?;
+    /// The mark a modifier of an item of `class` at item level `level` is. A
+    /// Bloodmark's line names its vial. A Forgemark's names its grade, and the
+    /// class has one currency of each: the copy is measured, that the bare
+    /// line is the plain grade's is inferred, and the wording of the Greater
+    /// and the Perfect grade is assumed (`forgemark-grade-wording`, not
+    /// established). Where the plain grade's currency does not work, the bare
+    /// line's grade is not known and no currency is named.
+    fn of(m: &Modifier, class: &str, level: Option<u32>) -> Option<Mark> {
+        if let Some(vial) = &m.bloodmark {
+            return Some(Mark {
+                kind: MarkKind::Bloodmark,
+                currency: entry(&id_from_name(&format!("Bloodvial of {vial}"))).map(|e| e.id),
+                upgrading: false,
+                grade_unknown: false,
+            });
+        }
+        let of_grade = |n| forgemark_currencies(class).nth(n).map(|e| e.id);
+        let grade = m.forgemark?;
+        let grade_unknown = grade == Forgemark::Plain && plain_stops(class, level).is_some();
         Some(Mark {
-            kind: MarkKind::Bloodmark,
-            currency: entry(&id_from_name(&format!("Bloodvial of {vial}"))).map(|e| e.id),
+            kind: MarkKind::Forgemark,
+            currency: match grade {
+                Forgemark::Plain if grade_unknown => None,
+                Forgemark::Plain => of_grade(0),
+                Forgemark::Greater => of_grade(1),
+                Forgemark::Perfect => of_grade(2),
+                Forgemark::Upgrading => None,
+            },
+            upgrading: grade == Forgemark::Upgrading,
+            grade_unknown,
         })
     }
 }
@@ -401,7 +532,7 @@ pub(crate) struct ModInfo {
     pub desecrated: bool,
     pub unrevealed: bool,
     pub crafted: bool,
-    /// The data modifier it joined to.
+    /// The data modifier it joined to, a Bloodforged one included.
     pub mod_id: Option<String>,
     pub tier: Option<u32>,
     pub family: Vec<String>,
@@ -461,14 +592,24 @@ pub(crate) struct State {
 impl State {
     pub fn new(item: &Item, targets: &[TargetInfo]) -> State {
         let join = ch_data::join(item);
+        let level = item.item_level.as_ref().map(|l| l.value);
         let mods = join
             .mods
             .iter()
             .map(|jm| {
                 let m = &item.modifiers[jm.index];
                 let matched = jm.matched();
+                // A forged Bloodmark: no tier, so the target it is has no
+                // floor to miss. Its level is left unknown, as before it
+                // joined: nothing says a whittle reads one.
+                let forged = jm.bloodforged();
                 let role = if jm.unrevealed {
                     Role::Unrevealed
+                } else if let Some(forged) = forged {
+                    match targets.iter().position(|t| t.mod_id == forged.mod_id) {
+                        Some(t) => Role::Wanted(t),
+                        None => Role::Unwanted,
+                    }
                 } else if let Some(found) = matched {
                     match targets.iter().position(|t| t.mod_id == found.mod_id) {
                         Some(t) if found.tier <= targets[t].floor => Role::Wanted(t),
@@ -485,15 +626,20 @@ impl State {
                     desecrated: jm.desecrated,
                     unrevealed: jm.unrevealed,
                     crafted: m.crafted,
-                    mod_id: matched.map(|f| f.mod_id.clone()),
+                    mod_id: matched
+                        .map(|f| f.mod_id.clone())
+                        .or(forged.map(|f| f.mod_id.clone())),
                     tier: matched.map(|f| f.tier),
-                    family: matched.map(|f| f.family.clone()).unwrap_or_default(),
+                    family: matched
+                        .map(|f| f.family.clone())
+                        .or(forged.map(|f| f.family.clone()))
+                        .unwrap_or_default(),
                     texts: m.lines.iter().map(|l| l.text.clone()).collect(),
                     templates: m.lines.iter().map(|l| l.template.clone()).collect(),
                     role,
                     level: matched.map(|f| f.tier_ilvl),
                     filler: false,
-                    mark: Mark::of(m),
+                    mark: Mark::of(m, item.class.as_str(), level),
                     waits_for: None,
                 }
             })
@@ -696,7 +842,7 @@ pub(crate) fn condition_failures(cond: &Condition, ctx: &Ctx, st: &State) -> Vec
 
     // The slot conditions (docs/models/crafting-slots-spec.md,
     // "Conditions"); `false` asks for the opposite.
-    let slots = Slots::new(st, targets);
+    let slots = Slots::new(st, ctx);
     let open = slots.open_count();
     let one_open = format!("{open} sides are open, not one");
     let checks: [(&Option<ch_blueprint::Spanned<bool>>, bool, &str, &str); 4] = [

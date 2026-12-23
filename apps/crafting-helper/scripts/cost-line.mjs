@@ -10,13 +10,9 @@
 // basis) must lay out as exactly one line box, no wider than its own box and
 // inside its scroll pane's content box, with the label and the basis on lines
 // of their own. Then the same again with the stress amounts written into the
-// amount elements (`at least 1,250,000 Exalted Orbs · 12,500,000 Chaos Orbs ·
-// 5,100 Divine Orbs`). With the stress amounts the script also widens the
-// total's size container until nothing constrains it, measures the total
-// written out, and checks the container query that switches the orbs to
-// their first word starts no lower than that width, so a pane too narrow for
-// the full names always gets the short ones; then sets the container a pixel
-// below that switch and checks the short names are in effect and fit.
+// amount elements (`at least 1,250,000 Divine, 12,500 Chaos, 1,250 Exalted`:
+// a cost is one amount carried between the orbs since 1.0.5, so a fixture may
+// show fewer parts, and the script adds the missing ones).
 //
 // jsdom does no layout, so this drives headless Edge (Chromium, the engine
 // WebView2 runs) over the DevTools protocol with Node's own `WebSocket`, and
@@ -30,10 +26,10 @@
 // The positive control runs first in every run (AGENTS.md § "Prove the
 // Instrument"): on synthetic pages, a total in a pane too narrow for it must
 // be reported as wrapping, a non-wrapping one as overflowing, one beside its
-// label and basis as sharing their line, one in a wide pane as passing, a
-// short-name switch set below the written-out width as too low, and one
-// that hides nothing as not shortening. `--total=<selector>` measures other elements as the total (the
-// line before 1.0.2 was `.cost-line .line`, label and basis inline with it).
+// label and basis as sharing their line, one in a wide pane as passing, and
+// the stress amounts must fill a total that showed one part alone.
+// `--total=<selector>` measures other elements as the total (the line before
+// 1.0.2 was `.cost-line .line`, label and basis inline with it).
 //
 // Prints each failure and exits 1 on any (or when the control does not
 // behave); exits 2, never 0, when Edge or the page cannot start. Edge is
@@ -53,8 +49,12 @@ const SIZES = [
   { width: 600, height: 480 },
 ];
 const THEMES = ['exile', 'claude'];
-/** The stress total's amounts, by the unit each amount element names. */
-const STRESS = { 'Exalted Orbs': '1,250,000', 'Chaos Orbs': '12,500,000', 'Divine Orbs': '5,100' };
+/** The stress total's parts, in the order Rust writes them. */
+const STRESS = [
+  ['Divine', '1,250,000'],
+  ['Chaos', '12,500'],
+  ['Exalted', '1,250'],
+];
 const STRESS_QUALIFIER = 'at least';
 const START_TIMEOUT_MS = 30_000;
 const RENDER_TIMEOUT_MS = 15_000;
@@ -137,8 +137,8 @@ async function devtools(url) {
 // --- Runs in the page -------------------------------------------------------
 
 // Each total's line boxes and extent against its own box and its pane. Only
-// text in the flow counts: a visually hidden rest of a name (absolute, 1 px,
-// clipped) is not on the line, though its text still has a layout box.
+// text in the flow counts: a visually hidden part (absolute, 1 px, clipped) is
+// not on the line, though its text still has a layout box.
 function measureTotalsInPage(selector) {
   const describe = (el) =>
     el.tagName.toLowerCase() +
@@ -224,142 +224,37 @@ function measureTotalsInPage(selector) {
   return out;
 }
 
-// Writes the stress amounts into every total's amount elements.
-function stressInPage(selector, amounts, qualifier) {
+// Writes the stress total into every total: its qualifier, then one amount
+// element per part, each a copy of the total's first, so the page's own
+// styles apply. A total has no qualifier unless it is a lower bound, and only
+// the parts that are not 0. Returns how many totals hold every part.
+function stressInPage(selector, parts, qualifier) {
   let full = 0;
   for (const total of document.querySelectorAll(selector)) {
-    const q = total.querySelector('.qualifier');
-    if (q) q.textContent = qualifier;
-    let written = 0;
-    for (const amount of total.querySelectorAll('.amount[data-unit]')) {
-      const value = amounts[amount.getAttribute('data-unit')];
-      const el = amount.querySelector('.value');
-      if (value !== undefined && el) {
-        el.textContent = value;
-        written += 1;
-      }
-    }
-    if (written === Object.keys(amounts).length) full += 1;
+    const amounts = [...total.querySelectorAll('.amount[data-unit]')];
+    if (amounts.length === 0) continue;
+    const model = amounts[0].cloneNode(true);
+    const own = total.querySelector('.qualifier');
+    const q = own ? own.cloneNode(true) : document.createElement('span');
+    q.className = own ? own.className : 'qualifier';
+    q.textContent = qualifier;
+    const nodes = [q];
+    parts.forEach(([unit, value], i) => {
+      const amount = model.cloneNode(true);
+      amount.setAttribute('data-unit', unit);
+      amount.querySelector('.value').textContent = value;
+      amount.querySelector('.unit').textContent = unit;
+      amount.querySelector('.sep')?.remove();
+      if (i < parts.length - 1) amount.append(',');
+      nodes.push(' ', amount);
+    });
+    total.replaceChildren(...nodes);
+    if (total.querySelectorAll('.amount[data-unit]').length === parts.length) full += 1;
   }
   return full;
 }
 
-// Each total with a size container: the width it takes written out (the
-// container widened until nothing constrains it), and the width from which
-// that container's query keeps the full names, read from the style sheets.
-async function thresholdsInPage(selector) {
-  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const outOfFlow = (node, stop) => {
-    for (let at = node.parentElement; at && at !== stop.parentElement; at = at.parentElement) {
-      const style = getComputedStyle(at);
-      if (style.display === 'none' || ['absolute', 'fixed'].includes(style.position)) return true;
-    }
-    return false;
-  };
-  const textWidth = (el) => {
-    let left = Infinity;
-    let right = -Infinity;
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.textContent.trim() || outOfFlow(node, el)) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      for (const r of range.getClientRects()) {
-        if (r.width <= 0) continue;
-        left = Math.min(left, r.left);
-        right = Math.max(right, r.right);
-      }
-    }
-    return right > left ? right - left : 0;
-  };
-  // Every container rule's name and the width below which it applies.
-  const rules = [];
-  const walk = (list) => {
-    for (const rule of list) {
-      if (typeof CSSContainerRule !== 'undefined' && rule instanceof CSSContainerRule) {
-        const condition = rule.containerQuery ?? rule.conditionText ?? '';
-        const lt = condition.match(/width\s*<\s*([\d.]+)px/);
-        const max = condition.match(/max-width\s*:\s*([\d.]+)px/);
-        const le = condition.match(/width\s*<=\s*([\d.]+)px/);
-        const below = lt ? Number(lt[1]) : max ? Number(max[1]) : le ? Number(le[1]) : null;
-        rules.push({ name: rule.containerName ?? '', condition, below });
-      }
-      if (rule.cssRules) walk(rule.cssRules);
-    }
-  };
-  for (const sheet of document.styleSheets) {
-    try {
-      walk(sheet.cssRules);
-    } catch {
-      // A sheet from another origin cannot be read; the app has none.
-    }
-  }
-  const containerOf = (el) => {
-    for (let at = el.parentElement; at; at = at.parentElement) {
-      const style = getComputedStyle(at);
-      if (style.containerType && style.containerType !== 'normal') return { el: at, name: style.containerName };
-    }
-    return null;
-  };
-
-  const totals = [...document.querySelectorAll(selector)].map((total) => ({ total, container: containerOf(total) }));
-  const saved = totals.map(({ container }) => (container ? container.el.style.cssText : null));
-  for (const { container } of totals) {
-    if (!container) continue;
-    container.el.style.width = '6000px';
-    container.el.style.maxWidth = 'none';
-    container.el.style.flex = 'none';
-  }
-  await frames();
-  const out = totals.map(({ total, container }) => {
-    if (!container) return { container: null };
-    const names = String(container.name || '')
-      .split(/\s+/)
-      .filter((n) => n && n !== 'none');
-    const own = rules.filter((r) => r.below !== null && (r.name === '' || names.includes(r.name)));
-    return {
-      container: names.join(' ') || '(unnamed)',
-      written: textWidth(total),
-      switches: own.length ? Math.min(...own.map((r) => r.below)) : null,
-      conditions: own.map((r) => r.condition),
-    };
-  });
-  // Then each container a pixel below its switch: the short names must be
-  // in effect there (the text narrower than written out) and fit.
-  totals.forEach(({ container }, i) => {
-    if (container && out[i].switches !== null) container.el.style.width = `${out[i].switches - 1}px`;
-  });
-  await frames();
-  totals.forEach(({ total, container }, i) => {
-    if (!container || out[i].switches === null) return;
-    out[i].short = textWidth(total);
-  });
-  totals.forEach(({ container }, i) => {
-    if (container) container.el.style.cssText = saved[i];
-  });
-  await frames();
-  return out;
-}
-
-// --- The checks, the same for the control and the fixtures ----------------
-
-/** Problems with the switch to short names, from `thresholdsInPage`'s answer. */
-function thresholdProblems(thresholds, where) {
-  const out = [];
-  for (const t of thresholds) {
-    if (!t.container) continue;
-    if (t.written <= 0) out.push(`${where}: the total written out measured no width`);
-    else if (t.switches === null) out.push(`${where}: container ${t.container} has no width query to shorten the orb names (written out ${t.written.toFixed(1)} px)`);
-    else if (t.switches + 0.5 < t.written) {
-      out.push(`${where}: container ${t.container} keeps the full names from ${t.switches} px, but the total written out takes ${t.written.toFixed(1)} px`);
-    } else if (!(t.short < t.written - 0.5)) {
-      out.push(`${where}: container ${t.container} at ${t.switches - 1} px does not shorten the orb names (${t.short?.toFixed(1)} px against ${t.written.toFixed(1)} px written out)`);
-    } else if (t.short > t.switches - 1 + 0.5) {
-      out.push(`${where}: container ${t.container} at ${t.switches - 1} px is narrower than the short total (${t.short.toFixed(1)} px)`);
-    }
-  }
-  return out;
-}
+// --- The browser ------------------------------------------------------------
 
 async function openBrowser(cleanups) {
   const profile = mkdtempSync(join(tmpdir(), 'ch-cost-line-'));
@@ -425,10 +320,9 @@ const call = (fn, ...args) => `(${fn.toString()})(${args.map((a) => JSON.stringi
 const CONTROL_STYLE = `
   body { margin: 0; font: 14px/20px sans-serif; }
   .pane { overflow-y: auto; padding: 0 8px; box-sizing: border-box; }
-  .cost { container: cost / inline-size; }
-  .nowrap { white-space: nowrap; display: block; }
-  .rest-hidden .rest { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }`;
-const CONTROL_TOTAL = `<span class="qualifier">at least</span> <span class="amount" data-unit="Exalted Orbs"><span class="value">1,250,000</span> <span class="unit">Exalted<span class="rest"> Orbs</span></span></span> <span class="amount" data-unit="Chaos Orbs"><span class="sep">· </span><span class="value">12,500,000</span> <span class="unit">Chaos<span class="rest"> Orbs</span></span></span> <span class="amount" data-unit="Divine Orbs"><span class="sep">· </span><span class="value">5,100</span> <span class="unit">Divine<span class="rest"> Orbs</span></span></span>`;
+  .nowrap { white-space: nowrap; display: block; }`;
+const CONTROL_TOTAL = `<span class="qualifier">at least</span> <span class="amount" data-unit="Divine"><span class="value">1,250,000</span> <span class="unit">Divine</span><span class="sep">,</span></span> <span class="amount" data-unit="Chaos"><span class="value">12,500</span> <span class="unit">Chaos</span><span class="sep">,</span></span> <span class="amount" data-unit="Exalted"><span class="value">1,250</span> <span class="unit">Exalted</span></span>`;
+const CONTROL_ONE = `<span class="amount" data-unit="Chaos"><span class="value">2</span> <span class="unit">Chaos</span></span>`;
 const CONTROLS = [
   {
     name: 'a wrapping total in a narrow pane',
@@ -446,28 +340,20 @@ const CONTROLS = [
     html: `<div class="pane" style="width:2000px"><div class="cost"><p class="cost-line"><span class="label">Cost</span> <span class="cost-total">${CONTROL_TOTAL}</span> <span class="basis">per attempt</span></p></div></div>`,
   },
   {
-    name: 'a short-name switch below the written-out width',
-    expect: /keeps the full names from 100 px/,
-    style: '@container cost (width < 100px) { .rest { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }',
-    html: `<div class="pane" style="width:2000px"><div class="cost"><p class="cost-line"><span class="cost-total nowrap">${CONTROL_TOTAL}</span></p></div></div>`,
-  },
-  {
-    name: 'a short-name switch that hides nothing',
-    expect: /does not shorten the orb names/,
-    style: '@container cost (width < 1500px) { .elsewhere { display: none; } }',
-    html: `<div class="pane" style="width:2000px"><div class="cost"><p class="cost-line"><span class="cost-total nowrap">${CONTROL_TOTAL}</span></p></div></div>`,
-  },
-  {
-    name: 'a total on its own line in a wide pane, the switch above its width',
+    name: 'a total on its own line in a wide pane',
     expect: null,
-    style: '@container cost (width < 1500px) { .rest { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }',
     html: `<div class="pane" style="width:2000px"><div class="cost"><p class="cost-line"><span class="label" style="display:block">Cost</span><span class="cost-total nowrap">${CONTROL_TOTAL}</span><span class="basis" style="display:block">per attempt</span></p></div></div>`,
   },
   {
-    name: 'short names that fit a narrow pane, the full names hidden from sight only',
+    name: 'one part alone in a narrow pane',
     expect: null,
-    style: '@container cost (width < 1500px) { .rest { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }',
-    html: `<div class="pane" style="width:520px"><div class="cost" style="position:relative"><p class="cost-line"><span class="cost-total nowrap">${CONTROL_TOTAL}</span></p></div></div>`,
+    html: `<div class="pane" style="width:160px"><div class="cost"><p class="cost-line"><span class="cost-total nowrap">${CONTROL_ONE}</span></p></div></div>`,
+  },
+  {
+    name: 'one part alone in a narrow pane, with the stress total written in',
+    expect: /overflows/,
+    stress: true,
+    html: `<div class="pane" style="width:160px"><div class="cost"><p class="cost-line"><span class="cost-total nowrap">${CONTROL_ONE}</span></p></div></div>`,
   },
 ];
 
@@ -476,15 +362,15 @@ async function selfCheck(browser) {
   const failures = [];
   await browser.resize({ width: 960, height: 680 });
   for (const control of CONTROLS) {
-    const doc = `<!doctype html><html><head><style>${CONTROL_STYLE}${control.style ?? ''}</style></head><body>${control.html}</body></html>`;
+    const doc = `<!doctype html><html><head><style>${CONTROL_STYLE}</style></head><body>${control.html}</body></html>`;
     await browser.page('Page.navigate', { url: `data:text/html;charset=utf-8,${encodeURIComponent(doc)}` });
     await until(`the control page "${control.name}"`, RENDER_TIMEOUT_MS, () =>
       browser.evaluate(`document.readyState === 'complete' && !!document.querySelector('.cost-total')`).catch(() => false),
     );
+    if (control.stress) await browser.evaluate(call(stressInPage, '.cost-total', STRESS, STRESS_QUALIFIER));
     await browser.settle();
     const totals = await browser.evaluate(call(measureTotalsInPage, '.cost-total'));
-    const thresholds = await browser.evaluate(call(thresholdsInPage, '.cost-total'));
-    const problems = [...totals.flatMap((t) => t.problems), ...thresholdProblems(thresholds, 'control')];
+    const problems = totals.flatMap((t) => t.problems);
     const said = problems.join('; ') || 'passes';
     if (totals.length !== 1) failures.push(`${control.name}: measured ${totals.length} totals, expected 1`);
     else if (control.expect === null ? problems.length > 0 : !problems.some((p) => control.expect.test(p))) {
@@ -501,7 +387,7 @@ function costStates() {
   const hasAmounts = (value) => {
     if (Array.isArray(value)) return value.some(hasAmounts);
     if (!value || typeof value !== 'object') return false;
-    if (Array.isArray(value.amounts) && value.amounts.some((a) => a && a.amount !== null && a.amount !== undefined)) return true;
+    if (Array.isArray(value.amounts) && value.amounts.length > 0) return true;
     return Object.values(value).some(hasAmounts);
   };
   return readdirSync(join(APP, 'fixtures', 'views'))
@@ -553,7 +439,7 @@ async function main() {
     let pages = 0;
     let totalsMeasured = 0;
     let fullStress = 0;
-    const written = new Map();
+    const widest = new Map();
     for (const size of SIZES) {
       await browser.resize(size);
       for (const theme of THEMES) {
@@ -587,11 +473,7 @@ async function main() {
           const stressed = await browser.evaluate(call(measureTotalsInPage, selector));
           totalsMeasured += stressed.length;
           for (const t of stressed) for (const p of t.problems) failures.push(`${where} with the stress amounts: ${t.where} ${p} (${t.width} px in a ${t.pane} px pane)`);
-          const thresholds = await browser.evaluate(call(thresholdsInPage, selector));
-          failures.push(...thresholdProblems(thresholds, `${where} with the stress amounts`));
-          for (const t of thresholds) {
-            if (t.container && t.written > (written.get(theme) ?? 0)) written.set(theme, t.written);
-          }
+          for (const t of stressed) widest.set(theme, Math.max(widest.get(theme) ?? 0, t.width ?? 0));
         }
       }
     }
@@ -600,7 +482,7 @@ async function main() {
     if (pages !== expected) throw new StartFailure(`measured ${pages} pages, expected ${expected}`);
     if (fullStress === 0) failures.push('the stress amounts were never written into a total with all three orbs');
     for (const line of failures) console.log(`FAIL ${line}`);
-    for (const [theme, width] of written) console.log(`the stress total written out: ${width.toFixed(1)} px (${theme})`);
+    for (const [theme, width] of widest) console.log(`the stress total: ${width} px (${theme})`);
     console.log(
       `${pages} pages measured (${states.length} states x ${THEMES.length} themes x ${SIZES.length} sizes), ${totalsMeasured} totals, ${failures.length} failing`,
     );

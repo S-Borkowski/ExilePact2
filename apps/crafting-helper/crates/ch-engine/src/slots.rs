@@ -11,7 +11,8 @@
 use ch_blueprint::Rarity as BpRarity;
 use ch_data::Kind;
 
-use crate::context::{ModInfo, Role, State, TargetInfo};
+use crate::context::{Ctx, ModInfo, Role, State};
+use crate::last_resort;
 
 /// Both sides, prefix first: the order every tie that is not settled by
 /// target order falls to.
@@ -27,8 +28,9 @@ pub(crate) struct SideSlots {
     /// included.
     pub mods: usize,
     pub free: usize,
-    /// Its targets not on the item at their floor, less those an
-    /// unrevealed modifier on it waits for; on a Magic item at most the cap
+    /// Its targets not on the item at their floor, less those left to a
+    /// Forgemark on it with last resort on ([`last_resort::awaited`]) and
+    /// those an unrevealed modifier on it waits for; on a Magic item at most the cap
     /// less the targets already there.
     pub need: usize,
     /// `free - need`.
@@ -50,8 +52,10 @@ pub(crate) struct Slots {
 }
 
 impl Slots {
-    pub fn new(st: &State, targets: &[TargetInfo]) -> Slots {
-        let missing = st.missing(targets.len());
+    pub fn new(st: &State, ctx: &Ctx) -> Slots {
+        let targets = &ctx.targets;
+        // An awaited target asks for no slot: its slot is its mark's.
+        let missing = last_resort::to_place(ctx, st);
         let raw = |side: Kind| {
             let on: Vec<&ModInfo> = st.mods.iter().filter(|m| m.side == side).collect();
             let cap = st.limits.on(side);

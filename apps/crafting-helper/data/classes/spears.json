@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 4,
         "bonded": 70,
         "corrupted": 12,
         "corruption_upgrade": 12,
@@ -5133,5 +5132,88 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-inflicts-corrupted-blood-equal-to-of-physical-hit-damage",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "PhysicalDamageInflictsCorruptedBlood"
+      ],
+      "lines": [
+        "Inflicts Corrupted Blood equal to #% of Physical Hit Damage"
+      ],
+      "values": [
+        [
+          25,
+          35
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-spend-a-power-charge-if-able-when-you-hit-an-enemy-to-trigger-moonbeams",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-strikes-deal-splash-damage",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "MeleeSplash"
+      ],
+      "lines": [
+        "Strikes deal Splash Damage"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-trigger-ice-fragments-when-you-hit-a-frozen-enemy",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GrantedSkill"
+      ],
+      "lines": [
+        "Trigger Ice Fragments when you Hit a Frozen enemy"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

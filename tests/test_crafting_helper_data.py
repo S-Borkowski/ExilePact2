@@ -5,9 +5,10 @@ synthetic pages; this module holds the files actually shipped to the same
 rules, plus the facts about the real pages the milestone pins: the 28 item
 classes of the class table and their variant counts, every page's source on
 poe2db.tw with an ISO fetch date, the Gloves life prefix and the essence that
-adds it, the jewels' weights and liquid emotions, and that every currency the
-helper's catalogue names is on poe2db's item lists. Each rule keeps a
-negative control beside it: the same file with one defect fails the check.
+adds it, the jewels' weights and liquid emotions, the 20 classes with
+Bloodforged modifiers, and that every currency the helper's catalogue names
+is on poe2db's item lists. Each rule keeps a negative control beside it: the
+same file with one defect fails the check.
 
 When a refresh changes the site's content, `extract` rewrites these files and
 the facts below may move; a fact that moved is a change to review, not a test
@@ -120,7 +121,7 @@ class ShippedData(unittest.TestCase):
     def test_no_markup_or_digits_in_templates(self):
         for name, data in self.files.items():
             lines = [line for m in data["mods"] for line in m["lines"]]
-            lines += [line for e in data["essences"] + data["liquid"] for line in e["lines"]]
+            lines += [line for e in data["essences"] + data["liquid"] + data["bloodforged"] for line in e["lines"]]
             with self.subTest(item_class=name):
                 self.assertTrue(lines)
                 for line in lines:
@@ -181,6 +182,31 @@ class ShippedData(unittest.TestCase):
         self.assertTrue(matched)
         for match in matched:
             self.assertIn(match["mod"], mod_ids)
+
+    def test_every_vial_class_lists_bloodforged_modifiers(self):
+        # The classes the four Bloodvials work on, and no other, each on
+        # every one of its pages.
+        vials = {"Bows", "Crossbows", "Daggers", "One Hand Maces", "One Hand Swords", "Quarterstaves", "Spears",
+                 "Staves", "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Wands", "Body Armours",
+                 "Boots", "Gloves", "Helmets", "Amulets", "Rings", "Belts"}
+        listed = {name: data["bloodforged"] for name, data in self.files.items()}
+        self.assertEqual({name for name, mods in listed.items() if mods}, vials)
+        for name in vials:
+            with self.subTest(item_class=name):
+                self.assertEqual({v for m in listed[name] for v in m["variants"]},
+                                 {p["variant"] for p in self.files[name]["pages"]})
+                for m in listed[name]:
+                    self.assertEqual((m["kind"], m["name"], m["ilvl"]), ("suffix", "of Blood", 65))
+                    self.assertNotIn("weight", m)
+        # An amulet takes two vials, so its rows carry two factions' tags; a
+        # belt takes one.
+        self.assertEqual({t for m in listed["Amulets"] for t in m["tags"]},
+                         {"conquerors_maraketh_mod", "conquerors_vampire_mod"})
+        self.assertEqual({t for m in listed["Belts"] for t in m["tags"]}, {"conquerors_vampire_mod"})
+        # The one the owner forged, and the Belts row whose value is a keyword.
+        self.assertIn(["Grants Skill: Unleash"], [m["lines"] for m in listed["Amulets"]])
+        self.assertIn(["Legacy of Mage's Legacy"], [m["lines"] for m in listed["Belts"]])
+        self.assertFalse(any("bloodmark" in p["ignored"] for d in self.files.values() for p in d["pages"]))
 
     def test_the_check_refuses_a_bad_file(self):
         # Negative control: the shipped Gloves file with one defect at a time fails.

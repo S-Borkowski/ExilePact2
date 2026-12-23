@@ -33,7 +33,18 @@ the data, the join and the add and removal odds are `ch-data`'s
   alloys and liquid emotions that add it at the item level and are not
   blocked. An explicit floor is never lowered, and a desecrated target is
   never flexible. The plan's `TargetInfo` says `flexible` and the floor in
-  force.
+  force. Since 1.0.5 a Bloodforged modifier's id is a target too, with no
+  tier and so no floor (`floor` and `best_tier` 0, `section` `None`,
+  `TargetInfo::is_bloodforged`); see "A Bloodforged target" under "State
+  order in brief".
+- **`bloodforged_choices(item, targets) -> Vec<BloodforgedChoice>`** (1.0.5):
+  the Bloodforged modifiers the item's class and variant list, for a target
+  picker, each with its lines and why it cannot be chosen beside `targets`,
+  `None` when it can. `plan` refuses the same (`Refusal::TargetNotValid`), but
+  for another fractured modifier on the item, which only the picker and the
+  route's rejection name. **`needs_last_resort(item, targets)`**: whether one
+  of the targets is Bloodforged, so that the caller turns the last-resort
+  switch on; the engine takes the switch as it is given.
 - **`Engine::relax(item, targets, blocked) -> Result<Option<Relaxation>,
   Refusal>`** (0.2.0): the one-target tier relaxation, `None` when the
   targets already route or no single lowered floor makes a route. See
@@ -65,13 +76,36 @@ the data, the join and the add and removal odds are `ch-data`'s
   on gives when a mark step would then be next: that step, the retry that
   uses the freed place, and the remainder planned with the switch on (its
   chance's uses are what a cost is read from). `None` otherwise.
-- **`StepView::marking`, `StepView::forge` and
-  `StepView::instead_of_forgemark`** (1.0.4, state order): what a mark step
-  marks (`Marking`: the mark, the side, the lines, the place it frees), what
-  a forge step does (`ForgeStep`: that it is final, and per mark its pool's
+- **`Engine::plan_with`, `Engine::start_with`, `Switches` and
+  `Guide::last_resort`** (1.0.5): both of the craft's switches at once.
+  `Switches::marks` is the one above; `Switches::last_resort` lets the route
+  mark a modifier no safe way is left to remove. Each is off by default and
+  changes nothing about the other; `Guide::switches` gives both, and a guide
+  saved without one loads with it off. See "The last-resort mark" under
+  "State order in brief" below.
+- **`Engine::last_resort_offer(guide, item) ->
+  Result<Option<LastResortOffer>, GuideError>`** (1.0.5): for a guide whose
+  last-resort switch is off, the last-resort mark that turning it on would
+  make the next step, and the remainder planned with it on, for the chance
+  and the cost beside `remainder`'s without it. Where there is none to show,
+  `LastResortOffer::no_remainder` says why (`NoRemainder`, with the words for
+  a log): `CannotFinish` with the route's rejection, or `BeginsElsewhere`,
+  the route finishes but, its bindings made afresh, begins with another step
+  than this mark. The offer is `None` when the switch is on already or
+  another step comes first.
+- **`StepView::last_resort` and `StepView::awaits`** (1.0.5, state order): on
+  a last-resort mark step what it marks, the target, the chance the forge
+  gives it, what a miss leaves and the warning (`LastResort`; such a step has
+  no `marking`, since it frees no place); on that step and on the forge step
+  the targets left to the forge. Left out where they do not apply.
+- **`StepView::marking` and `StepView::forge`** (1.0.4, state order): what a
+  mark step marks (`Marking`: the mark, the side, the lines, the place it
+  frees and, since 1.0.5, the `warning`: the modifier is gone the moment it
+  is marked, what it becomes, and that the forge ends all marking), what a
+  forge step does (`ForgeStep`: that it is final and, where a target is left
+  to it, that a miss ends the craft, and per mark its pool's
   size and its three most likely modifiers with their chances, or why they
-  are unknown), and why a step stands in a Forgemark's place. Left out of
-  the serialised view where they do not apply.
+  are unknown). Left out of the serialised view where they do not apply.
 - **`Engine::start(blueprint, item, targets, blocked) -> Started`**: the
   route, the `Guide` and the first `Next` step.
 - **`Engine::observe(&mut guide, before, after) -> Outcome`**: the verdict on
@@ -128,6 +162,15 @@ the data, the join and the add and removal odds are `ch-data`'s
   Chaos and Divine Orbs by the hour's prices of `chaos-orb` and
   `divine-orb` (a unit with no price is `None`), "at least" for a partial
   total, with the per-currency breakdown and the base's share.
+- **`cost::carried(exalted, chaos, divine) -> Option<Carried>`** (1.0.5; the
+  cost spec's "The cost as one carried amount"): an unrounded amount in
+  Exalted Orbs, with the hour's Chaos and Divine Orb prices, as one amount
+  carried between the three orbs. `Carried` holds the whole Divine, Chaos and
+  Exalted Orbs and `left_out`, each orb with no part and why (`NoPart`: no
+  price, or a price not above the orb below); its `Display` is the text shown
+  (`1 Divine, 3 Chaos, 15 Exalted`, or `less than 1 Exalted`), and `shown`
+  the parts that are not 0. `None` for an amount not above 0. It is the only
+  place a cost is rounded.
 - **`cost::least_spend(steps, prices)`** (1.0.2): the least one finished
   item can cost along a route's projection: one pass down the hit path,
   each step's currency and omens once, no miss, retry or restart counted;
@@ -153,7 +196,8 @@ unknown with the reason.
 
 - **Refused up front** (`Refusal`): a class outside the 22, an unknown
   variant, a corrupted, mirrored or unidentified item, the short form (no
-  tiers), a rarity other than Normal, Magic or Rare, no item level, no
+  tiers), a mark in a wording the item reader does not know
+  (`Refusal::UnknownMark`, with its line as copied; 1.0.5), a rarity other than Normal, Magic or Rare, no item level, no
   target, or a target the item cannot roll at its floor (or two targets of
   one family).
 - **Start**: the first `[[start]]` alternative that holds; none, and the
@@ -270,7 +314,7 @@ engine computes the same numbers and picks the same steps.
   the guide picks again after every change (`Outcome::transition` is
   `picked`), is done when no target is missing (and no Forgemark or
   Bloodmark waits for the route's forge step), and stuck with every step's
-  reason otherwise.
+  reason otherwise, or with its own after a forge that missed.
 - **Certain removals first** (since 0.1.4; the spec's "Certain removals
   first"): when the first candidate is not a certain removal and a later
   one is a `remove-unwanted` step whose chosen alternative is certain
@@ -291,20 +335,95 @@ engine computes the same numbers and picks the same steps.
   `src/marks.rs`). With the craft's marks switch on, a `mark` step marks the
   missed modifier, a revealed desecrated one before a crafted one: its slot
   stays taken and its desecrated or crafted place is free. It is a candidate
-  only where a mark currency fits (class, item level, side, one Bloodmark,
-  not blocked), no modifier is fractured, the side keeps room, and a step of
+  only where a mark currency fits (class, item level, a Greater currency's
+  lowest being 35 and a Perfect one's 50, side, one Bloodmark,
+  not blocked; the first of `MARK_CURRENCIES`, so the lowest Forgemark grade
+  that fits and a Bloodvial last), no modifier is fractured, the side keeps room, and a step of
   the route could then place a missing target through the freed place. A
-  `forge` step is one once every target is placed and the item holds a mark,
-  whatever the switch says; it ends the craft. While a mark is on the item
+  `forge` step is one while the item holds a mark and every target is placed
+  or, with last resort on, awaited (below), whatever the marks switch says;
+  it ends the craft. While a mark is on the item
   nothing is annulled down or rerolled. A preview's removal takes a mark
   only where nothing else may go, and the route chance follows each mark it
-  may take as its own outcome, not as a miss. With the switch off, a mark or
-  forge step that has nothing to do is not even named among the skipped
-  ones, so a craft without marks reads as before.
-- **Forgemarks are built and off**: how the game copies one has not been
-  measured, so the helper could not read the item afterwards. Only
-  `Engine::with_forgemarks`, for tests, lets a mark step leave one; shipped,
-  the step taken in its place says so (`StepView::instead_of_forgemark`).
+  may take as its own outcome, not as a miss. A mark step of
+  either kind whose own switch is off is not even named among the skipped
+  ones, nor is a forge step with both switches off and no mark on the item,
+  so a craft without marks reads as before. While a Bloodforged target is
+  missing, `mark-last-resort` and `fill-to-mark` do give their reasons,
+  whatever the switch says: there is no route without them.
+- **The last-resort mark** (since 1.0.5; the spec's section of that name;
+  `src/last_resort.rs`). With the craft's last-resort switch on, a
+  `last-resort` step puts a Forgemark on a modifier in a missing target's
+  way, for the forge to turn into that target or not. It is asked last, over
+  the step every other rule gives, and takes its place only where a side is
+  blocked and no step is left, or where that step is a removal of a wrong
+  modifier, or a safe swap, that may take a target. An add, a desecration or
+  a reveal that fits a free slot of the side comes first, a fractured
+  modifier rules it out, and a target already hit is never marked. The
+  modifier that shares its target's family goes first, then the item's
+  order; the highest Forgemark grade that fits and whose pool holds the
+  target is taken, never a Bloodvial (that is a Bloodforged target's, below).
+  - **An awaited target** is one a mark on its side can become, marks
+    matched to targets one to one: a Forgemark whose pool holds it, or, for a
+    Bloodforged target, a Bloodmark whose vial gives it with nothing of its
+    family on the item. It is still missing, but asks for no slot, and no
+    removal is made to give it one. Two rules of the route go with that. A
+    safe swap aims at it only where the swap's removal is certain, never at
+    the lowest loss. And with every missing target awaited or Bloodforged, a
+    `remove-desecrated` step is a candidate only where a wrong revealed
+    desecrated modifier sits on the side of an awaited one: taking it is
+    certain, and frees a slot to try that target in before the forge.
+  - **The forge's results.** With every missing target awaited and no other
+    step left, the forge is next, and it has three. It hits when each awaited
+    target came. A miss ends the craft (`StepMiss::Failed`, the guide stuck
+    with the reason), since what came is fractured and nothing beside it can
+    be marked. And a result can be one that could not be read: a Bloodmark
+    left to a Bloodforged target became a fractured modifier that joins no
+    data, which may be the target in a wording the data lacks. That target is
+    not called missed. The outcome is `Unexpected`, and its reason gives the
+    modifier's affix name and lines, the target's beside them, and asks for a
+    report. Where another awaited target was missed as well, the craft has
+    failed, and that reason stands second.
+  - **The chance** is the target's share of its mark's pool, as if forged
+    alone. A limit: with two Forgemarks on one side and one target missing,
+    it is the chance of the first mark in the item's order that can become
+    the target. The other mark's own chance is not counted, so the number can
+    be a lower grade's while a higher one sits beside it. With two targets
+    awaited it is unknown, how marks forged together exclude each other not
+    being established, and the route's uses are the partial total, its mark
+    currencies counted.
+- **A Bloodforged target** (since 1.0.5; the spec's section of that name;
+  `src/bloodforged.rs`). Only a Bloodmark and the forge place it, never an
+  add, a desecration, an essence or a swap: no binding names it, and a listed
+  blueprint is rejected (`BloodforgedTargetUnplaced`). An item that holds it,
+  forged, has it hit.
+  - **When.** The item is level 65 or higher, no other Bloodforged target is
+    chosen, and no other target shares its family; a target that fails one is
+    refused with the reason.
+  - **The mark** is the `last-resort` step's, once every other target is in
+    place or awaited and no other step is one: the suffix of its family where
+    there is one, else the first in the item's order. With no suffix to mark
+    and a free slot, `fill-to-mark` adds any suffix first. A second modifier
+    of its family, or one that cannot be marked, keeps the forge from giving
+    it (`family-excludes`, simulator), so nothing is marked and the reason
+    names it. While it is missing a recovery mark takes no Bloodvial.
+  - **The vial.** One names the class, but for the amulets, which two do.
+    There `AMULET_VIALS` decides, our own table of `bloodforged-vial-split`
+    (simulator (Craft of Exile 2), not measured in game), which the step's
+    basis names: two targets are Rithva's alone, two Sevira's alone, five
+    either's, the one poe2db's tag points to first. A row the table lacks is
+    given by no vial.
+  - **The forge's odds are unknown.** The reason says that the data has no
+    weights for Bloodforged modifiers, how many the class has and, on an
+    amulet, how many the vial may give (7 of 9); a count is no chance. The
+    route's uses are the partial total up to the forge.
+- **Forgemarks are planned** (since 1.0.5) with the same switch as a
+  Bloodmark. After a mark step the guide reads the mark back: a Forgemark of
+  another grade than the step's currency leaves is unexpected, and one in a
+  wording the item reader does not know is refused with its line
+  (`Refusal::UnknownMark`), the guide left where it was. That catches a
+  Greater or a Perfect Forgemark that copies otherwise than assumed
+  (`forgemark-grade-wording`, not established).
 - **Essence swaps** (since 0.1.4, engine-only): an `add-wanted` step whose
   chosen alternative is a Perfect or special essence (`Effect::Swap`)
   fits on a Rare when its `essence` binding (made on a Rare for such a
@@ -356,7 +475,10 @@ engine computes the same numbers and picks the same steps.
   `DesecratedTargetUnplaced` (no desecrate step), and `RouteCannotFinish`
   with `why` = `no-candidate` (with each step's reason), `no-change` (a
   step's hit changes nothing) or `step-cap` (the projection reaches
-  `STEP_CAP`, 16 steps), then `WeakMagicStart` (above).
+  `STEP_CAP`, 16 steps), then `WeakMagicStart` (above). In listed order
+  the first check after the start, before any step is picked, is
+  `BloodforgedTargetUnplaced`: a Bloodforged target is missing, and no
+  listed blueprint has a mark and a forge step.
 - **Hit, miss, unexpected** as in listed order; a `side = "blocked"`
   removal hits when a non-target went from a side that was blocked before
   it.
@@ -429,17 +551,35 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   take it: the step's `mark_loss` is the marks over what the removal may
   take, resting on `removal-equally-likely` (not established) with
   `bench-mark-removable` (simulator) or, for a swap,
-  `swap-removal-takes-mark` (not established). Only a Bloodmark is read
-  from an item.
+  `swap-removal-takes-mark` (not established). Which kind of mark the
+  simulator's tries used is not recorded, so for a Forgemark the basis says
+  the counts are taken to hold.
+- **A mark read from an item** (Forgemarks since 1.0.5) is the same as one a
+  step left. A Bloodmark's line names its vial. A Forgemark's names its
+  grade, and `BenchMark::currency` is the class's currency of that grade: the
+  copy is measured, that the bare line is the plain grade's is inferred, and
+  the Greater and the Perfect wording is assumed. An Upgrading Forgemark has
+  no currency, is no target, and its forge outcome is unknown, since its text
+  does not say which modifier it raises. A bare Forgemark above the item level
+  the class's plain currency works at (64, on every class but Jewels) has no
+  currency either: its grade is not known, no target awaits it, and its forge
+  outcome is unknown with a reason that quotes the line and names both levels.
+  `unknown_grade` gives that reason for a modifier of an item, which is how
+  the app knows to ask for a report. The item is not refused. At item level 64
+  or below, or on a Jewel, a higher grade that copied bare is read as plain.
 - **The Forgemaster's Bench** (1.0.4) is certain, every mark finished at
-  once (`forge-marks-fractured`, simulator). What each becomes is in
-  `StepView::forge`: a Forgemark one modifier of the pool an Exalted Orb of
+  once (`forge-marks-fractured`, simulator), unless a target is left to it
+  (1.0.5, "The last-resort mark" above): its odds are then that target's.
+  What each becomes is in `StepView::forge`: a Forgemark one modifier of the pool an Exalted Orb of
   its grade draws from on its side with the item as it stands
   (`forgemark-ordinary-pool`, simulator; the basis names the two things that
-  are not established: the pool's exception for a modifier whose every tier
-  is below the minimum level, and how marks forged together exclude each
-  other), a Bloodmark unknown (the data has no weights for Bloodforged
-  modifiers).
+  are not established, the pool's exception for a modifier whose every tier
+  is below the minimum level and how marks forged together exclude each
+  other, and says how the mark's grade is known), a Bloodmark unknown (the data has no weights for Bloodforged
+  modifiers; since 1.0.5 its `pool` and the reason say how many there are).
+  A Bloodforged modifier on the item joins the data since 1.0.5; what it
+  keeps out of an add's or a Forgemark's pool is not established, so those
+  odds are unknown beside one.
 - **A flux** converts one matching resistance at random: certain where each
   one it may take gives the target, a share where a wanted one matches too
   (simulator (Craft of Exile 2), not measured in game), unknown where a
@@ -911,23 +1051,50 @@ the Perfect essence swap at 3 in 4, its chance and uses half of each
 take's route (`the_talisman_after_the_ordinary_take_baseline`,
 `the_talisman_after_the_desecrated_take_baseline`,
 `an_essence_swap_may_take_the_revealed_desecrated_modifier`).
-`tests/marks.rs` (1.0.4) covers what a Bloodmark on the item is to the
+`tests/marks.rs` (1.0.4) covers what a mark on the item is to the
 engine, over the owner's amulet (`ch-item`'s real fixture) and rings built
 in the test: its slot, no family, the freed desecrated and crafted place,
 the chance each removal takes it (the simulator's two shapes, 1 in 4 and 1
 in 6, among them), the Fracturing Orb, the whittle, and the Bloodvials'
-classes against the data's counts of Bloodforged modifiers.
+classes against the data's lists of Bloodforged modifiers per variant; since 1.0.5 a
+grabbed Forgemark's slot and grade
+(`a_grabbed_forgemark_holds_its_slot_and_its_grade`), and the refusal of an
+unknown mark (`an_item_with_an_unknown_mark_is_refused_with_its_line`).
 `tests/mark_routes.rs` (1.0.4) covers the routes: the mark step and what
 keeps it out, the forge last, the switch off
 (`marks_off_never_plans_a_mark_step_baseline`), the guide through the
-owner's amulet and what it refuses, the offer, and the Forgemarks behind
-`Engine::with_forgemarks`, which no `src/` file may call.
+owner's amulet and what it refuses, the offer, and since 1.0.5 the
+Forgemarks: the grade a recovery mark takes, the item levels each grade works
+at, a bare Forgemark whose grade is not known
+(`a_bare_forgemark_above_item_level_64_has_an_unknown_grade`), the forge's
+odds, and the owner's sword with its two marks through the forge
+(`the_sword_with_two_forgemarks_ends_at_the_forge`).
 `marks_cases_match_the_model_file` (`tests/slots.rs`) runs every case of
-`tests/items/slots/marks-cases.json`, its rings built in the test.
+`tests/items/slots/marks-cases.json`, its items built in the test.
+`tests/last_resort.rs` (1.0.5) covers the last-resort mark: what a craft
+with the switch off plans and shows, held to a recording made before the
+step existed (`last_resort_off_plans_as_before_baseline`,
+`tests/items/last-resort/off-baseline.txt`), each case with an offer and
+each without one, why an offer has no route to show, the grade, the forge's chance and its two outcomes, the
+words that say it is final, and the mark currency in the route's uses.
+`last_resort_cases_match_the_engine` (`tests/slots.rs`) runs every case of
+`tests/items/slots/last-resort-cases.json`: the routes, what each step marks
+and awaits, and the offers. Two of its `bloodforged-` cases name a target
+that cannot be chosen, which the engine refuses where the model finds no
+route. No modifier of a ring shares a family with one of its Bloodforged
+ones, so four of the five family cases stand on an amulet and one on a trap.
+`tests/bloodforged.rs` (1.0.5) covers a Bloodforged target: when it can be
+chosen, the mark put last and the guide through the forge either way, each
+amulet vial against the four targets one gives and the five both give, the
+unknown odds and the partial cost, the suffix added first, and the owner's
+forged amulet, which holds its target. `src/guide.rs`'s own tests cover the
+forge's third result, a Bloodmark that became what the data cannot read.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them
 (`three_units_convert_the_exalted_total`,
-`a_unit_without_a_rate_is_left_out`), and counts a Bloodvial and not the
+`a_unit_without_a_rate_is_left_out`), runs every case of
+`tests/items/cost/carry-cases.json` beside it through `cost::carried`
+(`carry_cases_match_the_engine`), and counts a Bloodvial and not the
 bench (`a_route_with_a_mark_counts_the_vial`).
 `tests/common/` holds the helpers every engine test file shares. A `-p` build does not need the npm
 build.

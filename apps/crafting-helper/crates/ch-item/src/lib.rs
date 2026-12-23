@@ -25,6 +25,13 @@
 //! enchants, `Mirrored`, `Unidentified`, the requirements block) are guesses
 //! kept in one vocabulary table until real pastes confirm them.
 //!
+//! A Bloodmark or a Forgemark not yet forged is told by its copied form
+//! ([`Modifier::bloodmark`], [`Modifier::forgemark`]): measured for one
+//! Bloodmark, the plain and the Upgrading Forgemark, assumed for the Greater
+//! and the Perfect one. Any other modifier whose header quotes an empty name
+//! is an unknown mark, kept as copied ([`Item::unknown_marks`]) and never
+//! guessed to be one of them.
+//!
 //! Nothing is dropped: every non-blank, non-separator line is consumed into
 //! the model or listed in [`Report::unparsed`], and a line consumed only in
 //! part is listed in [`Report::partial`]. Each consumed element keeps its
@@ -46,7 +53,8 @@ mod parser;
 mod vocab;
 
 pub use model::{
-    Form, Item, ItemClass, ItemLevel, Line, Marker, ModKind, ModLine, Modifier, ParseError,
-    Partial, Property, Quality, Range, Rarity, Report, Requirements, Sockets, Unparsed, Value,
+    Forgemark, Form, Item, ItemClass, ItemLevel, Line, Marker, ModKind, ModLine, Modifier,
+    ParseError, Partial, Property, Quality, Range, Rarity, Report, Requirements, Sockets, Unparsed,
+    Value,
 };
 pub use parser::{parse, split_lines};

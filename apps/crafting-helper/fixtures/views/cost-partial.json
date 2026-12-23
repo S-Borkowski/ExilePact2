@@ -9,6 +9,67 @@
       },
       "can_accept": true,
       "choices": {
+        "bloodforged": {
+          "choices": [
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-increased-bonuses-gained-from-left-equipped-ring",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased bonuses gained from left Equipped Ring"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-increased-bonuses-gained-from-right-equipped-ring",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased bonuses gained from right Equipped Ring"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-charm-slots",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "+# Charm Slots"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-fire",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Fire"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-ice",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Ice"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-grants-skill-purity-of-lightning",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Grants Skill: Purity of Lightning"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-legacy-of-mage-s-legacy",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Legacy of Mage's Legacy"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-trigger-blood-nova-when-you-use-a-life-flask",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Trigger Blood Nova when you use a Life Flask"
+            }
+          ],
+          "note": "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft."
+        },
         "desecrated": [
           {
             "best_tier": 1,
@@ -1251,7 +1312,7 @@
         "fractured_base": {
           "headline": {
             "mod_id": "suffix-to-cold-resistance",
-            "result": "at least 110 Exalted Orbs · 37 Chaos Orbs · 37 Divine Orbs per attempt",
+            "result": "at least 13 Chaos, 6 Exalted per attempt",
             "route": "Close the finished side, then slam the open one",
             "text": "From a base with +#% to Cold Resistance fractured at T2"
           },
@@ -1259,13 +1320,13 @@
           "others": [
             {
               "mod_id": "suffix-to-fire-resistance",
-              "result": "at least 132 Exalted Orbs · 44 Chaos Orbs · 44 Divine Orbs per attempt",
+              "result": "at least 16 Chaos, 4 Exalted per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +#% to Fire Resistance fractured at T3"
             },
             {
               "mod_id": "suffix-to-lightning-resistance",
-              "result": "at least 112 Exalted Orbs · 37 Chaos Orbs · 37 Divine Orbs per attempt",
+              "result": "at least 14 Chaos per attempt",
               "route": "Close the finished side, then slam the open one",
               "text": "From a base with +#% to Lightning Resistance fractured at T2"
             }
@@ -1291,19 +1352,12 @@
           "cost": {
             "amounts": [
               {
-                "amount": "13",
-                "missing": null,
-                "unit": "Exalted Orbs"
+                "amount": "1",
+                "unit": "Chaos"
               },
               {
-                "amount": "4.3",
-                "missing": null,
-                "unit": "Chaos Orbs"
-              },
-              {
-                "amount": "4.3",
-                "missing": null,
-                "unit": "Divine Orbs"
+                "amount": "5",
+                "unit": "Exalted"
               }
             ],
             "at_least": true,
@@ -1349,9 +1403,10 @@
             "complete": false,
             "detail": [
               "The base is not counted.",
-              "Not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown)."
+              "Not counting 1.1 Omen of Abyssal Echoes (no price) and everything from step 4 (odds unknown).",
+              "No Divine Orb amount: no market against the Exalted Orb in the league that hour."
             ],
-            "text": "at least 13 Exalted Orbs · 4.3 Chaos Orbs · 4.3 Divine Orbs per attempt",
+            "text": "at least 1 Chaos, 5 Exalted per attempt",
             "thin": null
           },
           "name": "Essence, desecrate the hardest, then side slams",
@@ -1359,7 +1414,7 @@
           "steps": [
             {
               "blocker": null,
-              "cost": "about 3 Exalted Orbs on average",
+              "cost": "3 Exalted on average",
               "fallback": null,
               "id": "essence",
               "instruction": "Greater Essence of Insulation for +#% to Fire Resistance (suffix)",
@@ -1425,7 +1480,7 @@
             },
             {
               "blocker": null,
-              "cost": "about 11 Exalted Orbs on average",
+              "cost": "1 Chaos, 3 Exalted on average",
               "fallback": null,
               "id": "side-slam",
               "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Lightning Resistance",
@@ -1519,7 +1574,7 @@
     "league": "Conquerors of Wraeclast",
     "league_changed": false,
     "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
-    "priced": 236,
+    "priced": 235,
     "state": "ready"
   },
   "status": {

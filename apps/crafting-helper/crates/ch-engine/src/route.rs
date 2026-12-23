@@ -19,15 +19,18 @@ use ch_data::{Kind, Odds, Section};
 use ch_item::{Item, Rarity};
 use serde::Serialize;
 
+use crate::bloodforged;
 use crate::catalogue::data_entries;
 use crate::chain::{self, ChanceLabel, Recommendation};
 use crate::chance;
 use crate::conflict;
 use crate::context::{
-    condition_failures, kind_of, side_of, side_word, Ctx, Refusal, Role, State, Target, TargetInfo,
+    condition_failures, kind_of, side_of, side_word, Ctx, Refusal, Role, State, Switches, Target,
+    TargetInfo,
 };
 use crate::engine::{Engine, Resolved};
 use crate::flux;
+use crate::last_resort::LastResort;
 use crate::fracture;
 use crate::marks::{ForgeStep, Marking};
 use crate::odds::{mark_loss, step_odds, target_difficulty};
@@ -176,12 +179,18 @@ pub struct StepView {
     /// and Bloodmark on the item may become. `None` on every other step.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forge: Option<ForgeStep>,
-    /// State order, with the craft's marks switch on: why this step was
-    /// taken in a Forgemark's place (docs/models/crafting-slots-spec.md,
-    /// "Marks as recovery", "Read back"). `None` where a Forgemark would
-    /// not have been left, and with the switch off.
+    /// State order, a last-resort mark step: the modifier it marks, the
+    /// target the forge may turn it into with the chance, and what a miss
+    /// leaves (docs/models/crafting-slots-spec.md, "The last-resort mark").
+    /// `None` on every other step.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub instead_of_forgemark: Option<String>,
+    pub last_resort: Option<LastResort>,
+    /// State order: the missing targets left to a Forgemark on the item, by
+    /// data modifier id in target order: on a last-resort mark step the one
+    /// it marks for, on the forge step every one, and the forge hits when
+    /// all of them come. Empty on every other step.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub awaits: Vec<String>,
     /// State order, in a route's preview: the step's average tries, its
     /// expected uses on an attempt that reaches it, misses and loops
     /// counted (docs/models/crafting-slots-spec.md, "Route chance and
@@ -216,7 +225,11 @@ pub struct BenchMark {
     /// The side it fills a slot on: the modifier's it replaced.
     pub side: Side,
     /// The catalogue id of the currency that left it, where that is known:
-    /// a Bloodmark's from the vial its line names.
+    /// a Bloodmark's from the vial its line names, a Forgemark's from its
+    /// grade and the item's class. `None` for an Upgrading Forgemark, which
+    /// no route leaves, and for a bare one above the item level the plain
+    /// grade's currency works at, whose grade is not known
+    /// ([`crate::unknown_grade`]).
     pub currency: Option<String>,
 }
 
@@ -263,6 +276,9 @@ pub enum StepMiss {
     FracturedNonTarget,
     /// A wrong desecrated modifier: a reveal.
     WrongReveal,
+    /// The craft ends unfinished: a forge an awaited target may not come
+    /// from. What came instead is fractured and holds the slot for good.
+    Failed,
 }
 
 /// Why a safe swap is taken where it is (docs/models/crafting-slots-spec.md,
@@ -446,6 +462,10 @@ pub enum Rejection {
     CannotBind { step: String, why: String },
     /// A `desecrated`-section target no desecrate or reveal step can place.
     DesecratedTargetUnplaced { target: String },
+    /// A listed blueprint and a missing Bloodforged target: only a Bloodmark
+    /// and the forge place one, and only a state-ordered blueprint has those
+    /// steps (docs/models/crafting-slots-spec.md, "A Bloodforged target").
+    BloodforgedTargetUnplaced { target: String },
     /// State order: a side's targets alone are more than its Rare cap.
     TargetsExceedSlots {
         side: Side,
@@ -501,6 +521,11 @@ impl fmt::Display for Rejection {
             Rejection::DesecratedTargetUnplaced { target } => write!(
                 f,
                 "`{target}` is a desecrated modifier and no desecrate step can place it"
+            ),
+            Rejection::BloodforgedTargetUnplaced { target } => write!(
+                f,
+                "`{target}` is a Bloodforged modifier, and the blueprint has no step that marks \
+                 for one and no forge"
             ),
             Rejection::TargetsExceedSlots {
                 side,
@@ -581,8 +606,8 @@ pub struct Plan {
 impl Engine {
     /// Plans every blueprint on the item. Refuses the item up front
     /// (class, variant, corrupted, mirrored, unidentified, short form,
-    /// rarity, item level, a target not valid for it). The craft's marks
-    /// switch is off ([`Engine::plan_with_marks`]).
+    /// rarity, item level, a target not valid for it). The craft's switches
+    /// are off ([`Engine::plan_with`]).
     pub fn plan(
         &self,
         item: &Item,
@@ -604,7 +629,24 @@ impl Engine {
         blocked: &[String],
         marks: bool,
     ) -> Result<Plan, Refusal> {
-        let ctx = self.context(item, targets, blocked, marks)?;
+        let switches = Switches {
+            marks,
+            ..Switches::default()
+        };
+        self.plan_with(item, targets, blocked, switches)
+    }
+
+    /// [`Engine::plan`] with both of the craft's switches
+    /// ([`Switches::last_resort`]: docs/models/crafting-slots-spec.md, "The
+    /// last-resort mark").
+    pub fn plan_with(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        switches: Switches,
+    ) -> Result<Plan, Refusal> {
+        let ctx = self.context(item, targets, blocked, switches)?;
         let mut routes: Vec<(RouteRank, Route)> = Vec::new();
         let mut rejected = Vec::new();
         for (order, resolved) in self.blueprints().iter().enumerate() {
@@ -830,7 +872,7 @@ fn route_after_start(
         if let Some(t) = st
             .missing(ctx.targets.len())
             .into_iter()
-            .find(|&t| ctx.targets[t].section == Section::Desecrated)
+            .find(|&t| ctx.targets[t].section == Some(Section::Desecrated))
         {
             if !desecrates {
                 return Err(Rejection::DesecratedTargetUnplaced {
@@ -848,6 +890,14 @@ fn route_after_start(
             fractured_slot,
             chance,
             ..route(projection.steps, projection.skipped, projection.bindings)
+        });
+    }
+
+    // Only a Bloodmark and the forge place a Bloodforged target, and a listed
+    // blueprint has neither step.
+    if let Some(t) = bloodforged::missing(ctx, st) {
+        return Err(Rejection::BloodforgedTargetUnplaced {
+            target: ctx.targets[t].mod_id.clone(),
         });
     }
 
@@ -869,7 +919,7 @@ fn route_after_start(
     // or reveal step must be bound to it, or take whatever remains.
     for t in st.missing(ctx.targets.len()) {
         let target = &ctx.targets[t];
-        if target.section != Section::Desecrated {
+        if target.section != Some(Section::Desecrated) {
             continue;
         }
         let bound = bindings.values().any(|m| *m == target.mod_id);
@@ -1043,7 +1093,8 @@ pub(crate) fn pick_step(
         mark_loss,
         marking: None,
         forge: None,
-        instead_of_forgemark: None,
+        last_resort: None,
+        awaits: Vec::new(),
         tries: None,
         expected_uses: BTreeMap::new(),
     }))
@@ -1070,9 +1121,9 @@ fn eligible_missing(ctx: &Ctx, st: &State, goal: Goal) -> Vec<usize> {
     st.missing(ctx.targets.len())
         .into_iter()
         .filter(|&t| match ctx.targets[t].section {
-            Section::Normal => true,
-            Section::Desecrated => desecration,
-            Section::Essence => false,
+            Some(Section::Normal) => true,
+            Some(Section::Desecrated) => desecration,
+            Some(Section::Essence) | None => false,
         })
         .collect()
 }
@@ -1082,7 +1133,7 @@ fn eligible_missing(ctx: &Ctx, st: &State, goal: Goal) -> Vec<usize> {
 fn essence_eligible(ctx: &Ctx, st: &State) -> Vec<usize> {
     st.missing(ctx.targets.len())
         .into_iter()
-        .filter(|&t| matches!(ctx.targets[t].section, Section::Normal | Section::Essence))
+        .filter(|&t| matches!(ctx.targets[t].section, Some(Section::Normal | Section::Essence)))
         .collect()
 }
 
@@ -1144,7 +1195,7 @@ fn bind(
             if matches!(goal, Goal::Desecrate | Goal::Reveal) {
                 if let Some(&t) = free
                     .iter()
-                    .find(|&&t| ctx.targets[t].section == Section::Desecrated)
+                    .find(|&&t| ctx.targets[t].section == Some(Section::Desecrated))
                 {
                     return Ok(Some(t));
                 }
@@ -1217,7 +1268,7 @@ pub(crate) fn essence_adds(
     let target = &ctx.targets[t];
     // A desecrated target is no essence's; an essence-only one (1.0.2) is
     // only its essence's.
-    if !matches!(target.section, Section::Normal | Section::Essence) {
+    if !matches!(target.section, Some(Section::Normal | Section::Essence)) {
         return None;
     }
     if effect == Effect::Upgrade
@@ -1387,7 +1438,7 @@ fn goal_met(
         Goal::Manual => None,
         // State order only: `ch-blueprint` refuses each in a listed
         // blueprint.
-        Goal::RemoveDown | Goal::Reroll | Goal::Mark | Goal::Forge => Some(format!(
+        Goal::RemoveDown | Goal::Reroll | Goal::Mark | Goal::LastResort | Goal::Forge => Some(format!(
             "a listed route has no rule for a `{}` step",
             goal.name()
         )),
@@ -1521,7 +1572,7 @@ impl LordOmen {
 /// The lord omen a desecration bound to target `t` takes, or `None`.
 fn lord_omen_of(ctx: &Ctx, t: usize) -> Option<&'static Entry> {
     let target = &ctx.targets[t];
-    if target.section != Section::Desecrated || !LORD_CLASSES.contains(&ctx.data.class.as_str()) {
+    if target.section != Some(Section::Desecrated) || !LORD_CLASSES.contains(&ctx.data.class.as_str()) {
         return None;
     }
     let tiers = ctx.data.mod_tiers(&target.mod_id, ctx.variant)?;

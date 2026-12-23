@@ -2,17 +2,17 @@
 
 Developer-only, stdlib only. Built from `docs/models/crafting-cost-spec.md`
 alone (a gap the spec leaves is filled in the spec first, then here), and
-held against the engine (`ch-engine`) through two shared case files under
+held against the engine (`ch-engine`) through three shared case files under
 `apps/crafting-helper/crates/ch-engine/tests/items/cost/`:
 
-    py -3 -m tools.crafting_helper.cost_model check [--price FILE] [--cost FILE] [--chance FILE]
-    py -3 -m tools.crafting_helper.cost_model show [--price FILE] [--cost FILE] [--chance FILE]
+    py -3 -m tools.crafting_helper.cost_model check [--price FILE] [--cost FILE] [--carry FILE] [--chance FILE]
+    py -3 -m tools.crafting_helper.cost_model show [--price FILE] [--cost FILE] [--carry FILE] [--chance FILE]
 
-`check` prices every case of `price-cases.json` and costs every case of
-`cost-cases.json`, and fails, naming each difference, when a result departs
-from its file. `show` prints what the model computes, for writing a new
-case; a recorded expectation is never edited to match the model (a
-difference is a spec or model defect).
+`check` prices every case of `price-cases.json`, costs every case of
+`cost-cases.json` and carries every case of `carry-cases.json`, and fails,
+naming each difference, when a result departs from its file. `show` prints
+what the model computes, for writing a new case; a recorded expectation is
+never edited to match the model (a difference is a spec or model defect).
 
 What is here:
 
@@ -27,6 +27,9 @@ What is here:
 - `three_units`: the headline cost per finished item (or per attempt) in
   Exalted, Chaos and Divine Orbs, an orb without a price left out, with
   its per-currency breakdown (the spec's "The cost in three units");
+- `carried`: an amount in Exalted Orbs written as one amount carried between
+  Divine, Chaos and Exalted Orbs (the spec's "The cost as one carried
+  amount");
 - `compare`: routes compared by cost per finished item when every currency
   of every route has a price, else by expected uses as the slot model's
   `recommend` does;
@@ -37,7 +40,7 @@ What is here:
 The chains, their expected uses and the uses comparison come from
 `slot_model.py` (`solve_chain`, `recommend`); nothing there is changed. The
 model has no catalogue and no feed: a case gives its answer, its ids and
-its prices. It sends nothing and reads no file but the three case files.
+its prices. It sends nothing and reads no file but its three case files and the slot model's chains.
 """
 from __future__ import annotations
 
@@ -57,6 +60,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COST_DIR = ROOT / "apps" / "crafting-helper" / "crates" / "ch-engine" / "tests" / "items" / "cost"
 PRICE_CASES = COST_DIR / "price-cases.json"
 COST_CASES = COST_DIR / "cost-cases.json"
+CARRY_CASES = COST_DIR / "carry-cases.json"
 
 # The three quote currencies, as a case names them. The unit is the first.
 QUOTES = ("exalted", "chaos", "divine")
@@ -74,6 +78,11 @@ NO_RATE = "no-rate"
 # into Chaos and Divine Orbs (the spec's "The cost in three units").
 CHAOS_ORB = "chaos-orb"
 DIVINE_ORB = "divine-orb"
+
+# Why an orb has no part in a carried amount (the spec's "The cost as one
+# carried amount"): no price, or worth no more than the orb below it.
+NO_PRICE = "no-price"
+NOT_ABOVE = "not-above"
 
 # Uses that name no crafting item and so spend nothing: the catalogue's
 # placeholder for the reveal at the Well of Souls.
@@ -276,6 +285,43 @@ def three_units(solved, prices, base_price=None):
             "breakdown": breakdown, "base": None if base is None else base / over}
 
 
+def carried(exalted, chaos, divine):
+    """An amount in Exalted Orbs written as one amount carried between the
+    three orbs (the spec's "The cost as one carried amount"), at the Chaos
+    and the Divine Orb's prices, None for one without: each orb's part (None
+    for an orb left out), the text, and the orbs left out with why. None for
+    an amount that is not above 0, which is no cost line."""
+    if not (exalted > 0 and math.isfinite(exalted)):
+        return None
+    left_out = []
+
+    def rung(orb, price, below):
+        """The orb's price when it has a part, else None and it is named."""
+        if price is not None and price > below:
+            return price
+        left_out.append({"id": orb, "why": NO_PRICE if price is None else NOT_ABOVE})
+        return None
+
+    c = rung(CHAOS_ORB, chaos, 1)
+    d = rung(DIVINE_ORB, divine, 1 if c is None else c)
+
+    def fill(amount, price):
+        """The whole orbs in the amount, and what is left."""
+        whole = math.floor(amount / price + TOLERANCE)
+        return whole, max(amount - whole * price, 0.0)
+
+    divines, rest = (None, exalted) if d is None else fill(exalted, d)
+    chaoses, rest = (None, rest) if c is None else fill(rest, c)
+    exalts = math.floor(rest + 0.5 + TOLERANCE)
+    if c is not None and exalts + TOLERANCE >= c:
+        chaoses, exalts = chaoses + 1, 0
+    if d is not None and (0 if c is None else chaoses * c) + exalts + TOLERANCE >= d:
+        divines, chaoses, exalts = divines + 1, None if c is None else 0, 0
+    shown = [f"{n:,} {orb}" for n, orb in ((divines, "Divine"), (chaoses, "Chaos"), (exalts, "Exalted")) if n]
+    return {"parts": {"divine": divines, "chaos": chaoses, "exalted": exalts},
+            "text": ", ".join(shown) or "less than 1 Exalted", "left_out": left_out}
+
+
 def step_costs(chain, solved, prices):
     """Per state whose odds are known, what its step costs on an attempt
     that reaches it: its average tries times what one use spends. A step
@@ -429,11 +475,15 @@ def cost_computed(case, chains):
     return out
 
 
+def carry_computed(case):
+    return carried(case["exalted"], case["chaos"], case["divine"])
+
+
 def _chains(chance_path=None):
     return {c["id"]: c for c in sm.load_route_chance(chance_path)["chains"]}
 
 
-def check(price_path=None, cost_path=None, chance_path=None):
+def check(price_path=None, cost_path=None, chance_path=None, carry_path=None):
     """Each recorded case that departs from the model."""
     problems = []
     prices = load(price_path or PRICE_CASES)
@@ -448,6 +498,11 @@ def check(price_path=None, cost_path=None, chance_path=None):
         if not sm._close(case["expect"], got):
             problems.append(f"{case['id']} / cost: recorded {json.dumps(case['expect'])}, "
                             f"model {json.dumps(got)}")
+    for case in load(carry_path or CARRY_CASES)["cases"]:
+        got = carry_computed(case)
+        if case["expect"] != got:
+            problems.append(f"{case['id']} / carry: recorded {json.dumps(case['expect'])}, "
+                            f"model {json.dumps(got)}")
     return problems
 
 
@@ -457,6 +512,7 @@ def main(argv=None):
     ap.add_argument("command", choices=["check", "show"])
     ap.add_argument("--price", default=str(PRICE_CASES))
     ap.add_argument("--cost", default=str(COST_CASES))
+    ap.add_argument("--carry", default=str(CARRY_CASES))
     ap.add_argument("--chance", default=str(sm.ROUTE_CHANCE))
     args = ap.parse_args(argv)
     if args.command == "show":
@@ -464,8 +520,9 @@ def main(argv=None):
         print(json.dumps({c["id"]: price_computed(prices, c) for c in prices["cases"]}, indent=2))
         chains = _chains(args.chance)
         print(json.dumps({c["id"]: cost_computed(c, chains) for c in load(args.cost)["cases"]}, indent=2))
+        print(json.dumps({c["id"]: carry_computed(c) for c in load(args.carry)["cases"]}, indent=2))
         return 0
-    problems = check(args.price, args.cost, args.chance)
+    problems = check(args.price, args.cost, args.chance, args.carry)
     for p in problems:
         print(p)
     print("ok" if not problems else f"{len(problems)} difference(s)")

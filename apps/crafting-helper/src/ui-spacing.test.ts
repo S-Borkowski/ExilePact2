@@ -360,11 +360,12 @@ describe('spacing and alignment', { timeout: 20_000 }, () => {
     // fracture offer's Preview buttons (`craft-reroll-choice`) and the
     // better route's Keep and Switch (`craft-better-route`) among them;
     // since 1.0.4 the two of the offer to mark a missed modifier
-    // (`craft-mark-offer`).
+    // (`craft-mark-offer`), since 1.0.5 the last-resort offer's
+    // (`craft-last-resort-offer`).
     const vars = await tokens();
     const problems: string[] = [];
     let seen = 0;
-    for (const name of ['craft-planning', 'craft-guiding', 'craft-done', 'trade-picking', 'craft-reroll-choice', 'craft-better-route', 'craft-mark-offer']) {
+    for (const name of ['craft-planning', 'craft-guiding', 'craft-done', 'trade-picking', 'craft-reroll-choice', 'craft-better-route', 'craft-mark-offer', 'craft-last-resort-offer']) {
       const r = await renderView(fixtureView(name));
       mounted.push(r);
       for (const el of controls(r.root)) {

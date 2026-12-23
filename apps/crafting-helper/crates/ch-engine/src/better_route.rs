@@ -110,7 +110,7 @@ pub fn windfalls_of(gained: &[Weighed], aims: &[String], missing: &[Weighed]) ->
 impl Engine {
     /// The guide's blueprint planned from `item` with its `[[start]]`
     /// conditions skipped: what finishing the current route from here
-    /// takes. The guide's targets, blocked list and marks switch, whatever
+    /// takes. The guide's targets, blocked list and switches, whatever
     /// its status.
     /// Refused as [`Engine::plan`] refuses the item, or rejected as a route
     /// is for anything but its start.
@@ -121,7 +121,7 @@ impl Engine {
                     blueprint: guide.blueprint.clone(),
                 })?;
         let ctx = self
-            .context(item, &guide.targets, &guide.blocked, guide.marks)
+            .context(item, &guide.targets, &guide.blocked, guide.switches())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         remainder_for(&ctx, resolved).map_err(|rejection| GuideError::Rejected { rejection })
     }

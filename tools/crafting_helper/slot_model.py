@@ -6,15 +6,15 @@ held against the engine (`ch-engine`) through the shared case file
 `apps/crafting-helper/crates/ch-engine/tests/items/slots/cases.json`, and
 since 0.3.0 its reveal estimate through `reveal-odds.json` beside it:
 
-    py -3 -m tools.crafting_helper.slot_model check [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE] [--marks FILE]
-    py -3 -m tools.crafting_helper.slot_model show [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE] [--marks FILE]
+    py -3 -m tools.crafting_helper.slot_model check [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE] [--marks FILE] [--last-resort FILE]
+    py -3 -m tools.crafting_helper.slot_model show [--cases FILE] [--reveal FILE] [--reroll FILE] [--chance FILE] [--marks FILE] [--last-resort FILE]
 
 `check` plans every case with the four v2 blueprints (and reads the listed
 `fill-desecrate-exalt` for the baseline), computes every reveal case's
 chance, plans every reroll case with the two chaos reroll blueprints,
-solves every recorded chain and recommendation, plans every marks case with
-the four v2 blueprints and `chaos-reroll`, and fails, naming each
-difference, when a result departs from its file. `show` prints what the model computes, for writing a new case; a
+solves every recorded chain and recommendation, plans every marks case and
+every last-resort case with the four v2 blueprints and `chaos-reroll`, and
+fails, naming each difference, when a result departs from its file. `show` prints what the model computes, for writing a new case; a
 recorded expectation is never edited to match the model (a difference is a
 spec or model defect).
 
@@ -67,8 +67,22 @@ What is here:
   mark, a case may turn the marks switch on, the four v2 blueprints and
   `chaos-reroll` mark a missed desecrated or crafted modifier and end at the
   bench, and a removal that may take a mark says the chance (`mark_loss`),
-  held to the engine through `marks-cases.json`. A Forgemark is planned only
-  behind a case's `forgemarks`, which nothing shipped turns on.
+  held to the engine through `marks-cases.json`. Since 2026-12-23 a Greater
+  currency needs item level 35 and a Perfect one 50 (`MARK_CURRENCIES`), and
+  a bare Forgemark where the class's plain currency does not work has an
+  unknown grade, which nothing awaits (`grade_known`);
+- new for 1.0.5, the last-resort mark (`LAST_RESORT_STEP`, the spec's "The
+  last-resort mark"): a second switch per case (`last_resort`), the awaited
+  target (`awaited`), the forge's two outcomes (`forge_outcomes`) and the
+  offer (`last_resort_offer`); and a Bloodforged target (`FILL_TO_MARK_STEP`,
+  the spec's "A Bloodforged target"), marked last. Both are held to the
+  engine through `last-resort-cases.json`. Which Forgemark grades hold a
+  target and which vials give one a case says (`forge_pool`, `vials`): the
+  model has no pools. A Bloodforged target's `family` is the case's too
+  (absent: it shares none), an abstract tag as any other target's: the forge
+  cannot give the target beside a modifier of it, so the one such suffix is
+  the one marked, and one the mark cannot take off leaves no route
+  (`bloodforged_family_problem`).
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -94,6 +108,7 @@ REVEAL_ODDS = CASES.with_name("reveal-odds.json")
 REROLL_CASES = CASES.with_name("reroll-cases.json")
 ROUTE_CHANCE = CASES.with_name("route-chance.json")
 MARKS_CASES = CASES.with_name("marks-cases.json")
+LAST_RESORT_CASES = CASES.with_name("last-resort-cases.json")
 # A recorded reveal chance matches the model's within this.
 REVEAL_TOLERANCE = 1e-9
 # A recorded chain value matches the exact solution within this.
@@ -168,12 +183,18 @@ REVEAL = "reveal"
 # target the swap aims at (spec § "Safe swaps").
 SWAP = "swap"
 # The marks' placeholders (spec § "Marks as recovery"): `mark` resolves to
-# the mark currency that fits the missed modifier; `forge` is the
-# Forgemaster's Bench, no catalogue item.
+# the mark currency that fits the modifier; `forge` is the Forgemaster's
+# Bench, no catalogue item.
 MARK = "mark"
 FORGE = "forge"
 FORGEMARK, BLOODMARK = "forgemark", "bloodmark"
 MARK_KINDS = (FORGEMARK, BLOODMARK)
+# A Forgemark's grades a route may place, lowest first, and the one a copied
+# line may name beside them, which no route places and whose result is unknown.
+FORGE_GRADES = ("plain", "greater", "perfect")
+UPGRADING = "upgrading"
+# A Bloodforged target's pool (spec § "A Bloodforged target").
+BLOODFORGED = "bloodforged"
 # The four fluxes (spec § "A flux in state order", `flux-one-random`): the
 # plain resistance each makes and the ones it converts, in the order a
 # `convert` step lists them.
@@ -233,28 +254,29 @@ ALL_CLASSES = EQUIPMENT_CLASSES + (
     "One Hand Swords", "Daggers", "Two Hand Swords", "Traps", JEWELS,
 )
 
-# The mark currencies, in the order the `mark` placeholder tries them (spec
-# § "Marks as recovery", "Which mark currency fits"): id, the mark's kind,
-# classes, lowest and highest item level (None: no limit).
+# The mark currencies, in the order a recovery mark tries them (spec § "Marks
+# as recovery", "Which mark currency fits"): id, the mark's kind, its grade (a
+# Forgemark's), classes, lowest and highest item level (None: no limit).
 MARK_ARMOUR = ("Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields", "Crest Shields", "Targes",
                "Bucklers", "Foci")
 MARK_JEWELLERY = ("Amulets", "Rings")
 MARK_WEAPONS = tuple(c for c in ALL_CLASSES if c not in MARK_ARMOUR + MARK_JEWELLERY + ("Belts", JEWELS))
 MARK_CURRENCIES = tuple(
-    (currency, FORGEMARK, classes, None, high)
-    for classes, grades in (
-        (MARK_WEAPONS, ("sovereign-iron", "sanguine-iron", "crimson-iron")),
-        (MARK_ARMOUR + ("Belts",), ("undying-hide", "incurable-hide", "scarlet-hide")),
-        (MARK_JEWELLERY, ("eternal-gold", "auric-gold", "vermilion-gold")))
-    for currency, high in zip(grades, (None, None, 64))
+    (currency, FORGEMARK, grade, classes, low, high)
+    for classes, currencies in (
+        (MARK_WEAPONS, ("crimson-iron", "sanguine-iron", "sovereign-iron")),
+        (MARK_ARMOUR + ("Belts",), ("scarlet-hide", "incurable-hide", "undying-hide")),
+        (MARK_JEWELLERY, ("vermilion-gold", "auric-gold", "eternal-gold")))
+    for currency, grade, low, high in zip(currencies, FORGE_GRADES, (None, 35, 50), (64, None, None))
 ) + (
-    ("raw-bloodstone", FORGEMARK, (JEWELS,), None, None),
-    ("bloodvial-of-komaki", BLOODMARK,
+    ("raw-bloodstone", FORGEMARK, "plain", (JEWELS,), None, None),
+    ("bloodvial-of-komaki", BLOODMARK, None,
      tuple(c for c in MARK_WEAPONS if c not in ("Quivers", "Sceptres")), 65, None),
-    ("bloodvial-of-eldra", BLOODMARK, ("Body Armours", "Boots", "Gloves", "Helmets"), 65, None),
-    ("bloodvial-of-rithva", BLOODMARK, MARK_JEWELLERY, 65, None),
-    ("bloodvial-of-sevira", BLOODMARK, ("Amulets", "Belts"), 65, None),
+    ("bloodvial-of-eldra", BLOODMARK, None, ("Body Armours", "Boots", "Gloves", "Helmets"), 65, None),
+    ("bloodvial-of-rithva", BLOODMARK, None, MARK_JEWELLERY, 65, None),
+    ("bloodvial-of-sevira", BLOODMARK, None, ("Amulets", "Belts"), 65, None),
 )
+VIALS = tuple(c for c, mark, *_ in MARK_CURRENCIES if mark == BLOODMARK)
 
 
 def other(side):
@@ -322,8 +344,11 @@ class Mod:
     # modifier (spec § "A flux in state order").
     resistance: str | None = None
     # A Forgemark or Bloodmark (one of MARK_KINDS; spec § "Slot accounting"):
-    # a non-target with no family and no known level. None once forged.
+    # a non-target with no family and no known level. None once forged. A
+    # Forgemark's grade (one of FORGE_GRADES or UPGRADING), a Bloodmark's vial.
     mark: str | None = None
+    grade: str | None = None
+    vial: str | None = None
 
     @property
     def is_target(self):
@@ -350,7 +375,7 @@ class Item:
 class Target:
     alias: str
     side: str
-    pool: str  # "base" or "desecrated"
+    pool: str  # "base", "desecrated" or "bloodforged"
     essence: str | None
     # A desecrated-pool target's lord (a key of LORD_OMENS), when every tier
     # of its modifier names the same one; None otherwise.
@@ -362,6 +387,11 @@ class Target:
     swap_kind: str | None = None
     # A plain resistance target's type (one of RESISTANCES), else None.
     resistance: str | None = None
+    # The Forgemark grades whose pool on its side holds it at its floor (none
+    # for a target from another pool), and the vials that give a Bloodforged
+    # one, the preferred first (None: the class's).
+    forge_pool: tuple = ()
+    vials: tuple | None = None
 
 
 @dataclass
@@ -382,12 +412,13 @@ class Case:
     # value its swaps run under (absent: each kind's CONFLICT_VALUES).
     limits: dict | None = None
     conflict: str | None = None
-    # The craft's marks switch, the item's level (None: not known), and the
-    # test-only switch that lets a Forgemark be planned (spec § "Marks as
-    # recovery").
+    # The craft's marks switch, the item's level (None: not known), the
+    # craft's last-resort switch, and the recorded offer per blueprint (spec
+    # §§ "Marks as recovery" and "The last-resort mark").
     marks: bool = False
     item_level: int | None = None
-    forgemarks: bool = False
+    last_resort: bool = False
+    offer: dict | None = None
 
 
 def _mod_from_dict(d):
@@ -403,6 +434,11 @@ def _mod_from_dict(d):
                             "resistance") if d.get(k)]
         if role != "junk" or held:
             raise ValueError(f"modifier {d['alias']!r}: a mark is a non-target with none of {held or ['a target']}")
+    grade, vial = d.get("grade"), d.get("vial")
+    if (d.get("mark") == FORGEMARK) != (grade is not None) or grade not in (None, UPGRADING) + FORGE_GRADES:
+        raise ValueError(f"modifier {d['alias']!r}: grade {grade!r}")
+    if vial is not None and (d.get("mark") != BLOODMARK or vial not in VIALS):
+        raise ValueError(f"modifier {d['alias']!r}: vial {vial!r}")
     return Mod(
         alias=d["alias"], role=role,
         fractured=bool(d.get("fractured", False)),
@@ -414,19 +450,36 @@ def _mod_from_dict(d):
         crafted=bool(d.get("crafted", False)),
         resistance=d.get("resistance"),
         mark=d.get("mark"),
+        grade=grade,
+        vial=vial,
     )
+
+
+def _target_from_dict(t):
+    pool = t.get("pool", "base")
+    if "forge_pool" in t and pool != "base":
+        raise ValueError(f"target {t['alias']!r}: a {pool} target is in no Forgemark's pool")
+    vials = t.get("vials")
+    if vials is not None and (pool != BLOODFORGED or not vials or not set(vials) <= set(VIALS)):
+        raise ValueError(f"target {t['alias']!r}: vials {vials!r}")
+    forge_pool = tuple(t.get("forge_pool", FORGE_GRADES if pool == "base" else ()))
+    if not set(forge_pool) <= set(FORGE_GRADES):
+        raise ValueError(f"target {t['alias']!r}: forge_pool {forge_pool!r}")
+    if pool == BLOODFORGED and (t["side"] != SUFFIX or any(
+            t.get(k) for k in ("essence", "lord", "swap", "resistance"))):
+        raise ValueError(f"target {t['alias']!r}: a Bloodforged target is a suffix only a Bloodmark and the forge place")
+    return Target(t["alias"], t["side"], pool, t.get("essence"), t.get("lord"), t.get("family"), t.get("swap"),
+                  t.get("swap_kind"), t.get("resistance"), forge_pool, tuple(vials) if vials else None)
 
 
 def case_from_dict(d):
     if d["rarity"] not in CAPS:
         raise ValueError(f"case {d['id']!r}: rarity {d['rarity']!r}")
-    targets = tuple(
-        Target(t["alias"], t["side"], t.get("pool", "base"), t.get("essence"), t.get("lord"),
-               t.get("family"), t.get("swap"), t.get("swap_kind"), t.get("resistance"))
-        for t in d["targets"]
-    )
+    targets = tuple(_target_from_dict(t) for t in d["targets"])
+    if sum(1 for t in targets if t.pool == BLOODFORGED) > 1:
+        raise ValueError(f"case {d['id']!r}: an item holds one Bloodmark, so one Bloodforged target")
     for t in targets:
-        if t.side not in SIDES or t.pool not in ("base", "desecrated"):
+        if t.side not in SIDES or t.pool not in ("base", "desecrated", BLOODFORGED):
             raise ValueError(f"case {d['id']!r}: target {t}")
         if t.resistance not in (None,) + RESISTANCES:
             raise ValueError(f"case {d['id']!r}: target {t.alias!r} has resistance {t.resistance!r}")
@@ -455,6 +508,10 @@ def case_from_dict(d):
     blood = [s for s, m in marks if m.mark == BLOODMARK]
     if len(blood) > 1 or PREFIX in blood:
         raise ValueError(f"case {d['id']!r}: an item holds one Bloodmark, a suffix")
+    # which vial made it decides what it can become, so it may not be left out
+    # where a target reads it
+    if any(m.mark == BLOODMARK and m.vial is None for _, m in marks) and any(t.vials for t in targets):
+        raise ValueError(f"case {d['id']!r}: a Bloodmark beside a target with `vials` names its vial")
     return Case(
         id=d["id"], cls=d["class"],
         item=item,
@@ -469,7 +526,8 @@ def case_from_dict(d):
         conflict=conflict,
         marks=bool(d.get("marks", False)),
         item_level=d.get("item_level"),
-        forgemarks=bool(d.get("forgemarks", False)),
+        last_resort=bool(d.get("last_resort", False)),
+        offer=d.get("offer"),
     )
 
 
@@ -493,14 +551,14 @@ class State:
     conflict: str | None = None
     marks: bool = False
     item_level: int | None = None
-    forgemarks: bool = False
+    last_resort: bool = False
 
     @classmethod
     def from_case(cls, case):
         return cls(copy.deepcopy(case.item), case.targets, case.blocked, case.hardest,
                    desecration_pool=case.desecration_pool, cls=case.cls,
                    limits=case.limits, conflict=case.conflict, marks=case.marks,
-                   item_level=case.item_level, forgemarks=case.forgemarks)
+                   item_level=case.item_level, last_resort=case.last_resort)
 
 
 def rare_cap(state, side):
@@ -522,6 +580,15 @@ def missing(state):
     return [t for t in state.targets if t.alias not in have]
 
 
+def ordinary_missing(state):
+    """The missing targets something other than a Bloodmark can place."""
+    return [t for t in missing(state) if t.pool != BLOODFORGED]
+
+
+def bloodforged_missing(state):
+    return next((t for t in missing(state) if t.pool == BLOODFORGED), None)
+
+
 def marks_on(state):
     """(side, modifier) for every Forgemark and Bloodmark on the item."""
     return [(s, m) for s, m in state.item.placed() if m.mark]
@@ -532,6 +599,101 @@ def take_order(pairs):
     chosen from: the item's, then the projected fillers, then the marks
     (spec §§ "Projection" and "Marks as recovery")."""
     return sorted(pairs, key=lambda p: 2 if p[1].mark else 1 if p[1].role == "filler" else 0)
+
+
+# --- awaited targets (spec § "Slot accounting", "Awaited") ----------------
+
+
+def class_vials(state):
+    """The Bloodvials that name the item's class, in catalogue order."""
+    return tuple(c for c, kind_, _, classes, _, _ in MARK_CURRENCIES if kind_ == BLOODMARK and state.cls in classes)
+
+
+def forge_holds(state, target, grade, gone=None):
+    """Whether the forge pool of a Forgemark of `grade` on the target's side
+    holds the target, with the modifier `gone` no longer on the item: the
+    case's grades, and no other modifier of the target's family
+    (`forgemark-ordinary-pool`, `family-excludes`)."""
+    return grade in target.forge_pool and not any(
+        m.family is not None and m.family == target.family for m in state.item.mods() if m is not gone)
+
+
+def vial_gives(mark, target):
+    """Whether the mark is a Bloodmark whose vial gives the Bloodforged target."""
+    return mark.mark == BLOODMARK and (target.vials is None or mark.vial in target.vials)
+
+
+def family_on_item(state, target):
+    """The modifiers on the item that share the target's family, in the
+    item's order."""
+    return [m for m in state.item.mods() if m.family is not None and m.family == target.family]
+
+
+def family_target(state, target):
+    """Another target of the target's family, or None: one item never holds
+    both (`family-excludes`)."""
+    return next((t for t in state.targets
+                 if t.alias != target.alias and t.family is not None and t.family == target.family), None)
+
+
+def level_fits(state, low, high):
+    """Whether the item's level is within a mark currency's limits: an unknown
+    level fits none that has a limit."""
+    if state.item_level is None:
+        return low is None and high is None
+    return (low is None or state.item_level >= low) and (high is None or state.item_level <= high)
+
+
+def grade_known(state, mark):
+    """Whether a Forgemark's line says its grade (spec § "Marks as recovery",
+    "A grabbed mark"): the bare line, read as the plain grade, does not where
+    the class's plain currency does not work."""
+    return mark.grade != "plain" or any(
+        level_fits(state, low, high) for _, kind_, grade, classes, low, high in MARK_CURRENCIES
+        if kind_ == FORGEMARK and grade == "plain" and state.cls in classes)
+
+
+def can_become(state, mark, target):
+    """Whether the mark can become the target at the forge. A Bloodforged one
+    not while another modifier on the item, or another target, shares its
+    family (`family-excludes`)."""
+    if target.pool == BLOODFORGED:
+        return (vial_gives(mark, target) and not family_on_item(state, target)
+                and family_target(state, target) is None)
+    return mark.mark == FORGEMARK and grade_known(state, mark) and forge_holds(state, target, mark.grade)
+
+
+def awaited(state):
+    """Each awaited target's alias with the mark it awaits (spec § "Slot
+    accounting"): marks and targets matched one to one, a target awaited when
+    a mark can still be found for it and every one awaited before it. Empty
+    with last resort off."""
+    if not state.last_resort:
+        return {}
+    marks = marks_on(state)
+    held = {}  # index in `marks` -> target
+
+    def find(target, seen):
+        for i, (side, m) in enumerate(marks):
+            if i in seen or side != target.side or not can_become(state, m, target):
+                continue
+            seen.add(i)
+            if i not in held or find(held[i], seen):
+                held[i] = target
+                return True
+        return False
+
+    for t in missing(state):
+        find(t, set())
+    mark_of = {t.alias: marks[i][1] for i, t in held.items()}
+    return {t.alias: mark_of[t.alias] for t in missing(state) if t.alias in mark_of}
+
+
+def to_place(state):
+    """The missing targets that still ask for a slot: neither awaited nor
+    Bloodforged."""
+    waits = awaited(state)
+    return [t for t in ordinary_missing(state) if t.alias not in waits]
 
 
 # --- slot accounting (spec § "Slot accounting") ---------------------------
@@ -559,7 +721,7 @@ def removable(mod):
 
 def accounting(state):
     item = state.item
-    miss = missing(state)
+    miss = to_place(state)
     raw = {}
     for s in SIDES:
         side_cap = slot_cap(state, item.rarity, s)
@@ -744,13 +906,21 @@ ALCHEMY_STEP = Step("alchemy", "fill", guard=(("rarity", ("normal",)),), actions
 CHAOS_STEP = Step("chaos", "add-wanted", guard=(("rarity", ("rare",)),),
                   actions=_grades(tuple(reversed(CHAOS_GRADES))))
 CHAOS_FACTS = ("chaos-replacement-family", "chaos-replacement-side", "chaos-only-fractured-adds")
-# Forgemarks and Bloodmarks as recovery (spec § "Marks as recovery"): the
-# mark step directly before the blueprint's Omen of Light step, the forge
-# last, and the facts both rest on.
+# Forgemarks and Bloodmarks (spec §§ "Marks as recovery", "The last-resort
+# mark" and "A Bloodforged target"): the recovery mark step directly before the
+# blueprint's Omen of Light step; at the end the last-resort mark step (not
+# picked by file order), the fill that gives a Bloodvial a suffix to replace,
+# and the forge; and the facts they rest on.
 MARK_STEP = Step("mark-missed", "mark", actions=(Action(MARK),))
+LAST_RESORT_STEP = Step("mark-last-resort", "last-resort", actions=(Action(MARK),))
+FILL_TO_MARK_STEP = Step("fill-to-mark", "fill", side="to-mark",
+                         actions=_grades(CHEAPEST_FIRST, ("side-omen",)) + _grades(AUGMENTS))
 FORGE_STEP = Step("forge", "forge", actions=(Action(FORGE),))
+LAST_STEPS = [LAST_RESORT_STEP, FILL_TO_MARK_STEP, FORGE_STEP]
 MARK_FACTS = ("bench-mark-frees-place", "bench-mark-fills-slot", "bench-mark-removable",
-              "forge-marks-fractured", "bench-mark-limits", "swap-removal-takes-mark", "whittling-beside-mark")
+              "forge-marks-fractured", "forgemark-ordinary-pool", "bench-mark-limits",
+              "forgemark-grade-wording", "bloodforged-vial-split", "swap-removal-takes-mark",
+              "whittling-beside-mark")
 
 BLUEPRINTS = {
     "close-a-side": Blueprint(
@@ -773,7 +943,7 @@ BLUEPRINTS = {
                  actions=_grades(PERFECT_FIRST, ("greater-omen",))),
             SIDE_SLAM,
             CHAOS_STEP,
-            FORGE_STEP,
+            *LAST_STEPS,
         ],
         relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use"),
@@ -798,7 +968,7 @@ BLUEPRINTS = {
                           Action(DESECRATE, ("lord-omen",)))),
             DESECRATE_LAST,
             SIDE_SLAM,
-            FORGE_STEP,
+            *LAST_STEPS,
         ],
         relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use", "necromancy-without-pool"),
@@ -827,7 +997,7 @@ BLUEPRINTS = {
             SWAP_STEP,
             DESECRATE_LAST,
             SIDE_SLAM,
-            FORGE_STEP,
+            *LAST_STEPS,
         ],
         relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use", "alchemy-two-two"),
@@ -837,7 +1007,7 @@ BLUEPRINTS = {
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
         steps=[REVEAL_LAST, MARK_STEP, LIGHT_LAST, FLUX_STEP, REMOVE, SWAP_STEP, DESECRATE_LAST, SIDE_SLAM,
-               CHAOS_STEP, FORGE_STEP],
+               CHAOS_STEP, *LAST_STEPS],
         relies_on=ALL_GREATER + LORD_FACTS + CLASS_FACTS + SWAP_FACTS + CHAOS_FACTS + FLUX_FACTS + MARK_FACTS + (
             "open-side-landing", "omens-active-before-use"),
     ),
@@ -873,7 +1043,7 @@ REROLL_BLUEPRINTS = {
         classes=ALL_CLASSES,
         starts=[{"rarity": ("rare",)}],
         # it needs no fractured modifier, so it can mark (§ "Marks as recovery")
-        steps=[REVEAL_LAST, MARK_STEP] + REROLL_STEPS[1:] + [FORGE_STEP],
+        steps=[REVEAL_LAST, MARK_STEP] + REROLL_STEPS[1:] + LAST_STEPS,
         relies_on=REROLL_FACTS + MARK_FACTS,
         reroll=True,
     ),
@@ -966,7 +1136,8 @@ def chaos_add_placeable(state):
     """The missing targets a plain Chaos Orb on an `add-wanted` step can add
     (spec § "Regal, Alchemy and Chaos in state order"): those the reroll's
     rules let it add whichever modifier that is not fractured its removal
-    takes. Base pool, not the essence binding's, in target order. On an item
+    takes. Base pool, not the essence binding's, in target order, and never
+    an awaited one, whose mark it may take. On an item
     whose only modifier is fractured it adds and removes nothing
     (`chaos-only-fractured-adds`): a target of another family on a side with
     a free slot as the item stands. None when the item holds no modifier it
@@ -982,8 +1153,9 @@ def chaos_add_placeable(state):
     if not removable_by_chaos:
         return []
     out = []
+    waits = awaited(state)
     for t in missing(state):
-        if t.pool != "base" or t.alias == claimed:
+        if t.pool != "base" or t.alias == claimed or t.alias in waits:
             continue
         fits = True
         for side, removed in removable_by_chaos:
@@ -1128,7 +1300,7 @@ def essence_target(state):
 
 
 def hardest_target(state):
-    miss = missing(state)
+    miss = ordinary_missing(state)
     for t in miss:
         if t.pool == "desecrated":
             return t
@@ -1143,16 +1315,17 @@ def hardest_target(state):
 def ensure_bindings(state, bp):
     """Make each binding the blueprint uses as soon as the item allows it;
     `essence` and `hardest` once made are kept, `last-remaining` is made
-    afresh on every item (spec § "Candidates and the next step")."""
+    afresh on every item (spec § "Candidates and the next step"). None is
+    made to a Bloodforged target."""
     binds = bp.binds()
     if "essence" in binds and "essence" not in state.bindings and state.item.rarity == "magic":
         t = essence_target(state)
         if t is not None:
             state.bindings["essence"] = t.alias
-    if "hardest" in binds and "hardest" not in state.bindings and missing(state):
+    if "hardest" in binds and "hardest" not in state.bindings and ordinary_missing(state):
         state.bindings["hardest"] = hardest_target(state).alias
     if "last-remaining" in binds:
-        miss = missing(state)
+        miss = ordinary_missing(state)
         if len(miss) == 1:
             state.bindings["last-remaining"] = miss[0].alias
         else:
@@ -1214,8 +1387,11 @@ def goal_open(state, step, acc):
         return False
     if g == "mark":
         return state.marks and bool(missed_mods(state))
+    if g == "last-resort":
+        return state.last_resort and bool(missing(state))
     if g == "forge":
-        return bool(marks_on(state)) and not missing(state)
+        waits = awaited(state)
+        return bool(marks_on(state)) and all(t.alias in waits for t in missing(state))
     if g == "remove-down":
         left = unfractured(state)
         return len(left) >= 2 and any(removable(m) for _, m in left)
@@ -1236,6 +1412,12 @@ def goal_open(state, step, acc):
     if g == "remove-unwanted":
         return any(acc[s].blocked for s in SIDES)
     if g == "remove-desecrated":
+        # with every target awaited, only where it frees a slot for one
+        if missing(state) and not to_place(state):
+            waits = awaited(state)
+            sides = {t.side for t in missing(state) if t.alias in waits and t.pool != BLOODFORGED}
+            return any(m.desecrated and not m.unrevealed and not m.is_target
+                       for s in sides for m in state.item.side(s))
         return any(m.desecrated for m in state.item.mods())
     if g == "convert":
         makes = {FLUXES[a.currency][0] for a in step.actions}
@@ -1272,6 +1454,8 @@ def resolve_side(state, step, acc):
         deficit = {s: acc[s].need - acc[s].free for s in blocked}
         best = max(deficit.values())
         return _first_target_side(missing(state), [s for s in blocked if deficit[s] == best])
+    if rule == "to-mark":
+        return SUFFIX if suffix_to_mark(state) else None
     if rule == "unwanted":
         # a side holding a removable non-target: first one whose unfractured
         # modifiers are all non-targets, then the one with more removable
@@ -1299,33 +1483,35 @@ def missed_mods(state):
     return [p for p in mods if p[1].desecrated] + [p for p in mods if p[1].crafted and not p[1].desecrated]
 
 
-def mark_currency(state, side):
-    """(currency, kind) of the first mark currency that fits a modifier on
-    `side`, or (None, why)."""
-    unread = False
-    for currency, mark, classes, low, high in MARK_CURRENCIES:
+def fitting_marks(state, side):
+    """(currency, kind, grade) for every mark currency that fits a modifier
+    on `side`, in the recovery mark's order."""
+    out = []
+    for currency, mark, grade, classes, low, high in MARK_CURRENCIES:
         if state.cls not in classes or currency in state.blocked:
             continue
-        if low is not None and (state.item_level is None or state.item_level < low):
-            continue
-        if high is not None and (state.item_level is None or state.item_level > high):
+        if not level_fits(state, low, high):
             continue
         if mark == BLOODMARK and (side != SUFFIX or any(m.mark == BLOODMARK for m in state.item.mods())):
             continue
-        if mark == FORGEMARK and not state.forgemarks:
-            unread = True
-            continue
-        return currency, mark
-    if unread:
-        return None, "how the game copies a Forgemark is not measured, so the item could not be read afterwards"
-    return None, "no mark currency fits the item"
+        out.append((currency, mark, grade))
+    return out
 
 
-def marked(state, side, mod, mark):
-    """The item with `mod` turned into a mark in its own slot."""
+def mark_currency(state, side):
+    """The mark currency a recovery mark on `side` takes, or None: the first
+    that fits, a Bloodvial never while a Bloodforged target is missing."""
+    keep = bloodforged_missing(state) is not None
+    return next((c for c, mark, _ in fitting_marks(state, side) if not (keep and mark == BLOODMARK)), None)
+
+
+def marked(state, side, mod, currency):
+    """The item with `mod` turned into the currency's mark in its own slot."""
     new = copy.deepcopy(state)
     at = next(i for i, m in enumerate(state.item.side(side)) if m is mod)
-    new.item.side(side)[at] = Mod(f"mark-{mod.alias}", "junk", mark=mark)
+    mark, grade = next((k, g) for c, k, g, *_ in MARK_CURRENCIES if c == currency)
+    new.item.side(side)[at] = Mod(f"mark-{mod.alias}", "junk", mark=mark, grade=grade,
+                                  vial=currency if mark == BLOODMARK else None)
     return new
 
 
@@ -1347,7 +1533,7 @@ def mark_retry(state, bp, desecrated):
 
 
 def mark_plan(state, bp, acc):
-    """((side, modifier, currency, kind), "") for the mark step on the item as
+    """((side, modifier, currency), "") for the mark step on the item as
     it stands, or (None, why): the spec's conditions 2 to 7 (the switch and a
     missed modifier are the goal's)."""
     if any(m.fractured for m in state.item.mods()):
@@ -1357,17 +1543,17 @@ def mark_plan(state, bp, acc):
         return None, f"waits for {add.id}, an add on the revealed desecrated modifier's side"
     whys = []
     for side, mod in missed_mods(state):
-        currency, mark = mark_currency(state, side)
+        currency = mark_currency(state, side)
         if currency is None:
-            whys.append(mark)
+            whys.append("no mark currency fits the item")
             continue
-        after = marked(state, side, mod, mark)
+        after = marked(state, side, mod, currency)
         if accounting(after)[side].blocked:
             whys.append(f"the {side} side keeps no room: a mark frees a place, never a slot")
         elif not mark_retry(after, bp, mod.desecrated):
             whys.append("no step could use the freed place")
         else:
-            return (side, mod, currency, mark), ""
+            return (side, mod, currency), ""
     return None, "; ".join(whys)
 
 
@@ -1385,6 +1571,216 @@ def mark_loss(state, choice):
     else:
         return 0, 0
     return sum(1 for _, m in risk if m.mark), len(risk)
+
+
+# --- the last-resort mark and a Bloodforged target (spec §§ "The last-resort
+# mark" and "A Bloodforged target") --------------------------------------------
+
+
+def markable(state, side):
+    """The modifiers of a side a last-resort mark may replace, in the item's
+    order, the projected fillers last."""
+    return [m for _, m in take_order([(side, m) for m in state.item.side(side)])
+            if not m.is_target and not m.fractured and not m.unrevealed and not m.mark]
+
+
+def add_fits(state, bp, acc, side):
+    """The step that can put a missing target into a free slot of `side`, or
+    None: an `add-wanted` step but the swap, or a `desecrate` step. One with
+    `side = "target"` and no binding is asked for that side."""
+    if acc[side].free <= 0 and state.item.rarity == "rare":
+        return None
+    for step in bp.steps:
+        if step.goal not in ("add-wanted", "desecrate") or is_swap_step(step):
+            continue
+        if (step.guard and condition_failures(state, step.guard, acc)) or (
+                step.when == "bound" and step.bind not in state.bindings) or not goal_open(state, step, acc):
+            continue
+        if step.goal == "desecrate":
+            here = target_by_alias(state, state.bindings[step.bind]).side == side
+        else:
+            here = any(t.side == side for t in placeable(state, step))
+        at = side if step.side == "target" else resolve_side(state, step, acc) if step.side else None
+        if here and at in (None, side) and any(
+                fit(state, step, at, i, acc)[0] is not None for i in range(len(step.actions))):
+            return step
+    return None
+
+
+def sides_to_save(state, acc, upcoming):
+    """The sides a last-resort mark may go on (spec, condition 4), given the
+    next step without it."""
+    blocked = [s for s in SIDES if acc[s].blocked]
+    if upcoming is None:
+        first = resolve_side(state, LAST_RESORT_BLOCKED, acc)
+        return sorted(blocked, key=lambda s: s != first)
+    if upcoming.step.goal == "remove-unwanted" and not removal_certain(state, upcoming):
+        return [upcoming.side]
+    if upcoming.kind == "swap" and swap_loss(swap_fit(state, swap_target(state))[0])[0]:
+        return [s for s in blocked if s == swap_target(state).side]
+    return []
+
+
+# The side rule `blocked` on its own, for the order of two blocked sides.
+LAST_RESORT_BLOCKED = Step("blocked", "remove-unwanted", side="blocked")
+
+
+def bloodforged_vial(state, target):
+    """(vial, "") that marks for the Bloodforged target on this item, else
+    (None, why)."""
+    gives = [v for v in target.vials or class_vials(state) if v in class_vials(state)]
+    if not gives:
+        return None, "no Bloodvial for the item's class gives it"
+    if state.item_level is None or state.item_level < 65:
+        return None, "a Bloodvial needs item level 65"
+    fits = {c for c, mark, _ in fitting_marks(state, SUFFIX) if mark == BLOODMARK}
+    vial = next((v for v in gives if v in fits), None)
+    return (vial, "") if vial else (None, f"only {' or '.join(gives)} gives it, and it is blocked")
+
+
+def bloodforged_family_problem(state, target, marking=True):
+    """Why the forge cannot give the Bloodforged target for its family (spec
+    § "A Bloodforged target", "A modifier of its family"), or None. With
+    `marking`, one suffix of the family that can be marked is not in the way:
+    the mark takes it off the item."""
+    other_target = family_target(state, target)
+    if other_target is not None:
+        return (f"{other_target.alias}, another target, shares its family, and one item cannot hold both "
+                "(`family-excludes`, simulator (Craft of Exile 2), not measured in game)")
+    held = family_on_item(state, target)
+    if not held or (marking and len(held) == 1 and any(m is held[0] for m in markable(state, SUFFIX))):
+        return None
+    names = " and ".join(m.alias for m in held)
+    return (f"the forge cannot give {target.alias} while {names} {'is' if len(held) == 1 else 'are'} on the item, "
+            "of its family (`family-excludes`, simulator (Craft of Exile 2), not measured in game)")
+
+
+def bloodforged_ready(state):
+    """((target, vial), "") when the Bloodforged target waits for nothing but
+    a suffix to mark (spec § "A Bloodforged target", conditions 1 to 4, but
+    that no other step is a candidate), else (None, why)."""
+    target = bloodforged_missing(state)
+    if not state.last_resort or target is None or target.alias in awaited(state):
+        return None, "no Bloodforged target to mark for"
+    if to_place(state):
+        return None, "waits for the other targets"
+    if any(m.fractured for m in state.item.mods()):
+        return None, "a fractured modifier is on the item, and nothing beside one can be marked"
+    held = next((m for m in state.item.mods() if m.mark == BLOODMARK), None)
+    if held is not None:
+        family = bloodforged_family_problem(state, target, marking=False) if vial_gives(held, target) else None
+        return None, family or "the item holds a Bloodmark that cannot become it, and it holds one at most"
+    vial, why = bloodforged_vial(state, target)
+    why = why or bloodforged_family_problem(state, target)
+    return (None, why) if why else ((target, vial), "")
+
+
+def suffix_to_mark(state):
+    """Whether the side rule `to-mark` resolves: a Bloodforged target needs a
+    suffix to mark, there is none, and a slot is free for one."""
+    ready, _ = bloodforged_ready(state)
+    free = slot_cap(state, state.item.rarity, SUFFIX) - len(state.item.suffix)
+    return ready is not None and not markable(state, SUFFIX) and free > 0
+
+
+def last_resort_plan(state, bp, acc, upcoming):
+    """((side, modifier, currency, target), "") for the last-resort step on
+    the item as it stands, given the next step without it, else (None, why)."""
+    if not state.last_resort:
+        return None, "last resort is off"
+    if any(m.fractured for m in state.item.mods()):
+        return None, "a fractured modifier is on the item, and nothing beside one can be marked"
+    want = to_place(state)
+    if not want:
+        ready, why = bloodforged_ready(state)
+        if ready is None:
+            return None, why
+        if upcoming is not None:
+            return None, f"waits for {upcoming.step.id}"
+        mods = markable(state, SUFFIX)
+        if not mods:
+            return None, "a Bloodvial replaces a suffix, and the item has none to give"
+        target, vial = ready
+        # the one of the target's family first: the mark takes it off the item
+        mod = next((m for m in mods if any(m is f for f in family_on_item(state, target))), mods[0])
+        return (SUFFIX, mod, vial, target), ""
+    sides = sides_to_save(state, acc, upcoming)
+    if not sides:
+        return None, "another way out is left"
+    whys = []
+    for side in sides:
+        add = add_fits(state, bp, acc, side)
+        if add is not None:
+            whys.append(f"{add.id} fits a free {side} slot")
+            continue
+        pairs = [(m, t) for m in markable(state, side) for t in want if t.side == side]
+        # the one that keeps its target out of every pool first
+        pairs.sort(key=lambda p: p[0].family is None or p[0].family != p[1].family)
+        for mod, target in pairs:
+            for currency, mark, grade in sorted(fitting_marks(state, side),
+                                                key=lambda f: -FORGE_GRADES.index(f[2]) if f[2] else 1):
+                if mark == FORGEMARK and forge_holds(state, target, grade, gone=mod):
+                    return (side, mod, currency, target), ""
+        whys.append(f"no Forgemark on a {side} the item can give may become a missing target")
+    return None, "; ".join(whys)
+
+
+def last_resort_choice(state, bp, acc, upcoming):
+    """The last-resort step's Choice when it is the next step, else why not
+    (None when the blueprint has no such step)."""
+    step = next((s for s in bp.steps if s.goal == "last-resort"), None)
+    if step is None:
+        return None
+    got, why = last_resort_plan(state, bp, acc, upcoming)
+    if got is None:
+        return why
+    side, mod, currency, target = got
+    return Choice(step, side, step.actions[0], [], currency=currency, missed=mod, awaits=target)
+
+
+def last_resort_offer(state, bp):
+    """What the helper would offer on this item (spec, "The offer"): the
+    last-resort mark that would be the next step with the switch on, or None.
+    None too where it is on already: the step is then simply next."""
+    if state.last_resort:
+        return None
+    on = copy.deepcopy(state)
+    on.last_resort = True
+    ensure_bindings(on, bp)
+    choice, _ = next_step(on, bp, accounting(on))
+    return choice if choice is not None and choice.step.goal == "last-resort" else None
+
+
+def offer_record(choice):
+    return None if choice is None else {"side": choice.side, "currency": choice.named,
+                                        "marked": marked_name(choice), "awaits": [choice.awaits.alias]}
+
+
+def marked_name(choice):
+    """The modifier a last-resort step marks, as recorded."""
+    return "filler" if choice.missed.role == "filler" else choice.missed.alias
+
+
+def forge_outcomes(state):
+    """The forge's outcomes as (name, item) pairs (spec § "The last-resort
+    mark", "The forge with an awaited target"): done, every awaited target in
+    its mark's slot, and, where any is awaited, failed, with none of them. In
+    both every mark is a fractured modifier. The model gives no chance."""
+    waits = awaited(state)
+    came = {id(m): alias for alias, m in waits.items()}
+    out = []
+    for name in ("done", "failed") if waits else ("done",):
+        new = copy.deepcopy(state)
+        for side in SIDES:
+            for i, m in enumerate(state.item.side(side)):
+                if m.mark:
+                    alias = came.get(id(m)) if name == "done" else None
+                    t = target_by_alias(state, alias) if alias else None
+                    new.item.side(side)[i] = Mod(alias or m.alias, "target" if t else "junk", fractured=True,
+                                                 family=t.family if t else None,
+                                                 resistance=t.resistance if t else None)
+        out.append((name, new))
+    return out
 
 
 # --- fitting an alternative --------------------------------------------------
@@ -1602,9 +1998,9 @@ class Choice:
     # The currency as recorded: the action's, or for a swap the target's
     # swap currency, and for a mark step the mark currency.
     currency: str | None = None
-    # A mark step's missed modifier and the kind of mark it becomes.
+    # The modifier a mark step marks, and a last-resort one's target.
     missed: Mod | None = None
-    mark: str | None = None
+    awaits: Target | None = None
 
     @property
     def kind(self):
@@ -1631,8 +2027,11 @@ def evaluate(state, step, acc, bp=None):
         got, why = mark_plan(state, bp, acc)
         if got is None:
             return "no alternative fits: " + why
-        side, mod, currency, mark = got
-        return Choice(step, side, step.actions[0], [], currency=currency, missed=mod, mark=mark)
+        side, mod, currency = got
+        return Choice(step, side, step.actions[0], [], currency=currency, missed=mod)
+    if step.goal == "last-resort":
+        # `next_step` asks it, over the step the other rules pick
+        return "asked last, once the next step without it is known"
     side = None
     if step.side is not None:
         side = resolve_side(state, step, acc)
@@ -1705,15 +2104,34 @@ def next_step(state, bp, acc, swaps=True):
     certain; then the first such later one. A Light step that waits is not
     a candidate. A safe swap is not picked by file order: with `swaps`, it
     is the next step when the item as it stands is where § "Safe swaps"
-    places it. With no target missing only the forge step is picked."""
+    places it. With no target missing only the forge step is picked, and with
+    a Bloodforged one alone missing only it, the fill that gives a Bloodvial
+    a suffix and the last-resort mark. That mark is asked last, over what the
+    other rules pick (spec § "The last-resort mark")."""
     if not missing(state):
         forge = next((evaluate(state, s, acc) for s in bp.steps if s.goal == "forge"), None)
         return (forge if isinstance(forge, Choice) else None), {}
+    if ordinary_missing(state):
+        picked, reasons = _next_without_last_resort(state, bp, acc, swaps)
+    else:
+        got = {s.id: evaluate(state, s, acc) for s in bp.steps if s.goal == "forge" or s.side == "to-mark"}
+        picked = next((g for g in got.values() if isinstance(g, Choice)), None)
+        reasons = {i: g for i, g in got.items() if not isinstance(g, Choice)}
+    last = last_resort_choice(state, bp, acc, picked)
+    if isinstance(last, Choice):
+        return last, reasons
+    if last is not None:
+        reasons["mark-last-resort"] = last
+    return picked, reasons
+
+
+def _next_without_last_resort(state, bp, acc, swaps):
+    """The next step but for the last-resort mark."""
     reasons = {}
     first = None
     picked = None
     for step in bp.steps:
-        if is_swap_step(step):
+        if is_swap_step(step) or step.goal == "last-resort":
             continue
         got = evaluate(state, step, acc, bp)
         if isinstance(got, Choice):
@@ -1755,7 +2173,8 @@ def swap_spot(state, bp):
     earliest on a tie; None when it fits nowhere. On a blueprint with no
     `reroll` step (§ "Safe swaps", "Only where it is certain") there is no
     lowest-loss fallback, and a state where an unrevealed desecrated
-    modifier waits for the swap's target is no swap state."""
+    modifier waits for the swap's target is no swap state. An awaited target
+    has no lowest-loss state either (spec § "The last-resort mark")."""
     rerolls = any(s.goal == "reroll" for s in bp.steps)
     certain = None
     best = None
@@ -1773,7 +2192,7 @@ def swap_spot(state, bp):
             lost, n = swap_loss(got)
             if lost == 0:
                 certain = depth if certain is None else min(certain, depth)
-            elif rerolls and (best is None or (Fraction(lost, n), depth) < best):
+            elif rerolls and t.alias not in awaited(st) and (best is None or (Fraction(lost, n), depth) < best):
                 best = (Fraction(lost, n), depth)
         if depth >= STEP_CAP or certain is not None:
             continue
@@ -1856,11 +2275,9 @@ def apply_hit(state, choice):
     k = choice.kind
     count = 2 if GREATER in omens else 1
     if k == "mark":
-        return marked(state, side, choice.missed, choice.mark)
+        return marked(state, side, choice.missed, choice.named)
     if k == "forge":
-        for _, m in marks_on(new):
-            m.mark, m.fractured = None, True
-        return new
+        return forge_outcomes(state)[0][1]
     if k == "fracture":
         for _, m in fracturable(new):
             if m.is_target:
@@ -1970,9 +2387,10 @@ def leaves_behind(state, before_reroll):
     the item holds (`family-excludes`). Before a reroll the second is empty:
     a removal down leaves only modifiers a later removal down takes or the
     Chaos Orb replaces, and that one does not exclude its own family
-    (`chaos-replacement-family`)."""
+    (`chaos-replacement-family`). A Bloodforged target is in neither: no add
+    and no swap brings it."""
     families = {m.family for m in state.item.mods() if m.family}
-    miss = [t for t in missing(state) if t.family is not None and t.family in families]
+    miss = [t for t in ordinary_missing(state) if t.family is not None and t.family in families]
     return {
         "swap_conflict": [t.alias for t in miss if t.swap is not None and t.swap not in state.blocked],
         "family_excludes": [] if before_reroll else [t.alias for t in miss],
@@ -2124,8 +2542,10 @@ def miss_kind(ps):
     expected uses"): `none` for a step that cannot miss, `target-lost` for
     an uncertain removal (a swap's included), `repeat` for the reroll,
     `filler` for an add, `fractured-non-target` for a fracture,
-    `wrong-reveal` for a reveal."""
+    `wrong-reveal` for a reveal, `failed` for a forge with an awaited target."""
     rec, k = ps.record, ps.choice.kind
+    if k == "forge":
+        return "failed" if awaited(ps.before) else "none"
     if rec["goal"] in REMOVALS or k == "swap":
         return "none" if rec["certain"] else "target-lost"
     if k == "fracture":
@@ -2168,6 +2588,12 @@ def _record(state, choice, acc):
     marks, of = mark_loss(state, choice)
     if marks:
         rec["mark_loss"] = {"marks": marks, "of": of}
+    if choice.step.goal == "last-resort":
+        rec["marked"] = marked_name(choice)
+        rec["awaits"] = [choice.awaits.alias]
+    waits = awaited(state) if choice.kind == "forge" else {}
+    if waits:
+        rec["awaits"], rec["miss"] = list(waits), "failed"
     return rec
 
 
@@ -2514,7 +2940,8 @@ def reroll_problems(path=None):
     return problems
 
 
-# --- the marks' case file (spec § "Marks as recovery") -----------------------
+# --- the marks' case files (spec §§ "Marks as recovery", "The last-resort
+# mark" and "A Bloodforged target") --------------------------------------------
 
 
 def load_marks_cases(path=None):
@@ -2524,8 +2951,30 @@ def load_marks_cases(path=None):
 
 def marks_computed(case):
     """The four v2 routes and `chaos-reroll`'s, in `cases.json`'s form."""
-    bps = {**BLUEPRINTS, "chaos-reroll": REROLL_BLUEPRINTS["chaos-reroll"]}
-    return {bp_id: plan(bp, case).record() for bp_id, bp in bps.items()}
+    return {bp_id: plan(bp, case).record() for bp_id, bp in mark_blueprints().items()}
+
+
+def mark_blueprints():
+    """The model's blueprints that carry the marks' steps."""
+    return {**BLUEPRINTS, "chaos-reroll": REROLL_BLUEPRINTS["chaos-reroll"]}
+
+
+def offers_computed(case):
+    """Per blueprint, what the helper would offer on the case's item."""
+    return {bp_id: offer_record(last_resort_offer(State.from_case(case), bp))
+            for bp_id, bp in mark_blueprints().items()}
+
+
+def last_resort_problems(path=None):
+    """Each last-resort case whose recorded route or offer departs from the
+    model's."""
+    path = path or LAST_RESORT_CASES
+    problems = marks_problems(path)
+    for case in load_marks_cases(path):
+        if case.offer is not None and case.offer != offers_computed(case):
+            problems.append(f"{case.id} / offer: recorded {json.dumps(case.offer)}, "
+                            f"model {json.dumps(offers_computed(case))}")
+    return problems
 
 
 def marks_problems(path=None):
@@ -2789,9 +3238,10 @@ def computed(case):
     return result
 
 
-def check(path=CASES, reveal_path=None, reroll_path=None, chance_path=None, marks_path=None):
+def check(path=CASES, reveal_path=None, reroll_path=None, chance_path=None, marks_path=None,
+          last_resort_path=None):
     problems = (reveal_problems(reveal_path) + reroll_problems(reroll_path) + chance_problems(chance_path)
-                + marks_problems(marks_path))
+                + marks_problems(marks_path) + last_resort_problems(last_resort_path))
     for case in load_cases(path):
         got = computed(case)
         for bp_id in BLUEPRINTS:
@@ -2813,6 +3263,7 @@ def main(argv=None):
     ap.add_argument("--reroll", default=str(REROLL_CASES))
     ap.add_argument("--chance", default=str(ROUTE_CHANCE))
     ap.add_argument("--marks", default=str(MARKS_CASES))
+    ap.add_argument("--last-resort", default=str(LAST_RESORT_CASES))
     args = ap.parse_args(argv)
     if args.command == "show":
         print(json.dumps({c.id: computed(c) for c in load_cases(args.cases)}, indent=2))
@@ -2824,8 +3275,10 @@ def main(argv=None):
         solved, recs = chance_computed(load_route_chance(args.chance))
         print(json.dumps({"chains": solved, "recommendations": recs}, indent=2))
         print(json.dumps({c.id: marks_computed(c) for c in load_marks_cases(args.marks)}, indent=2))
+        print(json.dumps({c.id: {"expect": marks_computed(c), "offer": offers_computed(c)}
+                          for c in load_marks_cases(args.last_resort)}, indent=2))
         return 0
-    problems = check(args.cases, args.reveal, args.reroll, args.chance, args.marks)
+    problems = check(args.cases, args.reveal, args.reroll, args.chance, args.marks, args.last_resort)
     for p in problems:
         print(p)
     print("ok" if not problems else f"{len(problems)} difference(s)")

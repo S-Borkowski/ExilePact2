@@ -53,8 +53,9 @@
 //!   desecrated nor crafted. A Fracturing Orb neither counts nor picks it,
 //!   and Omen of Whittling is never certain beside it. A step whose removal
 //!   may take one carries [`StepView::mark_loss`] ([`MarkLoss`]): which
-//!   marks, among how many modifiers, and the chance. Only a Bloodmark is
-//!   read from an item.
+//!   marks, among how many modifiers, and the chance. A Forgemark read
+//!   from an item has the grade its line names; one in a wording the item
+//!   reader does not know refuses the item ([`Refusal::UnknownMark`]).
 //! - Forgemarks and Bloodmarks as recovery (the spec's "Marks as
 //!   recovery"), in state order: with the craft's marks switch on
 //!   ([`Engine::plan_with_marks`], [`Engine::start_with_marks`],
@@ -63,8 +64,27 @@
 //!   ([`StepView::marking`]), and an item that holds a mark ends at the
 //!   Forgemaster's Bench, whatever the switch says ([`ForgeStep`]).
 //!   [`Engine::mark_offer`] says what turning the switch on would give
-//!   ([`MarkOffer`]). No Forgemark is planned yet: how the game copies one
-//!   has not been measured ([`StepView::instead_of_forgemark`]).
+//!   ([`MarkOffer`]). A mark step takes the lowest Forgemark grade that
+//!   fits, and a Bloodvial last.
+//! - The last-resort mark (the spec's section of that name), in state
+//!   order: with the craft's second switch on ([`Switches::last_resort`],
+//!   [`Engine::plan_with`], [`Engine::start_with`], [`Guide::last_resort`];
+//!   off by default), a modifier no safe way is left to remove becomes a
+//!   Forgemark for the forge to turn into a missing target
+//!   ([`StepView::last_resort`], [`StepView::awaits`]), of the highest grade
+//!   whose pool holds that target. The forge then hits or ends the craft
+//!   ([`StepMiss::Failed`]). [`Engine::last_resort_offer`] says when turning
+//!   the switch on would make such a mark the next step
+//!   ([`LastResortOffer`]), and where it has no route to show, why
+//!   ([`NoRemainder`]).
+//! - A Bloodforged modifier as a target (the spec's "A Bloodforged
+//!   target"), in state order: [`TargetInfo::is_bloodforged`], with no
+//!   section and no tier. The same last-resort step leaves its Bloodmark,
+//!   last of all, with the Bloodvial that gives it, and only the forge makes
+//!   it, at odds unknown. [`bloodforged_choices`] lists an item's for the
+//!   target picker, each with why it cannot be chosen
+//!   ([`BloodforgedChoice`]), and [`needs_last_resort`] says when the craft's
+//!   last-resort switch has to be on.
 //! - A better route while guiding (docs/models/crafting-slots-spec.md, "A
 //!   better route while guiding"): [`Engine::remainder`], the guide's own
 //!   blueprint planned from the item now with its `[[start]]` conditions
@@ -106,7 +126,9 @@
 //!   step's and a route's average cost from their expected uses, the cost
 //!   per finished item with a typed base price, the partial total naming
 //!   what it leaves out, the headline in Exalted, Chaos and Divine Orbs
-//!   with its per-currency breakdown ([`cost::three_units`]), and the
+//!   with its per-currency breakdown ([`cost::three_units`]), an amount as
+//!   one carried between the three orbs, which is how a cost is shown
+//!   ([`cost::carried`]: `1 Divine, 3 Chaos, 15 Exalted`), and the
 //!   routes compared by cost only when every currency of every compared
 //!   route has a price, by uses otherwise.
 //!
@@ -155,6 +177,7 @@ pub use ch_item;
 
 mod better_route;
 mod blocker;
+mod bloodforged;
 mod catalogue;
 pub mod chain;
 mod chance;
@@ -166,6 +189,7 @@ mod flux;
 mod fracture;
 mod fractured_base;
 mod guide;
+mod last_resort;
 mod marks;
 mod odds;
 mod relax;
@@ -177,18 +201,22 @@ mod swap;
 
 pub use better_route::{windfalls_of, Weighed, Windfall, WindfallWhy};
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
+pub use bloodforged::{bloodforged_choices, needs_last_resort, BloodforgedChoice};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};
 pub use conflict::SwapRefusal;
-pub use context::{flexible_floor, Refusal, Target, TargetInfo};
+pub use context::{flexible_floor, Refusal, Switches, Target, TargetInfo};
 pub use engine::{check_path, resolve, toml_files, Engine, Resolved};
 pub use fracture::{FractureGamble, GambleTarget};
 pub use fractured_base::{fractured_base_item, hardest, headline, BaseBuilder, FracturedBase};
 pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };
-pub use marks::{ForgeStep, ForgedMark, ForgedMod, FreedPlace, MarkOffer, Marking, LIKELY};
+pub use last_resort::{LastResort, LastResortOffer, NoRemainder};
+pub use marks::{
+    unknown_grade, ForgeStep, ForgedMark, ForgedMod, FreedPlace, MarkOffer, Marking, LIKELY,
+};
 pub use odds::{
     reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,
 };

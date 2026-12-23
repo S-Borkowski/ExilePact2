@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
@@ -35,7 +34,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
@@ -57,7 +55,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
@@ -79,7 +76,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
@@ -101,7 +97,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
@@ -123,7 +118,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 3,
         "bonded": 89,
         "chronomancy": 17,
         "corrupted": 10,
@@ -15380,5 +15374,77 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-cannot-be-frozen",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CannotBeFrozen"
+      ],
+      "lines": [
+        "Cannot be Frozen"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-decompose",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Decompose"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-immune-to-chill",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ImmuneToChill"
+      ],
+      "lines": [
+        "Immune to Chill"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "str",
+        "dex",
+        "int",
+        "str_dex",
+        "str_int",
+        "dex_int"
+      ]
+    }
+  ]
 }

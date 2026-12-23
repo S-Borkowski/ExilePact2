@@ -3,7 +3,9 @@
 //! `cost` module against the cost model, through the case file they share,
 //! `tests/items/cost/cost-cases.json` (written by
 //! `tools/crafting_helper/cost_model.py`; never edited here), over the
-//! chains of `tests/items/slots/route-chance.json`.
+//! chains of `tests/items/slots/route-chance.json`. How an amount is shown
+//! ("The cost as one carried amount") is held to the model by
+//! `tests/items/cost/carry-cases.json`.
 
 mod common;
 
@@ -11,9 +13,9 @@ use std::collections::BTreeMap;
 
 use ch_engine::chain::{self, recommend, solve, Chain, ChainState, ChanceLabel, Solved, To};
 use ch_engine::cost::{
-    compare, forges, least_spend, route_cost, spend, step_cost, three_units, BasePrice, Basis,
-    CostError, Per, PriceBook, RouteCost, Units, BENCH_NOT_COUNTED, CHAOS_ORB, DIVINE_ORB,
-    MAX_BASE_PRICE, NOT_ITEMS,
+    carried, compare, forges, least_spend, route_cost, spend, step_cost, three_units, BasePrice,
+    Basis, Carried, CostError, LeftOut, NoPart, Per, PriceBook, RouteCost, Units,
+    BENCH_NOT_COUNTED, CHAOS_ORB, DIVINE_ORB, EXALTED_ORB, MAX_BASE_PRICE, NOT_ITEMS,
 };
 use ch_engine::{RouteChance, UnknownStep};
 use common::items_path;
@@ -668,6 +670,188 @@ fn cost_matches_the_model_cases() {
     assert_eq!(out.len(), 1, "{out:?}");
 }
 
+// --- the carried amount ---------------------------------------------------
+
+fn carried_json(c: &Carried) -> Value {
+    json!({
+        "parts": {"divine": c.divine, "chaos": c.chaos, "exalted": c.exalted},
+        "text": c.to_string(),
+        "left_out": c.left_out.iter().map(|l| json!({
+            "id": l.id,
+            "why": match l.why { NoPart::NoPrice => "no-price", NoPart::NotAbove => "not-above" },
+        })).collect::<Vec<_>>(),
+    })
+}
+
+fn carried_text(exalted: f64, chaos: Option<f64>, divine: Option<f64>) -> String {
+    carried(exalted, chaos, divine).unwrap().to_string()
+}
+
+/// The engine writes every case of the carry file as the model does.
+#[test]
+fn carry_cases_match_the_engine() {
+    let file = read_json("cost/carry-cases.json");
+    let cases = file["cases"].as_array().expect("`cases` is a list");
+    let kinds: std::collections::BTreeSet<&str> =
+        cases.iter().map(|c| c["kind"].as_str().unwrap()).collect();
+    for kind in ["filled", "zero-part", "rounded", "carried", "below-one", "left-out"] {
+        assert!(kinds.contains(kind), "no {kind} case");
+    }
+    let record = |case: &Value| {
+        let c = carried(
+            case["exalted"].as_f64().unwrap(),
+            case["chaos"].as_f64(),
+            case["divine"].as_f64(),
+        );
+        carried_json(&c.expect("a case is above 0"))
+    };
+    let mut out = Vec::new();
+    for case in cases {
+        differences(case["id"].as_str().unwrap(), &record(case), &case["expect"], &mut out);
+    }
+    assert!(out.is_empty(), "{}", out.join("\n"));
+
+    // The comparison catches a changed expectation (its negative control).
+    let mut want = cases[0]["expect"].clone();
+    want["text"] = json!("375 Exalted");
+    let mut out = Vec::new();
+    differences("changed", &record(&cases[0]), &want, &mut out);
+    assert_eq!(out.len(), 1, "{out:?}");
+}
+
+/// Over many amounts and rates: the Exalted part is worth less than a Chaos
+/// Orb, the Chaos and Exalted parts together less than a Divine Orb, and
+/// what is shown is within half an Exalted Orb of the amount. The control
+/// fills and rounds without carrying and breaks the first two, each often.
+#[test]
+fn a_part_never_holds_a_whole_next_orb() {
+    let rates = [
+        (Some(8.0), Some(400.0)),
+        (Some(20.0), Some(300.0)),
+        (Some(7.6), Some(100.6)),
+        (Some(11.8), Some(243.2)),
+        (Some(1.3), Some(1.9)),
+        (Some(2.5), Some(7.0)),
+        (Some(8.0), Some(8.4)),
+        (Some(1.000001), Some(250.5)),
+        (Some(0.8), Some(100.6)),
+        (Some(8.3), Some(6.0)),
+        (Some(8.3), None),
+        (None, Some(100.6)),
+        (None, None),
+    ];
+    let (mut chaos_uncarried, mut divine_uncarried) = (0, 0);
+    for (chaos, divine) in rates {
+        // Small steps, and the amounts just around whole orbs.
+        let mut amounts: Vec<f64> = (1..6000).map(|i| f64::from(i) * 0.137).collect();
+        for orb in [chaos, divine].into_iter().flatten() {
+            for n in 1..60 {
+                for off in [-0.6, -0.5, -0.4, -1e-12, 0.0, 1e-12, 0.4, 0.5, 0.6] {
+                    amounts.push(f64::from(n) * orb + off);
+                }
+            }
+        }
+        for e in amounts.into_iter().filter(|e| *e > 0.0) {
+            let got = carried(e, chaos, divine).unwrap();
+            let at = format!("{e} at {chaos:?}/{divine:?}: {got:?}");
+            // A part is there exactly for an orb that is not left out.
+            let out = |id: &str| got.left_out.iter().any(|l| l.id == id);
+            assert_eq!(got.chaos.is_none(), out(CHAOS_ORB), "{at}");
+            assert_eq!(got.divine.is_none(), out(DIVINE_ORB), "{at}");
+            let x = got.exalted as f64;
+            let c = got.chaos.map(|_| chaos.unwrap());
+            let d = got.divine.map(|_| divine.unwrap());
+            let low = got.chaos.unwrap_or(0) as f64 * c.unwrap_or(0.0) + x;
+            assert!(c.is_none_or(|c| x < c), "{at}");
+            assert!(d.is_none_or(|d| low < d), "{at}");
+            let shown = got.divine.unwrap_or(0) as f64 * d.unwrap_or(0.0) + low;
+            assert!((shown - e).abs() <= 0.5 + 1e-6, "{at}");
+
+            let after_divine = d.map_or(e, |d| e % d);
+            let whole = c.map_or(0.0, |c| (after_divine / c).floor() * c);
+            let rest = (after_divine - whole + 0.5).floor();
+            chaos_uncarried += usize::from(c.is_some_and(|c| rest >= c));
+            divine_uncarried += usize::from(d.is_some_and(|d| whole + rest >= d));
+        }
+    }
+    assert!(chaos_uncarried > 100, "{chaos_uncarried}");
+    assert!(divine_uncarried > 100, "{divine_uncarried}");
+}
+
+/// A zero part is left out wherever it stands, in the words and in the
+/// parts shown; an orb with a part of zero is not one that is left out.
+#[test]
+fn zero_parts_are_left_out() {
+    let (c, d) = (Some(20.0), Some(300.0));
+    assert_eq!(carried_text(375.0, c, d), "1 Divine, 3 Chaos, 15 Exalted");
+    assert_eq!(carried_text(300.0, c, d), "1 Divine");
+    assert_eq!(carried_text(315.0, c, d), "1 Divine, 15 Exalted");
+    assert_eq!(carried_text(360.0, c, d), "1 Divine, 3 Chaos");
+    assert_eq!(carried_text(60.0, c, d), "3 Chaos");
+    assert_eq!(carried_text(15.0, c, d), "15 Exalted");
+    let middle = carried(315.0, c, d).unwrap();
+    assert_eq!(middle.shown(), [(DIVINE_ORB, 1), (EXALTED_ORB, 15)]);
+    assert_eq!(middle.chaos, Some(0));
+    assert!(middle.left_out.is_empty());
+    assert_eq!(carried_text(1_234_567.0, None, None), "1,234,567 Exalted");
+}
+
+/// An orb with no price, or worth no more than the orb below it, has no
+/// part and is named with which of the two it is.
+#[test]
+fn an_orb_without_a_price_or_not_above_the_one_below_is_left_out_and_named() {
+    let of = |e, c, d| {
+        let got = carried(e, c, d).unwrap();
+        (got.to_string(), got.left_out)
+    };
+    let out = |id, why| LeftOut { id, why };
+    assert_eq!(
+        of(837.0, None, Some(400.0)),
+        ("2 Divine, 37 Exalted".into(), vec![out(CHAOS_ORB, NoPart::NoPrice)])
+    );
+    assert_eq!(
+        of(3299.0, Some(8.0), None),
+        ("412 Chaos, 3 Exalted".into(), vec![out(DIVINE_ORB, NoPart::NoPrice)])
+    );
+    // Worth the same as the orb below is not above it.
+    for chaos in [0.8, 1.0] {
+        assert_eq!(
+            of(527.0, Some(chaos), Some(400.0)),
+            ("1 Divine, 127 Exalted".into(), vec![out(CHAOS_ORB, NoPart::NotAbove)])
+        );
+    }
+    for divine in [6.0, 8.0] {
+        assert_eq!(
+            of(50.0, Some(8.0), Some(divine)),
+            ("6 Chaos, 2 Exalted".into(), vec![out(DIVINE_ORB, NoPart::NotAbove)])
+        );
+    }
+    // With no Chaos part the orb below the Divine Orb is the Exalted Orb.
+    assert_eq!(of(50.0, Some(0.8), Some(6.0)).0, "8 Divine, 2 Exalted");
+    assert_eq!(
+        of(50.0, Some(0.8), None).1,
+        [out(CHAOS_ORB, NoPart::NotAbove), out(DIVINE_ORB, NoPart::NoPrice)]
+    );
+    // The control: both above the one below, nothing is left out.
+    assert!(of(50.0, Some(8.0), Some(400.0)).1.is_empty());
+}
+
+/// An amount that rounds to nothing says it is less than one; exactly 0 is
+/// no cost line, and neither is anything that is not an amount.
+#[test]
+fn an_amount_below_one_exalted_says_so() {
+    let (c, d) = (Some(8.0), Some(400.0));
+    for e in [0.49, 0.3, 1e-9] {
+        assert_eq!(carried_text(e, c, d), "less than 1 Exalted");
+        assert_eq!(carried_text(e, None, None), "less than 1 Exalted");
+        assert!(carried(e, c, d).unwrap().shown().is_empty());
+    }
+    assert_eq!(carried_text(0.5, c, d), "1 Exalted");
+    for e in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+        assert_eq!(carried(e, c, d), None, "{e}");
+    }
+}
+
 /// What one use of each step spends, priced, summed along `steps` (a list
 /// with no split): its currency and each omen once, a manual step nothing,
 /// as the chain counts one use.
@@ -781,7 +965,9 @@ fn a_route_with_a_mark_counts_the_vial() {
          +23(21-25)% to Cold Resistance\n",
     );
     let list = common::targets(&[("suffix-increased-mana-regeneration-rate", Some(2))]);
-    let plan = common::shipped().plan_with_marks(&it, &list, &[], true).unwrap();
+    // The Forgemark currencies are tried first; blocked, the vial is left.
+    let golds = common::blocked(&["vermilion-gold", "auric-gold", "eternal-gold"]);
+    let plan = common::shipped().plan_with_marks(&it, &list, &golds, true).unwrap();
     let route = plan
         .routes
         .iter()

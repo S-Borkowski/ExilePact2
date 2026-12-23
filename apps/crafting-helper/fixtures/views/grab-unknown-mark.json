@@ -1,0 +1,53 @@
+{
+  "craft": {
+    "guiding": null,
+    "mode": "refused",
+    "planning": null,
+    "refusal": "the item holds what looks like a Forgemark or Bloodmark in a wording the helper does not know: `Grand Forgemark — Unscalable Value`. Nothing is planned on this item, because the helper would have to guess what the forge makes of it. Please report that line, so the helper can learn it: github.com/S-Borkowski/ExilePact2/issues"
+  },
+  "grab": {
+    "line_count": 15,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Rapturous\" (Tier: 3) — Life }\n+90(85-99) to maximum Life\n{ Suffix Modifier \"of the Kiln\" (Tier: 5) — Elemental, Fire, Resistance }\n+23(21-25)% to Fire Resistance\n{ Suffix Modifier \"\" (Tier: 1) }\nGrand Forgemark — Unscalable Value"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": null,
+    "position": "top-center",
+    "visible": false
+  },
+  "status": {
+    "kind": "info",
+    "text": "Grabbed an item: 15 lines."
+  },
+  "theme": "exile",
+  "trade": {
+    "bases": [],
+    "can_pick": true,
+    "can_search": false,
+    "classes": [],
+    "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [],
+    "pick_limit": null,
+    "prefixes": [],
+    "selection": {
+      "base": null,
+      "both_slots": true,
+      "class": null,
+      "fractured": false,
+      "item_level": null,
+      "open": false,
+      "picks": []
+    },
+    "suffixes": [],
+    "suggested_item_level": null,
+    "why_not": null
+  },
+  "update_available": null
+}

@@ -15,12 +15,22 @@ chain on the reroll case items and `rare-2p1s-prefix-missing.txt`).
   `cases.json` and the other three stay unedited while marks are off. It is
   in `cases.json`'s form and records five blueprints: the four v2 ones and
   `chaos-reroll`. Beside `cases.json`'s keys: a modifier's `mark`
-  (`bloodmark` or `forgemark`) and `crafted`, with a flag left out meaning
-  false; a case's `marks` (the craft's marks switch, absent: off) and
+  (`bloodmark` or `forgemark`), a Forgemark's `grade` (`plain`, `greater`,
+  `perfect` or `upgrading`), a Bloodmark's `vial` and `crafted`, with a flag
+  left out meaning false; a case's `marks` (the craft's marks switch, absent: off) and
   `item_level`; and on a step whose removal may take a mark, `mark_loss`
   (`marks` of them among the `of` modifiers it may take). See "Marks cases"
   below. Its owner and rule are `cases.json`'s: never edited to match the
   engine.
+- `last-resort-cases.json` is the same contract for the spec's § "The
+  last-resort mark" and § "A Bloodforged target", in the form of
+  `marks-cases.json` with the same five blueprints. Beside its keys: a case's
+  `last_resort` (that switch, absent: off) and `offer` (per blueprint, what
+  the switch would make next); a target's `forge_pool` and `vials`, and the
+  pool `bloodforged`, whose target may name its `family` as a modifier does
+  (absent: it shares none); on a last-resort step `marked` and `awaits`, and on a
+  forge with awaited targets `awaits` and `miss`. See "Last-resort cases"
+  below. Its owner and rule are `cases.json`'s too.
 - **Every item text here is constructed**, not copied from the game: it is
   written in the measured advanced layout (docs/RUNTIME_DATA_MODELS.md §
   "Item text"), with affix names, tiers and value ranges taken from
@@ -79,21 +89,65 @@ ring.
 
 The cases of `marks-cases.json`. They are abstract, like every case file:
 an engine test that reads one keeps the item text and the real target ids
-behind its aliases itself. Every one is a rare ring.
+behind its aliases itself. Every one is a rare ring but the four helmets of
+the grades' lowest item levels.
 
 | Case | What it pins |
 |---|---|
-| `mark-wrong-reveal-suffix` | A wrong desecrated suffix is marked with Rithva's vial, the bone and the reveal are used again, the forge is last. |
+| `mark-wrong-reveal-suffix` | A wrong desecrated suffix is marked with Auric Gold, the lowest Forgemark grade that works at item level 82; the bone and the reveal are used again, the forge is last. |
+| `mark-wrong-reveal-suffix-vial` | The same with the three Forgemark currencies blocked: Rithva's vial, last in the order. |
 | `mark-missed-essence-suffix` | A crafted junk suffix is marked, Essence of Hysteria fits again as the safe swap, which may take the mark 1 in 2. |
+| `mark-plain-grade-at-item-level-64` | The same at item level 64, where the plain grade still works: Vermilion Gold. |
 | `mark-side-without-room` | The suffix side is full of two targets and the junk: a mark frees no slot, so Omen of Light. |
 | `mark-beside-fractured` | A fractured target on the item: no mark. |
-| `mark-second-bloodmark` | A Bloodmark already on the item: no second one, Omen of Light, then the forge. |
-| `mark-below-item-level-65` | The missed essence at item level 64: no vial fits. |
-| `mark-prefix-miss-forgemarks-off` | A wrong desecrated prefix: a vial replaces a suffix only, and no Forgemark is planned. |
+| `mark-second-bloodmark` | A Bloodmark already on the item and the Forgemark currencies blocked: no second Bloodmark, Omen of Light, then the forge. |
+| `mark-forgemark-beside-bloodmark` | The same with nothing blocked: a Forgemark beside the Bloodmark, one forge for both. |
+| `mark-below-item-level-65` | The missed essence at item level 64 with the Forgemark currencies blocked: no vial fits. |
+| `mark-greater-grade-below-item-level-35`, `mark-greater-grade-at-item-level-35` | A missed essence on a helmet at item levels 34 and 35 with the plain currency blocked: no mark, then Incurable Hide. A helmet, because Essence of Hysteria's modifier there is of a level these items reach (5; on a ring 55). |
+| `mark-perfect-grade-below-item-level-50`, `mark-perfect-grade-at-item-level-50` | The same at item levels 49 and 50 with the Greater currency blocked too: no mark, then Undying Hide. |
+| `mark-prefix-miss-forgemark` | A wrong desecrated prefix: a vial replaces a suffix only, a Forgemark goes on either side. |
 | `mark-forge-last` | A Bloodmark held while two prefix targets are missing: the forge comes after both. |
 | `mark-held-switch-off` | A Bloodmark held with the switch off: the route still ends at the forge. |
+| `mark-held-forgemarks` | A Greater and an Upgrading Forgemark held: each keeps its slot, one forge finishes both. |
 | `mark-loss-one-in-four`, `mark-loss-one-in-six` | A plain annulment beside one Bloodmark, on an item with four modifiers and with six. |
 | `mark-waits-for-the-same-side-exalt` | A suffix exalt can still place the missing target beside the wrong reveal: the mark step waits, as Omen of Light does. |
+
+## Last-resort cases
+
+The cases of `last-resort-cases.json`, abstract like the marks cases. Every
+one is a rare ring but the three amulets; `slots.rs` stands the five family
+cases of a Bloodforged target on an amulet or a trap, since no modifier of a
+ring shares a family with one of its Bloodforged ones. The first group's
+item is two target prefixes and one junk, one target suffix, and a third
+prefix target missing.
+
+| Case | What it pins |
+|---|---|
+| `last-resort-removal-could-take-target` | The annulment may take a target: Eternal Gold marks the junk, the target awaits it, the forge is next. |
+| `last-resort-removals-blocked` | Every removal blocked: the same, once no other step is left. |
+| `last-resort-certain-removal-first` | A certain whittle: no mark. |
+| `last-resort-free-slot-add-first`, `last-resort-blocked-side-with-a-free-slot` | A free slot an add fits, on a side that is not blocked and on one that is: no mark. |
+| `last-resort-no-target-missing` | Junk beside every target: done, no mark. |
+| `last-resort-beside-fractured` | A fractured target on the item: no mark. |
+| `last-resort-target-not-in-pool`, `last-resort-no-fitting-grade-holds-the-target` | A desecrated-pool target, and one only a grade that does not work here holds: no mark. |
+| `last-resort-highest-grade-that-holds-the-target` | The Greater grade is the highest that holds the target. |
+| `last-resort-family-first` | The junk of the target's family is marked, not the first listed. |
+| `last-resort-switch-off`, `last-resort-switch-off-no-offer` | The switch off: the routes as without the rule, with an offer and without one. |
+| `last-resort-bare-forgemark-at-item-level-64` | A bare Forgemark already on the item where the plain grade's currency works: the target awaits it. |
+| `last-resort-bare-forgemark-above-item-level-64` | The same at item level 65: its grade is not known, so nothing awaits it and the annulment that may take it is next. |
+| `last-resort-forge-miss-fails`, `last-resort-after-a-missed-forge` | A target awaiting a mark already on the item, and what a missed forge leaves: no route. |
+| `last-resort-two-marks-one-forge` | A mark on each side, one forge with two awaited targets. |
+| `bloodforged-target-mark-and-forge` | The junk suffix takes Rithva's vial, the forge is last. |
+| `bloodforged-target-marked-last` | The last ordinary target is placed first. |
+| `bloodforged-target-fills-a-suffix-to-mark` | No suffix to mark and a free slot: an exalt adds one. |
+| `bloodforged-target-no-suffix-to-mark` | No suffix to mark and no free slot: no route. |
+| `bloodforged-target-below-item-level-65`, `bloodforged-target-last-resort-off` | No vial works, and the switch is off: no route. |
+| `bloodforged-target-preferred-vial`, `bloodforged-target-other-vial`, `bloodforged-target-one-vial-blocked` | An amulet's two vials: the preferred one, the other when it is blocked, and none when only the blocked one gives the target. |
+| `bloodforged-target-beside-an-awaited-one` | A Forgemark and a Bloodmark before one forge. |
+| `bloodforged-target-family-suffix-first` | The junk suffix of the target's family is marked, not the first listed. |
+| `bloodforged-target-family-not-markable`, `bloodforged-target-two-suffixes-of-its-family` | A junk prefix of its family, or two junk suffixes of it: one stays whatever is marked, so nothing is, and no route. |
+| `bloodforged-target-family-of-another-target` | Another target of its family: no route. |
+| `bloodforged-target-bloodmark-beside-its-family` | A Bloodmark already on the item beside a suffix of its family: awaited by nothing, so no forge and no route. |
 
 ## Walk states (`walks/`)
 

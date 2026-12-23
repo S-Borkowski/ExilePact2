@@ -428,6 +428,11 @@ describe('the craft window', () => {
       'craft-mark-offer': 'Doom Loop',
       'craft-mark-step': 'Doom Loop',
       'craft-forge': 'Doom Loop',
+      'craft-last-resort-offer': 'Doom Loop',
+      'craft-last-resort-step': 'Doom Loop',
+      'craft-forge-awaited': 'Doom Loop',
+      'craft-bloodforged-target': 'Doom Loop',
+      'grab-unknown-mark': "Can't plan this item",
       'trade-empty': 'Find a base on trade',
       'trade-picking': 'Find a base on trade',
       'trade-one-side': 'Find a base on trade',
@@ -452,6 +457,15 @@ describe('the craft window', () => {
     const refusedView = fixtureView('craft-refused');
     const refused = await render(refusedView);
     expect(text(refused.root.querySelector('.refusal'))).toBe('the item is corrupted');
+    // A mark in a wording the helper does not know (`grab-unknown-mark`,
+    // 1.0.5): Rust's whole reason, the line quoted and where to report it,
+    // over the grabbed text it stands in.
+    const unknown = fixtureView('grab-unknown-mark');
+    const mark = await render(unknown);
+    const said = text(mark.root.querySelector('.refusal'));
+    expect(said).toBe(unknown.craft.refusal);
+    expect(said).toMatch(/`Grand Forgemark — Unscalable Value`.+Nothing is planned on this item.+report that line/);
+    expect(mark.root.querySelector<HTMLDetailsElement>('details.grabbed-text')!.open).toBe(true);
     expect(text(refused.root.querySelector('.grab-again p'))).toBe('Grab another item:');
     expect(texts(refused.root, '.grab-again li')).toEqual([
       'In the game, hover the item and press Ctrl+Alt+C.',
@@ -496,6 +510,7 @@ describe('the craft window', () => {
       'Suffixes · 3 chosen',
       'Desecrated · 0 chosen',
       'Added only by an essence · 0 chosen',
+      'Bloodforged · 0 chosen',
     ]);
     expect(targets.querySelectorAll('fieldset.choices[data-group="prefixes"] input[type="checkbox"]')).toHaveLength(
       p.choices.prefixes.length,
@@ -602,6 +617,7 @@ describe('the craft window', () => {
       'Suffixes · 1 chosen',
       'Desecrated · 0 chosen',
       'Added only by an essence · 0 chosen',
+      'Bloodforged · 0 chosen',
     ]);
     for (const name of ['+# to maximum Mana', '+# to Strength']) {
       expect(checkbox(targets, name)!.checked, name).toBe(true);
@@ -1149,7 +1165,9 @@ describe('the craft window', () => {
         .filter((li) => !li.hidden && !li.closest('fieldset')!.hidden)
         .map((li) => text(li.querySelector('.name')));
     const all = visible();
-    expect(all).toHaveLength(choices.prefixes.length + choices.suffixes.length + choices.desecrated.length + choices.essence.length);
+    expect(all).toHaveLength(
+      choices.prefixes.length + choices.suffixes.length + choices.desecrated.length + choices.essence.length + choices.bloodforged!.choices.length,
+    );
 
     const filter = labelled<HTMLInputElement>(targets, 'Filter modifiers')!;
     expect(filter.tagName).toBe('INPUT');
@@ -1283,7 +1301,7 @@ describe('the craft window', () => {
     const { root } = await render(view);
     const targets = root.querySelector('.targets')!;
     const groups = [...targets.querySelectorAll('fieldset.choices')].map((g) => g.getAttribute('data-group'));
-    expect(groups.at(-1)).toBe('essence');
+    expect(groups.filter((g) => g !== 'bloodforged').at(-1)).toBe('essence');
     const group = targets.querySelector('fieldset.choices[data-group="essence"]')!;
     expect(text(group.querySelector('legend'))).toBe('Added only by an essence · 1 chosen');
     const rows = [...group.querySelectorAll('li')];
@@ -1318,6 +1336,86 @@ describe('the craft window', () => {
     const plain = await render(none);
     expect(plain.root.querySelector('fieldset.choices[data-group="essence"]')).toBeNull();
     expect(plain.root.querySelectorAll('fieldset.choices').length).toBeGreaterThan(0);
+  });
+
+  it('bloodforged_group_says_how_one_is_made_and_that_its_odds_are_unknown', async () => {
+    // `craft-bloodforged-target` (1.0.5): the class's Bloodforged modifiers
+    // are the last group, under Rust's note; a row has Rust's `odds unknown`
+    // where another has its best tier, and no floor to choose.
+    const view = fixtureView('craft-bloodforged-target');
+    const p = view.craft.planning!;
+    const group = p.choices.bloodforged!;
+    const { root, bridge } = await render(view);
+    const targets = root.querySelector('.targets')!;
+    const all = [...targets.querySelectorAll('fieldset.choices')];
+    const drawn = all.at(-1)!;
+    expect(drawn.getAttribute('data-group')).toBe('bloodforged');
+    expect(text(drawn.querySelector('legend'))).toBe('Bloodforged · 1 chosen');
+    expect(text(drawn.querySelector('.group-note'))).toBe(group.note);
+    expect(targets.querySelectorAll('.group-note')).toHaveLength(1);
+    const rows = [...drawn.querySelectorAll('li')];
+    expect(rows).toHaveLength(group.choices.length);
+    const second = group.choices.filter((c) => c.disabled !== null);
+    expect(second.length).toBe(group.choices.length - 1);
+    group.choices.forEach((c, i) => {
+      const box = rows[i].querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      expect(text(rows[i].querySelector('.name')), c.mod_id).toBe(c.text);
+      expect(text(rows[i].querySelector('.best')), c.mod_id).toBe('odds unknown');
+      expect(rows[i].querySelector('select'), c.mod_id).toBeNull();
+      expect([box.checked, box.disabled], c.mod_id).toEqual([c.disabled === null, c.disabled !== null]);
+      expect(rows[i].getAttribute('title'), c.mod_id).toBe(c.disabled);
+      if (c.disabled !== null) {
+        expect(text(document.getElementById(box.getAttribute('aria-describedby')!)), c.mod_id).toBe(c.disabled);
+      }
+    });
+
+    // Chosen, and in the route's own list: its odds where a floor stands.
+    const forged = p.targets.find((t) => t.odds !== undefined)!;
+    const row = [...targets.querySelectorAll('.chosen li')].find((li) => text(li).startsWith(forged.text))!;
+    expect(text(row.querySelector('.target-odds'))).toBe('odds unknown');
+    expect(row.querySelector('select')).toBeNull();
+    const listed = [...root.querySelectorAll('.route .route-targets li')].find((li) => text(li).startsWith(forged.text))!;
+    expect(text(listed.querySelector('.floor'))).toBe('odds unknown');
+    // The other target keeps its floor select.
+    expect(targets.querySelectorAll('.chosen li select')).toHaveLength(p.targets.length - 1);
+
+    // Removed as any other, and chosen again with no floor.
+    click(labelled(targets, `Remove ${forged.text}`)!);
+    const rest = p.targets.filter((t) => t !== forged).map((t) => ({ mod_id: t.mod_id, floor: t.floor }));
+    expect(bridge.calls).toEqual([{ name: 'set_targets', args: { targets: rest } }]);
+    const none = fixtureView('craft-bloodforged-target');
+    none.craft.planning!.targets = none.craft.planning!.targets.filter((t) => t.odds === undefined);
+    for (const c of none.craft.planning!.choices.bloodforged!.choices) c.disabled = null;
+    const again = await render(none);
+    click(checkbox(again.root.querySelector('.targets')!, forged.text)!);
+    expect(again.bridge.calls).toEqual([
+      { name: 'set_targets', args: { targets: [...rest, { mod_id: forged.mod_id, floor: null }] } },
+    ]);
+
+    // The filter narrows it; a class with none draws no group and no note.
+    setValue(targets.querySelector<HTMLInputElement>('input.filter')!, 'unleash');
+    await settle();
+    expect(rows.filter((li) => !li.hidden).map((li) => text(li.querySelector('.name')))).toEqual([forged.text]);
+    const bare = fixtureView('craft-planning');
+    delete bare.craft.planning!.choices.bloodforged;
+    const plain = await render(bare);
+    expect(plain.root.querySelector('[data-group="bloodforged"], .group-note')).toBeNull();
+  });
+
+  it('a_marked_modifier_is_shown_by_what_it_is', async () => {
+    // `craft-forge-awaited` (1.0.5): the Forgemark by its grade as a tag,
+    // and what the forge does with it, Rust's words; no other row has either.
+    const view = fixtureView('craft-forge-awaited');
+    const mods = view.craft.guiding!.item.modifiers;
+    const marked = mods.filter((m) => m.mark !== undefined);
+    expect(marked.map((m) => m.mark!.name)).toEqual(['Perfect Forgemark']);
+    const { root } = await render(view);
+    const rows = [...root.querySelectorAll('.item-now .item-panel ul.mods li')];
+    expect(rows).toHaveLength(mods.length);
+    const row = rows.filter((li) => li.querySelector('.mark-does') !== null);
+    expect(row).toHaveLength(1);
+    expect(texts(row[0], '.tag')).toEqual(['Perfect Forgemark']);
+    expect(text(row[0].querySelector('.mark-does'))).toBe(marked[0].mark!.text);
   });
 
   it('craft_blocked_change_sends_set_craft_blocked', async () => {
@@ -1932,7 +2030,7 @@ describe('the craft window', () => {
 });
 
 // Since 1.0.2 (`crafting-helper-1-0-2-fracture`): the fracture offer in the
-// Route part (`ui-design.md` § "Short odds, the cost in three units and the
+// Route part (`ui-design.md` § "Short odds, the cost and the
 // fractured base", the fracture offer) and the better route above the
 // guiding card (§ "Mode guiding", A better route). Every word is Rust's; the
 // page draws them only when the view carries them, and keeps no state.
@@ -1942,7 +2040,7 @@ const OFFER_PARTS = '.fracture-offer, .offer-odds, .offer-targets, .offer-miss, 
 /** Every part the better route draws, by class. */
 const PROPOSAL_PARTS = '.proposal, .proposal-column, .proposal-note';
 
-/** Every part the offer to mark a missed modifier draws, by class. */
+/** Every part an offer to mark a modifier draws, by class. */
 const MARK_PARTS = '.mark-offer, .mark-fact, .mark-note';
 
 /** The fixtures in mode planning. */
@@ -1979,11 +2077,11 @@ describe('the fracture offer and the better route', () => {
     // A guide without `proposal` draws nothing of it: no block, no heading,
     // no Keep or Switch button, and the guiding layout as before (the
     // Current step first, the mode's heading the item's title).
-    // The offer to mark a missed modifier has a Keep of its own and the
-    // same layout (its own test below).
+    // The offers to mark a modifier have a Keep of their own and the same
+    // layout (their own tests below).
     const without = GUIDING_FIXTURES.filter((name) => {
       const g = fixtureView(name).craft.guiding!;
-      return g.proposal === undefined && g.mark_offer === undefined;
+      return g.proposal === undefined && g.mark_offer === undefined && g.last_resort_offer === undefined;
     });
     expect(without).toContain('craft-guiding');
     expect(without.length).toBeGreaterThan(5);
@@ -2279,8 +2377,8 @@ describe('the fracture offer and the better route', () => {
     // the sentence on what was gained; the best alternative comes first
     // after the current route, its mark a word tag beside its title (not in
     // the heading), and its Switch is described by both. One column alone
-    // is marked. `cost-better-route-fracture`: the other route, about 25
-    // Exalted Orbs per finished item, before fracturing first (about 144).
+    // is marked. `cost-better-route-fracture`: the other route, some 25
+    // Exalted Orbs per finished item, before fracturing first (some 144).
     for (const [name, mark] of [
       ['cost-better-route-fracture', 'Cheapest'],
       ['cost-better-route', 'Most likely'],
@@ -2316,7 +2414,7 @@ describe('the fracture offer and the better route', () => {
     }
     const fracture = fixtureView('cost-better-route-fracture').craft.guiding!.proposal!;
     expect(fracture.alternatives.map((a) => a.kind)).toEqual(['route', 'fracture']);
-    expect(fracture.lead).toMatch(/^Best: Another route from this item, about \d+ against about \d+ Exalted Orbs per finished item\.$/);
+    expect(fracture.lead).toMatch(/^Best: Another route from this item, 3 Chaos, \d Exalted against 2 Divine, [\w, ]+ per finished item\.$/);
     // Negative control: Rust's mark and lead, not the page's, shown as sent.
     const view = fixtureView('cost-better-route-fracture');
     const p = view.craft.guiding!.proposal!;
@@ -2412,7 +2510,11 @@ describe('the fracture offer and the better route', () => {
 
   it('mark_offer_shows_what_it_frees_the_risk_and_the_cost', { timeout: 30_000 }, async () => {
     // Baseline: a guide without `mark_offer` draws nothing of it.
-    const bare = GUIDING_FIXTURES.filter((name) => fixtureView(name).craft.guiding!.mark_offer === undefined);
+    const offers = (name: string) => {
+      const g = fixtureView(name).craft.guiding!;
+      return [g.mark_offer, g.last_resort_offer].filter((o) => o !== undefined).length;
+    };
+    const bare = GUIDING_FIXTURES.filter((name) => offers(name) === 0);
     expect(bare.length).toBeGreaterThan(5);
     for (const name of bare) {
       const { root } = await render(fixtureView(name));
@@ -2436,9 +2538,11 @@ describe('the fracture offer and the better route', () => {
       ['Then', [o.retry]],
       ['Risk', o.risks.map((r) => r.text)],
       ['Last', [o.last]],
+      ['Final', [o.warning]],
       ['Cost', [o.cost_off]],
     ]);
-    expect(block.querySelector('[data-warning]')).toBeNull();
+    // Since 1.0.5 what cannot be undone is in the warning ink, alone here.
+    expect(texts(block, '[data-warning="true"]')).toEqual([o.warning]);
     expect(text(block.querySelector('.mark-note'))).toBe(o.note);
     expect(root.querySelector('.craft')!.getAttribute('data-proposal')).toBe('true');
     expect(root.querySelector('.whole')!.firstElementChild!.contains(block)).toBe(true);
@@ -2446,25 +2550,25 @@ describe('the fracture offer and the better route', () => {
     expect(text(block)).not.toMatch(/\bthe mark\b/i);
 
     // The cost on: both ways to finish, what each counts opened on demand; a
-    // chance to lose the Bloodmark in the warning ink.
+    // chance to lose the Forgemark in the warning ink, as the final warning.
     const costed = fixtureView('craft-mark-offer');
     costed.prices = fixtureView('prices-ready').prices;
     const c = costed.craft.guiding!.mark_offer!;
     delete c.cost_off;
-    c.marked = { label: 'With the Bloodmark', text: 'at least 9 Exalted Orbs', detail: ['Not counting 1 Bloodvial of Rithva (no price).'] };
-    c.kept = { label: 'This route without it', text: 'about 12 Exalted Orbs', detail: [] };
-    c.risks = [{ text: 'Orb of Annulment may take the Bloodmark 1 in 4 (~25%): it.', warning: true }];
+    c.marked = { label: 'With the Forgemark', text: 'at least 1 Chaos, 1 Exalted per finished item', detail: ['Not counting 1 Auric Gold (no price).'] };
+    c.kept = { label: 'This route without it', text: '1 Chaos, 4 Exalted per finished item', detail: [] };
+    c.risks = [{ text: 'Orb of Annulment may take the Forgemark 1 in 4 (~25%): it.', warning: true }];
     const on = (await render(costed)).root.querySelector('.mark-offer')!;
     expect(texts(on, '.mark-cost .cost-entry')).toEqual([
-      'With the Bloodmark: at least 9 Exalted Orbs',
-      'This route without it: about 12 Exalted Orbs',
+      'With the Forgemark: at least 1 Chaos, 1 Exalted per finished item',
+      'This route without it: 1 Chaos, 4 Exalted per finished item',
     ]);
     const counted = [...on.querySelectorAll<HTMLDetailsElement>('.mark-cost details')];
     expect(counted).toHaveLength(1);
     expect(counted[0].open).toBe(false);
     expect(text(counted[0].querySelector('summary'))).toBe('What it counts');
     expect(texts(counted[0], 'p')).toEqual(c.marked.detail);
-    expect(on.querySelectorAll('[data-warning="true"]')).toHaveLength(1);
+    expect(texts(on, '[data-warning="true"]')).toEqual([c.risks[0].text, c.warning]);
 
     // The cost on and the prices not read: the prices' own line.
     const unread = fixtureView('craft-mark-offer');
@@ -2504,7 +2608,7 @@ describe('the fracture offer and the better route', () => {
     expect(document.activeElement).toBe(button(root, 'Mark it and go on'));
 
     // Taken: the mark step, the focus on its heading; its instruction names
-    // the vial and asks for a grab.
+    // the currency and asks for a grab.
     click(button(root, 'Mark it and go on')!);
     const taken = fixtureView('craft-mark-step');
     bridge.pushView(taken);
@@ -2513,7 +2617,7 @@ describe('the fracture offer and the better route', () => {
     expect(document.activeElement).toBe(root.querySelector('.craft [data-mode-heading]'));
     const said = text(root.querySelector('.card .instruction'));
     expect(said).toBe(taken.craft.guiding!.step!.step.instruction);
-    expect(said).toMatch(/^Bloodvial of .+ which becomes a Bloodmark; then grab the item$/);
+    expect(said).toMatch(/^Auric Gold on .+ which becomes a Greater Forgemark; then grab the item$/);
 
     // Kept.
     const other = await render(fixtureView('craft-mark-offer'));
@@ -2536,6 +2640,100 @@ describe('the fracture offer and the better route', () => {
     expect(document.activeElement).toBe(end);
   });
 
+  it('last_resort_offer_names_the_chance_the_miss_and_what_is_final', { timeout: 15_000 }, async () => {
+    // `craft-last-resort-offer` (1.0.5): the same block and place as the
+    // offer to mark a missed modifier, its lines Rust's in its order; what a
+    // miss leaves and what cannot be undone in the warning ink.
+    const view = fixtureView('craft-last-resort-offer');
+    const o = view.craft.guiding!.last_resort_offer!;
+    const { root, bridge } = await render(view);
+    const block = root.querySelector('.whole > .proposal-slot > .mark-offer')!;
+    expect(root.querySelectorAll('.mark-offer')).toHaveLength(1);
+    expect(block.getAttribute('role')).toBe('group');
+    expect(text(document.getElementById(block.getAttribute('aria-labelledby')!))).toBe('Mark a modifier as a last resort');
+    expect(text(block.querySelector('.mark-lead'))).toBe(o.lead);
+    const facts = (b: Element) =>
+      [...b.querySelectorAll('.mark-fact')].map((f) => [text(f.querySelector('.label')), texts(f, '.line')]);
+    expect(facts(block)).toEqual([
+      ['Chance', [o.chance]],
+      ['Miss', [o.miss]],
+      ['Final', [o.warning]],
+      ['Cost', [o.cost_off]],
+    ]);
+    expect(texts(block, '[data-warning="true"]')).toEqual([o.miss, o.warning]);
+    // What the chance counts opens on demand.
+    const counted = block.querySelector<HTMLDetailsElement>('.mark-fact details')!;
+    expect(counted.open).toBe(false);
+    expect(text(counted.querySelector('summary'))).toBe('How the odds are counted');
+    expect(text(counted.querySelector('p'))).toBe(o.chance_detail);
+    expect(text(block.querySelector('.mark-note'))).toBe(o.note);
+    expect(text(block)).not.toMatch(/\bthe mark\b/i);
+
+    // The cost on: both ways to finish, each Rust's one carried amount.
+    const costed = fixtureView('craft-last-resort-offer');
+    const c = costed.craft.guiding!.last_resort_offer!;
+    delete c.cost_off;
+    c.marked = { label: 'With the Forgemark', text: '1 Divine, 3 Chaos, 15 Exalted per finished item', detail: [] };
+    c.kept = { label: 'This route without it', text: 'at least a fraction of 1 Exalted per attempt', detail: [] };
+    expect(texts((await render(costed)).root, '.mark-offer .cost-entry')).toEqual([
+      'With the Forgemark: 1 Divine, 3 Chaos, 15 Exalted per finished item',
+      'This route without it: at least a fraction of 1 Exalted per attempt',
+    ]);
+
+    // One control accepts it, the other keeps the route; neither is primary.
+    const [mark, keep] = [...block.querySelectorAll<HTMLButtonElement>('button')];
+    expect([text(mark), text(keep)]).toEqual(['Mark it and go on', 'Keep this route']);
+    expect([mark, keep].some((b) => b.classList.contains('primary'))).toBe(false);
+    click(mark);
+    expect(bridge.calls).toEqual([{ name: 'switch_route', args: { blueprint: o.blueprint } }]);
+    bridge.pushView(fixtureView('craft-last-resort-step'));
+    await settle();
+    expect(root.querySelector('.mark-offer')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.craft [data-mode-heading]'));
+    const other = await render(fixtureView('craft-last-resort-offer'));
+    click(button(other.root, 'Keep this route')!);
+    expect(other.bridge.calls).toEqual([{ name: 'keep_route', args: {} }]);
+
+    // The overlay shows the guide's own step and nothing of the offer.
+    const over = await renderComponent(Overlay, { bridge: fakeBridge(view) }, () => true);
+    mounted.push(over);
+    expect(text(over.root)).not.toMatch(/last resort|Forgemark|Eternal Gold/i);
+  });
+
+  it('mark_steps_carry_the_final_warning', { timeout: 15_000 }, async () => {
+    // `craft-last-resort-step`: the chance, what a miss leaves, and the
+    // final warning, in the warning ink's class; `craft-mark-step` the
+    // warning alone.
+    const view = fixtureView('craft-last-resort-step');
+    const step = view.craft.guiding!.step!.step;
+    const card = (await render(view)).root.querySelector('.card')!;
+    expect(text(card.querySelector('.last-chance'))).toBe(`Chance ${step.last_resort!.chance}`);
+    const detail = card.querySelector<HTMLDetailsElement>('.last-chance-detail')!;
+    expect([detail.open, text(detail.querySelector('p'))]).toEqual([false, step.last_resort!.chance_detail]);
+    expect(texts(card, '.final')).toEqual([`Miss ${step.last_resort!.miss}`, `Final ${step.mark_warning}`]);
+
+    const missed = fixtureView('craft-mark-step');
+    const own = missed.craft.guiding!.step!.step;
+    const at = (await render(missed)).root.querySelector('.card')!;
+    expect(texts(at, '.final')).toEqual([`Final ${own.mark_warning}`]);
+    expect(at.querySelector('.last-chance')).toBeNull();
+
+    // The forge a target waits for: its own odds, and the same Final line.
+    const awaited = fixtureView('craft-forge-awaited');
+    const forge = awaited.craft.guiding!.step!.step;
+    const end = (await render(awaited)).root.querySelector('.card')!;
+    expect(text(end.querySelector('.odds'))).toBe(forge.odds);
+    expect(texts(end, '.step-targets .target')).toEqual(forge.targets);
+    expect(texts(end, '.final')).toEqual([`Final ${forge.forge!.warning}`]);
+    expect(forge.forge!.warning).toContain('the craft has failed');
+
+    // In a Bloodforged target's route the chance says it is unknown.
+    const planned = fixtureView('craft-bloodforged-target');
+    const steps = (await render(planned)).root.querySelector('.route')!;
+    expect(text(steps.querySelector('.last-chance'))).toContain('odds unknown whether');
+    expect(text(steps.querySelector('.last-chance-detail summary'))).toBe('Why the odds are unknown');
+  });
+
   it('forge_and_mark_loss_lines_are_the_steps_own', { timeout: 15_000 }, async () => {
     const view = fixtureView('craft-forge');
     const step = view.craft.guiding!.step!.step;
@@ -2547,12 +2745,12 @@ describe('the fracture offer and the better route', () => {
     expect(texts(card, '.forge-outcomes li')).toEqual(step.forge!.outcomes);
     expect(card.querySelector('.mark-loss')).toBeNull();
 
-    // A step before the forge that may take a Bloodmark, a target too: two
+    // A step before the forge that may take a Forgemark, a target too: two
     // Risk lines, this one second.
     const lossy = fixtureView('craft-guiding');
     const s = lossy.craft.guiding!.step!.step;
     s.risk = 'Takes a target 1 in 2: it.';
-    s.mark_loss = 'May take the Bloodmark 1 in 4 (~25%): it.';
+    s.mark_loss = 'May take the Forgemark 1 in 4 (~25%): it.';
     const at = (await render(lossy)).root.querySelector('.card')!;
     expect(texts(at, '.risk')).toEqual([`Risk ${s.risk}`, `Risk ${s.mark_loss}`]);
     expect(at.querySelector('.final, .forge-outcomes')).toBeNull();

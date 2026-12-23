@@ -47,6 +47,9 @@ pub struct ClassData {
     pub essences: Vec<Essence>,
     /// Liquid emotions (jewels only).
     pub liquid: Vec<Essence>,
+    /// What forging a Bloodmark on the class may leave; empty on a class no
+    /// Bloodvial works on.
+    pub bloodforged: Vec<BloodforgedMod>,
 }
 
 /// The poe2db page a variant's modifiers came from.
@@ -229,6 +232,28 @@ pub struct Essence {
     /// Per variant, the data modifier and tier the added modifier equals, or
     /// null when it equals none of the class's modifiers.
     pub matches: BTreeMap<String, Option<EssenceMatch>>,
+}
+
+/// A Bloodforged modifier: what a forged Bloodmark becomes. It has no tiers,
+/// is in no pool, and has no weight: poe2db shows only its placeholder for
+/// every one, so how likely each is is not established.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BloodforgedMod {
+    /// Unique within the class file (`bloodforged-suffix-grants-skill-unleash`).
+    pub id: String,
+    pub kind: Kind,
+    /// The affix name the item text shows in the header.
+    pub name: String,
+    /// The modifier level.
+    pub ilvl: u32,
+    /// As poe2db lists it; empty where it lists none.
+    pub family: Vec<String>,
+    pub lines: Vec<String>,
+    pub values: Vec<[f64; 2]>,
+    /// poe2db's faction tags (`conquerors_maraketh_mod`), as read. On an
+    /// amulet they do not settle which vial gives the modifier.
+    pub tags: Vec<String>,
+    pub variants: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

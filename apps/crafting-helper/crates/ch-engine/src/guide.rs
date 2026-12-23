@@ -11,18 +11,20 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use ch_blueprint::catalogue::{Effect, MarkKind, OmenChange};
-use ch_blueprint::{Goal, Order, Rarity as BpRarity, SideRule, Spanned, Step, Transition};
+use ch_blueprint::{Goal, Order, Rarity as BpRarity, Side, SideRule, Spanned, Step, Transition};
 use ch_data::Kind;
 use ch_item::Item;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::data_entries;
 use crate::context::{
-    condition_failures, kind_of, rarity_name, side_word, Ctx, ModInfo, Refusal, Role, State, Target,
+    condition_failures, kind_of, rarity_name, side_word, unknown_mark, Ctx, ModInfo, Refusal, Role,
+    State, Switches, Target,
 };
 use crate::engine::Engine;
 use crate::fracture;
-use crate::marks::{self, Marking};
+use crate::last_resort;
+use crate::marks;
 use crate::odds::has_omen_change;
 use crate::route::{
     pick_step, route_for, ChosenAction, Rejection, Route, Skipped, StepPick, StepView,
@@ -74,6 +76,23 @@ pub struct Guide {
     /// step the guide waits on was picked without it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub marks: bool,
+    /// The craft's last-resort switch (the same spec, "The last-resort
+    /// mark"): whether the route may mark a modifier no safe way is left to
+    /// remove, for the forge to turn into a target. Saved and left out like
+    /// [`Guide::marks`], and turned on by taking the offer
+    /// ([`Engine::last_resort_offer`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub last_resort: bool,
+}
+
+impl Guide {
+    /// Both of the craft's switches.
+    pub fn switches(&self) -> Switches {
+        Switches {
+            marks: self.marks,
+            last_resort: self.last_resort,
+        }
+    }
 }
 
 /// A guide just started: the route and the first step.
@@ -186,7 +205,7 @@ impl std::error::Error for GuideError {}
 impl Engine {
     /// Starts `blueprint`'s route on the item: the guide and its first
     /// step, or stuck when that step's preconditions fail. The craft's
-    /// marks switch is off ([`Engine::start_with_marks`]).
+    /// switches are off ([`Engine::start_with`]).
     pub fn start(
         &self,
         blueprint: &str,
@@ -207,13 +226,30 @@ impl Engine {
         blocked: &[String],
         marks: bool,
     ) -> Result<Started, GuideError> {
+        let switches = Switches {
+            marks,
+            ..Switches::default()
+        };
+        self.start_with(blueprint, item, targets, blocked, switches)
+    }
+
+    /// [`Engine::start`] with both of the craft's switches, which the guide
+    /// keeps ([`Guide::switches`]).
+    pub fn start_with(
+        &self,
+        blueprint: &str,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        switches: Switches,
+    ) -> Result<Started, GuideError> {
         let resolved = self
             .blueprint(blueprint)
             .ok_or_else(|| GuideError::UnknownBlueprint {
                 blueprint: blueprint.to_string(),
             })?;
         let ctx = self
-            .context(item, targets, blocked, marks)
+            .context(item, targets, blocked, switches)
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let route =
             route_for(&ctx, resolved).map_err(|rejection| GuideError::Rejected { rejection })?;
@@ -234,7 +270,8 @@ impl Engine {
                 route.bindings.clone()
             },
             status: Status::Active,
-            marks,
+            marks: switches.marks,
+            last_resort: switches.last_resort,
         };
         let next = if state {
             walk_state(&mut guide, &ctx, &st, steps, None)
@@ -248,7 +285,7 @@ impl Engine {
     pub fn current(&self, guide: &Guide, item: &Item) -> Result<StepView, GuideError> {
         let (steps, index, order) = self.locate(guide)?;
         let ctx = self
-            .context(item, &guide.targets, &guide.blocked, guide.marks)
+            .context(item, &guide.targets, &guide.blocked, guide.switches())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st = State::new(item, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -268,13 +305,18 @@ impl Engine {
                 status: guide.status.clone(),
             });
         }
+        // A mark in a wording the reader does not know, a mark step's own
+        // result included: the line is named, not called a wrong change.
+        if let Some(refusal) = unknown_mark(after) {
+            return Err(GuideError::Refused { refusal });
+        }
         let (steps, index, order) = self.locate(guide)?;
         let state = order == Order::State;
         let step = steps[index].get_ref();
         // The contexts borrow these while the guide moves on.
         let (targets, blocked) = (guide.targets.clone(), guide.blocked.clone());
         let ctx = self
-            .context(before, &targets, &blocked, guide.marks)
+            .context(before, &targets, &blocked, guide.switches())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let st_before = State::new(before, &ctx.targets);
         let mut bindings = guide.bindings.clone();
@@ -325,6 +367,33 @@ impl Engine {
                 &added,
             );
         }
+        // What the forge was awaited for and did not give.
+        let mut missed: Vec<usize> = match view.goal {
+            Goal::Forge => view
+                .awaits
+                .iter()
+                .filter_map(|m| ctx.target_index(m))
+                .filter(|&t| !st_after.present(t))
+                .collect(),
+            _ => Vec::new(),
+        };
+        // A Bloodforged target is not missed where what its Bloodmark became
+        // could not be read: it may be that one.
+        let mut unread = None;
+        if reasons.is_empty() {
+            let blood = missed.iter().copied().find(|&t| ctx.targets[t].is_bloodforged());
+            unread = blood.and_then(|t| {
+                let came = added.iter().find(|m| {
+                    m.fractured && m.mod_id.is_none() && m.side == ctx.targets[t].side
+                })?;
+                missed.retain(|&other| other != t);
+                Some(unread_forge(&ctx, t, came, after))
+            });
+            // With no other target missed nothing is known to have failed.
+            if missed.is_empty() {
+                reasons.extend(unread.take());
+            }
+        }
         if !reasons.is_empty() {
             guide.status = Status::Replan {
                 reasons: reasons.clone(),
@@ -343,7 +412,7 @@ impl Engine {
         }
 
         let ctx_after = self
-            .context(after, &targets, &blocked, guide.marks)
+            .context(after, &targets, &blocked, guide.switches())
             .map_err(|refusal| GuideError::Refused { refusal })?;
         let aims: Vec<usize> = view
             .targets
@@ -363,7 +432,7 @@ impl Engine {
                 .side_rule
                 .as_ref()
                 .is_some_and(|r| *r.get_ref() == SideRule::Blocked);
-        let slots_before = Slots::new(&st_before, &ctx.targets);
+        let slots_before = Slots::new(&st_before, &ctx);
         let kept = lost.is_empty();
         let hit = match view.goal {
             Goal::AddWanted | Goal::Convert | Goal::Reveal => {
@@ -400,13 +469,23 @@ impl Engine {
                     .any(|m| m.fractured && matches!(m.role, Role::Wanted(_)))
             }
             // Certain: a change that is not the step's was unexpected.
-            Goal::Mark | Goal::Forge => kept,
+            Goal::Mark | Goal::LastResort => kept,
+            // Every target that waited for it came; certain with none.
+            Goal::Forge => kept && missed.is_empty(),
             Goal::Manual => true,
         };
         if state {
             // No transitions: the next step is picked from the item.
             guide.bindings = bindings;
-            let next = walk_state(guide, &ctx_after, &st_after, steps, Some(&view.id));
+            // After a missed forge the route plans nothing more: what came
+            // instead is fractured, and nothing beside it can be marked.
+            let next = if missed.is_empty() {
+                walk_state(guide, &ctx_after, &st_after, steps, Some(&view.id))
+            } else {
+                let mut why = vec![last_resort::missed_forge(&ctx, &missed)];
+                why.extend(unread);
+                stuck(guide, view.id.clone(), why)
+            };
             return Ok(Outcome {
                 step: view.id,
                 result: if hit {
@@ -545,8 +624,22 @@ fn take(
         state_order::ensure_bindings(ctx, st, steps, bindings);
         let mut st = st.clone();
         state_order::mark_waiting(ctx, &mut st, steps, bindings);
-        let slots = Slots::new(&st, &ctx.targets);
-        return state_order::evaluate(ctx, &st, &slots, steps, index, bindings)
+        // The last-resort mark is asked over the step the others give, never
+        // on its own.
+        let pick = if *step.goal.get_ref() == Goal::LastResort {
+            state_order::next_step(ctx, &st, steps, bindings)
+                .map_err(|reasons| reasons.join("; "))
+                .and_then(|pick| {
+                    let first = steps[pick.index].get_ref().id.get_ref();
+                    (pick.index == index)
+                        .then_some(pick)
+                        .ok_or_else(|| format!("`{first}` comes first"))
+                })
+        } else {
+            let slots = Slots::new(&st, ctx);
+            state_order::evaluate(ctx, &st, &slots, steps, index, bindings)
+        };
+        return pick
             .map(|pick| state_order::view(ctx, &st, steps, bindings, pick))
             .map_err(|why| GuideError::StepNotTakeable {
                 step: step.id.get_ref().clone(),
@@ -684,6 +777,29 @@ fn diff<'a>(before: &'a [ModInfo], after: &'a [ModInfo]) -> (Vec<&'a ModInfo>, V
     (removed, added)
 }
 
+/// What is said of a forge whose Bloodmark, left for the Bloodforged target
+/// `t`, became `came` on the item `after`, which joins nothing. How the game
+/// copies a Bloodforged modifier is measured for one only (ch-data's README,
+/// the join's step 4), so this one may be the target. The join compares the
+/// affix name too, where the text shows one, so both names are given: the
+/// lines may be the target's to the letter.
+fn unread_forge(ctx: &Ctx, t: usize, came: &ModInfo, after: &Item) -> String {
+    let named = |name: Option<&String>| name.map_or(String::new(), |n| format!(", named `{n}`,"));
+    let name = after.modifiers[came.index].affix_name.as_ref();
+    // Compared only where the item shows a name.
+    let wanted = ctx.data.find_bloodforged(&ctx.targets[t].mod_id).filter(|_| name.is_some());
+    format!(
+        "the forge's result could not be read: `{}`{} matches no Bloodforged modifier the helper \
+         knows, so whether it is `{}`{} is not known. Compare the two before giving the item up, \
+         and please report that modifier, its name and its lines, at \
+         github.com/S-Borkowski/ExilePact2/issues, so the helper can learn it",
+        came.shown(),
+        named(name),
+        last_resort::lines_of(ctx, t).join(" / "),
+        named(wanted.map(|b| &b.name)),
+    )
+}
+
 /// What no currency changes: class, base type, item level, and the item
 /// becoming corrupted, mirrored or unidentified.
 fn identity_changes(before: &Item, after: &Item) -> Vec<String> {
@@ -724,8 +840,8 @@ fn identity_changes(before: &Item, after: &Item) -> Vec<String> {
 
 /// Whether the change fits the step's action: fractured modifiers kept (but
 /// what the forge finishes), every new modifier joins (but an essence's own,
-/// the mark a mark step leaves and what a Bloodmark becomes), the effect's
-/// shape, and a side omen's side.
+/// the mark a mark step leaves and an unknown one a Bloodmark becomes), the
+/// effect's shape, and a side omen's side.
 fn fit_reasons(
     ctx: &Ctx,
     view: &StepView,
@@ -761,13 +877,20 @@ fn fit_reasons(
     } else {
         Vec::new()
     };
-    // Bloodforged modifiers are not in the data, so the forge may leave a
-    // fractured one that does not join where a Bloodmark stood, one for
-    // each; and a mark never joins.
+    // What a Bloodmark becomes joins the data's Bloodforged modifiers. One
+    // whose text the data does not have joins nothing, and the forge may
+    // still leave it, fractured, where a Bloodmark stood, one for each whose
+    // result did not join; and a mark never joins.
     let mut bloodforged: Vec<Kind> = Vec::new();
     if effect == Effect::Forge {
         let blood = |m: &&&ModInfo| m.mark.is_some_and(|k| k.kind == MarkKind::Bloodmark);
         bloodforged = removed.iter().filter(blood).map(|m| m.side).collect();
+        for m in added {
+            let joined = m.mod_id.as_deref().is_some_and(|id| ctx.data.find_bloodforged(id).is_some());
+            if let Some(stood) = bloodforged.iter().position(|&side| joined && side == m.side) {
+                bloodforged.remove(stood);
+            }
+        }
     }
     for m in added {
         if effect == Effect::Mark && m.mark.is_some() {
@@ -787,7 +910,9 @@ fn fit_reasons(
         }
     }
 
-    let marking = view.marking.as_ref();
+    let recovery = view.marking.as_ref().map(|m| (m.leaves, m.side, &m.lines));
+    let last_resort = view.last_resort.as_ref().map(|m| (m.leaves, m.side, &m.lines));
+    let marking = recovery.or(last_resort);
     if let Some(why) = effect_misfit(action, marking, before, after, st_before, removed, added) {
         reasons.push(why);
     }
@@ -810,9 +935,11 @@ fn fit_reasons(
     reasons
 }
 
+/// `marking` is what a mark step of either kind plans: the mark it leaves,
+/// and the side and lines of the modifier it marks.
 fn effect_misfit(
     action: &ChosenAction,
-    marking: Option<&Marking>,
+    marking: Option<(MarkKind, Side, &Vec<String>)>,
     before: &Item,
     after: &Item,
     st_before: &State,
@@ -836,23 +963,25 @@ fn effect_misfit(
     let (fits, expected): (bool, String) = match action.effect {
         Effect::Manual | Effect::Omen => (true, String::new()),
         // The planned modifier gone, and a mark of the planned kind come on
-        // its side.
+        // its side; a Forgemark of the grade the currency leaves.
         Effect::Mark => (
-            marking.is_some_and(|planned| {
-                let side = kind_of(planned.side);
+            marking.is_some_and(|(leaves, side, lines)| {
+                let side = kind_of(side);
                 same_rarity
-                    && matches!(removed, [m] if m.side == side && m.texts == planned.lines)
+                    && matches!(removed, [m] if m.side == side && m.texts == *lines)
                     && matches!(added, [m] if m.side == side
-                        && m.mark.is_some_and(|mark| mark.kind == planned.leaves))
+                        && m.mark.is_some_and(|mark| mark.kind == leaves
+                            && (mark.kind == MarkKind::Bloodmark
+                                || mark.currency == Some(action.uses.as_str()))))
             }),
             match marking {
-                Some(planned) => format!(
+                Some((leaves, _, lines)) => format!(
                     "leaves a {} in place of `{}`",
-                    match planned.leaves {
-                        MarkKind::Forgemark => "Forgemark",
+                    match leaves {
+                        MarkKind::Forgemark => "Forgemark of its own grade",
                         MarkKind::Bloodmark => "Bloodmark",
                     },
-                    planned.lines.join(" / ")
+                    lines.join(" / ")
                 ),
                 None => "marks the missed modifier".to_string(),
             },
@@ -965,4 +1094,120 @@ fn effect_misfit(
         "{} {expected}, but {gone} modifier(s) went and {came} came{rarity}",
         action.name
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const UNLEASH: &str = "bloodforged-suffix-grants-skill-unleash";
+    const P_MANA: &str = "{ Prefix Modifier \"Gentian\" (Tier: 6) — Mana }\n+95(90-104) to maximum Mana\n";
+    const P_FORGEMARK: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nPerfect Forgemark — Unscalable Value\n";
+    const P_SPIRIT: &str = "{ Prefix Modifier \"Countess'\" (Tier: 1) }\n+48(47-50) to Spirit\n";
+    const P_ACCURACY: &str =
+        "{ Fractured Prefix Modifier \"Steady\" (Tier: 3) — Attack }\n+200(168-236) to Accuracy Rating\n";
+    const S_RITHVA: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
+    const S_IMPURITY: &str =
+        "{ Fractured Suffix Modifier \"of Blood\" (Tier: 1) }\nGrants Skill: Impurity — Unscalable Value\n";
+    /// A Bloodforged result in a wording the data does not have.
+    const S_UNREAD: &str =
+        "{ Fractured Suffix Modifier \"of Blood\" (Tier: 1) }\nGrants Unleash, worded otherwise — Unscalable Value\n";
+    const UNREAD_LINE: &str = "`Grants Unleash, worded otherwise — Unscalable Value`";
+
+    fn amulet(mods: &[&str]) -> Item {
+        let text = format!(
+            "Item Class: Amulets\nRarity: Rare\nDoom Loop\nJade Amulet\n--------\nItem Level: 82\n--------\n{}",
+            mods.concat()
+        );
+        ch_item::parse(&text).unwrap_or_else(|e| panic!("not item text: {e}"))
+    }
+
+    /// Forges `before` into `after` with `targets` wanted.
+    fn forge(targets: &[(&str, Option<u32>)], before: &[&str], after: &[&str]) -> (Outcome, Status) {
+        let engine = Engine::shipped().unwrap_or_else(|_| panic!("shipped blueprints do not load"));
+        let list: Vec<Target> = targets.iter().map(|(id, floor)| Target::new(*id, *floor)).collect();
+        let on = Switches {
+            marks: false,
+            last_resort: true,
+        };
+        let (before, after) = (amulet(before), amulet(after));
+        let started = engine
+            .start_with("rare-clean-then-slam", &before, &list, &[], on)
+            .unwrap_or_else(|e| panic!("does not start: {e}"));
+        let Next::Step { step } = &started.next else {
+            panic!("{:?}", started.next)
+        };
+        assert_eq!(step.goal, Goal::Forge);
+        let mut guide = started.guide;
+        let outcome = engine
+            .observe(&mut guide, &before, &after)
+            .unwrap_or_else(|e| panic!("cannot answer: {e}"));
+        (outcome, guide.status)
+    }
+
+    #[test]
+    fn a_forged_bloodmark_that_cannot_be_read_is_not_a_miss() {
+        let one = [("prefix-to-maximum-mana", Some(6)), (UNLEASH, None)];
+        let (outcome, status) = forge(&one, &[P_MANA, S_RITHVA], &[P_MANA, S_UNREAD]);
+        assert_eq!(outcome.result, OutcomeKind::Unexpected);
+        let said = outcome.reasons.concat();
+        for part in ["could not be read", UNREAD_LINE, "Grants Skill: Unleash", "not known", "report"] {
+            assert!(said.contains(part), "{part}: {said}");
+        }
+        assert!(!said.contains("failed"), "{said}");
+        assert!(matches!(outcome.next, Next::Replan { .. }) && matches!(status, Status::Replan { .. }));
+
+        // The control: one that joined another modifier is a miss.
+        let (outcome, status) = forge(&one, &[P_MANA, S_RITHVA], &[P_MANA, S_IMPURITY]);
+        assert_eq!((outcome.result, outcome.reasons.len()), (OutcomeKind::Miss, 0));
+        let Status::Stuck { failed, .. } = &status else {
+            panic!("{status:?}")
+        };
+        assert!(failed.concat().contains("the craft failed"), "{failed:?}");
+    }
+
+    #[test]
+    fn an_unread_forge_names_what_the_join_compares() {
+        // Its line is the target's to the letter; the name is what differs,
+        // so the message must hold it.
+        let named = "{ Fractured Suffix Modifier \"of Gore\" (Tier: 1) }\nGrants Skill: Unleash — Unscalable Value\n";
+        let one = [("prefix-to-maximum-mana", Some(6)), (UNLEASH, None)];
+        let (outcome, _) = forge(&one, &[P_MANA, S_RITHVA], &[P_MANA, named]);
+        assert_eq!(outcome.result, OutcomeKind::Unexpected);
+        let said = outcome.reasons.concat();
+        for part in ["`Grants Skill: Unleash — Unscalable Value`", "`of Gore`", "`of Blood`", "not known"] {
+            assert!(said.contains(part), "{part}: {said}");
+        }
+    }
+
+    #[test]
+    fn a_missed_target_beside_an_unread_one_still_fails_the_craft() {
+        let two = [
+            ("prefix-to-maximum-mana", Some(6)),
+            ("prefix-to-maximum-life", Some(6)),
+            (UNLEASH, None),
+        ];
+        // The third prefix leaves no free slot to try the life in first.
+        let before = [P_MANA, P_FORGEMARK, P_SPIRIT, S_RITHVA];
+        let after = [P_MANA, P_ACCURACY, P_SPIRIT, S_UNREAD];
+        let (outcome, status) = forge(&two, &before, &after);
+        assert_eq!(outcome.result, OutcomeKind::Miss, "{:?}", outcome.reasons);
+        let Status::Stuck { failed, .. } = &status else {
+            panic!("{status:?}")
+        };
+        // The life target is lost; of the other nothing is claimed.
+        assert_eq!(failed.len(), 2, "{failed:?}");
+        assert!(failed[0].contains("the craft failed") && !failed[0].contains("Unleash"), "{failed:?}");
+        assert!(failed[1].contains("could not be read") && failed[1].contains(UNREAD_LINE), "{failed:?}");
+    }
+
+    #[test]
+    fn an_unread_line_beside_a_read_bloodforged_one_is_not_the_bloodmarks() {
+        let one = [("prefix-to-maximum-mana", Some(6)), (UNLEASH, None)];
+        let forgemark = P_FORGEMARK.replace("Prefix", "Suffix");
+        let before = [P_MANA, &forgemark, S_RITHVA];
+        let (outcome, _) = forge(&one, &before, &[P_MANA, S_UNREAD, S_IMPURITY]);
+        assert_eq!(outcome.result, OutcomeKind::Unexpected);
+        assert!(outcome.reasons.concat().contains("does not join the data"), "{:?}", outcome.reasons);
+    }
 }

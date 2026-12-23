@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 2,
         "bonded": 67,
         "corrupted": 9,
         "corruption_upgrade": 9,
@@ -4326,5 +4325,55 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-surpassing-chance-to-extract-an-additional-impale",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "ImpaleSurpassingChanceExtraction"
+      ],
+      "lines": [
+        "#% Surpassing chance to extract an additional Impale"
+      ],
+      "values": [
+        [
+          25,
+          40
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-freeze-you-inflict-can-be-consumed-times-before-being-removed",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "AdditionalFreezeConsumption"
+      ],
+      "lines": [
+        "Freeze you inflict can be Consumed +# times before being removed"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

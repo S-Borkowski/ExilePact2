@@ -13,7 +13,8 @@ mod common;
 use std::path::Path;
 use std::sync::Arc;
 
-use ch_app::ch_engine::{Engine, Target};
+use ch_app::ch_engine::cost::{self, PriceBook};
+use ch_app::ch_engine::{Engine, StepView, Target};
 use ch_app::{App, PricesState, RouteView, StatusKind, StepLineView, View, DEFAULT_TRADE_LEAGUE};
 use common::*;
 use serde_json::json;
@@ -108,18 +109,6 @@ fn all_lines(lines: &[StepLineView]) -> Vec<&StepLineView> {
     out
 }
 
-/// `about <n> Exalted Orbs`, the number as the tries' form writes it: one
-/// decimal under 10, a whole number from 10 up.
-fn about(x: f64) -> String {
-    let n = if x < 10.0 {
-        let s = format!("{x:.1}");
-        s.strip_suffix(".0").map_or(s.clone(), str::to_string)
-    } else {
-        format!("{x:.0}")
-    };
-    format!("about {n} Exalted Orbs")
-}
-
 /// The shipped engine's route `blueprint` on the reroll ring.
 fn engine_route(blueprint: &str) -> ch_app::ch_engine::Route {
     let item = ch_app::ch_item::parse(&slots_item(NO_TARGET)).unwrap();
@@ -164,6 +153,7 @@ fn cost_off_draws_no_cost() {
     for absent in [
         "Exalted Orbs",
         "\"cost\"",
+        "\"amounts\"",
         "base_price",
         "by_cost",
         "\"prices\"",
@@ -218,14 +208,14 @@ fn cost_lines_name_the_league_and_the_hour() {
     let cost = r.cost.as_ref().expect("the route's cost");
     assert!(cost.complete && !cost.at_least);
     assert!(
-        cost.text.starts_with(&format!(
-            "{} · ",
-            about(HOUR_PRICE * uses / chance)
-        )),
+        cost.text
+            == format!(
+                "{} per finished item",
+                at_rates(HOUR_PRICE * uses / chance, Some(HOUR_PRICE), Some(HOUR_PRICE))
+            ),
         "{}",
         cost.text
     );
-    assert!(cost.text.ends_with(" per finished item"), "{}", cost.text);
     assert_eq!(cost.basis.as_deref(), Some("per finished item"));
     assert_eq!(cost.detail[0], "The base is not counted.");
     // Each step with expected uses says its own.
@@ -237,7 +227,7 @@ fn cost_lines_name_the_league_and_the_hour() {
     assert!(
         costed
             .iter()
-            .all(|c| c.starts_with("about ") && c.ends_with(" Exalted Orbs on average")),
+            .all(|c| c.strip_suffix(" on average").is_some_and(|x| worth(x, HOUR_PRICE, HOUR_PRICE) > 0.0)),
         "{costed:?}"
     );
     // Both reroll routes priced: compared by cost, and the line says so.
@@ -253,7 +243,7 @@ fn cost_lines_name_the_league_and_the_hour() {
     assert!(rec.by_cost, "{}", rec.text);
     assert!(
         rec.text
-            .contains("Exalted Orbs per finished item, against about "),
+            .contains(" per finished item, against "),
         "{}",
         rec.text
     );
@@ -499,10 +489,7 @@ fn a_partial_total_names_the_unpriced_item_and_the_unknown_step() {
     assert!(cost.text.ends_with(" per attempt"), "{}", cost.text);
     assert_eq!(cost.basis.as_deref(), Some("per attempt"));
     // The steps before it have their costs.
-    assert_eq!(
-        r.steps[0].cost.as_deref(),
-        Some("about 3 Exalted Orbs on average")
-    );
+    assert_eq!(r.steps[0].cost.as_deref(), Some("1 Chaos on average"));
     app.shutdown();
 
     // A step that spends an unpriced item names it instead of a number,
@@ -573,38 +560,76 @@ fn plan_blocker(app: &App) -> View {
     app.choose_route("essence-desecrate-double-slam")
 }
 
-// --- 1.0.2: the cost in three units, its breakdown on demand --------------
-
-/// The Chaos Orb's price in [`units_hour`], in Exalted Orbs.
+/// The Chaos Orb's price in the breakdown's hour, in Exalted Orbs.
 const CHAOS_PRICE: f64 = 10.0;
-/// The Divine Orb's price in [`units_hour`], in Exalted Orbs.
+/// The Divine Orb's price in the breakdown's hour, in Exalted Orbs.
 const DIVINE_PRICE: f64 = 250.0;
 
-/// [`priced_hour`]'s hour, but the Chaos Orb at [`CHAOS_PRICE`] and the
-/// Divine Orb at [`DIVINE_PRICE`]; `without` in no market.
-fn units_hour(without: &[&str]) -> ch_app::Answer {
-    let mut markets = Vec::new();
-    for row in ch_app::prices::price_ids().unwrap() {
-        let Some(feed) = row.base_item.as_deref() else {
-            continue;
-        };
-        if feed == EXALTED || without.contains(&row.id.as_str()) {
-            continue;
-        }
-        let paid = match row.id.as_str() {
-            "chaos-orb" => (CHAOS_PRICE * 100.0) as u64,
-            "divine-orb" => (DIVINE_PRICE * 100.0) as u64,
-            _ => 300,
-        };
-        markets.push(market(DEFAULT_TRADE_LEAGUE, feed, EXALTED, 100, paid));
+/// A number of the breakdown as the cost writes it: one decimal under 10
+/// (`.0` dropped), a whole number from 10 up.
+fn form(x: f64) -> String {
+    if x < 10.0 {
+        let s = format!("{x:.1}");
+        s.strip_suffix(".0").map_or(s.clone(), str::to_string)
+    } else {
+        format!("{x:.0}")
     }
+}
+
+/// An hour in which every catalogue item but the Divine Orb and `left_out`
+/// traded at a thousandth of an Exalted Orb.
+fn cheap_hour(left_out: &[&str]) -> ch_app::Answer {
+    let markets = ch_app::prices::price_ids()
+        .unwrap()
+        .iter()
+        .filter(|r| !left_out.contains(&r.id.as_str()))
+        .filter_map(|r| r.base_item.as_deref())
+        .filter(|feed| *feed != EXALTED)
+        .map(|feed| {
+            let paid = if feed == DIVINE { 250_000 } else { 1 };
+            market(DEFAULT_TRADE_LEAGUE, feed, EXALTED, 1_000, paid)
+        })
+        .collect();
     feed_answer(markets)
 }
 
-/// An amount as the cost writes it: one decimal under 10 (`.0` dropped), a
-/// whole number from 10 up.
-fn form(x: f64) -> String {
-    about(x).strip_prefix("about ").unwrap().replace(" Exalted Orbs", "")
+/// A partial total whose counted part rounds to nothing (below half an
+/// Exalted Orb) is a lower bound of an unknown cost, not a tiny one: `at
+/// least a fraction of 1 Exalted`, never `at least less than 1 Exalted` (the
+/// cost spec's "At least"). A full total that rounds to nothing still reads
+/// `less than 1 Exalted`.
+#[test]
+fn a_partial_total_below_one_exalted_reads_at_least_a_fraction() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = priced(tmp.path(), &FakeShell::default(), cheap_hour(&["omen-of-abyssal-echoes"]));
+    let view = plan_blocker(&app);
+    let cost = route(&view).cost.clone().unwrap();
+    assert!(cost.at_least && !cost.complete);
+    assert_eq!(cost.text, "at least a fraction of 1 Exalted per attempt");
+    // The pieces the page draws after its own `at least` read the same.
+    assert_eq!(
+        sent_amounts(&cost),
+        json!([{ "unit": "Exalted", "amount": "a fraction of 1" }])
+    );
+    assert_eq!(cost.basis.as_deref(), Some("per attempt"));
+    app.shutdown();
+
+    // The control: every currency priced and every chance known.
+    let app = priced(&tmp.path().join("full"), &FakeShell::default(), cheap_hour(&[]));
+    let view = plan_reroll(&app, FRACTURE_FIRST);
+    let cost = route(&view).cost.clone().unwrap();
+    assert!(!cost.at_least && cost.complete);
+    assert_eq!(cost.text, "less than 1 Exalted per finished item");
+    assert_eq!(
+        sent_amounts(&cost),
+        json!([{ "unit": "Exalted", "amount": "less than 1" }])
+    );
+    // A step's own cost is never a partial total.
+    for l in all_lines(&route(&view).steps) {
+        let text = l.cost.as_deref().unwrap_or("less than 1 Exalted on average");
+        assert_eq!(text, "less than 1 Exalted on average", "{}", l.id);
+    }
+    app.shutdown();
 }
 
 /// The engine's expected uses of `blueprint` on the reroll ring, reveal
@@ -631,71 +656,239 @@ fn price_of(id: &str) -> f64 {
     }
 }
 
-/// The route's cost per finished item in Exalted, Chaos and Divine Orbs,
-/// side by side, from the hour's rates; an orb with no price is left out
-/// of the line and says why.
-#[test]
-fn route_cost_in_exalted_chaos_and_divine() {
-    let tmp = tempfile::tempdir().unwrap();
-    let app = priced(&tmp.path().join("all"), &FakeShell::default(), units_hour(&[]));
-    let view = plan_reroll(&app, FRACTURE_FIRST);
-    let (uses, chance) = uses_and_chance(FRACTURE_FIRST);
-    assert!(chance > 0.0 && chance < 1.0);
-    let exalted: f64 = uses.iter().map(|(id, n)| n * price_of(id)).sum::<f64>() / chance;
-    let cost = route(&view).cost.clone().unwrap();
-    let amounts: Vec<(&str, Option<&str>)> = cost
-        .amounts
-        .iter()
-        .map(|a| (a.unit.as_str(), a.amount.as_deref()))
-        .collect();
-    let (ex, ch, dv) = (
-        form(exalted),
-        form(exalted / CHAOS_PRICE),
-        form(exalted / DIVINE_PRICE),
-    );
-    assert_eq!(
-        amounts,
-        [
-            ("Exalted Orbs", Some(ex.as_str())),
-            ("Chaos Orbs", Some(ch.as_str())),
-            ("Divine Orbs", Some(dv.as_str())),
-        ]
-    );
-    assert_eq!(
-        cost.text,
-        format!("about {ex} Exalted Orbs · {ch} Chaos Orbs · {dv} Divine Orbs per finished item")
-    );
-    assert!(cost.amounts.iter().all(|a| a.missing.is_none()));
-    app.shutdown();
+// --- 1.0.5: every cost is one carried amount ------------------------------
 
-    // No Divine Orb market that hour: the line keeps the other two, and the
-    // amount says why it is missing.
-    let app = priced(
-        &tmp.path().join("no-divine"),
-        &FakeShell::default(),
-        units_hour(&["divine-orb"]),
-    );
-    let cost = route(&plan_reroll(&app, FRACTURE_FIRST)).cost.clone().unwrap();
+/// The engine's price book of [`rates_hour`]'s hour, every orb traded.
+fn rates_book(chaos: f64, divine: f64) -> PriceBook {
+    let mut prices: std::collections::BTreeMap<String, f64> = ch_app::prices::price_ids()
+        .unwrap()
+        .iter()
+        .filter(|r| r.base_item.is_some())
+        .map(|r| (r.id.clone(), HOUR_PRICE))
+        .collect();
+    prices.insert("exalted-orb".to_string(), 1.0);
+    prices.insert("chaos-orb".to_string(), chaos);
+    prices.insert("divine-orb".to_string(), divine);
+    PriceBook::new(prices).unwrap()
+}
+
+/// `exalted` as the engine writes it at one hour's rates
+/// (`carry-cases.json` pins the engine's own).
+fn at_rates(exalted: f64, chaos: Option<f64>, divine: Option<f64>) -> String {
+    cost::carried(exalted, chaos, divine).expect("an amount above 0").to_string()
+}
+
+/// The amounts a cost of the view lists, as the page is sent them.
+fn sent_amounts(cost: &ch_app::RouteCostView) -> serde_json::Value {
+    serde_json::to_value(cost).unwrap()["amounts"].clone()
+}
+
+/// The route's cost is one amount carried between the orbs at the hour's
+/// rates, once, and its parts are what the page is sent: Divine, Chaos,
+/// Exalted, each a whole number and the orb's first word.
+#[test]
+fn a_route_cost_is_one_carried_amount() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (chaos, divine) = (8.0, 60.0);
+    let app = priced(tmp.path(), &FakeShell::default(), rates_hour(chaos, divine, &[], &[]));
+    let view = plan_reroll(&app, FRACTURE_FIRST);
+    let engine = engine_route(FRACTURE_FIRST);
+    let total = cost::three_units(&engine.chance, &rates_book(chaos, divine), None)
+        .unwrap()
+        .exalted;
+    let shown = at_rates(total, Some(chaos), Some(divine));
+    let cost = route(&view).cost.clone().unwrap();
+    assert_eq!(cost.text, format!("{shown} per finished item"));
+    assert!((worth(&shown, chaos, divine) - total).abs() <= 0.5 + 1e-9, "{shown} for {total}");
+    // All three orbs have a part here, in this order.
+    let parts: Vec<serde_json::Value> = shown
+        .split(", ")
+        .map(|p| p.rsplit_once(' ').unwrap())
+        .map(|(n, orb)| json!({ "unit": orb, "amount": n }))
+        .collect();
+    let orbs: Vec<&str> = parts.iter().map(|p| p["unit"].as_str().unwrap()).collect();
+    assert_eq!(orbs, ["Divine", "Chaos", "Exalted"], "{shown}");
+    assert_eq!(sent_amounts(&cost), json!(parts));
+    // With a base typed the one amount holds it, once per attempt.
+    let based = route(&app.set_base_price(Some(5.0))).cost.clone().unwrap();
+    let with_base = total + 5.0 / engine.chance.chance.unwrap();
     assert_eq!(
-        cost.text,
-        format!("about {ex} Exalted Orbs · {ch} Chaos Orbs per finished item")
+        based.text,
+        format!("{} per finished item", at_rates(with_base, Some(chaos), Some(divine)))
     );
-    let divine = &cost.amounts[2];
-    assert_eq!(divine.amount, None);
-    let why = divine.missing.as_deref().unwrap();
-    assert!(why.starts_with("No Divine Orb amount: "), "{why}");
-    assert!(cost.detail.iter().any(|d| d == why), "{:?}", cost.detail);
-    assert!(cost.complete, "a missing unit leaves the total whole");
     app.shutdown();
 }
 
-/// The breakdown on demand: each priced currency the route spends, its
-/// uses per finished item, its price and its share, then the base typed;
-/// the shares add up to the headline.
+/// Every step's cost is its own expected uses at the hour's rates, one
+/// carried amount `on average`.
 #[test]
-fn route_cost_breakdown_lists_each_currency() {
+fn a_step_cost_is_one_carried_amount() {
+    fn check(lines: &[StepLineView], steps: &[StepView], book: &PriceBook, seen: &mut Vec<String>) {
+        assert_eq!(lines.len(), steps.len());
+        for (line, step) in lines.iter().zip(steps) {
+            let spent = cost::step_cost(&step.expected_uses, book).cost.filter(|x| *x > 0.0);
+            let expected = spent.map(|x| format!("{} on average", at_rates(x, Some(8.0), Some(40.0))));
+            assert_eq!(line.cost, expected, "step {}", step.id);
+            seen.extend(expected);
+            for (o, so) in line.outcomes.iter().zip(&step.outcomes) {
+                check(&o.steps, &so.steps, book, seen);
+            }
+        }
+    }
     let tmp = tempfile::tempdir().unwrap();
-    let app = priced(tmp.path(), &FakeShell::default(), units_hour(&[]));
+    let app = priced(tmp.path(), &FakeShell::default(), rates_hour(8.0, 40.0, &[], &[]));
+    let view = plan_reroll(&app, FRACTURE_FIRST);
+    let mut seen = Vec::new();
+    check(
+        &route(&view).steps,
+        &engine_route(FRACTURE_FIRST).steps,
+        &rates_book(8.0, 40.0),
+        &mut seen,
+    );
+    // One use of an item at 3 Exalted Orbs, and a step worth more than one
+    // orb of another kind.
+    assert!(seen.iter().any(|s| s == "3 Exalted on average"), "{seen:?}");
+    assert!(seen.iter().any(|s| s.contains(" Chaos")), "{seen:?}");
+    app.shutdown();
+}
+
+/// An orb with no price that hour, or worth no more than the orb below it,
+/// has no part in the amount; the detail names it and why.
+#[test]
+fn an_orb_without_a_price_is_named_in_the_detail() {
+    let tmp = tempfile::tempdir().unwrap();
+    let total = |chaos: f64, divine: f64| {
+        cost::three_units(&engine_route(FRACTURE_FIRST).chance, &rates_book(chaos, divine), None)
+            .unwrap()
+            .exalted
+    };
+    let cost_at = |name: &str, answer: ch_app::Answer| {
+        let app = priced(&tmp.path().join(name), &FakeShell::default(), answer);
+        let cost = route(&plan_reroll(&app, FRACTURE_FIRST)).cost.clone().unwrap();
+        app.shutdown();
+        cost
+    };
+    let left_out = |cost: &ch_app::RouteCostView| -> Vec<String> {
+        cost.detail.iter().filter(|d| d.starts_with("No ")).cloned().collect()
+    };
+
+    // The control: every orb with a price above the one below, none named.
+    let cost = cost_at("all", rates_hour(8.0, 40.0, &[], &[]));
+    assert_eq!(left_out(&cost), [""; 0]);
+
+    // No Divine Orb market: Chaos and Exalted hold all of it.
+    let cost = cost_at("no-divine", rates_hour(8.0, 40.0, &["divine-orb"], &[]));
+    let shown = at_rates(total(8.0, 40.0), Some(8.0), None);
+    assert!(shown.contains(" Chaos") && !shown.contains("Divine"), "{shown}");
+    assert_eq!(cost.text, format!("{shown} per finished item"));
+    assert_eq!(
+        left_out(&cost),
+        ["No Divine Orb amount: no market against the Exalted Orb in the league that hour."]
+    );
+    assert!(cost.complete, "a missing orb leaves the total whole");
+    assert!(sent_amounts(&cost).as_array().unwrap().iter().all(|a| a["unit"] != "Divine"));
+
+    // The Divine Orb worth no more than the Chaos Orb below it.
+    let cost = cost_at("not-above", rates_hour(8.0, 8.0, &[], &[]));
+    assert_eq!(
+        cost.text,
+        format!("{} per finished item", at_rates(total(8.0, 8.0), Some(8.0), Some(8.0)))
+    );
+    assert!(!cost.text.contains("Divine"), "{}", cost.text);
+    assert_eq!(
+        left_out(&cost),
+        ["No Divine Orb amount: it was worth no more than the Chaos Orb that hour."]
+    );
+
+    // Neither above an Exalted Orb: all of it in Exalted Orbs, the orb
+    // below the Divine Orb then the Exalted Orb.
+    let cost = cost_at("cheap", rates_hour(1.0, 0.5, &[], &[]));
+    assert!(!cost.text.contains("Divine") && !cost.text.contains("Chaos"), "{}", cost.text);
+    assert_eq!(
+        left_out(&cost),
+        [
+            "No Chaos Orb amount: it was worth no more than the Exalted Orb that hour.",
+            "No Divine Orb amount: it was worth no more than the Exalted Orb that hour.",
+        ]
+    );
+}
+
+/// Every amount of one view (the route's, each step's, the comparison's and
+/// the fractured bases') is converted at the rates of the one hour the view
+/// names; another hour's rates change them together.
+#[test]
+fn every_amount_of_a_view_uses_one_price_snapshot() {
+    let tmp = tempfile::tempdir().unwrap();
+    let item = ch_app::ch_item::parse(&slots_item(NO_TARGET)).unwrap();
+    let bases = Engine::shipped()
+        .unwrap()
+        .fractured_bases(&item, &reroll_targets(), &[])
+        .unwrap();
+    let mut texts: Vec<Vec<String>> = Vec::new();
+    for (name, chaos, divine) in [("one", 8.0, 40.0), ("two", 14.0, 60.0)] {
+        let app = priced(&tmp.path().join(name), &FakeShell::default(), rates_hour(chaos, divine, &[], &[]));
+        let view = plan_reroll(&app, FRACTURE_FIRST);
+        let book = rates_book(chaos, divine);
+        let total = |r: &ch_app::ch_engine::Route| {
+            let x = cost::three_units(&r.chance, &book, None).unwrap().exalted;
+            at_rates(x, Some(chaos), Some(divine))
+        };
+        let r = route(&view);
+        let own = total(&engine_route(FRACTURE_FIRST));
+        let other = total(&engine_route(ANNUL_DOWN));
+        assert_eq!(r.cost.as_ref().unwrap().text, format!("{own} per finished item"));
+        // The comparison: the same total as the route's, and the other's.
+        let preview = view.craft.planning.as_ref().unwrap().preview.as_ref().unwrap();
+        let rec = preview.recommendation.as_ref().unwrap();
+        assert!(rec.by_cost, "{}", rec.text);
+        let (best, worst) = if rec.route == Some(r_number(&view, FRACTURE_FIRST)) {
+            (&own, &other)
+        } else {
+            (&other, &own)
+        };
+        assert!(
+            rec.text.contains(&format!(": {best} per finished item, against {worst} for Route ")),
+            "{}",
+            rec.text
+        );
+        // Each fractured base's.
+        let note = fractured_base(&view).unwrap();
+        for e in note.headline.iter().chain(&note.others) {
+            let b = bases.iter().find(|b| b.mod_id == e.mod_id).unwrap();
+            let base = total(b.route.as_ref().unwrap());
+            assert!(
+                e.result.strip_suffix(" per finished item").or(e.result.strip_suffix(" per attempt"))
+                    == Some(base.as_str()),
+                "{} for {base}",
+                e.result
+            );
+        }
+        let mut all = vec![own, other];
+        all.extend(all_lines(&r.steps).iter().filter_map(|l| l.cost.clone()));
+        all.extend(note.headline.iter().chain(&note.others).map(|e| e.result.clone()));
+        texts.push(all);
+        app.shutdown();
+    }
+    // The other hour's rates give other words for the totals.
+    assert_eq!(texts[0].len(), texts[1].len());
+    assert_ne!(texts[0][0], texts[1][0]);
+    assert_ne!(texts[0][1], texts[1][1]);
+}
+
+/// The number of `blueprint` in the preview's routes.
+fn r_number(view: &View, blueprint: &str) -> usize {
+    let preview = view.craft.planning.as_ref().unwrap().preview.as_ref().unwrap();
+    preview.routes.iter().find(|c| c.blueprint == blueprint).unwrap().number
+}
+
+/// The breakdown stays the arithmetic: each priced currency the route
+/// spends, its uses per finished item, its price and its share in Exalted
+/// Orbs, then the base typed; the shares add up to the total the carried
+/// amount is made from.
+#[test]
+fn the_breakdown_stays_in_exalted_orbs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = priced(tmp.path(), &FakeShell::default(), rates_hour(CHAOS_PRICE, DIVINE_PRICE, &[], &[]));
     plan_reroll(&app, FRACTURE_FIRST);
     let view = app.set_base_price(Some(5.0));
     let (uses, chance) = uses_and_chance(FRACTURE_FIRST);
@@ -713,18 +906,19 @@ fn route_cost_breakdown_lists_each_currency() {
     let base = rows.last().unwrap();
     assert_eq!(base.name, "The base");
     assert_eq!(base.uses, None);
+    assert_eq!(base.price, "5 Exalted Orbs");
     assert_eq!(base.share, format!("{} Exalted Orbs", form(5.0 / chance)));
-    // The shares add up to the headline (each rounded as shown).
+    // The shares add up to the total (each rounded as shown), which is the
+    // one the headline carries.
     let number = |s: &str| s.split(' ').next().unwrap().parse::<f64>().unwrap();
     let sum: f64 = rows.iter().map(|r| number(&r.share)).sum();
-    let headline = number(cost.amounts[0].amount.as_deref().unwrap());
-    assert!(
-        (sum - headline).abs() <= 0.5 * rows.len() as f64,
-        "{sum} against {headline}"
-    );
-    let exalted: f64 =
+    let total: f64 =
         (uses.iter().map(|(id, n)| n * price_of(id)).sum::<f64>() + 5.0) / chance;
-    assert_eq!(cost.amounts[0].amount.as_deref(), Some(form(exalted).as_str()));
+    assert!((sum - total).abs() <= 0.5 * rows.len() as f64, "{sum} against {total}");
+    assert_eq!(
+        cost.text,
+        format!("{} per finished item", at_rates(total, Some(CHAOS_PRICE), Some(DIVINE_PRICE)))
+    );
     app.shutdown();
 }
 
@@ -863,7 +1057,7 @@ fn fractured_base_hidden_when_the_item_has_a_fractured_modifier() {
 
 /// With *Show average cost* off each entry says its route's chance in
 /// short (or `no route`); with it on and priced, its cost per finished
-/// item in the three units.
+/// item, one carried amount.
 #[test]
 fn fractured_base_without_cost_shows_the_chance() {
     let tmp = tempfile::tempdir().unwrap();
@@ -906,7 +1100,7 @@ fn fractured_base_without_cost_shows_the_chance() {
         .headline
         .iter()
         .chain(&on.others)
-        .filter(|e| e.result.contains(" Exalted Orbs"))
+        .filter(|e| e.result.ends_with(" per finished item") || e.result.ends_with(" per attempt"))
         .count();
     assert_eq!(costed, routed);
     app.shutdown();

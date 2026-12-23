@@ -13,7 +13,6 @@
         "desecrated": "not-established"
       },
       "ignored": {
-        "bloodmark": 9,
         "breach_otherworldly": 4,
         "corrupted": 12,
         "corruption_upgrade": 12
@@ -6280,5 +6279,188 @@
       }
     }
   ],
-  "liquid": []
+  "liquid": [],
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-to-level-of-all-warcry-skill-gems",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "IncreaseSocketedGemLevel"
+      ],
+      "lines": [
+        "+# to Level of all Warcry Skill Gems"
+      ],
+      "values": [
+        [
+          2,
+          3
+        ]
+      ],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-gain-darkness-on-hit-with-chaos-skills",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "GainDarkness"
+      ],
+      "lines": [
+        "Gain # Darkness on Hit with Chaos Skills"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-impurity",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Impurity"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_maraketh_mod",
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-sigil-of-power",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Sigil of Power"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-spellslinger",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Spellslinger"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-grants-skill-unleash",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [],
+      "lines": [
+        "Grants Skill: Unleash"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_maraketh_mod",
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-opening-blows-leech-of-physical-attack-damage-as-life",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "LifeLeech"
+      ],
+      "lines": [
+        "Opening Blows Leech #% of Physical Attack Damage as Life"
+      ],
+      "values": [
+        [
+          30,
+          30
+        ]
+      ],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-skills-which-can-be-boosted-by-elemental-ground-surfaces-can",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "BloodGround"
+      ],
+      "lines": [
+        "Skills which can be boosted by Elemental Ground Surfaces can",
+        "also be Boosted by Blood Ground"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_vampire_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-warcries-inflict-blind",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "Blind"
+      ],
+      "lines": [
+        "Warcries inflict Blind"
+      ],
+      "values": [],
+      "tags": [
+        "conquerors_maraketh_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }
