@@ -89,15 +89,16 @@ next one a document rather than a conversation. They are driven by
 
 | Agent | Model / effort | Does |
 |---|---|---|
-| `planner` | fable / medium (fallback `planner-opus`, opus / high) | researches the change and writes `.claude/workorders/<slug>-plan.md`, whose acceptance criteria are commands and files, never prose |
-| `implementer` | opus / high; `implementer-xhigh` fable / medium on the hard triage rows (fallback `implementer-xhigh-opus`, opus / high) | executes the steps; returns `PLAN-DEFECT` with evidence rather than improvising around a plan that turns out to be wrong |
+| `planner` | opus / high; `planner-xhigh` opus / xhigh on the hard triage rows, `planner-max` opus / max for the second replan | researches the change and writes `.claude/workorders/<slug>-plan.md`, whose acceptance criteria are commands and files, never prose |
+| `implementer` | opus / high; `implementer-xhigh` opus / xhigh on the hard triage rows | executes the steps; returns `PLAN-DEFECT` with evidence rather than improvising around a plan that turns out to be wrong |
 | `verifier` | haiku / medium | runs the acceptance criteria (first through `tools/run_criteria.py --jobs auto`, which runs every command-shaped criterion in one call, independent ones at once; after a fix, only the criteria the fix reaches plus the failed ones), or one item's `checks:` in a streamed plan, and reports what they actually printed; read-only, and judges nothing it cannot execute |
-| `consultant` | opus / xhigh; `consultant-max` fable / high (fallback `-opus`, opus / xhigh) | answers **one** narrow question from a phase that hit a decision above its tier, then stops; never implements, plans or reviews |
+| `consultant` | opus / xhigh; `consultant-max` opus / max | answers **one** narrow question from a phase that hit a decision above its tier, then stops; never implements, plans or reviews |
 | `live-operator` | opus / medium | runs a workorder's written `### Live procedure <n>` against the real game — the positive control first, raw output to `<slug>-live-<n>.md` — under the machine-wide game lease, and hands every in-game action a person must take back to the driver; never installs a build, never judges the mechanism |
 | `scribe` | haiku / low | **retired from the round loop.** No path spawns it now: `tools/workorder_record.py` applies State/Log from the run record. It used to paste a precomputed round Log entry and State lines into the workorder files, with `Read`/`Grep`/`Edit` only (no shell). The file stays until a follow-up removes it with its pinned-tier test and audit fixtures |
 
 Why these tiers: planning carries the most judgement that is written down
-nowhere, so it gets the strongest model. Implementation is *not* the easy part —
+nowhere, so it gets the strongest model, at more effort where the problem is
+harder. Implementation is *not* the easy part —
 a plan never fully survives contact, and a weak model follows a wrong plan off
 the cliff instead of stopping — so it gets a capable one too
 (`skills/workorder/model-tiers.md` has the prices and the measurement).
@@ -110,11 +111,8 @@ Where `/workorder` runs one agent at more than one effort, the agent lists the
 extra levels in `effort-variants:` and `tools/sync_agent_tooling.py` generates
 `<agent>-<level>.md` for each: `planner-medium`, `planner-xhigh`,
 `planner-max`, `implementer-medium`, `implementer-xhigh` and `consultant-max`. An entry may also
-name its own model and effort (`max=fable/high`), and a `|` tier or the
-source's `fallback:` line generates an opus twin (`planner-max-opus`,
-`planner-opus`, `planner-xhigh-opus`, `implementer-xhigh-opus`,
-`consultant-max-opus`) that `/workorder` spawns when a fable
-spawn fails because fable is unavailable. The `Agent` tool takes a model per
+name its own model and effort (`max=sonnet/high`) and a fallback twin; no
+agent uses either since 2026-12-23, when Fable left the pipeline. The `Agent` tool takes a model per
 call but no effort, so the agent's name is how a spawn picks one. Never edit
 a variant; edit its source and re-run the sync.
 
@@ -122,9 +120,7 @@ The verifier never sees the implementer's reasoning, because sharing that
 context would mean sharing its blind spots.
 
 The `planner` (and its variants), `implementer`, `implementer-medium`,
-`implementer-xhigh`, `consultant`, `consultant-max` and their `-opus` fallback twins
-(`planner-opus`, `planner-xhigh-opus`, `planner-max-opus`,
-`implementer-xhigh-opus`, `consultant-max-opus`) reach the `ghidra` MCP server's read tools,
+`implementer-xhigh`, `consultant` and `consultant-max` reach the `ghidra` MCP server's read tools,
 named `mcp__ghidra__<tool>` in their `tools:` lines: search, list, decompile,
 xrefs, callers, callees, call graph and function info. The read set is
 `AGENT_READ_TOOLS` in `tools/ghidra_mcp.py`, and
@@ -249,8 +245,8 @@ class. Wall-clock is one agent; only tokens add up.
 
 | Agent | Model / effort | Reviews |
 |---|---|---|
-| `decompile-output-guard` | opus / medium | whether a change carries the game's own expression rather than facts about it — the judgement half of `decompiled_output.py` |
-| `docs-sync-reviewer` | opus / medium | which README, guide, index entry or ADR the change just made wrong |
+| `decompile-output-guard` | sonnet / medium | whether a change carries the game's own expression rather than facts about it — the judgement half of `decompiled_output.py` |
+| `docs-sync-reviewer` | sonnet / medium | which README, guide, index entry or ADR the change just made wrong |
 | `instrument-blindness-reviewer` | opus / high | table-only hook installs, hand-resolved addresses, struct-layout assumptions, and negatives recorded without a positive control, and claims labelled measured or shipped while a link of their chain is a guess (AGENTS.md § "No Guesswork") |
 
 `instrument-blindness-reviewer` exists because the sister project once had 34

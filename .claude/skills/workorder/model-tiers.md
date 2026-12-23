@@ -5,15 +5,12 @@ Read this when choosing or changing a tier, or when a cost question comes up. `S
 Incidents, dates and figures cited here (ForgePact, `forgepact-*` workorder slugs, the UI redesign, the bug batch) are from the sister project hero-siege-offline-toolkit, where this pipeline was calibrated; the procedure itself is engine-independent.
 
 Set in each agent's frontmatter, with an `effort:` beside every tier that
-takes one: `planner` fable/medium, `implementer` opus/high (its
-`implementer-xhigh` variant fable/medium, for the hard triage rows),
-`consultant` opus/xhigh (`consultant-max` fable/high),
-`instrument-blindness-reviewer` opus/high, the other reviewers
-opus/medium, `live-operator` opus/medium, `verifier` haiku/medium, `scribe`
-haiku/low. Fable is rationed since 2026-11-23 (§ "A quarter of the Fable
-spawns (owner, 2026-11-23)" below).
-Each fable agent has a generated `-opus` twin at an opus tier
-(`fallback:` in its frontmatter), spawned when fable is unavailable.
+takes one: `planner` opus/high, `implementer` opus/high, `consultant`
+opus/xhigh, `instrument-blindness-reviewer` opus/high, the other reviewers
+sonnet/medium, `live-operator` opus/medium, `verifier` haiku/medium, `scribe`
+haiku/low. A variant runs its source's model at the effort in its name
+(`planner-max` is opus/max). No agent runs fable since 2026-12-23
+(§ "Opus 5.6 replaces Fable" below).
 Override the model for one run by passing `model` on the Agent call.
 Effort has no per-call override on the Agent tool, which is why it is pinned
 — an agent without one inherits whatever the session runs at.
@@ -23,8 +20,8 @@ Effort has no per-call override on the Agent tool, which is why it is pinned
 `py -3 tools/sync_agent_tooling.py` writes one `<agent>-<level>.md` for each,
 same body, own `name:` and `effort:`; `tests/test_agent_tooling_sync.py`
 fails a variant that drifted from its source. Today: `planner-medium`,
-`planner-xhigh`, `planner-max`, `implementer-medium`, `consultant-max`,
-and an `-opus` fallback twin for every agent or variant on `fable`.
+`planner-xhigh`, `planner-max`, `implementer-medium`, `implementer-xhigh`
+and `consultant-max`.
 Spawn the variant by name, in a driver's `Agent` call and in
 `workorder-rounds.js` alike. A Workflow `agent()` call does accept an
 `effort` option, but whether it beats the agent's own pinned `effort:` is
@@ -46,7 +43,107 @@ the hard calls already go to `consultant` and replans to the planner, and the
 driver failures the audit recorded (R10) were discipline, not reasoning,
 which more effort does not fix. Chosen 2026-10-06 (#436), not measured.
 
-## A quarter of the Fable spawns (owner, 2026-11-23)
+## Opus 5.6 replaces Fable (owner, 2026-12-23)
+
+Claude Opus 5.6 and Sonnet 5.6 came out on 2026-12-21 at the 5.5 models'
+prices. The `opus` alias already resolves to `claude-opus-5-6` in this
+machine's transcripts, so every opus agent moved to it with no file changed.
+What needed a decision was Fable. Artificial Analysis Intelligence Index
+v5.1, read 2026-12-23 from the data behind its model pages, as Intelligence
+Index / its Engineering score / cost per task:
+
+| Effort | Opus 5.6 | Fable 5.2 | Sonnet 5.6 | Haiku 5.5 |
+|---|---|---|---|---|
+| max | 64.8 / 69.3 / $11.56 | 61.6 / 68.4 / $32.63 | 59.1 / 63.4 / $7.89 | 34.1 / 38.8 / $2.28 |
+| xhigh | 62.0 / 66.9 / $3.48 | 59.0 / 66.1 / $18.26 | 57.4 / 61.5 / $2.83 | 31.2 / 36.1 / $1.33 |
+| high | 61.2 / 65.9 / $2.20 | 58.1 / 65.0 / $11.00 | 54.2 / 58.7 / $1.42 | 26.3 / 32.2 / $0.84 |
+| medium | 58.9 / 64.1 / $1.62 | 53.5 / 61.3 / $4.61 | 49.1 / 53.7 / $0.74 | 22.1 / 29.0 / $0.46 |
+| low | 58.7 / 63.7 / $1.44 | 50.6 / 57.8 / $3.74 | 45.9 / 50.6 / $0.56 | 17.2 / 24.9 / $0.18 |
+
+(v5.1 is a new index: do not compare these with the v5.0.1 tables below. On
+it Opus 5.5 scores 45 at medium and 55 at max, per Anthropic's release post.)
+
+Opus 5.6 is above Fable 5.2 on both scores at every effort, for 32-39% of
+the cost at low, medium and max and about a fifth at high and xhigh. So Fable
+has no point left to be routed to, and the quota problem the section below
+solves by rationing goes away with it:
+
+| Spawn | Was | Now | Index, was → now | Cost per task, was → now |
+|---|---|---|---|---|
+| `planner` | fable / medium | opus / high | 53.5 → 61.2 | $4.61 → $2.20 |
+| `planner-xhigh` | fable / high | opus / xhigh | 58.1 → 62.0 | $11.00 → $3.48 |
+| `planner-max`, `consultant-max` | fable / high | opus / max | 58.1 → 64.8 | $11.00 → $11.56 |
+| `implementer-xhigh` | fable / medium | opus / xhigh | 53.5 → 62.0 | $4.61 → $3.48 |
+
+- **`max` is used again, only for the second replan and the hard
+  consultation.** It costs 3.3x `xhigh` for +2.8, so it is for the two spawns
+  where cheaper reasoning has already failed or one answer steers a hard
+  row; they were 4 of 1,307 spawns below. It also separates `planner-max`
+  from `planner-xhigh`, which had been one tier. Watch it for the
+  exploration tail § "Haiku max reviewers, measured" describes.
+- **The five `-opus` fallback twins are gone**, and so is the re-run in
+  `workorder-rounds.js` that spawned them: they covered an unavailable fable.
+  The `fallback:` and `|` grammar stays in `tools/sync_agent_tooling.py`,
+  unused.
+- **Opus low was not adopted for the medium roles.** It scores the same (58.7
+  against 58.9) for 11% less, too little to give up `medium`'s margin on
+  amendments, patch rounds and reviews without a measurement.
+- **Sonnet 5.6 runs the two checklist reviewers** (§ "Sonnet 5.6 on the
+  checklist reviewers" below) and nothing else. Its cache reads are $0.10, half
+  of Opus's, and so were Sonnet 5.5's: the sections below that call the two
+  prices equal, and the ratios built on that (`live-operator` at 1.26x), used
+  a wrong $0.20. Sonnet 5.6 medium (49.1, $0.74) also scores above what Opus
+  5.5 medium did (45). Above `medium` it has no place: Sonnet high costs what
+  Opus low does and scores 4.5 points less.
+- **`verifier` stays haiku / medium.** On the index Haiku now sits close to
+  Sonnet low's cost for far less score, but the index's long tasks are not the
+  verifier's short prompts, where it was measured at about $0.006-0.02 a run.
+
+Static reading of a benchmark, not measured here: whether these tiers need
+more or fewer rounds. `workorder_audit.py --calibrate` per role, model and
+effort will say.
+
+## Sonnet 5.6 on the checklist reviewers (2026-12-23)
+
+`docs-sync-reviewer` and `decompile-output-guard` moved from opus/medium to
+sonnet/medium after a replay. The docs cases are all seven past
+`docs-sync-reviewer` runs in this project that blocked, cut at the commit they
+reviewed and given their original prompt. Opus 5.6 re-ran the four that Sonnet
+did not match, because a case picked for having been caught once flatters
+whoever caught it.
+
+| Case | Original (Opus) | Sonnet 5.6 medium | Opus 5.6 medium, re-run |
+|---|---|---|---|
+| c0 stale guide passage | blocked | found, required, non-blocking | the same |
+| c1 release note | blocked | blocked | not re-run |
+| c2 broken test, stale fixture | blocked | blocked on both | not re-run |
+| c3 release-note overclaim | blocked | found, non-blocking | **missed** |
+| c4 release-note overclaim | blocked | missed | missed |
+| c5 spec ahead of its model | blocked | blocked | not re-run |
+| c6 broken test, missing cases | blocked | cases found, non-blocking; **test missed** | blocked on both |
+
+On the four cases both ran, each model missed two problems outright; Sonnet
+cost $1.73 and Opus $4.01. The one place Opus was clearly better is c6, where
+it ran the affected test. `verifier` and the final full suite also catch a
+broken test, so this reviewer is not the only guard there.
+
+`decompile-output-guard` has never blocked in this project (100 runs), so its
+two cases were made up: a change with an invented listing in a doc and another
+in a code comment, and the same change with facts only. Sonnet and Opus both
+blocked on both listings ($0.08 against $0.16). On the clean one Sonnet passed
+the legal check but blocked on a real indexing bug, which is outside this
+agent's question. **Haiku 5.5 medium got both cases right for $0.004 each**;
+it was not adopted, because two cases are thin evidence for the rule with the
+highest stakes, and the difference is cents.
+
+Not moved, and why: `live-operator` cannot be replayed without the game, and a
+failed session costs the owner's time; `instrument-blindness-reviewer`,
+planners and implementers do work whose product is judgement, and were not
+trialled on Sonnet. Watch `workorder_audit.py --calibrate` and the findings
+that reach `ai-review`; to undo, set `model: opus` in the two agent files and
+run the sync.
+
+## A quarter of the Fable spawns (owner, 2026-11-23; superseded 2026-12-23)
 
 **The owner's reason.** Fable is not really cheaper than Opus in practice,
 even on long tasks, and the Fable allowance runs out fast: it hit its limit
@@ -95,7 +192,7 @@ Not measured: whether the opus implementer needs more rounds than the fable
 one did on ordinary rows. `--calibrate` per role and model says, and a
 rising round count there is the reason to move the line again.
 
-## Tiers from score against cost (owner, 2026-11-10)
+## Tiers from score against cost (owner, 2026-11-10; the fable rows superseded 2026-12-23)
 
 Every tier is read off the Artificial Analysis Engineering Index against
 weighted average cost per task (read 2026-11-10; values estimated from the
@@ -193,7 +290,7 @@ why some points are never used: Fable xhigh scores what Fable high does for
 $3.46), so opus/high survives only as the fallback twin of the fable
 agents.
 
-## Close points pruned (2026-11-13)
+## Close points pruned (2026-11-13; superseded 2026-12-23)
 
 Re-read against the same Intelligence Index table plus two new inputs: Fable
 5.2's list price ($8 / $40 / $0.20 cache read, the same cache read as Opus
@@ -255,7 +352,7 @@ chosen by. List prices per million tokens (input / output / cache read):
 | Fable 5.1 (`fable`) | $10 | $50 | $0.25 |
 | Opus 5.5 (`opus`) | $4 | $20 | $0.20 |
 | Opus 5 (was `opus`) | $5 | $25 | $0.50 |
-| Sonnet 5.5 (`sonnet`) | $2 | $10 | $0.20 |
+| Sonnet 5.5 (`sonnet`) | $2 | $10 | $0.10 (recorded here as $0.20 until 2026-12-23) |
 | Sonnet 5 (was `sonnet`) | $2 | $10 | $0.20 |
 | Haiku 5.5 (`haiku`), prompt ≤ 100K tokens | $0.10 | $0.50 | $0.01 |
 | Haiku 5.5 (`haiku`), prompt > 100K tokens | $0.50 | $2.50 | $0.05 |

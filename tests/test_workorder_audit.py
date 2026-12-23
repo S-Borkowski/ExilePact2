@@ -1756,16 +1756,15 @@ class ModelAndCostTests(TempDirMixin, unittest.TestCase):
         self.assertEqual(row["cost_usd"], "-")
         self.assertEqual(wa.session_cost(session)[1], 2, "driver and implementer are both unpriced")
 
-    def test_opus_5_5_reads_cache_at_sonnet_5_s_price(self):
-        # The fact the implementer's tier move rests on.
-        self.assertEqual(wa.MODEL_PRICES["claude-opus-5-5"][2], wa.MODEL_PRICES["claude-sonnet-5"][2])
-
-    def test_sonnet_5_5_is_priced(self):
-        records = with_model(make_turns(1, input_tokens=0, cache_read=1_000_000, output_tokens=0), "claude-sonnet-5-5")
-        b = SessionBuilder(self.tmp_path).driver([turn(0, 9000)]).subagent("docs-sync-reviewer", "docs-sync-reviewer:r0", records)
-        session, _ = b.evaluate()
-        row = [r for r in wa.build_table(session) if r["agent_type"] == "docs-sync-reviewer"][0]
-        self.assertAlmostEqual(row["cost_usd"], 0.20, places=2)
+    def test_the_5_6_models_and_sonnet_5_5_are_priced(self):
+        # 1M cache reads + 1M output, at the published list prices.
+        for model, cost in (("claude-opus-5-6", 20.20), ("claude-sonnet-5-6", 10.10), ("claude-sonnet-5-5", 10.10)):
+            with self.subTest(model=model), tempfile.TemporaryDirectory() as tmp:
+                records = with_model(make_turns(1, input_tokens=0, cache_read=1_000_000, output_tokens=1_000_000), model)
+                b = SessionBuilder(Path(tmp)).driver([turn(0, 9000)]).subagent("implementer", "implementer:r0", records)
+                session, _ = b.evaluate()
+                row = [r for r in wa.build_table(session) if r["agent_type"] == "implementer"][0]
+                self.assertAlmostEqual(row["cost_usd"], cost, places=2)
 
     def test_fable_5_2_is_priced(self):
         records = with_model(make_turns(1, input_tokens=0, cache_read=1_000_000, output_tokens=1_000_000), "claude-fable-5-2")
@@ -1775,8 +1774,8 @@ class ModelAndCostTests(TempDirMixin, unittest.TestCase):
         self.assertAlmostEqual(row["cost_usd"], 40.20, places=2)  # 1M cache reads at $0.20 + 1M output at $40
 
     def test_the_effort_column_is_the_one_the_requests_ran_at(self):
-        # `planner-xhigh` is a tier label: the agent runs fable at high, and
-        # the transcript's own API requests say so.
+        # `planner-xhigh` is a tier label: until 2026-12-23 the agent ran fable
+        # at high, and the transcript's own API requests say so.
         blob = lambda effort: {"type": "api-request-blob", "message": {"output_config": {"effort": effort}}}
         records = [blob("high")] + make_turns(2) + [blob("high"), blob("max")]
         b = SessionBuilder(self.tmp_path).driver([turn(0, 9000)])

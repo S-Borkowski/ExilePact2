@@ -47,7 +47,7 @@ never a plan, just a conversation someone was still holding in their head.
 ## The loop
 
 ```
-planner(fable) → implementer(opus) → verifier+reviewers(haiku,opus) → PASS ─→ report
+planner(opus) → implementer(opus) → verifier+reviewers(haiku,sonnet,opus) → PASS ─→ report
   ▲ PLAN-DEFECT ◄───────┘ ◄──────────────────── IMPL-DEFECT / BLOCKING
                                     PASS-PENDING-HUMAN → live-operator(opus) → report
 ```
@@ -102,7 +102,7 @@ about whether it can. These are checkable:
 | must **establish an unknown game mechanism**, not verify a suspected one — the "which of N candidates does X" shape | planner `planner-xhigh`, implementer `implementer-xhigh` |
 | falls in the **suspend-the-game-loop class** (`AGENTS.md`) | stop — read `AGENTS.md` § "Don't Suspend the Game's Own Runtime" and [`docs/agents/dont-suspend-runtime.md`](../../../docs/agents/dont-suspend-runtime.md) with the user before planning at all |
 | touches **only docs, tests or config** — no product source, no hook, no binding | planner `planner-medium`, implementer `implementer-medium` |
-| everything else — including hook attachment and three-binding contracts, which had their own `opus`/`opus` rows when the default implementer was `sonnet` | the agents' own pins (`planner` fable/medium, `planner-opus` opus/high on fallback; `implementer` opus/high) |
+| everything else — including hook attachment and three-binding contracts, which had their own `opus`/`opus` rows when the default implementer was `sonnet` | the agents' own pins (`planner` and `implementer`, both opus/high) |
 
 **A tier is an agent name, and sometimes a model.** The names are effort
 variants: `planner-xhigh` is `planner` at `xhigh` effort, generated from
@@ -113,25 +113,15 @@ only way to choose one. In workflow mode the args carry `implementerEffort`
 (`high`, `medium` or `xhigh`) and `implementerModel`, set with `--launch-args`'
 `--implementer-effort` and `--implementer-model`. Each name runs the model
 the § "Model tiers" table gives it, chosen from score against cost per
-task; each one on `fable` has an `-opus` twin to fall back to (§ "Model
-tiers").
+task.
 
-The implementer's default is `opus` at high again since 2026-11-23; only
-the two hard rows above run `implementer-xhigh` (fable/medium, with
-`implementer-xhigh-opus`, opus/high, as its fallback), because the owner's
-Fable allowance ran out mid-workorder and the default implementer was 69% of
-all Fable spawns ([`model-tiers.md`](model-tiers.md) § "A quarter of the
-Fable spawns (owner, 2026-11-23)"). It was `fable` at medium from 2026-11-09
-to 2026-11-23, and `opus` from 2026-09-22 before that (see "Model tiers"):
-Opus 5.5 reads cache at Sonnet 5's price, and 99% of an implementer's tokens
-are cache reads, so the tier costs about the same per token while the Sonnet
-tail (p90 46.8M tokens, max 78.9M) was what hit the round caps. The docs row
-ran `sonnet` until 2026-10-06; it now runs `implementer-medium` on `opus`
-too, because at medium effort Opus 5.5 scores ahead of Sonnet 5.5 for about
-the same cost on cache-read work ([`model-tiers.md`](model-tiers.md),
-"Reviewers, live-operator and the docs row → `opus`/`medium`").
-`implementerModel: 'sonnet'` (`--implementer-model sonnet`) still
-works for a run the owner asks to put on it.
+Every planner, implementer and consultant runs `opus` (Opus 5.6) since
+2026-12-23, and only the effort differs by row. Before that the planners and
+the hard rows ran `fable`; Opus 5.6 scores above Fable 5.2 at every effort
+for less a task ([`model-tiers.md`](model-tiers.md) § "Opus 5.6 replaces
+Fable (owner, 2026-12-23)"). `implementerModel: 'sonnet'`
+(`--implementer-model sonnet`) still works for a run the owner asks to put on
+it.
 
 Say which row you matched and why, in one line, before you spawn — a triage
 nobody can see is a triage nobody can correct, and the user is the cheapest
@@ -400,15 +390,11 @@ plan and context files were the two most-read files of the pipeline: 915
   Spend money where it's earned, not guessed. Planning is *not* cheap: over
   2026-09-19..22 the planner was 22% of list-price spend, and a planner
   writes more output than any other phase, so more thinking per turn costs
-  most here. This ladder escalated to Fable 5.1 until 2026-10-05, when the
-  owner's license dropped it; `max` effort on `opus` took its place, and
-  since 2026-11-09 `planner-max` is fable at high again, with
-  `planner-max-opus` (opus/xhigh since 2026-11-13, opus/max before) as its
-  fallback. Not fable/max: it costs 2.9x fable/high for +3 Intelligence
-  Index points ([`model-tiers.md`](model-tiers.md) § "Close points pruned").
+  most here. `planner-max` is opus at `max` effort since 2026-12-23: 3.3x
+  the cost of `xhigh` for about 3 index points
+  ([`model-tiers.md`](model-tiers.md) § "Opus 5.6 replaces Fable").
   It is the *second* replan's
-  tier rather than the first plan's for the same
-  reason Fable was: one expensive replan costs less than the round it saves,
+  tier rather than the first plan's because one expensive replan costs less than the round it saves,
   but not less than a plan that needed no escalation.
 
   Record the escalation under the round's heading in the context file's
@@ -457,8 +443,7 @@ problem, and answering it turns consultation into delegation: the weaker model
 stops deciding and the pipeline pays two tiers for one phase.
 
 **Spawn `consultant`** (opus/xhigh) by default. For a question in the
-`planner-xhigh` rows of the triage table, spawn `consultant-max` (fable/high,
-`consultant-max-opus` on fallback) — one
+`planner-xhigh` rows of the triage table, spawn `consultant-max` (opus/max) — one
 focused question is the cheapest place in this pipeline to buy the most
 thinking, far cheaper than running a whole phase at `max`.
 
@@ -1059,53 +1044,37 @@ an effort variant (`planner-xhigh`, `implementer-medium`, ...) is the same
 agent at another effort, generated by `tools/sync_agent_tooling.py` from the
 source's `effort-variants:` line. Spawn the variant by name, in a driver's
 `Agent` call and in `workorder-rounds.js` alike: the `Agent` tool takes no
-effort, and the name is the one spelling the audit can see. A variant may
-also name another model than its source (`planner-max` is fable/high), so
-read the tier off this table, not off the name. Fixed tiers:
-`verifier` haiku/medium, `instrument-blindness-reviewer` opus/high (fable/medium
-from 2026-11-09 to 2026-11-23; no twin now), the other
-reviewers (`docs-sync-reviewer`, `decompile-output-guard`) opus/medium,
+effort, and the name is the one spelling the audit can see. Fixed tiers:
+`verifier` haiku/medium, `instrument-blindness-reviewer` opus/high, the other
+reviewers (`docs-sync-reviewer`, `decompile-output-guard`) sonnet/medium,
 `live-operator` opus/medium, `scribe` haiku/low. The driver is the session
 itself: run it on `opus` at `medium`, `high` for a session whose product is
 the driver's own judgement.
 
-| Spawn | Model / effort | Fallback twin | When |
-|---|---|---|---|
-| `planner-medium` | opus / medium | — | every amendment; the docs/tests/config triage row |
-| `planner` | fable / medium | `planner-opus`, opus / high | the default first plan and first replan |
-| `planner-xhigh` | fable / high | `planner-xhigh-opus`, opus / xhigh | the concurrency and unknown-mechanism triage rows |
-| `planner-max` | fable / high | `planner-max-opus`, opus / xhigh | the second replan |
-| `implementer-medium` | opus / medium | — | every patch round; an item-streaming fixer whose findings all carry the reviewer's `fix`; the docs/tests/config triage row |
-| `implementer-xhigh` | fable / medium | `implementer-xhigh-opus`, opus / high | the concurrency and unknown-mechanism triage rows (`--implementer-effort xhigh`) |
-| `implementer` | opus / high | — | everything else |
-| `consultant` | opus / xhigh | — | the default consultation |
-| `consultant-max` | fable / high | `consultant-max-opus`, opus / xhigh | a question from a `planner-xhigh` triage row |
+| Spawn | Model / effort | When |
+|---|---|---|
+| `planner-medium` | opus / medium | every amendment; the docs/tests/config triage row |
+| `planner` | opus / high | the default first plan and first replan |
+| `planner-xhigh` | opus / xhigh | the concurrency and unknown-mechanism triage rows |
+| `planner-max` | opus / max | the second replan |
+| `implementer-medium` | opus / medium | every patch round; an item-streaming fixer whose findings all carry the reviewer's `fix`; the docs/tests/config triage row |
+| `implementer-xhigh` | opus / xhigh | the concurrency and unknown-mechanism triage rows (`--implementer-effort xhigh`) |
+| `implementer` | opus / high | everything else |
+| `consultant` | opus / xhigh | the default consultation |
+| `consultant-max` | opus / max | a question from a `planner-xhigh` triage row |
 
-**Tiers from score against cost (owner, 2026-11-10).** Each tier is read off
-the Artificial Analysis Engineering Index against cost per task
-([`model-tiers.md`](model-tiers.md) § "Tiers from score against cost"):
-work that applies a written correction or follows a written rule takes the
-cheapest point that does it (Opus 5.5 medium or Haiku 5.5; no Sonnet,
-which the Intelligence Index shows beaten on score and cost),
-and work whose product is judgement took Fable 5.2 (medium by default,
-high only on the hard rows and the second replan). **Since 2026-11-23 Fable
-is rationed to about a quarter of the spawns it ran** ([`model-tiers.md`](model-tiers.md)
-§ "A quarter of the Fable spawns"): every planner but `planner-medium`, the
-hard-row `implementer-xhigh` and `consultant-max` keep it; the default
-`implementer`, `consultant` and `instrument-blindness-reviewer` run opus at
-their old fallback tiers. `planner-xhigh` and
-`planner-max` are the same tier today (the chart shows no Fable above
-`high`), and since 2026-11-13 so are their fallbacks (opus/xhigh): the
-names stay, because the escalation they record differs and the audit reads
-it off the name. **When a fable spawn fails because fable is unavailable**
-(the error names the model, a license or access), spawn its `-opus` twin
-with the same prompt, once, and record `<agent> fell back to <agent>-opus:
-<error>` under the round's `## Log` heading; any other failure is handled
-as it was. `workorder-rounds.js` does the same for its own spawns
-(`runAgent`), and a spawn given an explicit `model` never falls back.
-Inside a workflow, `agent()` returns null on a terminal API error rather
-than throwing, with no reason, so `runAgent` also re-runs a null once as the
-twin and logs it; the twin's own null still ends the round `AGENT-FAILED`.
+**Tiers from score against cost (owner, 2026-12-23).** Each tier is read off
+the Artificial Analysis index against cost per task
+([`model-tiers.md`](model-tiers.md) § "Opus 5.6 replaces Fable"): work that
+applies a written correction or follows a written rule takes opus/medium or
+haiku, work whose product is judgement takes opus/high, and `xhigh` and
+`max` are for the hard rows and for what cheaper reasoning has already
+failed. No agent runs Fable 5.2, which Opus 5.6 beats at every effort for
+less. Sonnet 5.6 runs only the two checklist reviewers, where a replay of
+past reviews found it level with Opus for under half the cost
+([`model-tiers.md`](model-tiers.md) § "Sonnet 5.6 on the checklist
+reviewers"). A spawn that fails
+is handled as any `AGENT-FAILED`; there is no fallback twin to re-run it as.
 
 **Read [`model-tiers.md`](model-tiers.md)** before changing a tier, adding an
 effort level, or answering a cost question: the prices, the measurements

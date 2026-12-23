@@ -351,8 +351,8 @@ class TestThePipelineSaysSo(unittest.TestCase):
         self.assertIn("(amendments.md)", self.read("skills", "workorder", "SKILL.md"), "SKILL.md sends the driver there")
 
     def test_the_skill_never_spawns_fable(self):
-        # The owner's license dropped Fable on 2026-10-05; a spawn naming it
-        # fails. The ladder escalates effort on opus instead, through the
+        # Fable left the pipeline on 2026-12-23 (Opus 5.6 beats it at every
+        # effort for less). The ladder escalates effort on opus instead, through the
         # generated variants, and every variant a tier table names must exist.
         text = " ".join(self.skill().split())
         for spawn in ("model: fable", "`model: fable`", "planner `fable`"):
