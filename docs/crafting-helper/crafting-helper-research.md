@@ -539,6 +539,69 @@ does not confirm, so each stays not searchable, and the panel lists it as
 such, until a refreshed list carries its text. A refresh is `fetch` then
 `map` (README § "Maintenance triggers").
 
+**The search for a base to finish a craft.** What the query builder rests on
+for the search [ADR 0007](../adr/0007-crafting-helper-imaginary-base-search.md)
+decides on. "Measured" means the owner opened a link of ours that carries the
+part and the trade page took it: the magic search on 2026-10-30, the
+fractured one on 2026-12-18. A "static reading" is a name or shape read in a
+list or in another tool's source; none of those has been seen to work on the
+trade page through our link. Path of Building PoE2 is read at commit
+[`253ac8a`](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/253ac8a/src/Classes/TradeQueryGenerator.lua)
+(2026-12-23), a third party's tool, not a statement by GGG.
+
+| Part of the query | What we know | Label, source, date |
+|---|---|---|
+| `query.type` | One base type's name, as one string. No source we read shows a list of names. | Measured for one base, 2026-10-30 |
+| `type_filters.category.option` | A whole class, by the ids below. | Static reading: the site's public filter list, 2026-12-17 |
+| `type_filters.rarity.option` | `magic` and `rare`, and `nonunique` for anything but a unique. | `magic` measured, 2026-10-30, and `rare`, 2026-12-18; `nonunique` static reading: the filter list, 2026-12-17, and Path of Building PoE2 sends it |
+| `status.option` | `online`, and `available`, which the site words "Instant Buyout and In Person". | `online` measured, 2026-10-30; `available` static reading: the filter list, 2026-12-17, and Path of Building PoE2 offers it |
+| `type_filters.ilvl.min` | The least item level. | Measured, 2026-10-30 |
+| `misc_filters` | `corrupted`, `mirrored`, `fractured_item`, `crafted` and `desecrated`, each `false` to leave such items out. | `corrupted` measured, 2026-10-30; `fractured_item` measured as `true` only, 2026-12-18; the rest static reading: the filter list, 2026-12-17 |
+| `equipment_filters` | `ar`, `ev` and `es`, each with a `min`: the item's Armour, Evasion and Energy Shield. | Static reading: the filter list, 2026-12-17 |
+| A `count` group | Its `value.min` is how many of its stats an item must have, each with its own least value. | Measured, 2026-10-30 |
+| A `weight` group | Each stat's `value.weight`. | Measured, 2026-10-30 |
+| `value.min` on the `weight` group | The least weighted sum. | Static reading: Path of Building PoE2 at `253ac8a`, 2026-12-23, sends it |
+| Complexity limit | The site is said to refuse a query above a complexity of 200. By that tool's accounting, eight picks come to about 150. | Static reading: a comment in Path of Building PoE2 at `253ac8a`, 2026-12-23 |
+| Order | A `?q=` link opens sorted by price even when it asks for the weighted sum. | Measured, 2026-10-30 |
+
+Category ids (static reading: the site's filter list, 2026-12-17). All 28
+classes have one:
+
+| Classes | Ids |
+|---|---|
+| Weapons | Daggers `weapon.dagger`, One Hand Swords `weapon.onesword`, One Hand Maces `weapon.onemace`, Spears `weapon.spear`, Wands `weapon.wand`, Sceptres `weapon.sceptre`, Two Hand Swords `weapon.twosword`, Two Hand Maces `weapon.twomace`, Quarterstaves `weapon.warstaff`, Talismans `weapon.talisman`, Bows `weapon.bow`, Crossbows `weapon.crossbow`, Staves `weapon.staff`, Traps `weapon.trap` |
+| Armour | Helmets `armour.helmet`, Body Armours `armour.chest`, Gloves `armour.gloves`, Boots `armour.boots` |
+| Off-hand | Quivers `armour.quiver`, Tower Shields `armour.towershield`, Targes `armour.targe`, Crest Shields `armour.crestshield`, Foci `armour.focus`, Bucklers `armour.buckler` |
+| Accessories and jewels | Amulets `accessory.amulet`, Belts `accessory.belt`, Rings `accessory.ring`, Jewels `jewel` |
+
+What our own data adds, each a static reading of data of 2026-12-17:
+
+- Only Gloves, Boots, Helmets, Body Armours and Jewels have more than one
+  variant, that is, bases with different modifier pools. The 508 modifiers
+  that several variants of a class can have, 408 ordinary and 100 desecrated,
+  have the same tiers on each; only the weight can differ.
+- An armour variant's name gives its defences: `str` Armour, `dex` Evasion,
+  `int` Energy Shield, and a combination each of its parts. poe2db's 1,004
+  armour cards hold no exception. A minimum of one defence therefore finds
+  every base that has it, the hybrids too, and cannot leave a hybrid out.
+- 32 of our base names are not in the site's item list of 2026-12-17 (`Golden Hoop` and
+  `Dark Staff`, for example), so a search by such a name may find nothing.
+
+Not established:
+
+- whether the site honours, from our `?q=` link, the weight group's minimum,
+  the category, `nonunique`, `available`, the `equipment_filters` and the
+  misc filters above that are not marked measured;
+- the complexity limit itself, and how the site counts it;
+- whether `type` takes more than one name, and whether a `weight2` group
+  exists for this game;
+- how the site's pseudo stats for empty prefixes and suffixes count, so the
+  search does not ask for open slots.
+
+`docs/RUNTIME_DATA_MODELS.md` gets nothing from this: these are facts about
+the trade website and our own data, and nothing about the game client was
+learned.
+
 ## Not established and negatives
 
 Measured since (M4, the owner's five real item texts of 2026-10-28, against
