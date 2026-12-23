@@ -1000,18 +1000,32 @@ start from a bought base.
   - **Magic, rare or both** follows from the routes: the helper plans your
     craft from a magic and from a rare base with each of the picks on it in
     turn, and asks for a kind only when every one of those has a route.
-    Each start is tried at the pick's floor, the least the search would
-    list, so better magic bases can be left out too: the helper does not
-    make a magic base rare whose wanted prefix is below the two best tiers
-    it can roll, since a new base is then the better buy by its rules. The
-    panel says when that is the only reason, and what to ask for instead
+    Each start is tried with the pick at its floor, the lowest tier the
+    search would list, on a base of item level 82, where every tier can
+    roll, or of the level the search asks for when that is higher. The item
+    level you planned at does not decide it, because the search asks only
+    for a lowest item level and lists every base above it too.
+    So magic bases that would do can be left out: the helper does not make a
+    magic base rare whose wanted prefix is below the two best tiers it can
+    roll, since a new base is then the better buy by its rules, and those
+    two tiers are the ones of item level 82. The panel says when that is
+    the only reason, and what to ask for instead
     (`Magic bases are left out: the helper does not make a magic base rare
     when its wanted prefix is below its two best tiers. Ask for T2 or better
-    on +# to maximum Life to include them.`). For any other reason it says
-    `Magic bases are left out: not every one of your picks can start this
-    craft on one.` When neither kind has a route from every pick, it asks
-    for both, says that no route was found, and tells you to check the
-    routes after you grab the base.
+    on +# to maximum Life to include them.`). It then also tries the lowest
+    item level at which a listed base can still take your picks and targets.
+    When magic bases would do there, a second note says so (`That is so at
+    item level 82. At item level 60 a magic base can start this craft with
+    your picks as they are, but the search asks only for a lowest item
+    level, so it leaves those out too.`).
+    For any other reason the panel says `Magic bases are left out: not every
+    one of your picks can start this craft on one.`, or the same of `Rare
+    bases`. When neither kind has a route from every pick, it asks for both,
+    says that no route was found, and tells you to check the routes after
+    you grab the base. When the question cannot be asked, for example
+    because the base cannot have one of the craft's targets, it asks for
+    both too and says why (`Whether a magic or a rare base has a route could
+    not be checked: ...`).
   - **The item level** it suggests covers every target of the craft, also
     those the site cannot search for: the base must still be able to take
     them.
@@ -3476,12 +3490,15 @@ release already exists, only its assets are replaced.
   same kind of weights as the odds, but taken at the item level the search
   asks for, so it need not match the odds on screen, and it does not say how
   much cheaper the craft gets.
-- **Magic bases can be left out although a better one would do** (since
-  1.0.6). Which kinds of base are asked for is tried with each pick at its
-  floor alone. With a prefix floored below its two best tiers the search asks
-  for rare bases only, also where a magic base with a better tier of that
-  prefix has a route. When that is the only reason, the panel names the
-  prefix and the tier to ask for.
+- **Magic bases can be left out although some would do** (since 1.0.6).
+  Which kinds of base are asked for is tried with each pick at its floor
+  alone, on a base of item level 82, or of the level asked for when higher.
+  With a prefix floored below its two best tiers there, the search asks for
+  rare bases only. That leaves out a magic base with a better tier of that
+  prefix, and one of a lower item level, where the same tier can be among the
+  two best. When the prefix is the only reason, the panel names it and the
+  tier to ask for, and says so when magic bases of the lowest item level that
+  fits would do as well.
 - **A weight is one add's odds**, from the spawn weights the craft
   window's odds use (poe2db's from before 1.0, and Craft of Exile 2's
   where poe2db has none; "Known odds use weights from before 1.0 and from
@@ -3818,8 +3835,9 @@ base types, or any.
   carries at least one of them, at the tier you chose or better, and is
   worth at least as much as the hardest one, the one worth the most at the
   tier you chose. You can ask for less (*At least one of them*) or more (*Two
-  or more*). When one of your modifiers has no number in its line, the search
-  cannot ask for that least worth, and the panel says so.
+  or more*). The search cannot ask for that least worth when one of your
+  modifiers has no number in its line, or when only some of them have known
+  odds; the panel then says so.
 - **Cheapest first.** The results open with the cheapest base that is good
   enough. Click the site's Weighted Sum column to see the ones with the most
   work done first. The helper does not read the results, so which one to buy
@@ -3828,17 +3846,23 @@ base types, or any.
   from a magic and from a rare base with each of your modifiers at the lowest
   tier you accept, and leaves out a kind when one of those has no route. It
   does not make a magic base rare when the prefix you want on it is below its
-  two best tiers, so magic bases can be left out even though a better one
-  would do. When that is the only reason, the panel tells you which tier to
-  ask for to include them.
+  two best tiers. Those are the best tiers at item level 82, or at the level
+  you search for if that is higher, whatever level you planned at: the search
+  lists every base from its lowest item level up. So magic bases can be left
+  out even though one with a better tier, or one of a lower item level, would
+  do. When the prefix is the only reason, the panel tells you which tier to
+  ask for to include them, and says so when lower-level magic bases would do
+  as they are.
 - **Grab the base you bought and go on.** Your targets are still there, as
   far as the base can take them, and the modifiers it came with are not
   added to them. Later grabs tick the item's own modifiers as before.
 - **Several base types, or any base type.** Every search in the panel now
   takes up to 10 base types, with one button and one page for each, or any
-  base of the class in one search. A base type that cannot roll all your
-  modifiers is greyed and says which one it lacks. Where the site still shows
-  kinds of base that do not fit, the panel tells you which to skip.
+  base of the class in one search. On Jewels, when only some of them can roll
+  your modifiers, *Any base type* gives a button for each that can. A base
+  type that cannot roll all your modifiers is greyed and says which one it
+  lacks. Where the site still shows kinds of base that do not fit, the panel
+  tells you which to skip.
 - **Look before you buy.** The search does not ask for an empty slot and
   does not leave out unwanted modifiers. A low tier of a modifier you want
   is in the way, although it counts a little toward the sum. The panel

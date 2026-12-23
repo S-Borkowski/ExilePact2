@@ -107,6 +107,14 @@ player sets on the page.
   the search would list. A no can be the engine's judgement that a magic item
   with a weak prefix is not worth upgrading, not that no route exists; the
   panel then says so and which tier brings magic bases back.
+- **The rarity is decided at item level 82**, where every tier can roll, or
+  at the level asked for when that is higher, not at the craft's own level.
+  The link sends a lowest item level and no highest one (whether the site
+  takes one is not checked), so the results reach up to there whatever level
+  the craft was planned at. The two best tiers a weak prefix is measured
+  against get better with the item level, so a tier that is good enough on a
+  base of the craft's level can be too weak on a higher one, and the search
+  would list magic bases the engine has no route from.
 - **One button per chosen base**, at most ten. *Any* searches the class by its
   category. For armour of which only some kinds fit, it also asks for a
   minimum of the defences those kinds share. For Jewels of which only some
@@ -127,6 +135,11 @@ player sets on the page.
 - Magic bases can be left out although better ones would do: a link asks for
   one set of rarities at the floors picked, so a magic base with a better tier
   of the same prefix is missed until the player raises that floor.
+- Magic bases of a lower item level that would do as they are can be left out
+  too, since the rarity is decided at item level 82 or higher. When the weak
+  prefix is the only reason, the engine is also asked at the lowest item level
+  the search lists that can take the picks and targets, and the panel says
+  when magic works there. The search itself does not change.
 - Junk on a listing is not excluded and open slots are not asked for: naming
   every unwanted modifier would not fit a link, and how the site counts empty
   slots is `not established`. A low tier of a target's own family blocks the

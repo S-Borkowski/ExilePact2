@@ -4,7 +4,9 @@
 
 mod common;
 
-use ch_engine::ch_data::{self, item_affix_limits, Kind, Section};
+use ch_engine::ch_data::{
+    self, item_affix_limits, suggested_item_level_over, Kind, Section, TradePick, TradeScope,
+};
 use ch_engine::{
     catalogue, default_item_level, fractured_base_item, planned_item, CarriedMod, StartKinds,
     StartRoutes, Switches, Target, WeakMagicPick,
@@ -379,6 +381,49 @@ fn both_kinds_with_routes_are_asked_for() {
     let three = [(LIFE, 2), (CHAOS, 3), (FIRE, 3)];
     let sapphire = white("Rings", "Sapphire Ring");
     assert_eq!(kinds(&sapphire, &three, &[]), StartKinds::Both);
+}
+
+/// The trade panel decides the kinds at the highest item level a search
+/// lists and takes them to work at every lower one it lists. Bones and other
+/// currencies have item level limits, and the desecrated modifiers need a
+/// level, so this pins it on three crafts, one with a desecrated target, at
+/// the least level each needs and on both sides of limits above it.
+#[test]
+fn kinds_with_routes_at_the_top_level_have_them_at_lower_ones() {
+    const DESECRATED: &str = "desecrated-prefix-increased-attack-damage-while-on-low-life";
+    let ordinary = [(LIFE, 2), (CHAOS, 3), (FIRE, 3)];
+    let desecrated = [(LIFE, 2), (FIRE, 3), (DESECRATED, 1)];
+    let low = [(LIFE, 2), (FIRE, 6)];
+    // The desecrated modifier is a target no search can carry.
+    for (list, picks, kinds) in [
+        (&ordinary[..], &ordinary[..], StartKinds::Both),
+        (&desecrated, &desecrated[..2], StartKinds::Rare),
+        (&low, &low, StartKinds::Both),
+    ] {
+        let needs: Vec<TradePick> = list
+            .iter()
+            .map(|(id, tier)| TradePick {
+                id: id.to_string(),
+                floor: Some(*tier),
+            })
+            .collect();
+        let scope = TradeScope::Bases(vec!["Sapphire Ring".to_string()]);
+        let least = suggested_item_level_over("Rings", &scope, &needs).expect("a level");
+        let top = default_item_level();
+        assert!(least < top, "{list:?}");
+        let wanted: Vec<Target> = list
+            .iter()
+            .map(|(id, tier)| Target::new(*id, Some(*tier)))
+            .collect();
+        let levels = [least, 64, 65, 74, 75, top];
+        for level in levels.into_iter().filter(|l| *l >= least) {
+            let ring = planned_item("Rings", "Sapphire Ring", level, Rarity::Normal, &[]).unwrap();
+            let routes = shipped()
+                .start_kinds(&ring, &wanted, &[], Switches::default(), &carried(picks))
+                .unwrap();
+            assert_eq!(routes.kinds, kinds, "{list:?} at {level}");
+        }
+    }
 }
 
 #[test]

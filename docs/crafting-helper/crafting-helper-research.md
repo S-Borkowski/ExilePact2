@@ -569,7 +569,7 @@ Path of Building PoE2 is read at commit
 | A `weight` group | Each stat's `value.weight`. | Measured, 2026-10-30 |
 | `value.min` on the `weight` group | The least weighted sum. | Measured, 2026-12-23; first read in Path of Building PoE2 at `253ac8a`, which sends it |
 | Complexity limit | The site is said to refuse a query above a complexity of 200. By that tool's accounting, eight picks come to about 150; what a `count` group costs in that sum is our assumption. | Static reading: a comment in Path of Building PoE2 at `253ac8a`, 2026-12-23; the `count` group's cost not established |
-| Order | Not sent by the new search. The two links with no sort opened cheapest first; the one link that asked for the weighted sum opened sorted by price. The fractured search asks for price order. No link asking for an order other than the weighted sum or price was tried. | Measured: the two links, 2026-12-23; the one, 2026-10-30 |
+| Order | Not sent by the new search. The two links with no sort opened cheapest first; the one link that asked for the weighted sum opened sorted by price. What the site does with any other sort was not measured, a sort by price included. Our fractured search sends one by price (what our code does, not a measurement). | Measured: the two links, 2026-12-23; the one, 2026-10-30. The rest not established |
 
 Category ids, from `https://www.pathofexile.com/api/trade2/data/filters`,
 fetched 2026-12-17 (static reading, but for the two measured above). All 28

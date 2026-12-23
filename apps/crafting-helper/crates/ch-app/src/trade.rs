@@ -626,8 +626,9 @@ fn weak_magic_note(data: &ClassData, weak: &[WeakMagicPick]) -> String {
 
 /// Beside [`weak_magic_note`], when it holds at item level `level` but every
 /// pick can start the craft on a magic base of item level `least`, which the
-/// search would list too. The kind stays left out: the search has no highest
-/// item level to ask for, and a base of the higher level has no route.
+/// search would list too. The kind stays left out: the link sends no highest
+/// item level; whether the site takes one is not checked. A base of the
+/// higher level has no route.
 fn lower_levels_note(least: u32, level: u32) -> String {
     format!(
         "That is so at item level {level}. At item level {least} a magic base can start this craft with your picks as they are, but the search asks only for a lowest item level, so it leaves those out too."

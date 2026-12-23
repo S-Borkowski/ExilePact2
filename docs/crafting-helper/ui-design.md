@@ -1697,10 +1697,11 @@ item's class, its base type when the class's list has it, and each
 target the base offers and the site can search, at most 8, at its floor
 in force; the status line says how many and what was left out. An edited
 selection is kept across a close and reopen until the craft's class,
-base, targets or floors change. The page sends nothing new: the fill is
-Rust's answer to the same `set_trade_search` with `open: true`. From an item
-nobody holds, *Search for* arrives on "A base to finish this craft"; from a
-grabbed one, on the magic search as before.
+base, targets or floors change, or until a grabbed base takes the place of
+one planned without an item, even with all four the same. The page sends
+nothing new: the fill is Rust's answer to the same `set_trade_search` with
+`open: true`. From an item nobody holds, *Search for* arrives on "A base to
+finish this craft"; from a grabbed one, on the magic search as before.
 
 ### Layout
 
@@ -1896,10 +1897,11 @@ Under it Rust's count line says what is asked for, the minimum sum, what
 "hardest" means and that results come cheapest first, and Rust's
 `search_notes` follow, a line each: a rarity left out and, where a better tier
 would bring it back, which; that magic bases of a lower item level would do
-with the picks as they are, when they would; a route not found; why there is
-no minimum sum; and what to look at before buying. The Modifiers' help line then says "The trade
-site shows a result's total of them as its Weighted Sum." where the other
-searches say the search ranks by the weights.
+with the picks as they are, when they would; a route not found, or a check
+that could not be made and why; why there is no minimum sum; and what to look
+at before buying. The Modifiers' help line then says "The trade site shows
+a result's total of them as its Weighted Sum." where the other searches say
+the search ranks by the weights.
 
 With **any base type**, Rust's `skip_line` stands under the count line in
 every mode when the site still shows kinds of base that cannot roll every
@@ -2026,7 +2028,7 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Pick limit | `At most 8 modifiers in one search.` |
 | Base limit | `At most 10 base types in one search.` |
 | Base to finish the craft, count line | `The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.`; `a magic base` or `a magic or rare base` alike, `at least two of your picks, each at its floor or better`, `a least weighted sum, for each base type its own` when they differ, no sum in "At least one of them", and `The odds of these modifiers are not known, so each counts the same` in place of what "hardest" means with a default weight |
-| Base to finish the craft, notes | `Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and Adds # to # Physical Damage to Attacks to include them.` when a wanted prefix below its two best tiers is the only cause: each such pick by its name in the panel, with the lowest tier that would do, picks with different tiers each with their own (`T2 or better on <pick> and T3 or better on <pick>`). The tiers are those of item level 82, where every tier can roll (or of the level asked for, when higher), whatever the craft's own level is. When every pick can start the craft on a magic base of the lowest item level that can take the picks and the targets, a second line follows: `That is so at item level 82. At item level 60 a magic base can start this craft with your picks as they are, but the search asks only for a lowest item level, so it leaves those out too.` For any other cause, `Magic bases are left out: not every one of your picks can start this craft on one.` (`Rare bases` alike), `No route was found from a base with one of your picks: check the routes after you grab the base you buy.`, then always `Before you buy, look at the base's other modifiers: the search does not ask for free slots, and a low tier of one of your picks still adds a little to the sum but blocks that modifier.`; a note of some base types alone starts with the name |
+| Base to finish the craft, notes | `Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and Adds # to # Physical Damage to Attacks to include them.` when a wanted prefix below its two best tiers is the only cause: each such pick by its name in the panel, with the lowest tier that would do, picks with different tiers each with their own (`T2 or better on <pick> and T3 or better on <pick>`). The tiers are those of item level 82, where every tier can roll (or of the level asked for, when higher), whatever the craft's own level is. When every pick can start the craft on a magic base of the lowest item level that can take the picks and the targets, or of the level asked for when that is higher, a second line follows: `That is so at item level 82. At item level 60 a magic base can start this craft with your picks as they are, but the search asks only for a lowest item level, so it leaves those out too.` For any other cause, `Magic bases are left out: not every one of your picks can start this craft on one.` (`Rare bases` alike), `No route was found from a base with one of your picks: check the routes after you grab the base you buy.`, or, when the engine cannot be asked, `Whether a magic or a rare base has a route could not be checked: <why>.`; when a minimum sum is wanted and cannot be asked for, `No minimum worth is asked for: a chosen modifier has no number the trade site could add up.` or `No minimum worth is asked for: some of the chosen modifiers have no known weight, so the hardest one cannot be told.`; then always `Before you buy, look at the base's other modifiers: the search does not ask for free slots, and a low tier of one of your picks still adds a little to the sum but blocks that modifier.`; a note of some base types alone starts with the name |
 | What one base type's search asks for | `Rare only, a sum of 262 or more`, `Magic only`, `Magic or rare` |
 | Why a base type has no search | `Cannot roll #% increased Armour.` |
 | Kinds of base to skip | `Skip these in the results, which cannot roll every pick: Armour and Evasion; Armour and Energy Shield.` |
