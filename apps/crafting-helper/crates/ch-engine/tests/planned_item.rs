@@ -309,7 +309,7 @@ fn both_kinds_with_routes_are_asked_for() {
 #[test]
 fn no_kind_with_a_route_is_reported() {
     // Every currency blocked: no route from any start.
-    let blocked: Vec<String> = catalogue().into_iter().map(|c| c.id.to_string()).collect();
+    let blocked: Vec<String> = catalogue().iter().map(|c| c.id.clone()).collect();
     let three = [(LIFE, 2), (CHAOS, 3), (FIRE, 3)];
     let sapphire = white("Rings", "Sapphire Ring");
     assert_eq!(kinds(&sapphire, &three, &blocked), StartKinds::NoneFound);
