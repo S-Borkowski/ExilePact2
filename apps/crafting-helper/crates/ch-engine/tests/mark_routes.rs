@@ -791,6 +791,113 @@ fn the_plain_grade_stops_at_item_level_64() {
     }
 }
 
+/// A missed essence on a rare helmet: Essence of Hysteria's suffix there is
+/// modifier level 5, so the item may be of any level the mark currencies'
+/// limits ask about.
+fn missed_essence_helmet(level: u32) -> (Item, Vec<Target>) {
+    let it = parse(&format!(
+        "Item Class: Helmets\nRarity: Rare\nDoom Loop\nBrimmed Helm\n--------\nItem Level: {level}\n--------\n{}{}",
+        "{ Prefix Modifier \"Focused\" (Tier: 7) — Attack }\n+70(61-84) to Accuracy Rating\n",
+        "{ Crafted Suffix Modifier \"of the Narwhal\" (Tier: 6) — Elemental, Cold, Resistance }\n+17(16-20)% to Cold Resistance\n",
+    ));
+    (it, targets(&[("suffix-to-level-of-all-minion-skills", Some(2))]))
+}
+
+#[test]
+fn a_recovery_mark_is_never_a_grade_above_the_item_level() {
+    let engine = shipped();
+    // By item level, what is blocked and what a miss is then marked with:
+    // the Greater currency needs 35, the Perfect one 50.
+    for (level, cannot, marks_with) in [
+        (34, &[][..], Some("scarlet-hide")),
+        (34, &["scarlet-hide"][..], None),
+        (35, &["scarlet-hide"][..], Some("incurable-hide")),
+        (49, &["scarlet-hide", "incurable-hide"][..], None),
+        (50, &["scarlet-hide", "incurable-hide"][..], Some("undying-hide")),
+    ] {
+        let (it, list) = missed_essence_helmet(level);
+        let cannot = blocked(cannot);
+        let plan = engine.plan_with_marks(&it, &list, &cannot, true).unwrap();
+        let route = plan.routes.iter().find(|r| r.blueprint == "rare-clean-then-slam").expect("a route");
+        let got = mark_currencies(route);
+        assert_eq!(got, marks_with.into_iter().collect::<Vec<_>>(), "item level {level}, {cannot:?}");
+        // The offer to mark is the same choice.
+        let guide = engine.start("rare-clean-then-slam", &it, &list, &cannot).unwrap().guide;
+        let offer = engine.mark_offer(&guide, &it).unwrap();
+        let uses = offer.as_ref().map(|o| o.step.action.as_ref().unwrap().uses.as_str());
+        assert_eq!(uses, marks_with, "item level {level}, {cannot:?}");
+        if marks_with.is_none() {
+            let why = why_not_marked(route);
+            assert!(why.contains("Undying Hide needs item level 50 or higher"), "{why}");
+            assert_eq!(why.contains("Incurable Hide needs item level 35 or higher"), level < 35, "{why}");
+        }
+    }
+}
+
+#[test]
+fn a_bare_forgemark_above_item_level_64_has_an_unknown_grade() {
+    let engine = shipped();
+    let list = targets(&[(MANA, Some(5))]);
+    let forge = |it: &Item, list: &[Target]| {
+        let started = engine.start("rare-clean-then-slam", it, list, &[]).unwrap_or_else(|e| panic!("{e}"));
+        let [mark] = forged_marks(next_step(&started.next)) else {
+            panic!("{:?}", started.next)
+        };
+        mark.clone()
+    };
+    for level in [65, 82] {
+        let mark = forge(&ring_at(level, &[P_MANA, S_PLAIN]), &list);
+        // The item is taken, and the mark is a Forgemark on its side.
+        assert_eq!((mark.mark.kind, mark.mark.side), (MarkKind::Forgemark, Side::Suffix));
+        assert_eq!(mark.mark.currency, None);
+        assert_eq!((mark.pool, mark.likely.len(), &mark.basis), (None, 0, &None));
+        let why = mark.unknown.as_deref().unwrap();
+        for said in ["`Forgemark — Unscalable Value`", &format!("item level {level}"), "item level 64", "not known"] {
+            assert!(why.contains(said), "{said}: {why}");
+        }
+        assert!(!why.contains("Upgrading"), "{why}");
+        // Controls: the lines that name a grade do so at any level.
+        let mark = forge(&ring_at(level, &[P_MANA, S_GREATER]), &list);
+        assert_eq!((mark.mark.currency.as_deref(), &mark.unknown), (Some("auric-gold"), &None));
+        let upgrading = S_PLAIN.replace("Forgemark", "Upgrading Forgemark");
+        let why = forge(&ring_at(level, &[P_MANA, &upgrading]), &list).unknown.unwrap();
+        assert!(why.contains("does not say which modifier"), "{why}");
+    }
+    // Where the plain grade's currency works it is the plain grade.
+    let mark = forge(&ring_at(64, &[P_MANA, S_PLAIN]), &list);
+    assert_eq!((mark.mark.currency.as_deref(), &mark.unknown), (Some("vermilion-gold"), &None));
+    assert!(mark.pool.is_some_and(|n| n > 0));
+}
+
+#[test]
+fn a_plain_forgemark_the_route_placed_keeps_its_grade() {
+    let engine = shipped();
+    let (_, list) = missed_essence();
+    let it = ring_at(64, &[P_ACCURACY, S_CRAFTED]);
+    let plain = |step: &StepView| {
+        let [mark] = forged_marks(step) else {
+            panic!("{step:?}")
+        };
+        assert_eq!((mark.mark.currency.as_deref(), &mark.unknown), (Some("vermilion-gold"), &None));
+        assert!(mark.pool.is_some_and(|n| n > 0), "{mark:?}");
+    };
+    let started = engine.start_with_marks("rare-clean-then-slam", &it, &list, &[], true).unwrap();
+    // In the preview, and once it is grabbed.
+    plain(started.route.steps.last().unwrap());
+    let mut guide = started.guide;
+    let after = ring_at(64, &[P_ACCURACY, S_PLAIN]);
+    let outcome = observe(&engine, &mut guide, &it, &after);
+    assert_eq!(outcome.result, OutcomeKind::Hit, "{:?}", outcome.reasons);
+    plain(engine.remainder(&guide, &after).unwrap().steps.last().unwrap());
+
+    // A Greater one that copied bare is still not what the step leaves.
+    let (it, _) = missed_essence();
+    let (mut guide, step) = start_marked(&engine, &it, &list);
+    assert_eq!(step.action.unwrap().uses, "auric-gold");
+    let outcome = observe(&engine, &mut guide, &it, &ring(&[P_ACCURACY, S_PLAIN]));
+    assert_eq!(outcome.result, OutcomeKind::Unexpected, "{:?}", outcome.reasons);
+}
+
 #[test]
 fn a_forgemarks_forge_odds_are_the_sides_pool_at_its_grade() {
     let engine = shipped();

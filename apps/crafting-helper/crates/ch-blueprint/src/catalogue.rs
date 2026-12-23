@@ -291,8 +291,8 @@ pub enum MarkKind {
 
 /// The mark part of a catalogue entry: which mark it leaves, and on what
 /// (docs/models/crafting-slots-spec.md, "Marks as recovery"). Its grade is
-/// the entry's `min_modifier_level`, its item-level limit the entry's
-/// `max_item_level` or `min_item_level`.
+/// the entry's `min_modifier_level`, its item-level limits the entry's
+/// `max_item_level` and `min_item_level`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub struct MarkSpec {
     pub leaves: MarkKind,
@@ -323,7 +323,12 @@ pub struct Entry {
     /// The highest item level it may be used on (Gnawed bones and the plain
     /// Forgemark currencies: 64).
     pub max_item_level: Option<u32>,
-    /// The lowest item level it may be used on (the Bloodvials: 65).
+    /// The lowest item level it may be used on: a Bloodvial's 65 (simulator),
+    /// and for a Greater or a Perfect Forgemark currency the
+    /// `min_modifier_level` of the mark it leaves, 35 or 50. That a currency
+    /// with a Minimum Modifier Level cannot be used on an item below it is
+    /// documented (poe2db); that this holds for these currencies is our
+    /// reading.
     pub min_item_level: Option<u32>,
     /// `Some` for an omen.
     pub omen: Option<OmenSpec>,
@@ -443,7 +448,9 @@ const fn unread_mark(
     }
 }
 
-/// A currency that leaves a Forgemark, on either side.
+/// A currency that leaves a Forgemark, on either side. Its grade's minimum
+/// modifier level is also the lowest item level it may be used on
+/// ([`Entry::min_item_level`]).
 const fn forgemark(
     id: &'static str,
     name: &'static str,
@@ -454,6 +461,7 @@ const fn forgemark(
 ) -> Entry {
     Entry {
         min_modifier_level: mml,
+        min_item_level: mml,
         mark: Some(MarkSpec {
             leaves: MarkKind::Forgemark,
             side: None,

@@ -22,7 +22,10 @@
 //!   taken, and there would be none, or one that begins with another step.
 //! - **A mark on a grabbed item** ([`bench_mark_view`]): a Forgemark by its
 //!   grade, a Bloodmark, and what the forge does with it. One in a wording
-//!   `ch-item` does not know refuses the item ([`UNKNOWN_MARK_REPORT`]).
+//!   `ch-item` does not know refuses the item ([`UNKNOWN_MARK`]). A
+//!   bare Forgemark whose grade the engine does not know
+//!   (`ch_engine::unknown_grade`) is planned with, and says so with the same
+//!   request to report its line.
 //! - **What the watch is told** ([`step_change`]): the most explicit
 //!   modifiers the step can add and remove, from its chosen action, as the
 //!   guide itself expects them (`ch-engine`'s `effect_misfit`), so a hover
@@ -35,7 +38,7 @@ use ch_engine::ch_blueprint::{Goal, Side};
 use ch_engine::ch_data::Odds;
 use ch_engine::ch_item::Item;
 use ch_engine::{
-    catalogue_item, ChosenAction, Engine, ForgeStep, ForgedMark, FreedPlace, Guide, LastResort,
+    catalogue_item, unknown_grade, ChosenAction, Engine, ForgeStep, ForgedMark, FreedPlace, Guide, LastResort,
     MarkOffer, Marking, Next, Route, Started, Status, StepView, SwapMod, Target,
 };
 use ch_engine::{BenchMark, MarkLoss};
@@ -69,12 +72,19 @@ pub const LAST_RESORT_NOTE: &str = "Nothing is marked unless you choose. Choosin
 /// (`ch_engine::needs_last_resort`).
 pub const BLOODFORGED_NOTE: &str = "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft.";
 
+/// The request to report a mark's line that has just been quoted, and where
+/// (1.0.5): after a wording `ch-item` does not know, and after a bare
+/// Forgemark whose grade is not known.
+pub const REPORT_LINE: &str = "Please report that line, so the helper can learn it: github.com/S-Borkowski/ExilePact2/issues";
+
 /// After the engine's refusal of an item with a mark in a wording `ch-item`
-/// does not know, which quotes the line (1.0.5): what that means, and where
-/// to report it. The Greater and the Perfect Forgemark's wordings are
+/// does not know, which quotes the line (1.0.5): what that means;
+/// [`REPORT_LINE`] follows it. The Greater and the Perfect Forgemark's wordings are
 /// assumed, so one that copies in words `ch-item` does not know ends here;
-/// one that copied as the bare `Forgemark` would be read as plain instead.
-pub const UNKNOWN_MARK_REPORT: &str = "Nothing is planned on this item, because the helper would have to guess what the forge makes of it. Please report that line, so the helper can learn it: github.com/S-Borkowski/ExilePact2/issues";
+/// one that copied as the bare `Forgemark` would be read as plain instead at
+/// item level 64 or below and on a Jewel, and as of an unknown grade above it
+/// ([`bench_mark_view`]).
+pub const UNKNOWN_MARK: &str = "Nothing is planned on this item, because the helper would have to guess what the forge makes of it.";
 
 /// The offer raised by the last kept outcome, with the rest of the guide's
 /// own route from the same item for its cost.
@@ -364,11 +374,16 @@ fn mark_name(kind: MarkKind, action: &ChosenAction) -> &'static str {
     }
 }
 
-/// A Forgemark or Bloodmark on an item as its panel names it, and what the
-/// forge does with it; `None` for any other modifier. A mark in an unknown
-/// wording is none here: the item that holds one is refused.
-pub(crate) fn bench_mark_view(m: &Modifier, side: &str) -> Option<BenchMarkView> {
-    let random = format!("The forge turns it into a random {side}, fractured.");
+/// A Forgemark or Bloodmark `m` on `item` as its panel names it, and what the
+/// forge does with it; `None` for any other modifier. A bare Forgemark whose
+/// grade the engine does not know says why, and asks to report the line. A
+/// mark in an unknown wording is none here: the item that holds one is
+/// refused.
+pub(crate) fn bench_mark_view(item: &Item, m: &Modifier, side: &str) -> Option<BenchMarkView> {
+    let mut random = format!("The forge turns it into a random {side}, fractured.");
+    if let Some(why) = unknown_grade(item, m) {
+        random.push_str(&format!(" Odds unknown: {why}. {REPORT_LINE}"));
+    }
     let (name, text) = match m.forgemark {
         Some(Forgemark::Plain) => ("Forgemark", random),
         Some(Forgemark::Greater) => ("Greater Forgemark", random),

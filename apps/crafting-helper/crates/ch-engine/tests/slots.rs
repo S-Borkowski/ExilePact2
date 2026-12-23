@@ -387,6 +387,11 @@ const T_WRONG_PREFIX: &str =
 const T_BLOODMARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
 const T_FORGEMARK: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nGreater Forgemark — Unscalable Value\n";
 const T_UPGRADING: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nUpgrading Forgemark — Unscalable Value\n";
+/// The helmet's of the cases at item levels 34 to 50: what Essence of Hysteria
+/// adds to a ring is level 55, and to a helmet level 5.
+const T_LOW_ACCURACY: &str = "{ Prefix Modifier \"Focused\" (Tier: 7) — Attack }\n+70(61-84) to Accuracy Rating\n";
+const T_LOW_CRAFTED: &str =
+    "{ Crafted Suffix Modifier \"of the Narwhal\" (Tier: 6) — Elemental, Cold, Resistance }\n+17(16-20)% to Cold Resistance\n";
 
 /// Mana T5, Life T4 and Fire Resistance T5, and Skill Speed missing.
 const REVEAL_TARGETS: Table = &[
@@ -397,6 +402,8 @@ const REVEAL_TARGETS: Table = &[
 ];
 /// Mana T5 and Life T4, Accuracy Rating T3 the hardest.
 const PREFIX_TARGETS: Table = &[("p1", MANA, Some(5)), ("p2", LIFE, Some(4)), ("p3", ACC, Some(3))];
+/// Essence of Hysteria's modifier on a helmet.
+const HELMET_ESSENCE_TARGETS: Table = &[("s1", "suffix-to-level-of-all-minion-skills", Some(2))];
 /// Essence of Hysteria's modifier on a ring.
 const ESSENCE_TARGETS: Table = &[("s1", "suffix-increased-mana-regeneration-rate", Some(2))];
 
@@ -420,6 +427,13 @@ fn marks_fixture(case: &str) -> Option<MarksFixture> {
         | "mark-below-item-level-65" => MarksFixture {
             mods: &[("junk-p1", T_ACCURACY), ("junk-c1", T_CRAFTED)],
             targets: ESSENCE_TARGETS,
+        },
+        "mark-greater-grade-below-item-level-35"
+        | "mark-greater-grade-at-item-level-35"
+        | "mark-perfect-grade-below-item-level-50"
+        | "mark-perfect-grade-at-item-level-50" => MarksFixture {
+            mods: &[("junk-p1", T_LOW_ACCURACY), ("junk-c1", T_LOW_CRAFTED)],
+            targets: HELMET_ESSENCE_TARGETS,
         },
         "mark-side-without-room" => MarksFixture {
             mods: &[
@@ -505,6 +519,7 @@ const T_LOW_FIRE: &str =
     "{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance\n";
 const T_HIGH_DEXTERITY: &str = "{ Suffix Modifier \"of the Fox\" (Tier: 6) — Attribute }\n+14(13-16) to Dexterity\n";
 const T_PERFECT: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nPerfect Forgemark — Unscalable Value\n";
+const T_BARE: &str = "{ Prefix Modifier \"\" (Tier: 1) }\nForgemark — Unscalable Value\n";
 
 /// Mana T5, Life T4 and Fire Resistance T7 on the item, and Accuracy Rating
 /// T3 missing, which every grade's pool holds.
@@ -568,13 +583,20 @@ const AMULET_WARCRY: Table = &[
     ("b1", WARCRY_LEVEL, None),
 ];
 
-/// The base and class of a case's item. A ring but for the amulets' vials,
+/// The base and class of a case's item. A ring but for the helmet of the
+/// cases that need a crafted modifier of a low level, for the amulets' vials,
 /// and for the family cases: no modifier of a ring shares a family with one
 /// of its Bloodforged ones, so the abstract ring stands on a class that has
 /// the pair, the amulets' `+# to Level of all Warcry Skill Gems` (Rithva's
 /// alone, as a ring's vial is), and for a prefix of the family the traps.
 fn head(case: &str) -> &'static str {
     match case {
+        "mark-greater-grade-below-item-level-35"
+        | "mark-greater-grade-at-item-level-35"
+        | "mark-perfect-grade-below-item-level-50"
+        | "mark-perfect-grade-at-item-level-50" => {
+            "Item Class: Helmets\nRarity: Rare\nDoom Loop\nBrimmed Helm\n--------\n"
+        }
         "bloodforged-target-family-not-markable" => {
             "Item Class: Traps\nRarity: Rare\nDoom Loop\nAmphora Trap\n--------\n"
         }
@@ -677,6 +699,16 @@ fn last_resort_fixture(case: &str) -> Option<(MarksFixture, &'static [&'static s
             &[
                 ("p1", T_MANA),
                 ("mark-p1", T_PERFECT),
+                ("p2", T_LIFE),
+                ("s1", T_LOW_FIRE),
+            ],
+            LAST_RESORT_TARGETS,
+        ),
+        "last-resort-bare-forgemark-at-item-level-64"
+        | "last-resort-bare-forgemark-above-item-level-64" => of(
+            &[
+                ("p1", T_MANA),
+                ("mark-p1", T_BARE),
                 ("p2", T_LIFE),
                 ("s1", T_LOW_FIRE),
             ],
@@ -1334,7 +1366,7 @@ fn last_resort_cases_match_the_engine() {
     let mut out: Vec<String> = Vec::new();
     let all = read_cases("slots/last-resort-cases.json");
     let bloodforged = all.iter().filter(|c| text(&c["id"]).starts_with("bloodforged-")).count();
-    assert_eq!((all.len(), bloodforged), (31, 15));
+    assert_eq!((all.len(), bloodforged), (33, 15));
     let (mut steps, mut offers, mut none) = (0, 0, 0);
     for case in &all {
         let id = text(&case["id"]);

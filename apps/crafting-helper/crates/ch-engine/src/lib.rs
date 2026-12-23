@@ -214,7 +214,9 @@ pub use guide::{
     Guide, GuideError, Next, Outcome, OutcomeKind, Started, Status, WantedMod, PICKED,
 };
 pub use last_resort::{LastResort, LastResortOffer, NoRemainder};
-pub use marks::{ForgeStep, ForgedMark, ForgedMod, FreedPlace, MarkOffer, Marking, LIKELY};
+pub use marks::{
+    unknown_grade, ForgeStep, ForgedMark, ForgedMod, FreedPlace, MarkOffer, Marking, LIKELY,
+};
 pub use odds::{
     reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,
 };

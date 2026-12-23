@@ -474,33 +474,50 @@ pub(crate) struct Mark {
     /// An Upgrading Forgemark: only ever read from an item, as no step
     /// leaves one, and its text does not say which modifier it stands for.
     pub upgrading: bool,
+    /// A bare Forgemark read from an item the plain grade's currency does not
+    /// work on ([`plain_stops`]): which grade it is, is not known.
+    pub grade_unknown: bool,
+}
+
+/// The highest item level the currency of a plain Forgemark works at on
+/// `class`, where an item of `level` is not within it, as an unknown level
+/// is not; `None` where it works.
+pub(crate) fn plain_stops(class: &str, level: Option<u32>) -> Option<u32> {
+    let highest = forgemark_currencies(class).next()?.max_item_level?;
+    level.is_none_or(|level| level > highest).then_some(highest)
 }
 
 impl Mark {
-    /// The mark a modifier of an item of `class` is. A Bloodmark's line names
-    /// its vial. A Forgemark's names its grade, and the class has one currency
-    /// of each: the copy is measured, that the bare line is the plain grade's
-    /// is inferred, and the wording of the Greater and the Perfect grade is
-    /// assumed (`forgemark-grade-wording`, not established).
-    fn of(m: &Modifier, class: &str) -> Option<Mark> {
+    /// The mark a modifier of an item of `class` at item level `level` is. A
+    /// Bloodmark's line names its vial. A Forgemark's names its grade, and the
+    /// class has one currency of each: the copy is measured, that the bare
+    /// line is the plain grade's is inferred, and the wording of the Greater
+    /// and the Perfect grade is assumed (`forgemark-grade-wording`, not
+    /// established). Where the plain grade's currency does not work, the bare
+    /// line's grade is not known and no currency is named.
+    fn of(m: &Modifier, class: &str, level: Option<u32>) -> Option<Mark> {
         if let Some(vial) = &m.bloodmark {
             return Some(Mark {
                 kind: MarkKind::Bloodmark,
                 currency: entry(&id_from_name(&format!("Bloodvial of {vial}"))).map(|e| e.id),
                 upgrading: false,
+                grade_unknown: false,
             });
         }
         let of_grade = |n| forgemark_currencies(class).nth(n).map(|e| e.id);
         let grade = m.forgemark?;
+        let grade_unknown = grade == Forgemark::Plain && plain_stops(class, level).is_some();
         Some(Mark {
             kind: MarkKind::Forgemark,
             currency: match grade {
+                Forgemark::Plain if grade_unknown => None,
                 Forgemark::Plain => of_grade(0),
                 Forgemark::Greater => of_grade(1),
                 Forgemark::Perfect => of_grade(2),
                 Forgemark::Upgrading => None,
             },
             upgrading: grade == Forgemark::Upgrading,
+            grade_unknown,
         })
     }
 }
@@ -575,6 +592,7 @@ pub(crate) struct State {
 impl State {
     pub fn new(item: &Item, targets: &[TargetInfo]) -> State {
         let join = ch_data::join(item);
+        let level = item.item_level.as_ref().map(|l| l.value);
         let mods = join
             .mods
             .iter()
@@ -621,7 +639,7 @@ impl State {
                     role,
                     level: matched.map(|f| f.tier_ilvl),
                     filler: false,
-                    mark: Mark::of(m, item.class.as_str()),
+                    mark: Mark::of(m, item.class.as_str(), level),
                     waits_for: None,
                 }
             })

@@ -88,15 +88,19 @@ each with its id, name, kind, effect (`transmute`, `augment`, `upgrade`,
 `alchemy`, `add`, `swap`, `remove`, `convert`, `desecrate`, `reveal`,
 `reroll-values`, `fracture`, `mark`, `manual`), Minimum Modifier Level, the
 item groups it applies to, its highest item level (Gnawed bones: 64), its
-lowest (the Bloodvials: 65) and, for an omen, the currency it modifies, its
-side and its change.
+lowest (the Greater and Perfect Forgemark currencies: 35 and 50; the
+Bloodvials: 65) and, for an omen, the currency it modifies, its side and its
+change.
 
 - **Mark currencies** (1.0.4): the 14 that leave a known mark carry a
   `MarkSpec`: a Forgemark or a Bloodmark (`MarkKind`), the one side it goes
   on (a Bloodvial replaces a suffix only) and their exact classes, which are
   narrower than their groups; `Entry::fits_class` reads the exact ones. The
   grade is the Minimum Modifier Level (none, 35, 50), and only the plain
-  Crimson Iron, Scarlet Hide and Vermilion Gold stop at item level 64. The
+  Crimson Iron, Scarlet Hide and Vermilion Gold stop at item level 64
+  (simulator). A Greater or Perfect currency's minimum is its lowest item
+  level too: poe2db documents that for a currency with a Minimum Modifier
+  Level, and that it holds for these is our reading. The
   three Sanguar currencies and Bloodstone of Sevira have no `MarkSpec`, so no
   blueprint may name them on any goal. What a Sanguar currency leaves is
   raised by one tier at the forge, but its text does not say which modifier

@@ -1692,7 +1692,11 @@ https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
   "Plain" is read as the plain grade alone (Crimson Iron, Scarlet Hide,
   Vermilion Gold), since these tries used the Perfect grade at item level 79:
   Greater, Perfect and Raw Bloodstone get no such limit. That reading is
-  ours, not a try.
+  ours, not a try. From below, a Greater Forgemark's currency needs item
+  level 35 and a Perfect one's 50: that a currency with a Minimum Modifier
+  Level cannot be used on an item below it is documented (§ "Minimum Modifier
+  Level"), that it holds for the currencies that place these marks is our
+  reading, and neither was tried.
 
 How the game copies a Bloodmark is measured (the owner's amulet, 2026-12-22,
 `ch-item/fixtures/real/amulets-magic-bloodmark-advanced.txt`): the header
@@ -1738,8 +1742,12 @@ owner's decision, 2026-12-22; `forgemark-grade-wording`). They are the words
 of Craft of Exile 2's importer, two of whose four are confirmed by the sword
 and whose word for a Bloodmark, plain `Bloodmark`, is not what the game
 writes. The helper reports a mark in any other wording and never guesses it.
-A higher grade that copied as the bare `Forgemark` would be read as plain; the
-sword does not rule that out.
+The sword does not rule out that a higher grade copies as the bare `Forgemark`
+too. Above item level 64, on any class but Jewels, the helper takes a bare one
+for a mark of unknown grade, since the currency of a plain one does not work
+there (simulator, as "Limits" above reads it), and asks for the line. At item
+level 64 or below, or on a Jewel, a higher grade that copied bare would be read
+as plain.
 
 One forge then finished both of the sword's marks
 (`two-hand-swords-magic-forgemarks-forged-advanced.txt`): the Forgemark became
@@ -1769,6 +1777,8 @@ fetched 2026-12-17).
 - Armour and belts: Scarlet Hide, Incurable Hide, Undying Hide.
 - Amulets and rings: Vermilion Gold, Auric Gold, Eternal Gold.
 - Jewels: Raw Bloodstone (plain only).
+
+The item levels each works at are under "Limits" above.
 
 Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 

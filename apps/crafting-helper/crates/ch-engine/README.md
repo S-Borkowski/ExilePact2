@@ -335,7 +335,8 @@ engine computes the same numbers and picks the same steps.
   `src/marks.rs`). With the craft's marks switch on, a `mark` step marks the
   missed modifier, a revealed desecrated one before a crafted one: its slot
   stays taken and its desecrated or crafted place is free. It is a candidate
-  only where a mark currency fits (class, item level, side, one Bloodmark,
+  only where a mark currency fits (class, item level, a Greater currency's
+  lowest being 35 and a Perfect one's 50, side, one Bloodmark,
   not blocked; the first of `MARK_CURRENCIES`, so the lowest Forgemark grade
   that fits and a Bloodvial last), no modifier is fractured, the side keeps room, and a step of
   the route could then place a missing target through the freed place. A
@@ -559,7 +560,13 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   copy is measured, that the bare line is the plain grade's is inferred, and
   the Greater and the Perfect wording is assumed. An Upgrading Forgemark has
   no currency, is no target, and its forge outcome is unknown, since its text
-  does not say which modifier it raises.
+  does not say which modifier it raises. A bare Forgemark above the item level
+  the class's plain currency works at (64, on every class but Jewels) has no
+  currency either: its grade is not known, no target awaits it, and its forge
+  outcome is unknown with a reason that quotes the line and names both levels.
+  `unknown_grade` gives that reason for a modifier of an item, which is how
+  the app knows to ask for a report. The item is not refused. At item level 64
+  or below, or on a Jewel, a higher grade that copied bare is read as plain.
 - **The Forgemaster's Bench** (1.0.4) is certain, every mark finished at
   once (`forge-marks-fractured`, simulator), unless a target is left to it
   (1.0.5, "The last-resort mark" above): its odds are then that target's.
@@ -1051,17 +1058,19 @@ the chance each removal takes it (the simulator's two shapes, 1 in 4 and 1
 in 6, among them), the Fracturing Orb, the whittle, and the Bloodvials'
 classes against the data's lists of Bloodforged modifiers per variant; since 1.0.5 a
 grabbed Forgemark's slot and grade
-(`a_grabbed_forgemark_holds_its_slot_and_its_grade`) and the refusal of an
+(`a_grabbed_forgemark_holds_its_slot_and_its_grade`), and the refusal of an
 unknown mark (`an_item_with_an_unknown_mark_is_refused_with_its_line`).
 `tests/mark_routes.rs` (1.0.4) covers the routes: the mark step and what
 keeps it out, the forge last, the switch off
 (`marks_off_never_plans_a_mark_step_baseline`), the guide through the
 owner's amulet and what it refuses, the offer, and since 1.0.5 the
-Forgemarks: the grade a recovery mark takes, the plain grade's item level,
-the forge's odds, and the owner's sword with its two marks through the forge
+Forgemarks: the grade a recovery mark takes, the item levels each grade works
+at, a bare Forgemark whose grade is not known
+(`a_bare_forgemark_above_item_level_64_has_an_unknown_grade`), the forge's
+odds, and the owner's sword with its two marks through the forge
 (`the_sword_with_two_forgemarks_ends_at_the_forge`).
 `marks_cases_match_the_model_file` (`tests/slots.rs`) runs every case of
-`tests/items/slots/marks-cases.json`, its rings built in the test.
+`tests/items/slots/marks-cases.json`, its items built in the test.
 `tests/last_resort.rs` (1.0.5) covers the last-resort mark: what a craft
 with the switch off plans and shows, held to a recording made before the
 step existed (`last_resort_off_plans_as_before_baseline`,

@@ -910,7 +910,13 @@ otherwise, and adds to the waystone text layout in § "Item search box
   and whose word for a Bloodmark is wrong). `ch-item` keeps any other text
   under an empty-named header as an unknown mark. One case it cannot catch: a
   higher grade that copied as the bare `Forgemark` would be read as plain. The
-  sword does not show that the other two grades do not copy bare.
+  sword does not show that the other two grades do not copy bare. `ch-engine`
+  catches part of it: the plain grade's currencies work up to item level 64
+  (simulator, Craft of Exile 2, not measured in game; that the limit is the
+  plain grade's alone, and that Raw Bloodstone on Jewels has none, is our
+  reading), so above that level, on any class but Jewels, it takes a bare
+  `Forgemark` to be of an unknown grade. At item level 64 or below, or on a
+  Jewel, the case stays uncaught.
 - **The same Bloodmark forged** (measured, the same amulet, 2026-12-22,
   `fixtures/real/amulets-magic-bloodforged-advanced.txt`) is a fractured
   suffix with a name of its own: `{ Fractured Suffix Modifier "of Blood"

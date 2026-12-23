@@ -505,7 +505,9 @@ fn plannable(engine: Option<&Engine>, text: &str) -> Result<Grabbed, String> {
             text: Some(text.to_string()),
             item,
         }),
-        Err(why @ Refusal::UnknownMark { .. }) => Err(format!("{why}. {}", marks::UNKNOWN_MARK_REPORT)),
+        Err(why @ Refusal::UnknownMark { .. }) => {
+            Err(format!("{why}. {} {}", marks::UNKNOWN_MARK, marks::REPORT_LINE))
+        }
         Err(why) => Err(why.to_string()),
     }
 }
@@ -3257,6 +3259,7 @@ fn item_view(item: &Item, floors: &[(String, u32)]) -> CraftItemView {
                 unrevealed: jm.unrevealed,
                 meets_target,
                 mark: marks::bench_mark_view(
+                    item,
                     m,
                     match jm.kind {
                         Kind::Prefix => "prefix",

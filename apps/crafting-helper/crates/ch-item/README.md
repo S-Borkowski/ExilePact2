@@ -86,10 +86,14 @@ modifier whose header quotes a name, or no name at all, is an ordinary one
 whatever its line says.
 
 So a Greater or Perfect Forgemark that copies in words not in the table ends as
-an unknown mark. One case is not caught: a higher grade that copied as the bare
-`Forgemark` would be read as plain, a wrong grade with no note. The sword shows
-only that one mark, inferred to be a plain one, copies bare; it does not show
-that the other two grades do not.
+an unknown mark. One case this crate does not catch: a higher grade that copied
+as the bare `Forgemark` would be read as plain, a wrong grade with no note. The
+sword shows only that one mark, inferred to be a plain one, copies bare; it does
+not show that the other two grades do not. The crate knows no currency, so it
+says `Plain` at every item level. `ch-engine` (`unknown_grade`) takes a bare one
+above item level 64, on any class but Jewels, to be of an unknown grade, because
+the plain grade's currency does not work there. At item level 64 or below, or on
+a Jewel, the case stays uncaught.
 
 The rest of a mark (side, tier, lines) is read as for any other modifier, and
 `Item::has_bench_mark` says whether the item holds one of the three kinds.

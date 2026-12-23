@@ -67,7 +67,10 @@ What is here:
   mark, a case may turn the marks switch on, the four v2 blueprints and
   `chaos-reroll` mark a missed desecrated or crafted modifier and end at the
   bench, and a removal that may take a mark says the chance (`mark_loss`),
-  held to the engine through `marks-cases.json`;
+  held to the engine through `marks-cases.json`. Since 2026-12-23 a Greater
+  currency needs item level 35 and a Perfect one 50 (`MARK_CURRENCIES`), and
+  a bare Forgemark where the class's plain currency does not work has an
+  unknown grade, which nothing awaits (`grade_known`);
 - new for 1.0.5, the last-resort mark (`LAST_RESORT_STEP`, the spec's "The
   last-resort mark"): a second switch per case (`last_resort`), the awaited
   target (`awaited`), the forge's two outcomes (`forge_outcomes`) and the
@@ -259,12 +262,12 @@ MARK_ARMOUR = ("Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields", "C
 MARK_JEWELLERY = ("Amulets", "Rings")
 MARK_WEAPONS = tuple(c for c in ALL_CLASSES if c not in MARK_ARMOUR + MARK_JEWELLERY + ("Belts", JEWELS))
 MARK_CURRENCIES = tuple(
-    (currency, FORGEMARK, grade, classes, None, high)
+    (currency, FORGEMARK, grade, classes, low, high)
     for classes, currencies in (
         (MARK_WEAPONS, ("crimson-iron", "sanguine-iron", "sovereign-iron")),
         (MARK_ARMOUR + ("Belts",), ("scarlet-hide", "incurable-hide", "undying-hide")),
         (MARK_JEWELLERY, ("vermilion-gold", "auric-gold", "eternal-gold")))
-    for currency, grade, high in zip(currencies, FORGE_GRADES, (64, None, None))
+    for currency, grade, low, high in zip(currencies, FORGE_GRADES, (None, 35, 50), (64, None, None))
 ) + (
     ("raw-bloodstone", FORGEMARK, "plain", (JEWELS,), None, None),
     ("bloodvial-of-komaki", BLOODMARK, None,
@@ -633,6 +636,23 @@ def family_target(state, target):
                  if t.alias != target.alias and t.family is not None and t.family == target.family), None)
 
 
+def level_fits(state, low, high):
+    """Whether the item's level is within a mark currency's limits: an unknown
+    level fits none that has a limit."""
+    if state.item_level is None:
+        return low is None and high is None
+    return (low is None or state.item_level >= low) and (high is None or state.item_level <= high)
+
+
+def grade_known(state, mark):
+    """Whether a Forgemark's line says its grade (spec § "Marks as recovery",
+    "A grabbed mark"): the bare line, read as the plain grade, does not where
+    the class's plain currency does not work."""
+    return mark.grade != "plain" or any(
+        level_fits(state, low, high) for _, kind_, grade, classes, low, high in MARK_CURRENCIES
+        if kind_ == FORGEMARK and grade == "plain" and state.cls in classes)
+
+
 def can_become(state, mark, target):
     """Whether the mark can become the target at the forge. A Bloodforged one
     not while another modifier on the item, or another target, shares its
@@ -640,7 +660,7 @@ def can_become(state, mark, target):
     if target.pool == BLOODFORGED:
         return (vial_gives(mark, target) and not family_on_item(state, target)
                 and family_target(state, target) is None)
-    return mark.mark == FORGEMARK and forge_holds(state, target, mark.grade)
+    return mark.mark == FORGEMARK and grade_known(state, mark) and forge_holds(state, target, mark.grade)
 
 
 def awaited(state):
@@ -1470,9 +1490,7 @@ def fitting_marks(state, side):
     for currency, mark, grade, classes, low, high in MARK_CURRENCIES:
         if state.cls not in classes or currency in state.blocked:
             continue
-        if low is not None and (state.item_level is None or state.item_level < low):
-            continue
-        if high is not None and (state.item_level is None or state.item_level > high):
+        if not level_fits(state, low, high):
             continue
         if mark == BLOODMARK and (side != SUFFIX or any(m.mark == BLOODMARK for m in state.item.mods())):
             continue

@@ -310,7 +310,10 @@ pub enum Forgemark {
     /// inferred, not measured: the owner did not say which currency was
     /// used, and the sword's item level, 24, is below the minimum modifier
     /// level of the two higher grades (35 and 50), under which, by our
-    /// reading of poe2db, their currencies cannot be used.
+    /// reading of poe2db, their currencies cannot be used. The parser says
+    /// `Plain` at every item level: that the plain grade's currency stops at
+    /// item level 64 on every class but Jewels, so that the grade is not known
+    /// above it, is `ch-engine`'s to say (`ch_engine::unknown_grade`).
     Plain,
     /// `Greater Forgemark`: the wording is assumed, not measured.
     Greater,

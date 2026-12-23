@@ -543,6 +543,63 @@ fn a_last_resort_mark_takes_the_highest_grade_that_holds_the_target() {
     assert_eq!(taken(&low, &list, &["eternal-gold", "auric-gold"]), ["vermilion-gold"; 3]);
 }
 
+/// Green before the currencies had a lowest item level too: the forge pool a
+/// grade needs has no tier above the item's level.
+#[test]
+fn a_last_resort_mark_is_never_a_grade_above_the_item_level() {
+    let engine = shipped();
+    // Modifiers and floors an item of level 34 can have, Accuracy Rating at
+    // any tier missing: its tiers are levels 1 to 26, 36, 48, 58 and 67.
+    let mods = [
+        "{ Prefix Modifier \"Cerulean\" (Tier: 8) — Mana }\n+60(55-64) to maximum Mana\n",
+        "{ Prefix Modifier \"Fleet\" (Tier: 6) — Evasion }\n+60(52-79) to Evasion Rating\n",
+        "{ Prefix Modifier \"Stalwart\" (Tier: 5) — Life }\n+50(40-59) to maximum Life\n",
+        S_FIRE,
+    ];
+    let list = targets(&[(MANA, Some(8)), (LIFE, Some(5)), (ACCURACY, Some(8)), (FIRE, Some(7))]);
+    for (level, taken) in [
+        (34, "vermilion-gold"),
+        (35, "vermilion-gold"),
+        (36, "auric-gold"),
+        (49, "auric-gold"),
+        (50, "auric-gold"),
+        (58, "eternal-gold"),
+    ] {
+        for o in offers(&engine, &ring_at(level, &mods), &list, &[]) {
+            assert_eq!(uses(&o.step), taken, "item level {level}");
+        }
+    }
+    // The grade below blocked, nothing above the item's level takes its place.
+    no_offers(&engine, &ring_at(34, &mods), &list, &["vermilion-gold"]);
+    no_offers(&engine, &ring_at(49, &mods), &list, &["vermilion-gold", "auric-gold"]);
+}
+
+#[test]
+fn a_bare_forgemark_above_item_level_64_is_never_awaited() {
+    let engine = shipped();
+    let (_, list) = full_prefixes();
+    let bare = P_PERFECT.replace("Perfect Forgemark", "Forgemark");
+    for blueprint in REMOVERS {
+        let next = |level| {
+            let it = ring_at(level, &[P_MANA, &bare, P_LIFE, S_FIRE]);
+            let started = engine.start_with(blueprint, &it, &list, &[], ON).unwrap();
+            next_step(&started.next).clone()
+        };
+        // At 64 it is a plain one, whose pool holds the target.
+        let step = next(64);
+        assert_eq!((step.goal, step.awaits), (Goal::Forge, vec![ACCURACY.to_string()]), "{blueprint}");
+        assert!(step.odds.unwrap().percent().is_some_and(|p| p > 0.0 && p < 100.0));
+        // Above it the target is missing with its side full, and the mark is
+        // what a removal may take.
+        for level in [65, 82] {
+            let step = next(level);
+            assert_eq!((step.goal, step.awaits.len()), (Goal::RemoveUnwanted, 0), "{blueprint} at {level}");
+            let loss = step.mark_loss.expect("the mark is at risk");
+            assert_eq!((loss.marks[0].kind, &loss.marks[0].currency), (MarkKind::Forgemark, &None));
+        }
+    }
+}
+
 #[test]
 fn an_awaited_target_asks_for_no_removal() {
     let engine = shipped();

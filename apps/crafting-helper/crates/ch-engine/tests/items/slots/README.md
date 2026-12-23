@@ -89,7 +89,8 @@ ring.
 
 The cases of `marks-cases.json`. They are abstract, like every case file:
 an engine test that reads one keeps the item text and the real target ids
-behind its aliases itself. Every one is a rare ring.
+behind its aliases itself. Every one is a rare ring but the four helmets of
+the grades' lowest item levels.
 
 | Case | What it pins |
 |---|---|
@@ -102,6 +103,8 @@ behind its aliases itself. Every one is a rare ring.
 | `mark-second-bloodmark` | A Bloodmark already on the item and the Forgemark currencies blocked: no second Bloodmark, Omen of Light, then the forge. |
 | `mark-forgemark-beside-bloodmark` | The same with nothing blocked: a Forgemark beside the Bloodmark, one forge for both. |
 | `mark-below-item-level-65` | The missed essence at item level 64 with the Forgemark currencies blocked: no vial fits. |
+| `mark-greater-grade-below-item-level-35`, `mark-greater-grade-at-item-level-35` | A missed essence on a helmet at item levels 34 and 35 with the plain currency blocked: no mark, then Incurable Hide. A helmet, because Essence of Hysteria's modifier there is of a level these items reach (5; on a ring 55). |
+| `mark-perfect-grade-below-item-level-50`, `mark-perfect-grade-at-item-level-50` | The same at item levels 49 and 50 with the Greater currency blocked too: no mark, then Undying Hide. |
 | `mark-prefix-miss-forgemark` | A wrong desecrated prefix: a vial replaces a suffix only, a Forgemark goes on either side. |
 | `mark-forge-last` | A Bloodmark held while two prefix targets are missing: the forge comes after both. |
 | `mark-held-switch-off` | A Bloodmark held with the switch off: the route still ends at the forge. |
@@ -130,6 +133,8 @@ prefix target missing.
 | `last-resort-highest-grade-that-holds-the-target` | The Greater grade is the highest that holds the target. |
 | `last-resort-family-first` | The junk of the target's family is marked, not the first listed. |
 | `last-resort-switch-off`, `last-resort-switch-off-no-offer` | The switch off: the routes as without the rule, with an offer and without one. |
+| `last-resort-bare-forgemark-at-item-level-64` | A bare Forgemark already on the item where the plain grade's currency works: the target awaits it. |
+| `last-resort-bare-forgemark-above-item-level-64` | The same at item level 65: its grade is not known, so nothing awaits it and the annulment that may take it is next. |
 | `last-resort-forge-miss-fails`, `last-resort-after-a-missed-forge` | A target awaiting a mark already on the item, and what a missed forge leaves: no route. |
 | `last-resort-two-marks-one-forge` | A mark on each side, one forge with two awaited targets. |
 | `bloodforged-target-mark-and-forge` | The junk suffix takes Rithva's vial, the forge is last. |

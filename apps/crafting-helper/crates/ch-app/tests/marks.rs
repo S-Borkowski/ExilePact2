@@ -883,6 +883,55 @@ fn a_grabbed_forgemark_is_shown_by_its_grade() {
     app.shutdown();
 }
 
+#[test]
+fn a_bare_forgemark_above_item_level_64_asks_for_a_report() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    let bare = S_FORGEMARK.replace("Greater Forgemark", "Forgemark");
+    let at = |level: u32| amethyst(&[P_MANA, &bare]).replace("Item Level: 76", &format!("Item Level: {level}"));
+    let mark = |text: &str| -> Value {
+        let plan = planning(&app.grab_text(Some(text)));
+        plan["item"]["modifiers"].as_array().unwrap().last().unwrap()["mark"].clone()
+    };
+    for level in [65, 76] {
+        let shown = mark(&at(level));
+        assert_eq!(shown["name"], "Forgemark");
+        let said = words(&shown, "text");
+        for part in [
+            "grade is not known",
+            "`Forgemark — Unscalable Value`",
+            &format!("item level {level}")[..],
+            "item level 64",
+            "Please report that line, so the helper can learn it: github.com/S-Borkowski/ExilePact2/issues",
+        ] {
+            assert!(said.contains(part), "`{part}` in {said}");
+        }
+        // The item is planned: only what the mark becomes is not known.
+        assert!(!said.contains("Nothing is planned"), "{said}");
+    }
+    // The forge step has no chance to show, and says why.
+    let list = targets(&[(MANA, Some(5))]);
+    let view = started(&app, &at(76), &list, CLEAN);
+    let step = serde_json::to_value(&guiding(&view).step.as_ref().unwrap().step).unwrap();
+    let line = step["forge"]["outcomes"][0].as_str().unwrap();
+    assert!(line.starts_with("Forgemark on a suffix: odds unknown: "), "{line}");
+    assert!(line.contains("item level 76") && line.contains("item level 64"), "{line}");
+    app.shutdown();
+
+    // Controls: at item level 64, and on a jewel at any, it is a plain one.
+    let app = start(&tmp.path().join("plain"), &shell);
+    let plain = json!({ "name": "Forgemark", "text": "The forge turns it into a random suffix, fractured." });
+    let last = |text: &str| -> Value {
+        let plan = planning(&app.grab_text(Some(text)));
+        plan["item"]["modifiers"].as_array().unwrap().last().unwrap()["mark"].clone()
+    };
+    assert_eq!(last(&at(64)), plain);
+    let jewel = format!("Item Class: Jewels\nRarity: Rare\nDoom Edge\nRuby\n--------\nItem Level: 82\n--------\n{bare}");
+    assert_eq!(last(&jewel), plain);
+    app.shutdown();
+}
+
 // --- A Bloodforged target ---------------------------------------------------
 
 const UNLEASH: &str = "bloodforged-suffix-grants-skill-unleash";

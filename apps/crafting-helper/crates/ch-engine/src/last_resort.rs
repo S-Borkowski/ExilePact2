@@ -130,8 +130,8 @@ fn holds(ctx: &Ctx, st: &State, t: usize, level: Option<u32>, gone: Option<usize
 /// Whether the mark can become target `t` at the forge: a Forgemark whose
 /// pool holds it, or for a Bloodforged target a Bloodmark whose vial gives
 /// it, with nothing of its family on the item (`family-excludes`). An
-/// Upgrading Forgemark never does, nor one of a grade no currency of the
-/// class leaves.
+/// Upgrading Forgemark never does, nor one whose grade is not known, nor one
+/// of a grade no currency of the class leaves.
 fn can_become(ctx: &Ctx, st: &State, mark: &Mark, t: usize) -> bool {
     if ctx.targets[t].is_bloodforged() {
         return mark.kind == MarkKind::Bloodmark

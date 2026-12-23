@@ -135,7 +135,7 @@ label to measured and names the session; it does not change the id.
 | `forge-marks-fractured` | simulator | Forging the item at the Forgemaster's Bench turns every Forgemark and Bloodmark on it at once into a finished modifier, on the mark's side, fractured and not crafted: 600 of 600 marks, simulator (Craft of Exile 2), not measured in game. Which kind of mark those were is not recorded; the count is taken to hold for both. Two forges are measured, both of 2026-12-22: the owner's Magic amulet, whose Bloodmark came out as one fractured suffix, not marked crafted, and the owner's Magic two hand sword, whose Forgemark of the bare wording (its prefix; that it is the plain grade's is inferred, not measured: § "Marks as recovery", "Read back") and Upgrading Forgemark (its suffix) both came out of one forge as fractured modifiers, each on its own side, not marked crafted. The item then holds a fractured modifier, so nothing on it can be marked again (`bench-mark-limits`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
 | `forgemark-ordinary-pool` | simulator | A forged Forgemark becomes a modifier of the ordinary pool of its side, by that pool's ordinary weights, at or above the mark's minimum modifier level (none for a plain Forgemark, 35 for Greater, 50 for Perfect). That the weights are the ordinary ones was read in the site's code, not counted. Tried: a Perfect Forgemark never gave a modifier below level 50 (the number of tries is not recorded), and the replaced modifier's own group came back in 33 of 200. simulator (Craft of Exile 2), not measured in game. The three levels are documented, and so is that the result is random. Seen once in the game: the Forgemark of the bare wording on the owner's sword of 2026-12-22 (that it is the plain grade's is inferred, not measured: § "Marks as recovery", "Read back") became a fire damage prefix, of another family than the physical one it had replaced, which shows an ordinary modifier and nothing of the weights. An Upgrading Forgemark is not one of these (`forge-upgrading-one-tier`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `bench-mark-limits` | simulator | An item with a fractured modifier takes no Forgemark or Bloodmark, and an item holds at most one Bloodmark (both documented, poe2db's keyword text). A Bloodmark replaces a suffix (documented, poe2db's item text). The plain Forgemark currencies for weapons, quivers, armour, belts, amulets and rings work up to item level 64 and a Bloodmark from item level 65, and Forgemarks and one Bloodmark can sit together: simulator (Craft of Exile 2), not measured in game; the number of tries is not recorded. The limit of 64 is read as the plain grade's only, because the simulator's own tries used the Perfect grade at item level 79. Measured, on the owner's items of 2026-12-22: neither kind needs a Rare item (the amulet and the sword are Magic), a Forgemark goes on a prefix or on a suffix, and two Forgemarks of different kinds sit together. Not measured: a Forgemark on a Rare item, or on a desecrated or crafted modifier. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
-| `forgemark-grade-wording` | not established | A Greater and a Perfect Forgemark copy as `Greater Forgemark — Unscalable Value` and `Perfect Forgemark — Unscalable Value`, under the same empty-named header as the bare `Forgemark` and the Upgrading one. Assumed, not measured: the owner's decision of 2026-12-22. The words are the ones Craft of Exile 2's importer reads; two of its four, the bare `Forgemark` and `Upgrading Forgemark`, are confirmed as the game's by the owner's sword (that the bare one is the plain grade's is inferred, not measured), and its word for a Bloodmark was wrong. A line in any other wording is an unknown mark, never a grade; a higher grade that copied as the bare `Forgemark` would be read as plain, never as an unknown mark (§ "Marks as recovery", "Read back"). | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
+| `forgemark-grade-wording` | not established | A Greater and a Perfect Forgemark copy as `Greater Forgemark — Unscalable Value` and `Perfect Forgemark — Unscalable Value`, under the same empty-named header as the bare `Forgemark` and the Upgrading one. Assumed, not measured: the owner's decision of 2026-12-22. The words are the ones Craft of Exile 2's importer reads; two of its four, the bare `Forgemark` and `Upgrading Forgemark`, are confirmed as the game's by the owner's sword (that the bare one is the plain grade's is inferred, not measured), and its word for a Bloodmark was wrong. A line in any other wording is an unknown mark, never a grade; a higher grade that copied as the bare `Forgemark` would be read as plain at item level 64 or below or on a Jewel, never as an unknown mark; above item level 64 on any other class a bare `Forgemark` has an unknown grade, since the plain grade's currency does not work there (§ "Marks as recovery", "Read back"). | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
 | `forge-upgrading-one-tier` | documented | A forged Upgrading Forgemark becomes the modifier it replaced, one tier higher; it is not random. Seen once in the game: the suffix of the owner's sword of 2026-12-22 was tier 3 before the mark (the owner's account) and came out at tier 2 (its paste). That the result is fractured rests on that paste, not on the keyword text. That tier has modifier level 30 in poe2db's data, above the sword's item level 24, so the result was not held to the item level: seen once, documented nowhere. The copied text of the mark does not say which modifier it stands for (measured, the same sword). | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `bloodforged-pool` | documented | A forged Bloodmark becomes one of the Bloodforged modifiers of the item's class. poe2db's class pages list them apart from the ordinary ones: 173 rows on the pages of 20 classes, every one a suffix named `of Blood` at modifier level 65, with no tiers. The list differs by attribute variant on armour. Bucklers, Crest Shields, Foci, Quivers, Sceptres, Targes, Tower Shields and Jewels have none. No weight is known: every row holds the placeholder poe2db writes where it has none. | https://poe2db.tw/us/Amulets and the other class pages `apps/crafting-helper/data/classes/` names in `pages`, fetched 2026-12-17; https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `bloodforged-vial-split` | simulator | On an amulet, which takes two vials, the vial decides which of the nine Bloodforged modifiers can come. From the Bloodvial of Rithva only: `Warcries inflict Blind` and `+# to Level of all Warcry Skill Gems`. From the Bloodvial of Sevira only: `Opening Blows Leech #% of Physical Attack Damage as Life` and `Gain # Darkness on Hit with Chaos Skills`. From either: the five that grant Unleash, Impurity, Spellslinger, Sigil of Power and Blood Ground. So each vial may give 7 of the 9. 2026-12-22, 1,000 forges per vial from one marked amulet, simulator (Craft of Exile 2), not measured in game. The counts are not odds: the site gives all nine the same placeholder weight, and Unleash came about twice as often as each other for no reason found. poe2db's faction tags agree on six and name one vial for the other three (Spellslinger and Sigil of Power for Rithva, Blood Ground for Sevira); the simulator wins, and the vial the tags name can give the modifier by both. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
@@ -274,7 +274,8 @@ become it at the forge:
 - a base-pool target awaits a Forgemark whose **forge pool holds it**: the
   mark's grade reaches a tier at or above the target's floor, and no other
   modifier on the item shares the target's family. An Upgrading Forgemark
-  never holds a target;
+  never holds a target, nor does a bare one above item level 64, whose grade
+  is not known (§ "Marks as recovery", "A grabbed mark");
 - a Bloodforged target awaits a Bloodmark whose vial gives it, while no other
   modifier on the item and no other target shares the target's family
   (`family-excludes`; § "A Bloodforged target");
@@ -1056,9 +1057,9 @@ so the lowest Forgemark grade comes first, and a Bloodvial last:
 
 | Currency | Classes | Grade | Minimum modifier level | Item level |
 |---|---|---|---|---|
-| `crimson-iron`, `sanguine-iron`, `sovereign-iron` | the 14 weapon classes (Sceptres and Talismans among them) and Quivers | plain, Greater, Perfect | none, 35, 50 | `crimson-iron`: at most 64 |
-| `scarlet-hide`, `incurable-hide`, `undying-hide` | the armour classes, Foci and Belts | plain, Greater, Perfect | none, 35, 50 | `scarlet-hide`: at most 64 |
-| `vermilion-gold`, `auric-gold`, `eternal-gold` | Amulets, Rings | plain, Greater, Perfect | none, 35, 50 | `vermilion-gold`: at most 64 |
+| `crimson-iron`, `sanguine-iron`, `sovereign-iron` | the 14 weapon classes (Sceptres and Talismans among them) and Quivers | plain, Greater, Perfect | none, 35, 50 | `crimson-iron`: at most 64; `sanguine-iron`: at least 35; `sovereign-iron`: at least 50 |
+| `scarlet-hide`, `incurable-hide`, `undying-hide` | the armour classes, Foci and Belts | plain, Greater, Perfect | none, 35, 50 | `scarlet-hide`: at most 64; `incurable-hide`: at least 35; `undying-hide`: at least 50 |
+| `vermilion-gold`, `auric-gold`, `eternal-gold` | Amulets, Rings | plain, Greater, Perfect | none, 35, 50 | `vermilion-gold`: at most 64; `auric-gold`: at least 35; `eternal-gold`: at least 50 |
 | `raw-bloodstone` | Jewels | plain | none | no limit |
 | `bloodvial-of-komaki` | Bows, Crossbows, Daggers, One Hand Maces, One Hand Swords, Quarterstaves, Spears, Staves, Talismans, Traps, Two Hand Maces, Two Hand Swords, Wands | (a Bloodmark) | none | at least 65 |
 | `bloodvial-of-eldra` | Body Armours, Boots, Gloves, Helmets | (a Bloodmark) | none | at least 65 |
@@ -1068,6 +1069,13 @@ so the lowest Forgemark grade comes first, and a Bloodvial last:
 - A Bloodvial replaces a suffix only, and only while the item holds no
   Bloodmark. A Forgemark goes on either side, and an item holds any number
   (`bench-mark-limits`).
+- A Greater currency needs item level 35 and a Perfect one item level 50,
+  the minimum modifier level of the mark each leaves. That a currency with a
+  Minimum Modifier Level cannot be used on an item whose item level is below
+  it is documented (https://poe2db.tw/us/Minimum_Modifier_Level, fetched
+  2026-10-28); that this holds for the currencies that place these marks is
+  our reading, not measured. The upper limit of the plain currencies is
+  `bench-mark-limits`'s (simulator).
 - While a Bloodforged target is missing, a recovery mark never takes a
   Bloodvial: the item's one Bloodmark is that target's.
 - A last-resort mark reads the same table the other way round, the highest
@@ -1084,7 +1092,7 @@ line that names it:
 
 | Line | Mark | Known as |
 |---|---|---|
-| `Forgemark — Unscalable Value` | a plain Forgemark | the wording measured, on the prefix of one Magic sword; the grade inferred (below) |
+| `Forgemark — Unscalable Value` | a plain Forgemark; above the item level its class's plain currency works at, a Forgemark whose grade is not known ("A grabbed mark", below) | the wording measured, on the prefix of one Magic sword; the grade inferred (below) |
 | `Upgrading Forgemark — Unscalable Value` | an Upgrading Forgemark | measured, on the suffix of the same sword |
 | `Greater Forgemark — Unscalable Value`, `Perfect Forgemark — Unscalable Value` | a Forgemark of that grade | assumed, not measured (`forgemark-grade-wording`) |
 | `Bloodmarked by Rithva — Unscalable Value` | a Bloodmark of the Bloodvial of Rithva | measured, on one Magic amulet |
@@ -1103,8 +1111,10 @@ line that names it:
   whose every reachable tier is below the minimum is excepted from it
   (`currency-min-level`), and whether that carries to a Forgemark is not
   established ("The forge's odds", below).
-  The sword does not show that the other two grades do not copy bare: one
-  that did would be read as plain, never as an unknown mark.
+  The sword does not show that the other two grades do not copy bare. One
+  that did would be read as plain at item level 64 or below, and on a Jewel
+  at any level, never as an unknown mark. Above item level 64 on any other
+  class its grade is not known.
 - The mark replaces the modifier whole and keeps nothing of what it was. That
   is measured for a Forgemark of the bare wording on an ordinary modifier: the sword's
   physical prefix was gone and its damage fell with it. On a desecrated or a
@@ -1116,6 +1126,20 @@ line that names it:
   say which modifier it stands for, so what it becomes cannot be named: its
   forge outcome is `odds unknown`, with that reason. It is never a target and
   never awaited.
+- **A bare `Forgemark` above item level 64** on a class whose plain currency
+  stops there, which is every class but Jewels, has an unknown grade (the
+  owner's decision, 2026-12-23): a plain Forgemark's currency does not work on
+  such an item, so the line may be a higher grade's that copied bare, and
+  which one is not guessed. No currency is named for it, its forge outcome is
+  `odds unknown` with that reason, no target awaits it, and the player is
+  asked to report the line. The item is not refused: the wording is a known
+  one, and the mark holds its slot and is forged like any other. The upper
+  limit is `bench-mark-limits`'s (simulator), and that it is the plain grade's
+  alone is our reading there. An unknown item level fits no currency that has
+  a limit, so there the grade is unknown too (model only: the engine refuses
+  an item without one). A plain Forgemark the route placed stays plain, since
+  its currency worked on the item. At item level 64 or below, and on a Jewel,
+  the bare line is read as plain.
 - **An unknown mark** is a modifier with an empty affix name whose line is
   none of these. It is never read as the nearest known one. The item is
   refused, and the refusal names the line, so that a wording this table does
@@ -1163,6 +1187,10 @@ check, in two shapes: one mark among four modifiers is 1 in 4 (48 and 53 of
   simulator). The weights and their label are the shipped ones.
 - An Upgrading Forgemark's result has unknown odds: which modifier it raises
   is not in its text ("Read back", above).
+- A bare Forgemark's above item level 64, on any class but Jewels, has unknown
+  odds: its grade is not known, and with it the minimum modifier level of its
+  pool ("A grabbed mark", above). The reason quotes the line and names the
+  item level and the limit.
 - Two things are not established, and the basis says so. One is whether
   poe2db's exception for a family whose every tier is below the minimum
   (`currency-min-level`) carries to a Forgemark; the exalt's pool is taken as

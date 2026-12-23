@@ -785,6 +785,117 @@
       }
     },
     {
+      "id": "last-resort-bare-forgemark-at-item-level-64",
+      "about": "`last-resort-forge-miss-fails` with a bare Forgemark on the item, at item level 64: Vermilion Gold works there, so the line is read as the plain grade, p3 awaits it and the forge is next.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 64,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "plain"},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "desecration_pool": [],
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "forge", "side": null, "currency": "forge", "omens": [], "awaits": ["p3"], "miss": "failed"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "last-resort-bare-forgemark-above-item-level-64",
+      "about": "The same ring at item level 65, where Vermilion Gold does not work: the bare line's grade is not known, so nothing awaits the mark. It is a removable non-target like any other, and it cannot be marked again, so the routes are `last-resort-switch-off`'s, with the annulment that may take the mark one time in three. The chaos reroll does not go down to one modifier beside a mark, so its removal is the same. Once the mark is gone no forge is left.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 65,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "mark-p1", "role": "junk", "mark": "forgemark", "grade": "plain"},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": ["omen-of-sinistral-annulment"], "certain": false, "mark_loss": {"marks": 1, "of": 3}},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
       "id": "last-resort-after-a-missed-forge",
       "about": "What that miss leaves: a fractured modifier that is no target holds the third prefix slot for good. No removal can take it and nothing can be marked beside it, so no route finishes; the chaos reroll says so before it starts.",
       "class": "Rings",

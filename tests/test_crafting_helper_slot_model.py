@@ -3025,7 +3025,9 @@ class Marks(unittest.TestCase):
         for blocked, level, want, grade in (
             ((), 82, "auric-gold", "greater"), ((), 65, "auric-gold", "greater"),
             ((), 64, "vermilion-gold", "plain"), (("vermilion-gold",), 64, "auric-gold", "greater"),
-            (("auric-gold",), 82, "eternal-gold", "perfect"), ((), None, "auric-gold", "greater"),
+            (("auric-gold",), 82, "eternal-gold", "perfect"),
+            # an unknown level fits none that has a limit, and each of a ring's has
+            ((), None, None, None),
             (("auric-gold", "eternal-gold"), 82, None, None),
         ):
             with self.subTest(blocked=blocked, item_level=level):
@@ -3046,6 +3048,57 @@ class Marks(unittest.TestCase):
         self.assertEqual([m.mark for m in route.steps[0].after.item.suffix], ["bloodmark", "forgemark"])
         # the marks switch still decides whether the route marks at all
         self.assertNotIn("mark", marks_goals(bp_id, with_changes(prefix, marks=False)))
+
+    def test_a_grade_above_the_item_level_never_fits(self):
+        # Greater needs item level 35, Perfect 50, the plain grade at most 64
+        # (spec § "Which mark currency fits"), on a prefix as on a suffix
+        golds = ("vermilion-gold", "auric-gold", "eternal-gold")
+        irons = ("crimson-iron", "sanguine-iron", "sovereign-iron")
+        hides = ("scarlet-hide", "incurable-hide", "undying-hide")
+        prefix = marks_case("mark-prefix-miss-forgemark")
+        for cls, (plain, greater, perfect) in (("Rings", golds), ("Two Hand Swords", irons), ("Helmets", hides)):
+            for level, want in ((34, [plain]), (35, [plain, greater]), (49, [plain, greater]),
+                                (50, [plain, greater, perfect]), (64, [plain, greater, perfect]),
+                                (65, [greater, perfect]), (None, [])):
+                st = sm.State.from_case(with_changes(prefix, cls=cls, item_level=level))
+                for side in sm.SIDES:
+                    with self.subTest(cls=cls, item_level=level, side=side):
+                        got = [c for c, mark, _ in sm.fitting_marks(st, side) if mark == sm.FORGEMARK]
+                        self.assertEqual(got, want)
+        # Raw Bloodstone has no limit
+        for level in (1, 82, None):
+            st = sm.State.from_case(with_changes(prefix, cls=sm.JEWELS, item_level=level))
+            self.assertEqual([c for c, *_ in sm.fitting_marks(st, "prefix")], ["raw-bloodstone"])
+        # a last resort takes the highest grade that fits the level, for a
+        # target every grade's pool would hold
+        c = last_resort_case("last-resort-removal-could-take-target")
+        self.assertEqual({t.forge_pool for t in c.targets}, {sm.FORGE_GRADES})
+        for level, want in ((34, "vermilion-gold"), (35, "auric-gold"), (49, "auric-gold"), (50, "eternal-gold")):
+            with self.subTest(last_resort=level):
+                got = last_resort_steps(with_changes(c, item_level=level))
+                self.assertEqual([s["currency"] for s in got], [want])
+                none = with_changes(c, item_level=level, blocked=frozenset({"vermilion-gold"}))
+                self.assertEqual([s["currency"] for s in last_resort_steps(none)], [want] if level > 34 else [])
+
+    def test_a_bare_forgemark_above_item_level_64_is_never_awaited(self):
+        def awaited(grade, level, cls="Rings"):
+            c = copy.deepcopy(last_resort_case("last-resort-forge-miss-fails"))
+            c.item.prefix[1].grade = grade
+            return list(sm.awaited(sm.State.from_case(with_changes(c, item_level=level, cls=cls))))
+        for level, want in ((1, ["p3"]), (64, ["p3"]), (65, []), (82, []), (None, [])):
+            with self.subTest(item_level=level):
+                self.assertEqual(awaited("plain", level), want)
+                # controls: a line that names its grade, and a Jewel's bare one
+                self.assertEqual(awaited("greater", level), ["p3"])
+                self.assertEqual(awaited("plain", level, sm.JEWELS), ["p3"])
+        # it still holds its slot, may be lost, and is forged like any mark
+        st = sm.State.from_case(last_resort_case("last-resort-bare-forgemark-above-item-level-64"))
+        acc = sm.accounting(st)["prefix"]
+        self.assertEqual((acc.mods, acc.free, acc.blocked), (3, 0, True))
+        st.targets = tuple(t for t in st.targets if t.alias != "p3")
+        choice, _ = sm.next_step(st, sm.BLUEPRINTS["rare-clean-then-slam"], sm.accounting(st))
+        self.assertEqual(choice.step.id, "forge")
+        self.assertEqual(sm.marks_on(sm.apply_hit(st, choice)), [])
 
     def test_forge_is_last_and_fractures_every_mark(self):
         seen = 0

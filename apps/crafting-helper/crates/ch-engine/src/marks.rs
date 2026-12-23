@@ -14,11 +14,11 @@
 use ch_blueprint::catalogue::{self, Effect, Entry, MarkKind, FORGE, MARK, MARK_CURRENCIES};
 use ch_blueprint::{Goal, Order, Side, SideRule, Spanned, Step};
 use ch_data::{Kind, Odds, Pool};
-use ch_item::Item;
+use ch_item::{Forgemark, Item, Modifier};
 use serde::Serialize;
 
 use crate::bloodforged;
-use crate::context::{side_of, side_word, Ctx, Mark, ModInfo, Role, State, Switches};
+use crate::context::{plain_stops, side_of, side_word, Ctx, Mark, ModInfo, Role, State, Switches};
 use crate::engine::Engine;
 use crate::fracture;
 use crate::guide::{Guide, GuideError};
@@ -127,6 +127,33 @@ pub struct MarkOffer {
 
 fn has_goal(steps: &[Spanned<Step>], goal: Goal) -> bool {
     steps.iter().any(|s| *s.get_ref().goal.get_ref() == goal)
+}
+
+/// The bare Forgemark's line, as the game copies it.
+const BARE: &str = "Forgemark — Unscalable Value";
+
+/// Why the grade of `m`, a Forgemark on `item`, is not known, in words that
+/// quote its line and name the item level and the limit: it is a bare one, and
+/// the currency of the plain grade does not work at that level (the spec's "A
+/// grabbed mark"). `None` for any other modifier, a mark of a known grade and
+/// an Upgrading Forgemark included.
+pub fn unknown_grade(item: &Item, m: &Modifier) -> Option<String> {
+    if m.forgemark != Some(Forgemark::Plain) {
+        return None;
+    }
+    grade_not_known(item.class.as_str(), item.item_level.as_ref()?.value)
+}
+
+/// [`unknown_grade`]'s words for a bare Forgemark on an item of `class` at item
+/// level `level`; `None` where the plain grade's currency works.
+fn grade_not_known(class: &str, level: u32) -> Option<String> {
+    let highest = plain_stops(class, Some(level))?;
+    let plain = catalogue::forgemark_currencies(class).next()?;
+    Some(format!(
+        "its grade is not known: the line `{BARE}` is taken to be the plain grade's, but {}, which \
+         leaves that one, works up to item level {highest}, and this item is item level {level}",
+        plain.name
+    ))
 }
 
 /// Whether the item holds a Forgemark or Bloodmark.
@@ -265,6 +292,7 @@ pub(crate) fn currencies<'a>(
                     kind: spec.leaves,
                     currency: Some(e.id),
                     upgrading: false,
+                    grade_unknown: false,
                 },
             )))
         })
@@ -657,6 +685,11 @@ fn forge_pool<'a>(
              does not say which modifier that was"
                 .to_string(),
         );
+    }
+    if mark.grade_unknown {
+        if let Some(why) = grade_not_known(ctx.data.class.as_str(), ctx.item_level) {
+            return unknown(why);
+        }
     }
     let Some(entry) = mark.currency.and_then(catalogue::entry) else {
         return unknown(format!(

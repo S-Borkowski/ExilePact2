@@ -33,12 +33,17 @@ const S_COLD: &str =
 const S_DEXTERITY: &str = "{ Suffix Modifier \"of the Lynx\" (Tier: 7) — Attribute }\n+10(9-12) to Dexterity\n";
 const S_MARK: &str = "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n";
 
-/// A rare Amethyst Ring at item level 76 with these explicit modifiers.
-fn ring(mods: &[&str]) -> Item {
+/// A rare Amethyst Ring at this item level with these explicit modifiers.
+fn ring_at(level: u32, mods: &[&str]) -> Item {
     parse(&format!(
-        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n--------\n{}",
+        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: {level}\n--------\n{}",
         mods.concat()
     ))
+}
+
+/// [`ring_at`] item level 76.
+fn ring(mods: &[&str]) -> Item {
+    ring_at(76, mods)
 }
 
 /// Two prefixes and a suffix, and the Bloodmark: one mark among four.
@@ -179,22 +184,25 @@ fn a_grabbed_forgemark_holds_its_slot_and_its_grade() {
 
     // Its line gives the grade, and the class's currency of that grade is
     // the one that left it.
-    for (words, currency) in [
-        ("Forgemark", Some("vermilion-gold")),
-        ("Greater Forgemark", Some("auric-gold")),
-        ("Perfect Forgemark", Some("eternal-gold")),
+    for (level, words, currency) in [
+        (64, "Forgemark", Some("vermilion-gold")),
+        // The plain currency stops at item level 64: whose the bare line is
+        // there is not known.
+        (76, "Forgemark", None),
+        (76, "Greater Forgemark", Some("auric-gold")),
+        (76, "Perfect Forgemark", Some("eternal-gold")),
         // Its text does not say which modifier it raises, and no step leaves
         // one.
-        ("Upgrading Forgemark", None),
+        (76, "Upgrading Forgemark", None),
     ] {
         for (side, on) in [("Prefix", Side::Prefix), ("Suffix", Side::Suffix)] {
-            let step = first(&annul, &ring(&[P_ACCURACY, S_COLD, &forgemark(side, words)]), &list);
+            let step = first(&annul, &ring_at(level, &[P_ACCURACY, S_COLD, &forgemark(side, words)]), &list);
             let loss = step.mark_loss.expect("the removal may take it");
             let [mark] = loss.marks.as_slice() else {
                 panic!("{loss:?}")
             };
             assert_eq!((mark.kind, mark.side), (MarkKind::Forgemark, on), "{words}");
-            assert_eq!(mark.currency.as_deref(), currency, "{words}");
+            assert_eq!(mark.currency.as_deref(), currency, "{words} at {level}");
         }
     }
     // Another class, its own currency; a Jewel has the plain grade alone.

@@ -227,7 +227,9 @@ pub struct BenchMark {
     /// The catalogue id of the currency that left it, where that is known:
     /// a Bloodmark's from the vial its line names, a Forgemark's from its
     /// grade and the item's class. `None` for an Upgrading Forgemark, which
-    /// no route leaves.
+    /// no route leaves, and for a bare one above the item level the plain
+    /// grade's currency works at, whose grade is not known
+    /// ([`crate::unknown_grade`]).
     pub currency: Option<String>,
 }
 

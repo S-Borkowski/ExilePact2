@@ -728,7 +728,10 @@ of them fractured, so a craft can start from a bought base.
       the mark. What the missed modifier becomes does not matter to the
       craft, so the lowest Forgemark grade that fits is named: the plain one
       up to item level 64, the Greater one above it (on a jewel Raw
-      Bloodstone, at any level). A Forgemark goes on a prefix or a suffix
+      Bloodstone, at any level). A grade the item's level is too low for is
+      never named, whatever you blocked: the Greater one needs item level 35,
+      the Perfect one 50 (our reading of poe2db's minimums, not measured in
+      game). A Forgemark goes on a prefix or a suffix
       and on every class. Where every Forgemark that fits is blocked, a
       Bloodvial is named: on a suffix only, from item level 65, one per
       item, Komaki's on Bows, Crossbows, Daggers, One and Two Hand Maces and
@@ -812,7 +815,12 @@ of them fractured, so a craft can start from a bought base.
     it. The words a Greater and a Perfect one are told by are assumed, not
     measured. A mark in any other wording is reported, never guessed: the
     item is refused, the line is quoted, and the message asks you to report
-    it at the project's issues page. The app sends nothing itself.
+    it at the project's issues page. A bare `Forgemark` on an item above item
+    level 64, except on a Jewel, is not refused, but which grade it is is not
+    known: the currency that leaves a plain one does not work there
+    (simulator (Craft of Exile 2), not measured in game). The panel says so,
+    quotes the line and asks for the same report, the forge step shows it as
+    `odds unknown`, and no target is left to it. The app sends nothing itself.
 
     These marks are not the Mark of the Abyssal Lord. The rules are the
     spec's: [`crafting-slots-spec.md`](../models/crafting-slots-spec.md)
@@ -2930,12 +2938,17 @@ release already exists, only its assets are replaced.
     item below item level 35, nor a Perfect one below 50. `Greater
     Forgemark` and `Perfect Forgemark` are Craft of Exile 2's words, not
     seen in the game. If the game writes one in words the helper does not
-    know, the grab is refused with the line. One case is not caught: a higher
-    grade that copied as the bare `Forgemark` would be read as a plain one,
-    and what the forge can give it would be counted for the plain grade.
-    Right after a mark step for a higher grade such a grab is called an
-    unexpected change; on an item you bring with the mark on it, nothing
-    says so.
+    know, the grab is refused with the line. A higher grade that copied as
+    the bare `Forgemark` is caught in part. On an item above item level 64,
+    where the currency of a plain one does not work (Craft of Exile 2, not
+    measured in game; not a Jewel, whose Raw Bloodstone has no such limit by
+    our reading), a bare `Forgemark` has an unknown grade: its outcome is
+    `odds unknown`, no target is left to it, and the item panel asks you to
+    report the line. At item level 64 or below, or on a Jewel, it is not
+    caught: the mark would be read as a plain one, and what the forge can
+    give it would be counted for the plain grade. Right after a mark step for
+    a higher grade such a grab is called an unexpected change; on an item you
+    bring with the mark on it, nothing says so.
   - **A mark in an unknown wording refuses the item.** Nothing is planned on
     it, and the message quotes the line and asks you to report it.
   - **A Forgemark on a Rare item, or put on a desecrated or crafted
@@ -3569,6 +3582,14 @@ Bloodforged modifier can be a target, and every cost reads as one amount.
   measured. A mark in a wording the helper does not know refuses the item,
   shows you the line and asks you to report it; it is never guessed. Hovering
   still does not read an item with a mark: grab it.
+- **A bare `Forgemark` above item level 64 is not taken for a plain one.** The
+  currency that leaves a plain one works up to item level 64 on everything but
+  jewels, so the helper cannot tell which grade the line is. It still plans
+  with the item, shows what the forge makes of that mark as `odds unknown`,
+  and asks you to report the line.
+- **No Forgemark your item's level is too low for.** A Greater one needs item
+  level 35 and a Perfect one item level 50, so below that the helper does not
+  suggest it, even when you blocked the grade that would fit.
 - **A missed modifier can become a Forgemark, not only a Bloodmark.** The
   offer to mark a missed desecrated or crafted modifier now works on a prefix
   too, at every item level and on every class. It names the lowest grade that

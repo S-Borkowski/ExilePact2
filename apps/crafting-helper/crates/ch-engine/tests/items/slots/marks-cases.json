@@ -531,6 +531,216 @@
       }
     },
     {
+      "id": "mark-greater-grade-below-item-level-35",
+      "about": "`mark-missed-essence-suffix` on a helmet (its Essence of Hysteria suffix works at any level here) at item level 34 with the plain Scarlet Hide blocked: Incurable Hide needs item level 35 and Undying Hide item level 50, so no Forgemark fits, and a Bloodvial needs 65. Nothing is marked, and the routes are `mark-below-item-level-65`'s. The Greater and Perfect Exalted and Chaos Orbs are blocked too, since the model does not know which of them reaches a tier at this level.",
+      "class": "Helmets",
+      "rarity": "rare",
+      "item_level": 34,
+      "marks": true,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 18}
+      ],
+      "suffixes": [
+        {"alias": "junk-c1", "role": "junk", "level": 26, "crafted": true}
+      ],
+      "targets": [
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": ["scarlet-hide", "greater-exalted-orb", "perfect-exalted-orb", "greater-chaos-orb", "perfect-chaos-orb"],
+      "hardest": "s1",
+      "desecration_pool": [],
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "prefix", "currency": "exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]},
+            {"goal": "add-wanted", "side": "suffix", "currency": "exalted-orb", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-dextral-exaltation"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true},
+            {"goal": "reroll", "side": null, "currency": "chaos-orb", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-greater-grade-at-item-level-35",
+      "about": "The same helmet at item level 35: the Greater grade works there, so Incurable Hide marks the crafted junk, and the rest is `mark-missed-essence-suffix`'s route.",
+      "class": "Helmets",
+      "rarity": "rare",
+      "item_level": 35,
+      "marks": true,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 18}
+      ],
+      "suffixes": [
+        {"alias": "junk-c1", "role": "junk", "level": 26, "crafted": true}
+      ],
+      "targets": [
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": ["scarlet-hide", "greater-exalted-orb", "perfect-exalted-orb", "greater-chaos-orb", "perfect-chaos-orb"],
+      "hardest": "s1",
+      "desecration_pool": [],
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "incurable-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "incurable-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "incurable-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "incurable-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-perfect-grade-below-item-level-50",
+      "about": "The same helmet at item level 49 with the plain and the Greater currency blocked: Undying Hide needs item level 50, so nothing is marked.",
+      "class": "Helmets",
+      "rarity": "rare",
+      "item_level": 49,
+      "marks": true,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 18}
+      ],
+      "suffixes": [
+        {"alias": "junk-c1", "role": "junk", "level": 26, "crafted": true}
+      ],
+      "targets": [
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": ["scarlet-hide", "incurable-hide", "greater-exalted-orb", "perfect-exalted-orb", "greater-chaos-orb", "perfect-chaos-orb"],
+      "hardest": "s1",
+      "desecration_pool": [],
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "fill", "side": "prefix", "currency": "exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]},
+            {"goal": "add-wanted", "side": "suffix", "currency": "exalted-orb", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "exalted-orb", "omens": ["omen-of-dextral-exaltation"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-down", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": true},
+            {"goal": "reroll", "side": null, "currency": "chaos-orb", "omens": []}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mark-perfect-grade-at-item-level-50",
+      "about": "The same helmet at item level 50: the Perfect grade works there, so Undying Hide marks the crafted junk.",
+      "class": "Helmets",
+      "rarity": "rare",
+      "item_level": 50,
+      "marks": true,
+      "prefixes": [
+        {"alias": "junk-p1", "role": "junk", "level": 18}
+      ],
+      "suffixes": [
+        {"alias": "junk-c1", "role": "junk", "level": 26, "crafted": true}
+      ],
+      "targets": [
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "family": "f-s1", "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence"}
+      ],
+      "blocked": ["scarlet-hide", "incurable-hide", "greater-exalted-orb", "perfect-exalted-orb", "greater-chaos-orb", "perfect-chaos-orb"],
+      "hardest": "s1",
+      "desecration_pool": [],
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "undying-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "undying-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "undying-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "mark", "side": "suffix", "currency": "undying-hide", "omens": []},
+            {"goal": "add-wanted", "side": "suffix", "currency": "essence-of-hysteria", "omens": [], "certain": true, "placed": "certain", "mark_loss": {"marks": 1, "of": 2}},
+            {"goal": "forge", "side": null, "currency": "forge", "omens": []}
+          ]
+        }
+      }
+    },
+    {
       "id": "mark-prefix-miss-forgemark",
       "about": "A missed reveal on the prefix side with the switch on. A Bloodvial replaces a suffix only, a Forgemark goes on either side: Auric Gold marks the junk, the bone and the reveal are used again on the prefix side, and the forge is last.",
       "class": "Rings",
