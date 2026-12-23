@@ -2061,6 +2061,34 @@ mod tests {
         }
     }
 
+    /// Picks whose best two tiers differ each get their own tier in the
+    /// note; picks with the same one are named together.
+    #[test]
+    fn a_weak_magic_note_names_each_tier_with_its_picks() {
+        let data = class_data_by_name("Rings").expect("the rings");
+        let weak = |mod_id: &str, top: [u32; 2]| WeakMagicPick {
+            mod_id: mod_id.to_string(),
+            tier: 5,
+            top: top.to_vec(),
+        };
+        let life = weak("prefix-to-maximum-life", [1, 2]);
+        let mana = weak("prefix-to-maximum-mana", [1, 2]);
+        let damage = weak("prefix-adds-to-physical-damage-to-attacks", [2, 3]);
+        let asks = |picks: &[WeakMagicPick]| {
+            let note = weak_magic_note(data, picks);
+            let (_, asks) = note.split_once("Ask for ").expect("what to ask for");
+            asks.to_string()
+        };
+        assert_eq!(
+            asks(&[life.clone(), damage.clone()]),
+            "T2 or better on +# to maximum Life and T3 or better on Adds # to # Physical Damage to Attacks to include them."
+        );
+        assert_eq!(
+            asks(&[life, damage, mana]),
+            "T2 or better on +# to maximum Life and +# to maximum Mana and T3 or better on Adds # to # Physical Damage to Attacks to include them."
+        );
+    }
+
     #[test]
     fn a_refusal_reads_as_a_sentence() {
         assert_eq!(

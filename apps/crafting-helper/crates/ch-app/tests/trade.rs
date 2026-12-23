@@ -2143,17 +2143,25 @@ fn trade_craft_start_names_the_tier_that_brings_magic_back() {
         [WEAK_BOTH, CRAFT_START_CHECK]
     );
 
-    // At item level 70 the best two are T1 and T2 of Life, T2 and T3 of the
-    // damage: each has its own tier.
+    // A craft at item level 70, where the best two of the damage are T2 and
+    // T3. The search lists higher bases too, on which T3 is a weak start, so
+    // the tier named is still T2: T3 leaves magic out, T2 brings it back.
     app.plan_base(RINGS, Some(SAPPHIRE_RING), Some(70));
     let low = [(LIFE, 3), (PHYS, 4), (CHAOS, 3), (FIRE, 3)];
     app.set_targets(&wanted(&low));
-    let mut sel = over(RINGS, &[SAPPHIRE_RING], &floors(&low));
-    sel.search_for = TradeSearchFor::CraftStart;
-    assert_eq!(
-        app.set_trade_search(&sel).trade.search_notes[0],
-        "Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and T3 or better on Adds # to # Physical Damage to Attacks to include them."
-    );
+    let asked = |list: &[(&str, u32)]| {
+        let mut sel = over(RINGS, &[SAPPHIRE_RING], &floors(list));
+        sel.search_for = TradeSearchFor::CraftStart;
+        app.set_trade_search(&sel).trade
+    };
+    let trade = asked(&low);
+    assert_eq!(rarity_asked(trade.link.as_ref().unwrap()), "rare");
+    assert_eq!(trade.search_notes, [WEAK_BOTH, CRAFT_START_CHECK]);
+    let third = asked(&[(LIFE, 2), (PHYS, 3), (CHAOS, 3), (FIRE, 3)]);
+    assert_eq!(rarity_asked(third.link.as_ref().unwrap()), "rare");
+    let second = asked(&[(LIFE, 2), (PHYS, 2), (CHAOS, 3), (FIRE, 3)]);
+    assert_eq!(rarity_asked(second.link.as_ref().unwrap()), "nonunique");
+    assert_eq!(second.search_notes, [CRAFT_START_CHECK]);
     app.shutdown();
 }
 
