@@ -258,13 +258,13 @@ a sum never writes two Chaos Orbs as `1 Chaos, 8 Exalted`.
 - **One snapshot.** Every amount of one view is converted with the prices of
   the one hour that view names. A new hour changes them all together.
 - **At least** goes in front of the amount, for a total that leaves something
-  out. Where the counted part is below one Exalted Orb (rule 6) such a total is
-  written `at least a fraction of 1 Exalted`, not `at least less than 1
-  Exalted`: it is a lower bound of a cost that is not known, not a small cost.
-  A full total below one stays `less than 1 Exalted`. "At least" is no input
-  of the carried amount: whoever writes it in front changes the words. A step
-  that spends a currency with no price still shows no amount and names the
-  currency.
+  out. Where the counted part rounds to nothing (rule 6: it is below half an
+  Exalted Orb) such a total is written `at least a fraction of 1 Exalted`, not
+  `at least less than 1 Exalted`: it is a lower bound of a cost that is not
+  known, not a small cost. A full total that rounds to nothing stays `less
+  than 1 Exalted`. "At least" is no input of the carried amount: whoever writes
+  it in front changes the words. A step that spends a currency with no price
+  still shows no amount and names the currency.
 - When the league traded nothing that hour nothing has a price, the Exalted
   Orb included: there is no total, and so no carried amount.
 - The breakdown and the typed base price stay in Exalted Orbs: they are the

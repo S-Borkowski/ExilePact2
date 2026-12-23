@@ -741,9 +741,10 @@ pub struct RouteCostView {
 pub struct CostAmountView {
     /// `Divine`, `Chaos` or `Exalted`.
     pub unit: String,
-    /// How many, a whole number (`1,240`); for a whole amount below one,
-    /// `less than 1` of `Exalted`, or `a fraction of 1` of a partial total,
-    /// which `at_least` puts `at least` in front of.
+    /// How many, a whole number (`1,240`); for a whole amount that rounds
+    /// to nothing (below half an Exalted Orb), `less than 1` of `Exalted`, or
+    /// `a fraction of 1` of a partial total, which `at_least` puts `at least`
+    /// in front of.
     pub amount: String,
 }
 

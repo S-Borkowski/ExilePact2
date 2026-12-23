@@ -17,8 +17,9 @@
 //!   recovery first: it frees a place, and the last resort is a gamble that
 //!   ends the craft on a miss. Taking one ([`Offered::take`]) turns its
 //!   switch on in the guide itself, so it holds for this craft alone. A last
-//!   resort whose route does not finish from the item is not offered: the
-//!   route is planned again once it is taken, and there would be none.
+//!   resort without a route is not offered, and `diag.log` holds the engine's
+//!   reason (`ch_engine::NoRemainder`): the route is planned again once it is
+//!   taken, and there would be none, or one that begins with another step.
 //! - **A mark on a grabbed item** ([`bench_mark_view`]): a Forgemark by its
 //!   grade, a Bloodmark, and what the forge does with it. One in a wording
 //!   `ch-item` does not know refuses the item ([`UNKNOWN_MARK_REPORT`]).
@@ -123,12 +124,14 @@ impl Offered {
         let Some(o) = engine.last_resort_offer(guide, item).map_err(|e| e.to_string())? else {
             return Ok(None);
         };
-        match o.remainder {
-            Some(remainder) if o.step.last_resort.is_some() && o.step.action.is_some() => {
-                raised(Offer::LastResort, o.step, remainder)
-            }
-            _ => Err("a last resort is next, but its route does not finish from this item".to_string()),
+        let Some(remainder) = o.remainder else {
+            let why = o.no_remainder.map_or("it has no route".to_string(), |why| why.to_string());
+            return Err(format!("a last resort is next, but {why}"));
+        };
+        if o.step.last_resort.is_none() || o.step.action.is_none() {
+            return Err("a last resort is next, but its step names no modifier or no currency".to_string());
         }
+        raised(Offer::LastResort, o.step, remainder)
     }
 
     /// The `diag.log` line of the outcome that raised it: the currency by id.
@@ -638,7 +641,7 @@ fn most_change(action: &ChosenAction) -> Option<MostChange> {
 mod tests {
     use super::*;
     use ch_engine::ch_item;
-    use ch_engine::ForgedMod;
+    use ch_engine::{ForgedMod, NoRemainder};
 
     const MANA: &str = "prefix-to-maximum-mana";
     const FIRE: &str = "suffix-to-fire-resistance";
@@ -744,6 +747,61 @@ mod tests {
         assert!(greater.starts_with("Auric Gold turns ") && greater.ends_with(" into a Greater Forgemark."), "{greater}");
         let perfect = lead(&["auric-gold".to_string()]);
         assert!(perfect.starts_with("Eternal Gold turns ") && perfect.ends_with(" into a Perfect Forgemark."), "{perfect}");
+    }
+
+    /// A last resort without a route is not offered, and `diag.log` holds
+    /// the engine's own reason: its route does not finish, or it does and,
+    /// planned afresh, begins with another step.
+    #[test]
+    fn a_last_resort_without_a_route_is_refused_for_the_reason_that_applies() {
+        const ACCURACY: &str = "prefix-to-accuracy-rating";
+        let engine = Engine::shipped().unwrap();
+        // The prefixes are full and an accuracy prefix is missing.
+        let full = rare(&[
+            "{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n",
+            "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n",
+            "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n",
+            "{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance\n",
+        ]);
+        let list = targets(&[
+            (MANA, Some(5)),
+            ("prefix-to-maximum-life", Some(4)),
+            (ACCURACY, Some(3)),
+            (FIRE, Some(7)),
+        ]);
+        let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        let start = |blueprint: &str| engine.start(blueprint, &full, &list, &[]).unwrap().guide;
+        let refused = |guide: &Guide| {
+            let made = engine.last_resort_offer(guide, &full).unwrap().expect("a last resort is next");
+            assert!(made.remainder.is_none());
+            let why = made.no_remainder.expect("the engine says why");
+            let said = Offered::new(&engine, guide, &full).expect_err("no offer is shown");
+            assert!(said.contains(&why.to_string()), "{said}\nengine: {why}");
+            (why, said)
+        };
+
+        // The control: the same item with its removals blocked is offered it.
+        let mut guide = start("essence-desecrate-double-slam");
+        guide.blocked = ids(&["orb-of-annulment", "omen-of-whittling"]);
+        assert!(Offered::new(&engine, &guide, &full).unwrap().is_some());
+
+        // A desecrated suffix is wanted too. With its desecration bound to
+        // the full side the mark is next; bound afresh, the route begins with
+        // the desecration, and finishes.
+        guide.targets.extend(targets(&[(SKILL_SPEED, None)]));
+        guide.bindings = ["desecrate", "reveal", "light"].map(|s| (s.to_string(), ACCURACY.to_string())).into();
+        let (why, said) = refused(&guide);
+        assert!(matches!(why, NoRemainder::BeginsElsewhere { .. }), "{why:?}");
+        assert!(!said.contains("does not finish"), "{said}");
+
+        // With every bone blocked nothing ever places it.
+        let mut guide = start("rare-clean-then-slam");
+        guide.targets.extend(targets(&[(SKILL_SPEED, None)]));
+        guide.blocked = ids(&["preserved-collarbone", "ancient-collarbone", "gnawed-collarbone"]);
+        guide.bindings.clear();
+        let (why, said) = refused(&guide);
+        assert!(matches!(why, NoRemainder::CannotFinish { .. }), "{why:?}");
+        assert!(said.contains("does not finish from this item: "), "{said}");
     }
 
     /// After a missed essence the retry's own removal can take the

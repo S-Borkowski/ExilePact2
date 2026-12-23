@@ -453,9 +453,9 @@ export interface CostAmountView {
   /** `Divine`, `Chaos` or `Exalted`. */
   unit: string;
   /**
-   * How many, a whole number (`1,240`); for a whole amount below one, `less
-   * than 1` of `Exalted`, or `a fraction of 1` of a partial total (after the
-   * page's own `at least`).
+   * How many, a whole number (`1,240`); for a whole amount that rounds to
+   * nothing (below half an Exalted Orb), `less than 1` of `Exalted`, or `a
+   * fraction of 1` of a partial total (after the page's own `at least`).
    */
   amount: string;
 }

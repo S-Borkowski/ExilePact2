@@ -5141,7 +5141,7 @@ fn left_out_lines(carried: &Carried, costing: &Costing) -> Vec<String> {
 }
 
 /// The words of a carried amount. Of a partial total (`at_least`, which the
-/// caller writes in front) below one Exalted Orb, `a fraction of 1 Exalted`
+/// caller writes in front) that rounds to nothing, `a fraction of 1 Exalted`
 /// for the engine's `less than 1 Exalted`: it is a lower bound of an unknown
 /// cost, and `at least less than 1` reads as a small one
 /// (docs/models/crafting-cost-spec.md § "The cost as one carried amount",
@@ -5156,7 +5156,7 @@ fn carried_words(carried: &Carried, at_least: bool) -> String {
 
 /// The parts `carried` shows, read from its own words ([`carried_words`]) so
 /// the page's pieces cannot differ from the line: `1` `Divine`, `3` `Chaos`;
-/// below one Exalted Orb, `less than 1` `Exalted`, or `a fraction of 1`
+/// where it rounds to nothing, `less than 1` `Exalted`, or `a fraction of 1`
 /// `Exalted` of a partial total (`at_least`).
 fn amount_views(carried: &Carried, at_least: bool) -> Vec<CostAmountView> {
     carried_words(carried, at_least)
