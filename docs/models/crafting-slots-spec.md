@@ -132,10 +132,10 @@ label to measured and names the session; it does not change the id.
 | `bench-mark-fills-slot` | simulator | A Forgemark or Bloodmark fills the prefix or suffix slot of the modifier it replaced, on that modifier's side: an Exalted Orb added nothing to an item holding six marks, which shows that the slots are taken and no more. It carries no modifier family; how the simulator showed that is not recorded. simulator (Craft of Exile 2), not measured in game; the number of tries is not recorded. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
 | `bench-mark-removable` | simulator | A Forgemark or Bloodmark can be lost before the item is forged. On an item with one mark and three modifiers an Orb of Annulment took the mark in 48 of 200 tries and a Chaos Orb in 53 of 200; a bone on a full item with one mark among six took it in 28 of 200. simulator (Craft of Exile 2), not measured in game. Which kind of mark the tries used is not recorded; the counts are taken to hold for a Bloodmark and, since 1.0.5, for a Forgemark too, which is an assumption. The counts fit one chance in four (50 of 200) and in six (33 of 200), which is `removal-equally-likely`, itself not established. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
 | `bench-mark-unfracturable` | simulator | A Fracturing Orb never picks a Forgemark or Bloodmark: 0 of 200 tries, simulator (Craft of Exile 2), not measured in game. Which kind of mark the tries used is not recorded; the count is taken to hold for both. The simulator does count the mark towards the four modifiers the orb needs. The helper does not: GGG's text asks four fracturable modifiers, which wins over the simulator as it does in `fracture-count-excludes-unfracturable`, and the owner decided it so for a mark on 2026-12-22. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://pathofexile2.com/community/post/683, fetched 2026-12-17 |
-| `forge-marks-fractured` | simulator | Forging the item at the Forgemaster's Bench turns every Forgemark and Bloodmark on it at once into a finished modifier, on the mark's side, fractured and not crafted: 600 of 600 marks, simulator (Craft of Exile 2), not measured in game. Which kind of mark those were is not recorded; the count is taken to hold for both. Two forges are measured, both of 2026-12-22: the owner's Magic amulet, whose Bloodmark came out as one fractured suffix, not marked crafted, and the owner's Magic two hand sword, whose plain Forgemark (its prefix) and Upgrading Forgemark (its suffix) both came out of one forge as fractured modifiers, each on its own side, not marked crafted. The item then holds a fractured modifier, so nothing on it can be marked again (`bench-mark-limits`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
-| `forgemark-ordinary-pool` | simulator | A forged Forgemark becomes a modifier of the ordinary pool of its side, by that pool's ordinary weights, at or above the mark's minimum modifier level (none for a plain Forgemark, 35 for Greater, 50 for Perfect). That the weights are the ordinary ones was read in the site's code, not counted. Tried: a Perfect Forgemark never gave a modifier below level 50 (the number of tries is not recorded), and the replaced modifier's own group came back in 33 of 200. simulator (Craft of Exile 2), not measured in game. The three levels are documented, and so is that the result is random. Seen once in the game: the plain Forgemark on the owner's sword of 2026-12-22 became a fire damage prefix, of another family than the physical one it had replaced, which shows an ordinary modifier and nothing of the weights. An Upgrading Forgemark is not one of these (`forge-upgrading-one-tier`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
+| `forge-marks-fractured` | simulator | Forging the item at the Forgemaster's Bench turns every Forgemark and Bloodmark on it at once into a finished modifier, on the mark's side, fractured and not crafted: 600 of 600 marks, simulator (Craft of Exile 2), not measured in game. Which kind of mark those were is not recorded; the count is taken to hold for both. Two forges are measured, both of 2026-12-22: the owner's Magic amulet, whose Bloodmark came out as one fractured suffix, not marked crafted, and the owner's Magic two hand sword, whose Forgemark of the bare wording (its prefix; that it is the plain grade's is inferred, not measured: § "Marks as recovery", "Read back") and Upgrading Forgemark (its suffix) both came out of one forge as fractured modifiers, each on its own side, not marked crafted. The item then holds a fractured modifier, so nothing on it can be marked again (`bench-mark-limits`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data) |
+| `forgemark-ordinary-pool` | simulator | A forged Forgemark becomes a modifier of the ordinary pool of its side, by that pool's ordinary weights, at or above the mark's minimum modifier level (none for a plain Forgemark, 35 for Greater, 50 for Perfect). That the weights are the ordinary ones was read in the site's code, not counted. Tried: a Perfect Forgemark never gave a modifier below level 50 (the number of tries is not recorded), and the replaced modifier's own group came back in 33 of 200. simulator (Craft of Exile 2), not measured in game. The three levels are documented, and so is that the result is random. Seen once in the game: the Forgemark of the bare wording on the owner's sword of 2026-12-22 (that it is the plain grade's is inferred, not measured: § "Marks as recovery", "Read back") became a fire damage prefix, of another family than the physical one it had replaced, which shows an ordinary modifier and nothing of the weights. An Upgrading Forgemark is not one of these (`forge-upgrading-one-tier`). | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `bench-mark-limits` | simulator | An item with a fractured modifier takes no Forgemark or Bloodmark, and an item holds at most one Bloodmark (both documented, poe2db's keyword text). A Bloodmark replaces a suffix (documented, poe2db's item text). The plain Forgemark currencies for weapons, quivers, armour, belts, amulets and rings work up to item level 64 and a Bloodmark from item level 65, and Forgemarks and one Bloodmark can sit together: simulator (Craft of Exile 2), not measured in game; the number of tries is not recorded. The limit of 64 is read as the plain grade's only, because the simulator's own tries used the Perfect grade at item level 79. Measured, on the owner's items of 2026-12-22: neither kind needs a Rare item (the amulet and the sword are Magic), a Forgemark goes on a prefix or on a suffix, and two Forgemarks of different kinds sit together. Not measured: a Forgemark on a Rare item, or on a desecrated or crafted modifier. | https://beta.craftofexile.com/?game=poe2, fetched 2026-12-22 (its 1.0.0.5.2 data); https://poe2db.tw/us/Keywords and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
-| `forgemark-grade-wording` | not established | A Greater and a Perfect Forgemark copy as `Greater Forgemark — Unscalable Value` and `Perfect Forgemark — Unscalable Value`, under the same empty-named header as the plain and the Upgrading one. Assumed, not measured: the owner's decision of 2026-12-22. The words are the ones Craft of Exile 2's importer reads; two of its four, the plain and the Upgrading Forgemark, are confirmed by the owner's sword, and its word for a Bloodmark was wrong. A line in any other wording is an unknown mark, never a grade (§ "Marks as recovery", "Read back"). | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
+| `forgemark-grade-wording` | not established | A Greater and a Perfect Forgemark copy as `Greater Forgemark — Unscalable Value` and `Perfect Forgemark — Unscalable Value`, under the same empty-named header as the bare `Forgemark` and the Upgrading one. Assumed, not measured: the owner's decision of 2026-12-22. The words are the ones Craft of Exile 2's importer reads; two of its four, the bare `Forgemark` and `Upgrading Forgemark`, are confirmed as the game's by the owner's sword (that the bare one is the plain grade's is inferred, not measured), and its word for a Bloodmark was wrong. A line in any other wording is an unknown mark, never a grade; a higher grade that copied as the bare `Forgemark` would be read as plain, never as an unknown mark (§ "Marks as recovery", "Read back"). | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
 | `forge-upgrading-one-tier` | documented | A forged Upgrading Forgemark becomes the modifier it replaced, one tier higher; it is not random. Seen once in the game: the suffix of the owner's sword of 2026-12-22 was tier 3 before the mark (the owner's account) and came out at tier 2 (its paste). That the result is fractured rests on that paste, not on the keyword text. That tier has modifier level 30 in poe2db's data, above the sword's item level 24, so the result was not held to the item level: seen once, documented nowhere. The copied text of the mark does not say which modifier it stands for (measured, the same sword). | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `bloodforged-pool` | documented | A forged Bloodmark becomes one of the Bloodforged modifiers of the item's class. poe2db's class pages list them apart from the ordinary ones: 173 rows on the pages of 20 classes, every one a suffix named `of Blood` at modifier level 65, with no tiers. The list differs by attribute variant on armour. Bucklers, Crest Shields, Foci, Quivers, Sceptres, Targes, Tower Shields and Jewels have none. No weight is known: every row holds the placeholder poe2db writes where it has none. | https://poe2db.tw/us/Amulets and the other class pages `apps/crafting-helper/data/classes/` names in `pages`, fetched 2026-12-17; https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
 | `bloodforged-vial-split` | simulator | On an amulet, which takes two vials, the vial decides which of the nine Bloodforged modifiers can come. From the Bloodvial of Rithva only: `Warcries inflict Blind` and `+# to Level of all Warcry Skill Gems`. From the Bloodvial of Sevira only: `Opening Blows Leech #% of Physical Attack Damage as Life` and `Gain # Darkness on Hit with Chaos Skills`. From either: the five that grant Unleash, Impurity, Spellslinger, Sigil of Power and Blood Ground. So each vial may give 7 of the 9. 2026-12-22, 1,000 forges per vial from one marked amulet, simulator (Craft of Exile 2), not measured in game. The counts are not odds: the site gives all nine the same placeholder weight, and Unleash came about twice as often as each other for no reason found. poe2db's faction tags agree on six and name one vial for the other three (Spellslinger and Sigil of Power for Rithva, Blood Ground for Sevira); the simulator wins, and the vial the tags name can give the modifier by both. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-22 (its 1.0.0.5.2 data) |
@@ -1092,8 +1092,10 @@ line that names it:
 
 - That the bare wording is the plain grade's is inferred, not measured:
   which currency was used was not said. The forge turned that mark into a
-  modifier of modifier level 16 in the data, and a Greater one gives none
-  below 35, a Perfect one none below 50.
+  modifier of modifier level 16 in poe2db's data, and by the documented
+  minimums a Greater one gives none below 35, a Perfect one none below 50.
+  The sword does not show that the other two grades do not copy bare: one
+  that did would be read as plain, never as an unknown mark.
 - The mark replaces the modifier whole and keeps nothing of what it was. That
   is measured for a Forgemark of the bare wording on an ordinary modifier: the sword's
   physical prefix was gone and its damage fell with it. On a desecrated or a
@@ -1278,6 +1280,9 @@ it is taken only when no other step is a candidate. It has two outcomes:
   good, nothing on the item can be marked again, and the route plans nothing
   more, as after any failed attempt.
 
+While guiding, a Bloodforged target adds a third result, one that could not
+be read (§ "A Bloodforged target", "A result that could not be read").
+
 With one awaited target the chance of done is the forge pool's: the target's
 tiers at or above its floor over the pool of its mark, with the weights' own
 label and `forgemark-ordinary-pool` in the basis. With another mark beside it,
@@ -1409,8 +1414,22 @@ The simulator's weight is the placeholder 1, and a count of its results is not
 a chance either. So the route's chance is unknown from that step, and its cost
 is the partial total up to it.
 
+**A result that could not be read** (engine only; the model has no such item).
+The game's copy is measured for one Bloodforged modifier only, so what the
+Bloodmark became may be the target in a wording the data does not have. Where
+the target is not on the item and a fractured modifier that joins no data came
+on its side, the target is not called missed:
+
+- no other awaited target was missed: the outcome is an unexpected change, and
+  the guide stops to plan again. Its reason quotes the modifier as copied, name
+  and lines, with the target's beside them, says that whether it is the target
+  is not known, and asks for a report;
+- another awaited target was missed too: the craft has failed, as above, and
+  that reason stands second.
+
 **A blueprint without the steps** cannot place a Bloodforged target and offers
-no route to one: in state order it is `route-cannot-finish`, `no-candidate`.
+no route to one: in state order it is `route-cannot-finish`, `no-candidate`,
+in listed order `bloodforged-target-unplaced` (§ "Rejections").
 
 ### Rejections
 
@@ -1419,6 +1438,10 @@ the engine serialises it (`kind`, kebab case):
 
 1. `class-not-covered`: the blueprint does not name the item's class.
 2. `no-start-fits`: no `[[start]]` alternative holds.
+   - `bloodforged-target-unplaced` (2026-12-22; listed order only, and the
+     engine's only): a Bloodforged target is missing, and no listed blueprint
+     has a mark and a forge step. It is the first check after the start,
+     before any step is picked.
 3. `targets-exceed-slots` (new): a side's targets alone exceed its Rare cap
    (the item's own rare limit, § "Slot accounting").
    - `fractured-slot-used` (2026-12-17; the chaos reroll blueprints only):
@@ -1451,9 +1474,9 @@ the engine serialises it (`kind`, kebab case):
    data, so a magic level-82 boot with T3 movement speed as a target is
    rejected and one with T2 is not).
 
-`every-alternative-blocked`, `no-alternative-fits` and `cannot-bind` stay
-listed order's; in state order a step they would describe is simply not a
-candidate.
+`every-alternative-blocked`, `no-alternative-fits`, `cannot-bind` and
+`bloodforged-target-unplaced` are listed order's; in state order a step they
+would describe is simply not a candidate.
 
 ### Listed order (the baseline only)
 

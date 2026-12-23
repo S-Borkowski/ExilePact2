@@ -44,8 +44,9 @@ carried amount", and in short:
 - The Chaos or the Divine Orb has no part when it has no price that hour or
   is worth no more than the orb below it. The detail says which and why;
   nothing is assumed in its place.
-- Below one orb the amount reads `less than 1 Exalted`, and a lower bound
-  below one orb `at least a fraction of 1 Exalted`.
+- An amount that rounds to nothing, below half an Exalted Orb, reads `less
+  than 1 Exalted`, and a lower bound that does `at least a fraction of 1
+  Exalted`.
 - The orbs go by their first word. The word "about" is gone: the detail says
   that a cost is an average.
 - The breakdown and the typed base price stay in Exalted Orbs, the

@@ -264,15 +264,15 @@ of them fractured, so a craft can start from a bought base.
       `1 Divine, 3 Chaos, 15 Exalted per finished item`: as many whole
       Divine Orbs as the total holds, then whole Chaos Orbs, and the rest in
       Exalted Orbs, rounded to a whole one. A part of 0 is left out, and a
-      total below one orb reads `less than 1 Exalted`. It is per finished
-      item when the route's chance is known and below certain and per
-      attempt otherwise; `at least` starts a total that leaves something
-      out (`at least a fraction of 1 Exalted` when what is counted is below
-      one orb). The Chaos or the Divine Orb gets no part when it has no
-      price that hour, or was worth no more than the orb below it; the
-      detail says which and why. Every amount on screen is converted at the
-      prices of the one hour the stamp names and rounded on its own, so the
-      steps' amounts need not add up to the route's.
+      total that rounds to nothing (below half an Exalted Orb) reads `less
+      than 1 Exalted`. It is per finished item when the route's chance is
+      known and below certain and per attempt otherwise; `at least` starts a
+      total that leaves something out (`at least a fraction of 1 Exalted`
+      when what is counted rounds to nothing). The Chaos or the Divine Orb
+      gets no part when it has no price that hour, or was worth no more than
+      the orb below it; the detail says which and why. Every amount on screen
+      is converted at the prices of the one hour the stamp names and rounded
+      on its own, so the steps' amounts need not add up to the route's.
       *Breakdown* under it opens each currency and omen it counts with its
       average uses, price and share in Exalted Orbs, the base when it is
       counted, what a partial total leaves out, the thinly traded mark and
@@ -1100,11 +1100,15 @@ Takes no arguments. A 0.1.x copy updated in place keeps its old name,
     `craft: miss at <step id> (from the screen)`, or `watch: unexpected
     change at <step id> not applied`. Since 1.0.4 an outcome that raised
     the offer to mark a missed modifier adds `craft: mark offered:
-    <currency id>`, and one whose offer the engine refused to read `craft:
-    mark offer refused: <reason>`; since 1.0.5 the last-resort offer adds
-    `craft: last resort offered: <currency id>`, and taking an offer `craft:
-    marks on` or `craft: last resort on`. Only counts, ids (blueprints, steps,
-    modifiers, currencies) and reasons: no item text.
+    <currency id>`; since 1.0.5 the last-resort offer adds `craft: last
+    resort offered: <currency id>`, and taking an offer `craft: marks on` or
+    `craft: last resort on`. `craft: mark offer refused: <reason>` is written
+    when the engine refused to say whether there is an offer and, since
+    1.0.5, when a last resort is next but is not offered, which is no fault:
+    its route does not finish from the item, or finishes but, planned afresh,
+    begins with another step. The reason says which. Only counts, ids
+    (blueprints, steps, modifiers, currencies) and reasons: no item text, but
+    for a modifier a reason names.
   - The screen watch's lines, each written when what it says changes,
     never per read. None holds OCR text, a window title or a pixel:
     - `watch: on (OCR en-US)` or `watch: refused: no English OCR`, at the
@@ -2922,8 +2926,13 @@ release already exists, only its assets are replaced.
     is measured (the owner's sword, 2026-12-22); that the bare `Forgemark`
     is the plain grade's is inferred from what it was forged into. `Greater
     Forgemark` and `Perfect Forgemark` are Craft of Exile 2's words, not
-    seen in the game. If the game writes one differently, the grab after the
-    mark step is refused with the line, never read as another grade.
+    seen in the game. If the game writes one in words the helper does not
+    know, the grab is refused with the line. One case is not caught: a higher
+    grade that copied as the bare `Forgemark` would be read as a plain one,
+    and what the forge can give it would be counted for the plain grade.
+    Right after a mark step for a higher grade such a grab is called an
+    unexpected change; on an item you bring with the mark on it, nothing
+    says so.
   - **A mark in an unknown wording refuses the item.** Nothing is planned on
     it, and the message quotes the line and asks you to report it.
   - **A Forgemark on a Rare item, or put on a desecrated or crafted
@@ -2958,7 +2967,9 @@ release already exists, only its assets are replaced.
   - **One Bloodforged modifier has been copied from the game** (`Grants
     Skill: Unleash`). If another is written differently from poe2db's text,
     the grab after the forge says that it could not be read and quotes the
-    line to report: the craft is then called neither done nor failed.
+    modifier, its name and its lines, to report: the craft is then called
+    neither done nor failed, unless another target left to the same forge
+    was missed.
   - **A last resort's miss ends the craft.** What comes instead is fractured
     and holds the slot for good, and nothing on the item can be marked again
     (documented, and what the simulator does; not measured in the game).
@@ -3549,11 +3560,12 @@ Bloodforged modifier can be a target, and every cost reads as one amount.
 
 - **Forgemarks are read from the copied item.** Grab an item with a Forgemark
   on it and the helper names it by its grade and says what the forge does
-  with it. The plain and the Upgrading Forgemark are read as the game was
-  seen to write them. For a Greater and a Perfect one the wording is assumed,
-  not measured. A mark in a wording the helper does not know refuses the
-  item, shows you the line and asks you to report it; it is never guessed.
-  Hovering still does not read an item with a mark: grab it.
+  with it. The Upgrading Forgemark and the one the game writes as a bare
+  `Forgemark`, taken to be the plain one, are read as the game was seen to
+  write them. For a Greater and a Perfect one the wording is assumed, not
+  measured. A mark in a wording the helper does not know refuses the item,
+  shows you the line and asks you to report it; it is never guessed. Hovering
+  still does not read an item with a mark: grab it.
 - **A missed modifier can become a Forgemark, not only a Bloodmark.** The
   offer to mark a missed desecrated or crafted modifier now works on a prefix
   too, at every item level and on every class. It names the lowest grade that
@@ -3567,11 +3579,13 @@ Bloodforged modifier can be a target, and every cost reads as one amount.
   go on**, and a target already on the item at its chosen tier or better is
   never offered. One below that tier counts as a modifier you do not want,
   and can be.
-- **Every mark step warns that it is final.** The offers, the mark step and
-  the forge step say it in the warning colour: the marked modifier is gone at
-  once, what the forge puts in its place, that forging finishes every mark
-  and leaves each result fractured, and that nothing on the item can be
-  marked afterwards. After a last resort, a miss at the forge ends the craft.
+- **Every mark step warns that it is final**, and so does the forge step, in
+  the warning colour. All of them say that forging finishes every mark at
+  once, leaves each result fractured, and that nothing on the item can be
+  marked afterwards. The offers and the mark step also say that the marked
+  modifier is gone at once and what the forge puts in its place. The forge
+  step adds, where a target waits for it, that the craft has failed if the
+  forge does not give it.
 - **What the forge gives depends on the mark.** A plain, Greater or Perfect
   Forgemark becomes a random modifier, a Bloodmark one of the class's
   Bloodforged modifiers. An Upgrading Forgemark raises the modifier it stands

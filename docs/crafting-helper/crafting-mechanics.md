@@ -1719,7 +1719,8 @@ hand sword of the owner's, copied three times on 2026-12-22 (under
   prefix it replaced was gone at once, and the sword's damage fell with it.
   That this bare word is the plain grade's is inferred, not measured, since
   which currency was used was not said: the forge turned it into a modifier
-  of modifier level 16, lower than a Greater or a Perfect one may give.
+  of modifier level 16 in poe2db's data, below the documented minimum of a
+  Greater (35) and of a Perfect one (50).
 - So a Forgemark needs no Rare item, goes on a prefix or on a suffix, and two
   of different kinds sit together. A Forgemark on a Rare item, or on a
   desecrated or crafted modifier, has not been copied.

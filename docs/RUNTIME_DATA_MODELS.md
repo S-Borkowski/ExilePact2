@@ -887,8 +887,9 @@ otherwise, and adds to the waystone text layout in § "Item search box
   physical damage prefix it replaced was gone at once, with its effect
   (Physical Damage 44-81 to 30-55). That the bare word is the plain grade's
   is inferred, not measured: which currency was used was not said, and the
-  forge turned it into a modifier of modifier level 16, below what a Greater
-  (35) or a Perfect one (50) may give. So a Forgemark needs no Rare item, and
+  forge turned it into a modifier of modifier level 16 in poe2db's data,
+  below the documented minimum of a Greater (35) and of a Perfect one (50).
+  So a Forgemark needs no Rare item, and
   two of different kinds sit together. One on a Rare item, or on a desecrated
   or crafted modifier, has not been copied.
 - **A Greater and a Perfect Forgemark** are assumed, not measured, to copy as
