@@ -125,6 +125,27 @@ the data, the join and the add and removal odds are `ch-data`'s
   weight, a default weight never, ties to the first.
   `fractured_bases_with` takes the base builder as a parameter, so a test
   can make one refuse. See `src/fractured_base.rs`.
+- **`planned_item(class, base, item_level, rarity, carried) ->
+  Result<Item, String>`**: an item the player does not hold, from a class, a
+  base type, an item level (1 to 100), Normal, Magic or Rare, and the
+  ordinary modifiers it carries (`CarriedMod`: a data modifier id and a tier,
+  or the worst tier the base has). It is item text with the base's implicits,
+  each rolling value at its low end, parsed by `ch-item`, so it plans as a
+  grabbed item does; `fractured_base_item` shares the text building. Refused
+  with a reason when no such item can exist or the parse does not give back
+  exactly that item. A base name with several entries (`Two-Stone Ring`)
+  takes the first. `default_item_level()` is the highest modifier level of
+  any tier in the shipped data (82), so that every tier can be chosen; the
+  first call reads every class file. See `src/planned_item.rs`.
+- **`Engine::start_kinds(base, targets, blocked, switches, picks) ->
+  Result<StartKinds, String>`**: which kinds of base a trade search should
+  ask for to finish a craft. For Magic and for Rare it builds the base with
+  one pick at a time and plans the targets on it; a kind counts only when
+  every one of those starts has a route (`Both`, `Magic`, `Rare`, or
+  `NoneFound`). A kind with no room for a pick (a magic `Gloam Ring` holds no
+  prefix) does not count. No picks, a pick the base cannot have and a craft
+  the engine refuses are errors, not `NoneFound`. It plans up to twice per
+  pick: ask when the craft or the picks change, not on every view.
 - **`Engine::fracture_gamble(item, targets, blocked) ->
   Result<Option<FractureGamble>, Refusal>`** (1.0.2): a Fracturing Orb on
   the item as it stands, read as a gamble, when it fits (a rare with no
@@ -793,6 +814,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test reveal_odds
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test flexible_floor
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fractured_base
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test planned_item
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test cost
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo clippy --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --all-targets -- -D warnings
@@ -979,6 +1001,14 @@ class and variant and parses it back
 (`fractured_base_item_parses_back_for_every_shipped_class`), keeps a
 refusal's reason (`fractured_base_keeps_the_refusal_reason`) and leads with
 the better route (`fractured_base_headline_prefers_the_better_route`).
+`tests/planned_item.rs` builds every base entry of the data as a white, a
+magic and a rare item (`every_base_in_the_data_builds_a_planned_item`), plans
+a planned Sapphire Ring like a grabbed one
+(`a_planned_item_plans_like_a_grabbed_white_one`), and holds the kinds of
+start on it: rare only with four targets
+(`a_kind_with_a_start_without_a_route_is_not_asked_for`), both with three
+(`both_kinds_with_routes_are_asked_for`). Its baseline pins the text
+`fractured_base_item` parses (`fractured_base_text_is_unchanged_baseline`).
 `tests/side_recovery.rs` (1.0.2) covers the side-only recovery loop over
 the constructed items in `tests/items/side-recovery/` (its README lists
 them) and the test blueprints `test-swap-then-desecrate` and

@@ -22,15 +22,13 @@
 //! item when every routed entry has a full cost, otherwise the highest
 //! known route chance; a tie goes to the hardest, then list order.
 
-use ch_data::{low_high, Kind, WeightSource, WeightSources};
-use ch_item::{Item, ModKind};
+use ch_data::{WeightSource, WeightSources};
+use ch_item::{Item, Rarity};
 
 use crate::context::{Ctx, Refusal, Target, TargetInfo};
 use crate::engine::Engine;
+use crate::planned_item::{base_text, implicit_texts, modifier_text, BASE_NAME};
 use crate::route::Route;
-
-/// The name line of the hypothetical Rare base.
-const BASE_NAME: &str = "Planned Base";
 
 /// One target's hypothetical fractured base and what the engine plans on
 /// it.
@@ -83,49 +81,15 @@ pub fn fractured_base_item(item: &Item, mod_id: &str, floor: u32) -> Result<Item
         .find(|t| t.tier == floor)
         .ok_or_else(|| format!("{mod_id} has no tier {floor} on `{variant}`"))?;
 
-    let mut text = format!(
-        "Item Class: {}\nRarity: Rare\n{BASE_NAME}\n{base}\n--------\nItem Level: {level}\n",
-        item.class.as_str()
+    let mut text = base_text(
+        item.class.as_str(),
+        &Rarity::Rare,
+        &format!("{BASE_NAME}\n{base}"),
+        level,
+        &implicit_texts(item),
     );
-    let implicits: Vec<_> = item
-        .modifiers
-        .iter()
-        .filter(|im| im.kind == ModKind::Implicit && !im.lines.is_empty())
-        .collect();
-    if !implicits.is_empty() {
-        text.push_str("--------\n");
-        for im in implicits {
-            text.push_str("{ Implicit Modifier }\n");
-            for line in &im.lines {
-                text.push_str(&line.text);
-                text.push('\n');
-            }
-        }
-    }
-    let side = match m.kind {
-        Kind::Prefix => "Prefix",
-        Kind::Suffix => "Suffix",
-    };
-    text.push_str(&format!(
-        "--------\n{{ Fractured {side} Modifier \"{}\" (Tier: {floor}) }}\n",
-        tier.name
-    ));
-    // Each `#` takes the low end of its range, in order across the lines.
-    let mut values = tier.values.iter().map(|v| low_high(*v).0);
-    for line in &m.lines {
-        let mut out = String::new();
-        for (i, part) in line.split('#').enumerate() {
-            if i > 0 {
-                let v = values
-                    .next()
-                    .ok_or_else(|| format!("{mod_id} tier {floor}: fewer values than `#`"))?;
-                out.push_str(&v.to_string());
-            }
-            out.push_str(part);
-        }
-        text.push_str(&out);
-        text.push_str(" (fractured)\n");
-    }
+    text.push_str("--------\n");
+    text.push_str(&modifier_text(m, tier, true)?);
 
     let parsed = ch_item::parse(&text).map_err(|e| format!("the base text does not parse: {e}"))?;
     let join = ch_data::join(&parsed);

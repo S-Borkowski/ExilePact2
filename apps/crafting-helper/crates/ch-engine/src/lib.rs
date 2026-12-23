@@ -40,6 +40,12 @@
 //!   and the route planned on it, or why the base could not be built or
 //!   planned, with its start weight; [`headline`] picks the entry with the
 //!   best route (ties to the rarest, [`hardest`]).
+//! - [`planned_item`]: an item nobody holds yet, built from a class, a base
+//!   type, an item level, a rarity and the modifiers it carries, parsed from
+//!   item text so it plans like a grabbed one; [`default_item_level`] is the
+//!   level every tier can roll at. [`Engine::start_kinds`]: which kinds of
+//!   base, Magic and Rare, finish the craft from every one of the picks
+//!   ([`StartKinds`]), for the trade search.
 //! - [`Engine::fracture_gamble`]: a Fracturing Orb on the item read as a
 //!   gamble, when it fits (a rare with no fractured modifier, four it can
 //!   fracture and a target among them): the pool, each target in it with
@@ -192,6 +198,7 @@ mod guide;
 mod last_resort;
 mod marks;
 mod odds;
+mod planned_item;
 mod relax;
 mod reroll;
 mod route;
@@ -220,6 +227,7 @@ pub use marks::{
 pub use odds::{
     reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,
 };
+pub use planned_item::{default_item_level, planned_item, CarriedMod, StartKinds};
 pub use relax::Relaxation;
 pub use route::{
     BenchMark, ChosenAction, Leaves, MarkLoss, Placed, Plan, Rejected, Rejection, Route, RouteChance, Skipped,
