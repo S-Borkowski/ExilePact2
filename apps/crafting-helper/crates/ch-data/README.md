@@ -245,12 +245,12 @@ fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
   as the site values it, of the best tier the pick can have at the item
   level (tier 1 with none; the mean of the two maximums on an
   `Adds # to #` line), to four significant digits, so a pick adds at most
-  its rarity weight. The site's weighted sum averages the two numbers
-  (measured on one stat, Lightning damage to Attacks: the owner, 2026-12-23;
+  its rarity weight. The site's weighted sum averages the two numbers, and
+  so does a count group's `value.min` (both measured on one stat, Lightning
+  damage to Attacks on rings: the owner, 2026-12-23;
   [§ "Trade stat ids"](../../../../docs/crafting-helper/crafting-helper-research.md#trade-stat-ids)).
   The reference value (the floor tier's minimum roll, averaged the same way)
-  is only the count group's `value.min`; that the site averages there too
-  was not checked.
+  is only the count group's `value.min`.
   A value pair is read lower end first
   (`low_high`): poe2db prints some ranges ("reduced", "faster") high end
   first.

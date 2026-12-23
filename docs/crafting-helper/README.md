@@ -1044,9 +1044,9 @@ start from a bought base.
     rare" and for each item state left out but corrupted were read in its
     public list and not checked one by one
     ([research note](crafting-helper-research.md#trade-stat-ids)). How the
-    site's sum counts a modifier of two numbers was checked on one of them,
-    Lightning damage to Attacks on rings: it takes their average. Why the
-    search looks like this:
+    site's sum and a tier floor each count a modifier of two numbers was
+    checked on one of them, Lightning damage to Attacks on rings: both take
+    their average. Why the search looks like this:
     [ADR 0007](../adr/0007-crafting-helper-imaginary-base-search.md).
 - **The trade league**: the search opens in the league chosen in
   Settings, *Trade* (`Conquerors of Wraeclast` by default since 1.0.1). The
@@ -3881,9 +3881,10 @@ base types, or any.
   right. The other classes, a minimum of Armour or Evasion, "magic or rare",
   and leaving out mirrored, fractured, crafted and desecrated items use names
   we read in the site's own list and have not checked one by one on its
-  results. How the site's sum counts a modifier of two numbers was checked on
-  one of them, Lightning damage to Attacks on rings: it takes their average.
-  If a search comes up wrong or empty, please report it.
+  results. How the site's sum and a tier floor each count a modifier of two
+  numbers was checked on one of them, Lightning damage to Attacks on rings:
+  both take their average. If a search comes up wrong or empty, please
+  report it.
 - The magic search and the fractured search for one base type did not
   change, and the helper still sends the trade site nothing: your browser
   opens the link when you press the button.

@@ -902,8 +902,8 @@ enum End {
 }
 
 /// A tier's value as the site reads it: one end of the first line's `#`s,
-/// averaged when the line has two, as the site's weighted sum does (measured
-/// on one stat: the owner, 2026-12-23; a count group's floor not checked).
+/// averaged when the line has two, as the site's weighted sum and a count
+/// group's floor do (both measured on one stat: the owner, 2026-12-23).
 fn tier_value(first_line: &str, values: &[[f64; 2]], end: End) -> Option<f64> {
     let hashes = first_line.matches('#').count().min(values.len());
     if hashes == 0 {
