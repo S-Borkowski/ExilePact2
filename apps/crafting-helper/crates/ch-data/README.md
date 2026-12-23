@@ -284,6 +284,70 @@ fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
   resistance at least T1 and life at any tier gives 82. The trade view
   carries it, and the search uses it while the item-level field is blank.
 
+### Several bases, any base, and a base to finish a craft
+
+`base_query(&BaseSearch)` builds every search; `trade_query` is its magic and
+fractured modes for one base, and those two queries are what they were, byte
+for byte (`one_base_queries_are_unchanged_baseline`). A `BaseSearch` names one
+base type, or none for **any base of the class**, and a `SearchMode`: `Magic`,
+`Fractured` or `CraftStart`.
+
+- **Several bases** are one search each: `type` is one string, and nothing we
+  read shows a query naming two. A `TradeScope` (some bases, or any) says what
+  they offer together. `trade_offer_over` is the union of their modifiers,
+  each with the names of the bases that lack it (`lacked_by`); `trade_fits`
+  says for a set of picks which bases take them all at their floors, and which
+  picks the others lack. For any base the same answers name **kinds**, the
+  bases sharing one modifier pool: `Armour and Evasion`, or a jewel's name.
+- **Any base** (`any_base`): no `type`, but the class's category
+  (`trade_category`, all 28 classes; a static reading of the site's filter
+  list, 2026-12-17). Four cases:
+  - every kind takes the picks, or the class has one kind: the category alone;
+  - only some kinds of an armour do: `equipment_filters` also asks for at
+    least 1 of each defence (`ar`, `ev`, `es`) every fitting kind has, read
+    from the variant's name (static reading). A minimum cannot rule out a
+    hybrid, so `TradeQuery::skip` names the kinds that still show and cannot
+    take the picks;
+  - only some jewels do: `AnyBase::Each` names them, one search per base, as
+    no filter tells jewels apart;
+  - none does: refused, naming the pick no kind reaches, or saying that they
+    cannot go together.
+- **Over several kinds** a pick's weight is the lowest 1-in-N among those that
+  take every pick (`start_weight_over` gives a list row the same over the
+  kinds that take that one). A default is not a 1-in-N and stands only where
+  no kind has a real one. A modifier has the same tiers, levels and rolls on
+  every variant that rolls it, which is what lets one floor and one value
+  stand for all (`shared_modifiers_have_the_same_tiers_on_every_variant`).
+  `suggested_item_level_over` takes the highest level over the variants, and
+  counts modifiers no search carries (desecrated, an essence's) too.
+- **A base to finish a craft** (`CraftStart`): `status` `available` (buyout and
+  in person), the rarity the caller passes (`nonunique`, `rare` or `magic`:
+  which of them has a route is the engine's to say), and not corrupted,
+  mirrored, fractured, crafted or desecrated, so the craft's one-offs are
+  still free. No `sort`, as the link opens by price whatever it asks
+  (measured 2026-10-30). The other names are static readings of the site's
+  filter list. `StartStrength` sets how much the base must already carry:
+
+  | Strength | Count | Minimum sum |
+  |---|---|---|
+  | `AtLeastOne` | 1 | none |
+  | `AsGoodAsHardest` (default) | 1 | the hardest pick's |
+  | `TwoOrMore` | 2 | the hardest pick's |
+
+  The **minimum sum** is the weight group's `value.min` (static reading, Path
+  of Building's PoE2 source, 2026-12-23): the highest, over the picks, of the
+  trade weight times the floor's value, rounded down to three significant
+  digits, so that the hardest pick at its floor passes alone. It is left out,
+  and `minimum_note` says why, when the picks mix real and default weights
+  (two scales), or when one has no number in its line (what the site adds for
+  it is not established). With default weights alone it is worked from them.
+
+  Picks the site reads as **one stat** are asked for once, at the lower floor
+  and the higher weight: a ring's increased Rarity is a prefix and a suffix
+  under one stat id, and asked for twice, one modifier would count as two.
+  `TwoOrMore` is refused with fewer than two stats picked, and for magic items
+  alone with every pick on one side.
+
 The site's query keys come from its public filter list (2026-10-29). Live 3
 (2026-10-30) confirmed that the `?q=` link loads with the Count group
 (min 2) and the Weighted Sum group holding the chosen stats and their
@@ -335,7 +399,11 @@ is pinned byte for byte (`magic_search_is_unchanged_baseline`), and the
 fractured search has its own: the fractured id, never the explicit one
 (`fractured_search_uses_the_fractured_stat_id`), and a rare, fractured
 item, one pick, refusing a modifier with no fractured id
-(`fractured_search_is_rare_and_fractured_only`).
+(`fractured_search_is_rare_and_fractured_only`). Two one-base queries
+more are pinned (`one_base_queries_are_unchanged_baseline`); the rest covers
+the categories, the offer and the four cases for any base, and the craft
+search's strengths, minimum sum, excluded states and refusals. No test
+contacts the trade site: the expected queries are literals.
 
 `tests/isolation.rs` (0.1.4) holds the add certainty: a pool of the
 target alone is certain on jewel tiers with placeholder weights

@@ -28,6 +28,9 @@
 //!   [`suggested_item_level`]: how rare a modifier is to roll on a base, what
 //!   a base offers a trade search, the trade site's search query for a pick
 //!   (no address, no league), and the item level the picked floors need.
+//! - [`trade_offer_over`], [`trade_fits`], [`any_base`], [`base_query`]: the
+//!   same over several bases or any base of the class, and the search for a
+//!   base to finish a craft ([`SearchMode::CraftStart`]).
 //!
 //! ```
 //! let text = "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 76\n";
@@ -69,7 +72,10 @@ pub use odds::{
 };
 pub use overrides::{OverrideSource, WeightOverride, WeightOverrides};
 pub use trade::{
-    searchability, start_weight, suggested_item_level, trade_offer, trade_query, OfferedMod,
-    Searchability, StartWeight, TradeEntry, TradeOffer, TradePick, TradeQuery, TradeSearch,
-    TradeStat, TradeStats, WeightSource, DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
+    any_base, base_query, minimum_sum, searchability, start_weight, start_weight_over,
+    suggested_item_level, suggested_item_level_over, trade_category, trade_fits, trade_offer,
+    trade_offer_over, trade_query, AnyBase, BaseSearch, OfferedMod, SearchMode, Searchability,
+    StartRarity, StartStrength, StartWeight, TradeEntry, TradeFit, TradeOffer, TradeOfferOver,
+    TradePick, TradeQuery, TradeScope, TradeSearch, TradeStat, TradeStats, WeightSource,
+    DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };
