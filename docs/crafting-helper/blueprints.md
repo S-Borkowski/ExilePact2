@@ -730,8 +730,10 @@ since no mark goes on an item with a fractured modifier
 
 **The last-resort mark** (since 1.0.5; the spec's § "The last-resort mark"
 and § "A Bloodforged target"). On an ordinary modifier a Forgemark frees no
-slot, so all it buys is the forge's random roll there. Two steps, directly
-before `forge`:
+slot, so all it buys is the forge's random roll there, and a miss leaves a
+fractured modifier in it for good. It is therefore a last resort, taken only
+where every other way out is blocked or may take a target. Two steps,
+directly before `forge`:
 
 - **`mark-last-resort`** (goal `last-resort`, currency `mark`). It is asked
   last, over the step every other rule gives, never by its place in the file,
