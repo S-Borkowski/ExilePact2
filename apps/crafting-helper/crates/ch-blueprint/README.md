@@ -121,7 +121,9 @@ change.
   item, tried Preserved, Ancient, Gnawed (`bones_for`); `reveal` is the
   reveal at the Well of Souls, which nothing blocks; `side-omen` among the
   omens is the Sinistral or Dextral omen of the action's currency for the
-  bound target's side (`Currency::side_omen`); `greater-omen`, on an
+  bound target's side (`Currency::side_omen`; for a swap currency the
+  Crystallisation omen, of the side `side = "safe"` picks since 1.0.7);
+  `greater-omen`, on an
   Exalted Orb of any grade only, is Omen of Greater Exaltation where the
   step's side has two free slots and it can use two, and nothing
   otherwise (the spec's "`greater-omen`"). Both may go on one action.
@@ -157,6 +159,11 @@ change.
   documented flux row near the top of the table, and
   `chaos-only-fractured-adds` (simulator) after `chaos-replacement-side`;
   `full-desecration-same-side` became a simulator row and stays.
+  1.0.7 relabelled `whittling-mod-level`, `crystallisation-special-essences`
+  and `catalysing-with-side-omen` from not established to simulator, which
+  keeps them in the list, and added `whittling-skips-fractured`,
+  `whittling-tied-level`, `whittling-with-erasure`, `catalysing-favour` and
+  `catalyst-quality-per-use` (all simulator).
   Among 1.0.2's additions, `ancient-bone-reveal-level` comes last and no
   blueprint names it: a reveal's estimate does.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers
@@ -218,7 +225,11 @@ next starts:
    (1.0.4; and the three Sanguar currencies and Bloodstone of Sevira on
    those too), a `mark`, `last-resort` or `forge` step in a listed blueprint,
    a `mark` or `last-resort` step with a `side` or a `bind`
-   (`check_mark_keys`), `side = "to-mark"` on any goal but `fill` (1.0.5), anything crafted or a Fracturing Orb
+   (`check_mark_keys`), `side = "to-mark"` on any goal but `fill` (1.0.5),
+   `side = "safe"` on any but an `add-wanted` step of swap currencies that
+   names a `side-omen` (`check_safe_side`, 1.0.7), a `swap` step with
+   anything but `swap` alone or `swap` then `swap` with `side-omen` and
+   `side = "safe"` (`check_swap_alternatives`, 1.0.7), anything crafted or a Fracturing Orb
    after a Breach or Contempt step (`check_permanent_crafted`). Since 1.0.3 the
    orb after Essence of the Abyss is accepted on any start: the mark counts
    towards its four (`abyss-mark-fracturable`).

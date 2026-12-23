@@ -1093,7 +1093,7 @@
     },
     {
       "id": "reroll-swap-lowest-loss",
-      "about": "A ring with an unfractured prefix target, a junk prefix and a junk suffix; the suffix target has Essence of Hysteria. No state of the route makes the swap's removal certain (the prefix target is always at risk), so it is taken where the chance of losing a target is lowest, the item as it stands (one in three).",
+      "about": "A ring with an unfractured prefix target, a junk prefix and a junk suffix; the suffix target has Essence of Hysteria. The plain swap may take the prefix target (one in three). With Omen of Dextral Crystallisation the removal comes from the suffixes, where only the junk can go, so the swap is certain on the item as it stands. Until 2026-12-23 it was taken without the omen at the lowest loss, which the id still says; reroll-swap-both-omens-blocked records that.",
       "class": "Rings",
       "rarity": "rare",
       "conflict": "refused",
@@ -1156,6 +1156,88 @@
               "goal": "add-wanted",
               "side": "suffix",
               "currency": "essence-of-hysteria",
+              "omens": [
+                "omen-of-dextral-crystallisation"
+              ],
+              "certain": true,
+              "placed": "certain",
+              "hit": "done",
+              "miss": "none"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-swap-both-omens-blocked",
+      "about": "The ring of reroll-swap-lowest-loss with both Crystallisation omens blocked. No state of the route makes the plain swap's removal certain (the prefix target is always at risk), so it is taken where the chance of losing a target is lowest, the item as it stands (one in three): the route from before the omens.",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "refused",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-jp1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 45,
+          "family": "fam-js1"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        }
+      ],
+      "blocked": ["omen-of-sinistral-crystallisation", "omen-of-dextral-crystallisation"],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "essence-of-hysteria",
               "omens": [],
               "certain": false,
               "placed": "lowest-loss",
@@ -1168,6 +1250,206 @@
           "rejected": {
             "kind": "no-start-fits"
           }
+        }
+      }
+    },
+    {
+      "id": "reroll-swap-omen-other-side",
+      "about": "A ring with two junk prefixes and an unfractured suffix target beside a free suffix slot; the missing suffix target has Essence of Hysteria. The suffix side holds a target that can go, the prefix side none, so Omen of Sinistral Crystallisation keeps the removal to the prefixes: certain. The step's side is the suffix side, where the essence's modifier lands.",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "refused",
+      "prefixes": [
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-jp1"
+        },
+        {
+          "alias": "junk-p2",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-jp2"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 45,
+          "family": "fam-s2"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s2"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "essence-of-hysteria",
+              "omens": [
+                "omen-of-sinistral-crystallisation"
+              ],
+              "certain": true,
+              "placed": "certain",
+              "hit": "done",
+              "miss": "none"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "reroll-swap-targets-both-sides",
+      "about": "A ring with an unfractured target and a junk modifier on each side; the missing suffix target has Essence of Hysteria. Neither side is safe, so no omen is named: the chaos reroll takes the plain swap where the chance of losing a target is lowest, the item as it stands (two in four). In the fracture-first route the Fracturing Orb's hit keeps the prefix target, so after it the prefix side is safe and the swap goes with Omen of Sinistral Crystallisation.",
+      "class": "Rings",
+      "rarity": "rare",
+      "conflict": "refused",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "junk-p1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 50,
+          "family": "fam-jp1"
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 45,
+          "family": "fam-s2"
+        },
+        {
+          "alias": "junk-s1",
+          "role": "junk",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 40,
+          "family": "fam-js1"
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-p1"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s1",
+          "swap": "essence-of-hysteria",
+          "swap_kind": "corrupted-essence"
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "family": "fam-s2"
+        }
+      ],
+      "blocked": [],
+      "expect": {
+        "chaos-reroll": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "essence-of-hysteria",
+              "omens": [],
+              "certain": false,
+              "placed": "lowest-loss",
+              "hit": "done",
+              "miss": "target-lost"
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "complete": true,
+          "fractured_slot": null,
+          "steps": [
+            {
+              "goal": "fracture",
+              "side": null,
+              "currency": "fracturing-orb",
+              "omens": [],
+              "certain": false,
+              "hit": "next",
+              "miss": "fractured-non-target"
+            },
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "essence-of-hysteria",
+              "omens": [
+                "omen-of-sinistral-crystallisation"
+              ],
+              "certain": true,
+              "placed": "certain",
+              "hit": "done",
+              "miss": "none"
+            }
+          ]
         }
       }
     }

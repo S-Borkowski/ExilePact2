@@ -41,7 +41,10 @@ full side never takes its fractured modifier, so with only throwaways
 beside it there, one of them goes). Since 1.0.2 the first six carry the
 `swap` placeholder step, as the two chaos reroll blueprints do, taken
 only where its removal is certain (`docs/crafting-helper/blueprints.md`
-§ "Placeholders"). Since 1.0.2 too, the first six but
+§ "Placeholders"). Since 1.0.7 all eight list it twice, plain and then with
+`side-omen`, on `side = "safe"`: the Crystallisation omen is named where
+only it keeps the removal off the targets. The `essence-crystallised` step
+of `fractured-essence-swap` takes the same side rule. Since 1.0.2 too, the first six but
 `weapons-physical-generic` (no weapon class holds a resistance) and the
 two chaos reroll blueprints carry one `flux` convert step with the four
 fluxes before their `remove` (`remove-down`) step

@@ -1031,6 +1031,9 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "greater-needs-two-free",
     "open-side-landing",
     "whittling-mod-level",
+    "whittling-skips-fractured",
+    "whittling-tied-level",
+    "whittling-with-erasure",
     "omens-active-before-use",
     "necromancy-without-pool",
     "removal-equally-likely",
@@ -1044,6 +1047,8 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "lord-with-side-omen",
     "lord-omen-classes",
     "catalysing-with-side-omen",
+    "catalysing-favour",
+    "catalyst-quality-per-use",
     "family-excludes",
     "chaos-replacement-family",
     "chaos-replacement-side",
@@ -1238,6 +1243,9 @@ impl Currency {
         match (omen.fits, self) {
             (OmenFits::Currencies(ids), Self::Static(e)) => ids.contains(&e.id),
             (OmenFits::SwapEssences, Self::DataBacked(d)) => d.takes_crystallisation(),
+            // The currency the placeholder resolves to is asked again on the
+            // item: a liquid emotion takes none.
+            (OmenFits::SwapEssences, Self::Swap) => true,
             (OmenFits::Desecration, Self::Desecrate) => true,
             (OmenFits::Desecration, Self::Static(e)) => e.kind == Kind::Bone,
             (OmenFits::Reveal, Self::Reveal) => true,

@@ -466,6 +466,35 @@ fn resolve_side(
         SideRule::ToMark => {
             bloodforged::suffix_to_mark(ctx, st).map(|()| Some(Kind::Suffix))
         }
+        // The side of the swap's Crystallisation omen, not where its
+        // modifier lands ([`lands_on`]).
+        SideRule::Safe => {
+            let aim = if is_swap_step(step) {
+                reroll::swap_aim(ctx, st)
+            } else {
+                step_target(ctx, step, bindings).map(|t| {
+                    let adds = step
+                        .actions
+                        .iter()
+                        .map(|a| a.get_ref())
+                        .find(|a| essence_action_adds(ctx, st, a, t));
+                    let id = adds.map_or(String::new(), |a| a.currency.get_ref().clone());
+                    (t, id)
+                })
+            };
+            aim.map(|(t, id)| Some(reroll::safe_side(ctx, st, &id, t)))
+                .ok_or_else(|| "no missing target a swap currency adds".to_string())
+        }
+    }
+}
+
+/// The side the step's modifier lands on, `resolved` being what its side
+/// rule gave: under `safe` its target's, since that rule names the omen's
+/// side only (the spec's "Side rules").
+fn lands_on(ctx: &Ctx, step: &Step, resolved: Option<Kind>, target: Option<usize>) -> Option<Kind> {
+    match step.side_rule.as_ref().map(|r| *r.get_ref()) {
+        Some(SideRule::Safe) => target.map(|t| ctx.targets[t].side),
+        _ => resolved,
     }
 }
 
@@ -671,7 +700,11 @@ fn fit(
             if rarity != Some(BpRarity::Rare) {
                 return unfit("a swap currency needs a rare item");
             }
-            Ok(chosen)
+            // `can` is the one target it aims at.
+            match can.first().and_then(|&t| reroll::swap_misfit(ctx, st, &chosen, t)) {
+                Some(why) => unfit(why),
+                None => Ok(chosen),
+            }
         }
         // The reroll's Chaos Orb replaces the one unfractured modifier (the
         // spec's "Chaos reroll").
@@ -969,7 +1002,7 @@ pub(crate) fn places_on<'a>(
             }
         };
         let essence_for = (binding_of(step) == Some(Binding::Essence)).then_some(target).flatten();
-        here && at.is_none_or(|s| s == side)
+        here && lands_on(ctx, step, at, target).is_none_or(|s| s == side)
             && (0..step.actions.len())
                 .any(|i| fit(ctx, st, slots, step, i, at, target, essence_for, &can).is_ok())
     };
@@ -1006,19 +1039,21 @@ pub(crate) fn evaluate(
     let can = placeable(ctx, st, step, steps, bindings);
     let mut blocked = 0;
     let mut reasons = Vec::new();
+    // The safe swap's alternatives that fit: the first whose removal is
+    // certain, else the first (the spec's "Safe swaps", "With a
+    // Crystallisation omen").
+    let mut swap: Option<ChosenAction> = None;
     for i in 0..step.actions.len() {
         match fit(ctx, st, slots, step, i, side, target, essence_for, &can) {
-            // The safe swap aims at its target, on that target's side.
             Ok(action) if is_swap_step(step) => {
-                return Ok(Pick {
-                    index,
-                    side: can.first().map(|&t| ctx.targets[t].side),
-                    target: can.first().copied(),
-                    aims: can,
-                    action,
-                    mark: None,
-                    awaits: Vec::new(),
-                });
+                let certain = can
+                    .first()
+                    .is_some_and(|&t| reroll::swap_loss(ctx, st, &action, t).0 == 0);
+                if certain {
+                    swap = Some(action);
+                    break;
+                }
+                swap.get_or_insert(action);
             }
             // The reroll aims at the targets its Chaos Orb can add.
             Ok(action) if *step.goal.get_ref() == Goal::Reroll => {
@@ -1070,7 +1105,7 @@ pub(crate) fn evaluate(
                 let aims = target.map_or(can, |t| vec![t]);
                 return Ok(Pick {
                     index,
-                    side,
+                    side: lands_on(ctx, step, side, target),
                     target,
                     aims,
                     action,
@@ -1081,6 +1116,19 @@ pub(crate) fn evaluate(
             Err(AltProblem::Blocked) => blocked += 1,
             Err(AltProblem::Unfit(why)) => reasons.push(why),
         }
+    }
+    // It aims at its target, on that target's side, whichever side its omen
+    // keeps the removal to.
+    if let Some(action) = swap {
+        return Ok(Pick {
+            index,
+            side: can.first().map(|&t| ctx.targets[t].side),
+            target: can.first().copied(),
+            aims: can,
+            action,
+            mark: None,
+            awaits: Vec::new(),
+        });
     }
     if step.actions.is_empty() {
         Err("it has no action".to_string())

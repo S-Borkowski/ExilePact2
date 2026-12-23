@@ -79,7 +79,15 @@ ROUTE_FACTS = {
     "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
     "full-desecration-same-side": ("simulator", ["72, 67 and 61 of 200", "58, 61 and 81 of 200", SIMULATOR_WORDS]),
     "essence-takes-desecrated": ("not established", ["desecrated", "owner"]),
-    "crystallisation-special-essences": ("not established", ["Hysteria", "corrupted"]),
+    "crystallisation-special-essences": ("simulator", ["Hysteria", "corrupted", "200 suffixes", SIMULATOR_WORDS]),
+    # the simulator's checks of 2026-12-23
+    "whittling-mod-level": ("simulator", ["197 times", "3 tries were not readable", SIMULATOR_WORDS]),
+    "whittling-skips-fractured": ("simulator", ["200 of 200", SIMULATOR_WORDS]),
+    "whittling-tied-level": ("simulator", ["102 and 97 of 200", SIMULATOR_WORDS]),
+    "whittling-with-erasure": ("simulator", ["199 of the 199", "Sinistral Erasure was not tried", SIMULATOR_WORDS]),
+    "catalysing-with-side-omen": ("simulator", ["300", "118", "39.4%", SIMULATOR_WORDS]),
+    "catalysing-favour": ("simulator", ["five times", "that is a reading", SIMULATOR_WORDS]),
+    "catalyst-quality-per-use": ("simulator", ["16.8 at 82", "seven item levels", SIMULATOR_WORDS]),
     "fracture-equally-likely": ("simulator", ["50, 51, 44 and 55", SIMULATOR_WORDS]),
     "fracture-any-class": ("simulator", ["jewel", SIMULATOR_WORDS]),
     "rare-jewel-two-two": ("not established", ["check 7"]),
@@ -179,6 +187,7 @@ CURRENCY_CASES = [
 GREATER ="omen-of-greater-exaltation"
 SIN_EX, DEX_EX = "omen-of-sinistral-exaltation", "omen-of-dextral-exaltation"
 SIN_ANN, DEX_ANN = "omen-of-sinistral-annulment", "omen-of-dextral-annulment"
+SIN_CRY, DEX_CRY = "omen-of-sinistral-crystallisation", "omen-of-dextral-crystallisation"
 SIN_NEC, DEX_NEC = "omen-of-sinistral-necromancy", "omen-of-dextral-necromancy"
 ECHOES = "omen-of-abyssal-echoes"
 LIGHT = "omen-of-light"
@@ -1622,7 +1631,17 @@ REROLL_MUST_HOLD = {
         (1 / 3, [], [SWAP_HYSTERIA]),
         (2 / 3, ["s1"], [SPLIT_SAFE_SWAP])])],
     ("reroll-safe-swap-forced", REROLL): [("add-wanted", "suffix", HYSTERIA, [], "none")],
-    ("reroll-swap-lowest-loss", REROLL): [("add-wanted", "suffix", HYSTERIA, [], "target-lost")],
+    # The omen on the side of the swap's own target, on the other side, and
+    # where neither side is safe or both omens are blocked (spec § "Safe
+    # swaps", "With a Crystallisation omen").
+    ("reroll-swap-lowest-loss", REROLL): [("add-wanted", "suffix", HYSTERIA, [DEX_CRY], "none")],
+    ("reroll-swap-both-omens-blocked", REROLL): [("add-wanted", "suffix", HYSTERIA, [], "target-lost")],
+    ("reroll-swap-omen-other-side", REROLL): [("add-wanted", "suffix", HYSTERIA, [SIN_CRY], "none")],
+    ("reroll-swap-targets-both-sides", REROLL): [("add-wanted", "suffix", HYSTERIA, [], "target-lost")],
+    # the fracture keeps the prefix target, so the prefixes are safe after it
+    ("reroll-swap-targets-both-sides", FRACTURE_FIRST): [
+        ("fracture", None, "fracturing-orb", [], "fractured-non-target"),
+        ("add-wanted", "suffix", HYSTERIA, [SIN_CRY], "none")],
 }
 
 
@@ -1932,11 +1951,12 @@ class Conflicts(unittest.TestCase):
             item=sm.Item("rare", list(st.item.prefix), st.item.suffix[:1])))
         sm.ensure_bindings(st_left, bp)
         self.assertIsNone(sm.swap_spot(st_left, bp))
-        # no certain state: the one with the lowest chance of losing a target
-        st2, _ = self.swap_state("reroll-swap-lowest-loss")
+        # no certain state, the plain swap alone left (both omens blocked):
+        # the one with the lowest chance of losing a target
+        st2, _ = self.swap_state("reroll-swap-both-omens-blocked")
         sm.ensure_bindings(st2, bp)
         self.assertEqual(sm.swap_spot(st2, bp), 0)
-        lowest = reroll_route("reroll-swap-lowest-loss").reroll_record()["steps"][0]
+        lowest = reroll_route("reroll-swap-both-omens-blocked").reroll_record()["steps"][0]
         self.assertEqual((lowest["certain"], lowest["placed"]), (False, "lowest-loss"))
         self.assertEqual(sm.swap_loss(sm.swap_fit(st2, sm.swap_target(st2))[0]), (1, 3))
         # control: with the essence blocked there is no swap, and the Chaos
@@ -1956,6 +1976,18 @@ class Conflicts(unittest.TestCase):
                 self.assertEqual([s.id for s in sm.BLUEPRINTS[bp_id].steps if sm.is_swap_step(s)], ["swap"])
                 self.assertEqual(ids[ids.index("swap") - 1], "remove")
                 self.assertLessEqual(set(sm.SWAP_FACTS), set(sm.BLUEPRINTS[bp_id].relies_on))
+        # since 2026-12-23 the step's two alternatives are the plain swap and
+        # the swap with its side omen, on the safe side
+        self.assertEqual((sm.SWAP_STEP.side, [(a.currency, a.omens) for a in sm.SWAP_STEP.actions]),
+                         ("safe", [(sm.SWAP, ()), (sm.SWAP, ("side-omen",))]))
+        self.assertIn("crystallisation-special-essences", sm.SWAP_FACTS)
+        for name in six + list(sm.REROLL_BLUEPRINTS):
+            with self.subTest(alternatives=name):
+                shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+                step = next(s for s in shipped["step"] if s["id"] == "swap")
+                self.assertEqual((step.get("side"), [(a["currency"], a.get("omens", [])) for a in step["action"]]),
+                                 ("safe", [(sm.SWAP, []), (sm.SWAP, ["side-omen"])]))
+                self.assertLessEqual(set(sm.SWAP_FACTS), set(shipped["relies_on"]))
         for name in six:
             with self.subTest(shipped=name):
                 shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
@@ -2026,6 +2058,218 @@ class Conflicts(unittest.TestCase):
         rerolls.steps = list(rerolls.steps) + [sm.REROLL]
         swap = json.loads(json.dumps(sm.plan(rerolls, c).record()))["steps"][-1]
         self.assertEqual((swap["currency"], swap["certain"], swap["placed"]), (HYSTERIA, False, "lowest-loss"))
+
+
+# --- the Crystallisation omens on the swap (spec § "Safe swaps", "With a
+# Crystallisation omen") -------------------------------------------------------
+
+
+def plain_swap_only(bp):
+    """The blueprint with the `swap` step as it was before the omens: the
+    plain alternative alone, no side rule."""
+    old = copy.deepcopy(bp)
+    old.steps = [sm.Step("swap", "add-wanted", actions=(sm.Action(sm.SWAP),)) if sm.is_swap_step(s) else s
+                 for s in old.steps]
+    return old
+
+
+class CrystallisedSwap(unittest.TestCase):
+    BLUEPRINTS = {**{b: sm.BLUEPRINTS[b] for b in V2}, **sm.REROLL_BLUEPRINTS}
+    REGEN = sm.Target("s1", "suffix", "base", None, family="fam-s1", swap=HYSTERIA, swap_kind="corrupted-essence")
+
+    def ring(self, prefixes, suffixes, targets=(), **changes):
+        """A rare ring whose missing suffix target Essence of Hysteria adds.
+        A modifier is an alias (`p…` and `t…` targets, else junk), with `*`
+        for a fractured one and `#` for a Forgemark."""
+        def mod(name):
+            alias = name.strip("*#")
+            role = "target" if alias[0] in "pt" else "junk"
+            if "#" in name:
+                return sm.Mod(alias, role, mark="forgemark")
+            return sm.Mod(alias, role, level=40, family=f"fam-{alias}", fractured="*" in name)
+        item = sm.Item("rare", [mod(p) for p in prefixes], [mod(s) for s in suffixes])
+        held = [sm.Target(m.alias, side, "base", None, family=m.family)
+                for side in sm.SIDES for m in item.side(side) if m.is_target]
+        base = {"item": item, "targets": tuple(held) + tuple(targets) + (self.REGEN,), "blocked": frozenset(),
+                "conflict": None}
+        return with_changes(reroll_cases()["reroll-swap-lowest-loss"], **{**base, **changes})
+
+    def swap(self, c):
+        """What the shipped `swap` step takes on the item as it stands."""
+        st = sm.State.from_case(c)
+        return st, sm.evaluate(st, sm.SWAP_STEP, sm.accounting(st))
+
+    def first(self, bp_id, c):
+        return sm.plan(self.BLUEPRINTS[bp_id], c).record()["steps"][0]
+
+    def assert_as_before(self, c):
+        for bp_id, bp in self.BLUEPRINTS.items():
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(bp, c).record(), sm.plan(plain_swap_only(bp), c).record())
+
+    # --- baselines ---
+
+    def test_blocked_omens_plan_as_before_baseline(self):
+        for prefixes, suffixes in ((["p1", "a"], ["b"]), (["a", "b"], ["t2"]), (["p1"], ["a", "b", "c"]),
+                                   (["p1", "a"], ["t2", "b"])):
+            c = self.ring(prefixes, suffixes, blocked=frozenset({SIN_CRY, DEX_CRY}))
+            with self.subTest(item=(prefixes, suffixes)):
+                self.assert_as_before(c)
+        # pinned: the chaos reroll's lowest loss, as it was recorded
+        got = self.first(REROLL, self.ring(["p1", "a"], ["b"], blocked=frozenset({SIN_CRY, DEX_CRY})))
+        self.assertEqual((got["currency"], got["omens"], got["certain"], got["placed"]),
+                         (HYSTERIA, [], False, "lowest-loss"))
+        # and a route that adds takes no swap there
+        got = self.first("rare-clean-then-slam", self.ring(["p1", "a"], ["b"], blocked=frozenset({SIN_CRY, DEX_CRY})))
+        self.assertNotEqual(got["currency"], HYSTERIA)
+
+    def test_one_plain_alternative_plans_as_before_baseline(self):
+        c = self.ring(["p1", "a"], ["b"])
+        reroll = plain_swap_only(sm.REROLL_BLUEPRINTS[REROLL])
+        got = sm.plan(reroll, c).record()["steps"][0]
+        self.assertEqual((got["currency"], got["omens"], got["certain"], got["placed"]),
+                         (HYSTERIA, [], False, "lowest-loss"))
+        clean = plain_swap_only(sm.BLUEPRINTS["rare-clean-then-slam"])
+        self.assertNotIn(HYSTERIA, json.dumps(sm.plan(clean, c).record()))
+
+    def test_targets_on_both_sides_take_no_omen_baseline(self):
+        c = self.ring(["p1", "a"], ["t2", "b"])
+        _, got = self.swap(c)
+        self.assertEqual(got.omens, [])
+        for bp_id in V2 + [REROLL]:
+            with self.subTest(blueprint=bp_id):
+                self.assertEqual(sm.plan(self.BLUEPRINTS[bp_id], c).record(),
+                                 sm.plan(plain_swap_only(self.BLUEPRINTS[bp_id]), c).record())
+        # control: with the prefix target gone the prefixes are safe
+        self.assertEqual(self.swap(self.ring(["c", "a"], ["t2", "b"]))[1].omens, [SIN_CRY])
+
+    # --- targets ---
+
+    def test_the_omen_on_the_targets_own_side(self):
+        c = self.ring(["p1", "a"], ["b"])
+        for bp_id in V2[:2] + V2[3:] + [REROLL]:
+            with self.subTest(blueprint=bp_id):
+                got = self.first(bp_id, c)
+                self.assertEqual((got["side"], got["currency"], got["omens"], got["certain"], got["placed"]),
+                                 ("suffix", HYSTERIA, [DEX_CRY], True, "certain"))
+        # the throwaway suffix goes, whatever the listing order, and the
+        # target lands beside what stays
+        st, choice = self.swap(c)
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([m.alias for m in after.item.prefix], ["p1", "a"])
+        self.assertEqual([m.alias for m in after.item.suffix], ["s1"])
+
+    def test_the_omen_on_the_other_side_keeps_the_landing_side(self):
+        c = self.ring(["a", "b"], ["t2"])
+        st, choice = self.swap(c)
+        self.assertEqual((choice.side, choice.omens), ("suffix", [SIN_CRY]))
+        after = sm.apply_hit(st, choice)
+        self.assertEqual([m.alias for m in after.item.prefix], ["b"])
+        self.assertEqual([m.alias for m in after.item.suffix], ["t2", "s1"])
+        got = self.first("rare-clean-then-slam", c)
+        self.assertEqual((got["side"], got["omens"], got["certain"]), ("suffix", [SIN_CRY], True))
+
+    def test_the_plain_swap_where_it_is_safe(self):
+        # nothing wanted at risk, or the target's side full of throwaways
+        for prefixes, suffixes in ((["a"], ["b"]), (["p1"], ["a", "b", "c"]), (["p1*", "a"], ["b"])):
+            with self.subTest(item=(prefixes, suffixes)):
+                _, choice = self.swap(self.ring(prefixes, suffixes))
+                self.assertEqual(choice.omens, [])
+                self.assertEqual(self.first("rare-clean-then-slam", self.ring(prefixes, suffixes))["omens"], [])
+
+    def test_the_other_side_needs_room_on_the_targets_side(self):
+        # the suffixes are full of a target and throwaways, so the removal
+        # must make room there and no omen makes it certain
+        full = self.ring(["a", "b"], ["t2", "c", "d"])
+        st, choice = self.swap(full)
+        self.assertEqual(choice.omens, [])
+        got, why = sm.swap_fit(st, self.REGEN, "prefix")
+        self.assertIsNone(got)
+        self.assertIn("no free slot where its modifier lands", why)
+        # control: a free suffix, and the prefixes are safe
+        self.assertEqual(self.swap(self.ring(["a", "b"], ["t2", "c"]))[1].omens, [SIN_CRY])
+
+    def test_nothing_to_take_is_no_swap(self):
+        st, choice = self.swap(self.ring(["p1*"], []))
+        self.assertIsInstance(choice, str)
+        self.assertIn("no modifier it may remove", choice)
+        # and an empty or fractured side is not safe
+        c = self.ring(["p1", "a"], ["b*"])
+        st, choice = self.swap(c)
+        self.assertIsNone(sm.swap_fit(st, self.REGEN, "suffix")[0])
+        self.assertEqual(choice.omens, [])
+
+    def test_an_awaited_target_takes_the_swap_only_where_it_is_certain(self):
+        # a Forgemark on the item awaits the target: no lowest loss, but the
+        # omen's certain swap is taken, and leaves the mark alone
+        # (the bone blocked: with it the plain swap is certain once an
+        # unrevealed modifier fills the suffixes)
+        held = sm.State.from_case(self.ring(["p1", "a"], ["b", "m#"], marks=True, last_resort=True,
+                                            blocked=frozenset({"desecrate"})))
+        bp = sm.REROLL_BLUEPRINTS[REROLL]
+        held.item.suffix[1].grade = "perfect"
+        held.targets = tuple(dataclasses.replace(t, forge_pool=sm.FORGE_GRADES) if t.alias == "s1" else t
+                             for t in held.targets)
+        if "s1" not in sm.awaited(held):
+            self.fail(f"the mark does not await the target: {sm.awaited(held)}")
+        self.assertEqual(sm.swap_spot(held, bp), 0)
+        self.assertIsNone(sm.swap_spot(held, plain_swap_only(bp)))
+        blocked = copy.deepcopy(held)
+        blocked.blocked |= {SIN_CRY, DEX_CRY}
+        self.assertIsNone(sm.swap_spot(blocked, bp))
+
+    def test_a_mark_on_the_omens_side_counts(self):
+        st, choice = self.swap(self.ring(["p1", "a"], ["b", "m#"]))
+        self.assertEqual(choice.omens, [DEX_CRY])
+        self.assertEqual(sm.mark_loss(st, choice), (1, 2))
+        # one on the side the omen excludes is out of the removal's reach
+        st, choice = self.swap(self.ring(["p1", "m#"], ["b"]))
+        self.assertEqual(choice.omens, [DEX_CRY])
+        self.assertEqual(sm.mark_loss(st, choice), (0, 1))
+
+    def test_a_forced_conflict_on_the_excluded_side_is_refused(self):
+        c = self.ring(["p1", "a"], ["b"], conflict="forced")
+        c.item.prefix[1].family = "fam-s1"
+        st, choice = self.swap(c)
+        # the plain swap takes the conflicting prefix for certain
+        self.assertEqual((choice.omens, [m.alias for _, m in sm.swap_fit(st, self.REGEN)[0].at_risk]), ([], ["a"]))
+        got, why = sm.swap_fit(st, self.REGEN, "suffix")
+        self.assertIsNone(got)
+        self.assertIn("excludes", why)
+        self.assertIsNotNone(sm.swap_fit(st, self.REGEN, "prefix")[0])
+        # `refused` refuses both alternatives
+        st, choice = self.swap(with_changes(c, conflict="refused"))
+        self.assertIsInstance(choice, str)
+        self.assertEqual([sm.swap_fit(st, self.REGEN, s)[0] for s in (None,) + sm.SIDES], [None] * 3)
+
+    def test_a_currency_the_omens_do_not_name_takes_none(self):
+        c = self.ring(["p1", "a"], ["b"])
+        liquid = dataclasses.replace(self.REGEN, swap="liquid-guilt", swap_kind="liquid-emotion")
+        c.targets = c.targets[:-1] + (liquid,)
+        self.assertEqual(self.swap(c)[1].omens, [])
+        self.assert_as_before(c)
+        # control: an alloy is named by them
+        c.targets = c.targets[:-1] + (dataclasses.replace(self.REGEN, swap="swift-alloy", swap_kind="alloy"),)
+        self.assertEqual(self.swap(c)[1].omens, [DEX_CRY])
+
+    def test_one_blocked_omen_leaves_the_other(self):
+        # both sides safe one at a time: the target's own side comes first
+        c = self.ring(["p1", "a"], ["b"], blocked=frozenset({DEX_CRY}))
+        self.assertEqual(self.swap(c)[1].omens, [])
+        c = self.ring(["a"], ["t2"], blocked=frozenset({DEX_CRY}))
+        self.assertEqual(self.swap(c)[1].omens, [SIN_CRY])
+
+    def test_an_omen_swap_is_checked_like_any_projected_step(self):
+        c = self.ring(["a", "b"], ["t2"])
+        step = sm.plan(sm.BLUEPRINTS["rare-clean-then-slam"], c).steps[0]
+        self.assertEqual(sm.omen_problems(step), [])
+        # controls: an omen that makes nothing certain, and another family's
+        wrong = copy.deepcopy(step)
+        wrong.record["certain"] = False
+        self.assertTrue(sm.omen_problems(wrong))
+        wrong = copy.deepcopy(step)
+        wrong.record["omens"] = [SIN_ANN]
+        self.assertTrue(sm.omen_problems(wrong))
 
 
 # --- a flux in state order (spec § "A flux in state order") ------------------
@@ -2446,7 +2690,7 @@ class SplitRemoval(unittest.TestCase):
                 continue
             for bp_id in (REROLL, FRACTURE_FIRST):
                 records.append((case_id, bp_id, sm.plan(sm.REROLL_BLUEPRINTS[bp_id], c).reroll_record()))
-        self.assertEqual(len(records), 14)
+        self.assertEqual(len(records), 20)
         for c, bp_id, route in every_route():
             records.append((c.id, bp_id, route.record()))
         records.append(("reroll-safe-swap blocked", REROLL,
@@ -2888,14 +3132,22 @@ class Marks(unittest.TestCase):
         self.assertFalse(any(m.crafted for m in marked.item.mods()))
         self.assertIsNotNone(sm.swap_fit(marked, sm.swap_target(marked))[0])
         # no retry, no mark: the essence blocked, and a route that would
-        # never place the swap (a target at risk, no certain state)
+        # never place the swap (a target at risk, no certain state, both
+        # Crystallisation omens blocked)
         self.assertNotIn("mark", marks_goals(bp.id, with_changes(c, blocked=frozenset({HYSTERIA}))))
         risky = copy.deepcopy(c)
         risky.item.prefix = [sm.Mod("p1", "target", level=60)]
         risky.targets = (sm.Target("p1", "prefix", "base", None),) + c.targets
-        self.assertNotIn("mark", marks_goals(bp.id, risky))
+        no_omen = with_changes(risky, blocked=frozenset({SIN_CRY, DEX_CRY}))
+        self.assertNotIn("mark", marks_goals(bp.id, no_omen))
         # the chaos reroll takes a lowest-loss swap, so it marks there
-        self.assertEqual(marks_goals(REROLL, risky)[0], "mark")
+        self.assertEqual(marks_goals(REROLL, no_omen)[0], "mark")
+        # with Omen of Dextral Crystallisation the swap may take the mark
+        # alone: a certain state, so the retry is there on either route
+        self.assertEqual(marks_goals(bp.id, risky)[0], "mark")
+        retried = sm.plan(bp, risky).steps[1].record
+        self.assertEqual((retried["omens"], retried["certain"], retried["mark_loss"]),
+                         ([DEX_CRY], True, {"marks": 1, "of": 1}))
         # an ordinary modifier is never marked
         plain = copy.deepcopy(c)
         plain.item.suffix[0].crafted = False

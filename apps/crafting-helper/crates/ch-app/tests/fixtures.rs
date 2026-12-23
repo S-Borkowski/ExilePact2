@@ -530,7 +530,8 @@ fn main_views() -> Vec<(&'static str, View)> {
     ));
     // A better route while guiding (since 1.0.2): the quiver's slam on the
     // Chaos reroll landed Accuracy, the harder of its two aims, and a route
-    // from the quiver now is more likely than finishing the reroll.
+    // from the quiver now is more likely than finishing the reroll. One omen
+    // is blocked: with it the reroll swaps rather than slams there.
     let shell = FakeShell::default();
     let app = start(&tmp.path().join("better-route"), &shell);
     app.grab_text(Some(&better_route_quiver()));
@@ -539,6 +540,7 @@ fn main_views() -> Vec<(&'static str, View)> {
         .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
         .collect();
     app.set_targets(&list);
+    app.set_craft_blocked(&lines(&NO_SAFE_SWAP));
     app.choose_route("chaos-reroll");
     app.accept_craft();
     out.push((
@@ -1050,6 +1052,7 @@ fn main_views() -> Vec<(&'static str, View)> {
         &BETTER_ROUTE_TARGETS,
         "chaos-reroll",
     );
+    app.set_craft_blocked(&lines(&NO_SAFE_SWAP));
     app.accept_craft();
     out.push((
         "cost-better-route",
@@ -1177,6 +1180,11 @@ fn destructive_boots_targets() -> Vec<ch_app::ch_engine::Target> {
         Target::flexible("suffix-to-lightning-resistance"),
     ]
 }
+
+/// Blocked for the quiver's craft: since 1.0.7 the Chaos reroll would use
+/// Essence of Hysteria with this omen there, in place of the slam that lands
+/// Accuracy (`tests/better_route.rs`).
+const NO_SAFE_SWAP: [&str; 1] = ["omen-of-sinistral-crystallisation"];
 
 /// The quiver the better-route views guide the Chaos reroll on
 /// (`tests/items/quiver-better-route.txt`, constructed): `ch-engine`'s

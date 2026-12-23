@@ -697,7 +697,8 @@ The codex adds that a Crystallisation omen for the other side cannot make
 room on a full side: the essence still needs room on its own side, so the
 three-and-three cap holds (label: community guide;
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#caveats,
-read 2026-10-30). The helper's essence-swap rule already refuses a swap with
+read 2026-10-30). The simulator refused that craft in 100 of 100 tries (see
+Omen of Sinistral Crystallisation). The helper's essence-swap rule already refuses a swap with
 no room for the essence's modifier. Its 0.5 values for Perfect Essence of
 Battle (+3 on two-handed melee weapons and crossbows, +2 on one-handed
 weapons and bows) agree with the data, but it calls that modifier a prefix,
@@ -924,8 +925,21 @@ under Out of scope.
 ### Omen of Whittling
 
 The next Chaos Orb removes the lowest-level modifier on the item instead of a
-random one. Players use it to replace a known weak modifier. How it breaks a
-tie between equal levels is not stated (see Gaps).
+random one. Players use it to replace a known weak modifier.
+
+"Lowest-level" is the modifier's level, not its tier: on 200 rings whose one
+lowest-level modifier was not their one worst-tier modifier, the lowest level
+went 197 times and the worst tier never (3 tries were not readable). A
+fractured lowest modifier is left and the next lowest goes (200 of 200). When
+two tie for the lowest, one of them goes at random: 102 and 97 of 200, 1 not
+readable. With Omen of Dextral Erasure on the same Chaos Orb both omens apply:
+the lowest-level suffix went in 199 of the 199 readable tries of 200, though
+in only 112 of them was it the lowest on the item. Omen of Sinistral Erasure
+was not tried beside it
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23). What
+Whittling takes beside a Forgemark or Bloodmark was not tried
+(`whittling-beside-mark`).
 
 Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
 
@@ -1016,8 +1030,20 @@ https://pathofexile2.wiki.fextralife.com/Patch_Notes_040, fetched 2026-10-29
 ### Omen of Catalysing Exaltation
 
 The next Exalted Orb spends all of the item's catalyst quality to raise the
-chance of a modifier of the kind that quality favours. How much the chance
-rises per point is not stated (see Gaps).
+chance of a modifier of the kind that quality favours.
+
+At 20% quality a modifier of the favoured kind has five times its usual
+weight. On a rare ring with no modifiers a plain Exalted Orb, 1,500 tries
+each, gave life 12.8% without the omen and 45.4% with it, and mana 17.1% and
+51.0%; a Greater one, 6,000 tries each, gave life 10.1% and 35.5% (a factor of
+4.9) and a Perfect one 6.4% and 25.8% (5.1). The quality is gone afterwards,
+hit or miss. With Omen of Sinistral Exaltation on the same orb both omens
+apply: all 300 tries landed on a prefix, and 118 of them were life modifiers
+(39.4% expected with the favour, 11.5% without)
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23). The site's formula reads 1 + 0.2 for each point up to
+20%, then 0.12 for each point above, 7.4 times at 40%: a reading, no other
+quality was counted.
 
 The codex sizes it: the favoured kind's weight is about five times its
 usual at 20% catalyst quality and about seven and a half times at 40%, and
@@ -1025,7 +1051,8 @@ usual at 20% catalyst quality and about seven and a half times at 40%, and
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens,
 read 2026-10-30). It also says the quality keeps its value after a slam
 that misses, which disagrees with poe2db's text that the omen spends all
-of it; the helper follows poe2db and counts no favour in its odds (label: not
+of it and with the simulator above, where a miss spends it too; the helper
+follows poe2db and counts no favour in its odds (label: not
 established; poe2db, fetched 2026-10-28, against the codex
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tags,
 read 2026-10-30).
@@ -1069,6 +1096,16 @@ text and call it a change of description only, so it worked with them before
 (label: documented; https://pathofexile2.com/community/post/683, posted
 2026-12-08, read 2026-12-17).
 
+It acts on every special essence as on a Perfect one. Essence of Hysteria on a
+ring with two prefixes and two suffixes, 200 tries each: 107 prefixes and 93
+suffixes went with no omen, 200 prefixes and no suffix with this one. Every
+Perfect essence, Essence of Delirium, Horror, Insanity, the Abyss and the
+Breach, and all 13 alloys kept to the omen's side in each of 60 tries. With
+the added modifier's own side full, an omen for the other side is refused (100
+of 100). The site offers no omen for a liquid emotion, which is a reading, not
+a count (label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
+
 Source: https://poe2db.tw/us/Omen, fetched 2026-12-17
 
 ### Omen of Dextral Crystallisation
@@ -1077,6 +1114,12 @@ The next alloy, Perfect essence or corrupted essence removes only a suffix;
 alloys are named since 1.0, as for the Sinistral one (label: documented;
 https://pathofexile2.com/community/post/683, posted 2026-12-08, read
 2026-12-17).
+
+With it Essence of Hysteria took no prefix and 200 suffixes in 200 tries on
+the same ring, also with three suffixes on it, the side its modifier lands on
+(100 of 100); the other essences and the alloys as for the Sinistral one
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
 
 Source: https://poe2db.tw/us/Omen, fetched 2026-12-17
 
@@ -1389,9 +1432,17 @@ Catalysts drop from Breach. Each adds quality to a ring or amulet (the plain
 ones) or to a jewel (the Refined ones) that strengthens one kind of modifier,
 and replaces any other quality type already on the item. Essence of the Breach
 raises the cap on jewellery quality; Omen of Catalysing Exaltation spends the
-quality to favour that kind on the next Exalted Orb. How much quality one
-catalyst adds and how quality scales a modifier are not stated (see Gaps).
+quality to favour that kind on the next Exalted Orb. How quality scales a
+modifier's values is not stated (see Gaps).
 One entry per family; each family has a plain and a Refined version.
+
+The quality a catalyst gives falls as the item level rises. Flesh Catalysts
+taking a ring from 0% to 20%, the mean of 200 runs: 1.0 at item level 1, 2.0
+at 20, 3.0 at 40, 7.0 at 60, 10.0 at 75, 16.8 at 82 and 16.9 at 100. At the top
+one adds 1%, and 2% about one time in five. Only those seven item levels and
+that one catalyst were counted
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
 
 The codex says that in 0.5 catalysts come only from the Genesis Tree, not
 from Breach as above, and gives the quality caps: 20% normally, 50% on a
@@ -2176,11 +2227,13 @@ a better source or measures it in the game.
   gives the split. See Item basics.
 - **Omen stacking and slot edge cases.** Whether Omen of Greater Exaltation
   with a Sinistral or Dextral Exaltation omen adds two modifiers of that
-  side, whether Greater Exaltation needs two free slots, whether an Exalted
-  Orb lands on the open side when the other is full, and whether whittling
-  picks by modifier level are not established (community guides or inference
+  side, whether Greater Exaltation needs two free slots, and whether an
+  Exalted Orb lands on the open side when the other is full are not
+  established (community guides or inference
   only). They are labelled, with their sources, in
-  `docs/models/crafting-slots-spec.md`. That a fractured modifier is never
+  `docs/models/crafting-slots-spec.md`. That Whittling picks by modifier level
+  was answered in the simulator on 2026-12-23 (see Omen of Whittling). That a
+  fractured modifier is never
   removed is documented since 1.0 (https://poe2db.tw/us/Keywords, fetched
   2026-12-17).
 - **Omen of Recombination**: listed with no effect text on poe2db. A
@@ -2197,8 +2250,9 @@ a better source or measures it in the game.
 - **Which essences are "corrupted".** The Crystallisation omens name them;
   the essence page does not label any. Essence of the Abyss is one (poe2db's
   Essence of the Abyss page, fetched 2026-10-30, gives its type).
-  Hysteria, Delirium, Horror, Insanity and the Breach, the other single-tier
-  ones, are the likely rest of the set, not checked.
+  Answered in the simulator (2026-12-23): Hysteria, Delirium, Horror, Insanity
+  and the Breach, the other single-tier ones, obey the omens too (see Omen of
+  Sinistral Crystallisation).
 - **Essence of the Abyss** (answered 2026-12-21). The next desecration
   always replaces the mark with an unrevealed modifier of a higher tier
   (https://poe2db.tw/us/Keywords, 2026-12-17). The last open point, whether
@@ -2224,10 +2278,11 @@ a better source or measures it in the game.
   this list on 2026-12-22: the owner's sword shows it.
 - **Homogenising omens**: what "the same type" matches (family, tag group).
 - **Omen of Whittling**: a fractured modifier is never removed (label:
-  documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Still
-  open: how a tie between equal-level modifiers is broken, whether Whittling
-  takes the next-lowest modifier when the lowest is fractured, and whether a
-  desecrated modifier can be its target.
+  documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Answered in
+  the simulator (2026-12-23; see Omen of Whittling): it picks by modifier
+  level, a tie is broken at random, and a fractured lowest one is passed over
+  for the next. Still open: whether a desecrated modifier can be its target,
+  and what it takes beside a mark.
 - **Divine Orb** on fractured and desecrated modifiers, answered in part:
   the codex
   (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#fracture,
@@ -2237,9 +2292,12 @@ a better source or measures it in the game.
 - **Mirror of Kalandra**: that a mirrored item is locked is long-standing
   knowledge, not stated on the page.
 - **Shards**: how many combine into a whole orb.
-- **Catalysts**: quality added per catalyst, the normal cap, and how quality
-  scales the favoured modifiers; how much Catalysing Exaltation raises the
-  chance. Answered in part by the codex
+- **Catalysts**: how quality scales the favoured modifiers' values. The
+  quality one catalyst adds and Catalysing Exaltation's favour at 20% quality
+  were answered in the simulator on 2026-12-23 (see Catalysts and Omen of
+  Catalysing Exaltation); other catalysts, other item levels and the favour at
+  other qualities were not counted. The caps, and the favour before that, are
+  the codex's
   (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#quality
   and its #omens section, read 2026-10-30): a 20% normal cap (50% on a
   Breach Ring, 65% with Genesis Tree nodes) and a favour of about five
@@ -2248,8 +2306,7 @@ a better source or measures it in the game.
   before), leaving out quality granted by another source
   (https://pathofexile2.com/community/post/683, read 2026-12-17). Whether
   the Genesis Tree's extra counts as the item's own quality was not read, so
-  whether 65% still holds is not established. Quality per catalyst,
-  and how quality scales a modifier's values, are still open.
+  whether 65% still holds is not established.
 - **Fluxes**: how a converted resistance's tier and value map onto the new
   element, except a Void Flux's tier on a cold resistance
   (`void-flux-cold-tiers`, the simulator's reading, 2026-12-21), and whether

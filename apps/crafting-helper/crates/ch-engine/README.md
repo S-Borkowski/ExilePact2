@@ -455,13 +455,25 @@ engine computes the same numbers and picks the same steps.
   chosen alternative is a Perfect or special essence (`Effect::Swap`)
   fits on a Rare when its `essence` binding (made on a Rare for such a
   step) names a missing target the essence adds at its floor, the
-  removal's side holds a removable modifier, and the target's side has
-  room once it is gone. The removal's side is the Crystallisation omen's;
+  removal's side holds a modifier it may take (none is no swap, since
+  1.0.7), and the target's side has room once it is gone: an omen for the
+  other side does not fit while the target's side is full. The removal's side is the Crystallisation omen's;
   with none, the essence modifier's side when it is full
   (`essence-full-side-removal`); otherwise either. Its projection takes
   the first removable non-target on that side, fillers last (`swap_takes`),
-  and places the target. Alloys and liquid emotions stay listed-order
-  only.
+  and places the target. A state-ordered `swap` step offers every swap
+  currency, alloys and liquid emotions too.
+- **The safe side** (`side = "safe"`, since 1.0.7): `reroll::safe_side`
+  picks the side a Crystallisation omen keeps the removal to, the target's
+  when that takes something and can take no target, else the other one's when
+  that does and the target's side has a free slot, else the target's. It is
+  the omen's side alone (`ChosenAction.side`); the modifier lands on the
+  target's (`StepView.side`). A `swap` step lists the plain currency, then
+  the same one with `side-omen`, and takes the first whose removal is
+  certain, else the first that fits; an omen that leaves a target at risk is
+  so never chosen over the plain swap. The odds basis names
+  `crystallisation-special-essences` when a special essence goes with an
+  omen.
 - **Fitting**: an Exalted Orb without a side omen is passed over while both
   sides are open and one is reserved; a side Exaltation omen on an exalt
   whose other side is full is left out rather than named (above), so a
@@ -811,6 +823,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test rules
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fracture
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test rules_1_0
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test crystallised_swap
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test seeds_guides
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test relax
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test blocker
@@ -1048,8 +1061,14 @@ route but `fractured-essence-swap`, over constructed rings in
 removal is certain, an adding route (`rare-clean-then-slam`, and
 `magic-augment-essence` once the essence made the ring rare) takes no
 swap that may remove a target, the chaos reroll keeps its lowest-loss
-swap, and no swap is taken beside a crafted modifier, each beside its
-baselines.
+swap with both Crystallisation omens blocked or a target on both sides, and
+no swap is taken beside a crafted modifier, each beside its baselines.
+`tests/crystallised_swap.rs` (1.0.7) covers the swap with a
+Crystallisation omen over `tests/items/crystallised/` and the reroll cases'
+rings: the omen on the target's side and on the other one, its uses and
+cost, the unproven fact in the odds basis, `fractured-essence-swap` with a
+Perfect essence, and what must not change: both omens blocked, a blueprint
+copy with the plain alternative alone, and a target on both sides.
 `tests/limits_flux.rs` (1.0.2) covers the fluxes in state order over
 constructed rings in `tests/items/limits/` and a test copy of
 `rare-clean-then-slam` with the `flux` step: a certain Blazing Flux on one

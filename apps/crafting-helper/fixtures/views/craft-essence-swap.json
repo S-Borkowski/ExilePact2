@@ -1824,7 +1824,7 @@
           },
           {
             "blueprint": "essence-desecrate-double-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
             "number": 3,
             "recommended": false
@@ -1838,7 +1838,7 @@
           },
           {
             "blueprint": "rare-clean-then-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
             "number": 5,
             "recommended": false
@@ -1926,7 +1926,7 @@
           },
           {
             "blueprint": "essence-desecrate-double-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
             "number": 3,
             "recommended": false
@@ -1940,7 +1940,7 @@
           },
           {
             "blueprint": "rare-clean-then-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
             "number": 5,
             "recommended": false

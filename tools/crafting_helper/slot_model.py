@@ -82,7 +82,12 @@ What is here:
   (absent: it shares none), an abstract tag as any other target's: the forge
   cannot give the target beside a modifier of it, so the one such suffix is
   the one marked, and one the mark cannot take off leaves no route
-  (`bloodforged_family_problem`).
+  (`bloodforged_family_problem`);
+- new for 1.0.7, the safe swap with a Crystallisation omen (`SWAP_STEP`'s
+  second action and its side rule `safe`, `swap_safe_side`; the spec's "Safe
+  swaps", "With a Crystallisation omen"): named where only the omen keeps
+  the removal off every target, the target still landing on its own side,
+  held to the engine through `reroll-cases.json`.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -220,6 +225,8 @@ SIDE_OMENS = {
     "exalt": {PREFIX: "omen-of-sinistral-exaltation", SUFFIX: "omen-of-dextral-exaltation"},
     "annul": {PREFIX: "omen-of-sinistral-annulment", SUFFIX: "omen-of-dextral-annulment"},
     "desecrate": {PREFIX: "omen-of-sinistral-necromancy", SUFFIX: "omen-of-dextral-necromancy"},
+    # the side its removal comes from, not the side its modifier lands on
+    "swap": {PREFIX: "omen-of-sinistral-crystallisation", SUFFIX: "omen-of-dextral-crystallisation"},
 }
 REMOVALS = ("remove-unwanted", "remove-desecrated", "remove-down")
 # A desecrated modifier's lord to the omen that guarantees one of its
@@ -885,10 +892,11 @@ CLASS_FACTS = ("jawbone-new-weapons", "rare-jewel-two-two")
 # The safe swap (spec § "Safe swaps"): a target's swap currency placed where
 # its removal is safest, not by file order. Since 1.0.2 every state-ordered
 # blueprint but `fractured-essence-swap` carries it, after its `remove` step,
-# with the facts the chaos reroll names for it.
-SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
+# with the facts the chaos reroll names for it. Since 2026-12-23 it may go
+# with the Crystallisation omen of the safe side (§ "Side rules").
+SWAP_STEP = Step("swap", "add-wanted", side="safe", actions=(Action(SWAP), Action(SWAP, ("side-omen",))))
 SWAP_FACTS = ("removal-equally-likely", "essence-full-side-removal", "family-excludes",
-              "swap-family-refused", "crafted-second-refused")
+              "swap-family-refused", "crafted-second-refused", "crystallisation-special-essences")
 # A flux in state order (spec § "A flux in state order"): one `convert` step,
 # the four fluxes, listed before the `remove` (`remove-down`) step. Since
 # 1.0.3 a Void Flux on a cold resistance counts the chaos tier it makes
@@ -1029,6 +1037,7 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "open-side-landing", "omens-active-before-use", "removal-equally-likely",
     "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
     "chaos-replacement-side", "swap-family-refused", "crafted-second-refused",
+    "crystallisation-special-essences",
     "rare-jewel-two-two", "jawbone-new-weapons",
 ) + FLUX_FACTS
 FRACTURE_FACTS = (
@@ -1201,11 +1210,14 @@ class SwapFit:
     forced: object = None
 
 
-def swap_fit(state, target):
+def swap_fit(state, target, side=None):
     """(SwapFit, "") when the target's swap currency fits the item as it
     stands, else (None, why) (spec § "Swap currency and modifier
-    conflicts")."""
+    conflicts"); with `side`, the currency goes with that side's
+    Crystallisation omen, which keeps its removal there."""
     item = state.item
+    if side is not None and target.swap_kind == "liquid-emotion":
+        return None, "the Crystallisation omens do not name a liquid emotion"
     if item.rarity != "rare":
         return None, "needs a rare item"
     crafted = next((m for m in item.mods() if m.crafted), None)
@@ -1222,25 +1234,47 @@ def swap_fit(state, target):
         alias = conflicts[0][1].alias
         return None, (f"refused while {alias} shares its family: remove {alias} first "
                       "(`swap-family-refused`, simulator (Craft of Exile 2), not measured in game)")
+    free = rare_cap(state, target.side) - len(item.side(target.side))
     if conflicts:
         at_risk = tuple(conflicts)
         forced = conflicts[0][1]
+        comes_from = conflicts[0][0]
+        if side is not None and comes_from != side:
+            return None, (f"refused: {forced.alias} shares its family on the side its Crystallisation omen "
+                          "excludes (`swap-family-refused`, simulator (Craft of Exile 2), not measured in game)")
     else:
-        full = rare_cap(state, target.side) - len(item.side(target.side)) <= 0
-        sides = [target.side] if full else list(SIDES)
-        at_risk = tuple((s, m) for s, m in item.placed() if s in sides and not m.fractured)
+        # the omen's side; with none the target's when it is full, else either
+        comes_from = side or (target.side if free <= 0 else None)
+        at_risk = tuple((s, m) for s, m in item.placed() if comes_from in (None, s) and not m.fractured)
         forced = None
         if not at_risk:
-            return None, ("no modifier it may remove: every modifier on its full side is fractured "
-                          "(`essence-full-side-removal`)")
-    # A random removal comes from the full side when the target's side is
-    # full, so its modifier always has room; a forced one frees a slot there
-    # only when the conflicting modifier is on that side.
-    if forced is not None:
-        free = rare_cap(state, target.side) - len(item.side(target.side))
-        if free + (1 if conflicts[0][0] == target.side else 0) <= 0:
-            return None, "no free slot where its modifier lands"
+            return None, ("no modifier it may remove: every modifier on the side its removal comes from is "
+                          "fractured, or there is none (`essence-full-side-removal`)")
+    # A removal from the target's full side makes the room its modifier needs;
+    # one from the other side, by an omen or forced, does not.
+    if free <= 0 and comes_from != target.side:
+        return None, "no free slot where its modifier lands"
     return SwapFit(target, at_risk, forced), ""
+
+
+def choice_swap_fit(state, choice):
+    """The SwapFit of the swap a Choice takes, by the omen it names."""
+    side = next((omen_side(o) for o in choice.omens if o in SIDE_OMENS["swap"].values()), None)
+    return swap_fit(state, swap_target(state), side)[0]
+
+
+def swap_safe_side(state):
+    """The side rule `safe` (spec § "Side rules"): the swap target's side when
+    a removal kept there takes something and no target, else the other side
+    when that one is so and the target's side has room, else the target's."""
+    t = swap_target(state)
+    if t is None:
+        return None
+    for s in (t.side, other(t.side)):
+        got, _ = swap_fit(state, t, s)
+        if got is not None and swap_loss(got)[0] == 0:
+            return s
+    return t.side
 
 
 def swap_loss(fit_):
@@ -1456,6 +1490,8 @@ def resolve_side(state, step, acc):
         return _first_target_side(missing(state), [s for s in blocked if deficit[s] == best])
     if rule == "to-mark":
         return SUFFIX if suffix_to_mark(state) else None
+    if rule == "safe":
+        return swap_safe_side(state)
     if rule == "unwanted":
         # a side holding a removable non-target: first one whose unfractured
         # modifiers are all non-targets, then the one with more removable
@@ -1565,7 +1601,7 @@ def mark_loss(state, choice):
     if k == "annul":
         risk = at_risk(state, choice.action.currency, choice.omens)
     elif k == "swap":
-        risk = swap_fit(state, swap_target(state))[0].at_risk
+        risk = choice_swap_fit(state, choice).at_risk
     elif k == "chaos" and WHITTLING not in choice.omens:
         risk = unfractured(state)
     else:
@@ -1616,7 +1652,7 @@ def sides_to_save(state, acc, upcoming):
         return sorted(blocked, key=lambda s: s != first)
     if upcoming.step.goal == "remove-unwanted" and not removal_certain(state, upcoming):
         return [upcoming.side]
-    if upcoming.kind == "swap" and swap_loss(swap_fit(state, swap_target(state))[0])[0]:
+    if upcoming.kind == "swap" and swap_loss(choice_swap_fit(state, upcoming))[0]:
         return [s for s in blocked if s == swap_target(state).side]
     return []
 
@@ -1949,7 +1985,7 @@ def fit(state, step, side, index, acc):
         t = swap_target(state)
         if t is None:
             return None, "no missing target a swap currency it may use adds"
-        got, why = swap_fit(state, t)
+        got, why = swap_fit(state, t, side if omens else None)
         return (None, why) if got is None else (omens, "")
     if k == "chaos" and WHITTLING not in omens and step.goal == "add-wanted":
         # the plain Chaos Orb's add (spec § "Regal, Alchemy and Chaos in
@@ -2038,14 +2074,21 @@ def evaluate(state, step, acc, bp=None):
         if side is None:
             return "no side"
     whys = []
+    swaps = []
     for i, action in enumerate(step.actions):
         omens, why = fit(state, step, side, i, acc)
         if omens is not None:
             if action.currency == SWAP:
+                # the step's side is its target's, not its omen's
                 t = swap_target(state)
-                return Choice(step, t.side, action, omens, currency=t.swap)
+                swaps.append(Choice(step, t.side, action, omens, currency=t.swap))
+                continue
             return Choice(step, side, action, omens)
         whys.append(why)
+    if swaps:
+        # the first whose removal is certain, else the first that fits (spec
+        # § "Safe swaps", "With a Crystallisation omen")
+        return next((c for c in swaps if swap_loss(choice_swap_fit(state, c))[0] == 0), swaps[0])
     if whys and all(w == "blocked" for w in whys):
         return "every alternative blocked"
     return "no alternative fits: " + "; ".join(whys)
@@ -2174,8 +2217,10 @@ def swap_spot(state, bp):
     `reroll` step (§ "Safe swaps", "Only where it is certain") there is no
     lowest-loss fallback, and a state where an unrevealed desecrated
     modifier waits for the swap's target is no swap state. An awaited target
-    has no lowest-loss state either (spec § "The last-resort mark")."""
+    has no lowest-loss state either (spec § "The last-resort mark"). At each
+    state the swap is the alternative its step takes there."""
     rerolls = any(s.goal == "reroll" for s in bp.steps)
+    step = next(s for s in bp.steps if is_swap_step(s))
     certain = None
     best = None
     frontier = [(0, state)]
@@ -2184,7 +2229,8 @@ def swap_spot(state, bp):
         t = swap_target(st)
         if t is None:
             continue
-        got, _ = swap_fit(st, t)
+        swap = evaluate(st, step, accounting(st))
+        got = choice_swap_fit(st, swap) if isinstance(swap, Choice) else None
         if got is not None and not rerolls and any(
                 m.unrevealed and m.waits_for == t.alias for m in st.item.mods()):
             got = None
@@ -2285,7 +2331,7 @@ def apply_hit(state, choice):
                 break
         return new
     if k == "swap":
-        got, _ = swap_fit(state, swap_target(state))
+        got = choice_swap_fit(state, choice)
         s, taken = swap_takes(got)
         item.side(s).pop(state.item.side(s).index(taken))
         _place(new, target_by_alias(new, got.target.alias), crafted=True)
@@ -2402,7 +2448,7 @@ def _possible_takes(state, choice):
     order its one fixed take is chosen from (§ "Projection"); None for a
     removal whose take is fixed (a whittle, Omen of Light, a forced swap)."""
     if choice.kind == "swap":
-        got, _ = swap_fit(state, swap_target(state))
+        got = choice_swap_fit(state, choice)
         if got.forced is not None:
             return None
         ordered = take_order(got.at_risk)
@@ -2581,7 +2627,7 @@ def _record(state, choice, acc):
     elif choice.kind == "flux":
         rec["certain"] = flux_certain(state, choice.action.currency)
     elif choice.kind == "swap":
-        lost, _ = swap_loss(swap_fit(state, swap_target(state))[0])
+        lost, _ = swap_loss(choice_swap_fit(state, choice))
         rec["certain"] = lost == 0
         # why the swap was taken here (spec § "Safe swaps")
         rec["placed"] = "certain" if lost == 0 else "lowest-loss"
@@ -2680,8 +2726,12 @@ def omen_problems(pstep):
     problems = []
     sided = [o for o in omens if omen_side(o)]
     for o in sided:
-        if side is not None and omen_side(o) != side:
+        # a swap's side is where its modifier lands, its omen's where its
+        # removal comes from
+        if side is not None and omen_side(o) != side and k != "swap":
             problems.append(f"{o} restricts to the other side than {side}")
+        if k == "swap" and not rec["certain"]:
+            problems.append(f"{o} on a swap whose removal it does not make certain")
         family = next(f for f, m in SIDE_OMENS.items() if o in m.values())
         if family != k:
             problems.append(f"{o} does not go with {rec['currency']}")

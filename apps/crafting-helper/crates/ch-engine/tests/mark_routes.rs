@@ -285,12 +285,25 @@ fn a_missed_essence_suffix_is_marked_then_the_essence_is_used_again() {
         };
         assert!(basis.contains("swap-removal-takes-mark"), "{basis}");
     }
-    // Where the swap could take a target as well as the mark, only the chaos
-    // reroll uses it at all ("Safe swaps"), so on the others the freed place
-    // would serve no step.
+    // Beside a target the plain swap could take it as well as the mark. With
+    // Omen of Dextral Crystallisation (since 2026-12-23) the mark is all its
+    // removal can take: the swap is certain, and no mark is left to forge.
     let it = ring(&[P_MANA, S_CRAFTED]);
     let list = targets(&[(MANA, Some(5)), (REGEN, Some(2))]);
     for route in marked(&engine, &it, &list, &[]) {
+        assert_eq!(goals(&route), [Goal::Mark, Goal::AddWanted], "{}", route.blueprint);
+        let swap = &route.steps[1];
+        let omens = &swap.action.as_ref().unwrap().omens;
+        assert_eq!(omens, &["omen-of-dextral-crystallisation"], "{}", route.blueprint);
+        assert_eq!(swap.odds.as_ref().and_then(Odds::percent), Some(100.0));
+        let loss = swap.mark_loss.as_ref().expect("the swap takes the mark");
+        assert_eq!((loss.marks.len(), loss.of), (1, 1));
+    }
+    // With the omens blocked only the chaos reroll uses the swap at all
+    // ("Safe swaps"), so on the others the freed place would serve no step.
+    let omens = ["omen-of-sinistral-crystallisation", "omen-of-dextral-crystallisation"]
+        .map(String::from);
+    for route in marked(&engine, &it, &list, &omens) {
         if route.blueprint == "chaos-reroll" {
             assert_eq!(route.steps[0].goal, Goal::Mark);
             continue;

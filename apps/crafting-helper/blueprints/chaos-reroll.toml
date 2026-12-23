@@ -49,6 +49,7 @@ relies_on = [
     "omens-active-before-use",
     "removal-equally-likely",
     "essence-full-side-removal",
+    "crystallisation-special-essences",
     "family-excludes",
     "chaos-replacement-family",
     "chaos-replacement-side",
@@ -154,13 +155,22 @@ currency = "orb-of-annulment"
 # A target's swap currency (a Perfect or corrupted essence, an alloy or a
 # liquid emotion), placed where its removal is safe rather than by file
 # order (docs/models/crafting-slots-spec.md, "Safe swaps").
+# The plain currency where that is safe; else with the
+# Crystallisation omen of the side that holds something to take and no
+# target that can go (`side = "safe"` picks the omen's side; the modifier
+# lands on the target's).
 [[step]]
 id = "swap"
-say = "Use the target's swap currency where its removal takes no target"
+say = "Use the target's swap currency where its removal is safest, with a Crystallisation omen where only that keeps the removal off your targets"
 goal = "add-wanted"
+side = "safe"
 
 [[step.action]]
 currency = "swap"
+
+[[step.action]]
+currency = "swap"
+omens = ["side-omen"]
 
 # One unfractured modifier that is not a target: Chaos Orb until it is.
 [[step]]

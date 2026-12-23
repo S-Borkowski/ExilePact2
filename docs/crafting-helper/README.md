@@ -345,7 +345,9 @@ start from a bought base.
       it lands on is not counted, except a Void Flux's on a cold
       resistance (since 1.0.3, `void-flux-cold-tiers`).
     - A **Crystallisation omen** works with an alloy, so a route that uses
-      the two together no longer rests on an open question.
+      the two together no longer rests on an open question. Since 1.0.7 the
+      safe swap uses one with essences and alloys alike (*The safe swap*,
+      below).
     - Two routes are gone, because the game no longer allows their crafts:
       the gloves with critical damage, which no longer rolls on gloves, and
       the Time-Lost jewel with a larger radius.
@@ -420,7 +422,16 @@ start from a bought base.
       floor, the route places it where everything it can remove is
       unwanted, in place of the Chaos Orb loop there, or, with no such
       point, where the chance of losing a target is lowest, with the Risk
-      line. A currency is aimed only where the modifier data pairs it with
+      line. Since 1.0.7 it goes with **Omen of Sinistral or Dextral
+      Crystallisation** where the plain swap may take a target and the
+      omen's side holds something to take and no target that can go: the
+      omen keeps the removal there, the modifier still lands on its own
+      side, and nothing wanted is at risk. The step names both items, and
+      both count in the uses and the cost. The omen is used only where it
+      makes the removal certain; with a target that can go on each side, or
+      with a liquid emotion (the omens do not name them), the plain swap is
+      planned as before. Blocking the omen gives the route from before,
+      too. A currency is aimed only where the modifier data pairs it with
       the target's tier, and the data pairs the two only when their value
       ranges are equal. The Celestial Alloy adds a hybrid modifier, maximum
       Mana with one level of all Spell Skills, that no Staff or Wand tier
@@ -1862,6 +1873,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test reveal_odds  # a reveal's estimated chance against the model's cases, both orders
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test seeds_codex  # jewellery-catalyst-exalt: hit, miss, refused start
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test reroll  # the chaos reroll routes against the model's reroll cases, safe swaps, split removals
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test crystallised_swap  # the safe swap with a Crystallisation omen, and the plans it leaves alone
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test route_chance  # the route's chance and expected uses against the model's chains
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test conflicts  # a swap on its own family: refused as shipped, forced under a test value
 py -3 -m unittest tests.test_crafting_helper_slot_model                                # the slot model: its baselines, cases, invariants, reveal odds, reroll cases and route chains
@@ -2706,10 +2718,13 @@ release already exists, only its assets are replaced.
   carries the safe swap; the six that do not reroll take it only where
   its removal can take no target, and not where an unrevealed modifier
   waits for the same target. That is our rule on craft order, not a game
-  fact: on most items these routes add their targets as before and never
-  reach such a state. Where they do, its certainty rests on the side its
-  removal comes from (`essence-full-side-removal`, the simulator's
-  reading); a removal before it is split into outcomes by
+  fact. Since 1.0.7 the Crystallisation omens make such a state much more
+  common on these routes: one side with something to take and no target
+  that can go is enough. Its certainty rests on the side its
+  removal comes from (`essence-full-side-removal` without the omen, and
+  with it `side-crystallisation`, documented for a Perfect essence, and
+  `crystallisation-special-essences` for a special one, simulator (Craft of
+  Exile 2), not measured in game); a removal before it is split into outcomes by
   `removal-equally-likely` (not established); and the conflict and
   crafted-modifier refusals (`swap-family-refused`,
   `crafted-second-refused`) are the simulator's, as on the Chaos reroll
@@ -3036,8 +3051,9 @@ release already exists, only its assets are replaced.
     the same essence and Omen of Sinistral Crystallisation: the route is
     certain, with Perfect Essence of Ice used 1.25 times on average. That
     the Crystallisation omens act on a Perfect essence this way is
-    documented (`side-crystallisation`); on the special essences it is not
-    established (`crystallisation-special-essences`).
+    documented (`side-crystallisation`); on the special essences it is a
+    simulator result, not measured in game
+    (`crystallisation-special-essences`).
   - **A target only an essence adds** (since 1.0.2). The modifiers a
     Perfect or special essence adds that no class pool holds (80 over 20
     classes, six on Talismans) can be chosen, one per craft, under *Added
@@ -3072,23 +3088,27 @@ release already exists, only its assets are replaced.
     `jewellery-catalyst-exalt`'s catalyst step is manual and its exalt's
     chance is the plain exalt's, the favour not counted. That Omen of
     Catalysing Exaltation and a side Exaltation omen both apply to one
-    exalt is not established (`catalysing-with-side-omen`).
+    exalt is a simulator result, not measured in game
+    (`catalysing-with-side-omen`).
   - **Lord omens are for weapons, rings and amulets only** (since 0.2.0).
     A desecration on any other class, belts and quivers included, names
     no lord omen (`lord-omen-classes`), and that a lord's omen and a
     Necromancy omen both apply to one desecration is a community guide's
     statement, not measured (`lord-with-side-omen`).
-  - **A Crystallisation omen goes with an essence on two routes only.**
-    The Crafting Codex's third trick is otherwise left out
-    ([`crafting-helper-research.md`](crafting-helper-research.md)
-    § "Crafting Codex review (issue #40)"). Since 1.0.2
-    `fractured-essence-swap` uses the target side's Crystallisation omen
-    with its essence only to add a lost essence modifier back (its
-    `essence-crystallised` step), and `gloves-crit-melee` uses Omen of
-    Dextral Crystallisation with Essence of Hysteria. That the omens act
-    on Essence of Hysteria and the other special essences as they do on a
-    Perfect essence is not established
-    (`crystallisation-special-essences`).
+  - **A Crystallisation omen is used only where it makes a swap certain.**
+    Since 1.0.7 the eight routes with a safe swap, and the
+    `essence-crystallised` step of `fractured-essence-swap`, name one where
+    it keeps the removal off every target; `gloves-crit-melee` uses Omen of
+    Dextral Crystallisation with Essence of Hysteria at a fixed step. No
+    route names one that would only lower a risk: with a target that can go
+    on each side the Chaos reroll still takes the plain swap with the
+    lowest loss. That the omens act on Essence of Hysteria and the other
+    special essences as they do on a Perfect essence is simulator (Craft of
+    Exile 2), not measured in game (`crystallisation-special-essences`,
+    reviewed 2026-12-23), and the step's odds say so; a liquid emotion takes
+    no omen there, by the site's own list. A swap whose omen leaves it only
+    a Forgemark or Bloodmark to take rests on `swap-removal-takes-mark`,
+    not established, which the step says.
   - **One crafted modifier per item is checked on the blueprints, not
     on the item**, but for one left by Essence of the Breach or a Liquid
     Contempt (since 1.0.1 the app knows those by their line, and offers no
@@ -3293,7 +3313,11 @@ release already exists, only its assets are replaced.
     `essence-crystallised` step), `removal-equally-likely` and
     `omens-active-before-use`; the listed `gloves-crit-melee` names
     `crystallisation-special-essences` too (1.0.2), for Essence of
-    Hysteria with Omen of Dextral Crystallisation. Since 1.0.2
+    Hysteria with Omen of Dextral Crystallisation. Since 1.0.7 the eight
+    blueprints with a `swap` step rely on that fact as well, and it,
+    `whittling-mod-level` and `catalysing-with-side-omen` are labelled
+    simulator (Craft of Exile 2), not measured in game, in place of not
+    established. Since 1.0.2
     `magic-augment-essence`, `weapons-physical-generic` and
     `body-armours-single-prefix` name `alchemy-two-two` for their
     `alchemy` step, and `close-a-side` and `rare-clean-then-slam`
@@ -3826,6 +3850,35 @@ release already exists, only its assets are replaced.
   built with the old key cannot install a release signed with the new one.
 
 ## Release notes
+
+### 1.0.7
+
+When an essence or an alloy would remove one of your modifiers to make room,
+the helper now looks for an omen that sends the removal to the other side.
+
+- **Safer swaps with the Crystallisation omens.** A Perfect or corrupted
+  essence, or an alloy, removes one modifier when it adds its own. Until now
+  the helper used one only when everything it could remove was unwanted, or,
+  on the Chaos reroll routes, took the smallest risk. It now adds Omen of
+  Sinistral or Dextral Crystallisation when one side of the item holds only
+  modifiers you do not want, so your targets cannot be removed. The step
+  names the omen, tells you which modifiers can go, and counts its price.
+- **For example**, on a rare ring with two prefixes you want and a suffix you
+  do not, Essence of Hysteria with Omen of Dextral Crystallisation removes
+  the suffix for certain. The Chaos reroll used to risk it with a 1 in 3
+  chance of losing neither prefix, and other routes added the modifier
+  another way.
+- **Only where it helps.** Where the plain essence is already safe, no omen is
+  named. Where each side has a modifier you want that could go, no omen makes
+  it safe and the plan is the one from before. If you do not have the omen,
+  block it and you get the old route. Liquid emotions are not affected.
+- **Fractured essence swap** can use the other side's omen too, when it adds a
+  lost essence modifier back and its own side holds only modifiers you want.
+- **What this rests on.** That the omens work with the corrupted essences was
+  tried in Craft of Exile 2's simulator, not in the game. The same tries
+  settled a few open questions about Omen of Whittling, Omen of Catalysing
+  Exaltation and catalysts, and the helper's notes now say so. If the game
+  does something else, please report it.
 
 ### 1.0.6
 

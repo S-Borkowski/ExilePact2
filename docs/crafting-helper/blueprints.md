@@ -167,7 +167,7 @@ free slot. They work in listed blueprints too.
 | `id` | yes | Unique in the blueprint; `goto:` names it. |
 | `say` | yes | The blueprint's own short instruction. The player sees it only where the app does not compose the instruction from the step's data: a `fill`, `remove-desecrated`, `manual` or (since 1.0.4) `forge` step (the last with `; then grab the item` after it), a step that places a target when no target is left for it, and a branch line naming a step the route left out. Everywhere else the craft window names the currency, its omens and the modifiers the step places or removes, and for a step that may whittle or annul, which of the two the modifier levels call for ([`README.md`](README.md) § "Overview"; in a state-ordered blueprint, the alternative the engine's removal rule took). Whatever omen the text promises, an action of the step must carry (§ "Actions, ids and placeholders"). |
 | `goal` | yes | What the step is for, and so what the engine checks after it (below). |
-| `side` | no | `prefix` or `suffix`: the side an add or remove goal is about. A state-ordered step may give a side rule instead: `target`, `close`, `blocked`, on a `remove-down` step only `unwanted` or, since 1.0.5 and on a `fill` step only, `to-mark` (§ "State-ordered blueprints"). |
+| `side` | no | `prefix` or `suffix`: the side an add or remove goal is about. A state-ordered step may give a side rule instead: `target`, `close`, `blocked`, on a `remove-down` step only `unwanted`, since 1.0.5 on a `fill` step only `to-mark` or, since 1.0.7 on an `add-wanted` step of swap currencies only, `safe` (§ "State-ordered blueprints"). |
 | `bind` | no | Which target the step aims at (below). A `reveal` or `convert` step needs one. |
 | `requires` | no, listed only | A condition that must hold before the step is taken. When it does not, the guide says which part failed and stops ("stuck"); it never picks another step by itself. |
 | `guard` | no, state-ordered only | A condition: the step is a candidate only while it holds (`guard = { one_side_open = true }`). |
@@ -361,7 +361,7 @@ Eight placeholders stand for a choice the engine makes on the item:
 |---|---|---|
 | `desecrate` | `currency` | The bones that fit the item's class and level, tried Preserved, Ancient, Gnawed (Gnawed only up to item level 64). |
 | `reveal` | `currency` | The reveal at the Well of Souls. It names no crafting item, so nothing blocks it. |
-| `swap` | `currency` | State order only, on an `add-wanted` step, as its one alternative, with no omen and no `bind`: the swap currency (a Perfect or corrupted essence, an alloy or a liquid emotion) of the first missing target, in target order, that one aims at and the player did not block. A currency aims at a target only when the data matches it to that target's modifier at its floor or better and its value ranges equal that tier's. The data tool already pairs a currency with a tier only when their ranges are equal, so the second half holds for the shipped data and guards a later refresh; Celestial Alloy, whose hybrid modifier no tier has, is paired with nothing on Staves and Wands and aims at nothing. The step is placed where its removal is safe, not by file order (§ "State-ordered blueprints", "The chaos reroll"): on a blueprint with a `reroll` step at its lowest loss when no state is certain, on any other only where its removal is certain. Since 1.0.2 every state-ordered shipped blueprint but `fractured-essence-swap` has one: `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `rare-clean-then-slam`, `essence-desecrate-double-slam`, `magic-augment-essence`, `body-armours-single-prefix` and `weapons-physical-generic`. It counts as a crafted step (§ "One crafted modifier"), so each lists it after its `remove` step (after `light-last` in `weapons-physical-generic`). |
+| `swap` | `currency` | State order only, on an `add-wanted` step, never with a `bind`, as its one alternative or (since 1.0.7) as two: `swap` alone, then `swap` with `side-omen` on a step with `side = "safe"`, the Crystallisation omen of the side that rule picks. It is the swap currency (a Perfect or corrupted essence, an alloy or a liquid emotion) of the first missing target, in target order, that one aims at and the player did not block. A currency aims at a target only when the data matches it to that target's modifier at its floor or better and its value ranges equal that tier's. The data tool already pairs a currency with a tier only when their ranges are equal, so the second half holds for the shipped data and guards a later refresh; Celestial Alloy, whose hybrid modifier no tier has, is paired with nothing on Staves and Wands and aims at nothing. Of the alternatives that fit, the step takes the first whose removal is certain, else the first, so the omen is named only where it alone keeps the removal off the targets; a liquid emotion, which the omens do not name, takes none. The step is placed where its removal is safe, not by file order (§ "State-ordered blueprints", "The chaos reroll"): on a blueprint with a `reroll` step at its lowest loss when no state is certain, on any other only where its removal is certain. Since 1.0.2 every state-ordered shipped blueprint but `fractured-essence-swap` has one: `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `rare-clean-then-slam`, `essence-desecrate-double-slam`, `magic-augment-essence`, `body-armours-single-prefix` and `weapons-physical-generic`. It counts as a crafted step (§ "One crafted modifier"), so each lists it after its `remove` step (after `light-last` in `weapons-physical-generic`). |
 | `mark` | `currency` | State order only, on a `mark` step (since 1.0.4) or a `last-resort` step (since 1.0.5): a mark currency that fits the modifier and the player did not block. What fits is decided by the item's class, its item level (the plain Crimson Iron, Scarlet Hide and Vermilion Gold up to 64, a Greater currency from 35, a Perfect one from 50, a Bloodvial from 65), the modifier's side (a Bloodvial replaces a suffix only) and whether the item already holds a Bloodmark. On a `mark` step it is the first that fits with the lowest Forgemark grade first (plain, Greater, Perfect; Perfect first until 1.0.5) and the Bloodvials last, since what a missed modifier becomes does not matter; no Bloodvial is taken while a Bloodforged target is missing. On a `last-resort` step it is the highest Forgemark grade whose pool holds the target, or for a Bloodforged target the Bloodvial that gives it. |
 | `forge` | `currency` | State order only, on a `forge` step (since 1.0.4): the Forgemaster's Bench. It names no crafting item, so nothing blocks it and no cost is counted for it; whether the bench charges anything is not established. |
 | `side-omen` | `omens` | The Sinistral or Dextral omen of the action's currency for the bound target's side (or the step's `side`, or the side its side rule resolved): Sinistral for a prefix, Dextral for a suffix. Needs a `bind` or a `side`, and a currency that has side omens. On an Exalted Orb of any grade, a Sinistral or Dextral Exaltation omen (resolved here or written literally) is left out when the other side has no free slot, since 0.2.1 (§ "State-ordered blueprints", "No side Exaltation omen beside a full side"; `open-side-landing`). A listed step with `when = "bound"`, `bind = "last-remaining"` and no `side`, planned while several targets are missing, takes the side they all share; with targets on both sides its omen waits for the last target's side (the preview names both omens, and either one blocked passes the alternative over), and the guide names the one omen once a single target is left. |
@@ -461,6 +461,7 @@ estimate (§ "Odds" below).
 | `blocked` | The blocked side; with two, the larger shortfall first, ties as for `target`. |
 | `unwanted` | A `remove-down` step's: a side holding a removable non-target; one whose unfractured modifiers are all non-targets first, then the one with more removable non-targets, then the prefix side. |
 | `to-mark` | A `fill` step's (since 1.0.5): the suffix side, where a Bloodforged target needs a suffix to mark, the item has none to give and a slot is free; otherwise none. |
+| `safe` | A swap currency's Crystallisation omen (since 1.0.7): the target's side when a removal kept to it takes something and can take no target, else the other side when that one is so and the target's side has a free slot, else the target's side. It names the omen's side alone; the modifier lands on the target's side either way. |
 
 **No unrestricted exalt next to a reserved side.** While both sides are
 open and one is reserved, an Exalted Orb of any grade with no side omen
@@ -572,8 +573,8 @@ then plain Chaos Orb, no omen).
   and a state-ordered route refuses every `manual` step with "a
   state-ordered route has no rule for a `manual` step".
 
-**Essence swaps** (since 0.1.4, engine-only: the slot model has no
-Perfect essence or Crystallisation omen). A Perfect or special essence
+**Essence swaps** (since 0.1.4, engine-only: the slot model has no step
+bound to an essence that swaps; the `swap` step below is its own). A Perfect or special essence
 (Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach) on a rare
 removes a modifier, like a Chaos Orb, and adds its own. An `add-wanted`
 step whose chosen alternative is one fits when its `essence` binding
@@ -592,8 +593,11 @@ blueprints; since 0.2.0 the shipped `fractured-essence-swap` takes one
 desecrated modifier (owner-stated, not established), the step also
 carries that modifier's survival, (n-1) in n over the n modifiers the
 removal may take, and the step the route takes next if it stays and if it
-goes (spec, "The essence swap and an unrevealed modifier"). Alloys and liquid
-emotions swap too, but stay listed-order only.
+goes (spec, "The essence swap and an unrevealed modifier"). Its
+`essence-crystallised` step, which adds a lost essence modifier back, takes
+`side = "safe"` since 1.0.7: the omen of the target's side where a throwaway
+and no other target can go there, else the other side's. Alloys and liquid
+emotions swap too, on the `swap` step below or in listed order.
 
 **The preview** is the route the craft takes if each step hits, from the
 item as it stands: an add places its target (two with Greater), a fill
@@ -672,6 +676,14 @@ refused outside state order:
   (the spec's "Safe swaps", "Only where it is certain").
   Its odds are its removal's (`removal-equally-likely`); under a `forced`
   conflict it takes the conflicting modifier.
+  Since 1.0.7 the step has a second alternative, the same currency with the
+  Crystallisation omen of the safe side, so a state is certain too where one
+  side holds something to take and no target that can go. The plain swap goes
+  first wherever its own removal is certain, and with a target that can go on
+  both sides no omen is named: it never only lowers a risk. The swap does not
+  fit with an omen for the other side while the target's side is full, nor
+  with nothing its removal may take. With the omen blocked, or on a step that
+  lists the plain alternative alone, the route is the one from before.
 - **A split removal.** An Orb of Annulment of a removal step (not with
   Omen of Light, not a whittle) or a swap's random removal, whose
   possible takes leave different things behind (a modifier sharing a
@@ -825,7 +837,10 @@ Since 0.1.4 it also refuses, each at the value at fault:
   1.0.3 `abyss-mark-unfracturable` is refuted and no longer an id
   `relies_on` may name; `abyss-mark-fracturable` (a simulator reading)
   took its place, and `chaos-only-fractured-adds` and
-  `void-flux-cold-tiers` (both simulator readings) joined it.
+  `void-flux-cold-tiers` (both simulator readings) joined it. Since 1.0.7 it
+  holds `whittling-skips-fractured`, `whittling-tied-level`,
+  `whittling-with-erasure`, `catalysing-favour` and
+  `catalyst-quality-per-use` too (all simulator).
 
 Since 1.0 it also refuses, each with its reason:
 
@@ -841,6 +856,12 @@ Since 1.0 it also refuses, each with its reason:
 Since 1.0.4 it also refuses a `mark` or `forge` step in a listed blueprint,
 and one with a `side` or a `bind`; since 1.0.5 a `last-resort` step the same
 way, and `side = "to-mark"` on any goal but `fill`.
+
+Since 1.0.7 it also refuses `side = "safe"` on any goal but `add-wanted`,
+beside a currency that is no swap currency, and on a step that names no
+`side-omen`; and on a `swap` step, an omen by its own name, `side-omen` on the
+first alternative, `side-omen` without `side = "safe"`, and any alternative
+beside the plain one but `swap` with `side-omen`.
 
 Since 0.2.0 (issue #40) it also refuses **lord-omen**: `lord-omen` on a
 currency other than the `desecrate` placeholder, at the omen
@@ -1118,7 +1139,7 @@ list). "The first four" are `close-a-side`,
 | `greater-with-side-omen` | Greater Exaltation with a Sinistral or Dextral Exaltation omen adds two modifiers, both on that side. | the first four, `weapons-physical-generic` |
 | `greater-needs-two-free` | Greater Exaltation needs two free slots (on the restricted side, with a side omen). | the first four, `weapons-physical-generic`, `body-armours-single-prefix` |
 | `open-side-landing` | An exalt or augment with no side omen, on an item whose other side is full, lands on the open side; since 0.2.1 (issue #42) the engine leaves a side Exaltation omen out of an exalt whose other side is full, so every blueprint with a side-omened exalt relies on it. | the first four, `weapons-physical-generic` (its augment, and its side-omened exalts), `body-armours-single-prefix` (its isolating Greater exalt), and the listed `amulets-resist-spirit`, `boots-runic-ward`, `caster-cast-speed`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt`, `rings-flat-attack` |
-| `whittling-mod-level` | Whittling takes the modifier with the lowest modifier level. | the first four |
+| `whittling-mod-level` | Whittling takes the modifier with the lowest modifier level: simulator (Craft of Exile 2), not measured in game (since 1.0.7). | the first four |
 | `omens-active-before-use` | A Necromancy omen must be active before the bone, Abyssal Echoes before the reveal. | all four state-ordered ones of 0.1.1 (the other three since 0.1.2's last-target desecration), the four of 0.1.4, `fractured-essence-swap`, and `jewellery-catalyst-exalt` (its Catalysing and side omens before each slam) |
 | `necromancy-without-pool` | What Sinistral Necromancy does on a class with no desecrated prefixes: a reveal of ordinary prefixes, by the wiki's observation (reviewed 2026-10-31), untested here. | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` |
 | `removal-equally-likely` | Each modifier a random removal may take is equally likely to go. | `full-rare-desecration-rescue`, `fractured-essence-swap` (the unrevealed modifier's survival and the annulment's odds); since 1.0.2 the first four, `weapons-physical-generic` and `body-armours-single-prefix` (the removals split before their safe swap) |
@@ -1128,10 +1149,10 @@ list). "The first four" are `close-a-side`,
 | `full-desecration-same-side` | A desecration with a side's Necromancy omen, on an item whose side is full, removes its random modifier from that side: simulator (Craft of Exile 2), not measured in game (since 1.0.3). | `full-rare-desecration-rescue` |
 | `essence-full-side-removal` | A Perfect or corrupted essence with no Crystallisation omen, whose modifier's side is full, removes from that side: simulator (Craft of Exile 2), not measured in game. | `fractured-essence-swap`; since 1.0.2 the first four, `weapons-physical-generic` and `body-armours-single-prefix` (their safe swap) |
 | `essence-takes-desecrated` | An essence swap's removal may take a revealed desecrated modifier on its side, as it may take an ordinary one (the owner's account of 2026-12-18, not established); the route chance follows both takes, while the preview shows one. | `fractured-essence-swap` |
-| `crystallisation-special-essences` | Omen of Sinistral or Dextral Crystallisation keeps the removal of Essence of Hysteria, Delirium, Horror, Insanity or the Breach on the omen's side, as it does for a Perfect essence: the omens name "corrupted" essences, and only Essence of the Abyss was read as one (not established). | `fractured-essence-swap` (its `essence-crystallised` step with Essence of Hysteria or Horror), `gloves-crit-melee` (its `hysteria` step) |
+| `crystallisation-special-essences` | Omen of Sinistral or Dextral Crystallisation keeps the removal of Essence of Hysteria, Delirium, Horror, Insanity or the Breach on the omen's side, as it does for a Perfect essence: simulator (Craft of Exile 2), not measured in game (since 1.0.7). | `fractured-essence-swap` (its `essence-crystallised` step with Essence of Hysteria or Horror), `gloves-crit-melee` (its `hysteria` step); since 1.0.7 the first four, `weapons-physical-generic`, `body-armours-single-prefix`, `chaos-reroll` and `chaos-reroll-fracture-first` (their safe swap with an omen) |
 | `lord-with-side-omen` | A lord omen and a Necromancy omen on one desecration both apply: the modifier is that lord's, on that side. | every blueprint whose desecration carries `lord-omen`: the first four, `amulets-resist-spirit`, `caster-cast-speed`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `rings-resist-whittle`, `weapons-physical-generic` |
 | `lord-omen-classes` | The lord omens work on the jawbone classes but Quivers, Amulets and Rings; Belts and Quivers take none. | the same eleven |
-| `catalysing-with-side-omen` | Omen of Catalysing Exaltation and a side Exaltation omen on one exalt both apply. | `jewellery-catalyst-exalt` |
+| `catalysing-with-side-omen` | Omen of Catalysing Exaltation and a side Exaltation omen on one exalt both apply: simulator (Craft of Exile 2), not measured in game (since 1.0.7). | `jewellery-catalyst-exalt` |
 | `fracture-equally-likely` | A Fracturing Orb picks each modifier it can fracture with equal chance: simulator (Craft of Exile 2), not measured in game. | `fracture-first` (since 1.0.2), `chaos-reroll-fracture-first` |
 | `fracture-any-class` | No class the helper covers is unfracturable: simulator (Craft of Exile 2), not measured in game. | `fracture-first` (since 1.0.2, when it names every class), `chaos-reroll-fracture-first` |
 | `rare-jewel-two-two` | A rare jewel holds at most two prefixes and two suffixes. | every route that names Jewels: the first four, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt` (since 1.0.2), and the two chaos reroll blueprints |
@@ -1146,6 +1167,10 @@ list). "The first four" are `close-a-side`,
 | `forgemark-ordinary-pool` | A Forgemark becomes a modifier of its side's ordinary pool, by its ordinary weights, at its grade's level or above (simulator (Craft of Exile 2), not measured in game; since 1.0.4). It decides whether a last-resort mark can become the target, and its chance. | the same seven (since 1.0.5; none until then) |
 | `forgemark-grade-wording` | A Greater and a Perfect Forgemark copy as `Greater Forgemark` and `Perfect Forgemark` in the plain one's form: assumed, not measured (not established; since 1.0.5). A mark in another wording is reported, never read as a grade. | the same seven |
 | `bloodforged-vial-split` | On an amulet two of the nine Bloodforged modifiers come from Rithva's vial only, two from Sevira's only, five from either (simulator (Craft of Exile 2), not measured in game, 2026-12-22; since 1.0.5). | the same seven |
+| `whittling-skips-fractured`, `whittling-tied-level` | Whittling passes a fractured lowest modifier over for the next lowest, and picks at random between modifiers that tie for the lowest level (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | none yet |
+| `whittling-with-erasure` | Whittling and Omen of Dextral Erasure on one Chaos Orb both apply: the lowest-level suffix goes; the Sinistral omen was not tried (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | none yet |
+| `catalysing-favour` | At 20% catalyst quality, Omen of Catalysing Exaltation multiplies the weight of a modifier with the catalyst's tag by five; the quality is spent, hit or miss (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | none yet |
+| `catalyst-quality-per-use` | How much quality one catalyst adds falls as the item level rises, to 1% (sometimes 2%) at the top (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | none yet |
 | `reveal-exclusive-row` | One option of a reveal is always an exclusive (desecrated-section) modifier while the class has one on that side at the item's level; more than one can be. | none (since 0.3.0, issue #49: every reveal's estimated odds name it) |
 | `reveal-ordinary-exalt-weights` | A reveal's other options are drawn like an Exalted Orb, by spawn weight over the side's ordinary pool; the estimate draws them independently and leaves exclusive modifiers out. | none (a reveal's estimate names it when an ordinary target counted) |
 | `exclusive-weights-unknown` | The exclusive modifiers' weights are unknown and uneven; the estimate takes them as equal. | none (a reveal's estimate names it when an exclusive target counted) |
@@ -1227,7 +1252,8 @@ Posts not made into a blueprint:
   binding aims at a missing target. So no step can name the side of a target
   already on the item, which is how the guides keep a Perfect essence off
   the target they want to fracture (the other side's Crystallisation
-  omen); `fracture-first` goes without it.
+  omen); `fracture-first` goes without it. `side = "safe"` (1.0.7) picks an
+  omen's side by what is on the item, in state order only.
 - A Perfect essence's modifier as a target: in the shipped data no
   Perfect essence matches a pool modifier, so an `essence` binding can
   never aim one at a target (only the special Essence of Hysteria matches

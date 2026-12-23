@@ -508,6 +508,67 @@ fn a_removal_step_names_its_side_annulment() {
     app.shutdown();
 }
 
+/// Rare ring: Mana T4 and Accuracy Rating T3 (both wanted), Cold
+/// Resistance T5 not wanted; Mana Regeneration T2 missing, which Essence
+/// of Hysteria adds as a suffix. The plain swap may take a wanted prefix,
+/// so the step goes with the omen that keeps its removal to the suffixes.
+#[test]
+fn a_crystallised_swap_names_its_omen() {
+    const HYSTERIA: &str = "Essence of Hysteria";
+    const DEXTRAL: &str = "Omen of Dextral Crystallisation";
+    const COLD: &str = "+23(21-25)% to Cold Resistance";
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let wanted = [
+        Target::new("prefix-to-maximum-mana", Some(4)),
+        Target::new("prefix-to-accuracy-rating", Some(3)),
+        Target::new("suffix-increased-mana-regeneration-rate", Some(2)),
+    ];
+    let app = planned(tmp.path(), &shell, &slots_item("reroll-swap-lowest-loss"), &wanted);
+    for blueprint in ["chaos-reroll", CLOSE] {
+        app.set_craft_blocked(&[]);
+        let view = app.choose_route(blueprint);
+        let r = route(&view);
+        assert_eq!(r.blueprint, blueprint);
+        let swap = &r.steps[0];
+        assert_eq!(swap.id, "swap", "{blueprint}: {}", swap.instruction);
+        assert!(
+            swap.instruction.starts_with(&format!("{HYSTERIA} with {DEXTRAL}")),
+            "{blueprint}: {}",
+            swap.instruction
+        );
+        // Only what the omen leaves it to take: one modifier, no target.
+        assert!(
+            swap.instruction.ends_with(&format!("; it removes {COLD}")),
+            "{blueprint}: {}",
+            swap.instruction
+        );
+        assert!(!swap.instruction.contains("Accuracy"), "{}", swap.instruction);
+        assert_eq!(swap.uses, [HYSTERIA, DEXTRAL], "{blueprint}");
+        assert_eq!(swap.fallback, None, "{blueprint}");
+
+        // With the omen blocked, the plan from before: no Crystallisation
+        // omen and no fallback line, since the plain swap never named one.
+        let view = app.set_craft_blocked(&lines(&["omen-of-dextral-crystallisation"]));
+        let r = route(&view);
+        assert_eq!(r.blueprint, blueprint);
+        for s in &r.steps {
+            assert!(!s.instruction.contains("Crystallisation"), "{}", s.instruction);
+            assert!(s.uses.iter().all(|u| !u.contains("Crystallisation")), "{:?}", s.uses);
+        }
+        let first = &r.steps[0];
+        assert_eq!(first.fallback, None, "{blueprint}");
+        if blueprint == CLOSE {
+            // Off the reroll a swap waits for a certain removal.
+            assert_ne!(first.id, "swap", "{}", first.instruction);
+        } else {
+            // The reroll still risks the swap where its loss is lowest.
+            assert_eq!(first.uses, [HYSTERIA], "{}", first.instruction);
+        }
+    }
+    app.shutdown();
+}
+
 #[test]
 fn the_route_source_carries_no_web_address() {
     // The v2 blueprints' sources name their guides' addresses; the route

@@ -2420,7 +2420,7 @@ describe('the fracture offer and the better route', () => {
     }
     const fracture = fixtureView('cost-better-route-fracture').craft.guiding!.proposal!;
     expect(fracture.alternatives.map((a) => a.kind)).toEqual(['route', 'fracture']);
-    expect(fracture.lead).toMatch(/^Best: Another route from this item, 3 Chaos, \d Exalted against 2 Divine, [\w, ]+ per finished item\.$/);
+    expect(fracture.lead).toMatch(/^Best: Another route from this item, 3 Chaos, \d Exalted against 1 Divine, [\w, ]+ per finished item\.$/);
     // Negative control: Rust's mark and lead, not the page's, shown as sent.
     const view = fixtureView('cost-better-route-fracture');
     const p = view.craft.guiding!.proposal!;

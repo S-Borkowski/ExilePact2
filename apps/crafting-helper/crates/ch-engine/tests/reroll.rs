@@ -78,6 +78,16 @@ fn fixture(case: &str) -> Option<(&'static str, Table)> {
         "reroll-safe-swap-nested" => ("slots/reroll-safe-swap-nested.txt", SWAP),
         "reroll-safe-swap-forced" => ("slots/reroll-safe-swap-forced.txt", SWAP),
         "reroll-swap-lowest-loss" => ("slots/reroll-swap-lowest-loss.txt", SWAP),
+        // The same item, both Crystallisation omens blocked by the case.
+        "reroll-swap-both-omens-blocked" => ("slots/reroll-swap-lowest-loss.txt", SWAP),
+        "reroll-swap-omen-other-side" => (
+            "slots/reroll-swap-omen-other-side.txt",
+            &[("s1", REGEN, Some(2)), ("s2", FIRE, Some(4))],
+        ),
+        "reroll-swap-targets-both-sides" => (
+            "slots/reroll-swap-targets-both-sides.txt",
+            &[("p1", MANA, Some(4)), ("s1", REGEN, Some(2)), ("s2", FIRE, Some(4))],
+        ),
         _ => return None,
     })
 }
@@ -379,7 +389,7 @@ fn a_listed_chaos_orb_leaves_out_the_removed_family_baseline() {
 #[test]
 fn reroll_route_parity_with_the_model() {
     let all = cases();
-    assert_eq!(all.len(), 10, "the case file's cases");
+    assert_eq!(all.len(), 13, "the case file's cases");
     let mut out: Vec<String> = Vec::new();
     for case in &all {
         compare_case(case, &case["expect"], &mut out);

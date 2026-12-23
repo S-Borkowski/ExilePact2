@@ -1847,7 +1847,9 @@ fn alternative_on(
         }
         // A safe swap: the swap currency of the first missing target one
         // aims at, taken as that currency bound to that target
-        // (docs/models/crafting-slots-spec.md, "Safe swaps").
+        // (docs/models/crafting-slots-spec.md, "Safe swaps"), with the omens
+        // the alternative names: `side-omen` is then that currency's
+        // Crystallisation omen, which a liquid emotion has none of.
         Currency::Swap => {
             let Some((t, id)) = reroll::swap_aim(ctx, st) else {
                 return Err(AltProblem::Unfit(
@@ -1858,7 +1860,7 @@ fn alternative_on(
             };
             let resolved = Action {
                 currency: Spanned::new(action.currency.span(), id),
-                omens: Vec::new(),
+                omens: action.omens.clone(),
             };
             return alternative_on(
                 ctx,

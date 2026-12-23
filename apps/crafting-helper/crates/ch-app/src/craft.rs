@@ -6202,9 +6202,10 @@ mod tests {
     /// next step with the outcome's id; with neither, no windfall is read,
     /// no proposal raised, and the reading says the aims are unknown.
     ///
-    /// The quiver of `tests/better_route.rs`: the Chaos reroll's slam
-    /// landed Accuracy, the harder of its two aims, which raises a proposal
-    /// when the aims are known (the positive control). Through the app's
+    /// The quiver of `tests/better_route.rs`, with the omen blocked that
+    /// would let the reroll use Essence of Hysteria in place of its slam:
+    /// the slam landed Accuracy, the harder of its two aims, which raises a
+    /// proposal when the aims are known (the positive control). Through the app's
     /// commands the step shown and the guide's next step always carry the
     /// outcome's step id, so the unknown case is built here: the outcome
     /// classified as the app does, then kept with no step shown and the
@@ -6223,14 +6224,15 @@ mod tests {
         .iter()
         .map(|(id, floor)| Target::new(*id, Some(*floor)))
         .collect();
+        let blocked = ["omen-of-sinistral-crystallisation".to_string()];
         // Guiding the Chaos reroll on the quiver before its slam, the slam's
         // outcome kept with its aims `known` or not.
         let kept = |known: bool| -> (Guiding, String) {
             let mut craft = Craft::default();
             craft.grab(Some(&engine), &before, true);
-            craft.set_targets(Some(&engine), &targets, &[]).unwrap();
-            craft.choose_route(Some(&engine), "chaos-reroll", &[]).unwrap();
-            craft.accept(Some(&engine), &[]).unwrap();
+            craft.set_targets(Some(&engine), &targets, &blocked).unwrap();
+            craft.choose_route(Some(&engine), "chaos-reroll", &blocked).unwrap();
+            craft.accept(Some(&engine), &blocked).unwrap();
             let Mode::Guiding(mut g) = craft.mode else {
                 panic!("not guiding")
             };

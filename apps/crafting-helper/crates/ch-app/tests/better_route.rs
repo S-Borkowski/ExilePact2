@@ -31,6 +31,11 @@ const POINTER: &str = "A better route is proposed in the helper's window.";
 /// The Chaos reroll, guided on the quiver.
 const REROLL: &str = "chaos-reroll";
 
+/// Blocked for the quiver's craft. Since 1.0.7 the Chaos reroll would use
+/// Essence of Hysteria with this omen there, which can take only the
+/// unrevealed prefix, so no slam with two aims would be left to land.
+const NO_SAFE_SWAP: [&str; 1] = ["omen-of-sinistral-crystallisation"];
+
 /// `ch-engine`'s constructed Broadhead Quiver
 /// (`crates/ch-engine/tests/items/essence-swap/quiver-swap.txt`): a
 /// fractured Projectile Speed, an unrevealed desecrated prefix, Accuracy
@@ -70,6 +75,7 @@ fn quiver_targets() -> Vec<Target> {
 fn guided(app: &Arc<App>) -> View {
     app.grab_text(Some(&quiver_before()));
     app.set_targets(&quiver_targets());
+    app.set_craft_blocked(&lines(&NO_SAFE_SWAP));
     app.choose_route(REROLL);
     let view = app.accept_craft();
     assert_eq!(guiding(&view).blueprint, REROLL, "{:?}", view.status);
@@ -92,11 +98,17 @@ fn quiver_unexpected() -> String {
 
 /// The engine's own reading of the quiver's slam, as a control: the step
 /// it aims, the outcome, its windfalls and the remainder's chance.
-fn engine_reading(before: &str, after: &str, list: &[Target], blueprint: &str) -> (Vec<String>, OutcomeKind, usize, Option<f64>) {
+fn engine_reading(
+    before: &str,
+    after: &str,
+    list: &[Target],
+    blueprint: &str,
+    blocked: &[String],
+) -> (Vec<String>, OutcomeKind, usize, Option<f64>) {
     let engine = Engine::shipped().unwrap();
     let before = ch_app::ch_item::parse(before).unwrap();
     let after = ch_app::ch_item::parse(after).unwrap();
-    let started = engine.start(blueprint, &before, list, &[]).unwrap();
+    let started = engine.start(blueprint, &before, list, blocked).unwrap();
     let Next::Step { step } = &started.next else {
         panic!("no step: {:?}", started.next)
     };
@@ -153,7 +165,7 @@ fn windfall_with_a_better_route_raises_the_proposal() {
     // The control: the engine reads a windfall and a remainder below
     // certain.
     let (aims, result, windfalls, rest) =
-        engine_reading(&quiver_before(), &quiver_after(), &quiver_targets(), REROLL);
+        engine_reading(&quiver_before(), &quiver_after(), &quiver_targets(), REROLL, &lines(&NO_SAFE_SWAP));
     assert_eq!(aims, ["prefix-to-accuracy-rating", "prefix-increased-damage-with-bow-skills"]);
     assert_eq!(result, OutcomeKind::Hit);
     assert_eq!(windfalls, 1);
@@ -233,7 +245,7 @@ fn windfall_with_nothing_better_raises_none() {
     let after = std::fs::read_to_string(&after_path).unwrap().replace("\r\n", "\n");
     let before = without_mod(&after, "to Chaos Resistance");
     let list = own_targets_plus(&after, ("prefix-increased-armour", None));
-    let (_, result, windfalls, rest) = engine_reading(&before, &after, &list, REROLL);
+    let (_, result, windfalls, rest) = engine_reading(&before, &after, &list, REROLL, &[]);
     assert_ne!(result, OutcomeKind::Unexpected);
     assert_eq!(windfalls, 1, "the control reads a windfall");
     assert!(rest.is_some(), "the remainder's chance is known");
@@ -280,7 +292,7 @@ fn unknown_remainder_raises_none() {
     let after = std::fs::read_to_string(&after_path).unwrap().replace("\r\n", "\n");
     let before = without_mod(&after, "to Chaos Resistance");
     let list = own_targets_plus(&after, ("prefix-increased-armour", None));
-    let (_, result, windfalls, rest) = engine_reading(&before, &after, &list, REROLL);
+    let (_, result, windfalls, rest) = engine_reading(&before, &after, &list, REROLL, &[]);
     assert_ne!(result, OutcomeKind::Unexpected);
     assert_eq!(windfalls, 1, "the control reads a windfall");
     assert_eq!(rest, None, "the remainder's chance is unknown");
@@ -326,7 +338,10 @@ fn proposal_never_switches_by_itself() {
     let engine = Engine::shipped().unwrap();
     let before = ch_app::ch_item::parse(&quiver_before()).unwrap();
     let after = ch_app::ch_item::parse(&quiver_after()).unwrap();
-    let mut guide = engine.start(REROLL, &before, &quiver_targets(), &[]).unwrap().guide;
+    let mut guide = engine
+        .start(REROLL, &before, &quiver_targets(), &lines(&NO_SAFE_SWAP))
+        .unwrap()
+        .guide;
     let out = engine.observe(&mut guide, &before, &after).unwrap();
     let Next::Step { step } = &out.next else {
         panic!("{:?}", out.next)
@@ -364,7 +379,7 @@ fn switch_route_starts_the_chosen_route_on_the_item_now() {
     // On the item now: the engine's start of that route on the quiver after.
     let engine = Engine::shipped().unwrap();
     let after = ch_app::ch_item::parse(&quiver_after()).unwrap();
-    let started = engine.start(&alt.blueprint, &after, &quiver_targets(), &[]).unwrap();
+    let started = engine.start(&alt.blueprint, &after, &quiver_targets(), &lines(&NO_SAFE_SWAP)).unwrap();
     let Next::Step { step } = &started.next else {
         panic!("{:?}", started.next)
     };
@@ -490,6 +505,7 @@ fn proposal_costs_leave_the_base_price_out() {
     let app = cost_quiver_app(tmp.path());
     app.grab_text(Some(&quiver_before()));
     app.set_targets(&quiver_targets());
+    app.set_craft_blocked(&lines(&NO_SAFE_SWAP));
     app.set_base_price(Some(5.0));
     app.choose_route(REROLL);
     app.accept_craft();

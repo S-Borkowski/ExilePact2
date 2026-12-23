@@ -65,7 +65,8 @@ real target ids and floors behind each case's aliases.
 
 ## Reroll case items
 
-One per case in `reroll-cases.json`, named by the case id, built the same
+One per case in `reroll-cases.json` (but one item two cases share), named
+by the case id, built the same
 way. `reroll.rs` keeps the real target ids and floors behind each case's
 aliases. The swap cases' targets are maximum Mana T4 (prefix) and Mana
 Regeneration Rate T2 (suffix), which Essence of Hysteria adds at T2 on
@@ -83,7 +84,9 @@ ring.
 | `reroll-safe-swap.txt`, `reroll-safe-swap-forced.txt` | Rare ring: a fractured Mana T4; Mana Regeneration Rate T5 (the target's lower tier), Lightning Resistance T5. The same item twice; the second case runs under `forced`. | Mana T4, Mana Regeneration Rate T2 (missing). |
 | `reroll-safe-swap-order.txt` | The same ring with its suffixes listed the other way round. | As `reroll-safe-swap`. |
 | `reroll-safe-swap-nested.txt` | `reroll-safe-swap`'s ring plus Cold Resistance T4. | As `reroll-safe-swap`. |
-| `reroll-swap-lowest-loss.txt` | Rare ring: Mana T4 (not fractured), Accuracy Rating T3; Cold Resistance T5. | As `reroll-safe-swap`. |
+| `reroll-swap-lowest-loss.txt` | Rare ring: Mana T4 (not fractured), Accuracy Rating T3; Cold Resistance T5. Two cases read it: this one, whose swap is certain with Omen of Dextral Crystallisation since 2026-12-23 (the name is older), and `reroll-swap-both-omens-blocked`, the lowest loss. | As `reroll-safe-swap`. |
+| `reroll-swap-omen-other-side.txt` | Rare ring: Mana T4 and Accuracy Rating T3, both throwaways; Fire Resistance T4. | Mana Regeneration Rate T2 (missing), Fire T4. |
+| `reroll-swap-targets-both-sides.txt` | Rare ring: Mana T4 and Accuracy Rating T3; Fire Resistance T4 and Cold Resistance T5. | Mana T4, Mana Regeneration Rate T2 (missing), Fire T4. |
 
 ## Marks cases
 

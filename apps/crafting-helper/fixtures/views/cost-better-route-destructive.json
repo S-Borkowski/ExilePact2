@@ -90,23 +90,31 @@
                 "name": "Omen of Abyssal Echoes"
               },
               {
-                "count": "7.5",
+                "count": "5.3",
                 "name": "Perfect Exalted Orb"
               },
               {
-                "count": "5.8",
+                "count": "4.2",
                 "name": "Omen of Greater Exaltation"
+              },
+              {
+                "count": "2",
+                "name": "Essence of Hysteria"
               },
               {
                 "count": "3.9",
                 "name": "Omen of Light"
               },
               {
-                "count": "11",
+                "count": "7.5",
                 "name": "Omen of Sinistral Annulment"
               },
               {
-                "count": "15",
+                "count": "2",
+                "name": "Omen of Sinistral Crystallisation"
+              },
+              {
+                "count": "11",
                 "name": "Orb of Annulment"
               }
             ],
@@ -122,11 +130,11 @@
                   "unit": "Divine"
                 },
                 {
-                  "amount": "10",
+                  "amount": "7",
                   "unit": "Chaos"
                 },
                 {
-                  "amount": "6",
+                  "amount": "7",
                   "unit": "Exalted"
                 }
               ],
@@ -138,6 +146,12 @@
                   "price": "8 Exalted Orbs",
                   "share": "8 Exalted Orbs",
                   "uses": "1"
+                },
+                {
+                  "name": "Essence of Hysteria",
+                  "price": "3 Exalted Orbs",
+                  "share": "5.9 Exalted Orbs",
+                  "uses": "2"
                 },
                 {
                   "name": "Omen of Abyssal Echoes",
@@ -154,8 +168,8 @@
                 {
                   "name": "Omen of Greater Exaltation",
                   "price": "3 Exalted Orbs",
-                  "share": "17 Exalted Orbs",
-                  "uses": "5.8"
+                  "share": "13 Exalted Orbs",
+                  "uses": "4.2"
                 },
                 {
                   "name": "Omen of Light",
@@ -166,8 +180,14 @@
                 {
                   "name": "Omen of Sinistral Annulment",
                   "price": "3 Exalted Orbs",
-                  "share": "34 Exalted Orbs",
-                  "uses": "11"
+                  "share": "22 Exalted Orbs",
+                  "uses": "7.5"
+                },
+                {
+                  "name": "Omen of Sinistral Crystallisation",
+                  "price": "3 Exalted Orbs",
+                  "share": "5.9 Exalted Orbs",
+                  "uses": "2"
                 },
                 {
                   "name": "Omen of Whittling",
@@ -178,14 +198,14 @@
                 {
                   "name": "Orb of Annulment",
                   "price": "3 Exalted Orbs",
-                  "share": "45 Exalted Orbs",
-                  "uses": "15"
+                  "share": "34 Exalted Orbs",
+                  "uses": "11"
                 },
                 {
                   "name": "Perfect Exalted Orb",
                   "price": "3 Exalted Orbs",
-                  "share": "23 Exalted Orbs",
-                  "uses": "7.5"
+                  "share": "16 Exalted Orbs",
+                  "uses": "5.3"
                 },
                 {
                   "name": "Preserved Rib",
@@ -199,7 +219,7 @@
                 "The base is not counted.",
                 "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
               ],
-              "text": "1 Divine, 10 Chaos, 6 Exalted per attempt",
+              "text": "1 Divine, 7 Chaos, 7 Exalted per attempt",
               "thin": null
             },
             "detail": null,
@@ -232,17 +252,17 @@
                   "unit": "Divine"
                 },
                 {
-                  "amount": "10",
+                  "amount": "7",
                   "unit": "Chaos"
                 },
                 {
-                  "amount": "6",
+                  "amount": "7",
                   "unit": "Exalted"
                 }
               ],
               "at_least": false,
               "label": "On average, to finish",
-              "text": "On average, to finish: 1 Divine, 10 Chaos, 6 Exalted",
+              "text": "On average, to finish: 1 Divine, 7 Chaos, 7 Exalted",
               "words": null
             },
             "uses_basis": "to finish"
@@ -259,15 +279,15 @@
               "name": "Omen of Whittling"
             },
             {
-              "count": "7",
+              "count": "5.2",
               "name": "Perfect Exalted Orb"
             },
             {
-              "count": "5.4",
+              "count": "3.6",
               "name": "Omen of Greater Exaltation"
             },
             {
-              "count": "4.5",
+              "count": "4.6",
               "name": "Omen of Sinistral Exaltation"
             },
             {
@@ -275,39 +295,43 @@
               "name": "Fracturing Orb"
             },
             {
-              "count": "4.6",
+              "count": "4.8",
               "name": "Preserved Rib"
             },
             {
-              "count": "4.6",
+              "count": "4.8",
               "name": "Omen of Dextral Necromancy"
             },
             {
-              "count": "4.6",
+              "count": "4.8",
               "name": "Omen of Abyssal Echoes"
             },
             {
-              "count": "1.7",
+              "count": "1.5",
               "name": "Essence of Hysteria"
             },
             {
-              "count": "4.1",
+              "count": "1",
               "name": "Omen of Dextral Annulment"
             },
             {
-              "count": "2",
+              "count": "0.5",
               "name": "Omen of Dextral Exaltation"
             },
             {
-              "count": "3.7",
+              "count": "3.8",
               "name": "Omen of Light"
             },
             {
-              "count": "4.4",
+              "count": "4.8",
               "name": "Omen of Sinistral Annulment"
             },
             {
-              "count": "13",
+              "count": "0.9",
+              "name": "Omen of Sinistral Crystallisation"
+            },
+            {
+              "count": "10",
               "name": "Orb of Annulment"
             }
           ],
@@ -322,11 +346,11 @@
                 "unit": "Divine"
               },
               {
-                "amount": "12",
+                "amount": "8",
                 "unit": "Chaos"
               },
               {
-                "amount": "2",
+                "amount": "4",
                 "unit": "Exalted"
               }
             ],
@@ -342,8 +366,8 @@
               {
                 "name": "Essence of Hysteria",
                 "price": "3 Exalted Orbs",
-                "share": "5.2 Exalted Orbs",
-                "uses": "1.7"
+                "share": "4.6 Exalted Orbs",
+                "uses": "1.5"
               },
               {
                 "name": "Fracturing Orb",
@@ -355,49 +379,55 @@
                 "name": "Omen of Abyssal Echoes",
                 "price": "3 Exalted Orbs",
                 "share": "14 Exalted Orbs",
-                "uses": "4.6"
+                "uses": "4.8"
               },
               {
                 "name": "Omen of Dextral Annulment",
                 "price": "3 Exalted Orbs",
-                "share": "12 Exalted Orbs",
-                "uses": "4.1"
+                "share": "2.9 Exalted Orbs",
+                "uses": "1"
               },
               {
                 "name": "Omen of Dextral Exaltation",
                 "price": "3 Exalted Orbs",
-                "share": "6 Exalted Orbs",
-                "uses": "2"
+                "share": "1.4 Exalted Orbs",
+                "uses": "0.5"
               },
               {
                 "name": "Omen of Dextral Necromancy",
                 "price": "3 Exalted Orbs",
                 "share": "14 Exalted Orbs",
-                "uses": "4.6"
+                "uses": "4.8"
               },
               {
                 "name": "Omen of Greater Exaltation",
                 "price": "3 Exalted Orbs",
-                "share": "16 Exalted Orbs",
-                "uses": "5.4"
+                "share": "11 Exalted Orbs",
+                "uses": "3.6"
               },
               {
                 "name": "Omen of Light",
                 "price": "3 Exalted Orbs",
                 "share": "11 Exalted Orbs",
-                "uses": "3.7"
+                "uses": "3.8"
               },
               {
                 "name": "Omen of Sinistral Annulment",
                 "price": "3 Exalted Orbs",
-                "share": "13 Exalted Orbs",
-                "uses": "4.4"
+                "share": "15 Exalted Orbs",
+                "uses": "4.8"
+              },
+              {
+                "name": "Omen of Sinistral Crystallisation",
+                "price": "3 Exalted Orbs",
+                "share": "2.6 Exalted Orbs",
+                "uses": "0.9"
               },
               {
                 "name": "Omen of Sinistral Exaltation",
                 "price": "3 Exalted Orbs",
                 "share": "14 Exalted Orbs",
-                "uses": "4.5"
+                "uses": "4.6"
               },
               {
                 "name": "Omen of Whittling",
@@ -408,20 +438,20 @@
               {
                 "name": "Orb of Annulment",
                 "price": "3 Exalted Orbs",
-                "share": "40 Exalted Orbs",
-                "uses": "13"
+                "share": "30 Exalted Orbs",
+                "uses": "10"
               },
               {
                 "name": "Perfect Exalted Orb",
                 "price": "3 Exalted Orbs",
-                "share": "21 Exalted Orbs",
-                "uses": "7"
+                "share": "16 Exalted Orbs",
+                "uses": "5.2"
               },
               {
                 "name": "Preserved Rib",
                 "price": "3 Exalted Orbs",
                 "share": "14 Exalted Orbs",
-                "uses": "4.6"
+                "uses": "4.8"
               }
             ],
             "complete": true,
@@ -429,7 +459,7 @@
               "The base is not counted.",
               "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
             ],
-            "text": "1 Divine, 12 Chaos, 2 Exalted per finished item",
+            "text": "1 Divine, 8 Chaos, 4 Exalted per finished item",
             "thin": null
           },
           "first_step": "Chaos Orb with Omen of Whittling to remove +26(25-27) to Dexterity, the lowest-level modifier",
@@ -453,17 +483,17 @@
                 "unit": "Divine"
               },
               {
-                "amount": "12",
+                "amount": "8",
                 "unit": "Chaos"
               },
               {
-                "amount": "2",
+                "amount": "4",
                 "unit": "Exalted"
               }
             ],
             "at_least": false,
             "label": "On average, to finish",
-            "text": "On average, to finish: 1 Divine, 12 Chaos, 2 Exalted",
+            "text": "On average, to finish: 1 Divine, 8 Chaos, 4 Exalted",
             "words": null
           },
           "uses_basis": "to finish"
@@ -475,7 +505,7 @@
             "text": "+#% to Cold Resistance"
           }
         ],
-        "lead": "Best: Another route from this item, 1 Divine, 10 Chaos, 6 Exalted against 1 Divine, 12 Chaos, 2 Exalted per finished item.",
+        "lead": "Best: Another route from this item, 1 Divine, 7 Chaos, 7 Exalted against 1 Divine, 8 Chaos, 4 Exalted per finished item.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
         "text": "+#% to Cold Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating; pre-1.0 weights from poe2db fetched 2026-12-17)."
       },

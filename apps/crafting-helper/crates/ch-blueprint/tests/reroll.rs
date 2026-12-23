@@ -182,6 +182,96 @@ fn a_reroll_step_takes_a_plain_chaos_orb_and_a_remove_down_step_an_annulment() {
     );
 }
 
+/// `SWAP` with the second alternative, the same currency with its side
+/// omen, and the side rule that picks the omen's side.
+fn with_side_omen() -> String {
+    let safe = SWAP.replace("goal = \"add-wanted\"", "goal = \"add-wanted\"\nside = \"safe\"");
+    format!("{safe}\n[[step.action]]\ncurrency = \"swap\"\nomens = [\"side-omen\"]\n")
+}
+
+/// The plain swap, then the same with `side-omen` on the safe side; a step
+/// with the plain alternative alone stays allowed. Every other shape is
+/// refused, each with why.
+#[test]
+fn the_swap_placeholder_takes_a_side_omen_alternative() {
+    let state = |steps: &str| blueprint(Some("state"), RARE, steps);
+    let both = with_side_omen();
+    assert_eq!(errors(&state(&both)), Vec::<String>::new());
+    assert_eq!(errors(&state(SWAP)), Vec::<String>::new());
+    let read = check("case.toml", &state(&both)).unwrap();
+    let step = read.blueprint.steps[0].get_ref();
+    assert_eq!(step.side_rule.as_ref().map(|r| *r.get_ref()), Some(SideRule::Safe));
+    let omens: Vec<usize> = step.actions.iter().map(|a| a.get_ref().omens.len()).collect();
+    assert_eq!(omens, [0, 1]);
+
+    // The say may name the omens the second alternative carries.
+    let say = both.replace(
+        "The target's swap currency",
+        "The target's swap currency, with Omen of Sinistral or Dextral Crystallisation",
+    );
+    assert_eq!(errors(&state(&say)), Vec::<String>::new());
+
+    let literal = both.replace("side-omen", "omen-of-dextral-crystallisation");
+    refused(&state(&literal), "takes no omen by name");
+    refused(&state(&both.replace("side = \"safe\"\n", "")), "needs `side = \"safe\"`");
+    let target = both.replace("side = \"safe\"", "side = \"target\"");
+    refused(&state(&target), "needs `side = \"safe\"`");
+    let bound = both.replace("side = \"safe\"", "side = \"safe\"\nbind = \"hardest\"");
+    refused(&state(&bound), "takes no `bind`");
+    let plain_twice = both.replace("omens = [\"side-omen\"]\n", "");
+    refused(&state(&plain_twice), "the step's one alternative");
+    let third = format!("{both}\n[[step.action]]\ncurrency = \"swap\"\n");
+    refused(&state(&third), "the step's one alternative");
+    let essence = both.replace(
+        "currency = \"swap\"\nomens",
+        "currency = \"perfect-essence-of-the-body\"\nomens",
+    );
+    refused(&state(&essence), "the step's one alternative");
+    let omen_alone = SWAP
+        .replace("goal = \"add-wanted\"", "goal = \"add-wanted\"\nside = \"safe\"")
+        .replace("currency = \"swap\"", "currency = \"swap\"\nomens = [\"side-omen\"]");
+    refused(&state(&omen_alone), "the first alternative is `swap` without an omen");
+    refused(&blueprint(None, RARE, &both), "needs `order = \"state\"`");
+}
+
+/// `side = "safe"` is for an `add-wanted` step of swap currencies that names
+/// a side omen, in state order.
+#[test]
+fn the_safe_side_rule_is_for_a_swap_currency_step() {
+    let state = |steps: &str| blueprint(Some("state"), RARE, steps);
+    let step = |goal: &str, currency: &str, omens: &str| {
+        format!(
+            "[[step]]\nid = \"step\"\nsay = \"Step\"\ngoal = \"{goal}\"\nside = \"safe\"\n\n[[step.action]]\ncurrency = \"{currency}\"\n{omens}"
+        )
+    };
+    let side_omen = "omens = [\"side-omen\"]\n";
+    for currency in ["essence-of-hysteria", "perfect-essence-of-the-body", "celestial-alloy"] {
+        let text = step("add-wanted", currency, side_omen);
+        assert_eq!(errors(&state(&text)), Vec::<String>::new(), "{currency}");
+        refused(&blueprint(None, RARE, &text), "`side = \"safe\"` needs `order = \"state\"`");
+        refused(&state(&step("add-wanted", currency, "")), "no alternative names `side-omen`");
+    }
+    // No swap currency: an exalt, a Chaos Orb and an upgrading essence.
+    refused(&state(&step("add-wanted", "exalted-orb", side_omen)), "`exalted-orb` is none");
+    refused(&state(&step("add-wanted", "chaos-orb", side_omen)), "`chaos-orb` is none");
+    let mixed = format!(
+        "{}\n[[step.action]]\ncurrency = \"greater-essence-of-the-body\"\n",
+        step("add-wanted", "essence-of-hysteria", side_omen)
+    );
+    refused(&state(&mixed), "`greater-essence-of-the-body` is none");
+    // Another goal.
+    refused(
+        &state(&step("remove-unwanted", "orb-of-annulment", side_omen)),
+        "is for an `add-wanted` step, not a `remove-unwanted` one",
+    );
+    // A placeholder without its omen alternative has nothing to pick.
+    let alone = SWAP.replace("goal = \"add-wanted\"", "goal = \"add-wanted\"\nside = \"safe\"");
+    refused(&state(&alone), "no alternative names `side-omen`");
+    // The omens name no liquid emotion.
+    refused(&state(&step("add-wanted", "liquid-guilt", side_omen)), "liquid-guilt");
+}
+
+/// The refusals the placeholder keeps with its one alternative.
 #[test]
 fn the_swap_placeholder_stands_alone_on_an_add_wanted_step() {
     let state = |steps: &str| blueprint(Some("state"), RARE, steps);

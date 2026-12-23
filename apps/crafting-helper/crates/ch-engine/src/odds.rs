@@ -457,6 +457,24 @@ pub(crate) fn is_essence_swap(action: &ChosenAction) -> bool {
             .is_some_and(|d| d.kind == catalogue::Kind::Essence)
 }
 
+/// The basis note of a single-tier essence (Hysteria and the other five)
+/// used with a Crystallisation omen, whose own text names Perfect essences
+/// and alloys only.
+const CRYSTALLISED_SPECIAL: &str = "its removal kept to the omen's side \
+     (crystallisation-special-essences: simulator (Craft of Exile 2), not measured in game)";
+
+/// `odds`, a swap's removal, with [`CRYSTALLISED_SPECIAL`] where it rests on
+/// that fact.
+pub(crate) fn with_crystallisation_note(odds: Odds, action: &ChosenAction) -> Odds {
+    let special = catalogue::data_backed(&action.uses)
+        .is_some_and(|d| d.tier == Some(catalogue::EssenceTier::Special));
+    if special && action.side.is_some() {
+        with_basis_note(odds, CRYSTALLISED_SPECIAL)
+    } else {
+        odds
+    }
+}
+
 /// The side an essence swap that adds target `t` removes from: its
 /// Crystallisation omen's; with none, `t`'s side when that side is full
 /// (simulator: `essence-full-side-removal`); otherwise either side
@@ -745,7 +763,8 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                 }
                 return if is_essence_swap(action) {
                     let side = swap_removal_side(ctx, st, action, t);
-                    let removal = removal_odds(st, side, Removal::Random);
+                    let removal =
+                        with_crystallisation_note(removal_odds(st, side, Removal::Random), action);
                     // A removal that may take a target: the route chance
                     // follows that miss (the side-only recovery loop).
                     let removal = match removal.percent() {

@@ -777,6 +777,9 @@ fn check_step(errors: &mut Errors<'_>, step: &Spanned<Step>, ids: &HashMap<&str,
                 format!("step `{id}`: `side = \"to-mark\"` is for a `fill` step, not a `{goal}` one"),
             );
         }
+        if *rule.get_ref() == SideRule::Safe {
+            check_safe_side(errors, s, rule.span());
+        }
     }
     check_reroll_actions(errors, s, order);
     for t in [&s.on_hit, &s.on_miss].into_iter().flatten() {
@@ -841,12 +844,116 @@ fn check_mark_keys(errors: &mut Errors<'_>, step: &Step) {
     }
 }
 
+/// `side = "safe"` picks the side of a swap currency's Crystallisation omen
+/// (docs/models/crafting-slots-spec.md, "Side rules"), so it is for an
+/// `add-wanted` step that has only swap currencies and names such an omen.
+fn check_safe_side(errors: &mut Errors<'_>, step: &Step, span: Span) {
+    let id = step.id.get_ref();
+    let goal = *step.goal.get_ref();
+    if goal != Goal::AddWanted {
+        errors.push(
+            span,
+            format!("step `{id}`: `side = \"safe\"` is for an `add-wanted` step, not a `{goal}` one"),
+        );
+        return;
+    }
+    for action in &step.actions {
+        let currency = &action.get_ref().currency;
+        let swaps = match Currency::of(currency.get_ref()) {
+            Some(Currency::Swap) => true,
+            Some(Currency::DataBacked(d)) => d.effect == Effect::Swap,
+            _ => false,
+        };
+        if !swaps {
+            errors.push(
+                currency.span(),
+                format!(
+                    "step `{id}`: `side = \"safe\"` is for a swap currency, whose removal it keeps off the targets; `{}` is none",
+                    currency.get_ref()
+                ),
+            );
+        }
+    }
+    let named = |a: &Spanned<Action>| a.get_ref().omens.iter().any(|o| o.get_ref() == SIDE_OMEN);
+    if !step.actions.iter().any(named) {
+        errors.push(
+            span,
+            format!("step `{id}`: `side = \"safe\"` picks the side of a Crystallisation omen, and no alternative names `{SIDE_OMEN}`"),
+        );
+    }
+}
+
+/// The `swap` placeholder's alternatives (docs/models/crafting-slots-spec.md,
+/// "Safe swaps"): `swap` alone, or `swap` alone and then `swap` with
+/// `side-omen` on a step with `side = "safe"`. The target picks the
+/// currency and the item the omen's side, so neither is written.
+fn check_swap_alternatives(errors: &mut Errors<'_>, step: &Step) {
+    let id = step.id.get_ref();
+    let swap = catalogue::SWAP;
+    let mut by_name = false;
+    let mut side_omen = None;
+    for action in &step.actions {
+        let action = action.get_ref();
+        if action.currency.get_ref() != swap {
+            continue;
+        }
+        for omen in &action.omens {
+            if omen.get_ref() == SIDE_OMEN {
+                side_omen.get_or_insert(omen.span());
+            } else {
+                by_name = true;
+                errors.push(
+                    omen.span(),
+                    format!(
+                        "step `{id}`: `{swap}` takes no omen by name (`{}`); `{SIDE_OMEN}` on a second alternative is the Crystallisation omen of the side `safe` picks",
+                        omen.get_ref()
+                    ),
+                );
+            }
+        }
+    }
+    // Its own error, not also one on the shape.
+    if by_name {
+        return;
+    }
+    let shape: Vec<(bool, usize)> = step
+        .actions
+        .iter()
+        .map(|a| (a.get_ref().currency.get_ref() == swap, a.get_ref().omens.len()))
+        .collect();
+    match shape.as_slice() {
+        [(true, 0)] => {}
+        [(true, 0), (true, 1)] => {
+            let safe = step.side_rule.as_ref().is_some_and(|r| *r.get_ref() == SideRule::Safe);
+            if let Some(span) = side_omen.filter(|_| !safe) {
+                errors.push(
+                    span,
+                    format!("step `{id}`: `{SIDE_OMEN}` on `{swap}` needs `side = \"safe\"`, which picks the side its removal is safe on"),
+                );
+            }
+        }
+        [(true, 1), ..] => errors.push(
+            step.actions[0].get_ref().currency.span(),
+            format!(
+                "step `{id}`: the first alternative is `{swap}` without an omen: the omen costs extra, so it is taken only where the plain swap may take a target"
+            ),
+        ),
+        _ => errors.push(
+            step.actions[0].get_ref().currency.span(),
+            format!(
+                "step `{id}`: `{swap}` is the step's one alternative, or the first of two whose second is `{swap}` with `{SIDE_OMEN}`; the target picks the currency"
+            ),
+        ),
+    }
+}
+
 /// The chaos reroll's own actions (docs/models/crafting-slots-spec.md,
 /// "Chaos reroll" and "Safe swaps"): a `reroll` step takes a Chaos Orb of
 /// any grade with no omen (Omen of Whittling makes it a removal), a
-/// `remove-down` step an Orb of Annulment, and the `swap` placeholder
-/// stands alone on an `add-wanted` step of a state-ordered blueprint, with
-/// no omen and no `bind`: the currency it resolves to is the target's.
+/// `remove-down` step an Orb of Annulment, and the `swap` placeholder is
+/// for an `add-wanted` step of a state-ordered blueprint, with no `bind`
+/// and no currency beside it ([`check_swap_alternatives`]): the currency it
+/// resolves to is the target's.
 fn check_reroll_actions(errors: &mut Errors<'_>, step: &Step, order: Order) {
     let id = step.id.get_ref();
     let goal = *step.goal.get_ref();
@@ -882,19 +989,14 @@ fn check_reroll_actions(errors: &mut Errors<'_>, step: &Step, order: Order) {
                 format!("step `{id}`: `{written}` is for an `add-wanted` step, not a `{goal}` one"),
             );
         }
-        if step.actions.len() > 1 {
-            errors.push(
-                currency.span(),
-                format!("step `{id}`: `{written}` is the step's one alternative; the target picks the currency"),
-            );
-        }
-        if let Some(span) = first_omen {
-            errors.push(span, format!("step `{id}`: `{written}` takes no omen"));
-        }
+    }
+    let swap = catalogue::SWAP;
+    if step.actions.iter().any(|a| a.get_ref().currency.get_ref() == swap) {
+        check_swap_alternatives(errors, step);
         if let Some(bind) = &step.bind {
             errors.push(
                 bind.span(),
-                format!("step `{id}`: a `{written}` step takes no `bind`; it aims at the first missing target a swap currency aims at"),
+                format!("step `{id}`: a `{swap}` step takes no `bind`; it aims at the first missing target a swap currency aims at"),
             );
         }
     }

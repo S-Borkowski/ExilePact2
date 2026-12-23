@@ -31,10 +31,13 @@ n. If it stays, reveal it with Omen of Abyssal Echoes and take a wrong \
 reveal off with Omen of Light. If it goes, the side is full again: an \
 Orb of Annulment confined to that side with Omen of Sinistral or Dextral \
 Annulment frees a slot first; when it takes the essence's modifier, the \
-same essence with Omen of Sinistral or Dextral Crystallisation, on the \
-target's side, adds it back, removing only from that side and never the \
-fractured modifier (that the omens act on Hysteria and the other special \
-essences is not established: crystallisation-special-essences). Then the last target is \
+same essence with Omen of Sinistral or Dextral Crystallisation adds it \
+back, removing only from the omen's side and never the fractured \
+modifier: on the target's side where a throwaway and no other target can \
+go there, else on the other side where that holds one and none (that the \
+omens act on Hysteria and the other special essences: \
+crystallisation-special-essences, simulator (Craft of Exile 2), not \
+measured in game). Then the last target is \
 desecrated on its side with Omen of Sinistral or Dextral Necromancy and \
 revealed. The essences whose modifier can be a target are Essence of \
 Hysteria's, and since 1.0.2 the modifiers only an essence adds: a Perfect \
@@ -153,22 +156,25 @@ currency = "perfect-essence-of-the-mind"
 
 # Picked when the essence's modifier is missing (lost to a side annulment,
 # or never placed), its side has a free slot, the plain essence swap above
-# is not certain and this one is: the same essence with the Crystallisation
-# omen of the target's side removes only from that side, never the
-# fractured modifier, so it is certain when every other modifier there is a
-# non-target. With another unfractured target on that side both swaps are
-# uncertain and the plain swap, first in file order, runs. Listed before
+# is not certain and this one is: the same essence with a Crystallisation
+# omen removes only from the omen's side, never the fractured modifier.
+# `side = "safe"` picks that side (docs/models/crafting-slots-spec.md, "Side
+# rules"): the target's where every other modifier that can go there is a
+# non-target, else the other side where that is so. With another unfractured
+# target on both sides both swaps are uncertain and the plain swap, first in
+# file order, runs. The modifier lands on the target's side either way.
+# Listed before
 # the removal below: the first
 # certain removal in file order is taken, and listed after it the certain
 # annulment of the throwaway would be picked first and leave the essence
-# nothing on its side to take.
+# nothing on that side to take.
 [[step]]
 id = "essence-crystallised"
-say = "The essence with Omen of Sinistral or Dextral Crystallisation on the target's side: its removal stays on that side"
+say = "The essence with Omen of Sinistral or Dextral Crystallisation: its removal stays on the omen's side, off your targets"
 goal = "add-wanted"
 bind = "essence"
 when = "bound"
-side = "target"
+side = "safe"
 
 [[step.action]]
 currency = "essence-of-hysteria"

@@ -37,7 +37,8 @@
 //! A file that says `order = "state"` is state-ordered: the engine takes the
 //! first step whose `guard` holds (and whose goal is not met) on the item as
 //! it stands, so it has no transitions, and `side` may name a rule
-//! (`target`, `close`, `blocked`, `unwanted`) instead of a side. It names the
+//! (`target`, `close`, `blocked`, `unwanted`, `to-mark`, `safe`) instead of a
+//! side. It names the
 //! not-established facts its route relies on in `relies_on`. The rules are
 //! docs/models/crafting-slots-spec.md, "Route rules".
 //!
@@ -161,6 +162,13 @@ named_enum! {
         /// mark; otherwise none (a `fill` step only; the spec's "A
         /// Bloodforged target").
         ToMark = "to-mark",
+        /// The side a swap currency's Crystallisation omen names: the
+        /// target's side when a removal kept to it takes something and no
+        /// target, else the other side when that one does and the target's
+        /// side has a free slot, else the target's side. The modifier lands
+        /// on the target's side either way (an `add-wanted` step of swap
+        /// currencies only; the spec's "Safe swaps").
+        Safe = "safe",
     }
 }
 
@@ -484,7 +492,7 @@ pub struct Step {
     pub side: Option<Spanned<Side>>,
     /// State order only: the rule that picks the side on the item as it
     /// stands, when the file's `side` names one (`target`, `close`,
-    /// `blocked`, `unwanted`).
+    /// `blocked`, `unwanted`, `to-mark`, `safe`).
     pub side_rule: Option<Spanned<SideRule>>,
     /// Which target the step aims at.
     pub bind: Option<Spanned<Binding>>,
@@ -583,7 +591,7 @@ impl From<StepFile> for Step {
 
 impl Step {
     /// Every word a step's `side` may hold: the sides, then the rules.
-    pub const SIDE_WORDS: &'static [&'static str] = &["prefix", "suffix", "target", "close", "blocked", "unwanted", "to-mark"];
+    pub const SIDE_WORDS: &'static [&'static str] = &["prefix", "suffix", "target", "close", "blocked", "unwanted", "to-mark", "safe"];
 
     /// The transition on a hit, with the default applied. `until_holds`
     /// says whether the step's `until` holds on the new item (`true` when
@@ -614,12 +622,14 @@ pub struct Action {
     /// placeholder `desecrate` (the bones that fit the item), `reveal`
     /// (the reveal at the Well of Souls), `swap` (state order: the swap
     /// currency of the first missing target one aims at, placed where its
-    /// removal is safe), `mark` (a `mark` or `last-resort` step: the mark
+    /// removal is safe; alone, or that and then the same with `side-omen`),
+    /// `mark` (a `mark` or `last-resort` step: the mark
     /// currency that fits the modifier it marks) or `forge` (a `forge` step:
     /// the Forgemaster's Bench).
     pub currency: Spanned<String>,
     /// Omen ids, or the placeholder `side-omen` (the Sinistral or Dextral
-    /// omen of this currency for the bound target's side).
+    /// omen of this currency for the bound target's side; on a step with
+    /// `side = "safe"`, for the side its removal is safe on).
     #[serde(default)]
     pub omens: Vec<Spanned<String>>,
 }

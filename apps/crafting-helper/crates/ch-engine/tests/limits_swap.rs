@@ -33,6 +33,9 @@ const RING_ADD: &str = "limits/ring-add-route-swap.txt";
 const RING_MAGIC: &str = "limits/ring-magic-hysteria.txt";
 /// Rare ring: Mana T4 and Accuracy Rating T3; Cold Resistance T5.
 const RING_LOWEST_LOSS: &str = "slots/reroll-swap-lowest-loss.txt";
+/// Rare ring: Mana T4 and Accuracy Rating T3; Fire Resistance T4 and Cold
+/// Resistance T5.
+const RING_BOTH_SIDES: &str = "slots/reroll-swap-targets-both-sides.txt";
 
 const RARE_CLEAN_SWAP: &str = "limits/test-rare-clean-swap.toml";
 const MAGIC_SWAP: &str = "limits/test-magic-augment-swap.toml";
@@ -216,14 +219,26 @@ fn an_add_route_takes_no_uncertain_swap() {
 }
 
 /// The chaos reroll's swap where no state is certain: taken at the state
-/// with the lowest chance of losing a target, as before 1.0.2.
+/// with the lowest chance of losing a target, as before 1.0.2. Since the
+/// Crystallisation omens joined the swap (2026-12-23) that takes a target on
+/// both sides that can go, or, on the ring this test had before, both omens
+/// blocked: with them that ring's swap is certain.
 #[test]
 fn the_reroll_swap_still_takes_the_lowest_loss_baseline() {
-    let list = [(MANA, Some(4)), (REGEN, Some(2))];
-    let plan = plan_on(&shipped(), &item(RING_LOWEST_LOSS), &list, &[]);
-    let first = &route(&plan, "chaos-reroll").steps[0];
-    assert_eq!(first.id, "swap");
-    assert_eq!(first.action.as_ref().unwrap().currency, HYSTERIA);
-    assert_eq!(first.placed, Some(Placed::LowestLoss));
-    assert_ne!(first.odds.as_ref().and_then(Odds::percent), Some(100.0));
+    let one_side = [(MANA, Some(4)), (REGEN, Some(2))];
+    let both_sides = [(MANA, Some(4)), (FIRE, Some(4)), (REGEN, Some(2))];
+    let omens = ["omen-of-sinistral-crystallisation", "omen-of-dextral-crystallisation"];
+    for (rel, list, blocked) in [
+        (RING_LOWEST_LOSS, &one_side[..], &omens[..]),
+        (RING_BOTH_SIDES, &both_sides[..], &[][..]),
+    ] {
+        let plan = plan_on(&shipped(), &item(rel), list, blocked);
+        let first = &route(&plan, "chaos-reroll").steps[0];
+        assert_eq!(first.id, "swap", "{rel}");
+        let action = first.action.as_ref().unwrap();
+        assert_eq!(action.currency, HYSTERIA, "{rel}");
+        assert!(action.omens.is_empty(), "{rel}: {:?}", action.omens);
+        assert_eq!(first.placed, Some(Placed::LowestLoss), "{rel}");
+        assert_ne!(first.odds.as_ref().and_then(Odds::percent), Some(100.0), "{rel}");
+    }
 }

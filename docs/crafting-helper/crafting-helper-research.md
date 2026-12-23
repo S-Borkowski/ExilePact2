@@ -787,6 +787,9 @@ Follow-up candidates (no issue opened; owner question 2's default):
 - Map a target modifier to its catalyst, once a source for modifier tags
   is read.
 - Settle Crystallisation on Essence of Hysteria, and Trick III with it.
+  Done on 2026-12-23: Craft of Exile 2's simulator keeps the removal to the
+  omen's side (200 of 200 each way; `crystallisation-special-essences` in
+  the spec), and since 1.0.7 the safe swap uses the omens.
 - Settle the disagreements the review recorded (movement speed's second
   tier, Battle's and lightning spell levels' side, Uul-Netol's kind,
   Catalysing Exaltation after a miss, the flux count, the Gnawed bone

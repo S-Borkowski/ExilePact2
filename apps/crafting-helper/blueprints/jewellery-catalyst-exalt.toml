@@ -18,7 +18,8 @@ missing target and ends when it lands; plan again for the next one. It \
 starts from a rare with no modifier that is not a target, so a missed slam \
 leaves the one unwanted modifier on the slam's side, and the annulment \
 on that side takes it. That Catalysing and a side Exaltation omen both \
-apply to one exalt is not established (catalysing-with-side-omen). Since \
+apply to one exalt is a simulator result (Craft of Exile 2), not measured \
+in game (catalysing-with-side-omen). Since \
 1.0.2 it covers Jewels too: the Refined catalysts add quality to a jewel, \
 and the omen spends the item's catalyst quality whatever its class. The \
 helper offers a jewel no Perfect (Greater) orb, since a minimum modifier \

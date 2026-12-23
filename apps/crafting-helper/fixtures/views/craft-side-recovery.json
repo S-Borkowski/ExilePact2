@@ -1844,7 +1844,7 @@
           },
           {
             "blueprint": "rare-clean-then-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
             "number": 6,
             "recommended": false
@@ -1931,7 +1931,7 @@
           },
           {
             "blueprint": "rare-clean-then-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Clean a rare, then side slams",
             "number": 6,
             "recommended": false
