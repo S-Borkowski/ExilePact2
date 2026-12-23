@@ -55,8 +55,11 @@
 //! it (with no craft of that class, the picks are the targets). When magic is
 //! left out only because the engine does not make a magic base rare whose
 //! wanted prefix is weak, the note names those picks and the tier that brings
-//! magic bases back ([`weak_magic_note`]). Asking takes
-//! up to two plans per pick, so it is asked only when what it rests on
+//! magic bases back ([`weak_magic_note`]). Which tiers are weak goes by the
+//! item level, and the search lists every level from the one it asks for up:
+//! so that answer is asked again at the lowest level, and when magic bases
+//! work there the panel says so beside it ([`lower_levels_note`]). Asking
+//! takes up to three plans per pick, so it is asked only when what it rests on
 //! changes ([`Trade::ask_starts`]), and the answer is kept. For any base one
 //! ordinary base of each fitting kind stands for the kind.
 //!
@@ -85,8 +88,8 @@ use ch_engine::ch_data::{
 };
 use ch_engine::ch_item::Rarity;
 use ch_engine::{
-    default_item_level, planned_item, CarriedMod, Engine, StartKinds, StartRoutes, Switches, Target,
-    WeakMagicPick,
+    default_item_level, planned_item, CarriedMod, Engine, StartKinds, StartRoutes, Switches,
+    Target, WeakMagicPick,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -521,6 +524,9 @@ struct StartQuestion {
     asked: Option<u32>,
     /// The item level the bases are built at.
     level: u32,
+    /// The lowest item level a listed base can finish the craft at: the one
+    /// asked for, or what the picks and targets need when that is higher.
+    least: u32,
     picks: Vec<CarriedMod>,
     plan: CraftPlan,
 }
@@ -529,12 +535,18 @@ struct StartQuestion {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct StartAnswer {
     rarity: StartRarity,
-    note: Option<String>,
+    notes: Vec<String>,
 }
 
 impl StartAnswer {
-    /// The answer for a search over bases of `data`'s class.
-    fn new(data: &ClassData, routes: Result<StartRoutes, String>) -> StartAnswer {
+    /// The answer for a search over bases of `data`'s class. `by_level` is
+    /// for magic left out by a weak magic start alone: the lower item level
+    /// at which magic works, and the one at which it does not.
+    fn new(
+        data: &ClassData,
+        routes: Result<StartRoutes, String>,
+        by_level: Option<(u32, u32)>,
+    ) -> StartAnswer {
         let routes = match routes {
             Ok(routes) => routes,
             Err(why) => return StartAnswer::unknown(&why),
@@ -554,16 +566,20 @@ impl StartAnswer {
                 Some("No route was found from a base with one of your picks: check the routes after you grab the base you buy.".to_string()),
             ),
         };
-        StartAnswer { rarity, note }
+        let by_level = by_level.map(|(least, level)| lower_levels_note(least, level));
+        StartAnswer {
+            rarity,
+            notes: note.into_iter().chain(by_level).collect(),
+        }
     }
 
     /// The question could not be asked.
     fn unknown(why: &str) -> StartAnswer {
         StartAnswer {
             rarity: StartRarity::NonUnique,
-            note: Some(format!(
+            notes: vec![format!(
                 "Whether a magic or a rare base has a route could not be checked: {why}."
-            )),
+            )],
         }
     }
 }
@@ -600,6 +616,16 @@ fn weak_magic_note(data: &ClassData, weak: &[WeakMagicPick]) -> String {
     format!(
         "Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for {} to include them.",
         word_list(&asks, "and")
+    )
+}
+
+/// Beside [`weak_magic_note`], when it holds at item level `level` but every
+/// pick can start the craft on a magic base of item level `least`, which the
+/// search would list too. The kind stays left out: the search has no highest
+/// item level to ask for, and a base of the higher level has no route.
+fn lower_levels_note(least: u32, level: u32) -> String {
+    format!(
+        "That is so at item level {level}. At item level {least} a magic base can start this craft with your picks as they are, but the search asks only for a lowest item level, so it leaves those out too."
     )
 }
 
@@ -648,16 +674,17 @@ impl StartQuestion {
                 floor: p.tier,
             })
             .collect();
-        // Bases of one kind that hold as many modifiers get one answer: the
-        // engine reads nothing else of a white base.
-        let mut known: Vec<(BaseKind, Result<StartRoutes, String>)> = Vec::new();
-        let mut routes = |base: &str| -> Result<StartRoutes, String> {
+        // Bases of one kind that hold as many modifiers get one answer at an
+        // item level: the engine reads nothing else of a white base.
+        type Known = ((BaseKind, u32), Result<StartRoutes, String>);
+        let mut known: Vec<Known> = Vec::new();
+        let mut routes = |base: &str, level: u32| -> Result<StartRoutes, String> {
             let engine = engine.ok_or("the shipped blueprints did not load")?;
-            let kind = BaseKind::of(data, base, self.level)?;
+            let kind = (BaseKind::of(data, base, level)?, level);
             if let Some((_, answer)) = known.iter().find(|(k, _)| *k == kind) {
                 return answer.clone();
             }
-            let white = planned_item(&self.class, base, self.level, Rarity::Normal, &[])?;
+            let white = planned_item(&self.class, base, level, Rarity::Normal, &[])?;
             let plan = &self.plan;
             let answer = engine.start_kinds(
                 &white,
@@ -668,6 +695,28 @@ impl StartQuestion {
             );
             known.push((kind, answer.clone()));
             answer
+        };
+        // One search's answer, over the bases that stand for it.
+        let mut answer = |bases: &[&str]| -> StartAnswer {
+            let mut at = |level| {
+                bases
+                    .iter()
+                    .map(|base| routes(base, level))
+                    .reduce(|a, b| Ok(both_routes(a?, b?)))
+                    .unwrap_or_else(|| Err("no base takes the picks".to_string()))
+            };
+            let high = at(self.level);
+            // The tiers a weak magic start is measured against are those the
+            // item level reaches, so a lower one can answer differently.
+            let weak_alone = high
+                .as_ref()
+                .is_ok_and(|r| r.kinds == StartKinds::Rare && !r.magic_otherwise);
+            let by_level = (weak_alone && self.least < self.level)
+                .then(|| at(self.least))
+                .and_then(Result::ok)
+                .filter(|low| matches!(low.kinds, StartKinds::Both | StartKinds::Magic))
+                .map(|_| (self.least, self.level));
+            StartAnswer::new(data, high, by_level)
         };
         let names = match &self.scope {
             TradeScope::Bases(_) => trade_fits(&self.class, &self.scope, self.asked, &picks)
@@ -680,22 +729,22 @@ impl StartQuestion {
                 Err(_) => Vec::new(),
                 Ok(AnyBase::Each(names)) => names,
                 Ok(AnyBase::Class { fitting, .. }) => {
-                    let all = fitting
+                    let bases: Result<Vec<&str>, String> = fitting
                         .iter()
                         .map(|v| ordinary_base(data, v, self.level))
-                        .map(|base| routes(base?))
-                        .reduce(|a, b| Ok(both_routes(a?, b?)));
-                    return all
-                        .map(|routes| (None, StartAnswer::new(data, routes)))
-                        .into_iter()
                         .collect();
+                    let all = match bases {
+                        Ok(bases) => answer(&bases),
+                        Err(why) => StartAnswer::unknown(&why),
+                    };
+                    return vec![(None, all)];
                 }
             },
         };
         names
             .into_iter()
             .map(|name| {
-                let answer = StartAnswer::new(data, routes(&name));
+                let answer = answer(&[&name]);
                 (Some(name), answer)
             })
             .collect()
@@ -1133,32 +1182,41 @@ impl Trade {
             .and_then(|c| c.item_level)
             .unwrap_or_else(default_item_level);
         let level = own.max(asked.unwrap_or(0));
+        // "Any tier" is the worst one, where the engine reads no floor as the
+        // best.
+        let offer = trade_offer_over(&class, &scope, Some(level)).ok()?;
+        let worst = |id: &str| offered(&offer, id).and_then(|m| m.tiers.last().copied());
+        let wanted: Vec<Target> = sel
+            .picks
+            .iter()
+            .map(|p| Target::new(p.mod_id.as_str(), p.floor.or_else(|| worst(&p.mod_id))))
+            .collect();
         let plan = match craft {
             Some(c) => c.plan.clone(),
-            None => {
-                // No craft: the picks are what the player wants. "Any tier"
-                // is the worst one, where the engine reads no floor as the
-                // best.
-                let offer = trade_offer_over(&class, &scope, Some(level)).ok()?;
-                let worst = |id: &str| offered(&offer, id).and_then(|m| m.tiers.last().copied());
-                CraftPlan {
-                    targets: sel
-                        .picks
-                        .iter()
-                        .map(|p| {
-                            Target::new(p.mod_id.as_str(), p.floor.or_else(|| worst(&p.mod_id)))
-                        })
-                        .collect(),
-                    blocked: blocked.to_vec(),
-                    switches: Switches::default(),
-                }
-            }
+            // No craft: the picks are what the player wants.
+            None => CraftPlan {
+                targets: wanted.clone(),
+                blocked: blocked.to_vec(),
+                switches: Switches::default(),
+            },
         };
+        let needs: Vec<TradePick> = wanted
+            .iter()
+            .chain(&plan.targets)
+            .map(|t| TradePick {
+                id: t.mod_id.clone(),
+                floor: t.floor,
+            })
+            .collect();
+        let least = suggested_item_level_over(&class, &scope, &needs)
+            .max(asked)
+            .unwrap_or(level);
         Some(StartQuestion {
             class,
             scope,
             asked,
             level,
+            least,
             picks: sel
                 .picks
                 .iter()
@@ -1708,11 +1766,8 @@ pub const CRAFT_START_CHECK: &str = "Before you buy, look at the base's other mo
 /// type unless every search has the note, then [`CRAFT_START_CHECK`].
 fn craft_start_notes(made: &[(&Search, &Made)]) -> Vec<String> {
     let own = |m: &Made| -> Vec<String> {
-        let start = m.start.as_ref().and_then(|s| s.note.clone());
-        start
-            .into_iter()
-            .chain(m.query.minimum_note.clone())
-            .collect()
+        let start = m.start.iter().flat_map(|s| s.notes.clone());
+        start.chain(m.query.minimum_note.clone()).collect()
     };
     let mut notes: Vec<String> = Vec::new();
     for (search, m) in made {
@@ -1893,6 +1948,93 @@ mod tests {
         trade.sel.search_for = TradeSearchFor::Magic;
         trade.sel.picks.clear();
         assert!(!ask(&mut trade, &craft));
+    }
+
+    /// The bases are built at the craft's item level, but the search lists
+    /// lower ones too. Physical damage at T3 is below the two best tiers a
+    /// ring of item level 82 rolls and among those of one of item level 60:
+    /// the note says which level it speaks for.
+    #[test]
+    fn a_magic_base_that_works_only_at_a_lower_item_level_is_said() {
+        const PHYS: &str = "prefix-adds-to-physical-damage-to-attacks";
+        const LIFE: &str = "prefix-to-maximum-life";
+        const FIRE: &str = "suffix-to-fire-resistance";
+        let engine = Engine::shipped().expect("the shipped blueprints");
+        let answers = |bases: &[&str], item_level, picks: &[(&str, u32)], craft: Option<u32>| {
+            let sel = TradeSelection {
+                class: Some("Rings".to_string()),
+                bases: bases.iter().map(|b| b.to_string()).collect(),
+                any_base: bases.is_empty(),
+                item_level,
+                picks: picks
+                    .iter()
+                    .map(|(id, floor)| TradePickChoice {
+                        mod_id: id.to_string(),
+                        floor: Some(*floor),
+                    })
+                    .collect(),
+                search_for: TradeSearchFor::CraftStart,
+                ..TradeSelection::default()
+            };
+            let craft = craft.map(|level| CraftTargets {
+                class: "Rings".to_string(),
+                base: Some("Sapphire Ring".to_string()),
+                targets: picks.iter().map(|(id, f)| (id.to_string(), *f)).collect(),
+                item_level: Some(level),
+                imaginary: true,
+                plan: CraftPlan {
+                    targets: picks
+                        .iter()
+                        .map(|(id, f)| Target::new(*id, Some(*f)))
+                        .collect(),
+                    ..CraftPlan::default()
+                },
+            });
+            let mut trade = Trade {
+                sel,
+                ..Trade::default()
+            };
+            assert!(trade.ask_starts(Some(&engine), craft.as_ref(), &[]));
+            let starts = trade.starts.expect("an answer");
+            starts
+                .answers
+                .into_iter()
+                .map(|(_, a)| a)
+                .collect::<Vec<_>>()
+        };
+        let weak = |picks: &str| {
+            format!("Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on {picks} to include them.")
+        };
+        const PHYS_NAME: &str = "Adds # to # Physical Damage to Attacks";
+        let lower = "That is so at item level 82. At item level 60 a magic base can start this craft with your picks as they are, but the search asks only for a lowest item level, so it leaves those out too.";
+
+        // The two levels answer differently: with and without a craft, for
+        // one base, several, and any.
+        let both = [(PHYS, 3), (FIRE, 3)];
+        for bases in [&["Sapphire Ring"][..], &["Sapphire Ring", "Ruby Ring"], &[]] {
+            for craft in [None, Some(82)] {
+                let got = answers(bases, None, &both, craft);
+                assert_eq!(got.len(), bases.len().max(1));
+                for answer in got {
+                    assert_eq!(answer.rarity, StartRarity::Rare);
+                    assert_eq!(answer.notes, [weak(PHYS_NAME), lower.to_string()]);
+                }
+            }
+        }
+        // What the note says of item level 60: a craft planned there.
+        let at_60 = answers(&["Sapphire Ring"], None, &both, Some(60));
+        assert_eq!(at_60[0].rarity, StartRarity::NonUnique);
+        assert!(at_60[0].notes.is_empty());
+
+        // The controls: no lower level is listed; life at T3 is weak at 60
+        // too; and with the tier the note names, nothing is left out.
+        let high = answers(&["Sapphire Ring"], Some(82), &both, None);
+        assert_eq!(high[0].notes, [weak(PHYS_NAME)]);
+        let life = answers(&["Sapphire Ring"], None, &[(LIFE, 3), (FIRE, 3)], None);
+        assert_eq!(life[0].notes, [weak("+# to maximum Life")]);
+        let better = answers(&["Sapphire Ring"], None, &[(PHYS, 2), (FIRE, 3)], None);
+        assert_eq!(better[0].rarity, StartRarity::NonUnique);
+        assert!(better[0].notes.is_empty());
     }
 
     #[test]
