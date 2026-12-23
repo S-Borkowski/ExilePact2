@@ -346,10 +346,14 @@ fn the_last_outcome_says_its_word_once() {
     for word in ["Hit", "Miss", "Unexpected"] {
         assert!(!last.summary.starts_with(word), "{}", last.summary);
     }
-    // The status line, which shows the summary alone, says it once.
+    // The status line, which shows the summary alone, says it once; since
+    // 1.0.5 this miss raises the last-resort offer (the annulment after it
+    // may take a target), whose pointer follows.
+    assert!(guiding(&view).last_resort_offer.is_some());
     let (kind, line) = status(&view);
     assert_eq!(kind, StatusKind::Info);
-    assert_eq!(line, format!("Miss: {}.", last.summary));
+    let pointer = "A last-resort Forgemark is offered in the helper's window.";
+    assert_eq!(line, format!("Miss: {}. {pointer}", last.summary));
     assert_eq!(line.matches("Miss").count(), 1, "{line}");
     app.shutdown();
 }
