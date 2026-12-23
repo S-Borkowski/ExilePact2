@@ -2037,7 +2037,7 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Any base, none fits | `! No Gloves base can roll all 2 modifiers together: remove one.` |
 | League | the saved league's id (`Conquerors of Wraeclast`) |
 | League note (since 1.0.1) | `The saved league is not in the current list and may have ended.`; null while a list holds the league. It names no league |
-| The link | `https://www.pathofexile.com/trade2/search/poe2/<league>?q=<query>`, both percent-encoded |
+| The link | `https://www.pathofexile.com/trade2/search/poe2/<league>?q=<query>`, both percent-encoded; in the search for a base to finish a craft the query's `:` and `,` stay literal |
 | Status lines | `Opened the trade search in your browser.`, `! Couldn't open the browser: <error>`, the refusal reasons, the count of picks a new base dropped |
 | Settings, Trade note | `Refreshed: 6 leagues from the trade site.`, `Refreshed: 5 leagues from the trade site; 1 skipped.`, `! Not refreshed: <reason>. The list and your league are unchanged.`, `! League not saved: <reason>.`; while the saved league may have ended, the league note above, alone or after one of these |
 
@@ -2338,7 +2338,8 @@ fixture: `overlay-active` for an active guide, `craft-replan` and
 Outside Tauri (`npm run dev`, port 1422) each page renders a fixture chosen
 by the query's `state`: `http://127.0.0.1:1422/?state=empty` (default
 `grabbed-item`; the craft window's states are `?state=craft-planning` and
-the other `craft-*` names),
+the other `craft-*` names, where *Plan this base* and its class select log
+`plan_base`),
 `http://127.0.0.1:1422/overlay.html?state=overlay-active` (the default; any
 view fixture's name works, `craft-done` for instance, and `scene=bright` or
 `scene=dark` paints a flat white or near-black stand-in for the game behind
@@ -2352,7 +2353,8 @@ paste is not shown as a grab, a target change does not re-plan, the
 Craft of Exile button logs `open_craft_of_exile` and opens nothing, the
 trade panel's states are `?state=trade-picking` and the other `trade-*`
 names (a pick logs `set_trade_search`, the Search button logs
-`open_trade_search` and opens nothing), and the Settings window's
+`open_trade_search`, and each base type's button in `trade-several-bases`
+logs `open_trade_base`, all opening nothing), and the Settings window's
 `?state=trade-league` and the other `trade-league-*` names show the Trade
 section, whose refresh button logs `refresh_trade_leagues` and requests
 nothing. The average cost's states are `?state=cost-priced` and the other
