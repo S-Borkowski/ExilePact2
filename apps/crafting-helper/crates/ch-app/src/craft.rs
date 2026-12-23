@@ -231,7 +231,7 @@ use ch_watch::StepChange;
 use crate::marks::{self, Offered};
 use crate::prices::{NoPrice, Prices};
 use crate::settings::CatalogueEntry;
-use crate::trade::CraftTargets;
+use crate::trade::{CraftPlan, CraftTargets};
 use crate::view::{
     BlockedFrom, BloodforgedChoiceView, BloodforgedChoices, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry, CraftBlockedView,
     CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
@@ -1036,23 +1036,42 @@ impl Craft {
     /// planning or guiding item's class and base type and the targets with
     /// their floors in force, in list order; `None` in none or refused, or
     /// with no target. A Bloodforged one is left out: a base is not looked
-    /// for by what only the forge gives it.
+    /// for by what only the forge gives it. What the engine plans the craft
+    /// with goes along whole.
     pub(crate) fn trade_targets(&self, settings: &[String]) -> Option<CraftTargets> {
-        let (item, targets) = match &self.mode {
-            Mode::Planning(g) => (
-                &g.item,
-                resolved_targets(&g.item, &self.targets, &self.effective_blocked(settings)),
+        let (item, plan) = match &self.mode {
+            Mode::Planning(g) => {
+                let blocked = self.effective_blocked(settings);
+                let targets = resolved_targets(&g.item, &self.targets, &blocked);
+                let switches = switches(&g.item, &targets);
+                (
+                    &g.item,
+                    CraftPlan {
+                        targets,
+                        blocked,
+                        switches,
+                    },
+                )
+            }
+            Mode::Guiding(g) => (
+                &g.item.item,
+                CraftPlan {
+                    targets: g.guide.targets.clone(),
+                    blocked: g.guide.blocked.clone(),
+                    switches: g.guide.switches(),
+                },
             ),
-            Mode::Guiding(g) => (&g.item.item, g.guide.targets.clone()),
             Mode::None | Mode::Refused(_) => return None,
         };
-        let mut targets: Vec<(String, u32)> = target_floors(item, &targets);
+        let mut targets: Vec<(String, u32)> = target_floors(item, &plan.targets);
         targets.retain(|(id, _)| bloodforged_of(item, id).is_none());
         (!targets.is_empty()).then(|| CraftTargets {
             class: item.class.as_str().to_string(),
             base: item.base_type.clone(),
             targets,
             item_level: item.item_level.as_ref().map(|l| l.value),
+            imaginary: self.plans_imaginary(),
+            plan,
         })
     }
 

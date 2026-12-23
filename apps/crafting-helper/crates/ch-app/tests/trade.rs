@@ -2,16 +2,19 @@
 //! shell and the shipped data: closed and opening nothing by default, the
 //! selection's rules, the link built from the app's own state (the fixed
 //! address, the league percent-encoded into one path segment, the query),
-//! the length cap, the craft untouched underneath, and the `trade:` log
-//! lines, which carry counts and kinds only.
+//! the length cap, the craft untouched underneath, several base types and
+//! any base, the search for a base to finish a craft, and the `trade:` log
+//! lines, which carry counts and kinds only. No test contacts the trade
+//! site: the expected links are literals here.
 
 mod common;
 
 use ch_app::ch_data::{trade_query, TradePick, TradeSearch, MAX_TRADE_PICKS, NO_FRACTURED_STAT};
 use ch_app::{
-    percent_encode, trade_link, App, CraftMode, GuideStatusView, StatusKind, TradeModView,
-    TradePickChoice, TradeSelection, TradeWeightSource, View, DEFAULT_TRADE_LEAGUE,
-    ESSENCE_ONLY_NO_SEARCH_ID, MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
+    percent_encode, trade_link, App, CraftMode, GuideStatusView, StartStrength, StatusKind,
+    TradeBaseView, TradeModView, TradePickChoice, TradeSearchFor, TradeSelection,
+    TradeWeightSource, View, CRAFT_START_CHECK, DEFAULT_TRADE_LEAGUE, ESSENCE_ONLY_NO_SEARCH_ID,
+    MAX_TRADE_BASES, MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 use common::*;
 use serde_json::{json, Value};
@@ -47,7 +50,7 @@ fn choose(
     sel.open = true;
     sel.class = Some(class.to_string());
     app.set_trade_search(&sel);
-    sel.base = Some(base.to_string());
+    sel.bases = vec![base.to_string()];
     sel.item_level = item_level;
     app.set_trade_search(&sel);
     sel.picks = picks.to_vec();
@@ -392,7 +395,7 @@ fn trade_search_refuses_an_unknown_base_and_keeps_the_state() {
         assert_eq!(view.trade.link.as_deref(), Some(link.as_str()), "{want}");
     };
     refused(
-        &|s| s.base = Some("Iron Mitts".to_string()),
+        &|s| s.bases = vec!["Iron Mitts".to_string()],
         "Rings has no base type Iron Mitts",
     );
     refused(
@@ -448,12 +451,12 @@ fn trade_search_refuses_an_unknown_base_and_keeps_the_state() {
 
     // A new base keeps what it offers; a new class starts over and says how
     // many picks went.
-    sel.base = Some("Ruby Ring".to_string());
+    sel.bases = vec!["Ruby Ring".to_string()];
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.selection.picks, kept.picks);
     sel.class = Some("Amulets".to_string());
     let view = app.set_trade_search(&sel);
-    assert_eq!(view.trade.selection.base, None);
+    assert!(view.trade.selection.bases.is_empty());
     assert!(view.trade.selection.picks.is_empty());
     assert_eq!(
         status(&view),
@@ -515,7 +518,7 @@ fn open_trade_search_without_a_searchable_pick_opens_nothing() {
         "Choose a base type.",
         "Trade search not opened: choose a base type.",
     );
-    sel.base = Some(SAPPHIRE_RING.to_string());
+    sel.bases = vec![SAPPHIRE_RING.to_string()];
     let view = app.set_trade_search(&sel);
     assert!(!view.trade.prefixes.is_empty() && !view.trade.not_searchable.is_empty());
     expect(
@@ -603,7 +606,7 @@ fn trade_panel_leaves_the_craft_untouched() {
     sel.open = true;
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.selection.picks, ring_picks());
-    assert_eq!(view.trade.selection.base.as_deref(), Some(SAPPHIRE_RING));
+    assert_eq!(view.trade.selection.bases, [SAPPHIRE_RING]);
     assert_eq!(view.craft, craft);
     // Never saved, though the settings are.
     app.update_settings(&json!({ "screen_watch": false }))
@@ -699,7 +702,7 @@ fn trade_log_lines_carry_counts_only() {
     app.open_trade_search();
     // A refusal naming a base, and one naming a modifier.
     let mut sel = view.trade.selection.clone();
-    sel.base = Some("Iron Mitts".to_string());
+    sel.bases = vec!["Iron Mitts".to_string()];
     app.set_trade_search(&sel);
     let mut sel = view.trade.selection.clone();
     sel.picks.push(pick("prefix-increased-armour", None));
@@ -894,20 +897,20 @@ fn trade_fractured_search_takes_one_pick_and_keeps_the_rest() {
     let app = start(tmp.path(), &shell);
 
     // Baseline: the magic search is the default.
-    assert!(!TradeSelection::default().fractured);
+    assert_eq!(TradeSelection::default().search_for, TradeSearchFor::Magic);
     let view = choose(&app, RINGS, SAPPHIRE_RING, Some(75), &ring_picks());
-    assert!(!view.trade.selection.fractured);
+    assert_eq!(view.trade.selection.search_for, TradeSearchFor::Magic);
     let magic_link = view.trade.link.clone().expect("the magic link");
 
     // Switching with two picks keeps both, and says how many to remove.
     let mut sel = view.trade.selection.clone();
-    sel.fractured = true;
+    set_fractured(&mut sel, true);
     let view = app.set_trade_search(&sel);
     assert_ne!(
         view.status.as_ref().map(|s| s.kind),
         Some(StatusKind::Error)
     );
-    assert!(view.trade.selection.fractured);
+    assert_eq!(view.trade.selection.search_for, TradeSearchFor::Fractured);
     assert_eq!(view.trade.selection.picks, ring_picks());
     assert!(view.trade.link.is_none() && !view.trade.can_search);
     let why = view.trade.why_not.as_ref().unwrap();
@@ -964,7 +967,7 @@ fn trade_fractured_search_takes_one_pick_and_keeps_the_rest() {
     );
 
     // Back to the magic search with both picks: the link as it was.
-    sel.fractured = false;
+    set_fractured(&mut sel, false);
     sel.picks = ring_picks();
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.link.as_deref(), Some(magic_link.as_str()));
@@ -1003,9 +1006,9 @@ fn trade_fractured_mode_marks_a_modifier_without_a_fractured_stat() {
 
     // In the fractured mode a new pick of it is refused, nothing changed.
     let mut sel = view.trade.selection.clone();
-    sel.fractured = true;
+    set_fractured(&mut sel, true);
     let view = app.set_trade_search(&sel);
-    assert!(view.trade.selection.fractured);
+    assert_eq!(view.trade.selection.search_for, TradeSearchFor::Fractured);
     sel.picks = vec![pick(MANA_ON_KILL, None)];
     let view = app.set_trade_search(&sel);
     assert!(view.trade.selection.picks.is_empty());
@@ -1014,14 +1017,14 @@ fn trade_fractured_mode_marks_a_modifier_without_a_fractured_stat() {
     assert!(text.ends_with(&format!("{NO_FRACTURED_STAT}.")), "{text}");
 
     // Control: the magic search takes it.
-    sel.fractured = false;
+    set_fractured(&mut sel, false);
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.selection.picks, vec![pick(MANA_ON_KILL, None)]);
     assert!(view.trade.can_search);
 
     // Switching to the fractured mode with it picked keeps it, and says why
     // there is no link.
-    sel.fractured = true;
+    set_fractured(&mut sel, true);
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.selection.picks, vec![pick(MANA_ON_KILL, None)]);
     assert!(view.trade.link.is_none() && !view.trade.can_search);
@@ -1119,7 +1122,7 @@ fn trade_fill_baseline_without_a_craft() {
     // A selection made by hand reads as before.
     let view = choose(&app, RINGS, SAPPHIRE_RING, Some(75), &ring_picks());
     assert_eq!(view.trade.selection.picks, ring_picks());
-    assert_eq!(view.trade.selection.base.as_deref(), Some(SAPPHIRE_RING));
+    assert_eq!(view.trade.selection.bases, [SAPPHIRE_RING]);
     assert!(view.trade.craft_mods.is_empty());
     app.shutdown();
 }
@@ -1146,15 +1149,15 @@ fn trade_opens_filled_from_the_craft() {
     let mut sel = app.get_view().trade.selection;
     sel.open = true;
     sel.both_slots = false;
-    sel.fractured = true;
+    set_fractured(&mut sel, true);
     sel.item_level = Some(80);
     let view = app.set_trade_search(&sel);
     let got = &view.trade.selection;
     assert!(got.open);
     assert_eq!(got.class.as_deref(), Some(RINGS));
-    assert_eq!(got.base.as_deref(), Some(AMETHYST_RING));
+    assert_eq!(got.bases, [AMETHYST_RING]);
     assert_eq!(got.item_level, None);
-    assert!(!got.both_slots && got.fractured);
+    assert!(!got.both_slots && got.search_for == TradeSearchFor::Fractured);
     let want: Vec<TradePickChoice> = RING_TARGETS.iter().map(|id| pick(id, Some(3))).collect();
     assert_eq!(got.picks, want);
     assert_eq!(
@@ -1288,7 +1291,7 @@ fn trade_craft_mods_lead_by_weight() {
     assert!(t.craft_mods_help.is_none(), "no help line in the magic search");
     // The fractured search: the help line.
     let mut sel = t.selection.clone();
-    sel.fractured = true;
+    set_fractured(&mut sel, true);
     sel.picks.truncate(1);
     let view = app.set_trade_search(&sel);
     assert_eq!(
@@ -1299,7 +1302,7 @@ fn trade_craft_mods_lead_by_weight() {
     // in the side lists.
     let mut other = view.trade.selection.clone();
     other.class = Some("Belts".to_string());
-    other.base = None;
+    other.bases.clear();
     other.picks.clear();
     let view = app.set_trade_search(&other);
     assert!(view.trade.craft_mods.is_empty() && view.trade.craft_mods_help.is_none());
@@ -1365,7 +1368,7 @@ fn trade_fractured_help_points_at_the_note() {
     app.grab_text(Some(&ring("01-start")));
     app.set_targets(&ring_targets());
     let mut sel = open_panel(&app).trade.selection;
-    sel.fractured = true;
+    set_fractured(&mut sel, true);
     sel.picks.truncate(1);
     let view = app.set_trade_search(&sel);
     assert_eq!(view.trade.craft_mods_help.as_deref(), Some(help));
@@ -1450,4 +1453,763 @@ fn trade_essence_only_row_says_it_has_no_search_id() {
     assert!(view.trade.not_searchable.iter().all(|r| r.mod_id != T_COLD && r.mod_id != T_INT));
     // The craft's two ordinary targets lead as the craft's list.
     assert_eq!(view.trade.craft_mods.len(), 2, "{:?}", view.trade.craft_mods);
+}
+
+// --- Several bases, any base and a base to finish a craft ---------------------
+
+/// Puts the selection in the fractured search, or back in the magic one.
+fn set_fractured(sel: &mut TradeSelection, on: bool) {
+    sel.search_for = if on {
+        TradeSearchFor::Fractured
+    } else {
+        TradeSearchFor::Magic
+    };
+}
+
+/// The links of one chosen base, both searches, as the released app opened
+/// them, byte for byte.
+#[test]
+fn trade_one_base_links_are_unchanged_baseline() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    let picks = [pick(LIFE, Some(3)), pick(FIRE, None)];
+    let view = choose(&app, RINGS, SAPPHIRE_RING, None, &picks);
+    let magic = view.trade.link.clone().unwrap();
+    assert_eq!(magic, "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A38%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22min%22%3A80%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A2%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22weight%22%3A0.3939%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%2C%22value%22%3A%7B%22weight%22%3A0.547%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%20Ring%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D");
+    app.open_trade_search();
+    let mut sel = view.trade.selection;
+    sel.item_level = Some(75);
+    set_fractured(&mut sel, true);
+    app.set_trade_search(&sel);
+    sel.picks.truncate(1);
+    let view = app.set_trade_search(&sel);
+    let fractured = view.trade.link.clone().unwrap();
+    assert_eq!(fractured, "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%2C%22fractured_item%22%3A%7B%22option%22%3A%22true%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A75%7D%2C%22rarity%22%3A%7B%22option%22%3A%22rare%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22fractured.stat_3299347043%22%2C%22value%22%3A%7B%22min%22%3A80%7D%7D%5D%2C%22type%22%3A%22and%22%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%20Ring%22%7D%2C%22sort%22%3A%7B%22price%22%3A%22asc%22%7D%7D");
+    app.open_trade_search();
+    assert_eq!(shell.rec().opened, [magic, fractured]);
+    app.shutdown();
+}
+
+/// A fill from a grabbed item leaves *Search for* as it was, in either mode.
+#[test]
+fn trade_grabbed_craft_keeps_the_search_mode_baseline() {
+    for on in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let app = start(tmp.path(), &FakeShell::default());
+        app.grab_text(Some(&ring("01-start")));
+        app.set_targets(&ring_targets());
+        let mut sent = app.get_view().trade.selection;
+        sent.open = true;
+        set_fractured(&mut sent, on);
+        let view = app.set_trade_search(&sent);
+        assert!(status(&view).1.starts_with("Filled from the craft"));
+        let mut want = sent.clone();
+        set_fractured(&mut want, on);
+        want.picks = view.trade.selection.picks.clone();
+        want.class = view.trade.selection.class.clone();
+        want.bases = view.trade.selection.bases.clone();
+        assert_eq!(view.trade.selection, want, "{on}");
+        assert_eq!(want.picks.len(), 3);
+        app.shutdown();
+    }
+}
+
+const RUBY_RING: &str = "Ruby Ring";
+const GLOVES: &str = "Gloves";
+const ARMOUR: &str = "prefix-increased-armour";
+const EVASION: &str = "prefix-increased-evasion-rating";
+const PHYS: &str = "prefix-adds-to-physical-damage-to-attacks";
+const CHAOS: &str = "suffix-to-chaos-resistance";
+/// Three targets a ring can be finished with from a magic and from a rare
+/// base that has one of them, and four only from a rare one.
+const THREE: [(&str, u32); 3] = [(LIFE, 2), (CHAOS, 3), (FIRE, 3)];
+const FOUR: [(&str, u32); 4] = [(LIFE, 3), (PHYS, 3), (CHAOS, 3), (FIRE, 3)];
+
+fn floors(list: &[(&str, u32)]) -> Vec<TradePickChoice> {
+    list.iter().map(|(id, f)| pick(id, Some(*f))).collect()
+}
+
+fn wanted(list: &[(&str, u32)]) -> Vec<ch_app::ch_engine::Target> {
+    list.iter()
+        .map(|(id, f)| ch_app::ch_engine::Target::new(*id, Some(*f)))
+        .collect()
+}
+
+/// The open panel's selection for `class` with every base type of `bases`,
+/// or any with none, and `picks`.
+fn over(class: &str, bases: &[&str], picks: &[TradePickChoice]) -> TradeSelection {
+    TradeSelection {
+        open: true,
+        class: Some(class.to_string()),
+        bases: bases.iter().map(|b| b.to_string()).collect(),
+        any_base: bases.is_empty(),
+        picks: picks.to_vec(),
+        ..TradeSelection::default()
+    }
+}
+
+/// Sends `sel` as the page builds it up: the class alone, then the bases,
+/// then the rest.
+fn send(app: &App, sel: &TradeSelection) -> View {
+    let class_only = TradeSelection {
+        bases: Vec::new(),
+        any_base: false,
+        picks: Vec::new(),
+        ..sel.clone()
+    };
+    app.set_trade_search(&class_only);
+    app.set_trade_search(&TradeSelection {
+        picks: Vec::new(),
+        ..sel.clone()
+    });
+    app.set_trade_search(sel)
+}
+
+fn app_notes(app: &App, sel: &TradeSelection) -> Vec<String> {
+    app.set_trade_search(sel).trade.search_notes
+}
+
+fn rarity_asked(link: &str) -> String {
+    let (_, query) = split_link(link);
+    let filters = &query["query"]["filters"]["type_filters"]["filters"];
+    filters["rarity"]["option"].as_str().unwrap().to_string()
+}
+
+fn why(view: &View) -> (StatusKind, String) {
+    let why = view.trade.why_not.as_ref().expect("why there is no link");
+    (why.kind, why.text.clone())
+}
+
+fn searched(view: &View) -> Vec<&str> {
+    view.trade
+        .searches
+        .iter()
+        .map(|s| s.base.as_str())
+        .collect()
+}
+
+#[test]
+fn trade_several_bases_give_one_link_each() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    let names = [SAPPHIRE_RING, RUBY_RING, "Gold Ring"];
+    for mode in [TradeSearchFor::Magic, TradeSearchFor::CraftStart] {
+        // Each base alone: one search and its link, the one the button opens.
+        let mut alone: Vec<TradeBaseView> = Vec::new();
+        for name in names {
+            let mut sel = over(RINGS, &[name], &ring_picks());
+            sel.search_for = mode;
+            let view = send(&app, &sel);
+            assert_eq!(searched(&view), [name]);
+            assert_eq!(view.trade.link, view.trade.searches[0].link);
+            assert!(view.trade.can_search);
+            alone.push(view.trade.searches[0].clone());
+        }
+        // Together: the same three, in the order chosen, a repeat once.
+        let mut sel = over(RINGS, &names, &ring_picks());
+        sel.search_for = mode;
+        sel.bases.push(RUBY_RING.to_string());
+        let view = send(&app, &sel);
+        assert_eq!(view.trade.selection.bases, names);
+        assert_eq!(view.trade.searches, alone);
+        for (s, name) in view.trade.searches.iter().zip(names) {
+            assert_eq!(s.why_not, None);
+            let (_, query) = split_link(s.link.as_deref().unwrap());
+            assert_eq!(query["query"]["type"], name);
+        }
+        assert!(view.trade.count_line.is_some());
+        // No one link, and nothing wrong: each base has its button.
+        assert_eq!((&view.trade.link, view.trade.can_search), (&None, false));
+        assert_eq!(view.trade.why_not, None);
+        let view = app.open_trade_search();
+        assert_eq!(
+            status(&view),
+            (
+                StatusKind::Error,
+                "Trade search not opened: each base type has its own search: open one of them."
+                    .to_string()
+            )
+        );
+    }
+    assert!(shell.rec().opened.is_empty());
+    app.shutdown();
+}
+
+#[test]
+fn trade_open_base_opens_only_a_link_the_app_built() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    // Nothing chosen yet.
+    app.open_trade_base(RUBY_RING);
+    assert!(shell.rec().opened.is_empty());
+
+    let view = send(
+        &app,
+        &over(RINGS, &[SAPPHIRE_RING, RUBY_RING], &ring_picks()),
+    );
+    let link = view.trade.searches[1].link.clone().unwrap();
+    // Any value but a chosen base's name opens nothing and is not repeated.
+    for other in [
+        "https://example.com/",
+        TRADE_SEARCH_URL,
+        link.as_str(),
+        "Gold Ring",
+        "ruby ring",
+        "Ruby Ring ",
+        "",
+    ] {
+        let view = app.open_trade_base(other);
+        assert_eq!(
+            status(&view),
+            (
+                StatusKind::Error,
+                "Trade search not opened: that base type is not one of the searches.".to_string()
+            ),
+            "{other}"
+        );
+    }
+    assert!(shell.rec().opened.is_empty());
+
+    // Control: the chosen one opens the link the view shows, and no other.
+    let view = app.open_trade_base(RUBY_RING);
+    assert_eq!(status(&view).0, StatusKind::Info);
+    assert_eq!(shell.rec().opened, [link.clone()]);
+    // An error that quotes the link is not repeated either.
+    shell.rec().open_fails = Some(format!("cannot open {link}"));
+    let view = app.open_trade_base(RUBY_RING);
+    assert_eq!(
+        status(&view).1,
+        "Couldn't open the browser: cannot open the trade search."
+    );
+    app.shutdown();
+    let log = trade_lines(tmp.path());
+    assert!(log.contains(&"trade: refused: not a base type of the searches".to_string()));
+    let all = diag_lines(tmp.path()).join("\n");
+    assert!(
+        !all.contains("example.com") && !all.contains("Ring"),
+        "{all}"
+    );
+}
+
+#[test]
+fn trade_a_base_that_lacks_a_pick_is_named_and_not_opened() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    // Armour, Armour and Evasion gloves.
+    let (mitts, bracers) = ("Ancient Mitts", "Barbed Bracers");
+    let two = [pick(LIFE, None), pick(ARMOUR, None)];
+    let mut sel = over(GLOVES, &[mitts, "Bolstered Mitts", bracers], &two);
+    let view = send(&app, &sel);
+    assert_eq!(view.trade.selection.picks, two, "the pick is not dropped");
+    assert_eq!(row(&view, ARMOUR).lacked_by, [bracers]);
+    assert!(row(&view, LIFE).lacked_by.is_empty());
+    let greyed = &view.trade.searches[2];
+    assert_eq!(
+        (
+            greyed.base.as_str(),
+            &greyed.link,
+            greyed.why_not.as_deref()
+        ),
+        (bracers, &None, Some("Cannot roll #% increased Armour."))
+    );
+    assert!(view.trade.searches[..2].iter().all(|s| s.link.is_some()));
+    let view = app.open_trade_base(bracers);
+    assert_eq!(
+        status(&view).1,
+        "Trade search not opened: cannot roll #% increased Armour."
+    );
+    assert!(shell.rec().opened.is_empty());
+
+    // One base left that fits: the search button has one link to open.
+    sel.bases.remove(1);
+    let view = app.set_trade_search(&sel);
+    assert!(view.trade.can_search);
+    assert_eq!(view.trade.link, view.trade.searches[0].link);
+    app.open_trade_search();
+    assert_eq!(shell.rec().opened.last(), view.trade.link.as_ref());
+
+    // None fits: each says what it lacks.
+    sel.picks.push(pick(EVASION, None));
+    let view = app.set_trade_search(&sel);
+    assert_eq!(
+        why(&view),
+        (
+            StatusKind::Error,
+            "None of the chosen base types can roll every pick.".to_string()
+        )
+    );
+    let whys: Vec<_> = view
+        .trade
+        .searches
+        .iter()
+        .map(|s| s.why_not.clone().unwrap())
+        .collect();
+    assert_eq!(
+        whys,
+        [
+            "Cannot roll #% increased Evasion Rating.",
+            "Cannot roll #% increased Armour."
+        ]
+    );
+    let opened = shell.rec().opened.len();
+    app.open_trade_search();
+    assert_eq!(shell.rec().opened.len(), opened);
+
+    app.shutdown();
+}
+
+#[test]
+fn trade_more_than_ten_bases_is_refused() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    let all = send(&app, &over(RINGS, &[SAPPHIRE_RING], &ring_picks()))
+        .trade
+        .bases;
+    assert_eq!(MAX_TRADE_BASES, 10);
+    let mut sel = over(RINGS, &[], &ring_picks());
+    sel.any_base = false;
+    sel.bases = all[..10].to_vec();
+    let ten = app.set_trade_search(&sel);
+    assert_eq!(ten.trade.searches.len(), 10);
+    assert!(!ten.trade.can_add_base);
+    assert_eq!(
+        ten.trade.base_limit.as_deref(),
+        Some("At most 10 base types in one search.")
+    );
+    sel.bases = all[..11].to_vec();
+    let view = app.set_trade_search(&sel);
+    assert_eq!(
+        status(&view),
+        (
+            StatusKind::Error,
+            "Trade search not changed: at most 10 base types in one search.".to_string()
+        )
+    );
+    assert_eq!(view.trade, ten.trade, "nothing changed");
+    // Nine leave room for one.
+    sel.bases = all[..9].to_vec();
+    let view = app.set_trade_search(&sel);
+    assert!(view.trade.can_add_base && view.trade.base_limit.is_none());
+    // An unknown one among several refuses them whole.
+    sel.bases.push("Iron Mitts".to_string());
+    let refused = app.set_trade_search(&sel);
+    assert_eq!(refused.trade, view.trade);
+    app.shutdown();
+    assert!(trade_lines(tmp.path()).contains(&"trade: refused: too many base types".to_string()));
+}
+
+#[test]
+fn trade_any_base_gives_one_class_link() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    let category = |view: &View| {
+        let (_, query) = split_link(view.trade.link.as_deref().expect("a link"));
+        assert_eq!(query["query"].get("type"), None);
+        let filters = &query["query"]["filters"];
+        (
+            filters["type_filters"]["filters"]["category"]["option"].clone(),
+            filters["equipment_filters"].clone(),
+        )
+    };
+    // Any ring: the class, one link, nothing to skip. A base sent with *any*
+    // is not kept.
+    let mut sel = over(RINGS, &[], &ring_picks());
+    sel.bases = vec![RUBY_RING.to_string()];
+    let view = send(&app, &sel);
+    assert!(view.trade.selection.any_base && view.trade.selection.bases.is_empty());
+    assert_eq!(category(&view), (json!("accessory.ring"), Value::Null));
+    assert!(view.trade.searches.is_empty() && view.trade.skip_line.is_none());
+    assert!(view.trade.can_search);
+    app.open_trade_search();
+    assert_eq!(shell.rec().opened.last(), view.trade.link.as_ref());
+    // It has no base type's search to open.
+    app.open_trade_base(RUBY_RING);
+    assert_eq!(shell.rec().opened.len(), 1);
+
+    // Gloves only some kinds of which fit: the site is asked for armour, and
+    // the hybrids it still shows are named.
+    let view = send(
+        &app,
+        &over(GLOVES, &[], &[pick(LIFE, None), pick(ARMOUR, None)]),
+    );
+    assert_eq!(
+        category(&view),
+        (
+            json!("armour.gloves"),
+            json!({ "filters": { "ar": { "min": 1 } } })
+        )
+    );
+    assert_eq!(
+        view.trade.skip_line.as_deref(),
+        Some("Skip these in the results, which cannot roll every pick: Armour and Evasion; Armour and Energy Shield.")
+    );
+    assert!(row(&view, ARMOUR)
+        .lacked_by
+        .contains(&"Evasion".to_string()));
+
+    // No kind fits: refused with the reason.
+    let view = send(
+        &app,
+        &over(GLOVES, &[], &[pick(ARMOUR, None), pick(EVASION, None)]),
+    );
+    assert_eq!(
+        why(&view),
+        (
+            StatusKind::Error,
+            "No Gloves base can roll all 2 modifiers together: remove one.".to_string()
+        )
+    );
+    assert!(view.trade.link.is_none() && view.trade.searches.is_empty());
+    app.open_trade_search();
+    assert_eq!(shell.rec().opened.len(), 1);
+
+    // Jewels only some of which fit: one link for each that does.
+    let view = send(
+        &app,
+        &over(JEWELS, &[], &[pick("prefix-to-maximum-rage", None)]),
+    );
+    assert_eq!(searched(&view), ["Diamond", "Ruby"]);
+    assert!(view.trade.link.is_none() && view.trade.why_not.is_none());
+    app.open_trade_base("Ruby");
+    assert_eq!(
+        shell.rec().opened.last(),
+        view.trade.searches[1].link.as_ref()
+    );
+    app.open_trade_base("Emerald");
+    assert_eq!(shell.rec().opened.len(), 2);
+    app.shutdown();
+}
+
+/// A craft planned on an item nobody holds opens the panel on its base, in
+/// the search for a base to finish it; so does the same craft filled before
+/// from a grabbed item.
+#[test]
+fn trade_imaginary_craft_opens_in_craft_start_mode() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.plan_base(RINGS, Some(SAPPHIRE_RING), None);
+    app.set_targets(&wanted(&THREE));
+    let view = open_panel(&app);
+    let want = TradeSelection {
+        search_for: TradeSearchFor::CraftStart,
+        strength: StartStrength::AsGoodAsHardest,
+        ..over(RINGS, &[SAPPHIRE_RING], &floors(&THREE))
+    };
+    assert_eq!(view.trade.selection, want);
+    assert_eq!(
+        status(&view).1,
+        "Filled from the craft: 3 modifiers at their floors."
+    );
+    assert_eq!(
+        view.trade.count_line.as_deref(),
+        Some("The search asks for a magic or rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The sum reads as random adds already done for you. Results come cheapest first.")
+    );
+    assert_eq!(view.trade.search_notes, [CRAFT_START_CHECK]);
+    assert_eq!(
+        view.trade.searches[0].asks.as_deref(),
+        Some("Magic or rare, a sum of 262 or more")
+    );
+
+    // The strengths: their counts and whether a sum is asked for.
+    for (strength, count, sum) in [
+        (StartStrength::AtLeastOne, 1, false),
+        (StartStrength::TwoOrMore, 2, true),
+    ] {
+        let mut sel = want.clone();
+        sel.strength = strength;
+        let view = app.set_trade_search(&sel);
+        let (_, query) = split_link(view.trade.link.as_deref().unwrap());
+        let stats = &query["query"]["stats"];
+        assert_eq!(stats[0]["value"]["min"], count);
+        assert_eq!(stats[1]["value"].get("min").is_some(), sum);
+        let line = view.trade.count_line.unwrap();
+        assert_eq!(line.contains("weighted sum"), sum, "{line}");
+        assert_eq!(
+            line.contains("at least two of your picks"),
+            count == 2,
+            "{line}"
+        );
+        assert!(line.ends_with("Results come cheapest first."), "{line}");
+    }
+
+    // The bought base grabbed: a fill leaves the mode as it was.
+    close_panel(&app);
+    let mut magic = app.get_view().trade.selection;
+    magic.search_for = TradeSearchFor::Magic;
+    app.set_trade_search(&magic);
+    app.grab_text(Some(&ring("01-start")));
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection.search_for, TradeSearchFor::Magic);
+    assert_eq!(view.trade.selection.bases, [AMETHYST_RING]);
+    // The same base and targets with no item: the new search again.
+    close_panel(&app);
+    let targets = app.get_view().craft.planning.unwrap().targets.len();
+    app.plan_base(RINGS, Some(AMETHYST_RING), None);
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection.picks.len(), targets);
+    assert_eq!(view.trade.selection.search_for, TradeSearchFor::CraftStart);
+    app.shutdown();
+}
+
+/// The item level asked for covers every target of the craft, those no
+/// search can carry included, in the new search alone.
+#[test]
+fn trade_craft_start_level_covers_targets_left_out() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.plan_base(RINGS, Some(SAPPHIRE_RING), None);
+    // Life T3 needs item level 38, the desecrated prefix's one tier 65.
+    app.set_targets(&wanted(&[(LIFE, 3), (DESECRATED, 1)]));
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection.picks, floors(&[(LIFE, 3)]));
+    assert!(status(&view).1.contains("Left out: 1 desecrated."));
+    let asked = |view: &View| {
+        let (_, query) = split_link(view.trade.link.as_deref().unwrap());
+        (
+            view.trade.suggested_item_level,
+            ilvl_filter(&query)["min"].as_u64(),
+        )
+    };
+    assert_eq!(asked(&view), (Some(65), Some(65)));
+    // A typed level wins, and the magic search asks for its picks' alone.
+    let mut sel = view.trade.selection.clone();
+    sel.item_level = Some(70);
+    assert_eq!(asked(&app.set_trade_search(&sel)), (Some(65), Some(70)));
+    sel.item_level = None;
+    sel.search_for = TradeSearchFor::Magic;
+    assert_eq!(asked(&app.set_trade_search(&sel)), (Some(38), Some(38)));
+    // Another class's craft says nothing of the level.
+    let mut belt = over("Belts", &["Heavy Belt"], &[pick(LIFE, None)]);
+    belt.search_for = TradeSearchFor::CraftStart;
+    assert_eq!(send(&app, &belt).trade.suggested_item_level, None);
+    app.shutdown();
+}
+
+/// The rarities asked for are those the engine finds a route from, asked
+/// again when the craft or the picks change.
+#[test]
+fn trade_craft_start_asks_for_the_kinds_with_a_route() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.plan_base(RINGS, Some(SAPPHIRE_RING), None);
+    app.set_targets(&wanted(&THREE));
+    let link = |view: &View| view.trade.link.clone().expect("a link");
+    let view = open_panel(&app);
+    assert_eq!(rarity_asked(&link(&view)), "nonunique");
+
+    // Four targets, whose magic start with a prefix has no route.
+    close_panel(&app);
+    app.set_targets(&wanted(&FOUR));
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection.picks, floors(&FOUR));
+    assert_eq!(rarity_asked(&link(&view)), "rare");
+    let left = "Magic bases are left out: not every one of your picks can start this craft on one.";
+    assert_eq!(view.trade.search_notes, [left, CRAFT_START_CHECK]);
+    assert!(view
+        .trade
+        .count_line
+        .as_ref()
+        .unwrap()
+        .contains("asks for a rare base with"));
+    assert!(view.trade.searches[0]
+        .asks
+        .as_ref()
+        .unwrap()
+        .starts_with("Rare only, "));
+
+    // The craft changes under the open panel. Nothing left to craft with:
+    // every rarity, and the panel says so.
+    let every: Vec<String> = app
+        .get_catalogue()
+        .iter()
+        .flat_map(|g| g.entries.iter().map(|e| e.id.clone()))
+        .collect();
+    let view = app.set_craft_blocked(&every);
+    assert_eq!(rarity_asked(&link(&view)), "nonunique");
+    assert!(
+        view.trade.search_notes[0].starts_with("No route was found"),
+        "{:?}",
+        view.trade.search_notes
+    );
+
+    // With no craft of the class the picks are the targets.
+    let tmp = tempfile::tempdir().unwrap();
+    let bare = start(tmp.path(), &FakeShell::default());
+    for (list, rarity) in [(&THREE[..], "nonunique"), (&FOUR[..], "rare")] {
+        // One base, several, and any: each gives the same answer on a ring.
+        for bases in [&[SAPPHIRE_RING][..], &[SAPPHIRE_RING, RUBY_RING], &[]] {
+            let mut sel = over(RINGS, bases, &floors(list));
+            sel.search_for = TradeSearchFor::CraftStart;
+            let view = send(&bare, &sel);
+            let links = view.trade.link.iter();
+            let each = view.trade.searches.iter().filter_map(|s| s.link.as_ref());
+            let asked: Vec<String> = links.chain(each).map(|l| rarity_asked(l)).collect();
+            assert!(
+                !asked.is_empty() && asked.iter().all(|a| a == rarity),
+                "{bases:?} {asked:?}"
+            );
+        }
+    }
+    // A magic Gloam Ring holds no prefix, so it alone is asked for as rare.
+    let mut sel = over(RINGS, &[SAPPHIRE_RING, "Gloam Ring"], &floors(&THREE));
+    sel.search_for = TradeSearchFor::CraftStart;
+    let view = send(&bare, &sel);
+    let asked: Vec<String> = view
+        .trade
+        .searches
+        .iter()
+        .map(|s| rarity_asked(s.link.as_ref().unwrap()))
+        .collect();
+    assert_eq!(asked, ["nonunique", "rare"]);
+    assert_eq!(view.trade.search_notes[0], format!("Gloam Ring: {left}"));
+    assert!(view
+        .trade
+        .count_line
+        .unwrap()
+        .starts_with("The search asks for a base with"));
+    // A base that cannot have one of the craft's targets: the question
+    // cannot be asked of it, and the panel says so instead of naming a
+    // rarity.
+    bare.plan_base(GLOVES, Some("Ancient Mitts"), None);
+    bare.set_targets(&wanted(&[(LIFE, 3), (ARMOUR, 3)]));
+    let mut sel = over(GLOVES, &["Barbed Bracers"], &floors(&[(LIFE, 3)]));
+    sel.search_for = TradeSearchFor::CraftStart;
+    let view = send(&bare, &sel);
+    assert_eq!(rarity_asked(&link(&view)), "nonunique");
+    assert!(
+        view.trade.search_notes[0].contains("could not be checked: "),
+        "{:?}",
+        view.trade.search_notes
+    );
+    sel.bases = vec!["Ancient Mitts".to_string()];
+    let notes = app_notes(&bare, &sel);
+    assert!(
+        notes.iter().all(|n| !n.contains("could not be checked")),
+        "{notes:?}"
+    );
+    bare.shutdown();
+    app.shutdown();
+}
+
+/// The two links the owner opened on the site on 2026-12-23, byte for byte,
+/// from the panel: any ring, and any gloves with Energy Shield.
+#[test]
+fn trade_craft_start_links_are_the_two_checked_on_the_site() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    let mut sel = over(RINGS, &[], &floors(&THREE));
+    sel.search_for = TradeSearchFor::CraftStart;
+    sel.item_level = Some(75);
+    let view = send(&app, &sel);
+    assert_eq!(view.trade.link.as_deref(), Some(LINK_ANY_RING));
+    let gloves = [
+        ("prefix-to-maximum-energy-shield", 2),
+        ("suffix-increased-attack-speed", 2),
+        (FIRE, 3),
+    ];
+    let mut sel = over(GLOVES, &[], &floors(&gloves));
+    sel.search_for = TradeSearchFor::CraftStart;
+    sel.item_level = Some(75);
+    let view = send(&app, &sel);
+    assert_eq!(view.trade.link.as_deref(), Some(LINK_ANY_ES_GLOVES));
+    app.shutdown();
+}
+
+const LINK_ANY_RING: &str = "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22category%22:%7B%22option%22:%22accessory.ring%22%7D,%22ilvl%22:%7B%22min%22:75%7D,%22rarity%22:%7B%22option%22:%22nonunique%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22min%22:100%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22min%22:16%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22weight%22:0.25%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22weight%22:7.639%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:1.098%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:122%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D%7D%7D";
+const LINK_ANY_ES_GLOVES: &str = "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22equipment_filters%22:%7B%22filters%22:%7B%22es%22:%7B%22min%22:1%7D%7D%7D,%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22category%22:%7B%22option%22:%22armour.gloves%22%7D,%22ilvl%22:%7B%22min%22:75%7D,%22rarity%22:%7B%22option%22:%22nonunique%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_4052037485%22,%22value%22:%7B%22min%22:42%7D%7D,%7B%22id%22:%22explicit.stat_210067635%22,%22value%22:%7B%22min%22:11%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_4052037485%22,%22value%22:%7B%22weight%22:0.5208%7D%7D,%7B%22id%22:%22explicit.stat_210067635%22,%22value%22:%7B%22weight%22:4.672%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:0.9344%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:51.3%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D%7D%7D";
+
+/// Six picks, a full rare's worth, fit one link as the new search writes it;
+/// with the old searches' encoding and order they would not.
+#[test]
+fn trade_craft_start_with_six_picks_fits_the_link() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    let mana = "prefix-to-maximum-mana";
+    let six = [
+        (LIFE, 3),
+        (PHYS, 3),
+        (mana, 3),
+        (CHAOS, 3),
+        (FIRE, 3),
+        (COLD, 3),
+    ];
+    app.plan_base(RINGS, Some(SAPPHIRE_RING), None);
+    app.set_targets(&wanted(&six));
+    let view = open_panel(&app);
+    assert_eq!(view.trade.selection.picks.len(), 6);
+    let link = view.trade.link.clone().expect("a link");
+    assert!(link.len() <= MAX_TRADE_LINK_CHARS, "{}", link.len());
+    let q = link.split_once("?q=").unwrap().1;
+    assert!(q.contains(':') && q.contains(','));
+    // Nothing that would end the query, and it reads back whole.
+    assert!(!q.contains(['/', '?', '#', '&', '=', ' ', '"', '{']), "{q}");
+    let (_, mut query) = split_link(&link);
+    assert_eq!(
+        query["query"]["stats"][0]["filters"]
+            .as_array()
+            .unwrap()
+            .len(),
+        6
+    );
+    query["sort"] = json!({ "statgroup.1": "desc" });
+    assert_eq!(
+        trade_link(DEFAULT_TRADE_LEAGUE, &query).unwrap_err().log,
+        "the link is too long"
+    );
+    app.shutdown();
+}
+
+#[test]
+fn trade_craft_start_logs_counts_only() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shell = FakeShell::default();
+    let app = start(tmp.path(), &shell);
+    app.plan_base(RINGS, Some(SAPPHIRE_RING), None);
+    app.set_targets(&wanted(&THREE));
+    let view = open_panel(&app);
+    app.open_trade_search();
+    let mut sel = view.trade.selection.clone();
+    sel.bases.push(RUBY_RING.to_string());
+    app.set_trade_search(&sel);
+    app.open_trade_base(RUBY_RING);
+    app.open_trade_search();
+    app.open_trade_base("Gold Ring");
+    sel.any_base = true;
+    app.set_trade_search(&sel);
+    app.open_trade_search();
+    assert_eq!(shell.rec().opened.len(), 3);
+    app.update_settings(&json!({ "screen_watch": false }))
+        .unwrap();
+    app.shutdown();
+    assert_eq!(
+        trade_lines(tmp.path()),
+        [
+            "trade: opened, 3 modifiers, at least 1, a base to finish a craft",
+            "trade: opened, 3 modifiers, at least 1, a base to finish a craft, one of 2 base types",
+            "trade: refused: more than one search",
+            "trade: refused: not a base type of the searches",
+            "trade: opened, 3 modifiers, at least 1, a base to finish a craft, any base",
+        ]
+    );
+    let all = diag_lines(tmp.path()).join("\n") + &saved_settings(tmp.path()).to_string();
+    for secret in [
+        RINGS,
+        "Ring",
+        "Sapphire",
+        "Ruby",
+        LIFE,
+        "maximum Life",
+        "pathofexile",
+        "?q=",
+        "explicit.stat",
+        "accessory",
+        "Wraeclast?q",
+    ] {
+        assert!(!all.contains(secret), "{secret} reached the disk:\n{all}");
+    }
 }

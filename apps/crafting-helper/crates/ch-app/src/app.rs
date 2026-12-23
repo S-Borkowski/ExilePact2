@@ -83,12 +83,16 @@
 //! whole selection (never an address) and returns the [`View`];
 //! `open_trade_search`, which takes nothing, asks the shell to open the link
 //! the app builds from its own state ([`crate::trade::TRADE_SEARCH_URL`],
-//! the `trade_league` setting and the query) and nothing else. Neither
+//! the `trade_league` setting and the query) and nothing else, when there is
+//! exactly one. With several base types each has its own link, and
+//! `open_trade_base` takes the name of one: it is only looked up among the
+//! links the app built, and any other value opens nothing. None of them
 //! touches the craft, the guide, the watch or the overlay. A refusal changes
 //! nothing and says why in the status line; `diag.log` gets `trade: opened,
-//! <n> modifiers, at least <k>`, `trade: refused: <reason>` or `trade: open
-//! failed: <error>`, counts and kinds only, never a league, base or
-//! modifier. The selection is in memory only.
+//! <n> modifiers, at least <k>` (with `, a base to finish a craft`, `, any
+//! base` and `, one of <b> base types` where it is so), `trade: refused:
+//! <reason>` or `trade: open failed: <error>`, counts and kinds only, never a
+//! league, base or modifier. The selection is in memory only.
 //!
 //! The league list ([`crate::league`]): `refresh_trade_leagues` returns the
 //! Settings view at once, marked refreshing, and asks the shell for the
@@ -175,7 +179,7 @@ use crate::settings::{
     CHECK_UPDATES_KEY, OVERLAY_POSITION_KEY, SCREEN_WATCH_KEY, SHOW_COST_KEY, THEME_KEY,
 };
 use crate::store::{Store, StoreError, SETTINGS_SCHEMA};
-use crate::trade::{Trade, TradeSelection};
+use crate::trade::{CraftTargets, Trade, TradeLink, TradeRefusal, TradeSelection};
 use crate::updates::{Clock, UpdateSetup};
 use crate::view::{
     CraftMode, GrabSource, GrabView, GuideStatusView, OutcomeWord, OverlayPosition, OverlayView,
@@ -286,8 +290,9 @@ pub trait Shell: Send + Sync {
     }
     /// Opens `address` in the default browser. Called from
     /// [`App::open_craft_of_exile`], always with [`CRAFT_OF_EXILE_URL`], and
-    /// from [`App::open_trade_search`], always with a link the app built from
-    /// [`crate::trade::TRADE_SEARCH_URL`]; no command takes an address.
+    /// from [`App::open_trade_search`] or [`App::open_trade_base`], always
+    /// with a link the app built from [`crate::trade::TRADE_SEARCH_URL`]; no
+    /// command takes an address.
     fn open_in_browser(&self, _address: &str) -> Result<(), String> {
         Err("this shell cannot open a web browser".to_string())
     }
@@ -457,6 +462,14 @@ struct State {
 }
 
 impl State {
+    /// Brings the trade panel's answer on which bases finish the craft up to
+    /// date, if the selection or the craft changed ([`Trade::ask_starts`]).
+    fn ask_starts(&mut self, engine: Option<&Engine>) {
+        let craft = self.craft.trade_targets(&self.blocked_currencies);
+        self.trade
+            .ask_starts(engine, craft.as_ref(), &self.blocked_currencies);
+    }
+
     fn guiding(&self) -> bool {
         self.craft.mode() == CraftMode::Guiding
     }
@@ -773,7 +786,10 @@ impl App {
         let newer = self.updater.newer().map(|v| v.to_string());
         let mut refusals = Vec::new();
         let view = {
-            let st = self.lock();
+            let mut st = self.lock();
+            if st.trade.selection().open {
+                st.ask_starts(self.engine.as_ref());
+            }
             view_of(&st, self.engine.as_ref(), newer, &mut refusals)
         };
         let new: Vec<String> = {
@@ -1709,8 +1725,8 @@ impl App {
     // -- the trade panel (see `crate::trade`) ---------------------------------
 
     /// `set_trade_search`: the panel's whole selection (open or closed, the
-    /// class, base type, minimum item level, picks with their floors and
-    /// *Both slots*). A refusal changes nothing, says why in the status line
+    /// class, base types or any, minimum item level, picks with their floors
+    /// and what to search for). A refusal changes nothing, says why in the status line
     /// and logs `trade: refused: <reason>`; something dropped says how many.
     /// Opening the closed panel while the craft plans or guides with a
     /// target fills it from the craft (`crate::trade::Trade::set_with_craft`)
@@ -1756,12 +1772,32 @@ impl App {
     /// `open_trade_search`: asks the shell to open the trade search link the
     /// app builds from its own state (the selection, the league and the
     /// query) in the default browser. Takes no address. Without a link (no
-    /// class, base type or pick, or a link over the cap) nothing is opened
-    /// and the status line says why.
+    /// class, base type or pick, or a link over the cap), or with one for
+    /// each of several base types, nothing is opened and the status line
+    /// says why.
     pub fn open_trade_search(&self) -> View {
+        self.open_trade(|trade, league, craft| trade.link(league, craft))
+    }
+
+    /// `open_trade_base`: opens the link of one of several base types. `base`
+    /// is only compared with the names of the searches the app built itself:
+    /// a value that is none of them, or one whose base type cannot take every
+    /// pick, opens nothing.
+    pub fn open_trade_base(&self, base: &str) -> View {
+        self.open_trade(|trade, league, craft| trade.base_link(league, base, craft))
+    }
+
+    /// Opens the link `choose` finds in the app's own state, or says why it
+    /// finds none.
+    fn open_trade(
+        &self,
+        choose: impl FnOnce(&Trade, &str, Option<&CraftTargets>) -> Result<TradeLink, TradeRefusal>,
+    ) -> View {
         let built = {
-            let st = self.lock();
-            st.trade.link(&st.trade_league)
+            let mut st = self.lock();
+            st.ask_starts(self.engine.as_ref());
+            let craft = st.craft.trade_targets(&st.blocked_currencies);
+            choose(&st.trade, &st.trade_league, craft.as_ref())
         };
         let line = match built {
             Err(r) => {
@@ -1770,12 +1806,7 @@ impl App {
             }
             Ok(search) => match self.shell.open_in_browser(&search.link) {
                 Ok(()) => {
-                    self.diag(&format!(
-                        "trade: opened, {} modifier{}, at least {}",
-                        search.picks,
-                        if search.picks == 1 { "" } else { "s" },
-                        search.at_least
-                    ));
+                    self.diag(&search.log_line());
                     StatusLine::info("Opened the trade search in your browser.")
                 }
                 Err(e) => {

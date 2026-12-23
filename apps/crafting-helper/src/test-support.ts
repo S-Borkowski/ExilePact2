@@ -72,6 +72,10 @@ export const TRADE_FIXTURE_NAMES = [
   'trade-floor',
   'trade-fractured',
   'trade-from-craft',
+  'trade-craft-start',
+  'trade-several-bases',
+  'trade-any-base',
+  'trade-any-none-fits',
 ] as const;
 
 /**

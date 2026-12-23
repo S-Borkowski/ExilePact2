@@ -881,21 +881,32 @@ export interface TradePickChoice {
   floor: number | null;
 }
 
+export const TRADE_SEARCH_FOR = ['magic', 'fractured', 'craft_start'] as const;
+/** *Search for*: a magic base carrying the picks (the default), a rare base with the one pick fractured, or a base to finish the craft whose targets are the picks. */
+export type TradeSearchFor = (typeof TRADE_SEARCH_FOR)[number];
+
+export const START_STRENGTHS = ['at_least_one', 'as_good_as_hardest', 'two_or_more'] as const;
+/** Of `craft_start`: how much of the picks the base must already carry. `as_good_as_hardest` is the default. */
+export type StartStrength = (typeof START_STRENGTHS)[number];
+
 /** The panel's whole selection: what `set_trade_search` takes and what the view sends back. No field names an address. */
 export interface TradeSelection {
   /** The panel shows in place of the craft area. */
   open: boolean;
   /** The item class as the data names it (`Rings`); null until chosen. */
   class: string | null;
-  /** The base type (`Sapphire Ring`); null until chosen. */
-  base: string | null;
+  /** The base types (`Sapphire Ring`) in the order chosen, at most 10; empty with `any_base`. */
+  bases: string[];
+  /** Any base type of the class, in place of `bases`. */
+  any_base: boolean;
   /** The minimum item level; null for none. */
   item_level: number | null;
   picks: TradePickChoice[];
-  /** *Both slots* (the default); false is *At least one*. */
+  /** Of the `magic` search: *Both slots* (the default); false is *At least one*. */
   both_slots: boolean;
-  /** *Search for* (since 1.0.1): a rare base with the one pick fractured; false (the default) is a magic base. */
-  fractured: boolean;
+  search_for: TradeSearchFor;
+  /** Of the `craft_start` search. */
+  strength: StartStrength;
 }
 
 /** One searchable modifier the base offers. */
@@ -918,6 +929,20 @@ export interface TradeModView {
   weight_from: string | null;
   /** Why the fractured search cannot take this modifier; null when the trade site lists a fractured stat for it. */
   fractured_reason: string | null;
+  /** With several base types, those that cannot roll it; with any base, the kinds of base (`Armour and Evasion`). Empty when all can. */
+  lacked_by: string[];
+}
+
+/** One base type's search. */
+export interface TradeBaseView {
+  /** The base type, as `open_trade_base` takes it. */
+  base: string;
+  /** The link its button opens, shown read-only; never made a link by the page. */
+  link: string | null;
+  /** Why it has none, as a sentence (`Cannot roll +# to Armour.`); null with a link. */
+  why_not: string | null;
+  /** In the `craft_start` search, what this link asks for (`Rare only, a sum of 122 or more`); null otherwise, or with no link to say it of. */
+  asks: string | null;
 }
 
 /** A modifier the base offers that the trade site cannot search for. */
@@ -936,6 +961,10 @@ export interface TradeView {
   classes: string[];
   /** The chosen class's base types, in the data's order. */
   bases: string[];
+  /** Another base type may be chosen. */
+  can_add_base: boolean;
+  /** `At most 10 base types in one search.` once 10 are chosen. */
+  base_limit: string | null;
   prefixes: TradeModView[];
   suffixes: TradeModView[];
   /** The base's modifiers the site cannot search for, prefixes first. */
@@ -955,19 +984,33 @@ export interface TradeView {
   /** What the search asks for, and why, once something is picked. */
   count_line: string | null;
   /**
+   * What to know beside it in the `craft_start` search: a rarity left out or a route not found, why no
+   * minimum sum is asked for, and what to look at before buying. Empty in the other two.
+   */
+  search_notes: string[];
+  /**
    * The item level the picked floors need (the most demanding floor tier's), or null with no floor
    * picked. The search uses it while the item level field is blank; a typed level wins.
+   * In the `craft_start` search every target of the craft counts too.
    */
   suggested_item_level: number | null;
   /** The league the search opens in (Settings, Trade). */
   league: string;
   /** Says the league may have ended, or null while the shipped or the refreshed list holds it. */
   league_note: string | null;
-  /** The link the search button opens, shown read-only; never made a link by the page. */
+  /**
+   * The search of each chosen base type, in the order chosen (of one alone too), and of each that fits
+   * where any jewel is asked for and only some do. Empty until something is picked, and for any base in
+   * one search.
+   */
+  searches: TradeBaseView[];
+  /** Any base: the kinds of base the site still shows that cannot take every pick, for the player to skip. */
+  skip_line: string | null;
+  /** The link the search button opens, the only one there is; null with several, each opened by `open_trade_base`. Shown read-only; never made a link by the page. */
   link: string | null;
   /** `open_trade_search` would open the link. */
   can_search: boolean;
-  /** Why there is no link: info while something is still to choose, an error when the selection cannot make one. */
+  /** Why there is no link at all: info while something is still to choose, an error when the selection cannot make one. */
   why_not: StatusLine | null;
 }
 
@@ -1338,19 +1381,24 @@ const tradeMod = record<TradeModView>({
   default_reason: nullable(str),
   weight_from: nullable(str),
   fractured_reason: nullable(str),
+  lacked_by: list(str),
 });
 const trade = record<TradeView>({
   selection: record<TradeSelection>({
     open: bool,
     class: nullable(str),
-    base: nullable(str),
+    bases: list(str),
+    any_base: bool,
     item_level: nullable(uint),
     picks: list(record<TradePickChoice>({ mod_id: str, floor: nullable(uint) })),
     both_slots: bool,
-    fractured: bool,
+    search_for: oneOf(TRADE_SEARCH_FOR),
+    strength: oneOf(START_STRENGTHS),
   }),
   classes: list(str),
   bases: list(str),
+  can_add_base: bool,
+  base_limit: nullable(str),
   prefixes: list(tradeMod),
   suffixes: list(tradeMod),
   not_searchable: list(record<TradeUnsearchableView>({ mod_id: str, side, text: str, reason: str })),
@@ -1359,9 +1407,12 @@ const trade = record<TradeView>({
   can_pick: bool,
   pick_limit: nullable(str),
   count_line: nullable(str),
+  search_notes: list(str),
   suggested_item_level: nullable(uint),
   league: str,
   league_note: nullable(str),
+  searches: list(record<TradeBaseView>({ base: str, link: nullable(str), why_not: nullable(str), asks: nullable(str) })),
+  skip_line: nullable(str),
   link: nullable(str),
   can_search: bool,
   why_not: nullable(statusLine),

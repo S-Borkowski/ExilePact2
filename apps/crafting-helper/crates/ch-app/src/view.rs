@@ -31,8 +31,8 @@ use ep_update::AppSettingsView;
 use serde::{Deserialize, Serialize};
 
 pub use crate::trade::{
-    TradeModView, TradePickChoice, TradeSelection, TradeUnsearchableView, TradeView,
-    TradeWeightSource,
+    StartStrength, TradeBaseView, TradeModView, TradePickChoice, TradeSearchFor, TradeSelection,
+    TradeUnsearchableView, TradeView, TradeWeightSource,
 };
 
 /// Where a grab's text came from.

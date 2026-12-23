@@ -2035,6 +2035,7 @@
   },
   "theme": "exile",
   "trade": {
+    "base_limit": null,
     "bases": [
       "Abyssal Signet",
       "Amethyst Ring",
@@ -2064,6 +2065,7 @@
       "Unset Ring",
       "Vitalic Ring"
     ],
+    "can_add_base": true,
     "can_pick": true,
     "can_search": true,
     "classes": [
@@ -2140,6 +2142,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-fire-resistance",
         "picked": true,
         "side": "suffix",
@@ -2190,6 +2193,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-cold-resistance",
         "picked": true,
         "side": "suffix",
@@ -2240,6 +2244,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-lightning-resistance",
         "picked": true,
         "side": "suffix",
@@ -2297,6 +2302,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-chaos-damage",
         "picked": false,
         "side": "prefix",
@@ -2339,6 +2345,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-cold-damage",
         "picked": false,
         "side": "prefix",
@@ -2381,6 +2388,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-fire-damage",
         "picked": false,
         "side": "prefix",
@@ -2423,6 +2431,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-lightning-damage",
         "picked": false,
         "side": "prefix",
@@ -2453,6 +2462,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-rarity-of-items-found",
         "picked": false,
         "side": "prefix",
@@ -2503,6 +2513,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-to-accuracy-rating",
         "picked": false,
         "side": "prefix",
@@ -2557,6 +2568,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-to-evasion-rating",
         "picked": false,
         "side": "prefix",
@@ -2607,6 +2619,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-to-maximum-life",
         "picked": false,
         "side": "prefix",
@@ -2673,6 +2686,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-to-maximum-mana",
         "picked": false,
         "side": "prefix",
@@ -2727,6 +2741,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-adds-to-cold-damage-to-attacks",
         "picked": false,
         "side": "prefix",
@@ -2781,6 +2796,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-adds-to-fire-damage-to-attacks",
         "picked": false,
         "side": "prefix",
@@ -2835,6 +2851,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-adds-to-lightning-damage-to-attacks",
         "picked": false,
         "side": "prefix",
@@ -2889,6 +2906,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-adds-to-physical-damage-to-attacks",
         "picked": false,
         "side": "prefix",
@@ -2898,11 +2916,22 @@
         "weight_source": "spawn"
       }
     ],
+    "search_notes": [],
+    "searches": [
+      {
+        "asks": null,
+        "base": "Amethyst Ring",
+        "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A60%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3372524247%22%2C%22value%22%3A%7B%22min%22%3A31%7D%7D%2C%7B%22id%22%3A%22explicit.stat_4220027924%22%2C%22value%22%3A%7B%22min%22%3A31%7D%7D%2C%7B%22id%22%3A%22explicit.stat_1671376347%22%2C%22value%22%3A%7B%22min%22%3A31%7D%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A1%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3372524247%22%2C%22value%22%3A%7B%22weight%22%3A2.223%7D%7D%2C%7B%22id%22%3A%22explicit.stat_4220027924%22%2C%22value%22%3A%7B%22weight%22%3A2.223%7D%7D%2C%7B%22id%22%3A%22explicit.stat_1671376347%22%2C%22value%22%3A%7B%22weight%22%3A2.223%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Amethyst%20Ring%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
+        "why_not": null
+      }
+    ],
     "selection": {
-      "base": "Amethyst Ring",
+      "any_base": false,
+      "bases": [
+        "Amethyst Ring"
+      ],
       "both_slots": true,
       "class": "Rings",
-      "fractured": false,
       "item_level": null,
       "open": true,
       "picks": [
@@ -2918,8 +2947,11 @@
           "floor": 3,
           "mod_id": "suffix-to-lightning-resistance"
         }
-      ]
+      ],
+      "search_for": "magic",
+      "strength": "as_good_as_hardest"
     },
+    "skip_line": null,
     "suffixes": [
       {
         "default_reason": null,
@@ -2959,6 +2991,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-life-regeneration-per-second",
         "picked": false,
         "side": "suffix",
@@ -2997,6 +3030,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-cast-speed",
         "picked": false,
         "side": "suffix",
@@ -3039,6 +3073,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-mana-regeneration-rate",
         "picked": false,
         "side": "suffix",
@@ -3069,6 +3104,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-rarity-of-items-found",
         "picked": false,
         "side": "suffix",
@@ -3103,6 +3139,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-all-attributes",
         "picked": false,
         "side": "suffix",
@@ -3153,6 +3190,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-dexterity",
         "picked": false,
         "side": "suffix",
@@ -3203,6 +3241,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-intelligence",
         "picked": false,
         "side": "suffix",
@@ -3253,6 +3292,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-strength",
         "picked": false,
         "side": "suffix",
@@ -3291,6 +3331,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-all-elemental-resistances",
         "picked": false,
         "side": "suffix",
@@ -3333,6 +3374,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-chaos-resistance",
         "picked": false,
         "side": "suffix",
@@ -3375,6 +3417,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-gain-life-per-enemy-killed",
         "picked": false,
         "side": "suffix",
@@ -3417,6 +3460,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-gain-mana-per-enemy-killed",
         "picked": false,
         "side": "suffix",
@@ -3443,6 +3487,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-leech-of-physical-attack-damage-as-life",
         "picked": false,
         "side": "suffix",
@@ -3469,6 +3514,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-leech-of-physical-attack-damage-as-mana",
         "picked": false,
         "side": "suffix",

@@ -2032,6 +2032,7 @@
   "status": null,
   "theme": "exile",
   "trade": {
+    "base_limit": null,
     "bases": [
       "Diamond",
       "Emerald",
@@ -2042,6 +2043,7 @@
       "Time-Lost Ruby",
       "Time-Lost Sapphire"
     ],
+    "can_add_base": true,
     "can_pick": true,
     "can_search": true,
     "classes": [
@@ -2110,6 +2112,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-faster-start-of-energy-shield-recharge",
         "picked": true,
         "side": "prefix",
@@ -2132,6 +2135,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-area-of-effect",
         "picked": false,
         "side": "prefix",
@@ -2154,6 +2158,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-area-of-effect-of-curses",
         "picked": false,
         "side": "prefix",
@@ -2176,6 +2181,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-chaos-damage",
         "picked": false,
         "side": "prefix",
@@ -2198,6 +2204,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-cold-damage",
         "picked": false,
         "side": "prefix",
@@ -2220,6 +2227,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-curse-magnitudes",
         "picked": false,
         "side": "prefix",
@@ -2242,6 +2250,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-damage-if-you-have-consumed-a-corpse-recently",
         "picked": false,
         "side": "prefix",
@@ -2264,6 +2273,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-damage-while-shapeshifted",
         "picked": false,
         "side": "prefix",
@@ -2286,6 +2296,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-damage-with-daggers",
         "picked": false,
         "side": "prefix",
@@ -2308,6 +2319,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-damage-with-plant-skills",
         "picked": false,
         "side": "prefix",
@@ -2330,6 +2342,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-elemental-damage",
         "picked": false,
         "side": "prefix",
@@ -2352,6 +2365,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-energy-shield-from-equipped-focus",
         "picked": false,
         "side": "prefix",
@@ -2374,6 +2388,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-ignite-magnitude",
         "picked": false,
         "side": "prefix",
@@ -2396,6 +2411,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-magnitude-of-ailments-you-inflict",
         "picked": false,
         "side": "prefix",
@@ -2418,6 +2434,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-magnitude-of-damaging-ailments-you-inflict-with-critical-hits",
         "picked": false,
         "side": "prefix",
@@ -2440,6 +2457,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-magnitude-of-shock-you-inflict",
         "picked": false,
         "side": "prefix",
@@ -2462,6 +2480,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-maximum-energy-shield",
         "picked": false,
         "side": "prefix",
@@ -2484,6 +2503,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-presence-area-of-effect",
         "picked": false,
         "side": "prefix",
@@ -2506,6 +2526,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-spell-damage",
         "picked": false,
         "side": "prefix",
@@ -2528,6 +2549,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-trap-damage",
         "picked": false,
         "side": "prefix",
@@ -2550,6 +2572,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-withered-magnitude",
         "picked": false,
         "side": "prefix",
@@ -2572,6 +2595,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-damage-penetrates-cold-resistance",
         "picked": false,
         "side": "prefix",
@@ -2594,6 +2618,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-fragment-skills-deal-increased-damage",
         "picked": false,
         "side": "prefix",
@@ -2616,6 +2641,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-minions-deal-increased-damage",
         "picked": false,
         "side": "prefix",
@@ -2638,6 +2664,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-offerings-have-increased-maximum-life",
         "picked": false,
         "side": "prefix",
@@ -2660,6 +2687,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-triggered-spells-deal-increased-spell-damage",
         "picked": false,
         "side": "prefix",
@@ -2669,11 +2697,22 @@
         "weight_source": "default"
       }
     ],
+    "search_notes": [],
+    "searches": [
+      {
+        "asks": null,
+        "base": "Sapphire",
+        "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%2C%22fractured_item%22%3A%7B%22option%22%3A%22true%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22rarity%22%3A%7B%22option%22%3A%22rare%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22fractured.stat_1782086450%22%7D%5D%2C%22type%22%3A%22and%22%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%22%7D%2C%22sort%22%3A%7B%22price%22%3A%22asc%22%7D%7D",
+        "why_not": null
+      }
+    ],
     "selection": {
-      "base": "Sapphire",
+      "any_base": false,
+      "bases": [
+        "Sapphire"
+      ],
       "both_slots": true,
       "class": "Jewels",
-      "fractured": true,
       "item_level": null,
       "open": true,
       "picks": [
@@ -2681,8 +2720,11 @@
           "floor": null,
           "mod_id": "prefix-faster-start-of-energy-shield-recharge"
         }
-      ]
+      ],
+      "search_for": "fractured",
+      "strength": "as_good_as_hardest"
     },
+    "skip_line": null,
     "suffixes": [
       {
         "default_reason": "Jewels sapphire has no established spawn weights; the default is 1.0, the same for every suffix on this base",
@@ -2698,6 +2740,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-faster-curse-activation",
         "picked": false,
         "side": "suffix",
@@ -2720,6 +2763,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-cast-speed",
         "picked": false,
         "side": "suffix",
@@ -2742,6 +2786,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-chance-to-inflict-ailments",
         "picked": false,
         "side": "suffix",
@@ -2764,6 +2809,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-chance-to-shock",
         "picked": false,
         "side": "suffix",
@@ -2786,6 +2832,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-chill-duration-on-enemies",
         "picked": false,
         "side": "suffix",
@@ -2808,6 +2855,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-cooldown-recovery-rate-for-throwing-traps",
         "picked": false,
         "side": "suffix",
@@ -2830,6 +2878,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-critical-damage-bonus",
         "picked": false,
         "side": "suffix",
@@ -2852,6 +2901,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-curse-duration",
         "picked": false,
         "side": "suffix",
@@ -2874,6 +2924,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-duration-of-damaging-ailments-on-enemies",
         "picked": false,
         "side": "suffix",
@@ -2896,6 +2947,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-flammability-magnitude",
         "picked": false,
         "side": "suffix",
@@ -2918,6 +2970,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-freeze-buildup",
         "picked": false,
         "side": "suffix",
@@ -2940,6 +2993,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-freeze-buildup-with-quarterstaves",
         "picked": false,
         "side": "suffix",
@@ -2962,6 +3016,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-freeze-threshold",
         "picked": false,
         "side": "suffix",
@@ -2984,6 +3039,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-mana-regeneration-rate",
         "picked": false,
         "side": "suffix",
@@ -3006,6 +3062,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-shade-duration",
         "picked": false,
         "side": "suffix",
@@ -3028,6 +3085,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-shock-duration",
         "picked": false,
         "side": "suffix",
@@ -3050,6 +3108,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-skill-effect-duration",
         "picked": false,
         "side": "suffix",
@@ -3072,6 +3131,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-of-damage-is-taken-from-mana-before-life",
         "picked": false,
         "side": "suffix",
@@ -3094,6 +3154,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-of-damage-taken-recouped-as-life",
         "picked": false,
         "side": "suffix",
@@ -3116,6 +3177,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-maximum-cold-resistance",
         "picked": false,
         "side": "suffix",
@@ -3138,6 +3200,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-add-of-maximum-energy-shield-to-your-ailment-threshold",
         "picked": false,
         "side": "suffix",
@@ -3160,6 +3223,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-add-of-maximum-energy-shield-to-your-stun-threshold",
         "picked": false,
         "side": "suffix",
@@ -3182,6 +3246,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-damaging-ailments-deal-damage-faster",
         "picked": false,
         "side": "suffix",
@@ -3204,6 +3269,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-debuffs-on-you-expire-faster",
         "picked": false,
         "side": "suffix",
@@ -3226,6 +3292,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-hazards-have-surpassing-chance-to-rearm",
         "picked": false,
         "side": "suffix",
@@ -3248,6 +3315,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-meta-skills-gain-increased-energy",
         "picked": false,
         "side": "suffix",
@@ -3270,6 +3338,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-minions-have-increased-attack-and-cast-speed",
         "picked": false,
         "side": "suffix",
@@ -3292,6 +3361,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-minions-have-increased-critical-damage-bonus",
         "picked": false,
         "side": "suffix",
@@ -3314,6 +3384,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-offering-skills-have-increased-duration",
         "picked": false,
         "side": "suffix",
@@ -3336,6 +3407,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-recover-of-maximum-life-on-kill",
         "picked": false,
         "side": "suffix",
@@ -3358,6 +3430,7 @@
           }
         ],
         "fractured_reason": "no fractured stat for this modifier on the trade site",
+        "lacked_by": [],
         "mod_id": "suffix-recover-of-maximum-mana-on-kill",
         "picked": false,
         "side": "suffix",
@@ -3380,6 +3453,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-shades-have-increased-maximum-life",
         "picked": false,
         "side": "suffix",

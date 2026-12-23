@@ -308,7 +308,8 @@ Sapphire Ring at the default item level, 82. They alone carry `imaginary`
 
 Every view but a guiding one carries the picker of *Plan without an item*
 (`craft.plan_base`): every item class, the default level and, in those two
-views alone, the class chosen, its base types and the base planned. A guiding
+views and `trade-craft-start` alone, the class chosen, its base types and the
+base planned. A guiding
 view has `null` there.
 
 A planning view of a class that has Bloodforged modifiers carries their
@@ -362,8 +363,8 @@ screenshots):
 Every view carries the trade panel's part (`trade`), closed in all of them
 but the `trade-*` ones (a closed part carries the selection and the league
 with its note alone; `league_note` is `null` in every view, the league
-being a shipped one). The trade views open the panel over the ring's planning craft,
-which stays as `craft-planning` shows it, each through `set_trade_search`
+being a shipped one). The trade views, but `trade-craft-start`, open the panel
+over the ring's planning craft, which stays as `craft-planning` shows it, each through `set_trade_search`
 as the page sends it (the whole selection), with the default league
 `Conquerors of Wraeclast`:
 
@@ -386,11 +387,13 @@ as the page sends it (the whole selection), with the default league
 - `trade-floor`: Boots, Bangled Sandals, the item level left blank,
   `#% increased Movement Speed` picked at least T2: `suggested_item_level`
   is 65 (the tier's item level), the selection's `item_level` stays
-  `null`, and the link's item-level filter is 65. Every other view's
-  `suggested_item_level` is `null` (no floor picked, or the panel closed).
+  `null`, and the link's item-level filter is 65. Every other view's but
+  `trade-from-craft`'s and `trade-craft-start`'s `suggested_item_level` is
+  `null` (no floor picked, or the panel closed).
 - `trade-fractured` (since 1.0.1): the jewel base of
   `trade-default-weight` with *Search for* on "A rare base with a fractured
-  modifier" (`selection.fractured` true; every other view has it false) and
+  modifier" (`selection.search_for` `fractured`; every other view's is
+  `magic`, but `trade-craft-start`'s) and
   its first prefix picked: the count line asks for a rare item with that
   modifier fractured, the link is built and the search enabled. The one
   suffix the trade site lists no fractured stat for (`Recover #% of maximum
@@ -405,11 +408,35 @@ as the page sends it (the whole selection), with the default league
   resistances picked at their floor in force (3), `craft_mods` holding
   those three, rarest first, and out of the Prefixes and Suffixes lists,
   `suggested_item_level` 60 (the floor tier's level), and the status line
-  saying how many were filled. In every other trade view the selection
-  was edited after the fill, so the fill's status line is gone (`null`).
+  saying how many were filled. In every other trade view but
+  `trade-craft-start` the selection was edited after the fill, so the fill's
+  status line is gone (`null`).
 - `trade-refused`: after `trade-picking`, a `set_trade_search` naming a
   base type Rings does not have (Iron Mitts): the error status line, the
   selection and the link as they were.
+- `trade-craft-start` (`trade-craft-start.json`): the panel opened over a
+  craft planned on an item nobody holds (a Sapphire Ring, four targets at
+  T3; nothing grabbed), so *Search for* is a base to finish the craft
+  (`selection.search_for` `craft_start`, `strength` `as_good_as_hardest`):
+  the count line says in plain words what is asked for, what the minimum sum
+  means and that results come cheapest first; the engine finds no route from
+  every magic base with one of the picks, so `search_notes` says magic bases
+  are left out, then what to look at before buying; the one entry of
+  `searches` `asks` for rare bases and the sum, and the link leaves `:` and
+  `,` literal.
+- `trade-several-bases` (`trade-several-bases.json`): Gloves, three base
+  types chosen (`selection.bases`), Life and increased Armour picked: two
+  entries of `searches` with a link, and Barbed Bracers with none and
+  `why_not`, `Cannot roll #% increased Armour.`; that row's `lacked_by`
+  names the base too. `link` is `null`, `can_search` false and the panel's
+  `why_not` `null`: each base type opens its own.
+- `trade-any-base` (`trade-any-base.json`): the same picks with any base type
+  (`selection.any_base`): one `link` by the class, no `searches`, and
+  `skip_line` naming the kinds of base the site still shows that cannot roll
+  every pick.
+- `trade-any-none-fits` (`trade-any-none-fits.json`): any Gloves with
+  increased Armour and increased Evasion Rating picked, which no kind of base
+  rolls together: no link, and `why_not` says so.
 
 The prices (`crafting-helper-1-0-cost`): every view above is made with
 *Show average cost* off and carries no `prices` field at all (absent, not

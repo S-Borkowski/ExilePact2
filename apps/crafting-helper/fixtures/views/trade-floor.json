@@ -2032,6 +2032,7 @@
   "status": null,
   "theme": "exile",
   "trade": {
+    "base_limit": null,
     "bases": [
       "Adherent Leggings",
       "Ancient Leggings",
@@ -2219,6 +2220,7 @@
       "Weaver Leggings",
       "Wrapped Sandals"
     ],
+    "can_add_base": true,
     "can_pick": true,
     "can_search": true,
     "classes": [
@@ -2311,6 +2313,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-energy-shield",
         "picked": false,
         "side": "prefix",
@@ -2353,6 +2356,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-increased-movement-speed",
         "picked": true,
         "side": "prefix",
@@ -2399,6 +2403,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-to-maximum-energy-shield",
         "picked": false,
         "side": "prefix",
@@ -2453,6 +2458,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-to-maximum-life",
         "picked": false,
         "side": "prefix",
@@ -2507,6 +2513,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "prefix-to-maximum-mana",
         "picked": false,
         "side": "prefix",
@@ -2516,11 +2523,22 @@
         "weight_source": "spawn"
       }
     ],
+    "search_notes": [],
+    "searches": [
+      {
+        "asks": null,
+        "base": "Bangled Sandals",
+        "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A65%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_2250533757%22%2C%22value%22%3A%7B%22min%22%3A30%7D%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A1%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_2250533757%22%2C%22value%22%3A%7B%22weight%22%3A1.4%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Bangled%20Sandals%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D",
+        "why_not": null
+      }
+    ],
     "selection": {
-      "base": "Bangled Sandals",
+      "any_base": false,
+      "bases": [
+        "Bangled Sandals"
+      ],
       "both_slots": true,
       "class": "Boots",
-      "fractured": false,
       "item_level": null,
       "open": true,
       "picks": [
@@ -2528,8 +2546,11 @@
           "floor": 2,
           "mod_id": "prefix-increased-movement-speed"
         }
-      ]
+      ],
+      "search_for": "magic",
+      "strength": "as_good_as_hardest"
     },
+    "skip_line": null,
     "suffixes": [
       {
         "default_reason": null,
@@ -2573,6 +2594,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-life-regeneration-per-second",
         "picked": false,
         "side": "suffix",
@@ -2595,6 +2617,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-energy-shield-recharge-rate",
         "picked": false,
         "side": "suffix",
@@ -2625,6 +2648,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-increased-rarity-of-items-found",
         "picked": false,
         "side": "suffix",
@@ -2663,6 +2687,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-reduced-chill-duration-on-you",
         "picked": false,
         "side": "suffix",
@@ -2701,6 +2726,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-reduced-freeze-duration-on-you",
         "picked": false,
         "side": "suffix",
@@ -2739,6 +2765,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-reduced-shock-duration-on-you",
         "picked": false,
         "side": "suffix",
@@ -2789,6 +2816,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-intelligence",
         "picked": false,
         "side": "suffix",
@@ -2851,6 +2879,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-stun-threshold",
         "picked": false,
         "side": "suffix",
@@ -2893,6 +2922,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-chaos-resistance",
         "picked": false,
         "side": "suffix",
@@ -2943,6 +2973,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-cold-resistance",
         "picked": false,
         "side": "suffix",
@@ -2993,6 +3024,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-fire-resistance",
         "picked": false,
         "side": "suffix",
@@ -3043,6 +3075,7 @@
           }
         ],
         "fractured_reason": null,
+        "lacked_by": [],
         "mod_id": "suffix-to-lightning-resistance",
         "picked": false,
         "side": "suffix",
