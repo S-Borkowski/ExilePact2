@@ -14,8 +14,10 @@ window (the screen watch, `screen_watch`) and advance the guide by itself,
 and a click-through overlay over the game shows the current step. A button
 in every state opens Craft of Exile in the default browser, and another
 opens the *Find a base on trade* panel, which builds a trade site search
-for a magic base to start a craft from and opens it in the browser. This
-document is the direction the components follow.
+for a base to start or finish a craft from (magic, rare with a fractured
+modifier, or a base to finish this craft) and opens it in the browser. A
+craft can also be planned without an item, from a class, a base type and an
+item level. This document is the direction the components follow.
 
 What each window does, and every command and event, is in the guide's
 Command reference ([`README.md`](README.md)). The direction was critiqued
@@ -1648,20 +1650,20 @@ status line with `!`.
 ## Find a base on trade
 
 A panel of the main window for starting a craft from a bought base: the
-player picks an item class, a base type, an optional minimum item level and
-the modifiers they want, sees how rare each is to roll on that base, and
-one button opens a trade site search for a **magic** item of that base
-carrying them, ranked by their rarity. Its one question is *"which magic
+player picks an item class, one base type, several or any, an optional
+minimum item level and the modifiers they want, sees how rare each is to
+roll, and opens a trade site search in the browser (one button, or one for
+each of several base types). By default it searches for a **magic** item
+carrying them, ranked by their rarity; the question is then *"which magic
 bases on trade already carry what I want?"*. Since 1.0.1 it can instead
 search for a **rare** base with one chosen modifier **fractured**, the
 start of a Chaos reroll route, or, since `crafting-helper-imaginary-base`,
 for a **base to finish this craft**: one that already carries some of the
 targets, cheapest first (measured on two links: owner, 2026-12-23; § "The
-controls", Search for). It takes one base
-type, several, or any of the class. The app sends the trade site
-nothing for it: Rust builds the link from its fixed prefix, the league
-(Settings, Trade) and the query, and the default browser loads it. The
-panel never buys, whispers, copies to the clipboard or touches the game.
+controls", Search for). The app sends the trade site nothing for it: Rust
+builds each link from its fixed prefix, the league (Settings, Trade) and
+the query, and the default browser loads it. The panel never buys,
+whispers, copies to the clipboard or touches the game.
 
 ### Opening and closing
 

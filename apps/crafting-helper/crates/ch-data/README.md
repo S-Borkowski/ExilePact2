@@ -327,9 +327,11 @@ base type, or none for **any base of the class**, and a `SearchMode`: `Magic`,
   which of them has a route is the engine's to say), and not corrupted,
   mirrored, fractured, crafted or desecrated, so the craft's one-offs are
   still free. No `sort`, as two links without one opened cheapest first.
-  That order and `available` are measured (the owner, 2026-12-23), and so are
-  `magic`, `rare` and `corrupted` in the older searches; `nonunique` and the
-  other four exclusions are static readings of the site's filter list.
+  That order is measured (the owner, 2026-12-23), and so are `magic`, `rare`
+  and `corrupted` in the older searches. For `available`, instant buyout
+  listings appeared on both links that day; whether the page would show them
+  without the option was not checked. `nonunique` and the other four
+  exclusions are static readings of the site's filter list.
   `StartStrength` sets how much the base must already carry:
 
   | Strength | Count | Minimum sum |

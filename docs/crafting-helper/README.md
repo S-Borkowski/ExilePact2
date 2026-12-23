@@ -893,9 +893,13 @@ start from a bought base.
   for that level and up; a level you type replaces it. Each modifier shows its
   **weight**, higher the rarer it is to roll on that base (12.0: about 1
   in 12 modifiers added to that side of the base is this one, at the floor
-  or better), from the spawn weights the odds use (What the odds are based
-  on, above): poe2db's, from before 1.0, and Craft of Exile 2's where
-  poe2db has none, a picked modifier's line naming which with its date
+  or better). Where the chosen base types (or any) have different modifier
+  pools, the weight shown is the lowest of theirs, among those that can roll
+  that modifier at its floor; the search itself uses its one base type's own
+  weights or, for any base type, the lowest among the kinds that can roll
+  every pick. The weights come from the spawn weights the odds use (What the
+  odds are based on, above): poe2db's, from before 1.0, and Craft of Exile
+  2's where poe2db has none, a picked modifier's line naming which with its date
   (`weight: pre-1.0, poe2db fetched 2026-12-17`, `weight: Craft of Exile 2
   read 2026-12-17, poe2db shows only its placeholder`, since 1.0.1). Where
   any modifier of that side has no real weight (since 1.0.1 every jewel),

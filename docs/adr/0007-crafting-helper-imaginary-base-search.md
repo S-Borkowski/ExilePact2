@@ -150,12 +150,13 @@ player sets on the page.
   seen on two links. Should the site change it, the search asks for
   `sort: {"price":"asc"}`, as the fractured search already does.
 - The same two links showed the minimum sum, the categories
-  `accessory.ring` and `armour.gloves`, `available` and the Energy Shield
-  minimum taking effect (measured: the owner, 2026-12-23). The other category
-  ids and the Armour and Evasion minimums are `not established`. Each has a
-  fallback: without the category, *Any* becomes one button per base; without
-  the defence filter, the panel only names the kinds to skip. `nonunique` and
-  each single exclusion were in both links but not checked one by one, so they
-  are `not established` either.
+  `accessory.ring` and `armour.gloves` and the Energy Shield minimum taking
+  effect (measured: the owner, 2026-12-23). For `available`, instant buyout
+  listings appeared on both; whether the page would show them without the
+  option was not checked. The other category ids and the Armour and Evasion
+  minimums are `not established`. Each has a fallback: without the category,
+  *Any* becomes one button per base; without the defence filter, the panel
+  only names the kinds to skip. `nonunique` and each single exclusion were in
+  both links but not checked one by one, so they are `not established` either.
 - Should a source show a query naming several base types, one button can
   replace the row of them, by a new entry.

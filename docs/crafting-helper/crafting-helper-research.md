@@ -561,7 +561,7 @@ Path of Building PoE2 is read at commit
 | `query.type` | One base type's name, as one string. No source we read shows a list of names. | Measured for one base, 2026-10-30 |
 | `type_filters.category.option` | A whole class, by the ids below. | `accessory.ring` and `armour.gloves` measured, 2026-12-23; the other 26 static reading: the site's public filter list, 2026-12-17 |
 | `type_filters.rarity.option` | `magic` and `rare`, and `nonunique` for anything but a unique. | `magic` measured, 2026-10-30, and `rare`, 2026-12-18; `nonunique` static reading: the filter list, 2026-12-17, and Path of Building PoE2 sends it (in both links of 2026-12-23, not asked about) |
-| `status.option` | `online`, and `available`, which the site words "Instant Buyout and In Person". | `online` measured, 2026-10-30; `available` measured, 2026-12-23 |
+| `status.option` | `online`, and `available`, which the site words "Instant Buyout and In Person". | `online` measured, 2026-10-30; `available`: instant buyout listings appeared on both links, 2026-12-23; whether the page would show them without the option was not checked |
 | `type_filters.ilvl.min` | The least item level. | Measured, 2026-10-30 |
 | `misc_filters` | `corrupted`, `mirrored`, `fractured_item`, `crafted` and `desecrated`, each `false` to leave such items out. | `corrupted` measured, 2026-10-30; `fractured_item` measured as `true` only, 2026-12-18; the rest, and `fractured_item` as `false`, static reading: the filter list, 2026-12-17 (in both links of 2026-12-23, not asked about one by one) |
 | `equipment_filters` | `ar`, `ev` and `es`, each with a `min`: the item's Armour, Evasion and Energy Shield. | `es` measured, 2026-12-23; `ar` and `ev` static reading: the filter list, 2026-12-17 |
