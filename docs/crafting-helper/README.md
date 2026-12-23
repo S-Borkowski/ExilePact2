@@ -3564,7 +3564,9 @@ Bloodforged modifier can be a target, and every cost reads as one amount.
   leave the target to the forge. It names the modifier that would be gone,
   the chance the forge gives the target and, with *Show average cost* on, the
   cost with and without it. Nothing is marked unless you press **Mark it and
-  go on**, and a target already on the item is never offered.
+  go on**, and a target already on the item at its chosen tier or better is
+  never offered. One below that tier counts as a modifier you do not want,
+  and can be.
 - **Every mark step warns that it is final.** The offers, the mark step and
   the forge step say it in the warning colour: the marked modifier is gone at
   once, what the forge puts in its place, that forging finishes every mark
