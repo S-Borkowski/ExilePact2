@@ -1645,8 +1645,9 @@ write a row by hand.
   project). Nothing of your item or craft goes with either but what the
   trade panel shows. **The
   trade search's link carries** the base type, or the class for *Any base
-  type*, the minimum item level, typed or
-  suggested, the league and the trade site's ids of the modifiers you
+  type* (and, on armour where only some kinds of base can roll the picks, a
+  minimum of 1 of each defence those kinds share), the minimum item level,
+  typed or suggested, the league and the trade site's ids of the modifiers you
   picked, with a minimum value where you chose a tier floor and each
   one's weight (for *A rare base with a fractured modifier*, since 1.0.1:
   the one pick's fractured stat id with its floor, and the rarity and

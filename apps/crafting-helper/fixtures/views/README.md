@@ -303,9 +303,11 @@ which opens the trade panel over such a craft, alone carry `imaginary`
 (that nobody holds the item and its routes start from a white one, and why
 *Start crafting* is off), and `can_accept` is false in all three:
 
-- `craft-imaginary`: the base just planned, no target chosen.
-- `craft-imaginary-targets`: the three resistances of `craft-planning` as its
-  targets, with the route, chance and tries a white ring has.
+- `craft-imaginary` (`craft-imaginary.json`): the base just planned, no target
+  chosen.
+- `craft-imaginary-targets` (`craft-imaginary-targets.json`): the three
+  resistances of `craft-planning` as its targets, with the route, chance and
+  tries a white ring has.
 
 Every view but a guiding one carries the picker of *Plan without an item*
 (`craft.plan_base`): every item class, the default level and, in those two
