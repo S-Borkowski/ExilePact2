@@ -886,9 +886,20 @@ otherwise, and adds to the waystone text layout in § "Item search box
   (`fixtures/real/two-hand-swords-magic-forgemarks-advanced.txt`): the
   physical damage prefix it replaced was gone at once, with its effect
   (Physical Damage 44-81 to 30-55). That the bare word is the plain grade's
-  is inferred, not measured: which currency was used was not said, and the
-  forge turned it into a modifier of modifier level 16 in poe2db's data,
-  below the documented minimum of a Greater (35) and of a Perfect one (50).
+  is inferred, not measured: which currency was used was not said. The
+  inference rests on the sword's item level, 24. poe2db documents that a
+  currency with a Minimum Modifier Level cannot be used on an item whose item
+  level is below it, and gives a Greater Forgemark the minimum 35 and a
+  Perfect one 50 (https://poe2db.tw/us/Minimum_Modifier_Level, fetched
+  2026-10-28 for the rule, 2026-12-17 for the rule and the two marks), so
+  neither could have been put on this sword.
+  That the rule holds for the currencies that place those two marks is our
+  reading: the page states it for currency with a minimum, and gives the 35
+  and the 50 to the marks. What the forge made of the mark, a modifier of
+  modifier level 16 in poe2db's data, does not tell the grades apart: a
+  modifier type the minimum would rule out entirely is excepted from it (the
+  same page), and whether that exception carries to a Forgemark is not
+  established.
   So a Forgemark needs no Rare item, and
   two of different kinds sit together. One on a Rare item, or on a desecrated
   or crafted modifier, has not been copied.
