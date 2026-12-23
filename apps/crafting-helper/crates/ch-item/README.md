@@ -78,13 +78,18 @@ The side is the modifier's `kind`; the line names no currency.
 
 **Any other modifier whose header quotes an empty name is an unknown mark**,
 never a guessed one: a wording not in the table, a Bloodmark on a prefix, a
-second line, a flag in the header, or a part left unread. So a Greater or
-Perfect Forgemark that copies differently than assumed ends here, not at a
-wrong grade. It keeps its line as copied (`Modifier::unknown_mark`; the header
-when no line is under it), `Item::unknown_marks` lists them, and a partial note
-on the header says `empty affix name, not a known mark`. A recognised mark
-leaves no note. A modifier whose header quotes a name, or no name at all, is an
-ordinary one whatever its line says.
+second line, a flag in the header, or a part left unread. An unknown mark keeps
+its line as copied (`Modifier::unknown_mark`; the header when no line is under
+it), `Item::unknown_marks` lists them, and a partial note on the header says
+`empty affix name, not a known mark`. A recognised mark leaves no note. A
+modifier whose header quotes a name, or no name at all, is an ordinary one
+whatever its line says.
+
+So a Greater or Perfect Forgemark that copies in words not in the table ends as
+an unknown mark. One case is not caught: a higher grade that copied as the bare
+`Forgemark` would be read as plain, a wrong grade with no note. The sword shows
+only that one mark, inferred to be a plain one, copies bare; it does not show
+that the other two grades do not.
 
 The rest of a mark (side, tier, lines) is read as for any other modifier, and
 `Item::has_bench_mark` says whether the item holds one of the three kinds.
