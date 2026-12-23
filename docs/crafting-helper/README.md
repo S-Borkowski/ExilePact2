@@ -3582,14 +3582,16 @@ Bloodforged modifier can be a target, and every cost reads as one amount.
   measured. A mark in a wording the helper does not know refuses the item,
   shows you the line and asks you to report it; it is never guessed. Hovering
   still does not read an item with a mark: grab it.
-- **A bare `Forgemark` above item level 64 is not taken for a plain one.** The
-  currency that leaves a plain one works up to item level 64 on everything but
-  jewels, so the helper cannot tell which grade the line is. It still plans
-  with the item, shows what the forge makes of that mark as `odds unknown`,
-  and asks you to report the line.
-- **No Forgemark your item's level is too low for.** A Greater one needs item
-  level 35 and a Perfect one item level 50, so below that the helper does not
-  suggest it, even when you blocked the grade that would fit.
+- **A bare `Forgemark` above item level 64 is not taken for a plain one.** In
+  Craft of Exile 2 the currency that leaves a plain one works up to item level
+  64 on everything but jewels, as we read it; that was not measured in game.
+  So above it the helper does not guess which grade the line is. It still
+  plans with the item, shows what the forge makes of that mark as
+  `odds unknown`, and asks you to report the line.
+- **No Forgemark your item's level is too low for.** By our reading of
+  poe2db's minimums, not measured in game, a Greater one needs item level 35
+  and a Perfect one item level 50. Below that the helper does not suggest it,
+  even when you blocked the grade that would fit.
 - **A missed modifier can become a Forgemark, not only a Bloodmark.** The
   offer to mark a missed desecrated or crafted modifier now works on a prefix
   too, at every item level and on every class. It names the lowest grade that
