@@ -682,6 +682,54 @@ fn a_belt_with_charm_slots_and_a_flask_implicit_reads_unchanged() {
     assert!(has(&key(&read), "suffix-to-strength", 2));
 }
 
+/// A belt that rolled before 1.0 moved the tiers: its life prefix keeps its
+/// name, and its value lies outside that tier's range now.
+fn belt_with_life(name: &str, tier: u32, life: u32) -> String {
+    format!(
+        "Item Class: Belts\n\
+        Rarity: Rare\n\
+        Bramble Clasp\n\
+        Utility Belt\n\
+        --------\n\
+        Item Level: 79\n\
+        --------\n\
+        {{ Prefix Modifier \"{name}\" (Tier: {tier}) — Life }}\n\
+        +{life} to maximum Life\n\
+        {{ Suffix Modifier \"of the Goliath\" (Tier: 4) — Attribute }}\n\
+        +26(25-27) to Strength\n"
+    )
+}
+
+#[test]
+fn a_held_roll_outside_its_tiers_range_reads_unchanged() {
+    // 107 lies in another tier's range (tier 4 since 1.0), 500 in none.
+    for life in [107, 500] {
+        let text = belt_with_life("Virile", 3, life);
+        let belt = parse(&text);
+        assert!(has(&key(&belt), "prefix-to-maximum-life", 3), "{life}");
+        assert_eq!(
+            classify(&read_of(&[&tooltip(&text, false)]), &belt),
+            ReadKind::Unchanged,
+            "{life}"
+        );
+    }
+}
+
+#[test]
+fn a_new_roll_beside_a_held_one_outside_its_range_is_still_told() {
+    let text = belt_with_life("Virile", 3, 107);
+    let belt = parse(&text);
+    let tip = |life: &str| tooltip(&text, false).replace("+107 to maximum Life", life);
+    // One point off the held value: the value alone gives the tier.
+    let read = changed(classify(&read_of(&[&tip("+108 to maximum Life")]), &belt));
+    assert!(has(&key(&read), "prefix-to-maximum-life", 4));
+    // A value the item does not hold and no tier has accounts for nothing.
+    assert_eq!(
+        classify(&read_of(&[&tip("+500 to maximum Life")]), &belt),
+        ReadKind::Unreadable(Unreadable::UnaccountedLine)
+    );
+}
+
 /// The owner's body armour after a desecration was revealed (2026-12-21,
 /// constructed from their advanced copy in `ch-item`'s
 /// `fixtures/constructed/`): a plain `#% increased Armour` prefix held from

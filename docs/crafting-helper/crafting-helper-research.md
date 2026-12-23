@@ -881,6 +881,21 @@ measured form of the requirement line (the first word broken, the rest
 intact) and its negatives added. With shot 13, 8 of the 10 plain-form
 equipment shots read as their copy.
 
+**Shots 08 and 13 after the 1.0 data** (measured on the same shots,
+2026-12-23). The 1.0 data refresh moved tiers, so two of these pre-1.0
+copies hold rolls outside the range their tier has now: the belt's
+`Virile` life prefix (100 to 119 then, 120 to 139 now, so its value lies in
+tier 4) and the jewel's energy shield prefix (10 to 20 then, 12 to 18 now).
+The copy's affix name still gave the held tier, while the matcher let an
+unchanged modifier keep its tier only when the value fitted it, so the belt
+read as changed and the jewel as unreadable. A modifier with the held item's
+id and values now keeps the held tier whatever the range says, and 8 of the
+10 read as their copy again. The quarterstaff is still unreadable, now
+because its critical hit suffix, a flat bonus in the copy, is not in the
+data in that form. Whether the 1.0 game shows an item from before it with
+its old rolls and tiers is not established: these copies were all taken
+before 1.0.
+
 Not observed in the shots: a black copy, a tooltip cut by the window's
 edge, a tooltip over a bright scene (every body ended over the dark stash
 or a dark panel), and a unique item. The locator and the reader are also
