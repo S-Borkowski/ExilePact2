@@ -765,8 +765,10 @@ removal may take it: the step carries that chance (`mark_loss`), it is no
 miss, and the route goes on with the slot free. No whittle is taken beside
 one (`whittling-beside-mark`), `remove-down` and `reroll` are closed, and a
 Fracturing Orb neither counts nor picks it (`bench-mark-unfracturable`). A
-Forgemark or Bloodmark the item came with is read as one a step left; one in
-a wording the item reader does not know refuses the item.
+Forgemark or Bloodmark the item came with is read as one a step left, but a
+bare `Forgemark` above item level 64, except on a Jewel, has an unknown grade:
+its forge odds are unknown and no target awaits it. A mark in a wording the
+item reader does not know refuses the item.
 
 ## Checking a blueprint: `check_blueprints`
 

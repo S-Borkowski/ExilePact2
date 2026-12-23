@@ -753,8 +753,9 @@ of them fractured, so a craft can start from a bought base.
       warns that forging finishes every Forgemark and Bloodmark at once,
       each as a fractured modifier, and that nothing on the item can be
       marked afterwards; **Outcome** gives how many modifiers a Forgemark
-      may become with the three likeliest and their chances, and a Bloodmark
-      or an Upgrading Forgemark as `odds unknown`, with why.
+      may become with the three likeliest and their chances, and a Bloodmark,
+      an Upgrading Forgemark or a bare one whose grade is not known (below)
+      as `odds unknown`, with why.
     - **Grab, do not hover.** On the mark step, on the forge step and for as
       long as the item holds a Forgemark or Bloodmark, the watch line asks
       for a grab (`Can't read the item (a Forgemark or Bloodmark): grab the
@@ -3484,7 +3485,10 @@ release already exists, only its assets are replaced.
   "assumed" here); one that differs changes the recogniser in `ch-item`
   (`vocab.rs`, `parser.rs`) first. A player's report of an unknown mark is
   the same trigger, as is a paste of a Bloodmark from Komaki's, Eldra's or
-  Sevira's vial that differs from the measured form.
+  Sevira's vial that differs from the measured form. So is a report of a bare
+  `Forgemark` above item level 64 on anything but a Jewel: either a higher
+  grade copies bare, or the plain currency works above 64 after all
+  (`bench-mark-limits`), and which currency left the mark tells the two apart.
 - **A weight for a Bloodforged modifier**, or a source for how likely each
   is: `ch-data` keeps none (`bloodforged`), and `ch-engine`'s forge odds,
   the picker's `odds unknown` and the Known limitations change with it. A
