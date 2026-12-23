@@ -4,7 +4,8 @@
 //! shipped engine's plan, guide and outcomes.
 //!
 //! The four modes ([`CraftMode`]): none (nothing grabbed), refused (the last
-//! grab is not an item the engine plans for), planning and guiding.
+//! grab is not an item the engine plans for), planning (a grabbed item, or
+//! one nobody holds) and guiding.
 //!
 //! - **A grab** that passes M3's checks, in none, refused or planning,
 //!   becomes the planning item when the engine plans for it: the targets
@@ -18,6 +19,18 @@
 //!   step was shown on, the history grows and the guide moves on. A grab
 //!   whose text equals the item the step was shown on is not an outcome,
 //!   and one that is not a plannable item leaves the guide as it is.
+//! - **An imaginary item** ([`Craft::plan_base`]): in any mode but guiding,
+//!   a class, a base type and an item level become the planning item, a
+//!   white one `ch_engine::planned_item` builds, by the rules of a grab: the
+//!   targets still valid are kept, the others counted as dropped, and it has
+//!   no modifiers of its own to tick. It is planned as any item is, but it
+//!   cannot be guided: there is no item to watch. The first item the engine
+//!   plans for that is grabbed after it is the base bought for this craft:
+//!   it keeps this craft's blocked list, even with a refused grab between,
+//!   and its own modifiers are not ticked, as nobody asked for them. Every
+//!   later grab is as above. A name with several entries in the data uses
+//!   the first. No text is kept of the item, and neither its class nor its
+//!   base is logged.
 //! - **A change read from the screen** ([`Craft::screen_change`]), with an
 //!   active guide: classified the same way; a hit or a miss is kept with
 //!   the screen as its source and the read item (which has no copied text)
@@ -60,7 +73,8 @@
 //!   its own additions to the Settings list and its own exceptions from it,
 //!   so the effective list is the Settings list plus the additions minus the
 //!   exceptions, and a Settings change made meanwhile still reaches it. Both
-//!   clear when a grab starts planning from none or refused.
+//!   clear when a grab or a planned base starts planning from none or
+//!   refused (but see the imaginary item).
 //! - **The preview**: with targets, the engine's first applicable route, or
 //!   the one `choose_route` picked while it still applies, the other
 //!   applicable routes, or every blueprint's rejection when none applies.
@@ -116,7 +130,8 @@
 //!   best route first (ties to the hardest target), a base that could not
 //!   be built or planned with its reason, and [`FRACTURED_BASE_NOTE`].
 //!   The base price (`set_base_price`) is the craft's, in memory only: a
-//!   grab outside guiding clears it, and it is never saved.
+//!   grab outside guiding or a planned base clears it, and it is never
+//!   saved.
 //! - **The fracture offer** (1.0.2, [`fracture_offer_view`]): in planning,
 //!   when the engine's plan holds a route whose first step is the
 //!   Fracturing Orb (`fracture-first`, `chaos-reroll-fracture-first`), the
@@ -201,13 +216,13 @@ use ch_engine::ch_blueprint::catalogue::{
 };
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
 use ch_engine::ch_data::{
-    self, BloodforgedMod, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources,
+    self, BloodforgedMod, ClassData, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources,
 };
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::chain::TOLERANCE;
 use ch_engine::cost::{self, BasePrice, Basis, Carried, LeftOut, NoPart, Per, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
-    bloodforged_choices, catalogue_item, needs_last_resort, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
+    bloodforged_choices, catalogue_item, default_item_level, needs_last_resort, planned_item, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
     EssenceSwap, FractureGamble, GambleTarget, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
     Started, Status, StepMiss, StepView, SwapMod, SwapRefusal, Switches, Target, WantedMod, Windfall, WindfallWhy,
 };
@@ -221,7 +236,7 @@ use crate::view::{
     BlockedFrom, BloodforgedChoiceView, BloodforgedChoices, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry, CraftBlockedView,
     CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
     FractureOfferView, FractureRouteView, FractureTargetView,
-    FracturedBaseEntry, FracturedBaseView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
+    FracturedBaseEntry, FracturedBaseView, ImaginaryView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanBaseView, PlanningView,
     PreviewView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
     ProposalCostLineView, ProposalUseView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteProposalView,
     RouteView, StepLineView, TargetChoice, TargetChoices,
@@ -232,12 +247,21 @@ use crate::view::{
 /// opens is the trade search link (`crate::trade::TRADE_SEARCH_URL`).
 pub const CRAFT_OF_EXILE_URL: &str = "https://beta.craftofexile.com/?game=poe2";
 
+/// The item levels a planned base may have.
+const PLAN_LEVELS: std::ops::RangeInclusive<u32> = 1..=100;
+
+/// What the planning view of an item nobody holds says of it.
+pub const IMAGINARY_NOTE: &str = "You do not hold this item. These routes start from a white one: a base you buy gets its own routes when you grab it.";
+
+/// Why an item nobody holds cannot be guided, as a refusal's reason.
+const NOTHING_TO_GUIDE: &str = "there is no item to guide yet: buy the base, then grab it";
+
 /// An item the engine plans for: grabbed (its text and the item parsed from
-/// it), or read from the screen (the item alone).
+/// it), read from the screen, or built from a base (the item alone).
 #[derive(Debug, Clone)]
 pub(crate) struct Grabbed {
     /// The normalised text (as the grab keeps it); `None` for an item the
-    /// screen watch read, which has no copied text.
+    /// screen watch read or `plan_base` built, which has no copied text.
     text: Option<String>,
     item: Item,
 }
@@ -377,12 +401,51 @@ pub(crate) struct Craft {
     /// The Settings ids this craft allows.
     excepted: Vec<String>,
     /// The base price typed for this craft (`set_base_price`); cleared by
-    /// a grab outside guiding, never saved.
+    /// a grab outside guiding or a planned base, never saved.
     base_price: Option<BasePrice>,
+    /// The craft was planned on an item nobody holds, and no item the engine
+    /// plans for was grabbed since: in planning, the planning item is that
+    /// one. A refused grab leaves it set, so that the bought base is still
+    /// known as one.
+    imaginary: bool,
+    /// What the picker of *Plan without an item* holds; cleared by a grab
+    /// that starts planning.
+    pick: BasePick,
     /// How the fractured-base note builds its bases: a test's builder
     /// (`crate::App::set_fractured_base_builder`), or `None` for
     /// `ch_engine::fractured_base_item`.
     pub(crate) base_builder: Option<BaseBuilder>,
+}
+
+/// The choice in the picker of *Plan without an item*, every part of it
+/// checked against the data ([`Craft::plan_base`]).
+#[derive(Debug, Clone, Default)]
+struct BasePick {
+    class: Option<&'static ClassData>,
+    /// The base type planned, one of `class`'s.
+    base: Option<String>,
+    /// `None`: the default level.
+    item_level: Option<u32>,
+}
+
+impl BasePick {
+    fn view(&self) -> PlanBaseView {
+        let mut bases: Vec<String> = Vec::new();
+        for b in self.class.iter().flat_map(|c| &c.bases) {
+            if !bases.contains(&b.name) {
+                bases.push(b.name.clone());
+            }
+        }
+        let default = default_item_level();
+        PlanBaseView {
+            classes: ch_data::index().classes.iter().map(|c| c.class.clone()).collect(),
+            bases,
+            class: self.class.map(|c| c.class.clone()),
+            base: self.base.clone(),
+            item_level: self.item_level.unwrap_or(default),
+            default_item_level: default,
+        }
+    }
 }
 
 /// What the costs read, with *Show average cost* on: the hour's prices by
@@ -490,21 +553,27 @@ pub(crate) struct Done {
     pub(crate) status: String,
 }
 
-/// Parses `text` and checks the engine plans for the item: the engine's
-/// refusals of the item itself, before any target is looked at.
+/// Why nothing can be planned with no engine.
+const NO_ENGINE: &str = "the shipped blueprints did not load, so nothing can be planned";
+
+/// Parses `text` and checks the engine plans for the item.
 fn plannable(engine: Option<&Engine>, text: &str) -> Result<Grabbed, String> {
-    let Some(engine) = engine else {
-        return Err("the shipped blueprints did not load, so nothing can be planned".to_string());
-    };
+    let engine = engine.ok_or(NO_ENGINE)?;
     let item = ch_item::parse(text)
         .map_err(|_| "the text is not an item copied with Ctrl+Alt+C in the game".to_string())?;
+    engine_takes(engine, &item)?;
+    Ok(Grabbed {
+        text: Some(text.to_string()),
+        item,
+    })
+}
+
+/// The engine's refusals of the item itself, before any target is looked at.
+fn engine_takes(engine: &Engine, item: &Item) -> Result<(), String> {
     // With no target the engine checks the item alone and then stops at
     // "no target": any other refusal is the item's.
-    match engine.plan(&item, &[], &[]) {
-        Err(Refusal::NoTargets) | Ok(_) => Ok(Grabbed {
-            text: Some(text.to_string()),
-            item,
-        }),
+    match engine.plan(item, &[], &[]) {
+        Err(Refusal::NoTargets) | Ok(_) => Ok(()),
         Err(why @ Refusal::UnknownMark { .. }) => {
             Err(format!("{why}. {} {}", marks::UNKNOWN_MARK, marks::REPORT_LINE))
         }
@@ -838,47 +907,129 @@ impl Craft {
             };
             return observe(engine, g, text, checked);
         }
-        // The base price belongs to the craft at hand: the next grab ends it.
-        self.base_price = None;
         match checked {
             Ok(grabbed) => {
-                if !matches!(self.mode, Mode::Planning(_)) {
-                    self.added.clear();
-                    self.excepted.clear();
-                }
-                let item = &grabbed.item;
-                let valid = valid_mods(item);
-                let before = self.targets.len();
-                // In list order: each target the item can roll, while its
-                // side has room.
-                let mut kept: Vec<Target> = Vec::new();
-                for t in std::mem::take(&mut self.targets) {
-                    if target_problem(item, &valid, &t).is_none()
-                        && bloodforged_problem(item, &kept, &t.mod_id).is_none()
-                        && has_room(item, &valid, &kept, &t)
-                    {
-                        kept.push(t);
-                    }
-                }
-                let dropped = before - kept.len();
-                self.targets = kept;
-                for own in own_targets(item) {
-                    let taken = self.targets.iter().any(|t| t.mod_id == own.mod_id);
-                    if !taken
-                        && target_problem(item, &valid, &own).is_none()
-                        && has_room(item, &valid, &self.targets, &own)
-                    {
-                        self.targets.push(own);
-                    }
-                }
-                self.mode = Mode::Planning(Box::new(grabbed));
+                // The base bought for an imaginary item's craft: nobody asked
+                // for the modifiers it came with.
+                let own = if self.imaginary {
+                    Vec::new()
+                } else {
+                    own_targets(&grabbed.item)
+                };
+                let dropped = self.start_planning(grabbed, own);
+                self.imaginary = false;
+                self.pick = BasePick::default();
                 GrabEffect::Planning { dropped }
             }
             Err(reason) => {
+                self.base_price = None;
                 self.mode = Mode::Refused(reason);
                 GrabEffect::Refused
             }
         }
+    }
+
+    /// Makes `grabbed` the planning item: the targets it can take are kept
+    /// in list order while their side has room, then those of `own` that fit
+    /// and are not among them are ticked. Returns how many were dropped. The
+    /// base price belonged to the craft before; this craft's blocked changes
+    /// are kept when it goes on, from planning or from an imaginary item.
+    fn start_planning(&mut self, grabbed: Grabbed, own: Vec<Target>) -> usize {
+        self.base_price = None;
+        if !matches!(self.mode, Mode::Planning(_)) && !self.imaginary {
+            self.added.clear();
+            self.excepted.clear();
+        }
+        let item = &grabbed.item;
+        let valid = valid_mods(item);
+        let before = self.targets.len();
+        let mut kept: Vec<Target> = Vec::new();
+        for t in std::mem::take(&mut self.targets) {
+            if target_problem(item, &valid, &t).is_none()
+                && bloodforged_problem(item, &kept, &t.mod_id).is_none()
+                && has_room(item, &valid, &kept, &t)
+            {
+                kept.push(t);
+            }
+        }
+        let dropped = before - kept.len();
+        self.targets = kept;
+        for own in own {
+            let taken = self.targets.iter().any(|t| t.mod_id == own.mod_id);
+            if !taken
+                && target_problem(item, &valid, &own).is_none()
+                && has_room(item, &valid, &self.targets, &own)
+            {
+                self.targets.push(own);
+            }
+        }
+        self.mode = Mode::Planning(Box::new(grabbed));
+        dropped
+    }
+
+    /// `plan_base`: a white item of `base` at `item_level` (`None`: the
+    /// default) becomes the planning item, one nobody holds (see the module
+    /// doc); with no `base` only the picker's class and level change, which
+    /// is how the page gets a class's base types. A refusal changes nothing,
+    /// and says nothing of what was sent, since it is logged.
+    pub(crate) fn plan_base(
+        &mut self,
+        engine: Option<&Engine>,
+        class: &str,
+        base: Option<&str>,
+        item_level: Option<u32>,
+    ) -> CommandResult {
+        if matches!(self.mode, Mode::Guiding(_)) {
+            return Err("a craft is in progress; end it first".to_string());
+        }
+        let data =
+            ch_data::class_data_by_name(class).ok_or("the helper crafts no such item class")?;
+        if item_level.is_some_and(|l| !PLAN_LEVELS.contains(&l)) {
+            return Err(format!(
+                "an item level is from {} to {}",
+                PLAN_LEVELS.start(),
+                PLAN_LEVELS.end()
+            ));
+        }
+        let mut pick = BasePick {
+            class: Some(data),
+            base: None,
+            item_level,
+        };
+        let Some(base) = base else {
+            self.pick = pick;
+            return Ok(Done {
+                diag: "craft: a class chosen to plan a base of".to_string(),
+                status: format!("{class}: choose a base type."),
+            });
+        };
+        if !data.bases.iter().any(|b| b.name == base) {
+            return Err("this item class has no such base type".to_string());
+        }
+        let engine = engine.ok_or(NO_ENGINE)?;
+        let level = item_level.unwrap_or_else(default_item_level);
+        let item = planned_item(class, base, level, Rarity::Normal, &[])?;
+        engine_takes(engine, &item)?;
+        let dropped = self.start_planning(Grabbed { text: None, item }, Vec::new());
+        self.imaginary = true;
+        pick.base = Some(base.to_string());
+        self.pick = pick;
+        let lost = match dropped {
+            0 => String::new(),
+            n => format!(", {n} target{} dropped", plural(n)),
+        };
+        Ok(Done {
+            diag: format!("craft: a base planned{lost}"),
+            status: format!(
+                "Planning without an item: {base}, item level {level}.{}",
+                dropped_words(dropped)
+            ),
+        })
+    }
+
+    /// The planning item is one nobody holds, built by `plan_base`.
+    fn plans_imaginary(&self) -> bool {
+        self.imaginary && matches!(self.mode, Mode::Planning(_))
     }
 
     /// What the trade panel fills from (`crate::trade::CraftTargets`): the
@@ -1108,9 +1259,13 @@ impl Craft {
         })
     }
 
-    /// `accept_craft`: starts the guide on the previewed route.
+    /// `accept_craft`: starts the guide on the previewed route; refused on
+    /// an item nobody holds, which cannot be watched or grabbed.
     pub(crate) fn accept(&mut self, engine: Option<&Engine>, settings: &[String]) -> CommandResult {
         let grabbed = self.planning_item()?.clone();
+        if self.plans_imaginary() {
+            return Err(NOTHING_TO_GUIDE.to_string());
+        }
         let engine = engine.ok_or("the shipped blueprints did not load")?;
         if self.targets.is_empty() {
             return Err("no target is chosen".to_string());
@@ -1319,6 +1474,7 @@ impl Craft {
             refusal: None,
             planning: None,
             guiding: None,
+            plan_base: (!matches!(self.mode, Mode::Guiding(_))).then(|| self.pick.view()),
         };
         match &self.mode {
             Mode::None => {}
@@ -1467,7 +1623,12 @@ impl Craft {
             )),
             _ => None,
         };
-        let can_accept = preview.as_ref().is_some_and(|p| p.route.is_some());
+        let imaginary = self.plans_imaginary().then(|| ImaginaryView {
+            routes_note: IMAGINARY_NOTE.to_string(),
+            start_off: sentence(NOTHING_TO_GUIDE),
+        });
+        let can_accept =
+            imaginary.is_none() && preview.as_ref().is_some_and(|p| p.route.is_some());
         PlanningView {
             item: item_view(item, &floors),
             choices,
@@ -1475,6 +1636,7 @@ impl Craft {
             blocked,
             preview,
             can_accept,
+            imaginary,
             base_price: self
                 .base_price
                 .filter(|_| costing.is_some())
@@ -2109,6 +2271,15 @@ fn gamble_words(gamble: &FractureGamble) -> (String, String) {
     }
     detail.extend(gamble.left_out.iter().map(|w| sentence(w)));
     (text, detail.join(" "))
+}
+
+/// ` Dropped <n> targets this item cannot roll.`, to end the status line of
+/// an item that starts planning; nothing for none.
+pub(crate) fn dropped_words(dropped: usize) -> String {
+    match dropped {
+        0 => String::new(),
+        n => format!(" Dropped {n} target{} this item cannot roll.", plural(n)),
+    }
 }
 
 /// `words` as a sentence: its first letter upper case, a full stop after.

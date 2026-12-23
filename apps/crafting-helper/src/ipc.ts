@@ -174,6 +174,32 @@ export interface CraftView {
   refusal: string | null;
   planning: PlanningView | null;
   guiding: GuidingView | null;
+  /** *Plan without an item*: what its picker offers and holds; null exactly while guiding, when `plan_base` is refused. */
+  plan_base: PlanBaseView | null;
+}
+
+/** The picker of *Plan without an item* (`plan_base`): a class, one of its base types and an item level. */
+export interface PlanBaseView {
+  /** Every item class, as the game writes it, in the data's order. */
+  classes: string[];
+  /** The chosen class's base types, each name once; empty with no class. */
+  bases: string[];
+  /** The chosen class; null until one is chosen and after an item is grabbed. */
+  class: string | null;
+  /** The base type last planned, while its class is the chosen one. */
+  base: string | null;
+  /** The item level chosen, or the default. */
+  item_level: number;
+  /** The level at which every tier can roll. */
+  default_item_level: number;
+}
+
+/** What the planning view says of an item nobody holds. */
+export interface ImaginaryView {
+  /** That nobody holds it, and that its routes start from a white item. */
+  routes_note: string;
+  /** Why *Start crafting* is off. */
+  start_off: string;
 }
 
 /** The parsed item. */
@@ -617,8 +643,10 @@ export interface PlanningView {
   blocked: CraftBlockedView;
   /** null with no target. */
   preview: PreviewView | null;
-  /** `accept_craft` would start: there is a previewed route. */
+  /** `accept_craft` would start: there is a previewed route, and an item in hand to guide it on. */
   can_accept: boolean;
+  /** The item is one nobody holds, built by `plan_base`; absent on a grabbed one. */
+  imaginary?: ImaginaryView;
   /** The base price typed for this craft (`set_base_price`), as a number in words; absent when none is typed or *Show average cost* is off. */
   base_price?: string;
 }
@@ -1223,6 +1251,7 @@ const planning = record<PlanningView>({
     }),
   ),
   can_accept: bool,
+  imaginary: optional(record<ImaginaryView>({ routes_note: str, start_off: str })),
   base_price: optional(str),
 });
 const historyEntry = record<HistoryEntry>({
@@ -1273,8 +1302,18 @@ const craftFields = record<CraftView>({
   refusal: nullable(str),
   planning: nullable(planning),
   guiding: nullable(guiding),
+  plan_base: nullable(
+    record<PlanBaseView>({
+      classes: list(str),
+      bases: list(str),
+      class: nullable(str),
+      base: nullable(str),
+      item_level: uint,
+      default_item_level: uint,
+    }),
+  ),
 });
-/** The fields, then the one rule they carry together: the mode names the one part that is set. */
+/** The fields, then the two rules they carry together: the mode names the one part that is set, and the picker is there except while guiding. */
 const craft: Check = (v, p, out) => {
   const before = out.length;
   craftFields(v, p, out);
@@ -1284,6 +1323,7 @@ const craft: Check = (v, p, out) => {
   for (const [part, present] of Object.entries(set)) {
     if (present !== (c.mode === part)) out.push(`${p}.${part === 'refused' ? 'refusal' : part}: ${present ? 'set' : 'missing'} in mode ${c.mode}`);
   }
+  if ((c.plan_base === null) !== (c.mode === 'guiding')) out.push(`${p}.plan_base: ${c.plan_base ? 'set' : 'missing'} in mode ${c.mode}`);
 };
 
 const tradeMod = record<TradeModView>({

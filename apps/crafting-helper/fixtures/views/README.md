@@ -297,6 +297,20 @@ Five views since 1.0.5, the first three on another constructed ring of
   mark in a wording the item reader does not know (`Grand Forgemark`, a made-up
   one): refused, the line quoted and where to report it.
 
+Two views plan without an item (`plan_base`), nothing grabbed: a white
+Sapphire Ring at the default item level, 82. They alone carry `imaginary`
+(that nobody holds the item and its routes start from a white one, and why
+*Start crafting* is off), and `can_accept` is false in both:
+
+- `craft-imaginary`: the base just planned, no target chosen.
+- `craft-imaginary-targets`: the three resistances of `craft-planning` as its
+  targets, with the route, chance and tries a white ring has.
+
+Every view but a guiding one carries the picker of *Plan without an item*
+(`craft.plan_base`): every item class, the default level and, in those two
+views alone, the class chosen, its base types and the base planned. A guiding
+view has `null` there.
+
 A planning view of a class that has Bloodforged modifiers carries their
 group; one of a class that has none (quivers, jewels) leaves it out.
 

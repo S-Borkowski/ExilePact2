@@ -57,6 +57,8 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-last-resort-step',
   'craft-forge-awaited',
   'craft-bloodforged-target',
+  'craft-imaginary',
+  'craft-imaginary-targets',
   'grab-unknown-mark',
 ] as const;
 

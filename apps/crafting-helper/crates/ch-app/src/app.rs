@@ -22,8 +22,10 @@
 //! The craft window ([`crate::craft`]): a grab that passes also goes to the
 //! craft, where it becomes the planning item, is refused with the reason,
 //! or, while guiding, is the result of the current step (`craft: <hit|miss|
-//! unexpected> at <step id>` in `diag.log`). The commands `set_targets`,
-//! `set_craft_blocked`, `choose_route`, `accept_craft`, `switch_route`,
+//! unexpected> at <step id>` in `diag.log`). The commands `plan_base` (a
+//! white item of a base type in place of a grabbed one, to plan and never
+//! to guide), `set_targets`, `set_craft_blocked`, `choose_route`,
+//! `accept_craft`, `switch_route`,
 //! `keep_route` and `end_craft` each return the [`View`]; a refused one
 //! changes nothing, says why in the status line and logs `craft: refused:
 //! <reason>`. Since 1.0.2 an outcome, grabbed or read from the screen, that
@@ -152,8 +154,8 @@ use ch_engine::{Engine, Target};
 use ch_watch::{ItemKey, StepChange};
 
 use crate::craft::{
-    outcome_title, CommandResult, Costing, Craft, GrabEffect, ScreenEffect, CRAFT_OF_EXILE_URL,
-    PROPOSAL_POINTER,
+    dropped_words, outcome_title, CommandResult, Costing, Craft, GrabEffect, ScreenEffect,
+    CRAFT_OF_EXILE_URL, PROPOSAL_POINTER,
 };
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
@@ -1583,6 +1585,20 @@ impl App {
 
     // -- the craft window (see `crate::craft`) -------------------------------
 
+    /// `plan_base`: *Plan without an item*. With a base type, a white item
+    /// of it at `item_level` (`None`: the level every tier can roll at)
+    /// becomes the planning item, marked as one nobody holds; without one,
+    /// only the picker's class and level change. Used again it changes the
+    /// base or the level; the targets that still fit are kept, the dropped
+    /// ones counted. An unknown class or base type, a level outside 1 to
+    /// 100, or a craft in progress refuses it whole. The item is in memory
+    /// only, and neither its text nor its base is logged.
+    pub fn plan_base(&self, class: &str, base: Option<&str>, item_level: Option<u32>) -> View {
+        self.craft_command("Base not planned", |craft, engine, _| {
+            craft.plan_base(engine, class, base, item_level)
+        })
+    }
+
     /// `set_targets`: the whole target list of the planning item. A
     /// modifier the item cannot roll, or a floor outside the tiers its item
     /// level reaches, refuses the list whole; repeats are dropped.
@@ -1625,7 +1641,8 @@ impl App {
         })
     }
 
-    /// `accept_craft`: starts the guide on the previewed route.
+    /// `accept_craft`: starts the guide on the previewed route; refused on
+    /// an item nobody holds.
     pub fn accept_craft(&self) -> View {
         self.craft_command("Craft not started", |craft, engine, settings| {
             craft.accept(engine, settings)
@@ -2015,11 +2032,9 @@ impl App {
                     .grab(self.engine.as_ref(), &g.text, g.looks_like_item);
                 let line = match &effect {
                     GrabEffect::Planning { dropped: 0 } | GrabEffect::Refused => grabbed,
-                    GrabEffect::Planning { dropped } => StatusLine::info(format!(
-                        "{} Dropped {dropped} target{} this item cannot roll.",
-                        grabbed.text,
-                        if *dropped == 1 { "" } else { "s" }
-                    )),
+                    GrabEffect::Planning { dropped } => {
+                        StatusLine::info(format!("{}{}", grabbed.text, dropped_words(*dropped)))
+                    }
                     GrabEffect::Unchanged => StatusLine::info(
                         "This is the item the step was shown on: take the step in the game, copy the item with Ctrl+Alt+C, then grab it again.",
                     ),

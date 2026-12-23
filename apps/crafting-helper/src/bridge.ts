@@ -41,6 +41,16 @@ export interface CommandArgs {
   /** The header's Settings button: opens the Settings window, or brings it up. */
   open_settings: Record<string, never>;
   /**
+   * *Plan without an item*. With a `base`, a white item of it at item `level`
+   * (a whole number from 1 to 100, or null for the default) is planned in
+   * place of the item now, marked `imaginary`; the targets that still fit are
+   * kept. With `base` null only the picker's class and level change, and the
+   * next view lists that class's base types; the planned item stays. The app
+   * refuses an unknown class or base, another level, or a craft in progress
+   * whole, and the status line says why.
+   */
+  plan_base: { class: string; base: string | null; level: number | null };
+  /**
    * The whole list of targets, in the order chosen; `floor` null is "as
    * high as possible". The app refuses the list whole when an id or a floor
    * does not fit the item, and drops repeats.

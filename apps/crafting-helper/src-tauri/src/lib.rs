@@ -42,7 +42,7 @@
 //! - **Commands**: `get_view`, `get_app_settings` and `get_catalogue`
 //!   (sync) and the async `grab_text`, `open_settings`, `update_settings`,
 //!   `set_hotkey`, `check_for_updates`, `install_update`, `cancel_update`,
-//!   `refresh_trade_leagues`, the craft window's `set_targets`,
+//!   `refresh_trade_leagues`, the craft window's `plan_base`, `set_targets`,
 //!   `set_craft_blocked`, `set_base_price`, `choose_route`, `accept_craft`,
 //!   `switch_route`, `keep_route` (since 1.0.2, the better-route proposal's
 //!   two answers), `end_craft` and `open_craft_of_exile`, and the trade
@@ -699,6 +699,14 @@ fn open_settings(app: Shared<'_>) -> Result<(), String> {
 // The craft window's commands: each returns the view, and a refused one
 // changes nothing and says why in its status line.
 
+/// *Plan without an item*: a white item of `base` at item `level` (none: the
+/// default) becomes the planning item; with no base only the picker's class
+/// and level change. In memory only, and it cannot be guided.
+#[tauri::command(async)]
+fn plan_base(app: Shared<'_>, class: String, base: Option<String>, level: Option<u32>) -> View {
+    app.plan_base(&class, base.as_deref(), level)
+}
+
 /// The whole target list of the planning item.
 #[tauri::command(async)]
 fn set_targets(app: Shared<'_>, targets: Vec<Target>) -> View {
@@ -919,6 +927,7 @@ pub fn run() {
             get_view,
             grab_text,
             open_settings,
+            plan_base,
             set_targets,
             set_craft_blocked,
             set_base_price,

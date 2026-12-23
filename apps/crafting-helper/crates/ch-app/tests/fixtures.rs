@@ -293,6 +293,16 @@ fn main_views() -> Vec<(&'static str, View)> {
         .collect();
     out.push(("craft-flexible", app.set_targets(&flexible)));
     app.shutdown();
+    // Planning without an item: a Sapphire Ring at the default level, then
+    // the ring's three targets on it.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("imaginary"), &shell);
+    out.push((
+        "craft-imaginary",
+        app.plan_base("Rings", Some("Sapphire Ring"), None),
+    ));
+    out.push(("craft-imaginary-targets", app.set_targets(&ring_targets())));
+    app.shutdown();
     // Right after the grab of the ring's start, before any target is
     // changed: its own two modifiers ticked, each at its tier.
     let shell = FakeShell::default();
@@ -1424,6 +1434,33 @@ fn fixtures_are_current() {
 
     // Each main view shows what it is named for.
     let view = |n: &str| &views.iter().find(|(name, _)| *name == n).unwrap().1;
+    // Planning without an item: the two views alone are marked, with a
+    // route to see and none to start; the picker holds their base, and is
+    // there in every view but a guiding one.
+    for (name, v) in &views {
+        let imaginary = name.starts_with("craft-imaginary");
+        let planning = v.craft.planning.as_ref();
+        assert_eq!(
+            planning.is_some_and(|p| p.imaginary.is_some()),
+            imaginary,
+            "{name}"
+        );
+        assert_eq!(
+            v.craft.plan_base.is_none(),
+            v.craft.mode == CraftMode::Guiding,
+            "{name}"
+        );
+        if let Some(pick) = &v.craft.plan_base {
+            assert_eq!(pick.base.is_some(), imaginary, "{name}");
+        }
+    }
+    let imagined = view("craft-imaginary").craft.planning.as_ref().unwrap();
+    assert!(imagined.targets.is_empty() && imagined.preview.is_none());
+    let imagined = view("craft-imaginary-targets");
+    let imagined = imagined.craft.planning.as_ref().unwrap();
+    assert_eq!(imagined.targets.len(), 3);
+    assert!(imagined.preview.as_ref().unwrap().route.is_some());
+    assert!(!imagined.can_accept);
     // The prices: in their three states alone; every other view, made
     // with the switch off, carries no field of them.
     for (name, state) in [
@@ -2195,7 +2232,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 65);
+    assert_eq!(views.len(), 67);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

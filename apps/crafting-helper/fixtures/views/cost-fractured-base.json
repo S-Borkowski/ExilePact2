@@ -2,6 +2,43 @@
   "craft": {
     "guiding": null,
     "mode": "planning",
+    "plan_base": {
+      "base": null,
+      "bases": [],
+      "class": null,
+      "classes": [
+        "Gloves",
+        "Boots",
+        "Helmets",
+        "Body Armours",
+        "Tower Shields",
+        "Crest Shields",
+        "Targes",
+        "Quivers",
+        "Bucklers",
+        "Foci",
+        "Wands",
+        "One Hand Maces",
+        "One Hand Swords",
+        "Daggers",
+        "Sceptres",
+        "Spears",
+        "Bows",
+        "Staves",
+        "Two Hand Maces",
+        "Two Hand Swords",
+        "Quarterstaves",
+        "Crossbows",
+        "Talismans",
+        "Traps",
+        "Belts",
+        "Amulets",
+        "Rings",
+        "Jewels"
+      ],
+      "default_item_level": 82,
+      "item_level": 82
+    },
     "planning": {
       "blocked": {
         "allowed": [],

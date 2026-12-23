@@ -36,7 +36,7 @@
 //! - [`app`]: [`App`], its commands (`get_view`, `grab_text`,
 //!   `open_settings`, `get_app_settings`, `update_settings`, `set_hotkey`,
 //!   `get_catalogue`, `check_for_updates`, `install_update`,
-//!   `cancel_update`, and the craft window's `set_targets`,
+//!   `cancel_update`, and the craft window's `plan_base`, `set_targets`,
 //!   `set_craft_blocked`, `choose_route`, `accept_craft`, `switch_route`,
 //!   `keep_route`, `end_craft` and `open_craft_of_exile`, the trade panel's `set_trade_search` and
 //!   `open_trade_search`, and the Settings window's
@@ -59,7 +59,8 @@
 //!   on ([`ch_watch`]) and reports a change read twice alike, at least
 //!   [`CONFIRM_AFTER`] apart. No copy, crop or OCR line leaves the read.
 //! - [`craft`]: the craft window's state (none, refused, planning,
-//!   guiding; in memory only), what a grab does to it, its commands' rules
+//!   guiding; in memory only), what a grab does to it, the item nobody
+//!   holds that `plan_base` builds from a base type, its commands' rules
 //!   and its view, built from the shipped engine's plan, guide and
 //!   outcomes, with the copy the design marks Rust's (odds, fallbacks,
 //!   floors, branches, history summaries).
@@ -158,8 +159,8 @@ pub use view::{
     CraftBlockedView, CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption,
     ForgeStepView, FractureOfferView, FractureRouteView, FractureTargetView,
     FracturedBaseEntry, FracturedBaseView, GrabSource, GrabView, GuideStatusView, GuidingView,
-    HistoryEntry, ItemModView, LastResortOfferView, LastResortStepView, MarkCostView, MarkOfferView, MarkRiskView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
-    OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, PricesState,
+    HistoryEntry, ImaginaryView, ItemModView, LastResortOfferView, LastResortStepView, MarkCostView, MarkOfferView, MarkRiskView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
+    OverlayGuide, OverlayPosition, OverlayView, PlanBaseView, PlanningView, PreviewView, PricesState,
     PricesView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
     ProposalCostLineView, ProposalUseView, RecommendationView, RejectedLine, RouteProposalView, RelaxationView, RouteChoice, RouteCostView, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
     WatchLineView,

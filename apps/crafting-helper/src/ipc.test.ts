@@ -64,6 +64,8 @@ describe('the TypeScript IPC types', () => {
       'craft-last-resort-step': ['paste', true, 'info', false, 'guiding', false],
       'craft-forge-awaited': ['paste', true, 'info', false, 'guiding', false],
       'craft-bloodforged-target': ['paste', true, 'info', false, 'planning', false],
+      'craft-imaginary': [null, null, 'info', false, 'planning', false],
+      'craft-imaginary-targets': [null, null, 'info', false, 'planning', false],
       'grab-unknown-mark': ['paste', true, 'info', false, 'refused', false],
       'trade-empty': ['paste', true, 'info', false, 'planning', true],
       'trade-picking': ['paste', true, null, false, 'planning', true],

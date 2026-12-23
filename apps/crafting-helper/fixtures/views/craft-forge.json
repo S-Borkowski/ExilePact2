@@ -99,6 +99,7 @@
       }
     },
     "mode": "guiding",
+    "plan_base": null,
     "planning": null,
     "refusal": null
   },

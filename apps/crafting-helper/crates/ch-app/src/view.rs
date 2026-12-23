@@ -332,6 +332,39 @@ pub struct CraftView {
     pub refusal: Option<String>,
     pub planning: Option<PlanningView>,
     pub guiding: Option<GuidingView>,
+    /// *Plan without an item*: what its picker offers and holds; `None`
+    /// while guiding, when `plan_base` is refused.
+    pub plan_base: Option<PlanBaseView>,
+}
+
+/// The picker of *Plan without an item* (`plan_base`): a class, one of its
+/// base types and an item level.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlanBaseView {
+    /// Every item class, as the game writes it, in the data's order.
+    pub classes: Vec<String>,
+    /// The chosen class's base types, each name once; empty with no class.
+    pub bases: Vec<String>,
+    /// The chosen class; `None` until one is chosen and after an item is
+    /// grabbed.
+    pub class: Option<String>,
+    /// The base type last planned, while its class is the chosen one.
+    pub base: Option<String>,
+    /// The item level chosen, or the default.
+    pub item_level: u32,
+    /// The level at which every tier can roll: the highest in the data.
+    pub default_item_level: u32,
+}
+
+/// What the planning view says of an item nobody holds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImaginaryView {
+    /// That nobody holds it, and that its routes start from a white item.
+    pub routes_note: String,
+    /// Why *Start crafting* is off.
+    pub start_off: String,
 }
 
 /// A modifier's side.
@@ -982,8 +1015,13 @@ pub struct PlanningView {
     pub blocked: CraftBlockedView,
     /// `None` with no target.
     pub preview: Option<PreviewView>,
-    /// `accept_craft` would start: there is a previewed route.
+    /// `accept_craft` would start: there is a previewed route, and an item
+    /// in hand to guide it on.
     pub can_accept: bool,
+    /// The item is one nobody holds, built by `plan_base`; absent (not
+    /// `null`) on a grabbed one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub imaginary: Option<ImaginaryView>,
     /// The base price typed for this craft (`set_base_price`), in Exalted
     /// Orbs, as a number in words (`5`, `12.5`); absent (not `null`) when
     /// none is typed. Kept in memory for the craft, never saved.
