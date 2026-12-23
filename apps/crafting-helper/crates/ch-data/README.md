@@ -245,8 +245,12 @@ fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
   as the site values it, of the best tier the pick can have at the item
   level (tier 1 with none; the mean of the two maximums on an
   `Adds # to #` line), to four significant digits, so a pick adds at most
-  its rarity weight. The reference value (the floor tier's minimum roll)
-  is only the count group's `value.min`.
+  its rarity weight. The site's weighted sum averages the two numbers
+  (measured on one stat, Lightning damage to Attacks: the owner, 2026-12-23;
+  [§ "Trade stat ids"](../../../../docs/crafting-helper/crafting-helper-research.md#trade-stat-ids)).
+  The reference value (the floor tier's minimum roll, averaged the same way)
+  is only the count group's `value.min`; that the site averages there too
+  was not checked.
   A value pair is read lower end first
   (`low_high`): poe2db prints some ranges ("reduced", "faster") high end
   first.
@@ -343,8 +347,12 @@ base type, or none for **any base of the class**, and a `SearchMode`: `Magic`,
   The **minimum sum** is the weight group's `value.min` (measured on two
   links: the owner, 2026-12-23): the highest, over the picks, of the
   trade weight times the floor's value, rounded down to three significant
-  digits, so that the hardest pick at its floor passes alone. It is left out,
-  and `minimum_note` says why, when the picks mix real and default weights
+  digits, so that the hardest pick at its floor passes alone. An
+  `Adds # to #` floor counts as the average of its two numbers, as the site's
+  sum does (measured on one stat, 2026-12-23: the research note's
+  [§ "Trade stat ids"](../../../../docs/crafting-helper/crafting-helper-research.md#trade-stat-ids)).
+  It is left out, and `minimum_note` says why, when the picks mix real and
+  default weights
   (two scales), or when one has no number in its line (what the site adds for
   it is not established). With default weights alone it is worked from them.
 

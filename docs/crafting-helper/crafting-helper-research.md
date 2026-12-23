@@ -548,7 +548,9 @@ new search on 2026-12-23, any ring and any gloves with Energy Shield. The
 owner was asked whether on those two the category was set, the weighted sum
 had its minimum with every result at or above it, results came cheapest
 first, instant buyout listings appeared and every pair of gloves had Energy
-Shield, and answered "Both look right". A part that was in a link but was not
+Shield, and answered "Both look right". A third link that day asked one
+question, how the sum counts a modifier of two numbers; its row below says what
+it held. A part that was in a link but was not
 asked about stays a static reading: a name or shape read in a list or in
 another tool's source. The filter list is
 `https://www.pathofexile.com/api/trade2/data/filters`, fetched 2026-12-17.
@@ -568,6 +570,7 @@ Path of Building PoE2 is read at commit
 | A `count` group | Its `value.min` is how many of its stats an item must have, each with its own least value. | Measured, 2026-10-30 |
 | A `weight` group | Each stat's `value.weight`. | Measured, 2026-10-30 |
 | `value.min` on the `weight` group | The least weighted sum. | Measured, 2026-12-23; first read in Path of Building PoE2 at `253ac8a`, which sends it |
+| A modifier of two numbers in the weighted sum | The sum counts the average of the two. The link: rings, a `weight` group with only `explicit.stat_1754445556` (Adds # to # Lightning damage to Attacks) at weight 1, `value.min` 15. The owner's answer: "weighted sum starts at 15 (1 to 29 lightning damage)". (1 + 29) / 2 is 15; the two added would be 30, the first alone 1, the second alone 29. | Measured for that one stat at weight 1, 2026-12-23; other two-number stats not checked one by one. What `value.min` in a `count` or `and` group is compared with for such a modifier was not checked: our floors there assume the same average |
 | Complexity limit | The site is said to refuse a query above a complexity of 200. By that tool's accounting, eight picks come to about 150; what a `count` group costs in that sum is our assumption. | Static reading: a comment in Path of Building PoE2 at `253ac8a`, 2026-12-23; the `count` group's cost not established |
 | Order | Not sent by the new search. The two links with no sort opened cheapest first; the one link that asked for the weighted sum opened sorted by price. What the site does with any other sort was not measured, a sort by price included. Our fractured search sends one by price (what our code does, not a measurement). | Measured: the two links, 2026-12-23; the one, 2026-10-30. The rest not established |
 
@@ -607,6 +610,8 @@ Not established:
 - whether the site honours, from our `?q=` link, the category ids other than
   `accessory.ring` and `armour.gloves`, the `ar` and `ev` minimums,
   `nonunique`, and the misc filters above that are not marked measured;
+- whether a `count` or `and` group's `value.min` also reads a modifier of two
+  numbers as their average, as the weighted sum does;
 - whether the site honours any order a link asks for;
 - the complexity limit itself, and how the site counts it, the `count` group
   included;

@@ -158,5 +158,9 @@ player sets on the page.
   *Any* becomes one button per base; without the defence filter, the panel
   only names the kinds to skip. `nonunique` and each single exclusion were in
   both links but not checked one by one, so they are `not established` either.
+- The minimum sum counts an `Adds # to #` target as the average of its two
+  numbers, as the site's weighted sum does (measured on one stat, with a third
+  link: the owner, 2026-12-23); whether the site reads the target's own floor
+  that way was not checked.
 - Should a source show a query naming several base types, one button can
   replace the row of them, by a new entry.
