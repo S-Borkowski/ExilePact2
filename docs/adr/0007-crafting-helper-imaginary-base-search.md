@@ -3,8 +3,8 @@
 ## Status
 
 Accepted, 2026-12-23. Ships with the Crafting Helper release that adds
-*Plan without an item*. The new search's shape was read, not yet checked on
-the trade site (below, "Consequences").
+*Plan without an item*. The owner checked the new search's shape on the trade
+site with two links; what they did not cover is below, "Consequences".
 
 ## Context
 
@@ -21,8 +21,12 @@ work.
 
 What bounds the design:
 
-- **"Cheapest" and "best" are two orders, and the site sorts by one.** A link
-  opens sorted by price whatever sort it asks for (measured, 2026-10-30).
+- **"Cheapest" and "best" are two orders, and the site sorts by one.** The one
+  link tried that asked for the weighted sum opened sorted by price (measured,
+  2026-10-30). That alone does not say how a link with no sort opens. Two
+  links of the new search's shape, a ring one and a gloves one, neither
+  carrying a sort, opened cheapest first (measured: the owner, 2026-12-23).
+  No link asking for an order other than the weighted sum or price was tried.
 - **The app never reads a result.** It opens a link and nothing more, so it
   cannot name the best buy itself.
 - **The base type is one string in the query.** Nothing we have read shows a
@@ -41,8 +45,8 @@ How the search is made:
    best buy. But the trade site's API is not in GGG's reference of what it
    supports ([ADR 0003](0003-crafting-helper-prices-from-the-exchange-feed.md)),
    and the app only opens links.
-2. **A link sorted by the weighted sum.** Best first, but the site ignores a
-   sort carried in the link.
+2. **A link sorted by the weighted sum.** Best first, but the one link that
+   asked for that order opened by price instead.
 3. **A link that opens cheapest first, with a minimum weighted sum.** "Good
    enough" becomes a condition and the price is the order. How good is good
    enough has to be decided by a rule.
@@ -85,8 +89,9 @@ player sets on the page.
   target at its floor and, by default (*As good as the hardest one*), for a
   weighted sum of at least what the hardest target is worth at its floor.
   *At least one of them* drops the minimum, *Two or more* asks for two
-  targets and keeps it. No sort is sent. Clicking the site's Weighted Sum
-  column ranks the same results by best.
+  targets and keeps it. No sort is sent, because the two links without one
+  opened cheapest first. Clicking the site's Weighted Sum column ranks the
+  same results by best.
 - **The start weight is the weight**, divided by the modifier's top value as
   in the magic search, so a pick adds at most its N. Where the picks mix real
   weights with the stated default the two cannot be compared, so no minimum
@@ -116,10 +121,16 @@ player sets on the page.
   target and still adds to the sum, so the panel says to check for it.
 - A minimum defence cannot leave out a hybrid base, so the panel names the
   kinds to skip where one that does not fit still matches.
-- Whether a link's minimum sum, category, defence minimum and `available`
-  take effect on the page is `not established`. Each has a fallback: without
-  the minimum, the hardest target is required; without the category, *Any*
-  becomes one button per base; without `available`, `online` is asked for;
-  without the defence filter, the panel only names the kinds to skip.
+- *Cheapest first* rests on the page's own order for a link with no sort,
+  seen on two links. Should the site change it, the search asks for
+  `sort: {"price":"asc"}`, as the fractured search already does.
+- The same two links showed the minimum sum, the categories
+  `accessory.ring` and `armour.gloves`, `available` and the Energy Shield
+  minimum taking effect (measured: the owner, 2026-12-23). The other category
+  ids and the Armour and Evasion minimums are `not established`. Each has a
+  fallback: without the category, *Any* becomes one button per base; without
+  the defence filter, the panel only names the kinds to skip. `nonunique` and
+  each single exclusion were in both links but not checked one by one, so they
+  are `not established` either.
 - Should a source show a query naming several base types, one button can
   replace the row of them, by a new entry.
