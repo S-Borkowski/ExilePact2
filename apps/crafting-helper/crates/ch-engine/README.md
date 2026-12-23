@@ -102,8 +102,6 @@ the data, the join and the add and removal odds are `ch-data`'s
   to it, that a miss ends the craft, and per mark its pool's
   size and its three most likely modifiers with their chances, or why they
   are unknown). Left out of the serialised view where they do not apply.
-  `StepView::instead_of_forgemark` is never set since 1.0.5: a Forgemark is
-  planned wherever one fits.
 - **`Engine::start(blueprint, item, targets, blocked) -> Started`**: the
   route, the `Guide` and the first `Next` step.
 - **`Engine::observe(&mut guide, before, after) -> Outcome`**: the verdict on

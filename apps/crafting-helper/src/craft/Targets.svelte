@@ -1,8 +1,10 @@
 <script lang="ts">
   // Targets (`ui-design.md` § "Mode planning"): the chosen targets with
-  // their floors, then the choices for this base in four groups (the
+  // their floors, then the choices for this base in groups (the
   // fourth, since 1.0.2, the modifiers only an essence adds, each row naming
-  // its essence, Rust's words), narrowed
+  // its essence, Rust's words; the fifth, since 1.0.5, the class's
+  // Bloodforged modifiers under Rust's note, `odds unknown` where a best
+  // tier or a floor would stand: each has one tier), narrowed
   // by the page's own filter. Every change (check, uncheck, a floor,
   // Remove, Clear targets) sends `set_targets` with the whole list; the
   // controls show the view's state until the next view says otherwise, so a
@@ -10,7 +12,7 @@
   // a choice's `disabled` reason (its side is full): that row stays listed,
   // greyed, its checkbox disabled, the reason its tooltip and description.
   import type { Send, TargetPick } from '../bridge';
-  import type { ChosenTarget, FloorOption, PlanningView, TargetChoice } from '../ipc';
+  import type { BloodforgedChoiceView, ChosenTarget, FloorOption, PlanningView, TargetChoice } from '../ipc';
 
   let { planning, send }: { planning: PlanningView; send: Send } = $props();
 
@@ -20,29 +22,56 @@
   const picks = $derived<TargetPick[]>(planning.targets.map((t) => ({ mod_id: t.mod_id, floor: t.floor })));
   const chosen = $derived(new Map(planning.targets.map((t) => [t.mod_id, t])));
   const needle = $derived(filter.trim().toLocaleLowerCase('en'));
-  const shows = (choice: TargetChoice): boolean =>
+
+  /** A choice's row, of either kind: `tail` is its best tier or its odds, and one with no floors has no select. */
+  interface Row {
+    mod_id: string;
+    text: string;
+    essence: string | null;
+    tail: string;
+    floors: FloorOption[];
+    disabled: string | null;
+  }
+  const tiered = (c: TargetChoice): Row => ({
+    mod_id: c.mod_id,
+    text: c.text,
+    essence: c.essence,
+    tail: `best T${c.best_tier}`,
+    floors: c.floors,
+    disabled: c.disabled,
+  });
+  const forged = (c: BloodforgedChoiceView): Row => ({
+    mod_id: c.mod_id,
+    text: c.text,
+    essence: null,
+    tail: c.odds,
+    floors: [],
+    disabled: c.disabled,
+  });
+
+  const shows = (choice: Row): boolean =>
     needle === '' ||
     choice.text.toLocaleLowerCase('en').includes(needle) ||
     (choice.essence ?? '').toLocaleLowerCase('en').includes(needle);
   const groups = $derived(
     (
       [
-        { key: 'prefixes', label: 'Prefixes', choices: planning.choices.prefixes },
-        { key: 'suffixes', label: 'Suffixes', choices: planning.choices.suffixes },
-        { key: 'desecrated', label: 'Desecrated', choices: planning.choices.desecrated },
-        { key: 'essence', label: 'Added only by an essence', choices: planning.choices.essence },
+        { key: 'prefixes', label: 'Prefixes', note: null, choices: planning.choices.prefixes.map(tiered) },
+        { key: 'suffixes', label: 'Suffixes', note: null, choices: planning.choices.suffixes.map(tiered) },
+        { key: 'desecrated', label: 'Desecrated', note: null, choices: planning.choices.desecrated.map(tiered) },
+        { key: 'essence', label: 'Added only by an essence', note: null, choices: planning.choices.essence.map(tiered) },
+        {
+          key: 'bloodforged',
+          label: 'Bloodforged',
+          note: planning.choices.bloodforged?.note ?? null,
+          choices: (planning.choices.bloodforged?.choices ?? []).map(forged),
+        },
       ] as const
     ).filter((group) => group.choices.length > 0),
   );
   const anyShown = $derived(groups.some((group) => group.choices.some(shows)));
   /** The floor options of each target, from its choice (the view's). */
-  const floorsOf = $derived(
-    new Map(
-      [...planning.choices.prefixes, ...planning.choices.suffixes, ...planning.choices.desecrated, ...planning.choices.essence].map(
-        (c) => [c.mod_id, c.floors],
-      ),
-    ),
-  );
+  const floorsOf = $derived(new Map(groups.flatMap((group) => group.choices.map((c) => [c.mod_id, c.floors] as const))));
 
   const optionValue = (floor: number | null): string => (floor === null ? '' : String(floor));
 
@@ -50,7 +79,7 @@
     send('set_targets', { targets });
   }
 
-  function toggle(event: Event, choice: TargetChoice): void {
+  function toggle(event: Event, choice: Row): void {
     const box = event.currentTarget as HTMLInputElement;
     const next = box.checked
       ? [...picks.filter((p) => p.mod_id !== choice.mod_id), { mod_id: choice.mod_id, floor: null }]
@@ -98,7 +127,11 @@
             <span class="target-text"
               >{target.text}{#if target.essence !== null}<span class="essence"> · {target.essence}</span>{/if}</span
             >
-            {@render floorSelect(target, floorsOf.get(target.mod_id) ?? [])}
+            {#if target.odds !== undefined}
+              <span class="target-odds">{target.odds}</span>
+            {:else}
+              {@render floorSelect(target, floorsOf.get(target.mod_id) ?? [])}
+            {/if}
             <button
               type="button"
               class="btn remove"
@@ -118,6 +151,7 @@
       {@const count = group.choices.filter((c) => chosen.has(c.mod_id)).length}
       <fieldset class="choices" data-group={group.key} hidden={!group.choices.some(shows)}>
         <legend class="section-title caps">{group.label} · {count} chosen</legend>
+        {#if group.note !== null}<p class="group-note">{group.note}</p>{/if}
         <ul>
           {#each group.choices as choice (choice.mod_id)}
             {@const target = chosen.get(choice.mod_id)}
@@ -135,12 +169,12 @@
                 {#if choice.essence !== null}
                   <span class="essence">{choice.essence}</span>
                 {/if}
-                <span class="best">best T{choice.best_tier}</span>
+                <span class="best">{choice.tail}</span>
               </label>
               {#if why !== null}
                 <span class="visually-hidden" id="{uid}-why-{choice.mod_id}">{why}</span>
               {/if}
-              {#if target}
+              {#if target && choice.floors.length > 0}
                 {@render floorSelect(target, choice.floors)}
               {/if}
             </li>
@@ -162,6 +196,7 @@
   }
 
   .help,
+  .group-note,
   .chosen-empty,
   .no-match {
     margin: 0;
@@ -217,6 +252,14 @@
     max-width: 100%;
   }
 
+  /* A Bloodforged target's unknown odds, where another has its floor. */
+  .target-odds {
+    color: var(--color-text-secondary);
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+    white-space: nowrap;
+  }
+
   .filter {
     width: 100%;
   }
@@ -249,6 +292,11 @@
 
   legend {
     padding: 0 0 var(--space-unit);
+  }
+
+  .group-note {
+    max-width: 75ch;
+    padding-bottom: var(--space-unit);
   }
 
   .choices li {

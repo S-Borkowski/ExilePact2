@@ -2,7 +2,9 @@
   // The parsed item, as planning shows it and guiding shows the item now:
   // its name, one line of facts, the explicit modifiers by side with their
   // tier and tags in words, then the grabbed text, closed. Every value is
-  // the view's; "target" is Rust's judgement (`meets_target`), not the page's.
+  // the view's; "target" is Rust's judgement (`meets_target`), not the page's,
+  // and so is what a Forgemark or Bloodmark is (`mark`, 1.0.5): its name a
+  // tag as the others, what the forge does with it under them.
   import type { CraftItemView, GrabView, ItemModView } from '../ipc';
   import GrabbedText from '../components/GrabbedText.svelte';
 
@@ -33,7 +35,7 @@
   );
 
   const tags = (mod: ItemModView): string[] =>
-    [mod.fractured && 'fractured', mod.desecrated && 'desecrated', mod.unrevealed && 'unrevealed'].filter(
+    [mod.fractured && 'fractured', mod.desecrated && 'desecrated', mod.unrevealed && 'unrevealed', mod.mark?.name].filter(
       (tag): tag is string => typeof tag === 'string',
     );
 </script>
@@ -57,6 +59,7 @@
                 {#if mod.meets_target}<span class="tag target"><span class="check" aria-hidden="true"></span>target</span>{/if}
               </span>
             {/if}
+            {#if mod.mark}<span class="mark-does">{mod.mark.text}</span>{/if}
           </div>
           {#if mod.tier === null}
             <span class="tier none" aria-label="no tier">—</span>
@@ -131,6 +134,13 @@
     flex-wrap: wrap;
     gap: var(--space-unit);
     margin-top: 2px;
+  }
+
+  .mark-does {
+    margin-top: 2px;
+    color: var(--color-text-muted);
+    font-size: var(--size-step);
+    line-height: var(--line-step);
   }
 
   .tier {

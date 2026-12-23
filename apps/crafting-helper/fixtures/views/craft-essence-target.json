@@ -9,6 +9,60 @@
       },
       "can_accept": true,
       "choices": {
+        "bloodforged": {
+          "choices": [
+            {
+              "disabled": "`Adds 25(23-28) to 39(35-43) Cold Damage (fractured)` on the item is fractured, and nothing beside a fractured modifier can be marked (bench-mark-limits)",
+              "mod_id": "bloodforged-suffix-lunar-blessing-remains-active-in-bear-and-wyvern-forms",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Lunar Blessing remains active in Bear and Wyvern Forms"
+            },
+            {
+              "disabled": "`Adds 25(23-28) to 39(35-43) Cold Damage (fractured)` on the item is fractured, and nothing beside a fractured modifier can be marked (bench-mark-limits)",
+              "mod_id": "bloodforged-suffix-spend-a-power-charge-if-able-when-you-hit-an-enemy-to-trigger-moonbeams",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams"
+            },
+            {
+              "disabled": "`Adds 25(23-28) to 39(35-43) Cold Damage (fractured)` on the item is fractured, and nothing beside a fractured modifier can be marked (bench-mark-limits)",
+              "mod_id": "bloodforged-suffix-spend-an-endurance-charge-if-able-when-you-slam-to-trigger-crater",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Spend an Endurance Charge if able when you Slam to Trigger Crater"
+            },
+            {
+              "disabled": "`Adds 25(23-28) to 39(35-43) Cold Damage (fractured)` on the item is fractured, and nothing beside a fractured modifier can be marked (bench-mark-limits)",
+              "mod_id": "bloodforged-suffix-strikes-deal-splash-damage",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Strikes deal Splash Damage"
+            },
+            {
+              "disabled": "`Adds 25(23-28) to 39(35-43) Cold Damage (fractured)` on the item is fractured, and nothing beside a fractured modifier can be marked (bench-mark-limits)",
+              "mod_id": "bloodforged-suffix-trigger-flesh-chunks-on-kill",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Trigger Flesh Chunks on kill"
+            },
+            {
+              "disabled": "`Adds 25(23-28) to 39(35-43) Cold Damage (fractured)` on the item is fractured, and nothing beside a fractured modifier can be marked (bench-mark-limits)",
+              "mod_id": "bloodforged-suffix-trigger-skittering-stone-on-slam",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Trigger Skittering Stone on Slam"
+            },
+            {
+              "disabled": "`Adds 25(23-28) to 39(35-43) Cold Damage (fractured)` on the item is fractured, and nothing beside a fractured modifier can be marked (bench-mark-limits)",
+              "mod_id": "bloodforged-suffix-walking-calamity-remains-active-in-werewolf-and-wyvern-forms",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Walking Calamity remains active in Werewolf and Wyvern Forms"
+            }
+          ],
+          "note": "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft."
+        },
         "desecrated": [
           {
             "best_tier": 1,

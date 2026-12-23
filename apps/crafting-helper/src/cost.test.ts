@@ -295,6 +295,16 @@ describe('the average cost', () => {
     expect(text(o.root.querySelector('.route .cost-line .line'))).toBe(c1.text);
     expect(o.root.querySelector('.route .cost-line .sep')).toBeNull();
 
+    // A partial total below one: `at least` before Rust's own words for it
+    // (since 1.0.5), never `at least less than 1`.
+    const part = fixtureView('cost-priced');
+    const cp = part.craft.planning!.preview!.route!.cost!;
+    cp.at_least = true;
+    cp.amounts = [{ unit: 'Exalted', amount: 'a fraction of 1' }];
+    cp.text = `at least a fraction of 1 Exalted ${cp.basis}`;
+    const q = await render(part);
+    expect(text(q.root.querySelector('.route .cost-line .line'))).toBe(cp.text);
+
     // With no number Rust's sentence is the line, and no amount is drawn.
     const none = fixtureView('cost-priced');
     const c2 = none.craft.planning!.preview!.route!.cost!;

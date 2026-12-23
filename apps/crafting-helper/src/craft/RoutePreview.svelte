@@ -52,8 +52,9 @@
       [...planning.choices.prefixes, ...planning.choices.suffixes, ...planning.choices.desecrated].map((c) => [c.mod_id, c.floors]),
     ),
   );
+  /** Its floor, or for a Bloodforged target (1.0.5), which has one tier, its unknown odds. */
   const floorLabel = (target: ChosenTarget): string | null =>
-    floorsOf.get(target.mod_id)?.find((option) => option.floor === target.floor)?.label ?? null;
+    target.odds ?? floorsOf.get(target.mod_id)?.find((option) => option.floor === target.floor)?.label ?? null;
 
   function chooseRoute(event: Event, current: string): void {
     const select = event.currentTarget as HTMLSelectElement;

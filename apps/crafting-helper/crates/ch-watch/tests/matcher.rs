@@ -1017,6 +1017,62 @@ fn an_item_with_a_bloodmark_is_unreadable_on_hover() {
     );
 }
 
+/// The start ring, a mark of `line` in its suffix's place, unreadable on
+/// hover however its tooltip draws the mark; and the same ring without it,
+/// which reads.
+fn assert_a_mark_is_unreadable(line: &str) -> Item {
+    let mark = format!("{{ Suffix Modifier \"\" (Tier: 1) }}\n{line}");
+    let text = start_with_suffix(&mark);
+    let without = start_with_suffix("");
+    let marked = parse(&text);
+    assert!(marked.has_bench_mark(), "{line}");
+    for shown in [&text, &without] {
+        for alt in [false, true] {
+            let read = read_of(&[&tooltip(shown, alt)]);
+            for step in [StepChange::default(), at_most(1, 1), MARKS_OR_FORGES] {
+                assert_eq!(
+                    classify_step(&read, &marked, step),
+                    ReadKind::Unreadable(Unreadable::NotEstablished),
+                    "{line}: alt {alt}, {step:?}"
+                );
+            }
+        }
+    }
+    assert_eq!(
+        classify(&read_of(&[&tooltip(&without, false)]), &parse(&without)),
+        ReadKind::Unchanged
+    );
+    marked
+}
+
+/// Every grade, the owner's own copy of a plain and an Upgrading one among
+/// them; the words the player reads name a Forgemark.
+#[test]
+fn an_item_with_a_forgemark_is_unreadable_on_hover() {
+    for grade in ["", "Greater ", "Perfect ", "Upgrading "] {
+        let marked = assert_a_mark_is_unreadable(&format!("{grade}Forgemark — Unscalable Value"));
+        assert!(marked.modifiers.iter().any(|m| m.forgemark.is_some()), "{grade}");
+    }
+    let path = format!(
+        "{}/../ch-item/fixtures/real/two-hand-swords-magic-forgemarks-advanced.txt",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let sword = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+    assert_eq!(
+        classify(&read_of(&[&tooltip(&sword, false)]), &parse(&sword)),
+        ReadKind::Unreadable(Unreadable::NotEstablished)
+    );
+    assert!(Unreadable::NotEstablished.as_str().contains("a Forgemark"));
+}
+
+/// A mark in a wording the item reader does not know is a mark all the same.
+#[test]
+fn an_item_with_an_unknown_mark_is_unreadable_on_hover() {
+    let marked = assert_a_mark_is_unreadable("Grand Forgemark — Unscalable Value");
+    assert_eq!(marked.unknown_marks().count(), 1);
+    assert!(Unreadable::NotEstablished.as_str().contains("a mark in an unknown wording"));
+}
+
 #[test]
 fn a_read_after_a_mark_or_forge_step_is_never_a_change() {
     let start = ring("01-start");

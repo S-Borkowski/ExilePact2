@@ -1,40 +1,64 @@
 <script lang="ts">
-  // The offer to mark a missed modifier (since 1.0.4, `ui-design.md` § "Mode
-  // guiding"; the rule is the slot spec's § "Marks as recovery"): drawn only
-  // when the guide's view carries `mark_offer`. Rust decides all of it and
-  // writes every line; the page keeps no state about it. One question, so a
-  // group of labelled lines, not the better route's columns: what is marked,
-  // what that frees, the step that uses it, what could take the Bloodmark
-  // (a chance in the warning ink; its words carry it), the bench last, and
-  // with *Show average cost* on both ways to finish, each with what it
-  // counts opened on demand. Mark it and go on sends `switch_route` with the
-  // guide's own blueprint, which turns the marks switch on for this craft;
-  // Keep this route sends `keep_route`. Neither is the primary button: the
-  // app proposes, the player chooses.
+  // The offer to mark a modifier (`ui-design.md` § "Mode guiding"): a missed
+  // one (since 1.0.4, the slot spec's § "Marks as recovery"; the guide's
+  // `mark_offer`) or, since 1.0.5, one as a last resort (its § "The
+  // last-resort mark"; `last_resort_offer`). Drawn only when the guide's view
+  // carries one. Rust decides all of it and writes every line; the page keeps
+  // no state about it. One question, so a group of labelled lines, not the
+  // better route's columns: what is marked; for a missed one what that
+  // frees, the step that uses it, what could take the Forgemark (a chance in
+  // the warning ink; its words carry it) and the bench last; for a last
+  // resort the forge's chance of the target, its detail on demand, and what
+  // a miss leaves; then what cannot be undone, in the warning ink; and with
+  // *Show average cost* on both ways to finish, each with what it counts
+  // opened on demand. Mark it and go on sends `switch_route` with the guide's
+  // own blueprint, which turns that switch on for this craft; Keep this route
+  // sends `keep_route`. Neither is the primary button: the app proposes, the
+  // player chooses.
   import type { Send } from '../bridge';
-  import type { MarkOfferView, PricesView } from '../ipc';
+  import type { LastResortOfferView, MarkOfferView, PricesView } from '../ipc';
 
-  let { offer, prices, send }: { offer: MarkOfferView; prices: PricesView | undefined; send: Send } = $props();
+  let {
+    offer,
+    prices,
+    send,
+  }: { offer: MarkOfferView | LastResortOfferView; prices: PricesView | undefined; send: Send } = $props();
 
   const uid = $props.id();
+  const title = $derived('chance' in offer ? 'Mark a modifier as a last resort' : 'Mark the missed modifier');
   const costs = $derived([offer.marked, offer.kept].filter((c) => c !== undefined));
 </script>
 
 <div class="mark-offer" role="group" aria-labelledby="{uid}-title">
-  <h2 class="mark-title" id="{uid}-title">Mark the missed modifier</h2>
+  <h2 class="mark-title" id="{uid}-title">{title}</h2>
   <p class="mark-lead">{offer.lead}</p>
   <div class="mark-facts">
-    <p class="mark-fact"><span class="label caps">Frees</span> <span class="line">{offer.frees}</span></p>
-    <p class="mark-fact"><span class="label caps">Then</span> <span class="line">{offer.retry}</span></p>
-    <div class="mark-fact">
-      <span class="label caps">Risk</span>
-      <div class="lines">
-        {#each offer.risks as risk (risk.text)}
-          <p class="line" data-warning={risk.warning ? 'true' : undefined}>{risk.text}</p>
-        {/each}
+    {#if 'chance' in offer}
+      <div class="mark-fact">
+        <span class="label caps">Chance</span>
+        <div>
+          <p class="line chance">{offer.chance}</p>
+          <details>
+            <summary>{offer.chance.startsWith('odds unknown') ? 'Why the odds are unknown' : 'How the odds are counted'}</summary>
+            <p class="detail">{offer.chance_detail}</p>
+          </details>
+        </div>
       </div>
-    </div>
-    <p class="mark-fact"><span class="label caps">Last</span> <span class="line">{offer.last}</span></p>
+      <p class="mark-fact"><span class="label caps">Miss</span> <span class="line" data-warning="true">{offer.miss}</span></p>
+    {:else}
+      <p class="mark-fact"><span class="label caps">Frees</span> <span class="line">{offer.frees}</span></p>
+      <p class="mark-fact"><span class="label caps">Then</span> <span class="line">{offer.retry}</span></p>
+      <div class="mark-fact">
+        <span class="label caps">Risk</span>
+        <div class="lines">
+          {#each offer.risks as risk (risk.text)}
+            <p class="line" data-warning={risk.warning ? 'true' : undefined}>{risk.text}</p>
+          {/each}
+        </div>
+      </div>
+      <p class="mark-fact"><span class="label caps">Last</span> <span class="line">{offer.last}</span></p>
+    {/if}
+    <p class="mark-fact"><span class="label caps">Final</span> <span class="line" data-warning="true">{offer.warning}</span></p>
     {#if costs.length > 0}
       <div class="mark-fact mark-cost">
         <span class="label caps">Cost</span>
@@ -133,8 +157,13 @@
     min-width: 0;
   }
 
-  /* A chance to lose the Bloodmark is said in words; the colour only
-     repeats it. */
+  /* What the player weighs, at the costs' weight. */
+  .chance {
+    font-weight: 500;
+  }
+
+  /* A chance to lose the Forgemark, what a miss leaves and what cannot be
+     undone are said in words; the colour only repeats it. */
   .line[data-warning='true'] {
     color: var(--color-warning);
   }

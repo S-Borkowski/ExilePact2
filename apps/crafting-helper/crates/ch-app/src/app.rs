@@ -36,10 +36,11 @@
 //! windfalls not read at <step id>: aims unknown`; see
 //! `Craft::windfall_line`), from a grab or the screen alike; an outcome
 //! with no windfall logs none. Since 1.0.4 an outcome that raised the offer
-//! to mark a missed modifier ([`crate::marks`]) ends its status line with
-//! [`crate::marks::OFFER_POINTER`] and logs `craft: mark offered: ...`;
-//! `switch_route` with the guide's own route takes it and `keep_route`
-//! dismisses it. `open_craft_of_exile`
+//! to mark a missed modifier, and since 1.0.5 one that raised the
+//! last-resort offer ([`crate::marks`]), ends its status line with a
+//! sentence that points at the window and logs `craft: mark offered: ...` or
+//! `craft: last resort offered: ...`; `switch_route` with the guide's own
+//! route takes it and `keep_route` dismisses it. `open_craft_of_exile`
 //! asks the shell to open [`CRAFT_OF_EXILE_URL`] and nothing else. The
 //! shipped blueprints are loaded once, when the app is built.
 //!
@@ -157,7 +158,6 @@ use crate::craft::{
 use crate::grab::{self, Refusal};
 use crate::hotkey::{is_game_item_copy, DEFAULT_HOTKEY};
 use crate::league::{self, load_league, ENDED_LEAGUE_NOTE, TRADE_LEAGUE_KEY};
-use crate::marks::OFFER_POINTER;
 use crate::overlay::{overlay_guide, overlay_origin};
 use crate::screen::{
     self, item_unreadable_line, unreadable_line, ClientRect, Demand, GameWindow, OcrReadiness,
@@ -2232,16 +2232,16 @@ impl Drop for App {
 
 /// After an outcome: ` ` and [`PROPOSAL_POINTER`] when the craft now
 /// proposes a better route (with *Show average cost* on, by the prices
-/// read), then ` ` and [`OFFER_POINTER`] when it now offers to mark a missed
-/// modifier; nothing with neither.
+/// read), then ` ` and the offer's sentence when it now offers to mark a
+/// modifier (`Craft::offer_pointer`); nothing with neither.
 fn window_pointer(st: &State, engine: Option<&Engine>) -> String {
     let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
     let mut pointer = String::new();
     if st.craft.proposal_shown(engine, costing.as_ref()) {
         pointer.push_str(&format!(" {PROPOSAL_POINTER}"));
     }
-    if st.craft.offer_shown() {
-        pointer.push_str(&format!(" {OFFER_POINTER}"));
+    if let Some(offer) = st.craft.offer_pointer() {
+        pointer.push_str(&format!(" {offer}"));
     }
     pointer
 }
@@ -2249,7 +2249,7 @@ fn window_pointer(st: &State, engine: Option<&Engine>) -> String {
 /// Right after an outcome was kept, from a grab or the screen alike: the
 /// `diag.log` line of its windfall reading, with the costs the view reads
 /// (`Craft::windfall_line`), when it found one, then the line of the offer
-/// to mark a missed modifier it raised (`Craft::offer_line`), if any.
+/// to mark a modifier it raised (`Craft::offer_line`), if any.
 fn outcome_lines(st: &State, engine: Option<&Engine>) -> Vec<String> {
     let costing = st.show_cost.then(|| Costing::new(st.prices.read()));
     st.craft

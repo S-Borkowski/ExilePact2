@@ -53,6 +53,11 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-mark-offer',
   'craft-mark-step',
   'craft-forge',
+  'craft-last-resort-offer',
+  'craft-last-resort-step',
+  'craft-forge-awaited',
+  'craft-bloodforged-target',
+  'grab-unknown-mark',
 ] as const;
 
 /** The trade panel's states, one file each, the panel open in all of them (`fixtures/views/README.md`). */

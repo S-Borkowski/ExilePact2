@@ -114,7 +114,8 @@ chosen:
   random, with its odds and no fallback line (the engine passed the
   whittle over by its own rule). Both branch lines say the next step is
   picked from the item (no route's start fits the full belt, and a step
-  missed).
+  missed). Since 1.0.5 its `last_resort_offer` stakes that modifier on the
+  missing prefix instead: the removal may take a target.
 
 Two craft states use the magic Heavy Belt of `ch-engine`'s relaxation
 tests (`crates/ch-engine/tests/items/relax/belt-magic-life.txt`,
@@ -253,22 +254,51 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
 
 Three views (since 1.0.4) guide a constructed ring
 (`crates/ch-app/tests/marks.rs`'s) on `rare-clean-then-slam`; no other view
-carries `mark_offer`, `mark_loss` or `forge`:
+carries `mark_offer`:
 
 - `craft-mark-offer.json`: the Well of Souls missed the last target, and the
   guiding view's `mark_offer` offers to turn the missed desecrated suffix
-  into a Bloodmark: what it frees, the step that uses the freed place, the
-  one line that no later step can take the Bloodmark if every step hits, the
-  bench and its
-  final warning, `cost_off` (the cost is off here; the pages' tests set the
-  two costs themselves) and the note. The guide stays on its step, and the
-  status line ends `A Bloodmark is offered in the helper's window.`
+  into a Forgemark (a Greater one: at item level 76 the plain grade's
+  currency does not fit): what it frees, the step that uses the freed place,
+  the one line that no later step can take the Forgemark if every step hits,
+  the bench, the engine's final `warning`, `cost_off` (the cost is off here;
+  the pages' tests set the two costs themselves) and the note. The guide
+  stays on its step, and the status line ends `A Forgemark is offered in the
+  helper's window.`
 - `craft-mark-step.json`: the offer taken: the craft's marks switch on, the
-  history cleared, the mark step (`Bloodvial of Rithva on …, which becomes a
-  Bloodmark; then grab the item`) the current one.
+  history cleared, the mark step (`Auric Gold on …, which becomes a Greater
+  Forgemark; then grab the item`) the current one, with its `mark_warning`.
 - `craft-forge.json`: a ring that holds its one target and a Bloodmark (the
-  measured line's form): the forge step, its `forge` the final warning and
-  one outcome, `odds unknown`.
+  measured line's form, named by the item's `mark`): the forge step, its
+  `forge` the final warning and one outcome, `odds unknown`.
+
+Five views since 1.0.5, the first three on another constructed ring of
+`marks.rs`'s, item level 82, on the same route:
+
+- `craft-last-resort-offer.json`: two slams filled the prefixes with one
+  target still missing, so the next step is an annulment that may take a
+  target, and the guiding view's `last_resort_offer` stakes the unwanted
+  prefix instead: Eternal Gold, the Perfect Forgemark it leaves, the forge's
+  chance of the target, what a miss leaves, the final warning, `cost_off` and
+  the note. The status line ends `A last-resort Forgemark is offered in the
+  helper's window.`
+- `craft-last-resort-step.json`: the offer taken: the last-resort switch on,
+  the history cleared, the mark step the current one with its `last_resort`
+  (the chance, its detail, the miss) and `mark_warning`.
+- `craft-forge-awaited.json`: the Forgemark on the ring (the Perfect one's
+  wording is assumed), named by its `mark`: the forge step, its target and
+  the odds of it, the warning and the miss line saying a miss ends the craft.
+- `craft-bloodforged-target.json`: planning a rare Jade Amulet with a mana
+  prefix and a Bloodforged modifier (`Grants Skill: Unleash`) as targets: the
+  `bloodforged` group with its note, every other row's reason, `odds unknown`
+  on each and on the chosen target, and the route that marks the cold
+  resistance suffix with a Bloodvial and forges, its chance unknown.
+- `grab-unknown-mark.json`: the marks ring with a suffix line that names a
+  mark in a wording the item reader does not know (`Grand Forgemark`, a made-up
+  one): refused, the line quoted and where to report it.
+
+A planning view of a class that has Bloodforged modifiers carries their
+group; one of a class that has none (quivers, jewels) leaves it out.
 
 Since 1.0.2 a planning view whose plan holds a route that begins with the
 Fracturing Orb carries the preview's `fracture_offer`: the orb on the item

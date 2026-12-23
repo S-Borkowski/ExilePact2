@@ -12,8 +12,9 @@
   // block. It never takes focus when it appears; after its Keep or Switch,
   // a view without it moves focus to the Current step's heading, and one
   // that still has it (a refused switch) leaves focus on the button. Since
-  // 1.0.4 the offer to mark a missed modifier (`MarkOffer.svelte`) takes the
-  // same place, under a better route when both are shown, and the same focus.
+  // 1.0.4 the offer to mark a missed modifier (`MarkOffer.svelte`), and since
+  // 1.0.5 the one to mark a modifier as a last resort, takes the same place,
+  // under a better route when both are shown, and the same focus.
   import { tick } from 'svelte';
   import type { Send } from '../bridge';
   import type { CatalogueGroup, CraftMode, View } from '../ipc';
@@ -44,9 +45,12 @@
     shownMode = mode;
   });
 
-  /** While guiding, a better route or the offer to mark a missed modifier stands above the columns. */
+  /** While guiding, the offer to mark a modifier: a missed one, or one as a last resort. Rust sends one at a time. */
+  const markOffer = $derived(craft.guiding?.mark_offer ?? craft.guiding?.last_resort_offer);
+
+  /** While guiding, a better route or the offer to mark a modifier stands above the columns. */
   const offered = $derived(
-    craft.mode === 'guiding' && (craft.guiding?.proposal !== undefined || craft.guiding?.mark_offer !== undefined),
+    craft.mode === 'guiding' && (craft.guiding?.proposal !== undefined || markOffer !== undefined),
   );
 
   /** A Keep or Switch was pressed and Rust's next view has not come yet. */
@@ -117,9 +121,9 @@
               <BetterRoute proposal={guiding.proposal} prices={view.prices} send={proposalSend} />
             </div>
           {/if}
-          {#if guiding.mark_offer}
+          {#if markOffer}
             <div class="proposal-slot">
-              <MarkOffer offer={guiding.mark_offer} prices={view.prices} send={proposalSend} />
+              <MarkOffer offer={markOffer} prices={view.prices} send={proposalSend} />
             </div>
           {/if}
           {@render guideColumns()}
@@ -186,7 +190,7 @@
     display: contents;
   }
 
-  /* The better route, and the offer to mark a missed modifier: padded as a
+  /* The better route, and the offer to mark a modifier: padded as a
      column, set off from what is under it by the steps' divider. */
   .proposal-slot {
     padding: calc(var(--space-unit) * 4) calc(var(--space-unit) * 5);

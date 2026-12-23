@@ -537,10 +537,10 @@ fn main_views() -> Vec<(&'static str, View)> {
     ));
     app.shutdown();
 
-    // A Bloodmark on a missed modifier (since 1.0.4, `tests/marks.rs`'s
-    // ring): the reveal of its last target missed, and the offer to mark
-    // the miss; the offer taken, its step the current one; and a ring whose
-    // only target it holds, a Bloodmark left to finish.
+    // A mark on a missed modifier (since 1.0.4, `tests/marks.rs`'s ring):
+    // the reveal of its last target missed, and the offer to turn the miss
+    // into a Forgemark; the offer taken, its step the current one; and a
+    // ring whose only target it holds, a Bloodmark left to finish.
     let shell = FakeShell::default();
     let app = start(&tmp.path().join("marks"), &shell);
     app.grab_text(Some(&mark_ring("before")));
@@ -558,6 +558,46 @@ fn main_views() -> Vec<(&'static str, View)> {
     app.set_targets(&list[..1]);
     app.choose_route(MARK_ROUTE);
     out.push(("craft-forge", app.accept_craft()));
+    app.shutdown();
+
+    // The last resort (since 1.0.5, `tests/marks.rs`'s ring): two slams
+    // filled the prefixes with a target still missing, and the offer to
+    // gamble the unwanted one; the offer taken; and the Forgemark on the
+    // ring, the forge the target waits for next.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("last-resort"), &shell);
+    app.grab_text(Some(&last_resort_ring("before")));
+    let list: Vec<_> = LAST_RESORT_TARGETS
+        .iter()
+        .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
+        .collect();
+    app.set_targets(&list);
+    app.choose_route(MARK_ROUTE);
+    app.accept_craft();
+    out.push(("craft-last-resort-offer", app.grab_text(Some(&last_resort_ring("full")))));
+    out.push(("craft-last-resort-step", app.switch_route(MARK_ROUTE)));
+    out.push(("craft-forge-awaited", app.grab_text(Some(&last_resort_ring("marked")))));
+    app.shutdown();
+
+    // A Bloodforged modifier chosen as a target (since 1.0.5): the picker's
+    // group, its chance unknown, the route that marks last.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("bloodforged"), &shell);
+    app.grab_text(Some(&bloodforged_amulet()));
+    out.push((
+        "craft-bloodforged-target",
+        app.set_targets(&[
+            ch_app::ch_engine::Target::new("prefix-to-maximum-mana", Some(6)),
+            ch_app::ch_engine::Target::new("bloodforged-suffix-grants-skill-unleash", None),
+        ]),
+    ));
+    app.shutdown();
+
+    // An item with a mark in a wording the item reader does not know (since
+    // 1.0.5; the word is made up): refused, the line named.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("unknown-mark"), &shell);
+    out.push(("grab-unknown-mark", app.grab_text(Some(&mark_ring("unknown")))));
     app.shutdown();
 
     // The owner's 2P/1S belt on the state-ordered `close-a-side`: planned
@@ -1149,6 +1189,7 @@ fn mark_ring(state: &str) -> String {
         "before" => "{ Unrevealed Desecrated Suffix Modifier }\n",
         "missed" => "{ Desecrated Suffix Modifier \"of Kurgal\" (Tier: 1) }\n10(8-12)% increased Cooldown Recovery Rate\n",
         "marked" => "{ Suffix Modifier \"\" (Tier: 1) }\nBloodmarked by Rithva — Unscalable Value\n",
+        "unknown" => "{ Suffix Modifier \"\" (Tier: 1) }\nGrand Forgemark — Unscalable Value\n",
         other => panic!("no ring `{other}`"),
     };
     format!(
@@ -1159,8 +1200,44 @@ fn mark_ring(state: &str) -> String {
     )
 }
 
+/// The last-resort views' targets, `tests/marks.rs`'s.
+const LAST_RESORT_TARGETS: [(&str, u32); 4] = [
+    ("prefix-to-maximum-mana", 5),
+    ("prefix-to-maximum-life", 4),
+    ("prefix-to-accuracy-rating", 3),
+    ("suffix-to-fire-resistance", 7),
+];
+
+/// The last-resort views' ring, constructed as `tests/marks.rs`'s: `before`
+/// the slams, the prefixes `full` with one nobody asked for, or that one
+/// `marked` (the Perfect Forgemark's wording is assumed).
+fn last_resort_ring(state: &str) -> String {
+    const LIFE: &str = "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n";
+    let prefixes = match state {
+        "before" => String::new(),
+        "full" => format!("{{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }}\n+90(80-107) to Evasion Rating\n{LIFE}"),
+        "marked" => format!("{{ Prefix Modifier \"\" (Tier: 1) }}\nPerfect Forgemark — Unscalable Value\n{LIFE}"),
+        other => panic!("no ring `{other}`"),
+    };
+    format!(
+        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 82\n--------\n\
+         {{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }}\n+95(90-104) to maximum Mana\n{prefixes}\
+         {{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }}\n+13(11-15)% to Fire Resistance\n"
+    )
+}
+
+/// The Bloodforged view's amulet, `tests/marks.rs`'s: a target it holds and
+/// one suffix to mark.
+fn bloodforged_amulet() -> String {
+    "Item Class: Amulets\nRarity: Rare\nDoom Loop\nJade Amulet\n--------\nItem Level: 82\n--------\n\
+     { Prefix Modifier \"Gentian\" (Tier: 6) — Mana }\n+95(90-104) to maximum Mana\n\
+     { Suffix Modifier \"of the Narwhal\" (Tier: 6) — Elemental, Cold, Resistance }\n+17(16-20)% to Cold Resistance\n"
+        .to_string()
+}
+
 /// Every `odds` key under `v` is the short odds, every `chance` key the
-/// route's short chance.
+/// route's short chance, or on a last resort a sentence that starts with a
+/// short one.
 fn short_forms(name: &str, v: &Value) {
     match v {
         Value::Object(map) => {
@@ -1168,6 +1245,10 @@ fn short_forms(name: &str, v: &Value) {
                 match (k.as_str(), x) {
                     ("odds", Value::String(s)) => {
                         assert!(is_short_odds(s), "{name}: odds {s:?}")
+                    }
+                    ("chance", Value::String(s)) if s.contains(" the forge turns it into ") => {
+                        let short = s.split_once(" that ").or(s.split_once(" whether "));
+                        assert!(short.is_some_and(|(odds, _)| is_short_odds(odds)), "{name}: {s:?}");
                     }
                     ("chance", Value::String(s)) => assert!(
                         is_percent(s)
@@ -1538,20 +1619,40 @@ fn fixtures_are_current() {
         );
     }
 
-    // The three Bloodmark views: the offer alone in the first, the step
-    // taken from it, the forge step with its warning and outcome; no other
-    // view has any of them.
+    // The three views of a missed modifier's mark: the offer alone in the
+    // first, the step taken from it, the forge step with its warning and
+    // outcome; the last resort's three the same.
     let guide = |n: &str| view(n).craft.guiding.as_ref().unwrap();
     let current = |n: &str| &guide(n).step.as_ref().unwrap().step;
     assert!(guide("craft-mark-offer").mark_offer.is_some());
     assert_eq!(current("craft-mark-step").id, "mark-missed");
     let forge = current("craft-forge").forge.as_ref().unwrap();
     assert!(forge.outcomes.len() == 1 && forge.outcomes[0].contains("odds unknown"), "{forge:?}");
-    for (name, v) in &views {
-        let text = serde_json::to_string(v).unwrap();
-        assert_eq!(text.contains("\"mark_offer\""), *name == "craft-mark-offer", "{name}");
-        assert_eq!(text.contains("\"forge\":{"), *name == "craft-forge", "{name}");
-    }
+    let with = |part: &str| -> Vec<&str> {
+        views
+            .iter()
+            .filter(|(_, v)| serde_json::to_string(v).unwrap().contains(part))
+            .map(|(name, _)| *name)
+            .collect()
+    };
+    assert_eq!(with("\"mark_offer\""), ["craft-mark-offer"]);
+    // The belt's missed slam filled its open side with a modifier whose
+    // removal may take a target, so it is offered one too.
+    assert_eq!(with("\"last_resort_offer\""), ["craft-last-resort-offer", "craft-miss-clean"]);
+    // The Bloodforged route marks, and ends at the forge, as well.
+    assert_eq!(with("\"forge\":{"), ["craft-forge", "craft-forge-awaited", "craft-bloodforged-target"]);
+    assert_eq!(with("\"mark_warning\""), ["craft-mark-step", "craft-last-resort-step", "craft-bloodforged-target"]);
+    assert!(guide("craft-last-resort-offer").last_resort_offer.is_some());
+    let gamble = current("craft-last-resort-step");
+    assert_eq!(gamble.id, "mark-last-resort");
+    assert!(gamble.last_resort.as_ref().unwrap().chance.starts_with('~'));
+    let awaited = current("craft-forge-awaited");
+    assert_eq!((awaited.id.as_str(), awaited.targets.len()), ("forge", 1));
+    assert!(awaited.odds.as_deref().is_some_and(|o| o.starts_with('~')), "{awaited:?}");
+    let bloodforged = view("craft-bloodforged-target").craft.planning.as_ref().unwrap();
+    assert_eq!(bloodforged.targets[1].odds.as_deref(), Some("odds unknown"));
+    assert_eq!(bloodforged.choices.bloodforged.as_ref().unwrap().choices.len(), 9);
+    assert_eq!(view("grab-unknown-mark").craft.mode, CraftMode::Refused);
 
     // Each craft view is the mode and state it is named for.
     assert_eq!(view("empty").craft.mode, CraftMode::None);
@@ -2094,7 +2195,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 60);
+    assert_eq!(views.len(), 65);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

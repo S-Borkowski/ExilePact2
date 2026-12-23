@@ -191,10 +191,6 @@ pub struct StepView {
     /// all of them come. Empty on every other step.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub awaits: Vec<String>,
-    /// Always `None` since 1.0.5: a Forgemark is planned wherever one fits,
-    /// so no step stands in its place. The app still reads the field.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub instead_of_forgemark: Option<String>,
     /// State order, in a route's preview: the step's average tries, its
     /// expected uses on an attempt that reaches it, misses and loops
     /// counted (docs/models/crafting-slots-spec.md, "Route chance and
@@ -1097,7 +1093,6 @@ pub(crate) fn pick_step(
         forge: None,
         last_resort: None,
         awaits: Vec::new(),
-        instead_of_forgemark: None,
         tries: None,
         expected_uses: BTreeMap::new(),
     }))

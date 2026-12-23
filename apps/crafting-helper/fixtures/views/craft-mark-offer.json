@@ -67,18 +67,19 @@
       },
       "mark_offer": {
         "blueprint": "rare-clean-then-slam",
-        "cost_off": "Off. Turn on Show average cost in Settings to see what finishing costs with the Bloodmark and without it.",
-        "frees": "The item's one desecrated place, so a bone fits again. The Bloodmark keeps the suffix slot.",
-        "last": "Finish every Forgemark and Bloodmark at the Forgemaster's Bench. Forging is final: every Forgemark and Bloodmark on the item is finished at once, each becomes a fractured modifier, and nothing on the item can be marked afterwards.",
-        "lead": "Bloodvial of Rithva turns 10(8-12)% increased Cooldown Recovery Rate into a Bloodmark.",
+        "cost_off": "Off. Turn on Show average cost in Settings to see what finishing costs with the Forgemark and without it.",
+        "frees": "The item's one desecrated place, so a bone fits again. The Forgemark keeps the suffix slot.",
+        "last": "Finish every Forgemark and Bloodmark at the Forgemaster's Bench.",
+        "lead": "Auric Gold turns 10(8-12)% increased Cooldown Recovery Rate into a Greater Forgemark.",
         "note": "Nothing is marked unless you choose. Choosing it holds for this craft only: the route is planned again from this item, and this craft's history is cleared.",
         "retry": "Use Omen of Dextral Necromancy and Omen of the Sovereign, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for #% increased Skill Speed.",
         "risks": [
           {
-            "text": "If every step hits, no later step can take the Bloodmark. A step after a miss might, and says so when it comes.",
+            "text": "If every step hits, no later step can take the Forgemark. A step after a miss might, and says so when it comes.",
             "warning": false
           }
-        ]
+        ],
+        "warning": "`10(8-12)% increased Cooldown Recovery Rate` is gone the moment it is marked. The Greater Forgemark becomes a random suffix at the forge. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again."
       },
       "reasons": [],
       "route_name": "Clean a rare, then side slams",
@@ -158,7 +159,7 @@
   },
   "status": {
     "kind": "info",
-    "text": "Miss: no target gained or lost. A Bloodmark is offered in the helper's window."
+    "text": "Miss: no target gained or lost. A Forgemark is offered in the helper's window."
   },
   "theme": "exile",
   "trade": {

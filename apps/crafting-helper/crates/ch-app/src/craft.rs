@@ -35,6 +35,16 @@
 //!   with the craft's blocked list ([`resolved_targets`] writes it in for
 //!   the engine and every line), and its option says so
 //!   (`As high as possible (T1, T3 accepted)`, [`floor_options`]).
+//! - **A Bloodforged target** (1.0.5,
+//!   docs/models/crafting-slots-spec.md § "A Bloodforged target"): the
+//!   class's Bloodforged modifiers are a group of their own, each row with
+//!   the engine's reason it cannot be chosen
+//!   (`ch_engine::bloodforged_choices`) or its side's limit, and `odds
+//!   unknown` where a chance would stand. It has one tier, so it takes no
+//!   floor. Choosing one turns the last-resort switch on wherever this
+//!   craft is planned ([`switches`]), and the status line says it needs a
+//!   Bloodmark. One the item already has fractured is no target by itself,
+//!   and the trade search leaves it out.
 //! - **A side's limit** ([`side_counts`]): the item's prefix and suffix
 //!   limits as a rare, read from the item (a Dusk or Gloam implicit, a
 //!   Contempt emotion). A side counts its chosen targets (a desecrated one
@@ -156,19 +166,22 @@
 //!   the reading, and `craft: windfalls not read at <step>: aims unknown`
 //!   ([`Craft::windfall_line`]). Mod ids, step ids and the engine's words
 //!   only, never item text.
-//! - **The offer to mark a missed modifier** (1.0.4, [`crate::marks`],
-//!   docs/models/crafting-slots-spec.md § "Marks as recovery"): after a kept
-//!   outcome that leaves the guide active or stuck, the engine says whether
-//!   the craft's marks switch, off when a craft starts and held by the guide,
-//!   would make a mark step the next one. [`Craft::switch_route`] with the
-//!   guide's own blueprint takes the offer (no proposal ever names that
-//!   blueprint): the switch goes on and the route is planned again from the
-//!   item, history cleared. [`Craft::keep_route`] dismisses it with any
-//!   proposal shown; the next kept outcome replaces or clears it. Wherever
-//!   the guide's blocked list plans something, its switch does too. An
-//!   outcome that raised one logs `craft: mark offered: <currency id>`, one
-//!   whose reading the engine refused `craft: mark offer refused: <why>`
-//!   ([`Craft::offer_line`]).
+//! - **The offer to mark a modifier** (1.0.4, and 1.0.5 for the last
+//!   resort; [`crate::marks`], docs/models/crafting-slots-spec.md § "Marks
+//!   as recovery" and § "The last-resort mark"): after a kept outcome that
+//!   leaves the guide active or stuck, the engine says whether the craft's
+//!   marks switch, or else its last-resort switch, both held by the guide
+//!   and off when a craft starts (a Bloodforged target starts it with the
+//!   last resort on), would make a mark step the next one.
+//!   [`Craft::switch_route`] with the guide's own blueprint takes the offer
+//!   (no proposal ever names that blueprint): that switch goes on and the
+//!   route is planned again from the item, history cleared.
+//!   [`Craft::keep_route`] dismisses it with any proposal shown; the next
+//!   kept outcome replaces or clears it. Wherever the guide's blocked list
+//!   plans something, its switches do too. An outcome that raised one logs
+//!   `craft: mark offered: <currency id>` or `craft: last resort offered:
+//!   <currency id>`, one whose reading was refused `craft: mark offer
+//!   refused: <why>` ([`Craft::offer_line`]).
 //!
 //! The copy marked Rust's in `docs/crafting-helper/ui-design.md` §
 //! "Rust-produced copy" is made here: a step's instruction and target
@@ -187,14 +200,16 @@ use ch_engine::ch_blueprint::catalogue::{
     LORD_OMEN, SIDE_OMEN, SIMULATOR_LABEL,
 };
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
-use ch_engine::ch_data::{self, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources};
+use ch_engine::ch_data::{
+    self, BloodforgedMod, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources,
+};
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::chain::TOLERANCE;
 use ch_engine::cost::{self, BasePrice, Basis, Carried, LeftOut, NoPart, Per, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
-    catalogue_item, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
+    bloodforged_choices, catalogue_item, needs_last_resort, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
     EssenceSwap, FractureGamble, GambleTarget, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
-    Started, Status, StepView, SwapMod, SwapRefusal, Target, WantedMod, Windfall, WindfallWhy,
+    Started, Status, StepMiss, StepView, SwapMod, SwapRefusal, Switches, Target, WantedMod, Windfall, WindfallWhy,
 };
 use ch_watch::StepChange;
 
@@ -203,7 +218,7 @@ use crate::prices::{NoPrice, Prices};
 use crate::settings::CatalogueEntry;
 use crate::trade::CraftTargets;
 use crate::view::{
-    BlockedFrom, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry, CraftBlockedView,
+    BlockedFrom, BloodforgedChoiceView, BloodforgedChoices, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry, CraftBlockedView,
     CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
     FractureOfferView, FractureRouteView, FractureTargetView,
     FracturedBaseEntry, FracturedBaseView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
@@ -245,9 +260,9 @@ pub(crate) struct Guiding {
     /// What the last kept outcome's windfall reading came to, for its
     /// `diag.log` line ([`Craft::windfall_line`]).
     reading: Reading,
-    /// The offer to mark a missed modifier (1.0.4) the last kept outcome
-    /// raised, or why the engine refused to say. The next kept outcome
-    /// replaces it, `keep_route` and a switch clear it.
+    /// The offer to mark a missed modifier (1.0.4), or one as a last resort
+    /// (1.0.5), the last kept outcome raised, or why none can be made. The
+    /// next kept outcome replaces it, `keep_route` and a switch clear it.
     offer: Result<Option<Offered>, String>,
 }
 
@@ -328,7 +343,7 @@ impl Raised {
             gamble,
             gamble_refused,
             others: engine
-                .plan_with_marks(item, targets, blocked, guide.marks)
+                .plan_with(item, targets, blocked, guide.switches())
                 .map(|plan| {
                     plan.routes
                         .into_iter()
@@ -490,6 +505,7 @@ fn plannable(engine: Option<&Engine>, text: &str) -> Result<Grabbed, String> {
             text: Some(text.to_string()),
             item,
         }),
+        Err(why @ Refusal::UnknownMark { .. }) => Err(format!("{why}. {}", marks::UNKNOWN_MARK_REPORT)),
         Err(why) => Err(why.to_string()),
     }
 }
@@ -529,6 +545,9 @@ fn essence_only_name(item: &Item, m: &ValidMod<'_>) -> Option<String> {
         .map(|e| e.name.clone())
 }
 
+/// What stands where a chance would that no source gives.
+pub const ODDS_UNKNOWN: &str = "odds unknown";
+
 /// Why a second essence-only modifier cannot be chosen while `chosen` is:
 /// an essence's modifier is crafted, and an item holds one
 /// (`one-crafted-one-desecrated`, documented).
@@ -538,9 +557,39 @@ fn second_essence_only(chosen: &str) -> String {
     )
 }
 
+/// The Bloodforged modifier `id` of the item's class and variant (1.0.5);
+/// `None` for any other modifier.
+fn bloodforged_of(item: &Item, id: &str) -> Option<&'static BloodforgedMod> {
+    let (data, variant) = ch_data::variant_of(item).ok()?;
+    data.bloodforged_on(variant).find(|m| m.id == id)
+}
+
+/// Why the Bloodforged modifier `id` cannot be a target beside `list`, in
+/// the engine's words; `None` when it can, and for any other modifier.
+fn bloodforged_problem(item: &Item, list: &[Target], id: &str) -> Option<String> {
+    bloodforged_choices(item, list).into_iter().find(|c| c.mod_id == id)?.why_not
+}
+
+/// The switches a craft of `targets` is planned and started with: the last
+/// resort is on when only a Bloodmark gives one of them, and off otherwise
+/// until its offer is taken; marking a missed modifier waits for its offer.
+fn switches(item: &Item, targets: &[Target]) -> Switches {
+    Switches {
+        marks: false,
+        last_resort: needs_last_resort(item, targets),
+    }
+}
+
 /// Whether `target` is one the item can take: a modifier its base rolls at
-/// its item level, with no floor or a floor among the tiers it reaches.
-fn target_problem(valid: &[ValidMod<'_>], target: &Target) -> Option<String> {
+/// its item level, with no floor or a floor among the tiers it reaches, or a
+/// Bloodforged modifier of its class, with no floor (what stands against one
+/// beside the rest of the list is [`bloodforged_problem`]).
+fn target_problem(item: &Item, valid: &[ValidMod<'_>], target: &Target) -> Option<String> {
+    if bloodforged_of(item, &target.mod_id).is_some() {
+        return target
+            .floor
+            .map(|_| format!("`{}` has one tier, so it takes no floor", target.mod_id));
+    }
     let Some(m) = valid.iter().find(|m| m.id == target.mod_id) else {
         return Some(format!(
             "`{}` is not a modifier this item can roll",
@@ -683,16 +732,12 @@ fn side_counts(item: &Item, valid: &[ValidMod<'_>], targets: &[Target]) -> Optio
         suffixes: side(limits.suffixes),
     };
     let join = ch_data::join(item);
-    let on_item = |id: &str| {
-        join.mods
-            .iter()
-            .any(|jm| jm.matched().is_some_and(|m| m.mod_id == id))
-    };
+    let on_item = |id: &str| join.mods.iter().any(|jm| joined_id(jm) == Some(id));
     for t in targets {
-        let Some(m) = valid.iter().find(|m| m.id == t.mod_id) else {
+        let Some(kind) = kind_of(item, valid, &t.mod_id) else {
             continue;
         };
-        let c = counts.on_mut(m.kind);
+        let c = counts.on_mut(kind);
         if on_item(&t.mod_id) {
             c.on_item += 1;
         } else {
@@ -702,9 +747,7 @@ fn side_counts(item: &Item, valid: &[ValidMod<'_>], targets: &[Target]) -> Optio
     // The missing chosen targets an unrevealed modifier can still become.
     let mut waiting = [counts.prefixes.chosen, counts.suffixes.chosen];
     for jm in &join.mods {
-        let named = jm
-            .matched()
-            .is_some_and(|m| targets.iter().any(|t| t.mod_id == m.mod_id));
+        let named = joined_id(jm).is_some_and(|id| targets.iter().any(|t| t.mod_id == id));
         if !(jm.fractured || jm.unrevealed) || named {
             continue;
         }
@@ -718,10 +761,21 @@ fn side_counts(item: &Item, valid: &[ValidMod<'_>], targets: &[Target]) -> Optio
     Some(counts)
 }
 
+/// The data id of a modifier on the item, a Bloodforged one's among them.
+fn joined_id(jm: &JoinedMod) -> Option<&str> {
+    (jm.matched().map(|m| m.mod_id.as_str())).or(jm.bloodforged().map(|m| m.mod_id.as_str()))
+}
+
+/// The side of a modifier the item can take as a target.
+fn kind_of(item: &Item, valid: &[ValidMod<'_>], id: &str) -> Option<Kind> {
+    (valid.iter().find(|m| m.id == id).map(|m| m.kind))
+        .or_else(|| bloodforged_of(item, id).map(|m| m.kind))
+}
+
 /// Whether `t` after `list` keeps its side within the limit. One that
 /// names an unremovable modifier on the item adds nothing to the count.
 fn has_room(item: &Item, valid: &[ValidMod<'_>], list: &[Target], t: &Target) -> bool {
-    let Some(kind) = valid.iter().find(|m| m.id == t.mod_id).map(|m| m.kind) else {
+    let Some(kind) = kind_of(item, valid, &t.mod_id) else {
         return true;
     };
     let mut with = list.to_vec();
@@ -797,7 +851,10 @@ impl Craft {
                 // side has room.
                 let mut kept: Vec<Target> = Vec::new();
                 for t in std::mem::take(&mut self.targets) {
-                    if target_problem(&valid, &t).is_none() && has_room(item, &valid, &kept, &t) {
+                    if target_problem(item, &valid, &t).is_none()
+                        && bloodforged_problem(item, &kept, &t.mod_id).is_none()
+                        && has_room(item, &valid, &kept, &t)
+                    {
                         kept.push(t);
                     }
                 }
@@ -806,7 +863,7 @@ impl Craft {
                 for own in own_targets(item) {
                     let taken = self.targets.iter().any(|t| t.mod_id == own.mod_id);
                     if !taken
-                        && target_problem(&valid, &own).is_none()
+                        && target_problem(item, &valid, &own).is_none()
                         && has_room(item, &valid, &self.targets, &own)
                     {
                         self.targets.push(own);
@@ -822,11 +879,11 @@ impl Craft {
         }
     }
 
-    /// While guiding: the guide's status.
     /// What the trade panel fills from (`crate::trade::CraftTargets`): the
     /// planning or guiding item's class and base type and the targets with
     /// their floors in force, in list order; `None` in none or refused, or
-    /// with no target.
+    /// with no target. A Bloodforged one is left out: a base is not looked
+    /// for by what only the forge gives it.
     pub(crate) fn trade_targets(&self, settings: &[String]) -> Option<CraftTargets> {
         let (item, targets) = match &self.mode {
             Mode::Planning(g) => (
@@ -836,7 +893,8 @@ impl Craft {
             Mode::Guiding(g) => (&g.item.item, g.guide.targets.clone()),
             Mode::None | Mode::Refused(_) => return None,
         };
-        let targets: Vec<(String, u32)> = target_floors(item, &targets);
+        let mut targets: Vec<(String, u32)> = target_floors(item, &targets);
+        targets.retain(|(id, _)| bloodforged_of(item, id).is_none());
         (!targets.is_empty()).then(|| CraftTargets {
             class: item.class.as_str().to_string(),
             base: item.base_type.clone(),
@@ -845,6 +903,7 @@ impl Craft {
         })
     }
 
+    /// While guiding: the guide's status.
     pub(crate) fn guide_status(&self) -> Option<GuideStatusView> {
         match &self.mode {
             Mode::Guiding(g) => Some(status_view(&g.guide.status)),
@@ -911,16 +970,24 @@ impl Craft {
         let valid = valid_mods(&grabbed.item);
         let mut list: Vec<Target> = Vec::new();
         for t in targets {
-            // No floor is "As high as possible": the flexible floor.
+            // No floor is "As high as possible": the flexible floor. A
+            // Bloodforged modifier has one tier and none.
+            let id = t.mod_id.trim();
             let t = match t.floor {
-                Some(floor) => Target::new(t.mod_id.trim(), Some(floor)),
-                None => Target::flexible(t.mod_id.trim()),
+                Some(floor) => Target::new(id, Some(floor)),
+                None if bloodforged_of(&grabbed.item, id).is_some() => Target::new(id, None),
+                None => Target::flexible(id),
             };
-            if let Some(why) = target_problem(&valid, &t) {
+            if let Some(why) = target_problem(&grabbed.item, &valid, &t) {
                 return Err(why);
             }
             if !list.iter().any(|x| x.mod_id == t.mod_id) {
                 list.push(t);
+            }
+        }
+        for t in &list {
+            if let Some(why) = bloodforged_problem(&grabbed.item, &list, &t.mod_id) {
+                return Err(why);
             }
         }
         if let Some(counts) = side_counts(&grabbed.item, &valid, &list) {
@@ -933,15 +1000,25 @@ impl Craft {
         }
         // The engine's own checks of a target list (one per family).
         if let (Some(engine), false) = (engine, list.is_empty()) {
-            if let Err(why) = engine.plan(&grabbed.item, &list, &self.effective_blocked(settings)) {
+            let blocked = self.effective_blocked(settings);
+            let on = switches(&grabbed.item, &list);
+            if let Err(why) = engine.plan_with(&grabbed.item, &list, &blocked, on) {
                 return Err(why.to_string());
             }
         }
         let n = list.len();
+        let mut status = format!("{n} target{} chosen.", plural(n));
+        let forged = |t: &&Target| bloodforged_of(&grabbed.item, &t.mod_id);
+        if let Some(m) = (list.iter())
+            .filter(|t| !self.targets.iter().any(|x| x.mod_id == t.mod_id))
+            .find_map(|t| forged(&t))
+        {
+            status.push_str(&format!(" {} needs a Bloodmark, and forging is final.", mod_text(&m.lines)));
+        }
         self.targets = list;
         Ok(Done {
             diag: format!("craft: {n} target{}", plural(n)),
-            status: format!("{n} target{} chosen.", plural(n)),
+            status,
         })
     }
 
@@ -1013,8 +1090,9 @@ impl Craft {
         }
         let blocked = self.effective_blocked(settings);
         let targets = resolved_targets(&grabbed.item, &self.targets, &blocked);
+        let on = switches(&grabbed.item, &targets);
         let plan = engine
-            .plan(&grabbed.item, &targets, &blocked)
+            .plan_with(&grabbed.item, &targets, &blocked, on)
             .map_err(|why| why.to_string())?;
         if !plan.routes.iter().any(|r| r.blueprint == blueprint) {
             return Err(format!("`{blueprint}` is not a route for this item"));
@@ -1037,15 +1115,16 @@ impl Craft {
         }
         let blocked = self.effective_blocked(settings);
         let targets = resolved_targets(&grabbed.item, &self.targets, &blocked);
+        let on = switches(&grabbed.item, &targets);
         let plan = engine
-            .plan(&grabbed.item, &targets, &blocked)
+            .plan_with(&grabbed.item, &targets, &blocked, on)
             .map_err(|why| why.to_string())?;
         let Some(route) = previewed(&plan.routes, self.chosen_route.as_deref()) else {
             return Err("no route reaches these targets".to_string());
         };
         let id = route.blueprint.clone();
         let started = engine
-            .start(&id, &grabbed.item, &targets, &blocked)
+            .start_with(&id, &grabbed.item, &targets, &blocked, on)
             .map_err(|e| e.to_string())?;
         self.mode = Mode::Guiding(Box::new(Guiding::on(started, grabbed)));
         Ok(Done {
@@ -1082,10 +1161,13 @@ impl Craft {
         }
     }
 
-    /// While guiding, the offer to mark a missed modifier is shown now: the
-    /// status line points at it after an outcome.
-    pub(crate) fn offer_shown(&self) -> bool {
-        matches!(&self.mode, Mode::Guiding(g) if matches!(g.offer, Ok(Some(_))))
+    /// While guiding with an offer to mark a modifier shown now, the sentence
+    /// the status line ends with after an outcome ([`Offered::pointer`]).
+    pub(crate) fn offer_pointer(&self) -> Option<String> {
+        match &self.mode {
+            Mode::Guiding(g) => g.offer.as_ref().ok()?.as_ref().map(Offered::pointer),
+            _ => None,
+        }
     }
 
     /// While guiding, right after an outcome was kept: the `diag.log` line
@@ -1097,7 +1179,7 @@ impl Craft {
         };
         match &g.offer {
             Ok(None) => None,
-            Ok(Some(offered)) => Some(format!("craft: mark offered: {}", offered.currency())),
+            Ok(Some(offered)) => Some(offered.raised_line()),
             Err(why) => Some(format!("craft: mark offer refused: {why}")),
         }
     }
@@ -1128,11 +1210,11 @@ impl Craft {
 
     /// `switch_route`: only while a proposal is shown, to one of its
     /// alternatives; starts that route on the item now with the guide's
-    /// targets, blocked list and marks switch (the base price is the
-    /// craft's, kept), the history cleared. While the offer to mark a missed
-    /// modifier is shown, the guide's own blueprint, which no proposal
-    /// names, takes the offer: the marks switch goes on and the route is
-    /// planned again from the item now, the history cleared too. Refused,
+    /// targets, blocked list and switches (the base price is the craft's,
+    /// kept), the history cleared. While an offer to mark a modifier is
+    /// shown, the guide's own blueprint, which no proposal names, takes the
+    /// offer: its switch goes on and the route is planned again from the
+    /// item now, the history cleared too. Refused,
     /// the craft unchanged, otherwise or when the engine cannot start it.
     pub(crate) fn switch_route(
         &mut self,
@@ -1147,10 +1229,11 @@ impl Craft {
         if let Ok(Some(offered)) = &g.offer {
             if blueprint == g.guide.blueprint {
                 let started = offered.take(engine, &g.guide, &g.item.item)?;
+                let (diag, status) = offered.taken();
                 **g = Guiding::on(started, g.item.clone());
                 return Ok(Done {
-                    diag: "craft: marks on".to_string(),
-                    status: marks::MARKS_ON.to_string(),
+                    diag: diag.to_string(),
+                    status: status.to_string(),
                 });
             }
         }
@@ -1160,12 +1243,12 @@ impl Craft {
             return Err(format!("`{blueprint}` is not a route the proposal offers"));
         };
         let started = engine
-            .start_with_marks(
+            .start_with(
                 blueprint,
                 &g.item.item,
                 &g.guide.targets,
                 &g.guide.blocked,
-                g.guide.marks,
+                g.guide.switches(),
             )
             .map_err(|e| e.to_string())?;
         let title = alt.title.clone();
@@ -1177,8 +1260,8 @@ impl Craft {
     }
 
     /// `keep_route`: dismisses the proposal shown, until the next windfall,
-    /// and the offer to mark a missed modifier, until the next outcome that
-    /// raises one.
+    /// and the offer to mark a modifier, until the next outcome that raises
+    /// one.
     pub(crate) fn keep_route(&mut self, engine: Option<&Engine>, costing: Option<&Costing>) -> CommandResult {
         let Mode::Guiding(g) = &mut self.mode else {
             return Err("no craft is in progress".to_string());
@@ -1262,6 +1345,7 @@ impl Craft {
             suffixes: Vec::new(),
             desecrated: Vec::new(),
             essence: Vec::new(),
+            bloodforged: bloodforged_group(item, &valid, counts.as_ref(), &self.targets),
         };
         // The essence-only target chosen, if any: a craft holds one.
         let essence_chosen = valid.iter().find(|m| {
@@ -1311,6 +1395,19 @@ impl Craft {
             .iter()
             .zip(&resolved)
             .filter_map(|(t, r)| {
+                if let Some(m) = bloodforged_of(item, &t.mod_id) {
+                    return Some(ChosenTarget {
+                        mod_id: t.mod_id.clone(),
+                        side: mod_side(m.kind),
+                        desecrated: false,
+                        essence: None,
+                        text: mod_text(&m.lines),
+                        floor: None,
+                        floor_in_force: 1,
+                        best_tier: 1,
+                        odds: Some(ODDS_UNKNOWN.to_string()),
+                    });
+                }
                 let m = valid.iter().find(|m| m.id == t.mod_id)?;
                 Some(ChosenTarget {
                     mod_id: t.mod_id.clone(),
@@ -1321,6 +1418,7 @@ impl Craft {
                     floor: t.floor,
                     floor_in_force: r.floor.unwrap_or(m.best_tier),
                     best_tier: m.best_tier,
+                    odds: None,
                 })
             })
             .collect();
@@ -1379,6 +1477,40 @@ impl Craft {
                 .map(|b| b.value().to_string()),
         }
     }
+}
+
+/// The Bloodforged group of the target choices (1.0.5): every one the item's
+/// class and variant list, each with why it cannot be chosen, the engine's
+/// reason before its side's limit; `None` where the class has none.
+fn bloodforged_group(
+    item: &Item,
+    valid: &[ValidMod<'_>],
+    counts: Option<&SideCounts>,
+    targets: &[Target],
+) -> Option<BloodforgedChoices> {
+    let choices: Vec<BloodforgedChoiceView> = bloodforged_choices(item, targets)
+        .into_iter()
+        .filter_map(|c| {
+            let kind = bloodforged_of(item, &c.mod_id)?.kind;
+            let is_chosen = targets.iter().any(|t| t.mod_id == c.mod_id);
+            let full = || {
+                (counts?.full(kind))
+                    .filter(|_| !has_room(item, valid, targets, &Target::new(&c.mod_id, None)))
+            };
+            let disabled = if is_chosen { None } else { c.why_not.clone().or_else(full) };
+            Some(BloodforgedChoiceView {
+                side: mod_side(kind),
+                text: mod_text(&c.lines),
+                odds: ODDS_UNKNOWN.to_string(),
+                disabled,
+                mod_id: c.mod_id,
+            })
+        })
+        .collect();
+    (!choices.is_empty()).then(|| BloodforgedChoices {
+        note: marks::BLOODFORGED_NOTE.to_string(),
+        choices,
+    })
 }
 
 /// While guiding, a grab is the result of the current step. A grab whose
@@ -1677,7 +1809,8 @@ fn preview(
     costing: Option<(&Costing, Option<BasePrice>)>,
     (builder, diag): (Option<BaseBuilder>, &mut Vec<String>),
 ) -> PreviewView {
-    let plan = match engine.plan(item, targets, blocked) {
+    let on = switches(item, targets);
+    let plan = match engine.plan_with(item, targets, blocked, on) {
         Ok(plan) => plan,
         Err(why) => {
             return PreviewView {
@@ -1736,7 +1869,7 @@ fn preview(
             longer
                 .get_or_insert_with(|| {
                     engine
-                        .start(&route.blueprint, item, targets, list)
+                        .start_with(&route.blueprint, item, targets, list, on)
                         .ok()
                         .map(|started| started.route)
                 })
@@ -1760,7 +1893,7 @@ fn preview(
         // made with it, at the same place.
         let without = |list: &[String]| {
             engine
-                .start(&route.blueprint, item, targets, list)
+                .start_with(&route.blueprint, item, targets, list, on)
                 .ok()
                 .and_then(|started| started.route.steps.get(i).cloned())
         };
@@ -2012,7 +2145,9 @@ pub const FRACTURED_BASE_NOTE: &str =
 /// `no route` when the engine plans none, or [`FRACTURED_BASE_REFUSED`]
 /// with the reason when its base could not be built or planned; that
 /// reason also goes to `diag` as one `diag.log` line naming the target's
-/// modifier id (never item text). `None` with no such target.
+/// modifier id (never item text). `None` with no such target, and with a
+/// Bloodforged one: nothing beside a fractured modifier can be marked, so no
+/// fractured base leads to it.
 pub(crate) fn fractured_base_view(
     engine: &Engine,
     item: &Item,
@@ -2022,6 +2157,9 @@ pub(crate) fn fractured_base_view(
     build: BaseBuilder,
     diag: &mut Vec<String>,
 ) -> Option<FracturedBaseView> {
+    if needs_last_resort(item, targets) {
+        return None;
+    }
     let bases = engine
         .fractured_bases_with(item, targets, blocked, build)
         .ok()?;
@@ -2143,12 +2281,12 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
                 .filter(|_| blueprint.is_some_and(|b| b.order() == Order::State))
                 .and_then(|engine| {
                     let started = engine
-                        .start_with_marks(
+                        .start_with(
                             &g.guide.blueprint,
                             item,
                             own,
                             &g.guide.blocked,
-                            g.guide.marks,
+                            g.guide.switches(),
                         )
                         .ok()?;
                     let first = started.route.steps.into_iter().next()?;
@@ -2203,6 +2341,8 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
                     outcomes: Vec::new(),
                     cost: None,
                     mark_loss: None,
+                    mark_warning: None,
+                    last_resort: None,
                     forge: None,
                 },
             ))
@@ -2222,6 +2362,10 @@ fn guiding_view(engine: Option<&Engine>, g: &Guiding, costing: Option<&Costing>)
         proposal: proposal_view(engine, g, costing),
         mark_offer: match &g.offer {
             Ok(Some(offered)) => offered.view(&g.guide, item, costing),
+            _ => None,
+        },
+        last_resort_offer: match &g.offer {
+            Ok(Some(offered)) => offered.last_resort_view(&g.guide, costing),
             _ => None,
         },
     }
@@ -2720,7 +2864,8 @@ fn proposal_cost(
     // totals; nothing priced on the path, no line.
     let least = cost::least_spend(&route.steps, book).and_then(|s| {
         let least = costing.carried(s.cost?)?;
-        Some(amounts_line(LEAST_LABEL, amount_views(&least), !s.missing.is_empty()))
+        let partial = !s.missing.is_empty();
+        Some(amounts_line(LEAST_LABEL, amount_views(&least, partial), partial))
     });
     // The headline is per finished item below certain, and one attempt,
     // the whole craft, for a route that always finishes: either way the
@@ -2735,7 +2880,8 @@ fn proposal_cost(
 }
 
 /// A proposal Cost line with an amount: `<label>: 1 Divine, 3 Chaos, 15
-/// Exalted`, `at least …` for a partial total.
+/// Exalted`, `at least …` for a partial total (its `amounts` then
+/// [`amount_views`]'s for one).
 fn amounts_line(label: &str, amounts: Vec<CostAmountView>, at_least: bool) -> ProposalCostLineView {
     let shown: Vec<String> = amounts.iter().map(|a| format!("{} {}", a.amount, a.unit)).collect();
     ProposalCostLineView {
@@ -2887,14 +3033,18 @@ fn annulment_by_level(
     (taken.id == step.id && a.currency == ANNULMENT && a.omens.is_empty()).then_some(taken)
 }
 
-/// Each target's floor in force on the item.
+/// Each target's floor in force on the item; a Bloodforged one's is its only
+/// tier.
 fn target_floors(item: &Item, targets: &[Target]) -> Vec<(String, u32)> {
     let valid = valid_mods(item);
     targets
         .iter()
         .filter_map(|t| {
-            let m = valid.iter().find(|m| m.id == t.mod_id)?;
-            Some((t.mod_id.clone(), t.floor.unwrap_or(m.best_tier)))
+            let best = match valid.iter().find(|m| m.id == t.mod_id) {
+                Some(m) => m.best_tier,
+                None => bloodforged_of(item, &t.mod_id).map(|_| 1)?,
+            };
+            Some((t.mod_id.clone(), t.floor.unwrap_or(best)))
         })
         .collect()
 }
@@ -3006,10 +3156,7 @@ fn step_line(
         odds: step.odds.as_ref().map(odds_percent),
         odds_detail: step.odds.as_ref().map(odds_detail),
         fallback: joined_fallback(
-            joined_fallback(
-                marks::forgemark_fallback_line(step),
-                desecration_fallback_line(step),
-            ),
+            desecration_fallback_line(step),
             blueprint
                 .filter(|_| !shown.by_level)
                 .and_then(|b| match b.order() {
@@ -3033,6 +3180,8 @@ fn step_line(
         // current step know their expected uses.
         cost: None,
         mark_loss: marks::mark_loss_line(step),
+        mark_warning: marks::mark_warning(step),
+        last_resort: marks::last_resort_step(step, targets),
         forge: marks::forge_view(step),
     }
 }
@@ -3070,9 +3219,8 @@ pub fn desecration_fallback_line(step: &StepView) -> Option<String> {
     Some(format!("{used} instead of a desecration: {why}"))
 }
 
-/// A step's one fallback line: a Forgemark's first
-/// ([`marks::forgemark_fallback_line`]), then the desecration's, then the
-/// passed-over alternative's, joined by `; `.
+/// A step's one fallback line: the desecration's first, then the passed-over
+/// alternative's, joined by `; `.
 fn joined_fallback(first: Option<String>, then: Option<String>) -> Option<String> {
     match (first, then) {
         (Some(a), Some(b)) => Some(format!("{a}; {b}")),
@@ -3095,7 +3243,9 @@ fn item_view(item: &Item, floors: &[(String, u32)]) -> CraftItemView {
                 floors
                     .iter()
                     .any(|(id, floor)| *id == found.mod_id && found.tier <= *floor)
-            });
+            }) || jm
+                .bloodforged()
+                .is_some_and(|found| floors.iter().any(|(id, _)| *id == found.mod_id));
             ItemModView {
                 side: mod_side(jm.kind),
                 lines: m.lines.iter().map(|l| l.text.clone()).collect(),
@@ -3104,6 +3254,13 @@ fn item_view(item: &Item, floors: &[(String, u32)]) -> CraftItemView {
                 desecrated: jm.desecrated,
                 unrevealed: jm.unrevealed,
                 meets_target,
+                mark: marks::bench_mark_view(
+                    m,
+                    match jm.kind {
+                        Kind::Prefix => "prefix",
+                        Kind::Suffix => "suffix",
+                    },
+                ),
             }
         })
         .collect();
@@ -3125,7 +3282,9 @@ fn item_view(item: &Item, floors: &[(String, u32)]) -> CraftItemView {
 
 /// The item's own explicit modifiers as targets, in text order, each with
 /// its floor at the tier it has; a modifier with no data modifier (an
-/// unrevealed desecrated one, or one the data does not know) is left out.
+/// unrevealed desecrated one, or one the data does not know) is left out,
+/// and so is a Bloodforged one: only the forge gives it, and the item has it
+/// for good.
 fn own_targets(item: &Item) -> Vec<Target> {
     ch_data::join(item)
         .mods
@@ -3151,8 +3310,11 @@ pub(crate) fn mod_text(lines: &[String]) -> String {
 fn mod_text_of(item: &Item, id: &str) -> String {
     ch_data::variant_of(item)
         .ok()
-        .and_then(|(data, _)| data.find_mod(id))
-        .map_or_else(|| id.to_string(), |m| mod_text(&m.lines))
+        .and_then(|(data, _)| {
+            (data.find_mod(id).map(|m| &m.lines))
+                .or_else(|| data.find_bloodforged(id).map(|m| &m.lines))
+        })
+        .map_or_else(|| id.to_string(), |lines| mod_text(lines))
 }
 
 /// A catalogue id's English name, or the id.
@@ -3213,12 +3375,16 @@ fn places_a_target(goal: Goal) -> bool {
 }
 
 /// The texts of the target modifiers a hit of `step` may place on `item`,
-/// as the planning list writes them; empty for a step that places none.
+/// as the planning list writes them; empty for a step that places none. A
+/// last-resort mark and a forge name the targets that wait for the forge
+/// (`StepView::awaits`).
 pub fn step_targets(step: &StepView, item: &Item) -> Vec<String> {
-    if !places_a_target(step.goal) {
-        return Vec::new();
-    }
-    step.targets
+    let texts = match step.goal {
+        Goal::LastResort | Goal::Forge => &step.awaits,
+        goal if places_a_target(goal) => &step.targets,
+        _ => return Vec::new(),
+    };
+    texts
         .iter()
         .map(|id| mod_text_of(item, id))
         .collect()
@@ -3427,7 +3593,8 @@ pub fn survival_line(step: &StepView, item: &Item, wanted: &[Target]) -> Option<
         hits_in_total(&survival.odds)
     );
     // "Stays": the removal took the first non-target it may take that is
-    // on the item as read, a Bloodmark only when there is no other; "goes":
+    // on the item as read, a Forgemark or Bloodmark only when there is no
+    // other; "goes":
     // it took the unrevealed one.
     let taken = || {
         swap.removes
@@ -3709,7 +3876,7 @@ fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) ->
     // `mark_loss` line says the removal may take it.
     let unwanted: Vec<String> = removable
         .iter()
-        .filter(|m| item.modifiers[m.index].bloodmark.is_none())
+        .filter(|m| !item.modifiers[m.index].is_bench_mark())
         .filter(|m| {
             !m.matched().is_some_and(|found| {
                 floors
@@ -3732,7 +3899,8 @@ fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) ->
 /// A modifier id's side on the item's class.
 fn target_kind(item: &Item, id: &str) -> Option<Side> {
     let (data, _) = ch_data::variant_of(item).ok()?;
-    Some(match data.find_mod(id)?.kind {
+    let kind = (data.find_mod(id).map(|m| m.kind)).or(data.find_bloodforged(id).map(|m| m.kind))?;
+    Some(match kind {
         Kind::Prefix => Side::Prefix,
         Kind::Suffix => Side::Suffix,
     })
@@ -3780,7 +3948,7 @@ pub fn odds_detail(odds: &Odds) -> String {
 /// for unknown odds.
 pub fn odds_percent(odds: &Odds) -> String {
     match odds {
-        Odds::Unknown { .. } => "odds unknown".to_string(),
+        Odds::Unknown { .. } => ODDS_UNKNOWN.to_string(),
         Odds::Known { percent, .. } => percent_words(*percent),
     }
 }
@@ -4244,6 +4412,11 @@ pub fn branch_lines(
 /// projection did not foresee, and the engine picks the next step from it.
 pub const PICKED_AFTER_MISS: &str = "the next step is picked from the item after the miss";
 
+/// What its miss line says on a forge a target waits for (1.0.5): what came
+/// instead holds the slot for good, and nothing more can be marked.
+pub const FAILED_AFTER_MISS: &str =
+    "the craft has failed, and what came instead is fractured for good";
+
 /// What a state-ordered route's hit line says when there is no projection
 /// to name the next step from: the route's starts no longer fit the item
 /// (both sides full, or a magic route's item made rare), and a step missed
@@ -4258,7 +4431,8 @@ pub const PICKED_AFTER_HIT: &str = "the next step is picked from the item after 
 /// list; when the engine previews none from it (no start fits the item as
 /// it stands), the one made when the craft started, while every step so far
 /// hit and the craft stands where it said; else [`PICKED_AFTER_HIT`]. The
-/// miss line says [`PICKED_AFTER_MISS`].
+/// miss line says [`PICKED_AFTER_MISS`], or, on a forge a target waits for,
+/// that a miss ends the craft ([`FAILED_AFTER_MISS`]).
 pub(crate) fn state_branch_lines(
     engine: Option<&Engine>,
     g: &Guiding,
@@ -4269,12 +4443,12 @@ pub(crate) fn state_branch_lines(
     let starts_here = |steps: &[StepView]| steps.first().is_some_and(|s| s.id == step_id);
     let now = engine
         .and_then(|e| {
-            e.start_with_marks(
+            e.start_with(
                 &g.guide.blueprint,
                 item,
                 targets,
                 &g.guide.blocked,
-                g.guide.marks,
+                g.guide.switches(),
             )
             .ok()
         })
@@ -4295,10 +4469,9 @@ pub(crate) fn state_branch_lines(
         Some(_) => "the craft is done".to_string(),
         None => PICKED_AFTER_HIT.to_string(),
     };
-    (
-        format!("On a hit: {hit}"),
-        format!("On a miss: {PICKED_AFTER_MISS}"),
-    )
+    let fails = matches!(&g.next, Next::Step { step } if step.id == step_id && step.miss == Some(StepMiss::Failed));
+    let miss = if fails { FAILED_AFTER_MISS } else { PICKED_AFTER_MISS };
+    (format!("On a hit: {hit}"), format!("On a miss: {miss}"))
 }
 
 /// Where a branch goes, from the step at `index`.
@@ -4375,6 +4548,10 @@ fn in_a_line(instruction: String) -> String {
 /// line adds it (`Hit: gained +#% to Fire Resistance (T3).`).
 pub fn summary(outcome: &Outcome, item: &Item) -> String {
     let wanted = |w: &WantedMod| {
+        // A Bloodforged modifier has one tier, which says nothing.
+        if bloodforged_of(item, &w.mod_id).is_some() {
+            return mod_text_of(item, &w.mod_id);
+        }
         let tier = w
             .tier
             .map_or_else(|| "no tier".to_string(), |t| format!("T{t}"));
@@ -4963,12 +5140,26 @@ fn left_out_lines(carried: &Carried, costing: &Costing) -> Vec<String> {
         .collect()
 }
 
-/// The parts `carried` shows, read from the engine's own text so the page's
-/// pieces cannot differ from the line: `1` `Divine`, `3` `Chaos`; below one
-/// Exalted Orb, `less than 1` `Exalted`.
-fn amount_views(carried: &Carried) -> Vec<CostAmountView> {
-    carried
-        .to_string()
+/// The words of a carried amount. Of a partial total (`at_least`, which the
+/// caller writes in front) below one Exalted Orb, `a fraction of 1 Exalted`
+/// for the engine's `less than 1 Exalted`: it is a lower bound of an unknown
+/// cost, and `at least less than 1` reads as a small one
+/// (docs/models/crafting-cost-spec.md § "The cost as one carried amount",
+/// "At least").
+fn carried_words(carried: &Carried, at_least: bool) -> String {
+    let words = carried.to_string();
+    match words.strip_prefix("less than 1 ") {
+        Some(orb) if at_least => format!("a fraction of 1 {orb}"),
+        _ => words,
+    }
+}
+
+/// The parts `carried` shows, read from its own words ([`carried_words`]) so
+/// the page's pieces cannot differ from the line: `1` `Divine`, `3` `Chaos`;
+/// below one Exalted Orb, `less than 1` `Exalted`, or `a fraction of 1`
+/// `Exalted` of a partial total (`at_least`).
+fn amount_views(carried: &Carried, at_least: bool) -> Vec<CostAmountView> {
+    carried_words(carried, at_least)
         .split(", ")
         .filter_map(|part| part.rsplit_once(' '))
         .map(|(amount, unit)| CostAmountView {
@@ -4998,7 +5189,12 @@ fn basis_words(per: Per) -> &'static str {
 /// The headline in one line: `1 Divine, 3 Chaos, 15 Exalted per finished
 /// item`, `at least …` for a partial total.
 fn headline_words(u: &cost::Units, carried: &Carried) -> String {
-    format!("{}{carried} {}", at_least_words(u.at_least), basis_words(u.per))
+    format!(
+        "{}{} {}",
+        at_least_words(u.at_least),
+        carried_words(carried, u.at_least),
+        basis_words(u.per)
+    )
 }
 
 /// The route's average cost (see [`RouteCostView`]): `None` with no
@@ -5110,7 +5306,7 @@ pub(crate) fn route_cost_view(
     Some(RouteCostView {
         text: headline_words(&u, &carried),
         basis: Some(basis.to_string()),
-        amounts: amount_views(&carried),
+        amounts: amount_views(&carried, u.at_least),
         at_least: u.at_least,
         detail,
         breakdown,

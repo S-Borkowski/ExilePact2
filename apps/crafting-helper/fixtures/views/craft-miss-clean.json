@@ -95,6 +95,16 @@
         "name": "Cord Snare",
         "rarity": "Rare"
       },
+      "last_resort_offer": {
+        "blueprint": "close-a-side",
+        "chance": "~16% that the forge turns it into +# to Armour at tier 2 or better.",
+        "chance_detail": "2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
+        "cost_off": "Off. Turn on Show average cost in Settings to see what finishing costs with the Forgemark and without it.",
+        "lead": "Undying Hide turns 38(35-40)% increased Flask Life Recovery rate into a Perfect Forgemark.",
+        "miss": "Any other result is fractured and holds the prefix slot for good, and the craft has failed.",
+        "note": "Nothing is marked unless you choose. Choosing it holds for this craft only: the route is planned again from this item, a later last resort is a step of it without a second offer, and this craft's history is cleared.",
+        "warning": "`38(35-40)% increased Flask Life Recovery rate` is gone the moment it is marked. The Perfect Forgemark becomes a random prefix at the forge, `+# to Armour` at tier 2 or better 16.1% of the time. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again."
+      },
       "reasons": [],
       "route_name": "Close the finished side, then slam the open one",
       "status": "active",
@@ -173,7 +183,7 @@
   },
   "status": {
     "kind": "info",
-    "text": "Miss: no target gained or lost."
+    "text": "Miss: no target gained or lost. A last-resort Forgemark is offered in the helper's window."
   },
   "theme": "exile",
   "trade": {

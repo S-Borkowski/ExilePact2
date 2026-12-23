@@ -199,6 +199,16 @@ export interface ItemModView {
   unrevealed: boolean;
   /** It is a chosen target at its floor or better. */
   meets_target: boolean;
+  /** Since 1.0.5: what a Forgemark or Bloodmark is; absent on every other modifier. */
+  mark?: BenchMarkView;
+}
+
+/** A Forgemark or Bloodmark on the item (1.0.5), in Rust's words. */
+export interface BenchMarkView {
+  /** `Forgemark`, by its grade (`Greater Forgemark`), or `Bloodmark`. */
+  name: string;
+  /** What the Forgemaster's Bench does with it. */
+  text: string;
 }
 
 export interface FloorOption {
@@ -237,6 +247,26 @@ export interface TargetChoices {
   desecrated: TargetChoice[];
   /** Modifiers only an essence adds, either side, each naming its essence (1.0.2). A craft holds at most one. */
   essence: TargetChoice[];
+  /** Since 1.0.5: the class's Bloodforged modifiers, which only a Bloodmark gives; absent for a class that has none. */
+  bloodforged?: BloodforgedChoices;
+}
+
+/** The Bloodforged group of the target choices (1.0.5). */
+export interface BloodforgedChoices {
+  /** That each needs a Bloodmark, that forging is final, and that choosing one turns the last resort on. */
+  note: string;
+  choices: BloodforgedChoiceView[];
+}
+
+/** A Bloodforged modifier of the item's class: one tier, so no floors. */
+export interface BloodforgedChoiceView {
+  mod_id: string;
+  side: ModSide;
+  text: string;
+  /** `odds unknown`: no source counts how often a Bloodmark becomes which. */
+  odds: string;
+  /** Null when it can be chosen, or is; otherwise why not, the row's tooltip. */
+  disabled: string | null;
 }
 
 export interface ChosenTarget {
@@ -251,6 +281,8 @@ export interface ChosenTarget {
   /** The chosen floor; with none, the flexible floor (the best tier, or the tier a usable guaranteed currency adds). */
   floor_in_force: number;
   best_tier: number;
+  /** Since 1.0.5, on a Bloodforged target: `odds unknown`, drawn where another has its floor (it has one tier); absent otherwise. */
+  odds?: string;
 }
 
 export interface CraftBlockedEntry {
@@ -278,7 +310,7 @@ export interface StepLineView {
    * modifiers); otherwise the blueprint's text.
    */
   instruction: string;
-  /** The target modifiers a hit of this step may place, as the planning list writes them; empty when it places none. */
+  /** The target modifiers a hit of this step may place, or the forge after a last-resort mark is asked for, as the planning list writes them; empty when it places none. */
   targets: string[];
   /** The currency's name, then each omen's; empty for a manual step. */
   uses: string[];
@@ -330,8 +362,25 @@ export interface StepLineView {
    * absent on every other step.
    */
   mark_loss?: string;
+  /**
+   * Since 1.0.5: on a step that leaves a Forgemark or Bloodmark, what cannot
+   * be undone; absent on every other step.
+   */
+  mark_warning?: string;
+  /** Since 1.0.5: what a last-resort mark step gambles on; absent on every other step. */
+  last_resort?: LastResortStepView;
   /** Since 1.0.4: what a forge step says beside its instruction; absent on every other step. */
   forge?: ForgeStepView;
+}
+
+/** A last-resort mark step's gamble (1.0.5); every line is Rust's. */
+export interface LastResortStepView {
+  /** `~7.4% that the forge turns it into <target> at tier 3 or better.`, or `odds unknown whether …`. */
+  chance: string;
+  /** What the chance counts, or why it is unknown, opened on demand. */
+  chance_detail: string;
+  /** What a miss leaves: the craft has failed. */
+  miss: string;
 }
 
 /** The Forgemaster's Bench step's own lines (1.0.4). */
@@ -403,7 +452,11 @@ export interface RouteCostView {
 export interface CostAmountView {
   /** `Divine`, `Chaos` or `Exalted`. */
   unit: string;
-  /** How many, a whole number (`1,240`); `less than 1`, of `Exalted`, for a whole amount below one. */
+  /**
+   * How many, a whole number (`1,240`); for a whole amount below one, `less
+   * than 1` of `Exalted`, or `a fraction of 1` of a partial total (after the
+   * page's own `at least`).
+   */
   amount: string;
 }
 
@@ -613,27 +666,53 @@ export interface GuidingView {
   proposal?: RouteProposalView;
   /**
    * Since 1.0.4: after an outcome left a missed desecrated or crafted
-   * modifier the route could turn into a Bloodmark next, were the craft's
-   * marks switch on; absent otherwise.
+   * modifier the route could turn into a Forgemark or Bloodmark next, were
+   * the craft's marks switch on; absent otherwise.
    */
   mark_offer?: MarkOfferView;
+  /**
+   * Since 1.0.5: after an outcome left a modifier the route could gamble on
+   * for a missing target, were the craft's last-resort switch on; never
+   * beside `mark_offer`, absent otherwise.
+   */
+  last_resort_offer?: LastResortOfferView;
+}
+
+/** The offer to mark a modifier as a last resort (1.0.5); every line is Rust's. */
+export interface LastResortOfferView extends LastResortStepView {
+  /** What `switch_route` takes to accept it: the guide's own blueprint. */
+  blueprint: string;
+  /** `<currency> turns <modifier> into a Perfect Forgemark.` */
+  lead: string;
+  /** That the mark and the forge are final. */
+  warning: string;
+  /** Finishing with the Forgemark; absent with the cost off or no prices read. */
+  marked?: MarkCostView;
+  /** Finishing this route without it; absent as `marked` is, or when the engine gives no remainder. */
+  kept?: MarkCostView;
+  /** With *Show average cost* off, the Cost line in place of the amounts. */
+  cost_off?: string;
+  /** That nothing is marked unasked, and what accepting does. */
+  note: string;
 }
 
 /** The offer to mark a missed modifier (1.0.4); every line is Rust's. */
 export interface MarkOfferView {
   /** What `switch_route` takes to accept it: the guide's own blueprint. */
   blueprint: string;
-  /** `<currency> turns <modifier> into a Bloodmark.` */
+  /** `<currency> turns <modifier> into a Greater Forgemark.`, or a Bloodmark. */
   lead: string;
   /** The place that comes free, and that the slot does not. */
   frees: string;
   /** The instruction of the step that uses the freed place. */
   retry: string;
-  /** Each later step that could take the Bloodmark while every step hits, or one line that none can; never empty. */
+  /** Each later step that could take that mark while every step hits, or one line that none can; never empty. */
   risks: MarkRiskView[];
-  /** The Forgemaster's Bench, last, and that forging is final. */
+  /** The Forgemaster's Bench, last. */
   last: string;
-  /** Finishing with the Bloodmark; absent with the cost off or no prices read. */
+  /** Since 1.0.5: that the mark and the forge are final. */
+  warning: string;
+  /** Finishing with that mark; absent with the cost off or no prices read. */
   marked?: MarkCostView;
   /** Finishing this route without it; absent as `marked` is, or when the engine gives no remainder. */
   kept?: MarkCostView;
@@ -646,7 +725,7 @@ export interface MarkOfferView {
 /** A line of the offer's Risk part. */
 export interface MarkRiskView {
   text: string;
-  /** A chance to lose the Bloodmark, not the line that none is. */
+  /** A chance to lose the mark, not the line that none is. */
   warning: boolean;
 }
 
@@ -957,6 +1036,7 @@ const itemMod = record<ItemModView>({
   desecrated: bool,
   unrevealed: bool,
   meets_target: bool,
+  mark: optional(record<BenchMarkView>({ name: str, text: str })),
 });
 const item = record<CraftItemView>({
   name: nullable(str),
@@ -985,6 +1065,7 @@ const chosen = record<ChosenTarget>({
   floor: nullable(uint),
   floor_in_force: uint,
   best_tier: uint,
+  odds: optional(str),
 });
 /** A split removal's outcome holds step lines: checked through this, defined below. */
 const outcome: Check = (v, p, out) => outcomeFields(v, p, out);
@@ -1006,6 +1087,8 @@ const stepLine = record<StepLineView>({
   outcomes: list(outcome),
   cost: optional(str),
   mark_loss: optional(str),
+  mark_warning: optional(str),
+  last_resort: optional(record<LastResortStepView>({ chance: str, chance_detail: str, miss: str })),
   forge: optional(record<ForgeStepView>({ warning: str, outcomes: list(str) })),
 });
 const outcomeFields = record<OutcomeView>({ text: str, steps: list(stepLine), rejected: nullable(str) });
@@ -1077,14 +1160,37 @@ const markOffer = record<MarkOfferView>({
   retry: str,
   risks: list(record<MarkRiskView>({ text: str, warning: bool })),
   last: str,
+  warning: str,
   marked: optional(markCost),
   kept: optional(markCost),
   cost_off: optional(str),
   note: str,
 });
+const lastResortOffer = record<LastResortOfferView>({
+  blueprint: str,
+  lead: str,
+  chance: str,
+  chance_detail: str,
+  miss: str,
+  warning: str,
+  marked: optional(markCost),
+  kept: optional(markCost),
+  cost_off: optional(str),
+  note: str,
+});
+const bloodforged = record<BloodforgedChoices>({
+  note: str,
+  choices: list(record<BloodforgedChoiceView>({ mod_id: str, side, text: str, odds: str, disabled: nullable(str) })),
+});
 const planning = record<PlanningView>({
   item,
-  choices: record<TargetChoices>({ prefixes: list(choice), suffixes: list(choice), desecrated: list(choice), essence: list(choice) }),
+  choices: record<TargetChoices>({
+    prefixes: list(choice),
+    suffixes: list(choice),
+    desecrated: list(choice),
+    essence: list(choice),
+    bloodforged: optional(bloodforged),
+  }),
   targets: list(chosen),
   blocked: record<CraftBlockedView>({
     blocked: list(record<CraftBlockedEntry>({ id: str, name: str, from: oneOf(BLOCKED_FROM) })),
@@ -1139,6 +1245,7 @@ const guiding = record<GuidingView>({
   watch: nullable(watchLine),
   proposal: optional(proposal),
   mark_offer: optional(markOffer),
+  last_resort_offer: optional(lastResortOffer),
 });
 const overlay = record<OverlayView>({
   visible: bool,

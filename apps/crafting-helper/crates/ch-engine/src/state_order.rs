@@ -1466,7 +1466,6 @@ pub(crate) fn view_with(
         instead_of_desecration,
         last_resort,
         awaits,
-        instead_of_forgemark: None,
         swap,
         hit: None,
         miss: Some(miss),

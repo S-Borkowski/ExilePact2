@@ -60,6 +60,11 @@ describe('the TypeScript IPC types', () => {
       'craft-mark-offer': ['paste', true, 'info', false, 'guiding', false],
       'craft-mark-step': ['paste', true, 'info', false, 'guiding', false],
       'craft-forge': ['paste', true, 'info', false, 'guiding', false],
+      'craft-last-resort-offer': ['paste', true, 'info', false, 'guiding', false],
+      'craft-last-resort-step': ['paste', true, 'info', false, 'guiding', false],
+      'craft-forge-awaited': ['paste', true, 'info', false, 'guiding', false],
+      'craft-bloodforged-target': ['paste', true, 'info', false, 'planning', false],
+      'grab-unknown-mark': ['paste', true, 'info', false, 'refused', false],
       'trade-empty': ['paste', true, 'info', false, 'planning', true],
       'trade-picking': ['paste', true, null, false, 'planning', true],
       'trade-one-side': ['paste', true, null, false, 'planning', true],
@@ -158,10 +163,10 @@ describe('the TypeScript IPC types', () => {
     const markOffer = (n: string) => fixtureView(n).craft.guiding?.mark_offer;
     expect(FIXTURE_NAMES.filter((n) => markOffer(n) !== undefined)).toEqual(['craft-mark-offer']);
     const forge = (n: string) => fixtureView(n).craft.guiding?.step?.step.forge;
-    expect(FIXTURE_NAMES.filter((n) => forge(n) !== undefined)).toEqual(['craft-forge']);
+    expect(FIXTURE_NAMES.filter((n) => forge(n) !== undefined)).toEqual(['craft-forge', 'craft-forge-awaited']);
     const deepMark = fixtureView('craft-mark-offer');
     (deepMark.craft.guiding!.mark_offer!.risks[0] as unknown as Record<string, unknown>).warning = 'no';
-    (deepMark.craft.guiding!.mark_offer as unknown as Record<string, unknown>).marked = { label: 'With the Bloodmark', text: 'about 1' };
+    (deepMark.craft.guiding!.mark_offer as unknown as Record<string, unknown>).marked = { label: 'With the Forgemark', text: 'about 1' };
     (deepMark.craft.guiding!.step!.step as unknown as Record<string, unknown>).mark_loss = 3;
     expect(viewProblems(deepMark)).toEqual([
       'view.craft.guiding.step.step.mark_loss: expected a string',
@@ -171,6 +176,27 @@ describe('the TypeScript IPC types', () => {
     const deepForge = fixtureView('craft-forge');
     (deepForge.craft.guiding!.step!.step.forge as unknown as Record<string, unknown>).extra = 1;
     expect(viewProblems(deepForge)).toEqual(['view.craft.guiding.step.step.forge.extra: not in the TypeScript types']);
+    // Since 1.0.5: the last-resort offer and step, the final warning of a
+    // mark step, a mark on the item and the Bloodforged group, the same.
+    const resort = (n: string) => fixtureView(n).craft.guiding?.last_resort_offer;
+    expect(FIXTURE_NAMES.filter((n) => resort(n) !== undefined)).toEqual(['craft-miss-clean', 'craft-last-resort-offer']);
+    const step = (n: string) => fixtureView(n).craft.guiding?.step?.step;
+    expect(FIXTURE_NAMES.filter((n) => step(n)?.last_resort !== undefined)).toEqual(['craft-last-resort-step']);
+    expect(FIXTURE_NAMES.filter((n) => step(n)?.mark_warning !== undefined)).toEqual(['craft-mark-step', 'craft-last-resort-step']);
+    const deepResort = fixtureView('craft-last-resort-step');
+    (deepResort.craft.guiding!.step!.step.last_resort as unknown as Record<string, unknown>).miss = null;
+    (deepResort.craft.guiding!.item.modifiers[0] as unknown as Record<string, unknown>).mark = { name: 'Forgemark' };
+    expect(viewProblems(deepResort)).toEqual([
+      'view.craft.guiding.item.modifiers[0].mark.text: missing',
+      'view.craft.guiding.step.step.last_resort.miss: expected a string',
+    ]);
+    const deepBlood = fixtureView('craft-bloodforged-target');
+    (deepBlood.craft.planning!.choices.bloodforged!.choices[0] as unknown as Record<string, unknown>).best_tier = 1;
+    (deepBlood.craft.planning!.targets[1] as unknown as Record<string, unknown>).odds = 3;
+    expect(viewProblems(deepBlood)).toEqual([
+      'view.craft.planning.choices.bloodforged.choices[0].best_tier: not in the TypeScript types',
+      'view.craft.planning.targets[1].odds: expected a string',
+    ]);
     // A field the Rust side adds to the prices fails the check.
     const drifted = { ...fixtureView('prices-ready'), prices: { ...fixtureView('prices-ready').prices!, extra: 1 } };
     expect(viewProblems(drifted)).toEqual(['view.prices.extra: not in the TypeScript types']);

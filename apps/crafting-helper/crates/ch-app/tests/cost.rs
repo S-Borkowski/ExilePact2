@@ -576,6 +576,61 @@ fn form(x: f64) -> String {
     }
 }
 
+/// An hour in which every catalogue item but the Divine Orb and `left_out`
+/// traded at a thousandth of an Exalted Orb.
+fn cheap_hour(left_out: &[&str]) -> ch_app::Answer {
+    let markets = ch_app::prices::price_ids()
+        .unwrap()
+        .iter()
+        .filter(|r| !left_out.contains(&r.id.as_str()))
+        .filter_map(|r| r.base_item.as_deref())
+        .filter(|feed| *feed != EXALTED)
+        .map(|feed| {
+            let paid = if feed == DIVINE { 250_000 } else { 1 };
+            market(DEFAULT_TRADE_LEAGUE, feed, EXALTED, 1_000, paid)
+        })
+        .collect();
+    feed_answer(markets)
+}
+
+/// A partial total whose counted part is below one Exalted Orb is a lower
+/// bound of an unknown cost, not a tiny one: `at least a fraction of 1
+/// Exalted`, never `at least less than 1 Exalted` (the cost spec's "At
+/// least"). A full total below one still reads `less than 1 Exalted`.
+#[test]
+fn a_partial_total_below_one_exalted_reads_at_least_a_fraction() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = priced(tmp.path(), &FakeShell::default(), cheap_hour(&["omen-of-abyssal-echoes"]));
+    let view = plan_blocker(&app);
+    let cost = route(&view).cost.clone().unwrap();
+    assert!(cost.at_least && !cost.complete);
+    assert_eq!(cost.text, "at least a fraction of 1 Exalted per attempt");
+    // The pieces the page draws after its own `at least` read the same.
+    assert_eq!(
+        sent_amounts(&cost),
+        json!([{ "unit": "Exalted", "amount": "a fraction of 1" }])
+    );
+    assert_eq!(cost.basis.as_deref(), Some("per attempt"));
+    app.shutdown();
+
+    // The control: every currency priced and every chance known.
+    let app = priced(&tmp.path().join("full"), &FakeShell::default(), cheap_hour(&[]));
+    let view = plan_reroll(&app, FRACTURE_FIRST);
+    let cost = route(&view).cost.clone().unwrap();
+    assert!(!cost.at_least && cost.complete);
+    assert_eq!(cost.text, "less than 1 Exalted per finished item");
+    assert_eq!(
+        sent_amounts(&cost),
+        json!([{ "unit": "Exalted", "amount": "less than 1" }])
+    );
+    // A step's own cost is never a partial total.
+    for l in all_lines(&route(&view).steps) {
+        let text = l.cost.as_deref().unwrap_or("less than 1 Exalted on average");
+        assert_eq!(text, "less than 1 Exalted on average", "{}", l.id);
+    }
+    app.shutdown();
+}
+
 /// The engine's expected uses of `blueprint` on the reroll ring, reveal
 /// left out, and its chance.
 fn uses_and_chance(blueprint: &str) -> (Vec<(String, f64)>, f64) {
