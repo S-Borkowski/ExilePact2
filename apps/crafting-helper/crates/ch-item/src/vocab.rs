@@ -150,7 +150,8 @@ pub(crate) fn bloodmark_vial(template: &str) -> Option<&str> {
 /// `Forgemark` on a prefix, `Upgrading Forgemark` on a suffix; either is read
 /// on both sides. Assumed, not measured: `Greater Forgemark` and `Perfect
 /// Forgemark` (the owner's decision, 2026-12-22). A copy worded otherwise is
-/// an unknown mark, never a guessed grade.
+/// an unknown mark, never a guessed grade; a higher grade that copied as the
+/// bare `Forgemark` would be read as plain.
 pub(crate) fn forgemark(words: &str) -> Option<Forgemark> {
     match words {
         "Forgemark" => Some(Forgemark::Plain),

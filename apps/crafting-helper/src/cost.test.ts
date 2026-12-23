@@ -285,8 +285,8 @@ describe('the average cost', () => {
     // The fixtures between them show every orb.
     expect(drawn.size).toBe(3);
 
-    // One part alone has no comma; below one Exalted Orb Rust's words stand
-    // where the number does.
+    // One part alone has no comma; where the amount rounds to nothing (below
+    // half an Exalted Orb) Rust's words stand where the number does.
     const one = fixtureView('cost-priced');
     const c1 = one.craft.planning!.preview!.route!.cost!;
     c1.amounts = [{ unit: 'Exalted', amount: 'less than 1' }];
@@ -295,8 +295,8 @@ describe('the average cost', () => {
     expect(text(o.root.querySelector('.route .cost-line .line'))).toBe(c1.text);
     expect(o.root.querySelector('.route .cost-line .sep')).toBeNull();
 
-    // A partial total below one: `at least` before Rust's own words for it
-    // (since 1.0.5), never `at least less than 1`.
+    // A partial total that rounds to nothing: `at least` before Rust's own
+    // words for it (since 1.0.5), never `at least less than 1`.
     const part = fixtureView('cost-priced');
     const cp = part.craft.planning!.preview!.route!.cost!;
     cp.at_least = true;

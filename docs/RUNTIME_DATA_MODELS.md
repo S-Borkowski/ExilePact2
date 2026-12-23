@@ -908,7 +908,9 @@ otherwise, and adds to the waystone text layout in § "Item search box
   Value` under the same header (the owner's decision, 2026-12-22; the words of
   Craft of Exile 2's importer, two of whose four are confirmed by the sword
   and whose word for a Bloodmark is wrong). `ch-item` keeps any other text
-  under an empty-named header as an unknown mark and never guesses a grade.
+  under an empty-named header as an unknown mark. One case it cannot catch: a
+  higher grade that copied as the bare `Forgemark` would be read as plain. The
+  sword does not show that the other two grades do not copy bare.
 - **The same Bloodmark forged** (measured, the same amulet, 2026-12-22,
   `fixtures/real/amulets-magic-bloodforged-advanced.txt`) is a fractured
   suffix with a name of its own: `{ Fractured Suffix Modifier "of Blood"

@@ -163,7 +163,8 @@ def _jewels(name: str, code: str, slugs) -> ItemClass:
 # `name` is the game's "Item Class:" text (the key M2 and M4 join on), `code`
 # poe2db's `opt.ItemClassesCode` for the class, in the roadmap's order. For the
 # seven classes 1.0 added (three shields, two swords, daggers, traps) the name
-# is poe2db's plural; what the game prints is not established.
+# is poe2db's plural; what the game prints is measured for Two Hand Swords
+# alone and not established for the other six.
 CLASS_TABLE = (
     _armour("Gloves", "Gloves", "Gloves", ARMOUR_SIX),
     _armour("Boots", "Boots", "Boots", ARMOUR_SIX),

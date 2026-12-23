@@ -768,8 +768,9 @@ of them fractured, so a craft can start from a bought base.
       is never offered while an add, a reveal, a certain removal or the
       recovery above is next, on an item with a fractured modifier, for a
       target the forge cannot give (a desecrated or essence-only one, or a
-      floor the item cannot reach), or where the route would not finish. It
-      never names a target that is already on the item at its floor.
+      floor the item cannot reach), or where the route would not finish, or
+      would finish but, planned afresh, begin with another step. It never
+      names a target that is already on the item at its floor.
     - **What it says.** The block **Mark a modifier as a last resort** names
       the modifier it would remove and the currency, the highest grade that
       fits and can become the target (`Eternal Gold turns +90(80-107) to
@@ -2924,7 +2925,9 @@ release already exists, only its assets are replaced.
   - **Greater and Perfect Forgemarks are read by an assumed wording**
     (since 1.0.5). How the game copies a plain and an Upgrading Forgemark
     is measured (the owner's sword, 2026-12-22); that the bare `Forgemark`
-    is the plain grade's is inferred from what it was forged into. `Greater
+    is the plain grade's is inferred from the sword's item level, 24: by our
+    reading of poe2db's minimums, a Greater Forgemark cannot be put on an
+    item below item level 35, nor a Perfect one below 50. `Greater
     Forgemark` and `Perfect Forgemark` are Craft of Exile 2's words, not
     seen in the game. If the game writes one in words the helper does not
     know, the grab is refused with the line. One case is not caught: a higher
@@ -3577,8 +3580,8 @@ Bloodforged modifier can be a target, and every cost reads as one amount.
   the chance the forge gives the target and, with *Show average cost* on, the
   cost with and without it. Nothing is marked unless you press **Mark it and
   go on**, and a target already on the item at its chosen tier or better is
-  never offered. One below that tier counts as a modifier you do not want,
-  and can be.
+  never offered. A target below that tier counts as a modifier you do not
+  want, so the helper may offer to mark it.
 - **Every mark step warns that it is final**, and so does the forge step, in
   the warning colour. All of them say that forging finishes every mark at
   once, leaves each result fractured, and that nothing on the item can be

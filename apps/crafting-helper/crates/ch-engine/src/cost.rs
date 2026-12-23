@@ -416,8 +416,8 @@ pub struct Carried {
 
 impl Carried {
     /// The parts that are shown, by catalogue id, in the order Divine,
-    /// Chaos, Exalted: none is 0, and there is none at all below one
-    /// Exalted Orb.
+    /// Chaos, Exalted: none is 0, and there is none at all for an amount
+    /// that rounds to nothing (below half an Exalted Orb).
     pub fn shown(&self) -> Vec<(&'static str, u64)> {
         [
             (DIVINE_ORB, self.divine.unwrap_or(0)),

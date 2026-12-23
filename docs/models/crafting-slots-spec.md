@@ -1091,9 +1091,18 @@ line that names it:
 | the same with Komaki, Eldra or Sevira | a Bloodmark of that vial | the owner's reading, not measured |
 
 - That the bare wording is the plain grade's is inferred, not measured:
-  which currency was used was not said. The forge turned that mark into a
-  modifier of modifier level 16 in poe2db's data, and by the documented
-  minimums a Greater one gives none below 35, a Perfect one none below 50.
+  which currency was used was not said. The inference rests on the sword's
+  item level, 24. poe2db documents that a currency with a Minimum Modifier
+  Level cannot be used on an item whose item level is below it, and gives a
+  Greater Forgemark the minimum 35 and a Perfect one 50
+  (https://poe2db.tw/us/Minimum_Modifier_Level, fetched 2026-10-28 for the
+  rule, 2026-12-17 for the rule and the two marks), so neither could have been
+  put on this sword. That the rule holds for the currencies that place those
+  two marks is our reading. What the forge made of the mark, a modifier of
+  modifier level 16 in poe2db's data, does not tell the grades apart: a family
+  whose every reachable tier is below the minimum is excepted from it
+  (`currency-min-level`), and whether that carries to a Forgemark is not
+  established ("The forge's odds", below).
   The sword does not show that the other two grades do not copy bare: one
   that did would be read as plain, never as an unknown mark.
 - The mark replaces the modifier whole and keeps nothing of what it was. That

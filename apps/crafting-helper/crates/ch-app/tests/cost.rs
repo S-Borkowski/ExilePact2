@@ -593,10 +593,11 @@ fn cheap_hour(left_out: &[&str]) -> ch_app::Answer {
     feed_answer(markets)
 }
 
-/// A partial total whose counted part is below one Exalted Orb is a lower
-/// bound of an unknown cost, not a tiny one: `at least a fraction of 1
-/// Exalted`, never `at least less than 1 Exalted` (the cost spec's "At
-/// least"). A full total below one still reads `less than 1 Exalted`.
+/// A partial total whose counted part rounds to nothing (below half an
+/// Exalted Orb) is a lower bound of an unknown cost, not a tiny one: `at
+/// least a fraction of 1 Exalted`, never `at least less than 1 Exalted` (the
+/// cost spec's "At least"). A full total that rounds to nothing still reads
+/// `less than 1 Exalted`.
 #[test]
 fn a_partial_total_below_one_exalted_reads_at_least_a_fraction() {
     let tmp = tempfile::tempdir().unwrap();

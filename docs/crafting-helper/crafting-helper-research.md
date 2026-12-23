@@ -51,16 +51,17 @@ reads it again on every run.
   variants on armour pages and is absent or empty elsewhere; on a jewel page
   `baseitem.Code` is the jewel's own base name.
 - **Row groups kept.** Totals over the 56 pages: `normal` 7921 rows,
-  `essence` 1864, `desecrated` 870, `perfect_essence` 487, `liquid` 96
-  (jewel pages only; empty on every equipment page).
+  `essence` 1864, `desecrated` 870, `perfect_essence` 487, `bloodmark` 173
+  (on 41 of the 56 pages), `liquid` 96 (jewel pages only; empty on every
+  equipment page). `bloodmark` is new with 1.0 and kept since 1.0.5: the
+  Bloodforged modifiers a forged Bloodmark can become, written to the class
+  file's `bloodforged` list. A route can aim at one.
 - **Row groups counted and dropped.** Non-empty on some page, with their
   totals: `socketable` 4710, `bonded` 3675, `corrupted` 553,
-  `corruption_upgrade` 521, `berserking` 180, `bloodmark` 173, `marksman`
+  `corruption_upgrade` 521, `berserking` 180, `marksman`
   168, `soul` 147, `decay` 138, `destruction` 126, `chronomancy` 102,
   `breach_caster` 89, `breach_minion` 74, `breach_otherworldly` 36.
-  `bloodmark` is new with 1.0, on 41 of the 56 pages: what the Bloodmark
-  currencies set through the Forgemaster's Bench, not a modifier a route can
-  aim at. Empty on every page: `bestiary`, `crusader`,
+  Empty on every page: `bestiary`, `crusader`,
   `delve`, `eater`, `elder`, `enchant`, `graft_corrupted`, `haunted`,
   `hunter`, `incursion`, `infamous`, `master`, `redeemer`, `rotmother`,
   `scourgedown`, `scourgeup`, `searing`, `sentinel`, `shaper`, `synthesis`,
@@ -129,8 +130,9 @@ and the shipped files, offline.
   - the `Shields_*` pages answer 404. The class table names `Tower_Shields`,
     `Crest_Shields` and `Targes` in their place, and the four new weapon
     pages;
-  - the new row group `bloodmark` (173 rows on 41 pages) is neither kept nor
-    known. It is on the ignored list now, and counted;
+  - the new row group `bloodmark` (173 rows on 41 pages) was neither kept nor
+    known. It was put on the ignored list and counted, and is kept since
+    1.0.5 (the class file's `bloodforged` list);
   - two bases marked `[DNT-UNUSED]`, one on Staves and one on Targes, broke
     the rule that a name holds no bracket. They are not in the game, so they
     are dropped and counted in the page's `unused_bases`.
@@ -243,8 +245,8 @@ py -3 -m tools.crafting_helper.poe2db diff OLD NEW [--out FILE]
 - **`diff`** compares two data folders and prints, as Markdown, what changed
   per class: modifiers added, removed and moved to the other side, tier
   values, bases, and placeholder rows. The older folder may lack a class or a
-  field. Essences, liquid emotions and a base's level and implicits are not
-  compared.
+  field. Essences, liquid emotions, Bloodforged modifiers and a base's level
+  and implicits are not compared.
 
 The tool's fixture tests (`tests/test_crafting_helper_poe2db.py`) run on
 synthetic pages in the site's shape with invented modifier lines, an
@@ -270,7 +272,8 @@ variants, one per jewel base, the slug in kebab case: `ruby` …
 `time-lost-diamond`).
 `class` is the game's "Item Class:" text, the key the item parser and the
 blueprints join on; for the seven classes new in 1.0 it is poe2db's plural
-name, and what the game prints is not established.
+name. What the game prints is measured for one of them, `Two Hand Swords`
+(the owner's copied sword, 2026-12-22), and not established for the other six.
 
 **`classes/<class>.json`**: `schema`, `class`, `code` (poe2db's class code),
 `source_note`, then:
@@ -299,6 +302,13 @@ name, and what the game prints is not established.
   or null.
 - `liquid`: the essence shape without `group`, `perfect`, `alloy` and
   `removes`.
+- `bloodforged` (since 1.0.5): `{id, kind, name, ilvl, family, lines, values,
+  tags, variants}`, from the page's `bloodmark` rows; 90 modifiers on 20
+  classes, an empty list on the other eight. `kind` is always `suffix` and
+  `ilvl` 65; `extract` stops on a row that is anything else. `tags` are the
+  faction tags (`conquerors_..._mod`) of the row, at least one, and
+  `variants` the pages it appeared on. There are no tiers and no weight:
+  every row read shows poe2db's placeholder.
 
 **`catalogue-seen.json`**: `schema`, `source_note`, `fetched` (an ISO date),
 `pages` (each item list's URL and fetch date) and `names`, the item names the
@@ -576,8 +586,9 @@ Not established:
   at once.
 - **Whether the weights from before 1.0 still hold.** poe2db shows them
   unchanged beside 1.0's values.
-- **The text after "Item Class:"** for the seven new classes; poe2db's plural
-  names are used.
+- **The text after "Item Class:"** for six of the seven new classes; poe2db's
+  plural names are used. The seventh, `Two Hand Swords`, is measured (the
+  owner's copied sword, 2026-12-22).
 - **Base drop level.** Not on these pages; it would take one request per
   base. Only the required level ships.
 - **Unmatched essences.** Many essence entries match no modifier tier on
@@ -601,7 +612,8 @@ Negatives and rejected alternatives:
   page is labelled, not refused.
 - **A warning, not a refusal, for an unknown row group**: rejected, because a
   new group may be a new crafting mechanic; the developer adds it to the kept
-  or the ignored list. 1.0's `bloodmark` was one.
+  or the ignored list. 1.0's `bloodmark` was one: ignored at first, kept
+  since 1.0.5.
 - **An upper bound for a pool with a placeholder** ("at most X%"): rejected,
   because it is a number made from an unknown.
 - **Dropped groups.** Corruption outcomes (`corrupted`,

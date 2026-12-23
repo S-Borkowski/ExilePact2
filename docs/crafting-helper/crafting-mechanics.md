@@ -1718,9 +1718,15 @@ hand sword of the owner's, copied three times on 2026-12-22 (under
   (`two-hand-swords-magic-forgemarks-advanced.txt`). The physical damage
   prefix it replaced was gone at once, and the sword's damage fell with it.
   That this bare word is the plain grade's is inferred, not measured, since
-  which currency was used was not said: the forge turned it into a modifier
-  of modifier level 16 in poe2db's data, below the documented minimum of a
-  Greater (35) and of a Perfect one (50).
+  which currency was used was not said. The inference rests on the sword's
+  item level, 24: currency with a Minimum Modifier Level cannot be used on an
+  item whose item level is below it (§ "Minimum Modifier Level"), and a
+  Greater Forgemark's is 35, a Perfect one's 50. That the rule holds for the
+  currencies that place those marks is our reading. What the forge made of
+  the mark, a modifier of modifier level 16 in poe2db's data, does not tell
+  the grades apart: a modifier type the minimum would rule out entirely is
+  excepted from it, and whether that carries to a Forgemark is not
+  established.
 - So a Forgemark needs no Rare item, goes on a prefix or on a suffix, and two
   of different kinds sit together. A Forgemark on a Rare item, or on a
   desecrated or crafted modifier, has not been copied.
@@ -1732,6 +1738,8 @@ owner's decision, 2026-12-22; `forgemark-grade-wording`). They are the words
 of Craft of Exile 2's importer, two of whose four are confirmed by the sword
 and whose word for a Bloodmark, plain `Bloodmark`, is not what the game
 writes. The helper reports a mark in any other wording and never guesses it.
+A higher grade that copied as the bare `Forgemark` would be read as plain; the
+sword does not rule that out.
 
 One forge then finished both of the sword's marks
 (`two-hand-swords-magic-forgemarks-forged-advanced.txt`): the Forgemark became

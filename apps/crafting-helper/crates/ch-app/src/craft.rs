@@ -1171,8 +1171,10 @@ impl Craft {
     }
 
     /// While guiding, right after an outcome was kept: the `diag.log` line
-    /// of the offer it raised, or of the engine's refusal to say; `None`
-    /// when it raised none. Ids and the engine's words only.
+    /// of the offer it raised, of the engine's refusal to say, or of why a
+    /// last resort that is next is not offered (it has no usable route,
+    /// which is no fault); `None` when there is none to offer. Ids and the
+    /// engine's words only, which may name a modifier.
     pub(crate) fn offer_line(&self) -> Option<String> {
         let Mode::Guiding(g) = &self.mode else {
             return None;

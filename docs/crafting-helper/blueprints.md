@@ -729,7 +729,7 @@ since no mark goes on an item with a fractured modifier
   that target, and a miss ends the craft.
 
 **The last-resort mark** (since 1.0.5; the spec's § "The last-resort mark"
-and § "A Bloodforged target"). A mark as a last resort. On an ordinary modifier a Forgemark frees no
+and § "A Bloodforged target"). On an ordinary modifier a Forgemark frees no
 slot, so all it buys is the forge's random roll there. Two steps, directly
 before `forge`:
 

@@ -49,7 +49,8 @@ shapes are true. Texts the owner copies in the game go to `real/` instead
 | `rings-magic-unidentified.txt` | Rings, unidentified magic: the name line is the base type |
 
 The seven files of the classes new in patch 1.0 are constructed like the
-rest: no item of these classes has been copied from the game. Their base
+rest. Of these classes only a Two Hand Sword has been copied from the game
+(`real/two-hand-swords-magic-*.txt`). Their base
 names, affix names, tiers and ranges are poe2db's (`data/classes/`, fetched
 2026-12-17), so that they also join the data; their properties, requirements
 and rare names are invented, and their class strings are poe2db's plural
@@ -99,8 +100,12 @@ play; no copy of such an item is kept). The tests pin that a header with
 
 Measured from the owner's Magic Two Hand Sword, copied three times
 (2026-12-22, `real/two-hand-swords-magic-*.txt`): an Upgrading Forgemark on a
-suffix, then a plain Forgemark on the prefix beside it, then both forged. A
-Forgemark is an empty-named header over `Forgemark` or `Upgrading Forgemark`
+suffix, then a Forgemark of the bare wording on the prefix beside it, then both
+forged. That the bare wording is the plain grade's is inferred, not measured:
+which currency was used was not said, and the sword's item level, 24, is below
+the minimums of a Greater (35) and a Perfect one (50), under which, by our
+reading of poe2db, their currencies cannot be used. A Forgemark is an
+empty-named header over `Forgemark` or `Upgrading Forgemark`
 and ` — Unscalable Value`. The same texts mark a requirement entry
 `50 (augmented) Str`. Assumed, not measured: a Greater and a Perfect one
 read `Greater Forgemark` and `Perfect Forgemark` in the same form; no fixture

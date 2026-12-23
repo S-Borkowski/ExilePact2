@@ -71,7 +71,7 @@ The side is the modifier's `kind`; the line names no currency.
 
 | Words | Grade | Known as |
 |---|---|---|
-| `Forgemark` | plain | the copy is measured (the owner's sword, 2026-12-22, a prefix); that it is the plain grade's is inferred, since which currency was used was not said: it was forged into a modifier of a lower modifier level than the other two grades allow |
+| `Forgemark` | plain | the copy is measured (the owner's sword, 2026-12-22, a prefix); that it is the plain grade's is inferred, since which currency was used was not said: the sword is item level 24, and by our reading of poe2db's minimums a Greater one cannot be put on an item below item level 35, nor a Perfect one below 50 |
 | `Upgrading Forgemark` | Upgrading | measured (the same sword, a suffix); the text does not say which modifier it stands for |
 | `Greater Forgemark` | Greater | assumed, not measured (the owner's decision, 2026-12-22) |
 | `Perfect Forgemark` | Perfect | assumed, not measured (the same) |

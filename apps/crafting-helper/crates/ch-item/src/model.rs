@@ -308,8 +308,9 @@ pub struct ModLine {
 pub enum Forgemark {
     /// `Forgemark`: the line is measured. That it is the plain grade's is
     /// inferred, not measured: the owner did not say which currency was
-    /// used, and the modifier it was forged into is below the minimum
-    /// modifier level of the two higher grades.
+    /// used, and the sword's item level, 24, is below the minimum modifier
+    /// level of the two higher grades (35 and 50), under which, by our
+    /// reading of poe2db, their currencies cannot be used.
     Plain,
     /// `Greater Forgemark`: the wording is assumed, not measured.
     Greater,

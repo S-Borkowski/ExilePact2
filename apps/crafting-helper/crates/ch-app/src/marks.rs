@@ -72,7 +72,8 @@ pub const BLOODFORGED_NOTE: &str = "Each needs a Bloodmark: with every other tar
 /// After the engine's refusal of an item with a mark in a wording `ch-item`
 /// does not know, which quotes the line (1.0.5): what that means, and where
 /// to report it. The Greater and the Perfect Forgemark's wordings are
-/// assumed, so one that copies differently ends here.
+/// assumed, so one that copies in words `ch-item` does not know ends here;
+/// one that copied as the bare `Forgemark` would be read as plain instead.
 pub const UNKNOWN_MARK_REPORT: &str = "Nothing is planned on this item, because the helper would have to guess what the forge makes of it. Please report that line, so the helper can learn it: github.com/S-Borkowski/ExilePact2/issues";
 
 /// The offer raised by the last kept outcome, with the rest of the guide's
