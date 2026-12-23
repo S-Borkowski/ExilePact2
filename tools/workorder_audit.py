@@ -323,18 +323,21 @@ SHELL_TOOLS = {"Bash", "PowerShell"}
 EDIT_TOOLS = {"Edit", "Write"}
 
 # List prices, $ per million tokens: (input, output, cache read), as published
-# 2026-10 (the `claude-api` skill's model table). A cache write bills
+# 2026-12 (the `claude-api` skill's model table). A cache write bills
 # CACHE_WRITE_MULTIPLIER x input. These are for comparing roles and tiers with
 # each other, not an invoice: a subscription does not bill per token. Price is
 # why the tiers are where they are -- 92-99% of every role's tokens here are
-# cache reads, and Opus 5.5 reads cache at Sonnet 5's price.
+# cache reads. Sonnet 5.5 and 5.6 read cache at $0.10, half of Opus's price
+# (this table had Sonnet 5.5 at $0.20 until 2026-12-23).
 MODEL_PRICES = {
     # Fable 5.2 from the official pricing page, read 2026-11-11.
     "claude-fable-5-2": (8.0, 40.0, 0.20),
     "claude-fable-5-1": (10.0, 50.0, 0.25),
+    "claude-opus-5-6": (4.0, 20.0, 0.20),
     "claude-opus-5-5": (4.0, 20.0, 0.20),
     "claude-opus-5": (5.0, 25.0, 0.50),
-    "claude-sonnet-5-5": (2.0, 10.0, 0.20),
+    "claude-sonnet-5-6": (2.0, 10.0, 0.10),
+    "claude-sonnet-5-5": (2.0, 10.0, 0.10),
     "claude-sonnet-5": (2.0, 10.0, 0.20),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
     "claude-haiku-4-5-20251001": (1.0, 5.0, 0.10),
@@ -633,7 +636,7 @@ def split_effort_variant(agent_type: str) -> tuple:
     """(base agent type, effort) for a generated variant name, else
     (agent_type, None). The level is the name's, which since 2026-11-09 is
     a tier label rather than the effort itself where a variant names
-    another model (`planner-max` runs fable at high)."""
+    another model (`planner-max` ran fable at high until 2026-12-23)."""
     twin = FALLBACK_TWIN_RE.match(agent_type or "")
     if twin:
         agent_type = twin.group("primary")

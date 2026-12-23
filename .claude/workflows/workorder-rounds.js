@@ -27,12 +27,10 @@ export const meta = {
 //   checkoutRoot,                       // this session's `git rev-parse --show-toplevel`; carried into the result's
 //                                       // `record` so `workorder_record.py` resolves relative paths in this checkout
 //   goalExcerpt,                        // '## Goal' + '## Out of scope', pasted by the driver
-//   implementerModel,                   // unset (the default: the agent's pin, `implementer` opus, `implementer-medium` opus,
-//                                       // `implementer-xhigh` fable with its opus fallback) | 'fable' | 'opus' | 'sonnet', from step 0.5 triage;
-//                                       // a named model skips the fallback
-//                                       // since 2026-10-05: the owner's license no longer carries it
+//   implementerModel,                   // unset (the default: the agent's pin, opus for every implementer) | 'fable' | 'opus' | 'sonnet',
+//                                       // only when the owner asks for a run on another model
 //   implementerEffort,                  // 'high' (the default, `implementer`) | 'medium' (`implementer-medium`) | 'xhigh'
-//                                       // (`implementer-xhigh`, fable: the concurrency and unknown-mechanism rows), from
+//                                       // (`implementer-xhigh`: the concurrency and unknown-mechanism rows), from
 //                                       // step 0.5 triage. A patch round (2i) always runs `implementer-medium`
 //   round,                              // the round to start at (State's `round:`)
 //   reviewers: { '<name>': 'never' | 'clean' | 'blocking' },   // applicable reviewers and their last verdict
@@ -104,47 +102,12 @@ const underRoot = p => isAbsolutePath(p) ? p : `${REPO_ROOT.replace(/[\\/]+$/, '
 // that is never used (repoRoot absent) would change today's exact strings.
 const DELTA = `py -3 .claude/skills/workorder/round_delta.py`
 const DELTA_ROOT_ARG = REPO_ROOT ? ` --root "${REPO_ROOT}"` : ''
-// No reviewer's model is overridden: each runs on its own pin, so the fable
-// agents keep their opus fallback below (an explicit `model` skips it).
+// No reviewer's model is overridden: each runs on its own pin.
 const MODELS = {}
-// Model fallback. Each fable-pinned agent has a generated `<name>-opus` twin
-// at an opus tier (owner, 2026-11-09, 2026-11-10 and 2026-11-23). A spawn whose error says its model is unavailable is re-run
-// once as that twin; any other thrown failure is thrown as before.
-// The Workflow API's `agent()` does not throw on a terminal API error such as
-// an unavailable model: it returns null, with no reason attached (PR #58
-// review). A null is therefore also re-run once as the twin, and logged. That
-// is deliberate: a null cannot be told apart from a user's skip or a death
-// mid-task, and the alternative is a fallback that never fires. The twin's
-// own null is returned as before, so the caller still ends AGENT-FAILED.
-// The fable-pinned agents: since 2026-11-23 only the planners, the hard-row
-// implementer and `consultant-max` (the owner's Fable quota; see
-// .claude/skills/workorder/model-tiers.md). The opus and sonnet agents have
-// no twin and never fall back.
-const FALLBACK_TWIN = Object.fromEntries([
-  'planner', 'planner-xhigh', 'planner-max',
-  'implementer-xhigh',
-  'consultant-max',
-].map(name => [name, `${name}-opus`]))
-// Only an error that says the model itself cannot be used: naming the model
-// is not enough (`claude-fable-5-2: overloaded` is a failure, not
-// unavailability), and the two halves must sit in one clause.
-const MODEL_UNAVAILABLE = /\bmodel\b[^.;\n]{0,80}?\b(?:unavailable|not available|not found|not allowed|not supported|no access|access denied|permission denied|not entitled)\b|\b(?:unavailable|not available|not found|not allowed|not supported|no access|access denied|permission denied|not entitled)\b[^.;\n]{0,80}?\bmodel\b/i
-const runAgent = async (prompt, opts) => {
-  const twin = opts && !opts.model && FALLBACK_TWIN[opts.agentType]
-  if (!twin) return agent(prompt, opts)
-  let why
-  try {
-    const out = await agent(prompt, opts)
-    if (out !== null && out !== undefined) return out
-    why = 'returned nothing (a terminal API error such as an unavailable model, or a skip)'
-  } catch (e) {
-    why = String((e && e.message) || e)
-    if (!MODEL_UNAVAILABLE.test(why)) throw e
-    why = `could not start (${why.slice(0, 200)})`
-  }
-  log(`${opts.label}: ${opts.agentType} ${why}; re-running once as ${twin}`)
-  return agent(prompt, { ...opts, agentType: twin })
-}
+// No model fallback since 2026-12-23: every phase agent runs opus or haiku,
+// and the `-opus` twins that covered an unavailable fable went with it (see
+// .claude/skills/workorder/model-tiers.md). A null or a throw from `agent()`
+// is handled by its caller, which ends the round AGENT-FAILED.
 
 // Hook/installer source (any file whose name says hook, install or probe) and
 // a recorded research finding: the paths instrument-blindness-reviewer owns,
@@ -510,8 +473,7 @@ if (!SLUG || !A.planPath || !A.contextPath || !A.goalExcerpt || !A.reviewers) {
 // a transcript records no effort, so `implementer-medium` (generated by
 // `tools/sync_agent_tooling.py` from implementer.md's `effort-variants:`) is
 // the one spelling that both runs at medium and shows in the audit.
-// `xhigh` names the hard-triage-row implementer, which runs fable at medium
-// (its name follows `planner-xhigh`, the same rows' planner), not xhigh effort.
+// `xhigh` names the hard-triage-row implementer.
 const IMPLEMENTER_BY_EFFORT = { high: 'implementer', medium: 'implementer-medium', xhigh: 'implementer-xhigh' }
 const IMPLEMENTER_MODELS = ['fable', 'opus', 'sonnet']
 if (A.implementerModel !== undefined && !IMPLEMENTER_MODELS.includes(A.implementerModel)) {
@@ -1301,7 +1263,7 @@ async function runItems(n) {
   const tokenStart = (typeof budget !== 'undefined' && budget && budget.spent) ? budget.spent() : 0
   const overCeiling = () => agents >= MAX_AGENTS ||
     !!(A.tokenCeiling && typeof budget !== 'undefined' && budget && budget.spent && budget.spent() - tokenStart >= A.tokenCeiling)
-  const spawn = (prompt, opts) => { agents++; return runAgent(prompt, opts) }
+  const spawn = (prompt, opts) => { agents++; return agent(prompt, opts) }
 
   const snap = await spawn(
     `Run exactly: ${DELTA} snapshot ${SLUG} ${n}${DELTA_ROOT_ARG}  — then report its exit code and output. ` +
@@ -1889,14 +1851,14 @@ async function runRounds() {
       // 2h, 2m: the lanes cannot each take the round's snapshot -- they would
       // race on one file, and a lane's edits must not be in it -- so one haiku
       // agent still takes it before they start; the join reports the delta.
-      snap = await runAgent(
+      snap = await agent(
         `Run exactly: ${DELTA} snapshot ${SLUG} ${n}${DELTA_ROOT_ARG}  — then report its exit code and output. ` +
         `Then run exactly: ${DELTA} heads ${SLUG} ${n}${DELTA_ROOT_ARG}  — report its exit code (3 if either command exited 3) and each printed line, split into repo and sha at the first tab, as heads: [{repo, sha}]. ` +
         `The snapshot command's \`taken_utc: <time>\` line, if it printed one, goes in taken_utc verbatim. Edit nothing.`,
         { label: `snapshot:r${n}`, phase: 'Record', model: 'haiku', effort: 'low', schema: SNAPSHOT_SCHEMA })
       setRoundStarted(snap)
       // 2h: every lane at once, then -- only if all of them are done -- the join.
-      const laneResults = await parallel(LANES.map(lane => () => runAgent(lanePrompt(n, lane), implOpts(`implementer:${lane.name}:r${n}`, LANE_SCHEMA))))
+      const laneResults = await parallel(LANES.map(lane => () => agent(lanePrompt(n, lane), implOpts(`implementer:${lane.name}:r${n}`, LANE_SCHEMA))))
       const lanes = LANES.map((lane, i) => laneResults[i] ? { ...laneResults[i], name: lane.name } : { name: lane.name, verdict: null })
       const silent = lanes.filter(l => !l.verdict)
       if (silent.length) return { outcome: 'AGENT-FAILED', round: n, detail: silent.map(l => `lane ${l.name} returned nothing`).join('; '), lanes, rounds }
@@ -1905,17 +1867,17 @@ async function runRounds() {
         record(n, laneBlock(n, outcome, lanes), `round: ${n}\nphase: blocked`, { replan: outcome === 'PLAN-DEFECT' })
         return { outcome, round: n, lanes, rounds }
       }
-      impl = await runAgent(joinPrompt(n, lanes), implOpts(`implementer:join:r${n}`, IMPL_SCHEMA))
+      impl = await agent(joinPrompt(n, lanes), implOpts(`implementer:join:r${n}`, IMPL_SCHEMA))
       if (!impl) return { outcome: 'AGENT-FAILED', round: n, detail: 'the join implementer returned nothing', lanes, rounds }
     } else if (isPatch) {
       // Labelled apart from `implementer:<lane>:r<n>` so the audit never reads a patch as a lane.
       // Medium effort: the fixes are written out already, so the work is
       // applying them, and `round_delta.py size` measures afterwards whether it
       // stayed that small.
-      impl = await runAgent(patchPrompt(n, patchFindings), implOpts(`patch-implementer:r${n}`, IMPL_SCHEMA, PATCH_IMPLEMENTER))
+      impl = await agent(patchPrompt(n, patchFindings), implOpts(`patch-implementer:r${n}`, IMPL_SCHEMA, PATCH_IMPLEMENTER))
       if (!impl) return { outcome: 'AGENT-FAILED', round: n, detail: 'patch implementer returned nothing', rounds }
     } else {
-      impl = await runAgent(implPrompt(n), implOpts(`implementer:r${n}`, IMPL_SCHEMA))
+      impl = await agent(implPrompt(n), implOpts(`implementer:r${n}`, IMPL_SCHEMA))
       if (!impl) return { outcome: 'AGENT-FAILED', round: n, detail: 'implementer returned nothing', rounds }
     }
     // 2m: the round's snapshot is the first attempt's, kept across an
@@ -1939,8 +1901,8 @@ async function runRounds() {
         amendment = { amended: am.confirmed, why: am.why, verdict: am.verdict }
         if (am.confirmed) {
           impl = isPatch
-            ? await runAgent(patchPrompt(n, patchFindings, true), implOpts(`patch-implementer:r${n}`, IMPL_SCHEMA, PATCH_IMPLEMENTER))
-            : await runAgent(implPrompt(n, true), implOpts(`implementer:r${n}`, IMPL_SCHEMA))
+            ? await agent(patchPrompt(n, patchFindings, true), implOpts(`patch-implementer:r${n}`, IMPL_SCHEMA, PATCH_IMPLEMENTER))
+            : await agent(implPrompt(n, true), implOpts(`implementer:r${n}`, IMPL_SCHEMA))
           if (!impl) return { outcome: 'AGENT-FAILED', round: n, detail: 'the implementer re-run after an amendment returned nothing', amendment, rounds }
           if (impl.verdict === 'PLAN-DEFECT') amendment.why = 'PLAN-DEFECT again after its amendment in this launch, with no IMPL-DONE between'
         }
@@ -2012,9 +1974,9 @@ async function runRounds() {
     // edit the tree this verifier is reading. Streaming findings into fixes is
     // the driver's procedure outside a round (SKILL.md "Spend each check once").
     const results = await parallel([
-      () => nothingChanged ? Promise.resolve(lastVerifier) : runAgent(`Workorder: ${A.planPath}. Run its acceptance criteria and report what they printed.${reach ? verifierCriteriaNote(reach.extra + reuseArg(impl)) + VERIFIER_REACH_NOTE : (reuseArg(impl) ? verifierCriteriaNote(' --dev' + reuseArg(impl)) + VERIFIER_DEV_NOTE : devCriteriaNote())}${reuseArg(impl) ? VERIFIER_REUSE_NOTE : ''}${VERIFIER_CONTEXT_NOTE}`,
+      () => nothingChanged ? Promise.resolve(lastVerifier) : agent(`Workorder: ${A.planPath}. Run its acceptance criteria and report what they printed.${reach ? verifierCriteriaNote(reach.extra + reuseArg(impl)) + VERIFIER_REACH_NOTE : (reuseArg(impl) ? verifierCriteriaNote(' --dev' + reuseArg(impl)) + VERIFIER_DEV_NOTE : devCriteriaNote())}${reuseArg(impl) ? VERIFIER_REUSE_NOTE : ''}${VERIFIER_CONTEXT_NOTE}`,
         { label: `verifier:r${n}`, phase: 'Verify', agentType: 'verifier', schema: VERIFIER_SCHEMA }),
-      ...toRun.map(name => () => runAgent(
+      ...toRun.map(name => () => agent(
         reviewerPrompt(name, scope(name),
           reviewerState[name] === 'blocking' ? priorNote(lastFindings[name], emptyDelta ? 'This is the finding the implementer disputes.' : PRIOR_ASK) + nothingChangedNote : ''),
         { label: `${name}:r${n}`, phase: 'Verify', agentType: name, model: MODELS[name], schema: REVIEW_SCHEMA })
@@ -2088,9 +2050,9 @@ async function runFinalGate(n) {
   const scopeText = base ? `Read the whole change since this workorder began. ${wholeChangeScope(base)}` : `${HEADS_UNKNOWN} Read the whole change: ${diffCommands}`
   log(`final gate ${n}: full verifier; reviewers ${toRun.join(', ') || 'none'}; not run: ${skipped.join(', ') || 'none'}${bp ? `; branch ${bp.length} paths` : '; branch paths unknown'}`)
   const results = await parallel([
-    () => runAgent(`Workorder: ${A.planPath}. This is the final gate before the pull request: run its acceptance criteria, the full set, and report what they printed.${VERIFIER_CRITERIA_NOTE}${VERIFIER_CONTEXT_NOTE}`,
+    () => agent(`Workorder: ${A.planPath}. This is the final gate before the pull request: run its acceptance criteria, the full set, and report what they printed.${VERIFIER_CRITERIA_NOTE}${VERIFIER_CONTEXT_NOTE}`,
       { label: `verifier:final:r${n}`, phase: 'Verify', agentType: 'verifier', schema: VERIFIER_SCHEMA }),
-    ...toRun.map(name => () => runAgent(
+    ...toRun.map(name => () => agent(
       reviewerPrompt(name, scopeText, reviewerState[name] === 'blocking' ? priorNote(lastFindings[name], PRIOR_ASK) : ''),
       { label: `${name}:final:r${n}`, phase: 'Verify', agentType: name, model: MODELS[name], schema: REVIEW_SCHEMA })
       .then(r => ({ name, r }))),

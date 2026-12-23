@@ -1609,3 +1609,46 @@ launching.
 
 Not measured: how long the same work would take as rounds, or as items cut
 around the shared data file.
+
+## Opus 5.6 replaces Fable (2026-12-23)
+
+The owner, 2026-12-23, asked to update `/workorder` for the new models and,
+shown the numbers, chose to drop Fable. Opus 5.6 and Sonnet 5.6 were released
+on 2026-12-21 at the 5.5 prices. Artificial Analysis Intelligence Index v5.1,
+read that day from the data behind its model pages (Intelligence Index /
+Engineering score / cost per task):
+
+| Effort | Opus 5.6 | Fable 5.2 | Sonnet 5.6 | Haiku 5.5 |
+|---|---|---|---|---|
+| max | 64.8 / 69.3 / $11.56 | 61.6 / 68.4 / $32.63 | 59.1 / 63.4 / $7.89 | 34.1 / 38.8 / $2.28 |
+| xhigh | 62.0 / 66.9 / $3.48 | 59.0 / 66.1 / $18.26 | 57.4 / 61.5 / $2.83 | 31.2 / 36.1 / $1.33 |
+| high | 61.2 / 65.9 / $2.20 | 58.1 / 65.0 / $11.00 | 54.2 / 58.7 / $1.42 | 26.3 / 32.2 / $0.84 |
+| medium | 58.9 / 64.1 / $1.62 | 53.5 / 61.3 / $4.61 | 49.1 / 53.7 / $0.74 | 22.1 / 29.0 / $0.46 |
+| low | 58.7 / 63.7 / $1.44 | 50.6 / 57.8 / $3.74 | 45.9 / 50.6 / $0.56 | 17.2 / 24.9 / $0.18 |
+
+What changed: `planner` fable/medium → opus/high, `planner-xhigh` fable/high
+→ opus/xhigh, `planner-max` and `consultant-max` fable/high → opus/max,
+`implementer-xhigh` fable/medium → opus/xhigh. The five `-opus` twins and the
+workflow's re-run onto them are deleted. The other roles keep their tier and
+got Opus 5.6 through the `opus` alias.
+
+Corrected at the same time: `MODEL_PRICES` priced Sonnet 5.5 cache reads at
+$0.20; the published price is $0.10. Cost comparisons above that put Sonnet's
+cache reads level with Opus's overstate Sonnet by up to 2x on this pipeline's
+cache-heavy tokens. `claude-opus-5-6` and `claude-sonnet-5-6` were unpriced
+and now have rows.
+
+Not measured: rounds and tokens per role on the new tiers, and whether the
+R8/R9 budgets, set on Opus 5 and 5.5, still fit. The reasoning is in
+`.claude/skills/workorder/model-tiers.md` § "Opus 5.6 replaces Fable".
+
+## Sonnet 5.6 on the checklist reviewers (2026-12-23)
+
+`docs-sync-reviewer` and `decompile-output-guard`: opus/medium →
+sonnet/medium. Seven past docs reviews that had blocked were replayed on
+Sonnet 5.6, and the four it did not match also on Opus 5.6: on those four each
+model missed two problems outright, at $1.73 against $4.01. Both caught both
+invented listings given to the decompile guard. The case table, the one case
+where Opus was better, and the roles left alone are in
+`.claude/skills/workorder/model-tiers.md` § "Sonnet 5.6 on the checklist
+reviewers".

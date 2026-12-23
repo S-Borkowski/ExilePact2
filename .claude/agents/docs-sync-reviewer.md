@@ -2,7 +2,7 @@
 name: docs-sync-reviewer
 description: Finds documentation a change has invalidated but not updated — a mod's own guide, README files, docs/, and release notes. Use before any commit or PR that changes a feature, workflow, command, dependency or architecture. This is the rule whose violation caused CLAUDE.md to exist.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: sonnet
 effort: medium
 color: cyan
 omitClaudeMd: true

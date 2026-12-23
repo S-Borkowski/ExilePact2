@@ -628,7 +628,7 @@ test('the verifier is handed the criteria extraction, not left to read the plan 
   assert.match(prompts['verifier:r0'], /do not Read the plan whole/)
 })
 
-test('the implementer runs on its own pin (opus; fable on a hard triage row) unless triage names a model', async () => {
+test('the implementer runs on its own pin unless triage names a model', async () => {
   const models = {}
   await run({ ...BASE, implementerModel: undefined }, (label, prompt, opts) => { models[label] = opts && opts.model; return standard()(label) })
   assert.equal(models['implementer:r0'], undefined, 'no override: `implementer` runs on its frontmatter pin')
@@ -636,8 +636,7 @@ test('the implementer runs on its own pin (opus; fable on a hard triage row) unl
   assert.equal(models['implementer:r0'], 'opus')
 })
 
-// Owner, 2026-11-23: a hard triage row runs `implementer-xhigh` (fable/medium);
-// every other implementer runs opus.
+// A hard triage row runs `implementer-xhigh`.
 test('implementerEffort xhigh spawns implementer-xhigh; the default spawns implementer', async () => {
   for (const [effort, expected] of [[undefined, 'implementer'], ['xhigh', 'implementer-xhigh'], ['medium', 'implementer-medium']]) {
     const types = {}
@@ -646,65 +645,21 @@ test('implementerEffort xhigh spawns implementer-xhigh; the default spawns imple
   }
 })
 
-// Owner, 2026-11-09: the fable-pinned agents fall back to their `-opus` twin
-// when fable is unavailable, and only then. Since 2026-11-23 the default
-// implementer is opus and has no twin; `implementer-xhigh` is the fable one.
-const XHIGH = { ...BASE, implementerModel: undefined, implementerEffort: 'xhigh' }
-test('fallback: a fable spawn that fails for its model re-runs once as the -opus twin', async () => {
-  const seen = []
-  const reply = (label, prompt, opts) => {
-    seen.push(`${label}=${opts.agentType}`)
-    if (opts.agentType === 'implementer-xhigh') throw new Error('model claude-fable-5-2 is not available on this plan')
-    return standard()(label)
-  }
-  const { result } = await run(XHIGH, reply)
-  assert.equal(result.outcome, 'PASS')
-  assert.deepEqual(seen.filter(s => s.startsWith('implementer:r0')), ['implementer:r0=implementer-xhigh', 'implementer:r0=implementer-xhigh-opus'])
-})
-
-// PR #58 review: the real `agent()` returns null on a terminal API error (an
-// unavailable model among them) instead of throwing, so a null must also
-// reach the twin -- once, and only for an agent that has one.
-test('fallback: a fable spawn that returns null re-runs once as the -opus twin', async () => {
-  const seen = []
-  const reply = (label, prompt, opts) => {
-    seen.push(`${label}=${opts.agentType}`)
-    if (opts.agentType === 'implementer-xhigh') return null
-    return standard()(label)
-  }
-  const { result } = await run(XHIGH, reply)
-  assert.equal(result.outcome, 'PASS')
-  assert.deepEqual(seen.filter(s => s.startsWith('implementer:r0')), ['implementer:r0=implementer-xhigh', 'implementer:r0=implementer-xhigh-opus'])
-})
-
-test('fallback: a null twin is not retried again, and an opus pin or a named model never falls back on null', async () => {
-  for (const [args, expected] of [[XHIGH, ['implementer-xhigh', 'implementer-xhigh-opus']],
-    [{ ...XHIGH, implementerModel: 'opus' }, ['implementer-xhigh']],
-    [{ ...BASE, implementerModel: undefined }, ['implementer']]]) {
-    const types = []
-    const reply = (label, prompt, opts) => {
-      if (label === 'implementer:r0') { types.push(opts.agentType); return null }
-      return standard()(label)
+// Until 2026-12-23 a fable spawn that failed for its model re-ran as an
+// `-opus` twin. Every agent is on opus or haiku now and the twins are gone,
+// so a failed spawn must never be re-run under a name that does not exist.
+test('a failed spawn is not re-run as another agent, whether it returns null or throws', async () => {
+  for (const effort of ['high', 'medium', 'xhigh']) {
+    for (const fail of [() => null, () => { throw new Error('model claude-opus-5-6 is not available on this plan') }]) {
+      const types = []
+      const reply = (label, prompt, opts) => {
+        if (label === 'implementer:r0') { types.push(opts.agentType); return fail() }
+        return standard()(label)
+      }
+      const got = await run({ ...BASE, implementerModel: undefined, implementerEffort: effort }, reply).catch(() => null)
+      if (got) assert.equal(got.result.outcome, 'AGENT-FAILED')
+      assert.equal(types.length, 1, `${effort}: ${types}`)
     }
-    const { result } = await run(args, reply)
-    assert.equal(result.outcome, 'AGENT-FAILED', JSON.stringify(args))
-    assert.deepEqual(types, expected, JSON.stringify(args))
-  }
-})
-
-test('fallback: any other failure is not retried, and a named model never falls back', async () => {
-  for (const [args, err] of [[XHIGH, 'tool crashed'],
-    // Naming the model is not unavailability: an overload or a timeout is a failure.
-    [XHIGH, 'API error from claude-fable-5-2: overloaded'],
-    [XHIGH, 'claude-fable-5-2 request timed out'],
-    [{ ...XHIGH, implementerModel: 'opus' }, 'fable unavailable']]) {
-    const types = []
-    const reply = (label, prompt, opts) => {
-      if (label === 'implementer:r0') { types.push(opts.agentType); throw new Error(err) }
-      return standard()(label)
-    }
-    await run(args, reply).catch(() => null)
-    assert.deepEqual(types, ['implementer-xhigh'], JSON.stringify(args))
   }
 })
 

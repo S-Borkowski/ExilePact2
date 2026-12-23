@@ -91,32 +91,22 @@ class TestDerivedCopiesAreCurrent(unittest.TestCase):
             self.assertNotIn("effort-variants", fields, path.name)
             self.assertNotIn("fallback", fields, path.name)
 
-    def test_the_owners_fable_tiers_and_their_opus_fallbacks(self):
-        """Owner, 2026-11-23: only the planners, the hard-row implementer and
-        `consultant-max` stay on fable (about a quarter of the measured fable
-        spawns), each with an opus twin; the rest run opus without one."""
-        # Owner, 2026-11-10: tiers read off the Artificial Analysis
-        # Engineering Index against cost per task. 2026-11-23: the Fable
-        # allowance ran out mid-workorder, so the high-volume roles left it.
+    def test_the_owners_tiers_and_no_fable(self):
+        """Owner, 2026-12-23: Fable leaves the pipeline, because Opus 5.6
+        scores above it at every effort for less a task (model-tiers.md
+        § "Opus 5.6 replaces Fable"); with it go the `-opus` twins."""
         want = {
-            "planner": ("fable", "medium"), "planner-opus": ("opus", "high"),
-            "planner-medium": ("opus", "medium"),
-            "planner-xhigh": ("fable", "high"), "planner-xhigh-opus": ("opus", "xhigh"),
-            "planner-max": ("fable", "high"), "planner-max-opus": ("opus", "xhigh"),
-            "implementer": ("opus", "high"),
-            "implementer-xhigh": ("fable", "medium"), "implementer-xhigh-opus": ("opus", "high"),
-            "implementer-medium": ("opus", "medium"),
-            "consultant": ("opus", "xhigh"),
-            "consultant-max": ("fable", "high"), "consultant-max-opus": ("opus", "xhigh"),
+            "planner": ("opus", "high"), "planner-medium": ("opus", "medium"),
+            "planner-xhigh": ("opus", "xhigh"), "planner-max": ("opus", "max"),
+            "implementer": ("opus", "high"), "implementer-medium": ("opus", "medium"),
+            "implementer-xhigh": ("opus", "xhigh"),
+            "consultant": ("opus", "xhigh"), "consultant-max": ("opus", "max"),
             "instrument-blindness-reviewer": ("opus", "high"),
-            "docs-sync-reviewer": ("opus", "medium"), "decompile-output-guard": ("opus", "medium"),
+            "docs-sync-reviewer": ("sonnet", "medium"), "decompile-output-guard": ("sonnet", "medium"),
             "live-operator": ("opus", "medium"),
             "verifier": ("haiku", "medium"), "scribe": ("haiku", "low"),
         }
-        for name in ("planner-medium", "implementer", "implementer-medium", "consultant",
-                     "instrument-blindness-reviewer", "docs-sync-reviewer", "decompile-output-guard",
-                     "live-operator", "verifier", "scribe"):
-            self.assertFalse((sync.CLAUDE_AGENTS / f"{name}-opus.md").exists(), f"{name} is not on fable: no twin")
+        self.assertEqual(sorted(p.stem for p in sync.CLAUDE_AGENTS.glob("*.md")), sorted(want), "every agent's tier is listed here")
         for name, tier in want.items():
             fields, _ = sync.parse_frontmatter((sync.CLAUDE_AGENTS / f"{name}.md").read_text(encoding="utf-8"))
             self.assertEqual((fields["model"], fields["effort"]), tier, name)
@@ -275,22 +265,20 @@ class TestTheCheckerItself(unittest.TestCase):
 
     def test_hand_edited_effort_variant_is_caught(self):
         variant = self.tmp / ".claude" / "agents" / "planner-max.md"
-        variant.write_text(variant.read_text(encoding="utf-8").replace("model: fable", "model: opus"), encoding="utf-8")
+        variant.write_text(variant.read_text(encoding="utf-8").replace("model: opus", "model: sonnet"), encoding="utf-8")
         rc, out = run_check()
         self.assertEqual(rc, 1)
         self.assertIn("planner-max.md", out)
 
     def test_dropped_effort_variant_is_caught_and_removed(self):
         src = self.tmp / ".claude" / "agents" / "consultant.md"
-        src.write_text(src.read_text(encoding="utf-8").replace("effort-variants: max=fable/high|opus/xhigh\n", ""), encoding="utf-8")
+        src.write_text(src.read_text(encoding="utf-8").replace("effort-variants: max\n", ""), encoding="utf-8")
         rc, out = run_check()
         self.assertEqual(rc, 1)
         self.assertIn("consultant-max.md", out)
-        self.assertIn("consultant-max-opus.md", out)
         with redirect_stdout(io.StringIO()):
             sync.main([])
         self.assertFalse((self.tmp / ".claude" / "agents" / "consultant-max.md").exists())
-        self.assertFalse((self.tmp / ".claude" / "agents" / "consultant-max-opus.md").exists())
         self.assertFalse((self.tmp / ".codex" / "agents" / "consultant-max.toml").exists())
         self.assertEqual(run_check()[0], 0)
 
