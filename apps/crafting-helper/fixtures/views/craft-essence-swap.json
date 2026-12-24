@@ -1928,7 +1928,7 @@
               "outcomes": [],
               "reach": null,
               "risk": null,
-              "survival": "The unrevealed desecrated suffix survives the swap 1 in 2 (each modifier it may take equally likely; owner-stated, not established). If it stays, Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold and Chaos Resistances (suffix). If it goes, Orb of Annulment with Omen of Dextral Annulment to remove +10(9-12) to Dexterity; it takes one modifier at random, so it spares #% increased Mana Regeneration Rate 1 in 2; if it takes it, the route re-plans when the item is read again.",
+              "survival": "The unrevealed desecrated suffix survives the swap 1 in 2 (each modifier it may take equally likely: not established; that it can take this one: simulator (Craft of Exile 2), not measured in game, tried with Essence of Hysteria and Swift Alloy). If it stays, Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold and Chaos Resistances (suffix). If it goes, Orb of Annulment with Omen of Dextral Annulment to remove +10(9-12) to Dexterity; it takes one modifier at random, so it spares #% increased Mana Regeneration Rate 1 in 2; if it takes it, the route re-plans when the item is read again.",
               "targets": [
                 "#% increased Mana Regeneration Rate"
               ],

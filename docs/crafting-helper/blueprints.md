@@ -594,8 +594,8 @@ the target, and a swap whose removal is certain counts as a certain
 removal above. The engine's `tests/rules.rs` pins the rule over test
 blueprints; since 0.2.0 the shipped `fractured-essence-swap` takes one
 (`tests/essence_swap.rs`). When the removal may take an unrevealed
-desecrated modifier (owner-stated; since 2026-12-24 the simulator does it
-too, not measured in game), the step also
+desecrated modifier (simulator (Craft of Exile 2), not measured in game,
+tried with Essence of Hysteria and Swift Alloy), the step also
 carries that modifier's survival, (n-1) in n over the n modifiers the
 removal may take, and the step the route takes next if it stays and if it
 goes (spec, "The essence swap and an unrevealed modifier"). Its
@@ -690,7 +690,9 @@ refused outside state order:
   with nothing its removal may take. This step leaves an unrevealed modifier
   alone, on every blueprint and whichever target it waits for: the swap does
   not fit where its removal has only one to take, nor with an omen that would
-  keep the removal to a side with one. With the omen blocked, or on a step
+  keep the removal to a side with one. Beside another modifier the plain swap
+  may still take it; an essence's or alloy's step says so, with its chance of
+  surviving. With the omen blocked, or on a step
   that lists the plain alternative alone, the route is the one from before.
   Since 1.0.7 it also places a target only an essence or an alloy adds, and
   while one is missing the crafted place is kept for it: the step aims at

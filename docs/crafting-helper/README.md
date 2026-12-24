@@ -437,7 +437,10 @@ start from a bought base.
       plain swap is planned as before. Blocking the omen gives the route from
       before, too. No swap is planned, with or without the omen, where all it
       could remove is an unrevealed modifier: you paid for that one and have
-      yet to reveal it. A currency is aimed only where the modifier data pairs
+      yet to reveal it. With something else to take as well, the plain swap
+      may still be planned and may take the unrevealed one: an essence's or
+      alloy's step then names both, and its **Survival** line gives the
+      chance. A currency is aimed only where the modifier data pairs
       it with the target's tier, and the data pairs the two only when their
       value ranges are equal. The Celestial Alloy adds a hybrid modifier,
       maximum Mana with one level of all Spell Skills, that no Staff or Wand
@@ -637,7 +640,8 @@ start from a bought base.
     1 in 2; if it takes it, the route re-plans when the item is read
     again.` After the annulment the route desecrates the last target on
     that side with its Necromancy omen and reveals it (Known
-    limitations).
+    limitations). Since 1.0.7 an alloy's step names what it can remove and
+    carries the Survival line in the same way.
 
     **Target choices respect the item's prefix and suffix limits** (since
     0.1.2, issue #32). The limit is the item's as a rare, read from the
@@ -3048,8 +3052,10 @@ release already exists, only its assets are replaced.
     what community guides and the owner say, not established and not
     measured (that it never takes a fractured one is documented since
     1.0); that the
-    removal may take an unrevealed desecrated modifier is the owner's
-    statement alone. The Survival line's chance and the annulment's
+    removal may take an unrevealed desecrated modifier is a result for
+    Essence of Hysteria and Swift Alloy (simulator (Craft of Exile 2), not
+    measured in game) and is taken to hold for the other essences and
+    alloys. The Survival line's chance and the annulment's
     chance of sparing the essence's modifier rest on them. Since 1.0.2
     the route also aims a Perfect essence (or another essence) at its own
     modifier, a target only that essence adds (below). What the route plans
@@ -3955,10 +3961,13 @@ the helper now looks for an omen that sends the removal to the other side.
   named. Where each side has a modifier you want that could go, no omen makes
   it safe and the plan is the one from before. If you do not have the omen,
   block it and you get the old route. Liquid emotions are not affected.
-- **Your unrevealed modifier is left alone.** After a bone, the general
+- **Your unrevealed modifier is looked after.** After a bone, the general
   routes no longer name an essence or alloy that could only remove the
   modifier you have yet to reveal, nor an omen that sends the removal to its
-  side.
+  side. Where a modifier you do not want could go instead, the swap may still
+  be named, and it can take the unrevealed one. The step then says so, for an
+  alloy as for an essence: it names what can go, and its **Survival** line
+  gives the chance that the unrevealed one stays and what to do either way.
 - **Fractured essence swap** can use the other side's omen too, when it adds a
   lost essence modifier back and its own side holds only modifiers you want.
 - **An alloy's modifier can be a target.** The modifiers only an alloy adds

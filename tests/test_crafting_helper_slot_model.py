@@ -2410,6 +2410,43 @@ class SwapBesideAnUnrevealed(unittest.TestCase):
         st, choice = self.swap(self.ring(["a"], self.REGEN))
         self.assertEqual((sm.swap_safe_side(st), choice.omens), ("prefix", [SIN_CRY]))
 
+    def test_a_pasted_unrevealed_modifier_waits_for_the_desecrations_target(self):
+        # the engine's `mark_waiting`: tied with the bindings, to the target
+        # a desecration step is bound to when it belongs on that side
+        def tied(c, bp_id):
+            st = sm.State.from_case(c)
+            sm.ensure_bindings(st, self.BLUEPRINTS[bp_id])
+            return [m.waits_for for m in st.item.mods() if m.unrevealed]
+        c = self.ring(["a", "?"], self.REGEN)
+        for bp_id in self.ON_A_RARE:
+            with self.subTest(blueprint=bp_id):
+                binds = {s.bind for s in self.BLUEPRINTS[bp_id].steps if s.goal == "desecrate"}
+                self.assertEqual(tied(c, bp_id), ["p1" if "hardest" in binds else None])
+        # controls: the hardest target belongs on the other side; it is no
+        # longer missing
+        bp_id = "essence-desecrate-double-slam"
+        self.assertEqual(tied(with_changes(c, hardest="s1"), bp_id), [None])
+        c.item.prefix[0] = sm.Mod("p1", "target", family="fam-p1")
+        self.assertEqual(tied(c, bp_id), [None])
+        # `last-remaining` ties it once its target is the only one missing
+        c.item.prefix[0] = sm.Mod("a", "junk")
+        last = with_changes(c, targets=(self.MANA, self.FIRE))
+        self.assertEqual(tied(last, "rare-clean-then-slam"), ["p1"])
+
+    def test_no_swap_before_the_reveal_of_its_own_target(self):
+        # the ring of the engine's `a_swap_waits_for_the_reveal_of_its_own_target`:
+        # off the chaos reroll the route reveals first, though the plain
+        # swap's removal has only a throwaway and the unrevealed one to take
+        def first(suffix):
+            c = self.ring(["a"], self.REGEN, "t2*")
+            c.item.suffix.extend(suffix)
+            c = with_changes(c, targets=(self.FIRE, self.REGEN), hardest="s1")
+            return self.record("rare-clean-then-slam", c)["steps"][0]
+        hidden = sm.Mod("unrevealed", "junk", desecrated=True, unrevealed=True)
+        self.assertNotEqual(first([hidden])["currency"], HYSTERIA)
+        # control: with nothing unrevealed the swap goes at once
+        self.assertEqual(first([])["currency"], HYSTERIA)
+
 
 class EssenceOnlyTargets(unittest.TestCase):
     BLUEPRINTS = CrystallisedSwap.BLUEPRINTS
@@ -2655,9 +2692,15 @@ class WhittleErasure(unittest.TestCase):
         c = self.ring(["p1:60", "a:20", "b:20"], ["t1:5"])
         self.assertEqual(self.omens(c)[0], ANNUL)
         # nor where a target or an unknown level is the side's lowest
-        for prefixes in (["p1:10", "a:20", "b:20"], ["p1:20", "a:20", "b:50"], ["p1:60", "a:20", "u?"]):
+        for prefixes in (["p1:10", "a:20", "b:20"], ["p1:20", "a:20", "b:50"]):
             with self.subTest(prefixes=prefixes):
                 self.assertEqual(self.omens(self.ring(prefixes, ["t1:5"]))[0], ANNUL)
+        # an unrevealed one's level is unknown; a second missing target keeps
+        # it from waiting for `p9`, which would leave nothing to remove
+        c = self.ring(["p1:60", "a:20", "u?"], ["t1:5"])
+        two = with_changes(c, targets=c.targets + (sm.Target("t9", "suffix", "base", None),))
+        self.assertEqual(self.omens(two)[0], ANNUL)
+        self.assertIsInstance(self.remove(c)[1], str)
 
     def test_the_whittle_passes_over_a_fractured_lowest(self):
         for prefixes, suffixes, omens in (

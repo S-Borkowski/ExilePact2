@@ -179,7 +179,7 @@
           "outcomes": [],
           "reach": null,
           "risk": "Takes a target 1 in 2: +# to Accuracy Rating. No point of the route leaves only non-targets for it to take; this one risks least.",
-          "survival": "The unrevealed desecrated prefix survives the swap 1 in 2 (each modifier it may take equally likely; owner-stated, not established). If it stays, read the item again for the next step. If it goes, read the item again for the next step.",
+          "survival": "The unrevealed desecrated prefix survives the swap 1 in 2 (each modifier it may take equally likely: not established; that it can take this one: simulator (Craft of Exile 2), not measured in game, tried with Essence of Hysteria and Swift Alloy). If it stays, read the item again for the next step. If it goes, read the item again for the next step.",
           "targets": [
             "#% increased Damage with Bow Skills"
           ],

@@ -55,7 +55,8 @@ the data, the join and the add and removal odds are `ch-data`'s
   desecrated modifiers to take if the target is not offered, with that
   exalt's chance of a target before and after. See "Blocker advice in
   brief" below.
-- **`StepView::swap: Option<EssenceSwap>`** (0.2.0): on a state-ordered
+- **`StepView::swap: Option<EssenceSwap>`** (0.2.0; an alloy's swap too
+  since 1.0.7, never a liquid emotion's): on a state-ordered
   essence swap step, what its removal may take, the fractured modifiers it
   leaves and, when it may take an unrevealed desecrated modifier, that
   modifier's survival (`Survival`) with the step taken next on each
@@ -485,7 +486,8 @@ engine computes the same numbers and picks the same steps.
   turn to the other one and the removal could take an unrevealed modifier
   there, and `swap_on_unrevealed` refuses a `swap` step's alternative whose
   omen would keep the removal to a side with one, or whose removal has only
-  one to take. The odds basis names
+  one to take. Beside another modifier the plain swap may take it, and the
+  step's `swap` says so (below). The odds basis names
   `crystallisation-special-essences` when a special essence goes with an
   omen.
 - **Fitting**: an Exalted Orb without a side omen is passed over while both
@@ -816,18 +818,21 @@ and `desecrated-suffix-to-strength-and-intelligence`, keeping
 
 Since 0.2.0 (the shipped `fractured-essence-swap`; spec, "The essence swap
 and an unrevealed modifier"). A state-ordered step whose action is a
-Perfect or special essence carries `StepView::swap`, an `EssenceSwap`: the
+Perfect or special essence, or since 1.0.7 an alloy, carries `StepView::swap`, an `EssenceSwap`: the
 side its removal takes from (the Crystallisation omen's, else the target's
 side when it is full, else either), the modifiers it may take (`removes`,
 every one there that is not fractured) and the fractured ones it leaves.
 When one it may take is unrevealed, `survival` gives that modifier's
 survival chance as known odds, (n-1) in n over the n modifiers it may take
-(`removal-equally-likely`; that an unrevealed modifier is in the pool is
-owner-stated, and since 2026-12-24 a simulator result, not measured in game),
+(`removal-equally-likely`; that an unrevealed modifier is in the pool is a
+simulator result for Essence of Hysteria and Swift Alloy, not measured in
+game),
 and for each outcome the step state order takes next on the item that outcome
 leaves, by its own `next_step` (no rule of its own): `stays` on the
-projection's own hit (which never takes an unrevealed modifier), `goes` on the
-item with the unrevealed modifier removed and the essence's modifier added.
+projection's own hit (where an alloy's hit takes the unrevealed modifier
+itself, on the item without the next one in its order; an essence on the
+`swap` step has no such rule), `goes` on the
+item with the unrevealed modifier removed and the swap's modifier added.
 The step's own odds and its place under Certain removals first are not
 changed. On the test ring (fractured, unrevealed and ordinary suffixes, all
 three slots taken) the survival is 1 in 2; if it stays the reveal is next, and

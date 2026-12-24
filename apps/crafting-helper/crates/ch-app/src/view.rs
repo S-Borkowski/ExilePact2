@@ -610,7 +610,7 @@ pub struct StepLineView {
     /// pool and the exalt's chance of a target before and after
     /// (`crate::craft::blocker_line`); `None` on every other step.
     pub blocker: Option<String>,
-    /// On a state-ordered essence swap whose removal may take an unrevealed
+    /// On a state-ordered essence's or alloy's swap that may take an unrevealed
     /// desecrated modifier (`ch_engine::Survival`): the chance it survives
     /// and what to do if it stays and if it goes
     /// (`crate::craft::survival_line`); `None` on every other step.

@@ -211,7 +211,7 @@
 //! (shown split, [`odds_percent`] and [`odds_detail`]), [`chance_short`]
 //! and [`chance_detail`], the cost lines, the fracture offer's and the
 //! proposal's words ([`fracture_offer_view`], [`proposal_view`]),
-//! a reveal step's [`blocker_line`], an essence swap's [`survival_line`], [`fallback_line`], [`desecration_fallback_line`], [`floor_options`], the branch lines
+//! a reveal step's [`blocker_line`], an essence's or alloy's [`survival_line`], [`fallback_line`], [`desecration_fallback_line`], [`floor_options`], the branch lines
 //! ([`branch_lines`], [`state_branch_lines`]) and the history summary
 //! ([`summary`]).
 
@@ -3783,7 +3783,7 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
     }
 }
 
-/// An essence swap's removal in words ([`EssenceSwap`]): the modifiers it
+/// An essence's or alloy's removal in words ([`EssenceSwap`]): the modifiers it
 /// may take, by their text on the item (`one at random` when more than
 /// one), then the fractured ones it leaves. `None` when it may take none.
 ///
@@ -3819,7 +3819,7 @@ fn swap_words(swap: &EssenceSwap, step: &StepView, item: &Item) -> Option<String
     Some(said)
 }
 
-/// A modifier an essence swap may take or leaves, by its text on the item
+/// A modifier such a swap may take or leaves, by its text on the item
 /// (without the ` (fractured)` marker, which the words after it say); an
 /// unrevealed one, or one an earlier step of the preview placed, by what
 /// it is.
@@ -3839,17 +3839,18 @@ fn swap_mod_words(m: &SwapMod) -> String {
     }
 }
 
-/// An essence swap's survival line ([`ch_engine::Survival`]): the chance the
+/// Such a swap's survival line ([`ch_engine::Survival`]): the chance the
 /// unrevealed desecrated modifier its removal may take survives, then the
 /// instruction of the step the route takes next if it stays and if it goes
 /// ([`step_instruction`], on the item that outcome leaves). An annulment
-/// taken on "goes" may take the essence's modifier: the line gives its
+/// taken on "goes" may take the swap's own modifier: the line gives its
 /// chance of sparing it and says the route re-plans if it does not. `None`
 /// on a step without one.
 ///
 /// - `The unrevealed desecrated suffix survives the swap 1 in 2 (each
-///   modifier it may take equally likely; owner-stated, not established).
-///   If it stays, <reveal>. If it goes, Orb of Annulment with Omen of
+///   modifier it may take equally likely: not established; that it can take
+///   this one: simulator (Craft of Exile 2), not measured in game, tried
+///   with Essence of Hysteria and Swift Alloy). If it stays, <reveal>. If it goes, Orb of Annulment with Omen of
 ///   Dextral Annulment to remove +10(9-12) to Dexterity; it takes one
 ///   modifier at random, so it spares +#% increased Mana Regeneration Rate
 ///   1 in 2; if it takes it, the route re-plans when the item is read
@@ -3859,7 +3860,7 @@ pub fn survival_line(step: &StepView, item: &Item, wanted: &[Target]) -> Option<
     let survival = swap.survival.as_ref()?;
     let side = side_word(survival.side);
     let mut line = format!(
-        "The unrevealed desecrated {side} survives the swap {} (each modifier it may take equally likely; owner-stated, not established).",
+        "The unrevealed desecrated {side} survives the swap {} (each modifier it may take equally likely: not established; that it can take this one: simulator (Craft of Exile 2), not measured in game, tried with Essence of Hysteria and Swift Alloy).",
         hits_in_total(&survival.odds)
     );
     // "Stays": the removal took the first non-target it may take that is

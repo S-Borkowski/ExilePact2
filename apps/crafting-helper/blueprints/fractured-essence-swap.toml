@@ -25,9 +25,10 @@ game; a fractured modifier is \
 permanent, documented since 1.0). With only throwaways left to take, the essence's target is \
 certain; a Dusk or Gloam Ring, which holds one fewer modifier on a side, \
 needs only one throwaway beside the fractured one. An unrevealed \
-desecrated modifier on that side may be the one taken (owner-stated, not \
-established): with n non-fractured modifiers there, it survives (n-1) in \
-n. If it stays, reveal it with Omen of Abyssal Echoes and take a wrong \
+desecrated modifier on that side may be the one taken (simulator (Craft of \
+Exile 2), not measured in game, tried with Essence of Hysteria): with n \
+non-fractured modifiers there, it survives (n-1) in n, each taken to be \
+equally likely (not established). If it stays, reveal it with Omen of Abyssal Echoes and take a wrong \
 reveal off with Omen of Light. If it goes, the side is full again: an \
 Orb of Annulment confined to that side with Omen of Sinistral or Dextral \
 Annulment frees a slot first; when it takes the essence's modifier, the \

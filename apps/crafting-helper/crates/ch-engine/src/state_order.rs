@@ -1543,8 +1543,8 @@ pub(crate) fn swap_spot(
 
 /// The step as the player sees it. On an item the projection changed, the
 /// odds are read off it and say "if the earlier steps hit". Taken in place
-/// of the last-target desecration, it carries why; an essence swap carries
-/// its removal and, when that may take an unrevealed modifier, the step
+/// of the last-target desecration, it carries why; an essence's or alloy's
+/// swap carries its removal and, when that may take an unrevealed modifier, the step
 /// taken next on each outcome ([`swap::essence_swap`]).
 pub(crate) fn view(
     ctx: &Ctx,
@@ -1556,7 +1556,7 @@ pub(crate) fn view(
     view_with(ctx, st, steps, bindings, pick, true)
 }
 
-/// [`view`]; `outcomes` false leaves an essence swap's outcomes out (the
+/// [`view`]; `outcomes` false leaves such a swap's outcomes out (the
 /// view of a step an outcome leads to).
 pub(crate) fn view_with(
     ctx: &Ctx,
@@ -2677,6 +2677,80 @@ mod tests {
             let step = &route(&control, bp).steps[0];
             assert_eq!((step.id.as_str(), step.placed), ("swap", Some(Placed::Certain)), "{bp}");
         }
+    }
+
+    /// With a throwaway beside the unrevealed modifier the plain swap still
+    /// places its target for certain and takes either, one in two: an alloy's
+    /// step says so as an essence's does, with the chance the unrevealed one
+    /// survives and the step taken next on each outcome.
+    #[test]
+    fn an_alloy_swap_says_it_may_take_an_unrevealed_modifier() {
+        let prefixes = [ACCURACY_LINES, UNREVEALED].concat();
+        let alloy = plan_for(&prefixes, FIRE_FRACTURED, Target::new(SWIFT, None), &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&alloy, bp).steps[0];
+            let action = step.action.as_ref().unwrap();
+            assert_eq!((step.id.as_str(), action.uses.as_str()), ("swap", "swift-alloy"), "{bp}");
+            assert_eq!((&action.omens[..], step.placed), (&[][..], Some(Placed::Certain)), "{bp}");
+            let swap = step.swap.as_ref().unwrap_or_else(|| panic!("{bp}: the step says nothing"));
+            let removes: Vec<(bool, &str)> = swap
+                .removes
+                .iter()
+                .map(|m| (m.unrevealed, m.lines.first().map_or("", String::as_str)))
+                .collect();
+            assert_eq!(removes, [(false, "+202(168-236) to Accuracy Rating"), (true, "")], "{bp}");
+            assert_eq!((swap.side, swap.fractured.len()), (None, 1), "{bp}");
+            let survival = swap.survival.as_ref().unwrap_or_else(|| panic!("{bp}: no survival"));
+            assert_eq!(survival.side, Side::Prefix, "{bp}");
+            assert_eq!(survival.odds.percent(), Some(50.0), "{bp}");
+            assert!(survival.stays.is_some() && survival.goes.is_some(), "{bp}: {survival:?}");
+        }
+        // Control: with the throwaway alone there the removal is named, and
+        // nothing survives or not.
+        let control = plan_for(ACCURACY_LINES, FIRE_FRACTURED, Target::new(SWIFT, None), &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&control, bp).steps[0];
+            assert_eq!((step.id.as_str(), step.placed), ("swap", Some(Placed::Certain)), "{bp}");
+            let swap = step.swap.as_ref().unwrap_or_else(|| panic!("{bp}: the step says nothing"));
+            assert_eq!((swap.removes.len(), swap.survival.is_none()), (1, true), "{bp}");
+        }
+    }
+
+    /// The preview's own hit may take the unrevealed modifier (the prefixes
+    /// come first): an alloy's "stays" is told on the item that keeps it all
+    /// the same.
+    #[test]
+    fn stays_keeps_the_unrevealed_modifier_the_projection_takes() {
+        const COLD_LINES: &str = "{ Suffix Modifier \"of the Yeti\" (Tier: 5) }\n\
+             +23(21-25)% to Cold Resistance\n";
+        let suffixes = [COLD_LINES, FIRE_FRACTURED].concat();
+        let plan = plan_for(UNREVEALED, &suffixes, Target::new(SWIFT, None), &[]);
+        let step = &route(&plan, "chaos-reroll").steps[0];
+        assert_eq!(step.action.as_ref().unwrap().uses, "swift-alloy");
+        let survival = step.swap.as_ref().and_then(|s| s.survival.as_ref()).expect("a survival");
+        assert_eq!(survival.odds.percent(), Some(50.0));
+        let next = |s: &Option<Box<StepView>>| s.as_deref().map(|s| (s.id.clone(), s.goal));
+        assert_ne!(next(&survival.stays), next(&survival.goes));
+    }
+
+    /// A pasted unrevealed suffix is tied to the one missing target, the
+    /// swap's own (`mark_waiting`): off the chaos reroll the route reveals
+    /// it before it swaps, though the plain swap could take no target.
+    #[test]
+    fn a_swap_waits_for_the_reveal_of_its_own_target() {
+        let first = |hidden: &str| {
+            let own = [MANA_LINES, ACCURACY_LINES].concat();
+            let text = RING.replace("\r\n", "\n").replace(&own, ACCURACY_LINES);
+            let text = text.replace(FIRE_LINES, &[hidden, FIRE_FRACTURED].concat());
+            let item = ch_item::parse(&text).expect("item text");
+            let targets = [Target::new(FIRE, Some(4)), Target::new(REGEN, Some(2))];
+            let engine = Engine::shipped().expect("the shipped blueprints load");
+            let plan = engine.plan(&item, &targets, &[]).expect("a ring the engine plans");
+            route(&plan, "rare-clean-then-slam").steps[0].id.clone()
+        };
+        assert_ne!(first("{ Unrevealed Desecrated Suffix Modifier }\n"), "swap");
+        // Control: with nothing unrevealed the swap goes at once.
+        assert_eq!(first(""), "swap");
     }
 
     /// `fractured-essence-swap`'s crystallised step shares the side rule: it

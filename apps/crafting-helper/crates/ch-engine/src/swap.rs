@@ -1,17 +1,19 @@
-//! An essence swap's removal as a state-ordered step tells it
+//! An essence's or alloy's removal as a state-ordered step tells it
 //! (docs/models/crafting-slots-spec.md, "The essence swap and an unrevealed
 //! modifier"): what the removal may take on its side, the fractured
 //! modifiers it leaves, and, when it may take an unrevealed desecrated
 //! modifier, the chance that one survives and the step the route takes
-//! next if it stays and if it goes.
+//! next if it stays and if it goes. A liquid emotion's swap carries none.
 //!
 //! The add's own odds and the order "Certain removals first" gives are not
-//! touched here: the projection's hit still takes the first removable
-//! non-target, which is the "stays" outcome. Each outcome's next step is
+//! touched here. "Stays" is the projection's hit; where an alloy's hit takes
+//! the unrevealed one itself, "stays" is the item without the next modifier
+//! in its order instead ([`stayed`]). Each outcome's next step is
 //! state order's own pick ([`next_step`]) on the item that outcome leaves;
 //! state order keeps no miss branch, so a later step that misses re-plans
 //! when the item is read again.
 
+use ch_blueprint::catalogue::{self, Effect, Kind as CurrencyKind};
 use ch_blueprint::{Side, Spanned, Step};
 use ch_data::Odds;
 use serde::Serialize;
@@ -20,7 +22,8 @@ use crate::conflict;
 use crate::context::{side_of, Ctx, ModInfo, Role, State};
 use crate::marks;
 use crate::odds::{is_essence_swap, swap_removal_side};
-use crate::route::StepView;
+use crate::reroll;
+use crate::route::{ChosenAction, StepView};
 use crate::state_order::{
     apply_hit, ensure_bindings, mark_waiting, next_step, place, view_with, Bindings, Pick,
 };
@@ -46,18 +49,20 @@ pub struct Survival {
     pub side: Side,
     /// (n-1) in n, n the modifiers the removal may take
     /// (`removal-equally-likely`, not established; that the removal may
-    /// take an unrevealed modifier at all is owner-stated).
+    /// take an unrevealed modifier at all is a simulator (Craft of Exile 2)
+    /// result for Essence of Hysteria and Swift Alloy, not measured in
+    /// game: `crystallisation-special-essences`).
     pub odds: Odds,
-    /// The step the route takes next if it stays (the preview's own hit);
-    /// `None` when no target is then missing or no step is a candidate.
+    /// The step the route takes next if it stays; `None` when no target is
+    /// then missing or no step is a candidate.
     pub stays: Option<Box<StepView>>,
-    /// The step the route takes next if it goes and the essence's modifier
-    /// takes its slot; `None` as for `stays`.
+    /// The step the route takes next if it goes and the currency's modifier
+    /// is added; `None` as for `stays`.
     pub goes: Option<Box<StepView>>,
 }
 
-/// What an essence swap step's removal does, on the item as the step finds
-/// it.
+/// What the removal of an essence's or alloy's swap step does, on the item
+/// as the step finds it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct EssenceSwap {
     /// The side it removes from: under a `forced` conflict value the
@@ -75,8 +80,15 @@ pub struct EssenceSwap {
     pub survival: Option<Survival>,
 }
 
-/// The step's [`EssenceSwap`], or `None` when it is not an essence swap
-/// with a bound target. `outcomes` false leaves the survival's next steps
+/// Whether the action is an alloy's swap.
+fn is_alloy_swap(action: &ChosenAction) -> bool {
+    action.data_backed
+        && action.effect == Effect::Swap
+        && catalogue::data_backed(&action.currency).is_some_and(|d| d.kind == CurrencyKind::Alloy)
+}
+
+/// The step's [`EssenceSwap`], or `None` when it is not an essence's or
+/// alloy's swap with a bound target. `outcomes` false leaves the survival's next steps
 /// out (`stays` and `goes` are `None`).
 pub(crate) fn essence_swap(
     ctx: &Ctx,
@@ -86,7 +98,7 @@ pub(crate) fn essence_swap(
     pick: &Pick,
     outcomes: bool,
 ) -> Option<EssenceSwap> {
-    if !is_essence_swap(&pick.action) {
+    if !is_essence_swap(&pick.action) && !is_alloy_swap(&pick.action) {
         return None;
     }
     let t = pick.target?;
@@ -133,13 +145,15 @@ pub(crate) fn essence_swap(
             let odds = Odds::known(
                 n - 1,
                 n,
-                "the unrevealed modifier is not the one removed (owner-stated, not established; \
-                 each equally likely: removal-equally-likely, not established)",
+                "the unrevealed modifier is not the one removed (each equally likely: \
+                 removal-equally-likely, not established; that it can be: \
+                 crystallisation-special-essences, simulator (Craft of Exile 2), not measured in \
+                 game, tried with Essence of Hysteria and Swift Alloy)",
             );
             let (stays, goes) = if outcomes {
                 (
-                    (n > 1).then(|| apply_hit(ctx, st, steps, pick, bindings)),
-                    Some(gone(ctx, st, unrevealed, t)),
+                    (n > 1).then(|| stayed(ctx, st, steps, pick, bindings, t)),
+                    Some(taken(ctx, st, unrevealed, t)),
                 )
             } else {
                 (None, None)
@@ -159,13 +173,42 @@ pub(crate) fn essence_swap(
     })
 }
 
-/// The item after the swap took the unrevealed modifier at `unrevealed`
-/// and added target `t`.
-fn gone(ctx: &Ctx, st: &State, unrevealed: usize, t: usize) -> State {
+/// The item after the swap took another modifier than the unrevealed one and
+/// added target `t`: the projection's hit, or, where an alloy's takes the
+/// unrevealed one, the item without the next in its order, a target only
+/// when there is nothing else. An essence's keeps the projection's hit, as
+/// its lines have read since 0.2.0, even where that takes the unrevealed one.
+fn stayed(
+    ctx: &Ctx,
+    st: &State,
+    steps: &[Spanned<Step>],
+    pick: &Pick,
+    bindings: &Bindings,
+    t: usize,
+) -> State {
+    let hit = apply_hit(ctx, st, steps, pick, bindings);
+    if hit.has_unrevealed() || !is_alloy_swap(&pick.action) {
+        return hit;
+    }
+    let (risk, _) = reroll::swap_at_risk(ctx, st, &pick.action, t);
+    let mut others = risk.into_iter().filter(|&i| !st.mods[i].unrevealed);
+    let first = others.clone().find(|&i| !matches!(st.mods[i].role, Role::Wanted(_)));
+    match first.or_else(|| others.next()) {
+        Some(i) => taken(ctx, st, i, t),
+        None => hit,
+    }
+}
+
+/// The item after the swap took the modifier at `i` and added target `t`,
+/// the item's crafted modifier.
+fn taken(ctx: &Ctx, st: &State, i: usize, t: usize) -> State {
     let mut after = st.clone();
     after.projected = true;
-    after.mods.remove(unrevealed);
+    after.mods.remove(i);
     place(ctx, &mut after, t);
+    if let Some(m) = after.mods.last_mut() {
+        m.crafted = true;
+    }
     after
 }
 

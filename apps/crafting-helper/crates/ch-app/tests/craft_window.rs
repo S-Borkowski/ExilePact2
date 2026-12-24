@@ -2646,6 +2646,57 @@ fn an_alloy_only_choice_names_its_alloy() {
     assert_eq!(route.steps[0].uses, ["Swift Alloy", "Omen of Dextral Crystallisation"]);
 }
 
+/// An alloy that may take an unrevealed modifier says so as an essence does
+/// (1.0.7): what it removes, what stays, and the unrevealed one's Survival
+/// line. The control is the ring without it.
+#[test]
+fn an_alloy_step_names_its_removal_and_survival() {
+    let swift = "essence-suffix-swift-alloy";
+    let hidden = "{ Unrevealed Desecrated Prefix Modifier }\n";
+    let ring = |with: &str| {
+        let text = slots_item("reroll-swap-omen-other-side").replace("\r\n", "\n");
+        let mana = "{ Prefix Modifier \"Chalybeous\" (Tier: 4) }\n+114(105-124) to maximum Mana\n";
+        let fire = "{ Suffix Modifier \"of the Furnace\" (Tier: 4) }\n+27(26-30)% to Fire Resistance";
+        assert!(text.contains(mana) && text.contains(fire), "{text}");
+        let fractured = format!("{} (fractured)", fire.replace("{ Suffix", "{ Fractured Suffix"));
+        text.replace(mana, "").replace(fire, &format!("{with}{fractured}"))
+    };
+    let first = |text: &str| {
+        let tmp = tempfile::tempdir().unwrap();
+        let app = start(tmp.path(), &FakeShell::default());
+        app.grab_text(Some(text));
+        app.set_targets(&[
+            Target::new("prefix-to-maximum-mana", Some(4)),
+            Target::new("suffix-to-fire-resistance", Some(4)),
+            Target::new(swift, None),
+        ]);
+        let view = app.choose_route("rare-clean-then-slam");
+        app.shutdown();
+        let route = planning(&view).preview.as_ref().and_then(|v| v.route.as_ref()).expect("a route");
+        route.steps[0].clone()
+    };
+    let step = first(&ring(hidden));
+    println!("{}\n{:?}", step.instruction, step.survival);
+    assert_eq!(step.uses, ["Swift Alloy"]);
+    assert!(
+        step.instruction.ends_with(
+            "; it removes +202(168-236) to Accuracy Rating or the unrevealed desecrated prefix, one at \
+             random; +27(26-30)% to Fire Resistance is fractured and stays"
+        ),
+        "{}",
+        step.instruction
+    );
+    let line = step.survival.as_deref().expect("a survival line");
+    assert!(line.starts_with("The unrevealed desecrated prefix survives the swap 1 in 2 ("), "{line}");
+    assert!(line.contains("simulator (Craft of Exile 2), not measured in game"), "{line}");
+    assert!(line.contains("If it stays, ") && line.contains("If it goes, "), "{line}");
+
+    let step = first(&ring(""));
+    assert_eq!(step.uses, ["Swift Alloy"]);
+    assert!(step.instruction.contains("; it removes +202(168-236) to Accuracy Rating; "), "{}", step.instruction);
+    assert_eq!(step.survival, None);
+}
+
 /// The owner's Talisman planned with `fractured-essence-swap`: the essence
 /// step aims Perfect Essence of Ice at its modifier, and the route's chance
 /// is the engine's, never `chance unknown`.

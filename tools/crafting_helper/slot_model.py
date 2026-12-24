@@ -1467,7 +1467,8 @@ def ensure_bindings(state, bp):
     made to a Bloodforged target, nor to one only an essence or alloy adds,
     and while that one is missing `essence` claims no other: a claim made
     before it was lost is dropped (spec § "A target only an essence or alloy
-    adds")."""
+    adds"). An unrevealed modifier is tied to its target with them
+    (`mark_waiting`)."""
     binds = bp.binds()
     kept = crafted_place_kept_for(state)
     if kept is not None and state.bindings.get("essence") in {t.alias for t in missing(state)}:
@@ -1486,6 +1487,21 @@ def ensure_bindings(state, bp):
             state.bindings["last-remaining"] = miss[0].alias
         else:
             state.bindings.pop("last-remaining", None)
+    mark_waiting(state, bp)
+
+
+def mark_waiting(state, bp):
+    """Tie each unrevealed modifier that waits for nothing yet to the missing
+    target a desecration step of the blueprint is bound to (the first such
+    step, in file order), when that target belongs on its side. The item
+    text of a pasted one names no target; the engine's `mark_waiting`."""
+    lacks = {t.alias: t for t in missing(state)}
+    bound = (state.bindings.get(s.bind) for s in bp.steps if s.goal == "desecrate")
+    target = next((lacks[a] for a in bound if a in lacks), None)
+    if target is not None:
+        for m in state.item.side(target.side):
+            if m.unrevealed and m.waits_for is None:
+                m.waits_for = target.alias
 
 
 def condition_failures(state, cond, acc):

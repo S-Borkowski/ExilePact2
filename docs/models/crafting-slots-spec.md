@@ -363,7 +363,9 @@ of the rarity the item has after the currency.
 unrevealed desecrated modifier too. That was owner-stated (2026-10-30);
 since 2026-12-24 the simulator does it for Essence of Hysteria and Swift
 Alloy (`crystallisation-special-essences`; simulator (Craft of Exile 2), not
-measured in game). The step's own words still give the older label. When the
+measured in game), and it is taken to hold for the other essences and alloys.
+Since 1.0.7 an alloy's swap in state order says all of this as an essence's
+does; a liquid emotion's does not. When the
 removal's side holds one (typically a full side with a fractured modifier,
 which `fractured-not-removed` keeps out of the removal), the route shows the
 chance that it survives the swap: with n the non-fractured modifiers on the
@@ -374,8 +376,11 @@ take is a non-target, the unrevealed one counted as one. For each outcome the
 route names the step state order takes next on the item that outcome leaves (§
 "Candidates and the next step"; no rule of its own):
 
-- **It stays**: the projection's own hit (§ "Projection" never takes an
-  unrevealed modifier); its reveal comes next.
+- **It stays**: the projection's own hit, which on the essence's own step
+  never takes an unrevealed modifier; its reveal comes next. The hit of a
+  safe swap may take it (§ "Safe swaps"): for an alloy "it stays" is then
+  the item without the next modifier the hit would take. An essence on the
+  `swap` step is still told on the hit alone.
 - **It goes**: the essence's modifier took the freed slot, so the side is
   full again and a desecration there is unfit (the `desecrate` row). An
   annulment confined to that side comes first, at the share of non-targets
@@ -492,7 +497,10 @@ exactly one target is missing, and otherwise not made. It is never kept
 from an earlier item: kept like `hardest`, a miss that leaves a second
 target missing would keep a desecration bound to a target that is no longer
 the last. An unrevealed modifier a `last-remaining` desecration left waits
-for that target (§ "Slot accounting", need).
+for that target (§ "Slot accounting", need). A pasted item does not say what
+its unrevealed modifier waits for: with the bindings it is tied to the missing
+target the blueprint's first bound desecration step names, when that target
+belongs on its side.
 
 `hardest` in the model: a missing desecrated-pool target first (its odds
 are unknown, so it counts as hardest; a reveal's estimate, § "Reveal
@@ -2334,9 +2342,12 @@ takes the first whose removal is certain, else the first that fits.
   swaps do not fit: one whose omen would keep the removal to a side holding an
   unrevealed modifier it could take, and one, with or without the omen, whose
   removal has nothing but an unrevealed modifier to take. The route paid for
-  that modifier and has yet to reveal it, so it is no throwaway and makes no
-  swap certain. With another modifier to take, the plain swap is left as it is
-  without the omen: the unrevealed one counts among those it may take. This is
+  that modifier and has yet to reveal it, so on its own it is no reason to
+  swap. With another modifier to take, the plain swap is left as it is without
+  the omen: the unrevealed one counts among those it may take, as a non-target,
+  so the swap can still be certain to place its target and take the
+  unrevealed one, 1 time in n with n modifiers to take. An essence's or
+  alloy's step says so (above, "The essence swap and an unrevealed modifier"). This is
   our rule, not a game fact: in the simulator the removal does take one
   (`crystallisation-special-essences`).
 - A Forgemark or Bloodmark on the omen's side counts among what the removal
