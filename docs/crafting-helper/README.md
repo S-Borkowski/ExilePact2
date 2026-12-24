@@ -4041,8 +4041,9 @@ The helper now knows the game's patch 1.0.1. And when an essence or an alloy
 would remove one of your modifiers to make room, it looks for an omen that
 sends the removal to the other side.
 
-- **The modifiers, values and chances are the game's 1.0.1**, read on
-  2026-12-24.
+- **The modifiers and values are the game's 1.0.1**, read on 2026-12-24,
+  and the chances follow the patch where a source shows its new weights. Most
+  weights behind them are still from before 1.0, as each chance says.
   - On rings, increased Fire, Cold, Lightning and Chaos Damage now roll half
     as often again, and Life Regeneration a fifth less often. Because there is
     more to roll, other ring modifiers are a little rarer: a life modifier on
