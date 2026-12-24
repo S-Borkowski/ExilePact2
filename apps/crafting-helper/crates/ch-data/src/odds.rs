@@ -355,6 +355,25 @@ pub struct PoolEntry<'a> {
     pub id: &'a str,
     pub kind: Kind,
     pub tiers: Vec<&'a Tier>,
+    /// How many times each of its weights counts: 1, or more where
+    /// something favours it ([`Pool::favouring`]).
+    pub factor: u32,
+}
+
+impl PoolEntry<'_> {
+    /// Its weight at tier `floor` or better (`None`: every tier it can
+    /// roll), times its [`PoolEntry::factor`]. A tier without a weight adds
+    /// nothing: [`Pool::unweighed`] says when there is one.
+    pub fn weight(&self, floor: Option<u32>) -> u64 {
+        let weight: u64 = self
+            .tiers
+            .iter()
+            .filter(|t| floor.is_none_or(|f| t.tier <= f))
+            .filter_map(|t| t.weight)
+            .map(u64::from)
+            .sum();
+        weight * u64::from(self.factor)
+    }
 }
 
 /// What a currency adding one random modifier can roll.
@@ -367,6 +386,16 @@ pub struct Pool<'a> {
 }
 
 impl Pool<'_> {
+    /// The pool with every modifier `favoured` names, by id, weighing
+    /// `times` as much: a favour never adds or removes one, so what is
+    /// certain from the pool's shape stays certain.
+    pub fn favouring(mut self, times: u32, favoured: impl Fn(&str) -> bool) -> Self {
+        for entry in self.entries.iter_mut().filter(|e| favoured(e.id)) {
+            entry.factor *= times;
+        }
+        self
+    }
+
     fn tiers(&self) -> impl Iterator<Item = (&str, &Tier)> {
         self.entries
             .iter()
@@ -400,11 +429,7 @@ impl Pool<'_> {
     }
 
     fn share_of(&self, hits: u64, unit: &str) -> Odds {
-        let total = self
-            .tiers()
-            .filter_map(|(_, t)| t.weight)
-            .map(u64::from)
-            .sum();
+        let total = self.entries.iter().map(|e| e.weight(None)).sum();
         let rows = self.tiers().count();
         // Per source: its tiers in the pool, and how many are estimates.
         let mut from: BTreeMap<(&str, &str), (usize, usize)> = BTreeMap::new();
@@ -481,14 +506,7 @@ impl Pool<'_> {
         let Some(entry) = self.entries.iter().find(|e| e.id == target) else {
             return self.share_of(0, "weight (the target is not in the pool)");
         };
-        let hits = entry
-            .tiers
-            .iter()
-            .filter(|t| t.tier <= floor)
-            .filter_map(|t| t.weight)
-            .map(u64::from)
-            .sum();
-        self.share(hits)
+        self.share(entry.weight(Some(floor)))
     }
 }
 
@@ -537,6 +555,7 @@ impl ClassData {
                     id: &m.id,
                     kind: m.kind,
                     tiers,
+                    factor: 1,
                 })
             })
             .collect();

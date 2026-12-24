@@ -25,7 +25,8 @@
 use ch_data::{WeightSource, WeightSources};
 use ch_item::{Item, Rarity};
 
-use crate::context::{Ctx, Refusal, Target, TargetInfo};
+use crate::context::{Ctx, Refusal, Switches, Target, TargetInfo};
+use crate::cost::PriceBook;
 use crate::engine::Engine;
 use crate::planned_item::{base_text, implicit_texts, modifier_text, BASE_NAME};
 use crate::route::Route;
@@ -227,6 +228,23 @@ impl Engine {
         blocked: &[String],
         build: BaseBuilder,
     ) -> Result<Vec<FracturedBase>, Refusal> {
+        self.fractured_bases_priced(item, targets, blocked, build, None)
+    }
+
+    /// [`Engine::fractured_bases_with`], each route with catalysts where
+    /// `prices` make that cheaper ([`Engine::plan_priced`], no base price
+    /// counted), as the craft's own route is planned.
+    pub fn fractured_bases_priced(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        build: BaseBuilder,
+        prices: Option<&PriceBook>,
+    ) -> Result<Vec<FracturedBase>, Refusal> {
+        let plan = |base: &Item| {
+            self.plan_priced(base, targets, blocked, Switches::default(), prices, None)
+        };
         let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
         if item.has_fractured() {
             return Ok(Vec::new());
@@ -239,7 +257,7 @@ impl Engine {
             let weight = known_weight(&ctx, info);
             let (base, route, refusal) = match build(item, &info.mod_id, info.floor) {
                 Err(why) => (None, None, Some(why)),
-                Ok(base) => match self.plan(&base, targets, blocked) {
+                Ok(base) => match plan(&base) {
                     Err(why) => (Some(base), None, Some(why.to_string())),
                     Ok(plan) => {
                         let recommended = plan

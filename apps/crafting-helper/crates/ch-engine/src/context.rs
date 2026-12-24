@@ -11,6 +11,7 @@ use ch_item::{Forgemark, Form, Item, Modifier, Rarity};
 use serde::{Deserialize, Serialize};
 
 use crate::bloodforged::{self, Other};
+use crate::catalysing::ExaltGrade;
 use crate::slots::Slots;
 
 /// The fact an essence-only target's limit of one rests on.
@@ -234,7 +235,8 @@ pub(crate) fn side_word(kind: Kind) -> &'static str {
 
 /// What the player turned on for one craft
 /// (docs/models/crafting-slots-spec.md, "Marks as recovery" and "The
-/// last-resort mark"); both off by default, neither changing the other.
+/// last-resort mark"), and what its prices chose; all off by default, none
+/// changing another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Switches {
     /// A missed desecrated or crafted modifier may become a Forgemark or
@@ -243,6 +245,10 @@ pub struct Switches {
     /// A modifier no safe way is left to remove may become a Forgemark, for
     /// the forge to turn into a missing target or not.
     pub last_resort: bool,
+    /// The orb the route's slams take catalysts with (the same spec,
+    /// "Catalysing Exaltation in state order"); `None` is off. Not the
+    /// player's to set: [`crate::Engine::plan_priced`] chooses it.
+    pub catalysing: Option<ExaltGrade>,
 }
 
 /// An item that passed the refusals, its class data and its targets.
@@ -264,15 +270,19 @@ pub(crate) struct Ctx<'a> {
     /// The craft's last-resort switch (the same spec, "The last-resort
     /// mark"): off, no last-resort mark is left and no target is awaited.
     pub last_resort: bool,
+    /// The craft's Catalysing switch ([`Switches::catalysing`]): off, no
+    /// state-ordered step takes a slam with that omen.
+    pub catalysing: Option<ExaltGrade>,
 }
 
 impl<'a> Ctx<'a> {
     /// The same context with the craft's switches as given; [`Ctx::new`] has
-    /// both off.
+    /// all of them off.
     pub fn with(self, switches: Switches) -> Ctx<'a> {
         Ctx {
             marks: switches.marks,
             last_resort: switches.last_resort,
+            catalysing: switches.catalysing,
             ..self
         }
     }
@@ -401,6 +411,7 @@ impl<'a> Ctx<'a> {
             conflicts,
             marks: false,
             last_resort: false,
+            catalysing: None,
         })
     }
 

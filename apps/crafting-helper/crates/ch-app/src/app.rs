@@ -1660,8 +1660,9 @@ impl App {
     /// `accept_craft`: starts the guide on the previewed route; refused on
     /// an item nobody holds.
     pub fn accept_craft(&self) -> View {
+        let costing = self.costing();
         self.craft_command("Craft not started", |craft, engine, settings| {
-            craft.accept(engine, settings)
+            craft.accept(engine, settings, costing.as_ref())
         })
     }
 

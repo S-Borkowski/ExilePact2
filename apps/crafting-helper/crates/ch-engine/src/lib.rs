@@ -138,6 +138,13 @@
 //!   ([`cost::carried`]: `1 Divine, 3 Chaos, 15 Exalted`), and the
 //!   routes compared by cost only when every currency of every compared
 //!   route has a price, by uses otherwise.
+//! - Catalysts with Omen of Catalysing Exaltation
+//!   (docs/models/crafting-slots-spec.md, "Catalysing Exaltation in state
+//!   order"): [`Switches::catalysing`] names the orb grade a craft slams
+//!   with them, off by default, and [`Engine::plan_priced`] picks it per
+//!   route by the lowest cost per finished item. Such a step names its
+//!   catalyst and the average count ([`CatalystUse`]), and its odds count
+//!   the favour, `catalysing-favour`, a simulator reading.
 //!
 //! Every type M5 renders derives `Serialize`; the guide's state ([`Guide`])
 //! derives `Deserialize` too. `ch_data`, `ch_blueprint` and `ch_item` are
@@ -185,6 +192,7 @@ pub use ch_item;
 mod better_route;
 mod blocker;
 mod bloodforged;
+mod catalysing;
 mod catalogue;
 pub mod chain;
 mod chance;
@@ -210,6 +218,10 @@ mod swap;
 pub use better_route::{windfalls_of, Weighed, Windfall, WindfallWhy};
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
 pub use bloodforged::{bloodforged_choices, needs_last_resort, BloodforgedChoice};
+pub use catalysing::{
+    catalyst_count, catalyst_tag, cheapest, CatalystUse, ExaltGrade, CATALYSING_OMEN,
+    CATALYST_FAVOUR, CATALYST_QUALITY,
+};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};

@@ -2603,6 +2603,175 @@ def flux_ring(suffixes, targets):
         "blocked": [], "hardest": None, "expect": {}})
 
 
+CATALYSING = "omen-of-catalysing-exaltation"
+SIN_EX = "omen-of-sinistral-exaltation"
+# The item levels the simulator's catalysts were counted at.
+COUNTED_CATALYSTS = {1: 1.0, 20: 2.0, 40: 3.0, 60: 7.0, 75: 10.0, 82: 16.8, 100: 16.9}
+
+
+def without_catalysing(bp):
+    """The blueprint as it was before the Catalysing slams."""
+    old = copy.deepcopy(bp)
+    old.steps = [dataclasses.replace(s, actions=tuple(a for a in s.actions if CATALYSING not in a.omens))
+                 for s in old.steps]
+    return old
+
+
+class CatalysingSlam(unittest.TestCase):
+    BLUEPRINTS = {**{b: sm.BLUEPRINTS[b] for b in V2}, **sm.REROLL_BLUEPRINTS}
+    CLEAN = "rare-clean-then-slam"
+    # rare-suffixes-full: the prefix p2 alone is missing, and nothing desecrates
+    MISSING = "p2"
+
+    def ring(self, grade=None, catalyst="flesh-catalyst", item="rare-suffixes-full", **changes):
+        c = case(item)
+        targets = tuple(dataclasses.replace(t, catalyst=catalyst) if t.alias == self.MISSING else t
+                        for t in c.targets)
+        return with_changes(c, **{"targets": targets, "catalysing": grade, "item_level": 76, **changes})
+
+    def slam(self, c, bp_id=CLEAN):
+        return sm.plan(self.BLUEPRINTS[bp_id], c).record()["steps"][-1]
+
+    # --- baselines ---
+
+    def test_the_seven_slams_name_it_first(self):
+        slams = {(bp_id, s.id): s for bp_id, bp in self.BLUEPRINTS.items() for s in bp.steps
+                 if any(CATALYSING in a.omens for a in s.actions)}
+        self.assertEqual(sorted(slams), sorted([(b, "side-slam") for b in self.BLUEPRINTS]
+                                               + [("close-a-side", "slam-open-side")]))
+        for (bp_id, step_id), step in slams.items():
+            with self.subTest(blueprint=bp_id, step=step_id):
+                omens = (CATALYSING, "side-omen") if step_id == "side-slam" else (CATALYSING,)
+                self.assertEqual([(a.currency, a.omens) for a in step.actions[:3]],
+                                 [(orb, omens) for orb in reversed(sm.EXALTS)])
+                self.assertFalse(any(CATALYSING in a.omens for a in step.actions[3:]))
+        for bp_id, bp in self.BLUEPRINTS.items():
+            for fact in ("catalysing-favour", "catalysing-with-side-omen", "catalyst-quality-per-use"):
+                self.assertIn(fact, bp.relies_on, bp_id)
+
+    def test_the_switch_off_plans_as_before_baseline(self):
+        for c in load_cases() + list(reroll_cases().values()):
+            for bp_id, bp in self.BLUEPRINTS.items():
+                with self.subTest(case=c.id, blueprint=bp_id):
+                    self.assertEqual(sm.plan(bp, c).reroll_record(), sm.plan(without_catalysing(bp), c).reroll_record())
+
+    def test_where_it_is_not_on_offer_it_plans_as_before_baseline(self):
+        perfect = "perfect-exalted-orb"
+        for why, c in {
+            "no catalyst tag": self.ring(perfect, catalyst=None),
+            "the omen blocked": self.ring(perfect, blocked=frozenset({CATALYSING})),
+            "the catalyst blocked": self.ring(perfect, blocked=frozenset({"flesh-catalyst"})),
+            "the grade blocked": self.ring(perfect, blocked=frozenset({perfect})),
+            "a class without catalysts": self.ring(perfect, cls="Belts"),
+            "a jewel": self.ring("exalted-orb", catalyst="refined-flesh-catalyst", cls="Jewels"),
+        }.items():
+            for bp_id, bp in self.BLUEPRINTS.items():
+                with self.subTest(why=why, blueprint=bp_id):
+                    self.assertEqual(sm.plan(bp, c).record(), sm.plan(without_catalysing(bp), c).record())
+
+    # --- targets ---
+
+    def test_the_switch_names_the_orb(self):
+        for grade in sm.EXALTS:
+            with self.subTest(grade=grade):
+                got = self.slam(self.ring(grade))
+                # the suffixes are full, so no side omen either way
+                self.assertEqual((got["currency"], got["omens"]), (grade, [CATALYSING]))
+                self.assertEqual((got["catalyst"], got["catalysts"]), ("flesh-catalyst", 16.8))
+        # with a free slot on the other side the side omen comes after it
+        c = self.ring("exalted-orb", catalyst=None, item="rare-2p1s-necromancy-blocked")
+        c.targets = tuple(dataclasses.replace(t, catalyst="reaver-catalyst") if t.alias == "p3" else t
+                          for t in c.targets)
+        self.assertEqual(self.slam(c)["omens"], [CATALYSING, SIN_EX])
+
+    def test_it_is_one_add_and_never_with_greater(self):
+        # rare-prefixes-full: two suffixes missing, which the plain orb takes
+        # at once with Omen of Greater Exaltation
+        c = case("rare-prefixes-full")
+        self.assertEqual(self.slam(c)["omens"], ["omen-of-greater-exaltation"])
+        c.catalysing, c.item_level = "greater-exalted-orb", 76
+        c.targets = tuple(dataclasses.replace(t, catalyst={"s2": "tuls-catalyst", "s3": "eshs-catalyst"}.get(t.alias))
+                          for t in c.targets)
+        got = sm.plan(self.BLUEPRINTS[self.CLEAN], c).record()
+        self.assertTrue(got["complete"])
+        # one modifier, so the last target is left for the desecration
+        self.assertEqual([(s["goal"], s["currency"], s["omens"], s.get("catalyst")) for s in got["steps"]],
+                         [("add-wanted", "greater-exalted-orb", [CATALYSING], "tuls-catalyst"),
+                          ("desecrate", "desecrate", ["omen-of-dextral-necromancy"], None),
+                          ("reveal", "reveal", ["omen-of-abyssal-echoes"], None)])
+
+    def test_a_blocked_catalyst_leaves_the_next_target_s(self):
+        c = case("rare-prefixes-full")
+        c.catalysing, c.item_level = "exalted-orb", 76
+        c.targets = tuple(dataclasses.replace(t, catalyst={"s2": "tuls-catalyst", "s3": "eshs-catalyst"}.get(t.alias))
+                          for t in c.targets)
+        c.blocked = frozenset({"tuls-catalyst"})
+        first = sm.plan(self.BLUEPRINTS[self.CLEAN], c).record()["steps"][0]
+        self.assertEqual(first["catalyst"], "eshs-catalyst")
+
+    def test_the_catalyst_count_follows_the_item_level(self):
+        for level, count in COUNTED_CATALYSTS.items():
+            self.assertEqual(sm.catalyst_count(level), (count, level))
+        # between two counted levels the higher one's, above the last the last's
+        for level, want in {2: (2.0, 20), 70: (10.0, 75), 76: (16.8, 82), 80: (16.8, 82), 83: (16.9, 100),
+                            101: (16.9, 100)}.items():
+            with self.subTest(level=level):
+                self.assertEqual(sm.catalyst_count(level), want)
+        # it never falls as the level rises, so the higher count never
+        # understates
+        counts = [sm.catalyst_count(level)[0] for level in range(1, 101)]
+        self.assertEqual(counts, sorted(counts))
+        # the spec's table is the same one
+        text = SPEC.read_text(encoding="utf-8").replace("\r\n", "\n")
+        section = text.split("\n### Catalysing Exaltation in state order\n", 1)[1].split("\n### ", 1)[0]
+        rows = [[c.strip() for c in line.strip().strip("|").split("|")] for line in section.splitlines()
+                if line.strip().startswith("| Item level counted") or line.strip().startswith("| Catalysts, on average")]
+        self.assertEqual(dict(zip(map(int, rows[0][1:]), map(float, rows[1][1:]))), COUNTED_CATALYSTS)
+
+    def test_the_cheaper_plan_is_chosen(self):
+        plain, greater, perfect = sm.EXALTS
+        for off, grades, want in (
+            (100.0, {plain: 90.0, greater: 80.0, perfect: 85.0}, greater),
+            (100.0, {plain: 120.0, greater: 130.0, perfect: 140.0}, None),
+            # left out: not fully priced, or no such slam in the plan
+            (100.0, {plain: None, greater: None, perfect: 85.0}, perfect),
+            (100.0, {plain: None, greater: None, perfect: None}, None),
+            # the plan without one not fully priced
+            (None, {plain: 1.0, greater: 1.0, perfect: 1.0}, None),
+            # a tie goes to off, then to the lower grade
+            (100.0, {plain: 100.0, greater: 100.0, perfect: 100.0}, None),
+            (100.0, {plain: 90.0, greater: 90.0, perfect: 90.0}, plain),
+            (100.0, {plain: 100.0 - 1e-10, greater: 100.0, perfect: 100.0}, None),
+        ):
+            with self.subTest(off=off, grades=grades):
+                self.assertEqual(sm.cheapest_catalysing(off, grades), want)
+
+    def test_the_recorded_cases_match_the_model(self):
+        data = sm.load_catalysing()
+        self.assertEqual(data["spec"], "docs/models/crafting-slots-spec.md")
+        self.assertEqual(sm.catalysing_problems(), [])
+        grades = {c.get("catalysing") for c in data["cases"]}
+        self.assertEqual(grades, {None, *sm.EXALTS})
+        # control: a changed expectation is reported
+        import tempfile
+        mutated = copy.deepcopy(data)
+        mutated["cases"][0]["expect"][self.CLEAN]["steps"][-1]["catalyst"] = "neural-catalyst"
+        mutated["counts"][0]["count"] += 1
+        mutated["choices"][0]["expect"] = "chaos-orb"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.json"
+            path.write_text(json.dumps(mutated), encoding="utf-8")
+            self.assertEqual(len(sm.catalysing_problems(path)), 3)
+
+    def test_a_target_names_only_a_known_catalyst(self):
+        raw = json.loads(CASES.read_text(encoding="utf-8"))["cases"][0]
+        for key, value in (("catalyst", "vaal-orb"), ("catalysing", "chaos-orb")):
+            bad = copy.deepcopy(raw)
+            (bad["targets"][0] if key == "catalyst" else bad)[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                sm.case_from_dict(bad)
+
+
 class StateFlux(unittest.TestCase):
     def test_state_flux_converts_the_one_matching_resistance(self):
         # flux-state-certain: one lightning resistance, no target; the fire

@@ -20,9 +20,9 @@ use ch_data::{DataMod, Odds};
 use ch_item::Item;
 use serde::Serialize;
 
-use crate::context::{kind_of, side_of, Ctx, Refusal, Role, State, Target};
+use crate::context::{kind_of, side_of, Ctx, Refusal, Role, State, Switches, Target};
 use crate::engine::Engine;
-use crate::odds::add_chance;
+use crate::odds::add_chance_favoured;
 use crate::route::route_for;
 use crate::state_order::{placeable, project, Projection};
 
@@ -89,7 +89,21 @@ impl Engine {
         blocked: &[String],
         blueprint: &str,
     ) -> Result<Option<BlockerAdvice>, Refusal> {
-        let ctx = Ctx::new(item, targets, blocked, self.conflicts())?;
+        self.blocker_advice_with(item, targets, blocked, blueprint, Switches::default())
+    }
+
+    /// [`Engine::blocker_advice`] on the route planned with `switches`: an
+    /// exalt that takes catalysts ([`Switches::catalysing`]) keeps their
+    /// favour in every chance compared.
+    pub fn blocker_advice_with(
+        &self,
+        item: &Item,
+        targets: &[Target],
+        blocked: &[String],
+        blueprint: &str,
+        switches: Switches,
+    ) -> Result<Option<BlockerAdvice>, Refusal> {
+        let ctx = self.context(item, targets, blocked, switches)?;
         let Some(resolved) = self.blueprint(blueprint) else {
             return Ok(None);
         };
@@ -166,12 +180,13 @@ fn advice(ctx: &Ctx, steps: &[Spanned<Step>], projection: &Projection) -> Option
         if aims.is_empty() {
             return None;
         }
-        Some(add_chance(
+        Some(add_chance_favoured(
             ctx,
             st,
             &aims,
             &[side],
             action.min_modifier_level,
+            action.catalyst.as_ref().map(|c| c.tag),
         ))
     };
     let before_state = wrong(None);

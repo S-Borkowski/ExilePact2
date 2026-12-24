@@ -183,6 +183,34 @@ class ShippedData(unittest.TestCase):
         for match in matched:
             self.assertIn(match["mod"], mod_ids)
 
+    def test_catalyst_tags_are_on_three_classes(self):
+        # Every ordinary modifier of the classes a catalyst works on says
+        # which of the thirteen tags it has, an empty list for none; no other
+        # modifier and no other class has the key.
+        counts = {}
+        for name, data in self.files.items():
+            normal = [m for m in data["mods"] if m["section"] == "normal"]
+            other = [m for m in data["mods"] if m["section"] != "normal"]
+            self.assertFalse(any("tags" in m for m in other), name)
+            if name not in poe2db.TAGGED_CLASSES:
+                self.assertFalse(any("tags" in m for m in normal), name)
+                continue
+            for m in normal:
+                self.assertEqual(m["tags"], sorted(set(m["tags"]) & poe2db.CATALYST_TAGS), m["id"])
+            counts[name] = (len(normal), sum(not m["tags"] for m in normal))
+        self.assertEqual(counts, {"Amulets": (34, 7), "Rings": (31, 2), "Jewels": (316, 134)})
+        # One modifier per kind of tag a ring's catalysts reach.
+        rings = {m["id"]: m["tags"] for m in self.files["Rings"]["mods"] if m["section"] == "normal"}
+        self.assertEqual(rings["prefix-to-maximum-life"], ["life"])
+        self.assertEqual(rings["prefix-to-maximum-mana"], ["mana"])
+        self.assertIn("cold", rings["suffix-to-cold-resistance"])
+        # Negative control: a tag the thirteen do not hold fails the check.
+        broken = copy.deepcopy(self.files["Rings"])
+        next(m for m in broken["mods"] if m["section"] == "normal")["tags"] = ["gem"]
+        item_class = next(c for c in poe2db.CLASS_TABLE if c.name == "Rings")
+        self.assertEqual(poe2db.check_data(self.files["Rings"], item_class), [])
+        self.assertTrue(poe2db.check_data(broken, item_class))
+
     def test_every_vial_class_lists_bloodforged_modifiers(self):
         # The classes the four Bloodvials work on, and no other, each on
         # every one of its pages.

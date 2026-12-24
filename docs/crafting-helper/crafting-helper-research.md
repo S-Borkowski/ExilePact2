@@ -288,13 +288,22 @@ name. What the game prints is measured for one of them, `Two Hand Swords`
 - `bases`: `{name, variant, req_level, implicits}`; `req_level` is an
   integer or null (no requirement shown), `implicits` a list of
   `{lines, values}`.
-- `mods`: `{id, section, kind, family, lines, tiers}`. `section` is `normal`
+- `mods`: `{id, section, kind, family, lines, tiers}`, and on the `normal`
+  modifiers of Amulets, Rings and Jewels `tags` (below). `section` is `normal`
   or `desecrated`, `kind` `prefix` or `suffix`, `family` the family list.
   `tiers` maps each variant the modifier appears on to its tiers,
   `{tier, name, ilvl, weight, values}`, numbered 1..n without gaps from the
   highest item level down (equal levels: higher values first). `weight` is
   the page's number, the placeholder 1 included (`ch-data` reads a 1 as no
   weight), or null when the row has none.
+  `tags` (since 1.0.7) says which of the thirteen catalyst tags the page's own
+  mod tags (`fossil_no`) give the modifier, sorted: `attack`, `attribute`,
+  `caster`, `chaos`, `cold`, `defences`, `fire`, `life`, `lightning`, `mana`,
+  `minion`, `physical`, `speed`; `[]` for none. They are read, never worked
+  out from the wording. `extract` stops when the rows of one modifier
+  disagree, `check` refuses any other tag, and no other class or section has
+  the key. 34 modifiers of Amulets (7 with no tag), 31 of Rings (2) and 316 of
+  Jewels (134).
 - `essences`: `{name, slug, group, perfect, alloy, removes, kind, ilvl,
   family, lines, values, variants, matches}`; `group` is `essence` or
   `perfect_essence`; `variants` lists the pages it appeared on; `matches`
@@ -752,7 +761,7 @@ beside the fact.
 | IV | Currency list | `#currencies` | already covered | Every orb in the helper's scope has an entry; Vaal Orb is out of scope. |
 | V | Essences | `#essences` | adds a fact | Essence of the Abyss (the next desecration replaces the mark; the higher-tier claim gains a second guide and stays not established) and Perfect Essence (Battle's 0.5 values agree, its side disagrees). Hysteria on Foci and Perfect Sorcery's classes agree with the data. Essence farming and the Remnant of Corruption out of scope. |
 | VI | Omens | `#omens` | adds a fact; adds a rule | Omen of Sanctification's effect, Catalysing Exaltation's size, and the lord omens stacked on a Necromancy omen (the route engine's `lord-omen` rule). The waystone omens out of scope (the Waystone Roller's). |
-| VII | Modifier tags | `#tags` | adds a blueprint | The catalyst-biased exalt for rings and amulets (`jewellery-catalyst-exalt`, with sections X and XIII). The data carries no tags, so no target is mapped to a catalyst. Catalysing Exaltation's quality after a miss disagrees with poe2db, noted at the omen. |
+| VII | Modifier tags | `#tags` | adds a blueprint | The catalyst-biased exalt for rings and amulets (`jewellery-catalyst-exalt`, with sections X and XIII). Since 1.0.7 the class files of Amulets, Rings and Jewels carry the catalyst tags of their ordinary modifiers, so a target is mapped to its catalyst. Catalysing Exaltation's quality after a miss disagrees with poe2db, noted at the omen; Craft of Exile 2's simulator spends it hit or miss. |
 | VIII | Abyss and desecration | `#abyss` | adds a rule; adds a fact | The lord omens (`lord-omen`); Instant Leech desecrations gone since 0.5, which the data agrees with (Desecration intro). Bones already covered; Vertebrae out of scope. |
 | IX | Fracturing | `#fracture` | already covered; adds a fact | Isolation and fracture-first already covered; a Divine Orb leaves a fractured modifier unchanged (Fracturing Orb, Gaps "Divine Orb"). Drop sources out of scope. |
 | X | Quality and catalysts | `#quality` | adds a fact | Catalysts intro: the Genesis Tree as the only 0.5 source and the 20%, 50% and 65% caps; Uul-Netol's Catalyst's kind disagrees, noted at its entry. Whetstone, scrap and etcher already covered; Artificer's Orb out of scope. |
@@ -776,8 +785,9 @@ Not adopted, with why:
   is not established.
 - **Buying a base at the breakpoint or a level or two above**: the trade
   link sets no item-level maximum (owner question 5's default).
-- **Choosing a catalyst per target**: the data has no modifier tags; the
-  catalyst route's manual step names examples only.
+- **Choosing a catalyst per target**: not adopted then, as the data had no
+  modifier tags. Done in 1.0.7, from poe2db's own tags on Amulets, Rings and
+  Jewels.
 
 Follow-up candidates (no issue opened; owner question 2's default):
 
@@ -785,7 +795,9 @@ Follow-up candidates (no issue opened; owner question 2's default):
   `breach_minion`) now that the codex names their source (meta-crafting
   runes and the Genesis Tree's branches).
 - Map a target modifier to its catalyst, once a source for modifier tags
-  is read.
+  is read. Done in 1.0.7: the class files carry the tags (`tags`), and the
+  engine picks the catalyst (the spec's "Catalysing Exaltation in state
+  order").
 - Settle Crystallisation on Essence of Hysteria, and Trick III with it.
   Done on 2026-12-23: Craft of Exile 2's simulator keeps the removal to the
   omen's side (200 of 200 each way; `crystallisation-special-essences` in

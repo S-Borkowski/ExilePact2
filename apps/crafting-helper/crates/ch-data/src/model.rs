@@ -158,6 +158,11 @@ pub struct DataMod {
     pub family: Vec<String>,
     /// Each line with its values replaced by `#`; a leading `+` kept.
     pub lines: Vec<String>,
+    /// Which of the thirteen catalyst tags (`life`, `caster`) poe2db gives
+    /// it, sorted. Read for the `normal` modifiers of Amulets, Rings and
+    /// Jewels only; empty everywhere else, and for a modifier with none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     /// Tiers per variant, best (tier 1) first.
     pub tiers: BTreeMap<String, Vec<Tier>>,
 }

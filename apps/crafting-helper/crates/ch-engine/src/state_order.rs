@@ -19,6 +19,7 @@ use ch_blueprint::{Action, Binding, Goal, Rarity as BpRarity, SideRule, Spanned,
 use ch_data::{Kind, Odds, Section};
 
 use crate::bloodforged;
+use crate::catalysing;
 use crate::catalogue::data_entries;
 use crate::conflict;
 use crate::context::{
@@ -985,6 +986,33 @@ fn step_open(
     Ok(target)
 }
 
+/// [`fit`], with a slam that names Omen of Catalysing Exaltation read as not
+/// listed (`None`) unless it fits and is on offer, its catalyst then chosen
+/// for `aims` (the spec's "Catalysing Exaltation in state order").
+#[allow(clippy::too_many_arguments)]
+fn fit_listed(
+    ctx: &Ctx,
+    st: &State,
+    slots: &Slots,
+    step: &Step,
+    index: usize,
+    side: Option<Kind>,
+    target: Option<usize>,
+    essence_for: Option<usize>,
+    can: &[usize],
+) -> Option<Result<ChosenAction, AltProblem>> {
+    let action = step.actions[index].get_ref();
+    let fits = || fit(ctx, st, slots, step, index, side, target, essence_for, can);
+    if !catalysing::is_slam(action) {
+        return Some(fits());
+    }
+    if !catalysing::switched_on(ctx, action) {
+        return None;
+    }
+    let aims = target.map_or_else(|| can.to_vec(), |t| vec![t]);
+    catalysing::offered(ctx, st, fits().ok()?, &aims).map(Ok)
+}
+
 /// The id of the first step that can put a missing target of `side` into a
 /// free slot there: an `add-wanted` step (the safe swap aside) or a
 /// `desecrate` one, one with `side = "target"` and no binding asked for that
@@ -1027,7 +1055,8 @@ pub(crate) fn places_on<'a>(
         let essence_for = (binding_of(step) == Some(Binding::Essence)).then_some(target).flatten();
         here && lands_on(ctx, step, at, target).is_none_or(|s| s == side)
             && (0..step.actions.len())
-                .any(|i| fit(ctx, st, slots, step, i, at, target, essence_for, &can).is_ok())
+                .filter_map(|i| fit_listed(ctx, st, slots, step, i, at, target, essence_for, &can))
+                .any(|chosen| chosen.is_ok())
     };
     (0..steps.len())
         .find(|&i| fits(i))
@@ -1061,13 +1090,19 @@ pub(crate) fn evaluate(
         .flatten();
     let can = placeable(ctx, st, step, steps, bindings);
     let mut blocked = 0;
+    let mut listed = 0;
     let mut reasons = Vec::new();
     // The safe swap's alternatives that fit: the first whose removal is
     // certain, else the first (the spec's "Safe swaps", "With a
     // Crystallisation omen").
     let mut swap: Option<ChosenAction> = None;
     for i in 0..step.actions.len() {
-        match fit(ctx, st, slots, step, i, side, target, essence_for, &can) {
+        let Some(chosen) = fit_listed(ctx, st, slots, step, i, side, target, essence_for, &can)
+        else {
+            continue;
+        };
+        listed += 1;
+        match chosen {
             Ok(action) if is_swap_step(step) => {
                 let certain = can
                     .first()
@@ -1155,7 +1190,9 @@ pub(crate) fn evaluate(
     }
     if step.actions.is_empty() {
         Err("it has no action".to_string())
-    } else if blocked == step.actions.len() {
+    } else if listed == 0 {
+        Err("no alternative is on offer".to_string())
+    } else if blocked == listed {
         Err("every alternative is blocked".to_string())
     } else {
         Err(format!("no alternative fits ({})", reasons.join("; ")))

@@ -42,7 +42,10 @@ The \
 preview assumes every step hits. Since 1.0.2 it names every class: that \
 the jawbone desecrates the swords, Daggers and Traps, and that a rare jewel \
 holds two prefixes and two suffixes, are not established \
-(jawbone-new-weapons, rare-jewel-two-two)."""
+(jawbone-new-weapons, rare-jewel-two-two). \
+On an amulet or a ring, with prices shown, a slam may take catalysts to 20% \
+quality and Omen of Catalysing Exaltation, where that makes the finished \
+item cheaper (catalysing-favour, catalyst-quality-per-use)."""
 order = "state"
 relies_on = [
     "greater-with-side-omen",
@@ -51,6 +54,9 @@ relies_on = [
     "whittling-mod-level",
     "whittling-skips-fractured",
     "whittling-with-erasure",
+    "catalysing-favour",
+    "catalysing-with-side-omen",
+    "catalyst-quality-per-use",
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",
@@ -357,6 +363,23 @@ id = "side-slam"
 say = "Exalt for a target on its side (Sinistral or Dextral Exaltation)"
 goal = "add-wanted"
 side = "target"
+
+# Only where the craft is planned with catalysts for that orb: the item is
+# brought to 20% quality first, and the slam favours the catalyst's tag.
+# With any other plan these three are not there
+# (docs/models/crafting-slots-spec.md, "Catalysing Exaltation in state
+# order").
+[[step.action]]
+currency = "perfect-exalted-orb"
+omens = ["omen-of-catalysing-exaltation", "side-omen"]
+
+[[step.action]]
+currency = "greater-exalted-orb"
+omens = ["omen-of-catalysing-exaltation", "side-omen"]
+
+[[step.action]]
+currency = "exalted-orb"
+omens = ["omen-of-catalysing-exaltation", "side-omen"]
 
 [[step.action]]
 currency = "perfect-exalted-orb"

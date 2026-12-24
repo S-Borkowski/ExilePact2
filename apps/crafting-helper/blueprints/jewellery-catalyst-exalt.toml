@@ -9,11 +9,17 @@ name = "Rings and amulets: catalyst-biased exalt"
 classes = ["Amulets", "Rings", "Jewels"]
 source = "the domistae PoE2 Crafting Codex, the catalyst-biased exalt (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tricks), fetched 2026-10-30"
 notes = """
-Catalyst quality favours modifiers of the catalyst's kind, and Omen of \
-Catalysing Exaltation spends that quality on the next Exalted Orb, so the \
-catalysts come before every slam. The helper cannot read quality or a \
-modifier's kind: the catalyst step is manual, and the odds shown are the \
-plain slam's (the favour is not counted). The route aims at the hardest \
+Omen of Catalysing Exaltation spends the item's catalyst quality on the \
+next Exalted Orb, whose add then favours modifiers of the catalyst's kind, \
+so the catalysts come before every slam. On an amulet or a ring the \
+catalyst step names the catalyst that favours the target and how many it \
+takes on average, and the slam's odds count the favour at 20% quality: \
+every modifier of that kind weighs five times. All of that is a simulator \
+result (Craft of Exile 2), not measured in game (catalysing-favour, \
+catalyst-quality-per-use). The helper does not read the quality the item \
+already has. On a jewel, whose modifiers have no weights, and for a target \
+no catalyst favours, the favour is not counted and the odds say so. The \
+route aims at the hardest \
 missing target and ends when it lands; plan again for the next one. It \
 starts from a rare with no modifier that is not a target, so a missed slam \
 leaves the one unwanted modifier on the slam's side, and the annulment \
@@ -27,7 +33,9 @@ level only adds cost there, so on a jewel the slam is the plain Exalted \
 Orb; that a rare jewel holds two prefixes and two suffixes is not established \
 (rare-jewel-two-two). Belts are left out."""
 relies_on = [
+    "catalysing-favour",
     "catalysing-with-side-omen",
+    "catalyst-quality-per-use",
     "omens-active-before-use",
     "open-side-landing",
     "rare-jewel-two-two",
@@ -39,7 +47,10 @@ unwanted_at_most = 0
 blocked_side = false
 
 # Manual: the catalysts of the kind the target is, up to the quality cap
-# (the Refined ones on a jewel). Left out once no target remains.
+# (the Refined ones on a jewel). Left out once no target remains. The engine
+# names the catalyst instead where it knows which one favours the slam's
+# target (docs/models/crafting-slots-spec.md, "Catalysing Exaltation in
+# state order").
 [[step]]
 id = "catalyst"
 say = "Catalysts of the kind the target is (Refined catalysts on a jewel), up to the quality cap"

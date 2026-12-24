@@ -614,9 +614,11 @@ fn the_last_resort_offer_names_the_modifier_and_warns() {
     assert!(log.iter().any(|l| l == "craft: last resort offered: eternal-gold"), "{log:?}");
 
     // With the cost on, both ways to finish, each one carried amount.
+    // Omen of Catalysing Exaltation has no price, so the route is the one
+    // above, whose slam adds two modifiers; one with catalysts adds one.
     let dir = tmp.path().join("priced");
     let shell = FakeShell::default();
-    shell.answer_feed(Ok(rates_hour(8.0, 40.0, &[], &[])));
+    shell.answer_feed(Ok(rates_hour(8.0, 40.0, &["omen-of-catalysing-exaltation"], &[])));
     save_settings(&dir, &json!({ "schema": 1, "show_cost": true }));
     let app = start(&dir, &shell);
     wait_until("the prices", || {

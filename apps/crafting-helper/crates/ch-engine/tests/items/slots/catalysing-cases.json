@@ -1,0 +1,1415 @@
+{
+  "spec": "docs/models/crafting-slots-spec.md",
+  "about": "The contract between the slot model (tools/crafting_helper/slot_model.py) and the engine's parity test (tests/slots.rs) for the spec's 'Catalysing Exaltation in state order', in the form of cases.json. Beside its keys: 'item', the case of cases.json whose item text and floors the engine uses; 'catalysing', the orb grade the craft's switch names (absent: off); 'item_level'; a target's 'catalyst', the one whose tag its modifier has and the engine takes for it; and on a slam with Omen of Catalysing Exaltation 'catalyst' and 'catalysts', the one used and how many on average. Six blueprints, every one with a side slam. 'counts' are the catalysts from 0% to 20% quality by item level, 'choices' the switch a route is planned with from the cost per finished item of its four plans (null: not fully priced, or no such slam in it); no cost there is a market price. Never edit an expectation to match the engine: a difference is settled by the spec.",
+  "cases": [
+    {
+      "id": "catalysing-prefix-slam",
+      "about": "The owner's ring with Accuracy Rating missing and Omen of Sinistral Necromancy blocked, so the last target is slammed. The craft is on Perfect: the slam names Omen of Catalysing Exaltation, then the side omen, with the catalyst Accuracy's tag names, at the count of the item level above its own (82).",
+      "item": "rare-2p1s-necromancy-blocked",
+      "class": "Rings",
+      "item_level": 76,
+      "catalysing": "perfect-exalted-orb",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        },
+        {
+          "alias": "p2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 52
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p3",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "reaver-catalyst"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        }
+      ],
+      "blocked": [
+        "omen-of-sinistral-necromancy"
+      ],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "fill",
+              "side": "suffix",
+              "currency": "exalted-orb",
+              "omens": [
+                "omen-of-greater-exaltation",
+                "omen-of-dextral-exaltation"
+              ]
+            },
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "reaver-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "desecrate",
+              "side": "prefix",
+              "currency": "desecrate",
+              "omens": []
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ]
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation",
+                "omen-of-sinistral-exaltation"
+              ],
+              "catalyst": "reaver-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation",
+                "omen-of-sinistral-exaltation"
+              ],
+              "catalyst": "reaver-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "catalysing-open-side-greater",
+      "about": "A ring whose suffixes are full and whose Life prefix is missing, on Greater: no side omen, as the add can only land on the prefixes.",
+      "item": "rare-suffixes-full",
+      "class": "Rings",
+      "item_level": 76,
+      "catalysing": "greater-exalted-orb",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        },
+        {
+          "alias": "s2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 44
+        },
+        {
+          "alias": "s3",
+          "role": "target",
+          "fractured": false,
+          "desecrated": true,
+          "unrevealed": false,
+          "level": 65
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "flesh-catalyst"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s3",
+          "side": "suffix",
+          "pool": "desecrated",
+          "essence": null,
+          "lord": "ulaman"
+        }
+      ],
+      "blocked": [],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "flesh-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "flesh-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "flesh-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "flesh-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "catalysing-switch-off",
+      "about": "The same ring with the switch off: the Perfect slam it always had.",
+      "item": "rare-suffixes-full",
+      "class": "Rings",
+      "item_level": 76,
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        },
+        {
+          "alias": "s2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 44
+        },
+        {
+          "alias": "s3",
+          "role": "target",
+          "fractured": false,
+          "desecrated": true,
+          "unrevealed": false,
+          "level": 65
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "flesh-catalyst"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s3",
+          "side": "suffix",
+          "pool": "desecrated",
+          "essence": null,
+          "lord": "ulaman"
+        }
+      ],
+      "blocked": [],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "catalysing-omen-blocked",
+      "about": "The same ring on Greater with Omen of Catalysing Exaltation blocked: the plain slams, in their own order.",
+      "item": "rare-suffixes-full",
+      "class": "Rings",
+      "item_level": 76,
+      "catalysing": "greater-exalted-orb",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        },
+        {
+          "alias": "s2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 44
+        },
+        {
+          "alias": "s3",
+          "role": "target",
+          "fractured": false,
+          "desecrated": true,
+          "unrevealed": false,
+          "level": 65
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "flesh-catalyst"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s3",
+          "side": "suffix",
+          "pool": "desecrated",
+          "essence": null,
+          "lord": "ulaman"
+        }
+      ],
+      "blocked": [
+        "omen-of-catalysing-exaltation"
+      ],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "catalysing-catalyst-blocked",
+      "about": "The same ring on Greater with the Flesh Catalyst blocked: no usable catalyst has the target's tag.",
+      "item": "rare-suffixes-full",
+      "class": "Rings",
+      "item_level": 76,
+      "catalysing": "greater-exalted-orb",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        },
+        {
+          "alias": "s2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 44
+        },
+        {
+          "alias": "s3",
+          "role": "target",
+          "fractured": false,
+          "desecrated": true,
+          "unrevealed": false,
+          "level": 65
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "flesh-catalyst"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s3",
+          "side": "suffix",
+          "pool": "desecrated",
+          "essence": null,
+          "lord": "ulaman"
+        }
+      ],
+      "blocked": [
+        "flesh-catalyst"
+      ],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "catalysing-grade-blocked",
+      "about": "The same ring on Perfect with the Perfect Exalted Orb blocked: the switch names no other grade, so the plain Greater slam is next.",
+      "item": "rare-suffixes-full",
+      "class": "Rings",
+      "item_level": 76,
+      "catalysing": "perfect-exalted-orb",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        },
+        {
+          "alias": "s2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 44
+        },
+        {
+          "alias": "s3",
+          "role": "target",
+          "fractured": false,
+          "desecrated": true,
+          "unrevealed": false,
+          "level": 65
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "flesh-catalyst"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s3",
+          "side": "suffix",
+          "pool": "desecrated",
+          "essence": null,
+          "lord": "ulaman"
+        }
+      ],
+      "blocked": [
+        "perfect-exalted-orb"
+      ],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "greater-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    },
+    {
+      "id": "catalysing-two-suffixes",
+      "about": "A ring whose prefixes are full and which misses two resistances, on the plain orb: one modifier per slam, never with Omen of Greater Exaltation, so the last target is left for the desecration.",
+      "item": "rare-prefixes-full",
+      "class": "Rings",
+      "item_level": 76,
+      "catalysing": "exalted-orb",
+      "rarity": "rare",
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        },
+        {
+          "alias": "p2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 52
+        },
+        {
+          "alias": "p3",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 46
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p3",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "s3",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "eshs-catalyst"
+        },
+        {
+          "alias": "s2",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "tuls-catalyst"
+        }
+      ],
+      "blocked": [],
+      "hardest": "s2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "eshs-catalyst",
+              "catalysts": 16.8
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ]
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ]
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ]
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ]
+            },
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "eshs-catalyst",
+              "catalysts": 16.8
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "eshs-catalyst",
+              "catalysts": 16.8
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ]
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ]
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "eshs-catalyst",
+              "catalysts": 16.8
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ]
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ]
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "fracture",
+              "side": null,
+              "currency": "fracturing-orb",
+              "omens": [],
+              "certain": true
+            },
+            {
+              "goal": "add-wanted",
+              "side": "suffix",
+              "currency": "exalted-orb",
+              "omens": [
+                "omen-of-catalysing-exaltation"
+              ],
+              "catalyst": "eshs-catalyst",
+              "catalysts": 16.8
+            },
+            {
+              "goal": "desecrate",
+              "side": "suffix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-dextral-necromancy"
+              ]
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "catalysing-class-without",
+      "about": "A body armour on Perfect: no catalyst is used on its class, so nothing changes.",
+      "item": "body-armour-prefix-no-pool",
+      "class": "Body Armours",
+      "item_level": 82,
+      "catalysing": "perfect-exalted-orb",
+      "rarity": "rare",
+      "desecration_pool": [
+        "suffix"
+      ],
+      "prefixes": [
+        {
+          "alias": "p1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 60
+        },
+        {
+          "alias": "p2",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 52
+        }
+      ],
+      "suffixes": [
+        {
+          "alias": "s1",
+          "role": "target",
+          "fractured": false,
+          "desecrated": false,
+          "unrevealed": false,
+          "level": 48
+        }
+      ],
+      "targets": [
+        {
+          "alias": "p1",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p2",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null
+        },
+        {
+          "alias": "p3",
+          "side": "prefix",
+          "pool": "base",
+          "essence": null,
+          "catalyst": "flesh-catalyst"
+        },
+        {
+          "alias": "s1",
+          "side": "suffix",
+          "pool": "base",
+          "essence": null
+        }
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "fill",
+              "side": "suffix",
+              "currency": "exalted-orb",
+              "omens": [
+                "omen-of-greater-exaltation",
+                "omen-of-dextral-exaltation"
+              ]
+            },
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": []
+            }
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "desecrate",
+              "side": "prefix",
+              "currency": "desecrate",
+              "omens": [
+                "omen-of-sinistral-necromancy"
+              ]
+            },
+            {
+              "goal": "reveal",
+              "side": null,
+              "currency": "reveal",
+              "omens": [
+                "omen-of-abyssal-echoes"
+              ]
+            }
+          ]
+        },
+        "magic-augment-essence": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        },
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": [
+                "omen-of-sinistral-exaltation"
+              ]
+            }
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {
+              "goal": "add-wanted",
+              "side": "prefix",
+              "currency": "perfect-exalted-orb",
+              "omens": [
+                "omen-of-sinistral-exaltation"
+              ]
+            }
+          ]
+        },
+        "chaos-reroll-fracture-first": {
+          "rejected": {
+            "kind": "no-start-fits"
+          }
+        }
+      }
+    }
+  ],
+  "counts": [
+    {
+      "item_level": 1,
+      "count": 1.0,
+      "counted_level": 1
+    },
+    {
+      "item_level": 2,
+      "count": 2.0,
+      "counted_level": 20
+    },
+    {
+      "item_level": 20,
+      "count": 2.0,
+      "counted_level": 20
+    },
+    {
+      "item_level": 40,
+      "count": 3.0,
+      "counted_level": 40
+    },
+    {
+      "item_level": 41,
+      "count": 7.0,
+      "counted_level": 60
+    },
+    {
+      "item_level": 60,
+      "count": 7.0,
+      "counted_level": 60
+    },
+    {
+      "item_level": 70,
+      "count": 10.0,
+      "counted_level": 75
+    },
+    {
+      "item_level": 75,
+      "count": 10.0,
+      "counted_level": 75
+    },
+    {
+      "item_level": 76,
+      "count": 16.8,
+      "counted_level": 82
+    },
+    {
+      "item_level": 80,
+      "count": 16.8,
+      "counted_level": 82
+    },
+    {
+      "item_level": 82,
+      "count": 16.8,
+      "counted_level": 82
+    },
+    {
+      "item_level": 83,
+      "count": 16.9,
+      "counted_level": 100
+    },
+    {
+      "item_level": 100,
+      "count": 16.9,
+      "counted_level": 100
+    },
+    {
+      "item_level": 101,
+      "count": 16.9,
+      "counted_level": 100
+    }
+  ],
+  "choices": [
+    {
+      "id": "one-grade-cheaper",
+      "off": 100.0,
+      "grades": {
+        "exalted-orb": 90.0,
+        "greater-exalted-orb": 80.0,
+        "perfect-exalted-orb": 85.0
+      },
+      "expect": "greater-exalted-orb"
+    },
+    {
+      "id": "off-is-cheapest",
+      "off": 100.0,
+      "grades": {
+        "exalted-orb": 120.0,
+        "greater-exalted-orb": 130.0,
+        "perfect-exalted-orb": 140.0
+      },
+      "expect": null
+    },
+    {
+      "id": "grades-without-a-cost",
+      "off": 100.0,
+      "grades": {
+        "exalted-orb": null,
+        "greater-exalted-orb": null,
+        "perfect-exalted-orb": 85.0
+      },
+      "expect": "perfect-exalted-orb"
+    },
+    {
+      "id": "off-without-a-cost",
+      "off": null,
+      "grades": {
+        "exalted-orb": 1.0,
+        "greater-exalted-orb": 1.0,
+        "perfect-exalted-orb": 1.0
+      },
+      "expect": null
+    },
+    {
+      "id": "no-grade-has-a-cost",
+      "off": 100.0,
+      "grades": {
+        "exalted-orb": null,
+        "greater-exalted-orb": null,
+        "perfect-exalted-orb": null
+      },
+      "expect": null
+    },
+    {
+      "id": "tie-goes-to-off",
+      "off": 100.0,
+      "grades": {
+        "exalted-orb": 100.0,
+        "greater-exalted-orb": 100.0,
+        "perfect-exalted-orb": 100.0
+      },
+      "expect": null
+    },
+    {
+      "id": "tie-goes-to-the-lower-grade",
+      "off": 100.0,
+      "grades": {
+        "exalted-orb": 90.0,
+        "greater-exalted-orb": 90.0,
+        "perfect-exalted-orb": 90.0
+      },
+      "expect": "exalted-orb"
+    }
+  ]
+}

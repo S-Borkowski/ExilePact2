@@ -181,6 +181,13 @@
 //!   the reading, and `craft: windfalls not read at <step>: aims unknown`
 //!   ([`Craft::windfall_line`]). Mod ids, step ids and the engine's words
 //!   only, never item text.
+//! - **Catalysts** (1.0.7; docs/models/crafting-slots-spec.md § "Catalysing
+//!   Exaltation in state order"): with *Show average cost* on and the prices
+//!   read, the preview and the start take the plan
+//!   `ch_engine::Engine::plan_priced` picks, which may slam with catalysts
+//!   and Omen of Catalysing Exaltation; the guide holds the choice to the
+//!   craft's end. The step is one: a grab after the catalysts and before the
+//!   orb, whose modifiers are all as they were, changes nothing.
 //! - **The offer to mark a modifier** (1.0.4, and 1.0.5 for the last
 //!   resort; [`crate::marks`], docs/models/crafting-slots-spec.md § "Marks
 //!   as recovery" and § "The last-resort mark"): after a kept outcome that
@@ -508,7 +515,8 @@ pub(crate) enum GrabEffect {
     Planning { dropped: usize },
     /// It cannot be planned: mode refused.
     Refused,
-    /// While guiding: the item the step was shown on, again.
+    /// While guiding: the item the step was shown on, again, or that item
+    /// with only the quality a slam's catalysts gave it.
     Unchanged,
     /// While guiding: not a plannable item, or the guide is not waiting
     /// for a step's result; the guide is as it was.
@@ -638,6 +646,7 @@ fn switches(item: &Item, targets: &[Target]) -> Switches {
     Switches {
         marks: false,
         last_resort: needs_last_resort(item, targets),
+        ..Switches::default()
     }
 }
 
@@ -1269,8 +1278,15 @@ impl Craft {
     }
 
     /// `accept_craft`: starts the guide on the previewed route; refused on
-    /// an item nobody holds, which cannot be watched or grabbed.
-    pub(crate) fn accept(&mut self, engine: Option<&Engine>, settings: &[String]) -> CommandResult {
+    /// an item nobody holds, which cannot be watched or grabbed. `costing` is
+    /// what the preview read, so the guide starts with that route's own choice
+    /// about catalysts and keeps it (`Guide::catalysing`).
+    pub(crate) fn accept(
+        &mut self,
+        engine: Option<&Engine>,
+        settings: &[String],
+        costing: Option<&Costing>,
+    ) -> CommandResult {
         let grabbed = self.planning_item()?.clone();
         if self.plans_imaginary() {
             return Err(NOTHING_TO_GUIDE.to_string());
@@ -1282,13 +1298,14 @@ impl Craft {
         let blocked = self.effective_blocked(settings);
         let targets = resolved_targets(&grabbed.item, &self.targets, &blocked);
         let on = switches(&grabbed.item, &targets);
-        let plan = engine
-            .plan_with(&grabbed.item, &targets, &blocked, on)
+        let costing = costing.map(|c| (c, self.base_price));
+        let plan = priced_plan(engine, &grabbed.item, &targets, &blocked, on, costing)
             .map_err(|why| why.to_string())?;
         let Some(route) = previewed(&plan.routes, self.chosen_route.as_deref()) else {
             return Err("no route reaches these targets".to_string());
         };
         let id = route.blueprint.clone();
+        let on = on_route(on, route);
         let started = engine
             .start_with(&id, &grabbed.item, &targets, &blocked, on)
             .map_err(|e| e.to_string())?;
@@ -1692,7 +1709,11 @@ fn bloodforged_group(
 /// text equals the grabbed item's the step was shown on is not an outcome;
 /// nor is one of the item the screen watch read (no text to compare), when
 /// its rarity and explicit modifiers (ids and tiers) are the read item's:
-/// the grab then replaces the read item.
+/// the grab then replaces the read item. While the step is a slam with
+/// catalysts, an item with the same modifiers is one before the slam: the
+/// catalysts are on it, or some of them are, and the exalt is still to come.
+/// The item the step was shown on is then kept as it was, since the omen
+/// spends the quality and the slam's result has none.
 fn observe(
     engine: &Engine,
     g: &mut Guiding,
@@ -1730,6 +1751,10 @@ fn observe(
         ));
     }
     let shown = shown_step(Some(engine), g);
+    let action = shown.as_ref().and_then(|s| s.step.action.as_ref());
+    if action.is_some_and(|a| a.catalyst.is_some()) && same_modifiers(&g.item.item, &after.item) {
+        return GrabEffect::Unchanged;
+    }
     match classify(engine, g, &after, shown.as_ref()) {
         Ok((outcome, guide)) => {
             let (result, step, summary) = keep(
@@ -1755,6 +1780,16 @@ fn observe(
 /// false when either has a modifier that does not join.
 fn same_key(a: &Item, b: &Item) -> bool {
     ch_watch::item_key(a).is_some_and(|k| Some(k) == ch_watch::item_key(b))
+}
+
+/// Two items with the same rarity and modifiers: by [`same_key`], or, where a
+/// modifier joins nothing, by their lines as shown.
+fn same_modifiers(a: &Item, b: &Item) -> bool {
+    let lines = |item: &Item| -> Vec<Vec<String>> {
+        let texts = |m: &ch_item::Modifier| m.lines.iter().map(|l| l.text.clone()).collect();
+        item.modifiers.iter().map(texts).collect()
+    };
+    same_key(a, b) || (a.rarity == b.rarity && lines(a) == lines(b))
 }
 
 /// The engine's outcome of the current step for `after`, run on a copy of
@@ -1975,6 +2010,33 @@ fn previewed<'a>(routes: &'a [Route], chosen: Option<&str>) -> Option<&'a Route>
         .or_else(|| routes.first())
 }
 
+/// The craft's plan as the preview shows it and as it is started: each route
+/// with catalysts where the prices *Show average cost* reads make that
+/// cheaper (`Engine::plan_priced`), the typed base price counted. With the
+/// cost off, or with no prices, no route takes any.
+fn priced_plan(
+    engine: &Engine,
+    item: &Item,
+    targets: &[Target],
+    blocked: &[String],
+    on: Switches,
+    costing: Option<(&Costing, Option<BasePrice>)>,
+) -> Result<Plan, Refusal> {
+    let (prices, base) = match costing {
+        Some((c, base)) => (c.book.as_ref(), base),
+        None => (None, None),
+    };
+    engine.plan_priced(item, targets, blocked, on, prices, base)
+}
+
+/// `on` with the orb `route` takes catalysts with, if it does.
+fn on_route(on: Switches, route: &Route) -> Switches {
+    Switches {
+        catalysing: route.catalysing,
+        ..on
+    }
+}
+
 fn preview(
     engine: &Engine,
     item: &Item,
@@ -1985,7 +2047,7 @@ fn preview(
     (builder, diag): (Option<BaseBuilder>, &mut Vec<String>),
 ) -> PreviewView {
     let on = switches(item, targets);
-    let plan = match engine.plan_with(item, targets, blocked, on) {
+    let plan = match priced_plan(engine, item, targets, blocked, on, costing) {
         Ok(plan) => plan,
         Err(why) => {
             return PreviewView {
@@ -2029,13 +2091,17 @@ fn preview(
             fracture_offer: None,
         };
     };
+    // The route's own choice about catalysts, for all that is planned again
+    // beside it.
+    let on = on_route(on, route);
     let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
     // The same blueprint's route with Omen of Whittling added to the list,
     // taken once, the first time a step asks for its annulment.
     let mut longer: Option<Option<Route>> = None;
     // The reveal that names a blocker, if the route has one.
+    let advised = on_route(Switches::default(), route);
     let advice = engine
-        .blocker_advice(item, targets, blocked, &route.blueprint)
+        .blocker_advice_with(item, targets, blocked, &route.blueprint, advised)
         .ok()
         .flatten();
     let mut steps = Vec::new();
@@ -2344,8 +2410,9 @@ pub(crate) fn fractured_base_view(
     if needs_last_resort(item, targets) {
         return None;
     }
+    let prices = costing.and_then(|c| c.book.as_ref());
     let bases = engine
-        .fractured_bases_with(item, targets, blocked, build)
+        .fractured_bases_priced(item, targets, blocked, build, prices)
         .ok()?;
     if bases.is_empty() {
         return None;
@@ -3326,7 +3393,9 @@ fn step_line(
         .action
         .as_ref()
         .map(|a| {
-            std::iter::once(a.name.clone())
+            let catalyst = a.catalyst.iter().map(|c| c.name.to_string());
+            catalyst
+                .chain(std::iter::once(a.name.clone()))
                 .chain(a.omen_names.iter().cloned())
                 .collect()
         })
@@ -3594,6 +3663,12 @@ pub fn step_targets(step: &StepView, item: &Item) -> Vec<String> {
 /// - `Perfect Exalted Orb with Omen of Greater Exaltation for +#% to Cold
 ///   Resistance or +#% to Lightning Resistance`.
 ///
+/// A slam with Omen of Catalysing Exaltation names its catalysts first, all
+/// one instruction ([`ch_engine::CatalystUse`]):
+///
+/// - `Flesh Catalysts to 20% quality (16.8 on average), then Greater Exalted
+///   Orb with Omen of Catalysing Exaltation for +# to maximum Life`.
+///
 /// A removal step with a currency names the modifiers it removes
 /// ([`removal_instruction`]); `wanted` (the craft's targets) tells which are
 /// unwanted. A fill step with a currency names it, `with` each omen, and the
@@ -3667,7 +3742,17 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
     let Some(action) = step.action.as_ref().filter(|_| !targets.is_empty()) else {
         return step.say.clone();
     };
-    let uses = uses_words(action);
+    let uses = match &action.catalyst {
+        // One instruction for the whole slam: the catalysts go on first.
+        Some(c) => format!(
+            "{}s to {}% quality ({}), then {}",
+            c.name,
+            c.quality,
+            c.average(),
+            uses_words(action)
+        ),
+        None => uses_words(action),
+    };
     let said = match step.side {
         // Tied to a side, an exalt's or a bone's targets all sit on it: no
         // side, and no `(prefix)` beside each target in its place.
@@ -5652,8 +5737,8 @@ fn every_line(lines: &[StepLineView]) -> Vec<&StepLineView> {
     all
 }
 
-/// Uses as `<n> <name>, …`, in the route's order of first use (the
-/// currency, then its omens), any other after them by id.
+/// Uses as `<n> <name>, …`, in the route's order of first use (a slam's
+/// catalysts, the currency, then its omens), any other after them by id.
 fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
     let words: Vec<String> = uses_entries(uses, steps)
         .into_iter()
@@ -5668,8 +5753,10 @@ fn uses_entries(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> Vec<(String
     let mut order: Vec<&str> = Vec::new();
     for s in every_step(steps) {
         if let Some(a) = &s.action {
-            for id in std::iter::once(&a.uses).chain(&a.omens) {
-                if !order.contains(&id.as_str()) {
+            let catalyst = a.catalyst.iter().map(|c| c.id);
+            let rest = std::iter::once(&a.uses).chain(&a.omens).map(String::as_str);
+            for id in catalyst.chain(rest) {
+                if !order.contains(&id) {
                     order.push(id);
                 }
             }
@@ -6044,7 +6131,7 @@ mod tests {
         if !blocked.is_empty() {
             craft.set_blocked(blocked.to_vec(), &[]).unwrap();
         }
-        craft.accept(Some(engine), &[]).unwrap();
+        craft.accept(Some(engine), &[], None).unwrap();
         let effect = craft.grab(Some(engine), &fill_item("07-fill-miss"), true);
         assert!(
             matches!(
@@ -6233,7 +6320,7 @@ mod tests {
             craft.grab(Some(&engine), &before, true);
             craft.set_targets(Some(&engine), &targets, &blocked).unwrap();
             craft.choose_route(Some(&engine), "chaos-reroll", &blocked).unwrap();
-            craft.accept(Some(&engine), &blocked).unwrap();
+            craft.accept(Some(&engine), &blocked, None).unwrap();
             let Mode::Guiding(mut g) = craft.mode else {
                 panic!("not guiding")
             };

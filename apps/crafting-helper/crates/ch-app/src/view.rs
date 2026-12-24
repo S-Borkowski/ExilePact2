@@ -202,7 +202,8 @@ pub struct OverlayGuide {
     pub try_number: Option<u32>,
     /// The step's instruction; with replan and done, what to do instead.
     pub instruction: String,
-    /// The currency's name, then each omen's, while active.
+    /// The currency's name, then each omen's, while active; a slam's
+    /// catalysts before both.
     pub uses: Vec<String>,
     /// The odds in short, while active: the guiding view's step's percent
     /// or word, with its average tries after it and its risk's short form
@@ -586,7 +587,8 @@ pub struct StepLineView {
     /// (a removal or a manual step). On a last-resort mark and on the forge
     /// after it, the target the forge is asked for.
     pub targets: Vec<String>,
-    /// The currency's name, then each omen's; empty for a manual step.
+    /// The currency's name, then each omen's, a slam's catalysts before both
+    /// (they go on first); empty for a manual step.
     pub uses: Vec<String>,
     /// The odds in short (`crate::craft::odds_percent`): `~14%`, `~5.0%`,
     /// `under 1%`, `certain`, `no chance` or `odds unknown`; `None` for a

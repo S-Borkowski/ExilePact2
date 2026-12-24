@@ -443,6 +443,24 @@ start from a bought base.
       own modifier can be the target. A step of your own blueprint that
       binds only currencies the data pairs with no modifier (Mystic Alloy on
       a Wand, say) is refused when the blueprint loads, with the reason.
+    - **Catalysts and Omen of Catalysing Exaltation** (since 1.0.7), on
+      rings and amulets. The omen spends the item's catalyst quality on the
+      next Exalted Orb, and at 20% quality a modifier of the catalyst's kind
+      is five times as likely to be picked. The helper maps your missing
+      target to its catalyst (Flesh for life, Neural for mana, Tul's for
+      cold and so on) and plans each general route four times: with a plain,
+      a Greater and a Perfect Exalted Orb used that way, and without. It
+      keeps the one that makes a finished item cheapest, your base price
+      counted. So this needs *Show average cost* on and prices read: with
+      no prices the routes are the ones without catalysts. The step is one
+      instruction: `Flesh Catalysts to 20% quality (16.8 on average), then
+      Greater Exalted Orb with Omen of Catalysing Exaltation for +# to
+      maximum Life`. The catalysts count in the uses and the cost, for every
+      try, since a miss spends the quality too. Copying the item after the
+      catalysts and before the exalt changes nothing in the guide. A craft
+      keeps its choice to the end. Blocking the omen or the catalyst gives
+      the plain exalt. The five times and the number of catalysts are the
+      simulator's (Craft of Exile 2), not measured in game.
     - **A removal whose outcome decides what comes next is shown split.**
       When an annulment may take, or leave, the modifier that blocks a later
       swap, the route ends at that step and shows each outcome with its
@@ -1806,7 +1824,7 @@ write a row by hand.
 | `apps/crafting-helper/crates/ch-item/` | The item text parser, a std-only crate; the craft window parses each grab with it: [`crates/ch-item/README.md`](../../apps/crafting-helper/crates/ch-item/README.md). |
 | `apps/crafting-helper/crates/ch-data/` | The modifier data under `data/`, embedded at build time: an item's variant from its base type, what it can roll at its item level, the join of each parsed modifier to its data modifier and tier, the affix limits (`AFFIX_LIMITS`), and one step's add and removal odds, or `unknown` with the reason, with the weight overrides (`overrides.rs`); and the `trade` module, pure and offline: the trade stat ids (`trade-stats.json`, embedded), a modifier's start weight or the stated default, what one base type, several or any offer the trade panel, each class's category on the site, and the trade site's search JSON ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md) § "Trade: start weights and the search query"). |
 | `apps/crafting-helper/crates/ch-blueprint/` | The blueprint format: the model (`model.rs`, listed and state order), the static catalogue of currencies, omens, bones, fluxes and catalysts with their ids, and the not-established fact ids `relies_on` may name (`catalogue.rs`), the structural validator whose every error is `<path>:<line>:<col>: <message>` (`validate.rs`), and the shipped blueprints, embedded by `build.rs`. |
-| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the mark and forge steps, the offer and what a mark may become (`marks.rs`), since 1.0.5 the last-resort mark (`last_resort.rs`) and a Bloodforged target (`bloodforged.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, routes compared by cost only when every currency of both has a price, and since 1.0.5 an amount carried between the orbs, `carried`; held to `tests/items/cost/cost-cases.json` and `carry-cases.json`), since 1.0.6 an item built from a base type and which kinds of bought base have a route (`planned_item.rs`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
+| `apps/crafting-helper/crates/ch-engine/` | The engine: blueprints resolved against the data, route choice for an item, its targets and the blocked currencies (`route.rs`), the Fracturing Orb's and the permanent crafted modifiers' 1.0 rules (`fracture.rs`), a flux's pick and odds (`flux.rs`), the slot accounting every state-ordered rule reads (`slots.rs`), the state-ordered next step, side rules, placeholders and preview (`state_order.rs`), the mark and forge steps, the offer and what a mark may become (`marks.rs`), since 1.0.5 the last-resort mark (`last_resort.rs`) and a Bloodforged target (`bloodforged.rs`), since 1.0.7 the catalysts of a slam with Omen of Catalysing Exaltation and the choice of them by price (`catalysing.rs`), the guide's outcomes (`guide.rs`), the full catalogue with the data-backed essences, alloys and liquids, a step's and a route's average cost from prices the caller gives (`cost.rs`: expected uses times price, the cost per finished item with a typed base price, the partial total naming what it leaves out, routes compared by cost only when every currency of both has a price, and since 1.0.5 an amount carried between the orbs, `carried`; held to `tests/items/cost/cost-cases.json` and `carry-cases.json`), since 1.0.6 an item built from a base type and which kinds of bought base have a route (`planned_item.rs`), and the `check_blueprints` example. `ch-app` re-exports it and plans, guides and fills the blocked list's catalogue with it. |
 | `docs/models/crafting-slots-spec.md` | The mechanism behind state-ordered routes, in our own words, each fact labelled documented, measured, simulator or not established with its source: the slot accounting, what each crafting item does to the slots, the route rules (since 1.0.5 § "The last-resort mark" and § "A Bloodforged target" among them), the preview and the representative crafts. The model and the engine follow it; a gap is fixed there first. |
 | `docs/models/crafting-cost-spec.md` | Since 1.0.1: what one hour's answer of GGG's exchange data holds and our rule from it to a price in Exalted Orbs, what a step and a route cost, the partial total, the thin mark, the comparison by cost and since 1.0.5 how an amount is carried between the orbs to be shown, each claim labelled documented, measured, our rule or not established. The cost model (`cost_model.py`) is built from it alone, and the engine and `ch-app` are held to its case files. |
 | `apps/crafting-helper/crates/ch-engine/tests/items/cost/` | Since 1.0.1: the cost model's three case files, `price-cases.json` (hand-written answers of a few markets each and the prices the rule gives), `cost-cases.json` (routes' costs, partial totals and comparisons) and since 1.0.5 `carry-cases.json` (an amount and two prices, and the carried amount shown), read by `cost_model.py check`, `ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs`. |
@@ -1816,7 +1834,7 @@ write a row by hand.
 | `apps/crafting-helper/theme/` | The quest tracker's theme files, copied byte for byte (`theme.test.ts`, `steel-kit.test.ts`): `tokens.css` and `fonts/` (the Claude theme) and `exile.css` (the Exile palette); the kit's two rasters in `materials/raster/`; and `materials/requested/`, where requested art is dropped in by name beside its `manifest.json` (it holds the owner's eight delivered files, stored byte for byte) ([`design/ASSET-REQUESTS.md`](design/ASSET-REQUESTS.md)). The Exile theme's own rules are `src/steel.css`, its frame `src/components/MaterialFrame.svelte`. |
 | `apps/crafting-helper/PRODUCT.md` | Since 1.0.2: the app's own product brief, tracked, which the design skills (`impeccable`, `taste-skill`) load before a design pass; before it they found the repository root's untracked `PRODUCT.md`, which describes the Quest Tracker. Every fact in it is taken from [`ui-design.md`](ui-design.md), this guide and `theme/`, and `ui-design.md` wins where they disagree (there is no `DESIGN.md`). The app's `.gitignore` keeps it tracked (`!/PRODUCT.md`) where a local exclude ignores every `PRODUCT.md`. The design pass over 1.0.2's cost line, fracture offer and better route is [`design/review-1-0-2-fracture.md`](design/review-1-0-2-fracture.md). |
 | `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible), since 1.0.2 `cost-line.mjs` (every cost total on one line of its own inside its pane; § "Command reference") and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
-| `apps/crafting-helper/data/` | The modifier data the extractor writes ([research note](crafting-helper-research.md#data-files)), embedded by `ch-data` when the app is built. |
+| `apps/crafting-helper/data/` | The modifier data the extractor writes ([research note](crafting-helper-research.md#data-files)), embedded by `ch-data` when the app is built. Since 1.0.7 every ordinary modifier of Amulets, Rings and Jewels carries `tags`, which of the thirteen kinds a catalyst favours poe2db gives it. |
 | `apps/crafting-helper/data/catalogue-seen.json` | The item names poe2db's currency, omen, catalyst, essence and liquid emotion lists showed on the fetch day, with each list's URL and date; written by `poe2db.py extract`. A test holds the catalogue to it, so no route can name an item poe2db no longer lists. |
 | `apps/crafting-helper/data/weight-overrides.json` | Spawn weights from a source other than poe2db, one row per tier with the source, its URL, the date read, poe2db's placeholder beside the value used and, where flagged, `estimate`; written by `weight_overrides.py import` from research files, never by hand, checked by its `check`, embedded by `ch-data` ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md), "Overrides"). Since 1.0.1 it holds 1,485 rows from Craft of Exile 2 ([research note](crafting-helper-research.md#data-files)). |
 | `apps/crafting-helper/data/trade-stats.json` | The trade site's stat ids for every class's ordinary-pool modifiers, or why one is not searchable (`hybrid`, `no trade stat`), and since 1.0.1 each mapped one's fractured stat ids where the site lists them, with the source URL and fetch date; written by `trade_stats.py map`, embedded by `ch-data` ([research note](crafting-helper-research.md#trade-stat-ids)). |
@@ -1838,6 +1856,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test craft_window  # the craft window, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test remarks  # whittle or annul, removal and branch copy, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test state_order  # the craft window on state-ordered routes, fake shell
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test catalysing  # a slam with catalysts in the craft window, previewed, started and after a miss, fake shell
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test settings # the saved settings, the blocked list, the catalogue
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test overlay  # the overlay: when it shows, where it sits, what it says
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-app --locked --test watch    # the screen watch, fake backend
@@ -1887,6 +1906,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test crystallised_swap  # the safe swap with a Crystallisation omen, and the plans it leaves alone
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test essence_general  # a target only an essence or an alloy adds, on the general routes
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test whittle_erasure  # the whittle with an Erasure omen and past a fractured modifier, and the plans it leaves alone
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test catalysing  # catalysts and Omen of Catalysing Exaltation: the simulator's counts, the choice by price, the plans it leaves alone
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test route_chance  # the route's chance and expected uses against the model's chains
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test conflicts  # a swap on its own family: refused as shipped, forced under a test value
 py -3 -m unittest tests.test_crafting_helper_slot_model                                # the slot model: its baselines, cases, invariants, reveal odds, reroll cases and route chains
@@ -3102,17 +3122,30 @@ release already exists, only its assets are replaced.
     other two. The items were copied before 1.0, and a class or modifier
     none of them carries has not been compared.
   - **A blueprint cannot branch into another**, and steps resting on a
-    mechanic not established (most flux tier mappings, catalyst quality, rune
-    sockets) are kept and said so in the blueprint file's `notes`, which the
-    craft window does not show; catalyst and rune steps are manual.
-  - **Catalyst quality and modifier tags are not read** (since 0.2.0).
-    The app reads neither an item's catalyst quality nor which kind a
-    modifier is, and does not map a target to its catalyst, so
-    `jewellery-catalyst-exalt`'s catalyst step is manual and its exalt's
-    chance is the plain exalt's, the favour not counted. That Omen of
-    Catalysing Exaltation and a side Exaltation omen both apply to one
-    exalt is a simulator result, not measured in game
-    (`catalysing-with-side-omen`).
+    mechanic not established (most flux tier mappings, rune sockets) are
+    kept and said so in the blueprint file's `notes`, which the craft window
+    does not show; rune steps and a listed route's catalyst steps are manual.
+  - **Which kind a modifier is, is read for rings, amulets and jewels only,
+    and the quality on an item is not read** (since 1.0.7; before, neither
+    was). The kind comes from poe2db's tags in the class data. What follows:
+    - The number of catalysts is always the count from 0% to 20%, so on an
+      item that already has some quality it is too high.
+    - That count was taken with Flesh Catalysts at seven item levels (1, 20,
+      40, 60, 75, 82, 100) and is used for every catalyst. An item between
+      two of them takes the higher level's count, and the step's details say
+      so (`counted at item level 82, not at this item's 76`).
+    - The favour (`catalysing-favour`), the count
+      (`catalyst-quality-per-use`) and that the omen works together with a
+      side Exaltation omen (`catalysing-with-side-omen`) are simulator
+      results, not measured in game. More than 20% quality is not counted,
+      and no route pairs the omen with Omen of Greater Exaltation.
+    - Jewels get no such step on the general routes: no jewel modifier has a
+      known weight, so nothing says what a favour is worth. Belts take no
+      catalyst. `jewellery-catalyst-exalt` still covers jewels, and says
+      that its odds count no favour there; on a ring or an amulet they do.
+    - A route uses one orb grade for all its slams with catalysts. The
+      trade panel's *base to finish the craft for* is worked out without
+      them: it asks only whether a route exists, which they do not change.
   - **Lord omens are for weapons, rings and amulets only** (since 0.2.0).
     A desecration on any other class, belts and quivers included, names
     no lord omen (`lord-omen-classes`), and that a lord's omen and a
@@ -3927,12 +3960,23 @@ the helper now looks for an omen that sends the removal to the other side.
   certain, where an Orb of Annulment could take a target. A fractured
   modifier with a lower level no longer stops a whittle either. If you do not
   have the omens, block them and you get the annulment.
+- **Catalysts with Omen of Catalysing Exaltation**, on rings and amulets. With
+  20% catalyst quality on the item, this omen makes a modifier of the
+  catalyst's kind five times as likely on the next Exalted Orb. The helper now
+  knows which catalyst fits your target, and where the catalysts and the omen
+  make the finished item cheaper it tells you to use them: which catalyst,
+  how many on average, then the orb. It compares prices to decide, so turn on
+  *Show average cost* in Settings. Without prices, or with the omen blocked,
+  you get the route from before.
+- **The catalyst route counts the catalysts' favour.** *Rings and amulets:
+  catalyst-biased exalt* used to show the plain exalt's chance. It now shows
+  the higher one, and names the catalyst for your target. On jewels the chance
+  stays unknown, because nobody has published how likely jewel modifiers are.
 - **What this rests on.** That the omens work with the corrupted essences was
-  tried in Craft of Exile 2's simulator, not in the game; so was Omen of
-  Whittling with Omen of Dextral Erasure, and past a fractured modifier. The
-  same tries settled a few open questions about Omen of Catalysing
-  Exaltation and catalysts, and the helper's notes now say so. If the game
-  does something else, please report it.
+  tried in Craft of Exile 2's simulator, not in the game; so were Omen of
+  Whittling with Omen of Dextral Erasure, and past a fractured modifier, the
+  size of Omen of Catalysing Exaltation's favour and the number of catalysts
+  it takes. If the game does something else, please report it.
 
 ### 1.0.6
 

@@ -31,6 +31,17 @@ chain on the reroll case items and `rare-2p1s-prefix-missing.txt`).
   (absent: it shares none); on a last-resort step `marked` and `awaits`, and on a
   forge with awaited targets `awaits` and `miss`. See "Last-resort cases"
   below. Its owner and rule are `cases.json`'s too.
+- `catalysing-cases.json` is the same contract for the spec's §
+  "Catalysing Exaltation in state order", in the form of `cases.json` with
+  the six blueprints that have a side slam. Beside its keys: a case's `item`
+  (the case of `cases.json` whose item text and floors `slots.rs` uses),
+  `catalysing` (the orb grade the craft's switch names, absent: off) and
+  `item_level`; a target's `catalyst`, the one whose tag its modifier has;
+  and on such a slam `catalyst` and `catalysts` (how many on average). Beside
+  `cases` it holds `counts` (the catalysts from 0% to 20% quality by item
+  level) and `choices` (the switch picked from the four plans' costs, none of
+  them a market price). See "Catalysing cases" below. Its owner and rule are
+  `cases.json`'s too.
 - **Every item text here is constructed**, not copied from the game: it is
   written in the measured advanced layout (docs/RUNTIME_DATA_MODELS.md §
   "Item text"), with affix names, tiers and value ranges taken from
@@ -155,6 +166,20 @@ prefix target missing.
 | `bloodforged-target-family-not-markable`, `bloodforged-target-two-suffixes-of-its-family` | A junk prefix of its family, or two junk suffixes of it: one stays whatever is marked, so nothing is, and no route. |
 | `bloodforged-target-family-of-another-target` | Another target of its family: no route. |
 | `bloodforged-target-bloodmark-beside-its-family` | A Bloodmark already on the item beside a suffix of its family: awaited by nothing, so no forge and no route. |
+
+## Catalysing cases
+
+The cases of `catalysing-cases.json`, over items of the table above.
+
+| Case | Item | What it pins |
+|---|---|---|
+| `catalysing-prefix-slam` | `rare-2p1s-necromancy-blocked` | On Perfect: the omen, then the side omen, with the catalyst of the last target's tag, at the count of the item level above the item's. |
+| `catalysing-open-side-greater` | `rare-suffixes-full` | On Greater, the other side full: no side omen. |
+| `catalysing-switch-off` | `rare-suffixes-full` | The switch off: the Perfect slam it always had. |
+| `catalysing-omen-blocked`, `catalysing-catalyst-blocked` | `rare-suffixes-full` | The omen, or the target's catalyst, blocked: the plain slams. |
+| `catalysing-grade-blocked` | `rare-suffixes-full` | The switch's orb blocked: no other grade takes its place, the plain Greater slam is next. |
+| `catalysing-two-suffixes` | `rare-prefixes-full` | Two targets missing: one modifier per slam, never with Omen of Greater Exaltation. |
+| `catalysing-class-without` | `body-armour-prefix-no-pool` | A class no catalyst is used on: nothing changes. |
 
 ## Walk states (`walks/`)
 

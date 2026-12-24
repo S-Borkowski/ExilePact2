@@ -1056,9 +1056,11 @@ usual at 20% catalyst quality and about seven and a half times at 40%, and
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens,
 read 2026-10-30). It also says the quality keeps its value after a slam
 that misses, which disagrees with poe2db's text that the omen spends all
-of it and with the simulator above, where a miss spends it too; the helper
-follows poe2db and counts no favour in its odds (label: not
-established; poe2db, fetched 2026-10-28, against the codex
+of it and with the simulator above, where a miss spends it too. The helper
+follows poe2db and the simulator: since 1.0.7 its odds count the five times at
+20% quality on a ring or an amulet, and every try counts the catalysts again
+(label: simulator (Craft of Exile 2), not measured in game; poe2db, fetched
+2026-10-28, against the codex
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tags,
 read 2026-10-30).
 
@@ -1448,6 +1450,8 @@ one adds 1%, and 2% about one time in five. Only those seven item levels and
 that one catalyst were counted
 (label: simulator (Craft of Exile 2), not measured in game;
 https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
+The helper takes these counts for every catalyst, and the next counted level's
+for an item level between two of them.
 
 The codex says that in 0.5 catalysts come only from the Genesis Tree, not
 from Breach as above, and gives the quality caps: 20% normally, 50% on a

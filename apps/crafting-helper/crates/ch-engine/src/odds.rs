@@ -11,10 +11,11 @@
 
 use ch_blueprint::catalogue::{self, Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
-use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
+use ch_data::{Kind, Odds, Pool, Removal, Section, WeightBasis, WeightSources};
 
 use crate::bloodforged;
 use crate::catalogue::data_entries;
+use crate::catalysing::{self, CatalystUse, CATALYST_FAVOUR};
 use crate::conflict;
 use crate::context::{item_rarity, kind_of, side_of, side_word, Ctx, ModInfo, Role, State};
 use crate::flux::flux_odds;
@@ -22,7 +23,8 @@ use crate::fracture::fracture_odds;
 use crate::route::{desecration_bone, BenchMark, ChosenAction, MarkLoss};
 use crate::slots::{at_risk, Takes, SIDES};
 
-/// The odds basis note of a slam with Omen of Catalysing Exaltation.
+/// The odds basis note of a slam with Omen of Catalysing Exaltation whose
+/// favour is not counted; why comes after it.
 pub const CATALYST_NOTE: &str =
     "the catalyst's favour is not counted (Omen of Catalysing Exaltation)";
 
@@ -836,20 +838,24 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
     match action.effect {
         Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade | Effect::Swap => {
             let sides = add_sides(ctx, st, action);
-            let add = add_chance(ctx, st, aims, &sides, action.min_modifier_level);
+            // The catalyst's favour (docs/models/crafting-slots-spec.md,
+            // "Catalysing Exaltation in state order"), where it is known.
+            let favour = catalysing::favour(ctx, st, action, aims);
+            let tag = match &favour {
+                Some(Ok(c)) => Some(c.tag),
+                _ => None,
+            };
+            let level = action.min_modifier_level;
+            let add = add_chance_favoured(ctx, st, aims, &sides, level, tag);
             let add = if has_omen_change(action, OmenChange::AddTwo) {
                 with_basis_note(add, "for each of the two modifiers added")
             } else {
                 add
             };
-            // The catalyst's favour has no established size, and the
-            // helper cannot read the item's quality: the odds are the
-            // plain slam's (docs/models/crafting-slots-spec.md,
-            // `catalysing-with-side-omen`).
-            let add = if has_omen_change(action, OmenChange::Catalysing) {
-                with_basis_note(add, CATALYST_NOTE)
-            } else {
-                add
+            let add = match &favour {
+                Some(Ok(c)) => with_basis_note(add, &favour_note(c)),
+                Some(Err(why)) => with_note(add, &format!("{CATALYST_NOTE}: {}", why.words())),
+                None => add,
             };
             if action.effect != Effect::Swap {
                 add
@@ -863,6 +869,30 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
         }
         Effect::Alchemy => Odds::unknown(ALCHEMY_UNKNOWN),
         other => Odds::unknown(format!("{other:?} adds no random modifier")),
+    }
+}
+
+/// The odds basis note of a slam whose catalyst's favour is counted.
+fn favour_note(c: &CatalystUse) -> String {
+    let elsewhere = c
+        .counted_elsewhere()
+        .map_or(String::new(), |note| format!(" ({note})"));
+    format!(
+        "{} to {}% quality, {}{elsewhere}, every modifier of its `{}` tag weighing \
+         {CATALYST_FAVOUR} times (Omen of Catalysing Exaltation; catalysing-favour and \
+         catalyst-quality-per-use, simulator (Craft of Exile 2), not measured in game)",
+        c.name,
+        c.quality,
+        c.average(),
+        c.tag
+    )
+}
+
+/// [`with_basis_note`], and after the reason of unknown odds too.
+fn with_note(odds: Odds, note: &str) -> Odds {
+    match odds {
+        Odds::Unknown { reason } => Odds::unknown(format!("{reason}; {note}")),
+        known => with_basis_note(known, note),
     }
 }
 
@@ -901,12 +931,39 @@ pub(crate) fn add_chance(
     sides: &[Kind],
     min_modifier_level: Option<u32>,
 ) -> Odds {
-    let odds = pool_chance(ctx, st, aims, sides, min_modifier_level);
+    add_chance_favoured(ctx, st, aims, sides, min_modifier_level, None)
+}
+
+/// [`add_chance`] with a catalyst's favour: every modifier in the pool with
+/// `favoured`, its tag, weighs [`CATALYST_FAVOUR`] times. What the pool's
+/// shape alone settles stays certain.
+pub(crate) fn add_chance_favoured(
+    ctx: &Ctx,
+    st: &State,
+    aims: &[usize],
+    sides: &[Kind],
+    min_modifier_level: Option<u32>,
+    favoured: Option<&str>,
+) -> Odds {
+    let odds = pool_chance(ctx, st, aims, sides, min_modifier_level, favoured);
     if st.mods.iter().any(|m| m.mark.is_some()) {
         with_basis_note(odds, MARK_NO_FAMILY)
     } else {
         odds
     }
+}
+
+/// `pool` with the modifiers of the tag `favoured` weighing
+/// [`CATALYST_FAVOUR`] times.
+fn favour_tag<'p>(ctx: &Ctx, pool: Pool<'p>, favoured: Option<&str>) -> Pool<'p> {
+    let Some(tag) = favoured else {
+        return pool;
+    };
+    let has = |id: &str| {
+        let m = ctx.data.find_mod(id);
+        m.is_some_and(|m| m.tags.iter().any(|t| t == tag))
+    };
+    pool.favouring(CATALYST_FAVOUR, has)
 }
 
 fn pool_chance(
@@ -915,6 +972,7 @@ fn pool_chance(
     aims: &[usize],
     sides: &[Kind],
     min_modifier_level: Option<u32>,
+    favoured: Option<&str>,
 ) -> Odds {
     let spawn = matches!(
         ctx.data.page(ctx.variant).map(|p| p.weights.normal),
@@ -966,6 +1024,7 @@ fn pool_chance(
         &families,
         min_modifier_level,
     );
+    let pool = favour_tag(ctx, pool, favoured);
     let floor_of = |id: &str| {
         aims.iter()
             .map(|&t| &ctx.targets[t])
@@ -996,10 +1055,7 @@ fn pool_chance(
     let hits = pool
         .entries
         .iter()
-        .filter_map(|entry| floor_of(entry.id).map(|floor| (entry, floor)))
-        .flat_map(|(entry, floor)| entry.tiers.iter().filter(move |t| t.tier <= floor))
-        .filter_map(|t| t.weight)
-        .map(u64::from)
+        .filter_map(|entry| floor_of(entry.id).map(|floor| entry.weight(Some(floor))))
         .sum();
     pool.share(hits)
 }
@@ -1008,8 +1064,8 @@ fn pool_chance(
 /// `aims` at its floor or better, and, per side, anything else there (the
 /// route chain's filler; docs/models/crafting-slots-spec.md, "Route chance
 /// and expected uses"). The pool, the weights and the certainties are
-/// [`add_chance`]'s, split by target and by side: the targets' chances sum
-/// to its chance. `Err` with why when the split is not known: its chance is
+/// [`add_chance_favoured`]'s, split by target and by side: the targets'
+/// chances sum to its chance. `Err` with why when the split is not known: its chance is
 /// unknown, or the pool has no weights where they decide which target or
 /// which side.
 pub(crate) struct Draw {
@@ -1023,8 +1079,9 @@ pub(crate) fn add_draw(
     aims: &[usize],
     sides: &[Kind],
     min_modifier_level: Option<u32>,
+    favoured: Option<&str>,
 ) -> Result<Draw, String> {
-    let chance = match add_chance(ctx, st, aims, sides, min_modifier_level) {
+    let chance = match add_chance_favoured(ctx, st, aims, sides, min_modifier_level, favoured) {
         Odds::Unknown { reason } => return Err(reason),
         known => known.percent().unwrap_or(0.0) / 100.0,
     };
@@ -1063,21 +1120,13 @@ pub(crate) fn add_draw(
         &families,
         min_modifier_level,
     );
+    let pool = favour_tag(ctx, pool, favoured);
     if let Some(reason) = pool.unweighed() {
         return Err(format!(
             "{reason}, and the weights decide which target or which side an add lands on"
         ));
     }
-    let weight = |entry: &ch_data::PoolEntry, floor: Option<u32>| -> u64 {
-        entry
-            .tiers
-            .iter()
-            .filter(|t| floor.is_none_or(|f| t.tier <= f))
-            .filter_map(|t| t.weight)
-            .map(u64::from)
-            .sum()
-    };
-    let total: u64 = pool.entries.iter().map(|e| weight(e, None)).sum();
+    let total: u64 = pool.entries.iter().map(|e| e.weight(None)).sum();
     if total == 0 {
         return Err("the add's pool has no weight".to_string());
     }
@@ -1089,7 +1138,7 @@ pub(crate) fn add_draw(
             .entries
             .iter()
             .filter(|e| e.id == target.mod_id)
-            .map(|e| weight(e, Some(target.floor)))
+            .map(|e| e.weight(Some(target.floor)))
             .sum();
         if w > 0 {
             hits.push((t, w as f64 / total as f64));
@@ -1102,7 +1151,7 @@ pub(crate) fn add_draw(
             .entries
             .iter()
             .filter(|e| e.kind == side)
-            .map(|e| weight(e, None))
+            .map(|e| e.weight(None))
             .sum();
         let aimed: u64 = side_hits
             .iter()

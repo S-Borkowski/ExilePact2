@@ -468,6 +468,19 @@ class Extract(Poe2dbTestCase):
         hollowed = self.mod(self.jewels, "Lanterns in Radius also grant # Glimmer per Second")
         self.assertIsNone(hollowed["tiers"]["ruby"][0]["weight"])
 
+    def test_catalyst_tags_are_written_on_ordinary_modifiers(self):
+        # The thirteen catalyst tags only, sorted; every other tag of the row is left out, and a row
+        # with none of them says so with an empty list.
+        self.assertEqual({m["lines"][0]: m["tags"] for m in self.rings["mods"]},
+                         {"#% increased Lantern Glow": ["fire", "lightning"], "+#% to Dusk Resistance": []})
+        self.assertEqual([list(m) for m in self.rings["mods"]], [poe2db.TAGGED_MOD_KEYS] * 2)
+        self.assertEqual({t for m in self.jewels["mods"] if m["section"] == "normal" for t in m["tags"]}, {"fire"})
+        # A desecrated modifier, and every modifier of a class no catalyst fits, carries no such key.
+        for data in (self.gloves, self.jewels):
+            for mod in data["mods"]:
+                if data is self.gloves or mod["section"] != "normal":
+                    self.assertEqual(list(mod), poe2db.MOD_KEYS)
+
     def test_ignored_groups_are_counted_per_page(self):
         self.assertEqual([p["ignored"] for p in self.gloves["pages"]],
                          [{"corrupted": 2, "socketable": 1}, {"bonded": 1}])
@@ -651,6 +664,28 @@ class Surprises(Poe2dbTestCase):
         code, _, err, out_dir = self.extract_pages({"Rings": html}, "no-drop-chance")
         self.assertEqual(code, 0, err)
 
+    def test_rows_of_one_modifier_that_disagree_on_tags(self):
+        # `Bright` and `Radiant` are two tiers of one modifier.
+        html = edit_view(fixture_text("Rings"), lambda v: v["normal"][1].__setitem__("fossil_no", ["fire"]))
+        self.assert_refused("Rings", html, "Lantern Glow", "tags")
+        # Control: a difference no catalyst names is no disagreement.
+        html = edit_view(fixture_text("Rings"),
+                         lambda v: v["normal"][1].__setitem__("fossil_no", ["drop", "lightning", "fire"]))
+        code, _, err, _ = self.extract_pages({"Rings": html}, "other-tags")
+        self.assertEqual(code, 0, err)
+
+    def test_an_ordinary_row_without_its_tag_list(self):
+        for n, change in enumerate((lambda row: row.pop("fossil_no"),
+                                    lambda row: row.__setitem__("fossil_no", None),
+                                    lambda row: row.__setitem__("fossil_no", ["fire", 3]))):
+            with self.subTest(n):
+                html = edit_view(fixture_text("Rings"), lambda v: change(v["normal"][2]))
+                self.assert_refused("Rings", html, "normal row 3", "fossil_no")
+        # Control: on a class no catalyst fits, the list is not read.
+        html = edit_view(fixture_text("Gloves_str"), lambda v: v["normal"][0].__setitem__("fossil_no", None))
+        code, _, err, _ = self.extract_pages({"Gloves_str": html}, "gloves-no-tags")
+        self.assertEqual(code, 0, err)
+
     def test_generation_type_other_than_prefix_or_suffix(self):
         html = edit_view(fixture_text("Ruby"), lambda v: v["liquid"][0].__setitem__("ModGenerationTypeID", "3"))
         self.assert_refused("Ruby", html, "liquid row 1", "generation type")
@@ -751,6 +786,17 @@ class CheckData(Poe2dbTestCase):
         self.assertTrue(any("whose values are not the entry's" in p for p in problems), problems)
         # Control: the shipped files, the Celestial Alloy's included, pass.
         self.assertEqual(poe2db.check(poe2db.DEFAULT_DATA, out=io.StringIO()), [])
+
+    def test_check_holds_the_catalyst_tags(self):
+        rings = self.files["classes/rings.json"]
+        self.assertEqual(poe2db.check_data(rings, TABLE[1]), [])
+        for value in (["lightning", "fire"], ["fire", "fire"], ["damage"], "fire", None, [3]):
+            with self.subTest(value):
+                problems = self.broken(lambda d: d["mods"][0].__setitem__("tags", value), rings)
+                self.assertTrue(any("tags" in p for p in problems), problems)
+        # A missing key, and a key where none belongs.
+        self.assertTrue(self.broken(lambda d: d["mods"][0].pop("tags"), rings))
+        self.assertTrue(self.broken(lambda d: d["mods"][0].__setitem__("tags", ["fire"])))
 
     def test_other_breaks_are_refused(self):
         self.assertTrue(self.broken(lambda d: d["pages"][0].__setitem__("fetched", "yesterday")))

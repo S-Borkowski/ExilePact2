@@ -202,7 +202,8 @@ fn full_prefixes_drop_dextral_exaltation() {
     assert_eq!(step.side, Some(Side::Suffix));
     assert_eq!(action.omens, owned(&[GREATER]));
     assert_eq!(action.omen_names, owned(&["Omen of Greater Exaltation"]));
-    assert_eq!(action.alternative, 0);
+    // The first after the three with catalysts, which this craft does not use.
+    assert_eq!(action.alternative, 3);
     // What the app's fallback line reads to leave the omen out too.
     assert_eq!(action.omens_left_out, owned(&[DEXTRAL]));
 
@@ -257,7 +258,7 @@ fn full_suffixes_drop_sinistral_exaltation() {
 
 /// A blocked Omen of Dextral Exaltation that would be left out passes no
 /// alternative over: every route is the unblocked one, its Perfect Exalted
-/// Orb (the first alternative) taken. The essence of the old behaviour was
+/// Orb (the first alternative after the three with catalysts) taken. The essence of the old behaviour was
 /// a rejection: every suffix slam blocked.
 #[test]
 fn blocked_redundant_exaltation_omen_does_not_pass_the_exalt_over() {
@@ -280,7 +281,7 @@ fn blocked_redundant_exaltation_omen_does_not_pass_the_exalt_over() {
         &blocked(&[DEXTRAL]),
     );
     let action = step.action.as_ref().unwrap();
-    assert_eq!(action.alternative, 0);
+    assert_eq!(action.alternative, 3);
     assert_eq!(action.currency, "perfect-exalted-orb");
     assert!(!action.omens.iter().any(|o| o == DEXTRAL));
 

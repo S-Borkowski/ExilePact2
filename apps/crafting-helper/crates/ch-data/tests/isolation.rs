@@ -23,6 +23,7 @@ fn jewel_entry<'a>(jewels: &'a ClassData, id: &'a str) -> PoolEntry<'a> {
         id: &m.id,
         kind: m.kind,
         tiers: m.tiers_on("ruby").iter().collect(),
+        factor: 1,
     }
 }
 
@@ -75,6 +76,7 @@ fn a_pool_of_one_is_certain_without_weights() {
             id: &life.id,
             kind: life.kind,
             tiers,
+            factor: 1,
         }],
     };
     assert_eq!(percent(&life_alone.odds(&life.id, worst)), Some(100.0));

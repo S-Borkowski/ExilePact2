@@ -202,6 +202,7 @@ const REMOVERS: [&str; 3] = [
 const ON: Switches = Switches {
     marks: false,
     last_resort: true,
+    catalysing: None,
 };
 
 fn ring_at(level: u32, mods: &[&str]) -> Item {

@@ -8,9 +8,10 @@ the engine (`ch-engine`) is held to the model through the shared case file
 `apps/crafting-helper/crates/ch-engine/tests/items/slots/cases.json`, and
 beside it `reveal-odds.json` (§ "Reveal odds"), `reroll-cases.json`
 (§ "Chaos reroll"), `route-chance.json` (§ "Route chance and expected
-uses"), `marks-cases.json` (§ "Marks as recovery") and
-`last-resort-cases.json` (§ "The last-resort mark" and § "A Bloodforged
-target"). Why the design is shaped this way:
+uses"), `catalysing-cases.json` (§ "Catalysing Exaltation in state order"),
+`marks-cases.json` (§ "Marks as recovery") and `last-resort-cases.json`
+(§ "The last-resort mark" and § "A Bloodforged target"). Why the design is
+shaped this way:
 [ADR 0001](../adr/0001-crafting-helper-route-design.md).
 
 A gap this spec does not answer is fixed here, with a label, before the
@@ -186,9 +187,9 @@ still names it then describes its retired file.
 | `crystallisation-special-essences` | `fractured-essence-swap`, `gloves-crit-melee`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | A safe swap goes with a Crystallisation omen where only the omen makes its removal certain (§ "Safe swaps"), and in the shipped data its currency there is Essence of Hysteria. `fractured-essence-swap`'s `essence-crystallised` step adds a lost essence modifier back with the essence and the safe side's Crystallisation omen, and lists Essence of Hysteria and Essence of Horror beside the Perfect essences (§ "The side-only recovery loop"); `gloves-crit-melee`'s `hysteria` step uses Omen of Dextral Crystallisation with Essence of Hysteria. A Perfect essence's step rests on `side-crystallisation`, documented. |
 | `lord-with-side-omen` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | Each desecration that carries `side-omen` also carries `lord-omen` (§ "`lord-omen`"): for one lord's desecrated target it names that lord's omen beside the Necromancy omen. The plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, so it names the lord's omen alone (added 2026-10-30). |
 | `lord-omen-classes` | `amulets-resist-spirit`, `caster-cast-speed`, `close-a-side`, `essence-desecrate-double-slam`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `magic-augment-essence`, `rare-clean-then-slam`, `rings-resist-whittle`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | `lord-omen` resolves only on the lord classes; on the blueprints' armour classes, Belts and Quivers it resolves to nothing. |
-| `catalysing-with-side-omen` | `jewellery-catalyst-exalt` | Each slam names Omen of Catalysing Exaltation beside the side's Exaltation omen. |
-| `catalysing-favour` | none | No route counts the favour in its odds yet. |
-| `catalyst-quality-per-use` | none | No route counts catalysts yet. |
+| `catalysing-with-side-omen` | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `jewellery-catalyst-exalt` | Each slam names Omen of Catalysing Exaltation beside the side's Exaltation omen; the six general routes since 1.0.7 (§ "Catalysing Exaltation in state order"). |
+| `catalysing-favour` | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `jewellery-catalyst-exalt` | A slam with Omen of Catalysing Exaltation counts every modifier with its catalyst's tag five times, in its odds and in the route chance (§ "Catalysing Exaltation in state order"). |
+| `catalyst-quality-per-use` | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `jewellery-catalyst-exalt`, `magic-augment-essence`, `rare-clean-then-slam` | One such slam spends the average number of catalysts from 0% to 20% quality at the item's level (§ "Catalysing Exaltation in state order"). |
 | `family-excludes` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The Chaos Orb's replacement and a fractured non-target's family (§ "Chaos reroll"), and the conflict a swap meets (§ "Swap currency and modifier conflicts"), are read by this rule; the six blueprints beside the chaos reroll read it for their safe swap's conflict, and since 1.0.2 `rare-clean-then-slam` and `close-a-side` for their plain Chaos Orb's add as well (§ "Regal, Alchemy and Chaos in state order"). Every one of them but `chaos-reroll-fracture-first` also reads by it whether a mark can become a missing target, a Bloodforged one included (§ "The last-resort mark" and § "A Bloodforged target"). |
 | `chaos-replacement-family` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target of the removed modifier's family, its own lower tier included, as one the Chaos Orb can add, and leaves out the families that stay; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` does the same for each modifier its removal may take (§ "Regal, Alchemy and Chaos in state order"). |
 | `chaos-replacement-side` | `chaos-reroll`, `chaos-reroll-fracture-first`, `rare-clean-then-slam`, `close-a-side` | The reroll counts a target on either side with a free slot once the removal is made; since 1.0.2 the plain Chaos Orb step of `rare-clean-then-slam` and `close-a-side` counts one only where its side has that free slot whichever modifier the removal takes. |
@@ -334,6 +335,7 @@ of the rarity the item has after the currency.
 | `exalted-orb`, Greater, Perfect | A rare item with a free slot. | One modifier on an open side; with one side full it lands on the other. | `exalt-adds-one`, `rare-slots`, `open-side-landing` |
 | + `omen-of-sinistral-exaltation` / `omen-of-dextral-exaltation` | A free slot on that side. Named only while the other side has a free slot too: with the other side full the exalt lands on the open side without it, so the routes leave it out (§ "A side Exaltation omen with the other side full"). | The modifier lands on that side. | `side-exaltation`, `open-side-landing` |
 | + `omen-of-greater-exaltation` | Two free slots (on the restricted side, with a side omen; on the open side when the other side is full and the side omen is left out). | Two modifiers instead of one. | `greater-exaltation-adds-two`, `greater-needs-two-free`, `greater-with-side-omen` |
+| + `omen-of-catalysing-exaltation` | A ring or an amulet at 20% quality of a catalyst whose tag a missing target has. | No slot changes: the added modifier is drawn with that tag's weights five times as high (§ "Catalysing Exaltation in state order"). | `catalysing-favour`, `catalysing-with-side-omen`, `catalyst-quality-per-use` |
 | Lesser, plain or Greater essence | A magic item with no crafted modifier. | The item turns rare with its modifiers kept, plus the essence's modifier on that modifier's side. | `essence-magic-to-rare`, `one-crafted-one-desecrated` |
 | `desecrate` (a bone that fits the class) | A rare item with no desecrated modifier. The routes also ask a free slot on the resolved side, so the game never removes a random modifier for it; a `last-remaining` desecration also asks the class's desecration pool on that side (§ "The last-target desecration"). | One unrevealed desecrated modifier, on the side its omen names. | `desecrate-adds-unrevealed`, `desecrate-no-free-slot`, `one-crafted-one-desecrated` |
 | + `omen-of-sinistral-necromancy` / `omen-of-dextral-necromancy` | Active before the bone. | The unrevealed modifier is a prefix (suffix). | `side-necromancy`, `omens-active-before-use`, `necromancy-without-pool` |
@@ -927,6 +929,108 @@ implement them.
 - **The model.** A Regal Orb is `regal`, an Orb of Alchemy `alchemy`,
   and a Chaos Orb on an `add-wanted` step the plain Chaos Orb. The model
   records no odds for them, so no certainty.
+
+### Catalysing Exaltation in state order
+
+Added 2026-12-24 (1.0.7). Our rules, on `catalysing-favour`,
+`catalysing-with-side-omen` and `catalyst-quality-per-use` (all simulator
+(Craft of Exile 2), not measured in game). The model and the engine both
+implement them; the odds and the prices are the engine's.
+
+A *Catalysing slam* is an Exalted Orb used with Omen of Catalysing
+Exaltation, on an item first brought to 20% quality with one kind of
+catalyst: the omen spends all the quality, and in return the add favours the
+modifiers with that catalyst's tag.
+
+- **Where it is listed.** As the first three alternatives of `side-slam` on
+  the six blueprints that end with one (`close-a-side`,
+  `essence-desecrate-double-slam`, `magic-augment-essence`,
+  `rare-clean-then-slam`, `chaos-reroll`, `chaos-reroll-fracture-first`) and
+  of `close-a-side`'s `slam-open-side`: a Perfect, a Greater and a plain
+  Exalted Orb, each with Omen of Catalysing Exaltation, and with `side-omen`
+  on `side-slam`. Never with `greater-omen`: whether the favour covers the
+  second modifier was not tried.
+- **The switch.** A craft is planned with `catalysing` off, or on one of the
+  three orb grades (`exalted-orb`, `greater-exalted-orb`,
+  `perfect-exalted-orb`). Off is the default.
+- **When an alternative is on offer.** All of these; the rest of its rules
+  are an Exalted Orb's (§ "The unrestricted exalt" and what follows):
+  1. the switch names its orb;
+  2. the class takes catalysts: Amulets and Rings;
+  3. a missing target the step can place, on a side the add can land on,
+     has the tag of a catalyst that is not blocked;
+  4. the chance the add places a target is known (the engine's: the model
+     has no weights).
+
+  An alternative that is not on offer, or does not fit, counts as not
+  listed: the step reads its other alternatives as if it were not there and
+  gives no reason for it. So with the switch off every step picks what it
+  picks without these three, and a craft with every other alternative
+  blocked is blocked.
+- **Which catalyst.** Catalyst to tag: Flesh `life`, Neural `mana`, Carapace
+  `defences`, Uul-Netol's `physical`, Xoph's `fire`, Tul's `cold`, Esh's
+  `lightning`, Chayula's `chaos`, Reaver `attack`, Sibilant `caster`,
+  Skittering `speed`, Adaptive `attribute`, Necrotic `minion`; the refined
+  ones alike, for jewels. A modifier's tags are poe2db's, read from its page,
+  never worked out from its wording. The engine takes the catalyst that gives
+  the step the highest chance, and the first in catalogue order on a tie. In
+  the model a target names its catalyst, and the first such target's is
+  taken.
+- **The favour.** Every modifier in the add's pool with the catalyst's tag
+  weighs five times (`catalysing-favour`), a target or not. The orb's minimum
+  modifier level narrows the pool first, as without the omen, and what the
+  pool's shape alone settles stays certain. The odds shown and the draw the
+  route chance follows (§ "Route chance and expected uses") read the same
+  pool. The basis names the fact.
+- **What one use spends.** The orb, each omen, and the average number of
+  catalysts that brings the item from 0% to 20%, by item level
+  (`catalyst-quality-per-use`):
+
+  | Item level counted | 1 | 20 | 40 | 60 | 75 | 82 | 100 |
+  |---|---|---|---|---|---|---|---|
+  | Catalysts, on average | 1.0 | 2.0 | 3.0 | 7.0 | 10.0 | 16.8 | 16.9 |
+
+  An item level between two counted ones takes the higher one's count (70
+  takes 10.0, 80 takes 16.8), and one above 100 the last. Nothing is
+  interpolated: the count rises with the level where it was counted, so the
+  higher level's can only overstate. The step says which counted level it
+  used and, where that is not the item's own, that the item's was not
+  counted. The seven counts are Flesh Catalysts' and are taken for every
+  kind.
+- **A miss.** A modifier lands and the quality is gone, as after a hit, so
+  every try counts the catalysts again. The item then holds a filler, as
+  after any add that misses.
+- **The choice.** The three alternatives come first in the step, but whether
+  one is worth its catalysts is a question of price, which the route rules do
+  not read. So a route is planned four times, with the switch off and on each
+  grade, and the plan with the lowest cost per finished item is taken
+  ([`crafting-cost-spec.md`](crafting-cost-spec.md) § "The cost per finished
+  item and the base price"), the typed base price counted:
+  - with no prices, or where the plan with the switch off is not fully
+    priced or never finishes, the switch is off;
+  - a grade whose plan is not fully priced, or uses no Catalysing slam, is
+    left out;
+  - a tie (§ "Comparing routes" there) goes to the switch off, then to the
+    lower grade.
+
+  A route takes one grade for the whole craft. A craft keeps the switch it
+  started with to its end, whatever the prices do meanwhile.
+- **On the step.** The player uses the catalysts, then the omens and the
+  orb: one step. An item whose quality alone changed is an item before the
+  slam, so it moves no guide.
+- **Jewels.** Nothing new here. poe2db shows only its placeholder for every
+  jewel tier, and Craft of Exile 2 weighs none, so no chance and no cost is
+  known. The listed `jewellery-catalyst-exalt` covers them, at unknown odds.
+- **`jewellery-catalyst-exalt`** (listed order) has no switch: its manual step
+  brings the item to 20% and its slam always names the omen. Its odds count
+  the favour of the bound target's catalyst, with either orb grade, and its
+  manual step names that catalyst and the average count. On a
+  jewel, and for a target no usable catalyst favours, they are a plain slam's
+  and say so.
+- **Not covered.** The quality already on the item is not read, so on an item
+  that has some the count is too high. Belts take no catalyst. No route picks
+  one grade for one slam and another for the next. Quality above 20% is a
+  reading in `catalysing-favour`, not a count, and no route asks for it.
 
 ### The last-target desecration
 
@@ -3108,8 +3212,9 @@ Invariants over every case and every route:
 - Two desecrated-pool targets on one item: the second finds no step, and
   the route is rejected `route-cannot-finish`.
 - Jewels beyond the chaos reroll (no spawn weights; no v2 blueprint names
-  them), Homogenising and Catalysing omens, Greater Annulment, the Erasure
-  omens beyond the whittle's second alternative (§ "Removals"), Regal,
+  them), Homogenising omens, a Catalysing slam's odds, cost and catalyst
+  among several (§ "Catalysing Exaltation in state order"), Greater
+  Annulment, the Erasure omens beyond the whittle's second alternative (§ "Removals"), Regal,
   Alchemy, Vaal and Divine, and a flux
   beyond the state-ordered `convert` step (§ "A flux in state order");
   Perfect and corrupted essences, alloys, Fracturing Orbs and liquid

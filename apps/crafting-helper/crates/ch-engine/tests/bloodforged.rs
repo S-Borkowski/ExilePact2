@@ -26,10 +26,12 @@ use common::{blocked, engine, next_step, observe, parse, real_text, shipped, tar
 const ON: Switches = Switches {
     marks: false,
     last_resort: true,
+    catalysing: None,
 };
 const OFF: Switches = Switches {
     marks: false,
     last_resort: false,
+    catalysing: None,
 };
 
 const RITHVA: &str = "bloodvial-of-rithva";
@@ -375,7 +377,7 @@ fn the_bloodforged_target_is_marked_last_then_forged() {
     let list = targets(&[(MANA, Some(5)), (RESERVATION, None), (FIRE, Some(4)), (SKILL_SPEED, None)]);
     let miss = ring(82, &[R_MANA, S_FIRE, S_WRONG]);
     let golds = blocked(&["vermilion-gold", "auric-gold", "eternal-gold"]);
-    let both = Switches { marks: true, last_resort: true };
+    let both = Switches { marks: true, ..ON };
     let first = |list: &[Target]| {
         let planned = engine.plan_with(&miss, list, &golds, both).unwrap();
         let step = route(&planned, CLEAN).steps[0].clone();

@@ -37,6 +37,7 @@ use crate::odds::{mark_loss, step_odds, target_difficulty};
 use crate::reroll;
 use crate::slots::SIDES;
 use crate::state_order;
+use crate::catalysing::{self, CatalystUse, ExaltGrade};
 use crate::swap::EssenceSwap;
 
 /// The jewel class's name in the data.
@@ -85,6 +86,13 @@ pub struct ChosenAction {
     /// blocked list. Empty otherwise.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub omens_left_out: Vec<String>,
+    /// State order, a slam with Omen of Catalysing Exaltation: the catalysts
+    /// that bring the item to 20% first (docs/models/crafting-slots-spec.md,
+    /// "Catalysing Exaltation in state order"). `None` on every other step,
+    /// a listed one with that omen included: its catalysts are the manual
+    /// step before it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub catalyst: Option<CatalystUse>,
 }
 
 /// A lord omen a desecration names once `target` is the last one left.
@@ -367,6 +375,11 @@ pub struct Route {
     /// both routes; `None` on every other route.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recommendation: Option<Recommendation>,
+    /// The craft's Catalysing switch this route was planned with
+    /// ([`Switches::catalysing`]): what a guide on it starts with. `None`
+    /// off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub catalysing: Option<ExaltGrade>,
 }
 
 /// The chance of a whole route ([`Route::chance`]).
@@ -636,7 +649,7 @@ impl Engine {
         self.plan_with(item, targets, blocked, switches)
     }
 
-    /// [`Engine::plan`] with both of the craft's switches
+    /// [`Engine::plan`] with the craft's switches
     /// ([`Switches::last_resort`]: docs/models/crafting-slots-spec.md, "The
     /// last-resort mark").
     pub fn plan_with(
@@ -675,7 +688,7 @@ impl Engine {
     /// has both (one fractures first, the other annuls down): each carries
     /// the recommendation between them (docs/models/crafting-slots-spec.md,
     /// "Route chance and expected uses").
-    fn recommend(&self, routes: &mut [Route]) {
+    pub(crate) fn recommend(&self, routes: &mut [Route]) {
         let has_goal = |route: &Route, goal: Goal| {
             self.blueprint(&route.blueprint).is_some_and(|r| {
                 r.blueprint()
@@ -834,6 +847,7 @@ fn route_after_start(
         fractured_slot: None,
         chance: RouteChance::unknown(LISTED_CHANCE),
         recommendation: None,
+        catalysing: ctx.catalysing.filter(|_| b.order() == Order::State),
     };
 
     if b.order() == Order::State {
@@ -1065,13 +1079,17 @@ pub(crate) fn pick_step(
         None if goal == Goal::Fracture => fracturable_targets(st),
         None => eligible,
     };
+    let say = match goal {
+        Goal::Manual => catalyst_step_words(ctx, st, &id, steps, bindings),
+        _ => None,
+    };
     let odds = action
         .as_ref()
         .and_then(|a| step_odds(ctx, st, goal, &aims, a));
     let mark_loss = action.as_ref().and_then(|a| mark_loss(ctx, st, a, target));
     StepPick::Take(Box::new(StepView {
         id,
-        say: step.say.get_ref().clone(),
+        say: say.unwrap_or_else(|| step.say.get_ref().clone()),
         goal,
         side: step.side.as_ref().map(|s| *s.get_ref()),
         binding,
@@ -1098,6 +1116,30 @@ pub(crate) fn pick_step(
         tries: None,
         expected_uses: BTreeMap::new(),
     }))
+}
+
+/// The words of the manual step `id` when it readies the item for a slam with
+/// Omen of Catalysing Exaltation, the step right after it, and a catalyst
+/// favours that slam's target ([`catalysing::manual_words`]). `None`
+/// otherwise: the step then says what the blueprint wrote.
+fn catalyst_step_words(
+    ctx: &Ctx,
+    st: &State,
+    id: &str,
+    steps: &[Spanned<Step>],
+    bindings: &BTreeMap<String, String>,
+) -> Option<String> {
+    let at = steps.iter().position(|s| s.get_ref().id.get_ref() == id)?;
+    let slam = steps.get(at + 1)?.get_ref();
+    if !slam.actions.iter().any(|a| catalysing::is_slam(a.get_ref())) {
+        return None;
+    }
+    let StepPick::Take(next) = pick_step(ctx, st, slam, steps, &mut bindings.clone()) else {
+        return None;
+    };
+    let aims: Vec<usize> = next.targets.iter().filter_map(|m| ctx.target_index(m)).collect();
+    let favour = catalysing::favour(ctx, st, next.action.as_ref()?, &aims)?;
+    favour.ok().map(|c| catalysing::manual_words(&c))
 }
 
 /// The targets on the item a Fracturing Orb could fracture: present, not
@@ -1965,6 +2007,7 @@ fn alternative_on(
         side_omen_waits,
         lord_omens_waiting,
         omens_left_out,
+        catalyst: None,
     })
 }
 

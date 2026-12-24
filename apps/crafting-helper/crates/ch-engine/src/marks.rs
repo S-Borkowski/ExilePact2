@@ -477,6 +477,7 @@ pub(crate) fn chosen(
         side_omen_waits: false,
         lord_omens_waiting: Vec::new(),
         omens_left_out: Vec::new(),
+        catalyst: None,
     }
 }
 

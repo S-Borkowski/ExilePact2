@@ -113,6 +113,7 @@ impl ClassData {
                 kind: e.kind,
                 family: e.family.clone(),
                 lines: e.lines.clone(),
+                tags: Vec::new(),
                 tiers: e
                     .variants
                     .iter()

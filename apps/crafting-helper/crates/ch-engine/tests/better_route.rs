@@ -159,6 +159,7 @@ fn remainder_ignores_the_start_conditions() {
         status: Status::Active,
         marks: false,
         last_resort: false,
+        catalysing: None,
     };
     let rest = shipped.remainder(&guide, &ring).unwrap();
     assert!(!rest.steps.is_empty());

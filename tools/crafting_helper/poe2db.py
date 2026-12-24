@@ -46,6 +46,10 @@ level and the same value ranges, exactly one such tier, and null otherwise (a
 lone tier with other values is not what the entry adds; line text is not
 compared). A Bloodforged row is a suffix of modifier level 65 with at least one
 faction tag (`conquerors_..._mod`); any other row in that group stops the run.
+On the classes a catalyst fits (`TAGGED_CLASSES`) every `normal` modifier has
+`tags`: which of the thirteen catalyst tags (`CATALYST_TAGS`) the page's own
+`fossil_no` mod tags give its rows, sorted, `[]` for none. They are read, never
+worked out from the wording; rows of one modifier that disagree stop the run.
 Rows alike on several variants are one modifier listing them. It has no tiers,
 and never a weight: every one read shows poe2db's placeholder. A value that
 holds a keyword link and no digit is text, not a number, and stays in the
@@ -418,6 +422,14 @@ _FACTION_RE = re.compile(r"^conquerors_[a-z]+_mod$")
 # it unresolved (docs/quest-tracker/quest-tracker-research.md has the form as
 # the client writes it).
 _KEYWORD_MARKUP_RE = re.compile(r"\[(?:[A-Za-z]+\|)?([A-Za-z][A-Za-z' ]*)\]")
+# The mod tags a catalyst names: one per catalyst, the plain and the Refined
+# alike (docs/models/crafting-slots-spec.md, `catalysing-favour`), and the
+# classes a catalyst fits, whose `normal` modifiers keep them.
+CATALYST_TAGS = frozenset({
+    "life", "mana", "defences", "physical", "fire", "cold", "lightning", "chaos", "attack", "caster",
+    "speed", "attribute", "minion",
+})
+TAGGED_CLASSES = ("Amulets", "Rings", "Jewels")
 _COUNT_RE = re.compile(r"/\s*(\d+)\s*$")
 _LEVEL_RE = re.compile(r"\bLevel\s+(\d+)\b")
 _SKIP_TEXT_TAGS = frozenset({"script", "style", "template"})
@@ -562,7 +574,15 @@ def _factions(value, where: str) -> list[str]:
     return found
 
 
-def _row(group: str, row, where: str) -> dict:
+def _catalyst_tags(row: dict, where: str) -> list[str]:
+    """Which catalyst tags a `normal` row carries, sorted, each once."""
+    value = row.get("fossil_no")
+    if not isinstance(value, list) or not all(isinstance(t, str) for t in value):
+        raise ExtractError("%s: fossil_no %r is not a list of mod tags" % (where, value))
+    return sorted(CATALYST_TAGS & set(value))
+
+
+def _row(group: str, row, where: str, tagged: bool = False) -> dict:
     if not isinstance(row, dict):
         raise ExtractError("%s: the row is not an object" % where)
     missing = [key for key in ROW_KEYS[group] if key not in row]
@@ -575,6 +595,8 @@ def _row(group: str, row, where: str) -> dict:
         out["name"] = _plain(row["Name"], where)
         chance = row.get("DropChance")
         out["weight"] = None if chance is None else _int(chance, "DropChance", where)
+        if tagged and group == "normal":
+            out["tags"] = _catalyst_tags(row, where)
     elif group == "bloodmark":
         if (out["kind"], out["ilvl"]) != (BLOODFORGED_KIND, BLOODFORGED_ILVL):
             raise ExtractError("%s: a %s of level %d, not the %s of level %d a Bloodforged modifier is"
@@ -699,7 +721,8 @@ def parse_page(html: str, item_class: ItemClass, page: Page, fetched: str) -> di
         if not isinstance(value, list) or key in NOT_GROUPS:
             continue
         if key in KEPT_GROUPS:
-            rows[key] = [_row(key, row, "%s %s row %d" % (where, key, n)) for n, row in enumerate(value, 1)]
+            tagged = item_class.name in TAGGED_CLASSES
+            rows[key] = [_row(key, row, "%s %s row %d" % (where, key, n), tagged) for n, row in enumerate(value, 1)]
         elif not value:
             continue
         elif key in IGNORED_GROUPS or key.startswith(IGNORED_PREFIXES):
@@ -822,7 +845,10 @@ def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
             for row in parsed["rows"][section]:
                 key = (section, row["kind"], tuple(row["family"]), tuple(row["lines"]))
                 group = groups.setdefault(key, {"section": section, "kind": row["kind"], "family": row["family"],
-                                                "lines": row["lines"], "tiers": {}})
+                                                "lines": row["lines"], "tags": row.get("tags"), "tiers": {}})
+                if row.get("tags") != group["tags"]:
+                    raise ExtractError("%s: rows of %r disagree on their catalyst tags: %r and %r"
+                                       % (parsed["page"]["url"], row["lines"], group["tags"], row.get("tags")))
                 group["tiers"].setdefault(variant, []).append(
                     {"name": row["name"], "ilvl": row["ilvl"], "weight": row["weight"], "values": row["values"]})
         for source, target in (("essence", "essence"), ("perfect_essence", "essence"), ("liquid", "liquid")):
@@ -854,8 +880,11 @@ def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
                                                -1 if r["weight"] is None else -r["weight"]))
             tiers[variant] = [{"tier": n, "name": r["name"], "ilvl": r["ilvl"], "weight": r["weight"],
                                "values": r["values"]} for n, r in enumerate(rows, 1)]
-        mods.append({"id": ident, "section": group["section"], "kind": group["kind"], "family": group["family"],
-                     "lines": group["lines"], "tiers": tiers})
+        mod = {"id": ident, "section": group["section"], "kind": group["kind"], "family": group["family"],
+               "lines": group["lines"]}
+        if group["tags"] is not None:
+            mod["tags"] = group["tags"]
+        mods.append(dict(mod, tiers=tiers))
 
     def finish(found: dict) -> list[dict]:
         done = []
@@ -903,6 +932,8 @@ PAGE_KEYS = ["variant", "url", "fetched", "weights", "ignored", "unused_bases", 
 CATALOGUE_KEYS = ["schema", "source_note", "fetched", "pages", "names"]
 BASE_KEYS = ["name", "variant", "req_level", "implicits"]
 MOD_KEYS = ["id", "section", "kind", "family", "lines", "tiers"]
+# An ordinary modifier of a class a catalyst fits (`TAGGED_CLASSES`).
+TAGGED_MOD_KEYS = ["id", "section", "kind", "family", "lines", "tags", "tiers"]
 TIER_KEYS = ["tier", "name", "ilvl", "weight", "values"]
 ESSENCE_KEYS = ["name", "slug", "group", "perfect", "alloy", "removes", "kind", "ilvl", "family", "lines",
                 "values", "variants", "matches"]
@@ -921,6 +952,11 @@ def _is_int(value) -> bool:
 
 def _is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _mod_keys(item_class, mod: dict) -> list[str]:
+    """The keys a modifier of this class and section is written with."""
+    return TAGGED_MOD_KEYS if item_class in TAGGED_CLASSES and mod.get("section") == "normal" else MOD_KEYS
 
 
 def _check_text(where: str, lines, values, problems: list[str]) -> None:
@@ -1043,9 +1079,16 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
     keys: set[tuple] = set()
     for n, mod in enumerate(mods):
         where = "mod %d (%s)" % (n, mod.get("id") if isinstance(mod, dict) else "?")
-        if not isinstance(mod, dict) or list(mod) != MOD_KEYS:
-            problems.append("%s: keys are not %s" % (where, MOD_KEYS))
+        if not isinstance(mod, dict):
+            problems.append("%s: not an object" % where)
             continue
+        if list(mod) != _mod_keys(data["class"], mod):
+            problems.append("%s: keys are not %s" % (where, _mod_keys(data["class"], mod)))
+            continue
+        tags = mod.get("tags", [])
+        if not isinstance(tags, list) or not all(isinstance(t, str) and t in CATALYST_TAGS for t in tags) \
+                or tags != sorted(set(tags)):
+            problems.append("%s: tags %r are not catalyst tags, sorted, each once" % (where, tags))
         ident = mod["id"]
         if not isinstance(ident, str) or not _ID_RE.match(ident):
             problems.append("%s: id is not a kebab slug" % where)
@@ -1105,7 +1148,7 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
             ilvls = [r["ilvl"] for r in rows if _is_int(r["ilvl"])]
             if ilvls != sorted(ilvls, reverse=True):
                 problems.append("%s: tier 1 is not the highest item level" % at)
-    if mods and all(isinstance(m, dict) and list(m) == MOD_KEYS for m in mods) \
+    if mods and all(isinstance(m, dict) and list(m) == _mod_keys(data["class"], m) for m in mods) \
             and not _sorted_by(mods, mod_sort_key):
         problems.append("mods are not sorted by content")
     # Counted again from the tiers, which only a well-formed file allows.

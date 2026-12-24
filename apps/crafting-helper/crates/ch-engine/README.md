@@ -688,10 +688,37 @@ the step listed after the one it stands in for:
 - **A Divine Orb** has no state-ordered rule: it serves only a `manual`
   step, which a state-ordered route refuses.
 
-Since 0.2.0: an exalt with Omen of Catalysing Exaltation has the plain
-slam's odds, its basis ending with `CATALYST_NOTE` ("the catalyst's favour
-is not counted"): the favour's size is not established and the helper
-does not read catalyst quality.
+Since 1.0.7 (`src/catalysing.rs`; the slots spec's § "Catalysing Exaltation
+in state order"): an exalt with Omen of Catalysing Exaltation counts the
+favour of a catalyst at 20% quality, every modifier with the catalyst's tag
+weighing `CATALYST_FAVOUR` (5) times (`catalysing-favour`, a simulator
+reading). `ch-data`'s `Pool::favouring` applies it, so the odds shown and the
+draw the route chance follows read one pool.
+
+- **State order.** The six blueprints with a side slam list three such
+  alternatives first, one per orb grade. `Switches::catalysing`, an
+  `ExaltGrade` or `None` (off, the default), says which one a craft may take;
+  an alternative it does not name, that does not fit, or that no unblocked
+  catalyst helps is read as not listed, so with the switch off every plan is
+  as before, but that `ChosenAction::alternative`, a place in the blueprint's
+  own list, is three higher on those slams. The step's
+  `ChosenAction::catalyst` (`CatalystUse`) holds the catalyst with the highest
+  chance, its average count (`catalyst_count`) and the item level that count
+  is from; `RouteChance::uses` and `cost::least_spend` spend the count for
+  every use.
+- **The choice.** `Engine::plan_priced` plans with the switch off and on each
+  grade, and keeps per route the plan with the lowest cost per finished item
+  (`cheapest`), its grade in `Route::catalysing`. With no prices it is
+  `plan_with`. Start the guide with that grade
+  (`Engine::start_with`): `Guide::catalysing` keeps it to the craft's end.
+  `fractured_bases_priced` and `blocker_advice_with` follow the same choice.
+- **Listed order** has no switch. `jewellery-catalyst-exalt`'s slam counts the
+  favour of its bound target's best catalyst, and the manual step before it
+  names that catalyst. On a jewel, or with no usable catalyst for the target,
+  the odds are the plain slam's and their basis (or the reason they are
+  unknown) holds `CATALYST_NOTE` and why.
+
+The engine does not read the quality an item already has.
 
 Since 0.3.0 (issue #49): a reveal's odds are an estimate from the slot
 spec's § "Reveal odds", the same in both orders. On the side of the
@@ -837,6 +864,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test crystallised_swap
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test essence_general
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test whittle_erasure
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test catalysing
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test seeds_guides
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test relax
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test blocker
@@ -982,9 +1010,18 @@ unit test reads a lord from tier names, two lords or none giving nothing.
 annulled with Dextral Annulment, then the catalysts again) and
 `_start_refuses` (a modifier that is not a target, a magic item) over the
 constructed ring in `tests/items/codex/` (its README lists them), and its
-slam's odds: on a prefix the plain slam's numbers with the catalyst note
-(`a_catalysing_slam_says_the_favour_is_not_counted`), and no note on a
+slam's odds: on a prefix five times the target's weight, with the plain
+slam's numbers and the catalyst note where its catalyst is blocked
+(`a_catalysing_slam_counts_its_targets_catalyst`), and no note on a
 slam without Catalysing (`a_plain_slam_carries_no_catalyst_note_baseline`).
+`tests/catalysing.rs` (1.0.7) holds the rule on the general routes: the
+positive control works Craft of Exile 2's own counts on an empty ring out of
+our data (`the_favour_matches_the_simulators_counts`), the baseline compares
+the shipped blueprints with copies without the three alternatives
+(`the_switch_off_plans_as_before_baseline`), and the rest cover the count by
+item level, the catalysts of every try, the choice by price, a jewel and a
+blocked omen, catalyst or orb. `tests/slots.rs` holds the picks to the slot
+model over `tests/items/slots/catalysing-cases.json`.
 `tests/reveal_odds.rs` (0.3.0) runs the slot model's reveal cases,
 `tests/items/slots/reveal-odds.json`, through `reveal_chance`
 (`reveal_chance_matches_the_model_cases`, with the equal-weight switch on

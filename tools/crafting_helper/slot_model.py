@@ -92,7 +92,14 @@ What is here:
   `ESSENCE_ONLY`, `crafted_place_kept_for`; the spec's "A target only an
   essence or alloy adds"), and the whittle with an Erasure omen or past a
   fractured lowest level (`REMOVE`'s second action, `whittle_certain`; the
-  spec's "Removals"), both held to the engine through `cases.json`.
+  spec's "Removals"), both held to the engine through `cases.json`;
+- new for 1.0.7 as well, the Catalysing slam (`catalysing_slams`, the spec's
+  "Catalysing Exaltation in state order"): a case turns it on for one orb
+  grade (`catalysing`) and a target names the catalyst whose tag its modifier
+  has (`catalyst`), as the model has no pools. `catalyst_count` is the
+  average number of catalysts one slam spends at an item level, and
+  `cheapest_catalysing` the choice between the plans of one route. All three
+  are held to the engine through `catalysing-cases.json`.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -119,6 +126,7 @@ REROLL_CASES = CASES.with_name("reroll-cases.json")
 ROUTE_CHANCE = CASES.with_name("route-chance.json")
 MARKS_CASES = CASES.with_name("marks-cases.json")
 LAST_RESORT_CASES = CASES.with_name("last-resort-cases.json")
+CATALYSING_CASES = CASES.with_name("catalysing-cases.json")
 # A recorded reveal chance matches the model's within this.
 REVEAL_TOLERANCE = 1e-9
 # A recorded chain value matches the exact solution within this.
@@ -228,6 +236,23 @@ JEWELS = "Jewels"
 GREATER = "omen-of-greater-exaltation"
 WHITTLING = "omen-of-whittling"
 LIGHT = "omen-of-light"
+CATALYSING = "omen-of-catalysing-exaltation"
+# The catalysts by the modifier tag each one's quality favours, in catalogue
+# order: jewellery's, then their refined twins, a jewel's (spec § "Catalysing
+# Exaltation in state order").
+CATALYST_TAGS = {
+    "flesh-catalyst": "life", "neural-catalyst": "mana", "carapace-catalyst": "defences",
+    "uul-netols-catalyst": "physical", "xophs-catalyst": "fire", "tuls-catalyst": "cold",
+    "eshs-catalyst": "lightning", "chayulas-catalyst": "chaos", "reaver-catalyst": "attack",
+    "sibilant-catalyst": "caster", "skittering-catalyst": "speed", "adaptive-catalyst": "attribute",
+    "necrotic-catalyst": "minion",
+}
+CATALYST_TAGS |= {f"refined-{c}": tag for c, tag in CATALYST_TAGS.items()}
+# The classes a general route uses catalysts on.
+CATALYST_CLASSES = ("Amulets", "Rings")
+# The average number of catalysts from 0% to 20% quality, by the item level it
+# was counted at (`catalyst-quality-per-use`).
+CATALYST_COUNTS = ((1, 1.0), (20, 2.0), (40, 3.0), (60, 7.0), (75, 10.0), (82, 16.8), (100, 16.9))
 ECHOES = "omen-of-abyssal-echoes"
 SIDE_OMENS = {
     "exalt": {PREFIX: "omen-of-sinistral-exaltation", SUFFIX: "omen-of-dextral-exaltation"},
@@ -410,6 +435,9 @@ class Target:
     # one, the preferred first (None: the class's).
     forge_pool: tuple = ()
     vials: tuple | None = None
+    # The catalyst whose tag its modifier has (a key of CATALYST_TAGS), the
+    # one the engine would pick for it; None: no catalyst favours it.
+    catalyst: str | None = None
 
 
 @dataclass
@@ -437,6 +465,9 @@ class Case:
     item_level: int | None = None
     last_resort: bool = False
     offer: dict | None = None
+    # The craft's Catalysing switch: off (None) or one of EXALTS (spec
+    # § "Catalysing Exaltation in state order").
+    catalysing: str | None = None
 
 
 def _mod_from_dict(d):
@@ -489,8 +520,11 @@ def _target_from_dict(t):
     if pool == ESSENCE_ONLY and (not t.get("swap") or any(t.get(k) for k in ("essence", "lord", "resistance"))):
         raise ValueError(f"target {t['alias']!r}: a target only an essence or alloy adds names its `swap` currency "
                          "and nothing else that places it")
+    if t.get("catalyst") not in (None, *CATALYST_TAGS):
+        raise ValueError(f"target {t['alias']!r}: catalyst {t['catalyst']!r}")
     return Target(t["alias"], t["side"], pool, t.get("essence"), t.get("lord"), t.get("family"), t.get("swap"),
-                  t.get("swap_kind"), t.get("resistance"), forge_pool, tuple(vials) if vials else None)
+                  t.get("swap_kind"), t.get("resistance"), forge_pool, tuple(vials) if vials else None,
+                  t.get("catalyst"))
 
 
 def case_from_dict(d):
@@ -526,6 +560,8 @@ def case_from_dict(d):
     conflict = d.get("conflict")
     if conflict is not None and conflict not in CONFLICTS:
         raise ValueError(f"case {d['id']!r}: conflict {conflict!r} is not one of {CONFLICTS}")
+    if d.get("catalysing") not in (None, *EXALTS):
+        raise ValueError(f"case {d['id']!r}: catalysing {d['catalysing']!r} is not one of {EXALTS}")
     item = Item(d["rarity"], [_mod_from_dict(m) for m in d["prefixes"]],
                 [_mod_from_dict(m) for m in d["suffixes"]])
     # what no item can hold (`bench-mark-limits`)
@@ -555,6 +591,7 @@ def case_from_dict(d):
         item_level=d.get("item_level"),
         last_resort=bool(d.get("last_resort", False)),
         offer=d.get("offer"),
+        catalysing=d.get("catalysing"),
     )
 
 
@@ -579,13 +616,14 @@ class State:
     marks: bool = False
     item_level: int | None = None
     last_resort: bool = False
+    catalysing: str | None = None
 
     @classmethod
     def from_case(cls, case):
         return cls(copy.deepcopy(case.item), case.targets, case.blocked, case.hardest,
                    desecration_pool=case.desecration_pool, cls=case.cls,
                    limits=case.limits, conflict=case.conflict, marks=case.marks,
-                   item_level=case.item_level, last_resort=case.last_resort)
+                   item_level=case.item_level, last_resort=case.last_resort, catalysing=case.catalysing)
 
 
 def rare_cap(state, side):
@@ -883,6 +921,13 @@ def _grades(currencies, omens=()):
     return tuple(Action(c, tuple(omens)) for c in currencies)
 
 
+def catalysing_slams(omens=()):
+    """A slam's first three alternatives (spec § "Catalysing Exaltation in
+    state order"): each orb grade with Omen of Catalysing Exaltation, on offer
+    only while the craft's `catalysing` switch names that grade."""
+    return _grades(PERFECT_FIRST, (CATALYSING, *omens))
+
+
 PERFECT_FIRST = tuple(reversed(EXALTS))
 CHEAPEST_FIRST = EXALTS
 
@@ -893,7 +938,7 @@ REMOVE = Step("remove", "remove-unwanted", side="blocked", actions=(
     Action(ANNUL),
 ))
 SIDE_SLAM = Step("side-slam", "add-wanted", side="target",
-                 actions=_grades(PERFECT_FIRST, ("greater-omen", "side-omen")))
+                 actions=catalysing_slams(("side-omen",)) + _grades(PERFECT_FIRST, ("greater-omen", "side-omen")))
 ESSENCE_STEP = Step("essence", "add-wanted", bind="essence", when="bound",
                     guard=(("rarity", ("magic",)),), actions=_grades(ESSENCES))
 
@@ -909,8 +954,11 @@ DESECRATE_LAST = Step("desecrate-last", "desecrate", side="target", bind="last-r
                       when="bound", guard=(("rarity", ("rare",)),),
                       actions=(Action(DESECRATE, ("side-omen", "lord-omen")),))
 
+# What the slams with Omen of Catalysing Exaltation rest on, on every
+# blueprint with a side slam.
+CATALYSING_FACTS = ("catalysing-favour", "catalysing-with-side-omen", "catalyst-quality-per-use")
 ALL_GREATER = ("greater-with-side-omen", "greater-needs-two-free",
-               "whittling-mod-level", "whittling-skips-fractured", "whittling-with-erasure")
+               "whittling-mod-level", "whittling-skips-fractured", "whittling-with-erasure") + CATALYSING_FACTS
 # Every v2 blueprint's desecration carries `lord-omen` (spec § "`lord-omen`").
 LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
 # Since 1.0.2 every v2 blueprint names all 28 classes: its desecration
@@ -976,7 +1024,7 @@ BLUEPRINTS = {
                  actions=_grades(CHEAPEST_FIRST, ("greater-omen", "side-omen"))),
             Step("slam-open-side", "add-wanted", side="target",
                  guard=(("one_side_open", True),),
-                 actions=_grades(PERFECT_FIRST, ("greater-omen",))),
+                 actions=catalysing_slams() + _grades(PERFECT_FIRST, ("greater-omen",))),
             SIDE_SLAM,
             CHAOS_STEP,
             *LAST_STEPS,
@@ -2087,6 +2135,8 @@ class Choice:
     # The modifier a mark step marks, and a last-resort one's target.
     missed: Mod | None = None
     awaits: Target | None = None
+    # The catalyst a Catalysing slam brings the item to 20% with.
+    catalyst: str | None = None
 
     @property
     def kind(self):
@@ -2095,6 +2145,46 @@ class Choice:
     @property
     def named(self):
         return self.currency or self.action.currency
+
+
+def catalyst_count(item_level):
+    """(count, counted level): the average number of catalysts from 0% to 20%
+    quality at the item level, by the lowest counted level not below it, or
+    the last one (spec § "Catalysing Exaltation in state order", "What one use
+    spends"). Nothing is interpolated."""
+    level, count = next(((lv, n) for lv, n in CATALYST_COUNTS if lv >= item_level), CATALYST_COUNTS[-1])
+    return count, level
+
+
+def cheapest_catalysing(off, grades):
+    """The switch a route is planned with (the same section, "The choice"):
+    None (off) or a grade, from the cost per finished item of the plan with
+    the switch off and with each grade; None there: not fully priced, never
+    finishing, or no Catalysing slam in it."""
+    if off is None:
+        return None
+    best, best_cost = None, off
+    for grade in EXALTS:
+        cost = grades.get(grade)
+        if cost is not None and best_cost - cost > CHAIN_TOLERANCE * max(best_cost, 1.0):
+            best, best_cost = grade, cost
+    return best
+
+
+def catalysing_offer(state, step, side, index, acc):
+    """(omens, catalyst) of a Catalysing alternative that is on offer and
+    fits, else None: the step then reads the others as if it were not listed
+    (the same section, "When an alternative is on offer")."""
+    action = step.actions[index]
+    if state.catalysing != action.currency or state.cls not in CATALYST_CLASSES:
+        return None
+    omens, _ = fit(state, step, side, index, acc)
+    if omens is None:
+        return None
+    lands = landing_sides(state, action.currency, omens)
+    catalyst = next((t.catalyst for t in placeable(state, step)
+                     if t.side in lands and t.catalyst is not None and t.catalyst not in state.blocked), None)
+    return (omens, catalyst) if catalyst is not None else None
 
 
 def evaluate(state, step, acc, bp=None):
@@ -2126,6 +2216,11 @@ def evaluate(state, step, acc, bp=None):
     whys = []
     swaps = []
     for i, action in enumerate(step.actions):
+        if CATALYSING in action.omens:
+            offer = catalysing_offer(state, step, side, i, acc)
+            if offer is not None:
+                return Choice(step, side, action, offer[0], catalyst=offer[1])
+            continue
         omens, why = fit(state, step, side, i, acc)
         if omens is not None:
             if action.currency == SWAP:
@@ -2681,6 +2776,9 @@ def _record(state, choice, acc):
         rec["certain"] = lost == 0
         # why the swap was taken here (spec § "Safe swaps")
         rec["placed"] = "certain" if lost == 0 else "lowest-loss"
+    if choice.catalyst is not None:
+        rec["catalyst"] = choice.catalyst
+        rec["catalysts"] = None if state.item_level is None else catalyst_count(state.item_level)[0]
     marks, of = mark_loss(state, choice)
     if marks:
         rec["mark_loss"] = {"marks": marks, "of": of}
@@ -3079,6 +3177,41 @@ def last_resort_problems(path=None):
     return problems
 
 
+# --- the Catalysing slam's case file (spec § "Catalysing Exaltation in state
+# order") ----------------------------------------------------------------------
+
+
+def load_catalysing(path=None):
+    return json.loads(Path(path or CATALYSING_CASES).read_text(encoding="utf-8"))
+
+
+def catalysing_computed(case):
+    """Every route with a side slam, in `cases.json`'s form."""
+    return {bp_id: plan(bp, case).record() for bp_id, bp in {**BLUEPRINTS, **REROLL_BLUEPRINTS}.items()}
+
+
+def catalysing_problems(path=None):
+    """Each recorded route, catalyst count and choice that departs from the
+    model's."""
+    data = load_catalysing(path)
+    problems = []
+    for raw in data["cases"]:
+        case = case_from_dict(raw)
+        for bp_id, got in catalysing_computed(case).items():
+            want = case.expect.get(bp_id)
+            if want is None or not _close(want, got):
+                problems.append(f"{case.id} / {bp_id}: recorded {json.dumps(want)}, model {json.dumps(got)}")
+    for c in data["counts"]:
+        got = catalyst_count(c["item_level"])
+        if got != (c["count"], c["counted_level"]):
+            problems.append(f"count at {c['item_level']}: recorded {c['count']} of {c['counted_level']}, model {got}")
+    for c in data["choices"]:
+        got = cheapest_catalysing(c["off"], c["grades"])
+        if got != c["expect"]:
+            problems.append(f"{c['id']} / choice: recorded {json.dumps(c['expect'])}, model {json.dumps(got)}")
+    return problems
+
+
 def marks_problems(path=None):
     """Each marks case whose recorded route departs from the model's."""
     problems = []
@@ -3341,9 +3474,10 @@ def computed(case):
 
 
 def check(path=CASES, reveal_path=None, reroll_path=None, chance_path=None, marks_path=None,
-          last_resort_path=None):
+          last_resort_path=None, catalysing_path=None):
     problems = (reveal_problems(reveal_path) + reroll_problems(reroll_path) + chance_problems(chance_path)
-                + marks_problems(marks_path) + last_resort_problems(last_resort_path))
+                + marks_problems(marks_path) + last_resort_problems(last_resort_path)
+                + catalysing_problems(catalysing_path))
     for case in load_cases(path):
         got = computed(case)
         for bp_id in BLUEPRINTS:
@@ -3366,6 +3500,7 @@ def main(argv=None):
     ap.add_argument("--chance", default=str(ROUTE_CHANCE))
     ap.add_argument("--marks", default=str(MARKS_CASES))
     ap.add_argument("--last-resort", default=str(LAST_RESORT_CASES))
+    ap.add_argument("--catalysing", default=str(CATALYSING_CASES))
     args = ap.parse_args(argv)
     if args.command == "show":
         print(json.dumps({c.id: computed(c) for c in load_cases(args.cases)}, indent=2))
@@ -3379,8 +3514,10 @@ def main(argv=None):
         print(json.dumps({c.id: marks_computed(c) for c in load_marks_cases(args.marks)}, indent=2))
         print(json.dumps({c.id: {"expect": marks_computed(c), "offer": offers_computed(c)}
                           for c in load_marks_cases(args.last_resort)}, indent=2))
+        print(json.dumps({c["id"]: catalysing_computed(case_from_dict(c))
+                          for c in load_catalysing(args.catalysing)["cases"]}, indent=2))
         return 0
-    problems = check(args.cases, args.reveal, args.reroll, args.chance, args.marks, args.last_resort)
+    problems = check(args.cases, args.reveal, args.reroll, args.chance, args.marks, args.last_resort, args.catalysing)
     for p in problems:
         print(p)
     print("ok" if not problems else f"{len(problems)} difference(s)")

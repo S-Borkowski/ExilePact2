@@ -17,7 +17,10 @@ mod common;
 use ch_engine::ch_blueprint::Side;
 use ch_engine::ch_data::Section;
 use ch_engine::ch_item::Forgemark;
-use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepMiss, StepView, Switches, Target};
+use ch_engine::{
+    catalyst_count, cheapest, Engine, ExaltGrade, Odds, Plan, Rejection, Route, StepMiss, StepView,
+    Switches, Target,
+};
 use common::{crate_dir, engine, item, items_path, parse, shipped};
 use serde_json::Value;
 
@@ -1299,6 +1302,86 @@ fn every_case_projects_as_the_model_records() {
     );
 }
 
+/// `catalysing-cases.json` (the spec's "Catalysing Exaltation in state
+/// order"): each case on the item and floors of the case of `cases.json` it
+/// names, with the craft's switch as it has it, for the six blueprints with a
+/// side slam; and the catalyst counts and the choice between the four plans.
+/// Every slam with the omen carries its catalyst, and no other step does.
+#[test]
+fn catalysing_cases_match_the_model() {
+    let engine = shipped();
+    let mut out: Vec<String> = Vec::new();
+    let path = items_path("slots/catalysing-cases.json");
+    let file: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let grade = |v: &Value| -> Option<ExaltGrade> {
+        (!v.is_null()).then(|| serde_json::from_value(v.clone()).unwrap())
+    };
+    let mut slams = 0;
+    for case in file["cases"].as_array().expect("`cases` is a list") {
+        let id = text(&case["id"]);
+        let fx = fixture(text(&case["item"])).expect("the item of a case of cases.json");
+        let it = item(fx.item);
+        item_shape(case, &it, &mut out);
+        let level = it.item_level.as_ref().map(|l| u64::from(l.value));
+        assert_eq!(level, case["item_level"].as_u64(), "{id}: item level");
+        let list = targets_of(case, fx.targets, None, &mut out);
+        let blocked: Vec<String> = case["blocked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| text(b).to_string())
+            .collect();
+        let switches = Switches {
+            catalysing: grade(&case["catalysing"]),
+            ..Switches::default()
+        };
+        let plan = engine
+            .plan_with(&it, &list, &blocked, switches)
+            .unwrap_or_else(|e| panic!("{id}: the engine refuses the item: {e}"));
+        targets_of(case, fx.targets, Some(&plan), &mut out);
+        for (bp, e) in case["expect"].as_object().expect("`expect` is a table") {
+            compare(id, bp, &plan, e, &mut out);
+            let (Some(want), Ok(route)) = (e["steps"].as_array(), route(&plan, bp)) else {
+                continue;
+            };
+            for (step, w) in route.steps.iter().zip(want) {
+                let used = step.action.as_ref().and_then(|a| a.catalyst.as_ref());
+                let got = used.map(|c| (c.id, c.count));
+                let said = w.get("catalyst").map(|c| (text(c), w["catalysts"].as_f64().unwrap()));
+                if got != said {
+                    out.push(format!(
+                        "{id} / {bp}: {} uses {got:?}, the case says {said:?}",
+                        step.id
+                    ));
+                }
+                slams += usize::from(got.is_some());
+            }
+        }
+    }
+    for c in file["counts"].as_array().expect("`counts` is a list") {
+        let level = c["item_level"].as_u64().unwrap() as u32;
+        let (count, counted) = catalyst_count(level);
+        let said = (c["count"].as_f64().unwrap(), c["counted_level"].as_u64().unwrap() as u32);
+        if (count, counted) != said {
+            out.push(format!("level {level}: {count} of {counted}, the case says {said:?}"));
+        }
+    }
+    for c in file["choices"].as_array().expect("`choices` is a list") {
+        let grades: Vec<(ExaltGrade, Option<f64>)> = c["grades"]
+            .as_object()
+            .expect("`grades` is a table")
+            .iter()
+            .map(|(g, cost)| (grade(&Value::from(g.as_str())).unwrap(), cost.as_f64()))
+            .collect();
+        let got = cheapest(c["off"].as_f64(), &grades);
+        if got != grade(&c["expect"]) {
+            out.push(format!("{}: {got:?}, the case says {}", c["id"], c["expect"]));
+        }
+    }
+    assert!(slams > 0, "no case has a Catalysing slam");
+    assert!(out.is_empty(), "{} difference(s):\n{}", out.len(), out.join("\n"));
+}
+
 /// `marks-cases.json` ("Marks as recovery"): each case on its item, with the
 /// craft's marks switch as the case has it, for the four and `chaos-reroll`.
 /// Every step that may take a mark, and no other, carries the chance.
@@ -1431,6 +1514,7 @@ fn last_resort_cases_match_the_engine() {
         let switches = Switches {
             marks: on("marks"),
             last_resort: on("last_resort"),
+            ..Switches::default()
         };
         let not_chosen = NOT_CHOSEN.iter().find(|(case, _)| *case == id);
         let plan = match engine.plan_with(&it, &list, &blocked, switches) {

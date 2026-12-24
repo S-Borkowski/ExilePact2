@@ -125,8 +125,14 @@ a quote in the capture (the three quotes not counted) were thinly traded.
 
 All **our rule**, built on the slot spec's expected uses.
 
-- **A use** spends each catalogue item its state names once: an omen once
-  per use of its currency, a bone once per desecration. The reveal at the
+- **A use** spends each catalogue item its state names as many times as the
+  state says: once each for the currency, an omen (once per use of its
+  currency) and a bone (once per desecration). The one item a use spends
+  several of is a catalyst: a Catalysing slam spends the average number that
+  brings the item from 0% to 20% quality (the slot spec's "Catalysing
+  Exaltation in state order"), so 16.8 of them beside one orb and one omen at
+  item level 82. An average need not be a whole number, and it is multiplied
+  by the price like any other count. The reveal at the
   Well of Souls names no catalogue item and spends nothing (the slot
   spec's and `blueprints.md`'s `reveal`); an omen used with it is counted.
 - **A step's cost** is, for each currency it spends, its expected uses on an
@@ -286,6 +292,16 @@ unfractured start:
   finished craft (the slot model's `recommend`), and the currencies whose
   missing price kept the comparison on uses are named.
 - With the switch off nothing about the comparison changes.
+
+**Among the plans of one route** (1.0.7; the slot spec's "Catalysing
+Exaltation in state order", "The choice"): the plan without a Catalysing slam
+and the plan with each of the three orb grades are compared by cost per
+finished item too, the base price counted when one is typed. The plan without
+one is kept unless it is fully priced and another, fully priced as well, is
+lower by more than the tie's 1e-9; between two grades that tie, the lower
+grade is taken. There is no comparison by uses here: a stack of catalysts
+against one orb is no measure of which is dearer. The routes above are then
+compared each in the plan it took.
 
 ## The case files
 

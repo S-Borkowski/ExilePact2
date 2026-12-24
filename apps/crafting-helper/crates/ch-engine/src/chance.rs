@@ -278,7 +278,8 @@ fn key_of(st: &State, bindings: &Bindings) -> String {
 }
 
 /// Spends what one use of the step spends: its currency and each omen
-/// once; nothing for a manual step, nor at the Forgemaster's Bench.
+/// once, and the catalysts a Catalysing slam takes on average; nothing for a
+/// manual step, nor at the Forgemaster's Bench.
 fn uses_of(goal: Goal, pick: &Pick) -> BTreeMap<String, f64> {
     let action = &pick.action;
     let mut uses = BTreeMap::new();
@@ -288,6 +289,9 @@ fn uses_of(goal: Goal, pick: &Pick) -> BTreeMap<String, f64> {
     *uses.entry(action.uses.clone()).or_insert(0.0) += 1.0;
     for omen in &action.omens {
         *uses.entry(omen.clone()).or_insert(0.0) += 1.0;
+    }
+    if let Some(c) = &action.catalyst {
+        *uses.entry(c.id.to_string()).or_insert(0.0) += c.count;
     }
     uses
 }
@@ -618,6 +622,7 @@ impl Builder<'_, '_> {
             &pick.aims,
             &sides,
             pick.action.min_modifier_level,
+            None,
         )?;
         let mut out = Vec::new();
         let mut hit = 0.0;
@@ -684,7 +689,9 @@ impl Builder<'_, '_> {
                     .copied()
                     .filter(|t| missing.contains(t))
                     .collect();
-                let draw = add_draw(ctx, &item, &aims, &sides, action.min_modifier_level)?;
+                let level = action.min_modifier_level;
+                let tag = action.catalyst.as_ref().map(|c| c.tag);
+                let draw = add_draw(ctx, &item, &aims, &sides, level, tag)?;
                 for (t, chance) in draw.hits {
                     let mut placed = item.clone();
                     state_order::place(ctx, &mut placed, t);

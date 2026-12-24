@@ -53,6 +53,12 @@ consumer. Every type a view may render derives `serde::Serialize`.
   `Odds::Unknown` with the reason. One step only: no simulation, no expected
   cost.
 
+- **Catalyst tags** (1.0.7). `Mod::tags` says which of the thirteen kinds a
+  catalyst favours (`life`, `caster`, ...) poe2db gives a modifier. Only the
+  ordinary modifiers of Amulets, Rings and Jewels carry it, the classes a
+  catalyst is used on; everywhere else it is empty, which means not read, not
+  that a modifier has none.
+
 ## The join
 
 For each explicit modifier (`ModKind::Prefix` or `Suffix`; implicit, rune,
@@ -153,6 +159,11 @@ Bloodforged modifier, `Grants Skill: Unleash`.
   (`Odds::certain(true, ...)`); when the target is not in the pool, it is
   certain not to hit. So an add its exclusions make certain reads 100% on a
   jewel or in a mixed pool too.
+- **A favour** (1.0.7): `Pool::favouring(times, favoured)` is the pool with
+  every modifier `favoured` names weighing `times` as much, which is how
+  `ch-engine` counts Omen of Catalysing Exaltation. It adds and removes none,
+  so an add certain from the pool's shape stays certain, and one a missing
+  weight leaves unknown stays unknown.
 - **Overrides**: `data/weight-overrides.json` holds Craft of Exile 2's
   weight for 1,485 tiers that poe2db shows only its placeholder for: every
   such tier outside the jewels (whose pools no source weighs) in the
@@ -412,6 +423,12 @@ what it was before 1.0 (`fully_weighted_pool_odds_unchanged_baseline`), the
 old rule that counted a placeholder as 1 and why it read too high
 (`mixed_pool_counts_the_placeholder_as_one_baseline`), the mixed pool's
 reason, the basis' age, and the overrides, shipped and refused.
+
+`tests/tags.rs` (1.0.7) holds the catalyst tags and a favoured pool: the three
+classes carry them (`the_catalyst_tags_load`), no other class does
+(`no_other_class_has_a_tag_baseline`), the tag's weight counts five times
+(`a_favoured_pool_weighs_the_tag_five_times`) and no certainty moves
+(`a_favour_changes_no_certainty`).
 
 `tests/trade.rs` checks the trade module on the same data: the ring pool
 anchor pinned before it existed, the start weights and their default, the
