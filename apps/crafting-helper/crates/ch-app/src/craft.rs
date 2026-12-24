@@ -223,7 +223,7 @@ use ch_engine::ch_blueprint::catalogue::{
 };
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
 use ch_engine::ch_data::{
-    self, BloodforgedMod, ClassData, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources,
+    self, BloodforgedMod, ClassData, JoinedMod, Kind, Odds, Poe2dbWeights, Section, ValidMod, WeightSources,
 };
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::chain::TOLERANCE;
@@ -4317,13 +4317,14 @@ pub fn blocker_line(advice: &BlockerAdvice) -> String {
 /// Where the weights a chance counts come from, one phrase per source, read
 /// from the chance's data (`ch-data`'s `WeightSources`), never from its
 /// basis text, which also holds a count of the pool's tiers: poe2db's
-/// pre-1.0 weights with their fetch date, then each other source with the
-/// date it was read. Nothing for a chance that counts no weight.
+/// weights with their fetch date, called pre-1.0 where they are, then each
+/// other source with the date it was read. Nothing for a chance that counts
+/// no weight.
 fn weight_sources(weights: &WeightSources) -> Vec<String> {
     weights
         .poe2db
         .iter()
-        .map(|fetched| format!("pre-1.0 weights from poe2db fetched {fetched}"))
+        .map(Poe2dbWeights::words)
         .chain(
             weights
                 .overrides
@@ -5949,8 +5950,8 @@ fn chance_label(label: Option<ChanceLabel>, steps: &[StepView]) -> String {
         }
     }
     for w in &weights {
-        if let Some(fetched) = &w.poe2db {
-            let source = format!("pre-1.0 weights from poe2db fetched {fetched}");
+        if let Some(poe2db) = &w.poe2db {
+            let source = poe2db.words();
             if !parts.contains(&source) {
                 parts.push(source);
             }
@@ -6077,6 +6078,36 @@ mod tests {
         assert_eq!(
             odds_words(&Odds::unknown("no weights for this base")),
             "odds unknown: no weights for this base"
+        );
+    }
+
+    /// A route whose only weights are poe2db's of a class that came with 1.0
+    /// still names their source, without calling them pre-1.0.
+    #[test]
+    fn a_route_on_a_class_since_1_0_names_poe2dbs_weights() {
+        let engine = listed_engine(&fill_blueprint());
+        let item = ch_engine::ch_item::parse(&fill_item("01-magic")).unwrap();
+        let targets = [Target::new("prefix-to-maximum-life", Some(8))];
+        let plan = engine.plan(&item, &targets, &[]).unwrap();
+        let mut step = plan.routes[0].steps[0].clone();
+        step.outcomes.clear();
+        let mut said = |pre_1_0, label| {
+            step.odds = Some(known(1, 4).with_weights(WeightSources {
+                poe2db: Some(Poe2dbWeights {
+                    fetched: "2026-12-24".into(),
+                    pre_1_0,
+                }),
+                ..Default::default()
+            }));
+            chance_label(Some(label), std::slice::from_ref(&step))
+        };
+        assert_eq!(
+            said(false, ChanceLabel::Poe2dbWeights),
+            "weights from poe2db fetched 2026-12-24"
+        );
+        assert_eq!(
+            said(true, ChanceLabel::PreReleaseWeights),
+            "pre-1.0 weights from poe2db fetched 2026-12-24"
         );
     }
 

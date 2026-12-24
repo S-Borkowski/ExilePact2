@@ -1647,7 +1647,8 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
     let Odds::Known { basis, weights, .. } = &advice.before else {
         panic!("a known chance: {:?}", advice.before);
     };
-    let fetched = weights.poe2db.as_deref().expect("poe2db's weights");
+    let poe2db = weights.poe2db.as_ref().expect("poe2db's weights");
+    let fetched = &poe2db.fetched;
     assert!(fetched.starts_with("20"), "{fetched}");
     let mut source = format!("pre-1.0 weights from poe2db fetched {fetched}");
     assert!(basis.contains(&source), "{basis}");
@@ -1701,20 +1702,25 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
 
 #[test]
 fn blocker_line_says_once_where_its_weights_come_from() {
-    use ch_app::ch_data::{CountedSource, WeightSources};
+    use ch_app::ch_data::{CountedSource, Poe2dbWeights, WeightSources};
     use ch_app::ch_engine::ch_blueprint::Side;
     use ch_app::ch_engine::{BlockerAdvice, BlockerMod, BlockerPick};
     use ch_app::craft::blocker_line;
     const POE2DB: &str = "pre-1.0 weights from poe2db fetched 2026-12-17";
     const OVERRIDE: &str = "weights from Test Source read 2026-12-18";
-    let poe2db = WeightSources {
-        poe2db: Some("2026-12-17".into()),
+    let of_poe2db = |pre_1_0| WeightSources {
+        poe2db: Some(Poe2dbWeights {
+            fetched: "2026-12-17".into(),
+            pre_1_0,
+        }),
         ..Default::default()
     };
+    let poe2db = of_poe2db(true);
     let other = WeightSources {
         overrides: vec![CountedSource {
             name: "Test Source".into(),
             read: "2026-12-18".into(),
+            patched: false,
         }],
         ..Default::default()
     };
@@ -1759,6 +1765,12 @@ fn blocker_line_says_once_where_its_weights_come_from() {
     assert_eq!(
         line(&low, &[&high, &mid]),
         format!("{start} ~10% to ~30%; else B: from ~10% to ~20% ({POE2DB})")
+    );
+    // On a class that came with 1.0 they are not from before it.
+    let since = weighed(30, &of_poe2db(false));
+    assert_eq!(
+        line(&none, &[&since]),
+        format!("{start} no chance to ~30% (weights from poe2db fetched 2026-12-17)")
     );
     // One chance from weights is enough, whichever it is.
     assert_eq!(
@@ -1831,9 +1843,10 @@ fn rings_with_test_rows() -> ch_app::ch_data::ClassData {
             read: "2026-12-18".into(),
             poe2db: 1,
             estimate: false,
+            patch: None,
         })
         .collect();
-    rings.apply_overrides(&rows).unwrap();
+    rings.apply_overrides(&[], &rows).unwrap();
     rings
 }
 
@@ -1880,8 +1893,9 @@ fn blocker_line_names_each_weight_source_once() {
     use ch_app::ch_engine::{BlockerAdvice, BlockerMod, BlockerPick};
     use ch_app::craft::blocker_line;
     let (before, after) = two_counts_of_one_source();
-    let fetched = before.weights().unwrap().poe2db.clone().expect("poe2db's");
-    assert_eq!(fetched, after.weights().unwrap().poe2db.clone().unwrap());
+    let poe2db = before.weights().unwrap().poe2db.clone().expect("poe2db's");
+    assert_eq!(Some(&poe2db), after.weights().unwrap().poe2db.as_ref());
+    let fetched = poe2db.fetched;
     let named = |text: &str| BlockerMod {
         mod_id: text.to_string(),
         lines: vec![text.to_string()],

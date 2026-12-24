@@ -11,7 +11,7 @@
 //! swap's removal, odds and hit ask [`forced_removal`].
 
 use ch_blueprint::catalogue::{conflict_value, Conflict, ConflictValue};
-use ch_data::{Kind, Section};
+use ch_data::{same_lines, Kind, Section};
 use ch_item::Item;
 use serde::Serialize;
 
@@ -97,12 +97,12 @@ fn is_crafted(ctx: &Ctx, m: &ModInfo) -> bool {
     !data
         .mods
         .iter()
-        .any(|d| d.section != Section::Essence && d.lines == m.templates)
+        .any(|d| d.section != Section::Essence && same_lines(&d.lines, &m.templates))
         && data
             .essences
             .iter()
             .chain(data.liquid.iter())
-            .any(|e| e.lines == m.templates)
+            .any(|e| same_lines(&e.lines, &m.templates))
 }
 
 /// The conflict value `ctx` reads for `currency`; `None` for a currency

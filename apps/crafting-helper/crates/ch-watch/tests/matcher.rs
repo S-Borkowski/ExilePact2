@@ -1179,3 +1179,35 @@ fn a_read_after_a_mark_or_forge_step_is_never_a_change() {
         ReadKind::Unreadable(Unreadable::NotEstablished)
     );
 }
+
+/// The game may spell a line with other letter case than the data
+/// (`Cooldown Uses`, `Cooldown uses`): the copy, the tooltip and the data
+/// may each differ, and the item is still itself.
+#[test]
+fn a_trap_line_reads_whatever_its_letter_case() {
+    const ID: &str = "desecrated-prefix-skills-which-throw-traps-have-cooldown-uses";
+    let trap = |uses: &str| {
+        format!(
+            "Item Class: Traps\nRarity: Rare\nGale Snare\nConduit Trap\n--------\n\
+             Item Level: 82\n--------\n\
+             {{ Desecrated Prefix Modifier \"Kurgal's\" (Tier: 1) }}\n\
+             Skills which Throw Traps have +1 Cooldown {uses}\n\
+             {{ Suffix Modifier \"of the Lamprey\" (Tier: 2) — Life, Physical, Attack }}\n\
+             Leeches 8.4(8-8.9)% of Physical Damage as Life\n"
+        )
+    };
+    for copied in ["Uses", "uses"] {
+        let held = parse(&trap(copied));
+        assert!(has(&key(&held), ID, 1), "{copied}");
+        for shown in ["Uses", "uses"] {
+            for alt in [false, true] {
+                let tip = tooltip(&trap(shown), alt);
+                assert_eq!(
+                    classify(&read_of(&[&tip]), &held),
+                    ReadKind::Unchanged,
+                    "{copied} {shown} {alt}"
+                );
+            }
+        }
+    }
+}

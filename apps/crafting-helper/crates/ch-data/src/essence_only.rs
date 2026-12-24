@@ -106,6 +106,7 @@ impl ClassData {
                 weight: None,
                 values: e.values.clone(),
                 weight_source: None,
+                since_1_0: false,
             };
             let m = DataMod {
                 id: essence_only_id(&e.name, e.kind),

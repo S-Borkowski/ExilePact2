@@ -10,6 +10,7 @@ use serde::Serialize;
 use crate::join::{join, Join};
 use crate::lookup::variant_of;
 use crate::model::{ClassData, Kind, Section, Tier, WeightBasis, PLACEHOLDER_WEIGHT};
+use crate::overrides::is_false;
 
 /// The lines a Contempt liquid emotion adds (data `jewels.json`, family
 /// `MaxPrefixMaxSuffix`): as a prefix it allows one more suffix, as a suffix
@@ -154,11 +155,34 @@ fn limit_change(template: &str, value: Option<&ch_item::Value>) -> Option<(Kind,
     Some((side, sign * amount))
 }
 
+/// poe2db's weights, as a chance counts them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Poe2dbWeights {
+    /// The ISO date the page was fetched.
+    pub fetched: String,
+    /// They are from before 1.0. Not so for a class that came with 1.0
+    /// ([`crate::CLASSES_SINCE_1_0`]).
+    pub pre_1_0: bool,
+}
+
+impl Poe2dbWeights {
+    /// `pre-1.0 weights from poe2db fetched <date>`, or without the
+    /// `pre-1.0`: how a basis and the craft window name them.
+    pub fn words(&self) -> String {
+        let age = if self.pre_1_0 { "pre-1.0 " } else { "" };
+        format!("{age}weights from poe2db fetched {}", self.fetched)
+    }
+}
+
 /// An override source a chance counted: its name and the date it was read.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct CountedSource {
     pub name: String,
     pub read: String,
+    /// A weight counted from it replaces a real one of poe2db's that a game
+    /// patch changed (`WeightOverride::patch`).
+    #[serde(skip_serializing_if = "is_false")]
+    pub patched: bool,
 }
 
 /// Which weights a known chance counted, as data beside its basis text, so
@@ -166,9 +190,9 @@ pub struct CountedSource {
 /// that counts no weight (modifiers, a certainty).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct WeightSources {
-    /// The fetch date of the poe2db page whose pre-1.0 weights the chance
-    /// counts; `None` when it counts none of poe2db's.
-    pub poe2db: Option<String>,
+    /// The poe2db weights the chance counts; `None` when it counts none of
+    /// poe2db's.
+    pub poe2db: Option<Poe2dbWeights>,
     /// Each other source whose weights it counts, in name and date order.
     pub overrides: Vec<CountedSource>,
     /// A counted tier is flagged an estimate (`weight-overrides.json`'s
@@ -182,18 +206,25 @@ impl WeightSources {
         self.poe2db.is_none() && self.overrides.is_empty()
     }
 
-    /// Every weight it counts is an override: poe2db has no weight for the
-    /// pool.
+    /// Every weight it counts is an override of a placeholder: poe2db has no
+    /// weight for the pool. An override a patch backs replaces a weight
+    /// poe2db does have, so with one counted this is not so.
     pub fn poe2db_has_none(&self) -> bool {
-        self.poe2db.is_none() && !self.overrides.is_empty()
+        self.poe2db.is_none()
+            && !self.overrides.is_empty()
+            && !self.overrides.iter().any(|s| s.patched)
     }
 
     /// The weights of both: a product of two chances counts each.
     pub fn and(&self, other: &WeightSources) -> WeightSources {
         let mut overrides = self.overrides.clone();
         for source in &other.overrides {
-            if !overrides.contains(source) {
-                overrides.push(source.clone());
+            match overrides
+                .iter_mut()
+                .find(|s| s.name == source.name && s.read == source.read)
+            {
+                Some(own) => own.patched |= source.patched,
+                None => overrides.push(source.clone()),
             }
         }
         overrides.sort();
@@ -420,10 +451,11 @@ impl Pool<'_> {
 
     /// `hits` of the pool's whole weight, saying where the weights come
     /// from, as data ([`WeightSources`]) and in its basis: poe2db's are from
-    /// before 1.0 (whether they still hold is not established), an override
-    /// names its own source and date, how many of its weights are flagged an
-    /// estimate, and, when every weight counted is one, that poe2db has none
-    /// for the pool. For a pool [`Pool::unweighed`] finds nothing in.
+    /// before 1.0 (whether they still hold is not established) except on a
+    /// class that came with 1.0, an override names its own source and date
+    /// and how many of its weights are flagged an estimate, and, when every
+    /// weight counted overrides a placeholder, that poe2db has none for the
+    /// pool. For a pool [`Pool::unweighed`] finds nothing in.
     pub fn share(&self, hits: u64) -> Odds {
         self.share_of(hits, "weight")
     }
@@ -431,20 +463,30 @@ impl Pool<'_> {
     fn share_of(&self, hits: u64, unit: &str) -> Odds {
         let total = self.entries.iter().map(|e| e.weight(None)).sum();
         let rows = self.tiers().count();
-        // Per source: its tiers in the pool, and how many are estimates.
-        let mut from: BTreeMap<(&str, &str), (usize, usize)> = BTreeMap::new();
+        // Per source: its tiers in the pool, how many are estimates, and
+        // whether one replaces a real weight.
+        let mut from: BTreeMap<(&str, &str), (usize, usize, bool)> = BTreeMap::new();
         for source in self.tiers().filter_map(|(_, t)| t.weight_source.as_ref()) {
             let counts = from.entry((&source.name, &source.read)).or_default();
             counts.0 += 1;
             counts.1 += usize::from(source.estimate);
+            counts.2 |= source.patch.is_some();
         }
         let mut weights = WeightSources::default();
         let mut unit = unit.to_string();
-        if from.values().map(|(count, _)| count).sum::<usize>() < rows {
-            unit += &format!(", pre-1.0 weights from poe2db fetched {}", self.fetched);
-            weights.poe2db = Some(self.fetched.to_string());
+        let mut own = self
+            .tiers()
+            .filter(|(_, t)| t.weight_source.is_none())
+            .peekable();
+        if own.peek().is_some() {
+            let poe2db = Poe2dbWeights {
+                fetched: self.fetched.to_string(),
+                pre_1_0: own.any(|(_, t)| !t.since_1_0),
+            };
+            unit += &format!(", {}", poe2db.words());
+            weights.poe2db = Some(poe2db);
         }
-        for ((name, read), (count, estimates)) in from {
+        for ((name, read), (count, estimates, patched)) in from {
             unit += &format!(", {count} of {rows} tier weights from {name} read {read}");
             if estimates > 0 {
                 unit += &format!(", {estimates} of them an estimate");
@@ -453,6 +495,7 @@ impl Pool<'_> {
             weights.overrides.push(CountedSource {
                 name: name.to_string(),
                 read: read.to_string(),
+                patched,
             });
         }
         if weights.poe2db_has_none() {

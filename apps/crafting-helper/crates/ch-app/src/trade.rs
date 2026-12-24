@@ -233,7 +233,8 @@ pub struct TradeModView {
     pub default_reason: Option<String>,
     /// For a real weight: where its pool's weights come from and when,
     /// from the weights the odds counted (`weight: pre-1.0, poe2db fetched
-    /// 2026-12-17`, `weight: Craft of Exile 2 read 2026-12-17, poe2db shows
+    /// 2026-12-17`, without the `pre-1.0` for a class that came with 1.0,
+    /// `weight: Craft of Exile 2 read 2026-12-17, poe2db shows
     /// only its placeholder`); `None` for a default.
     pub weight_from: Option<String>,
     /// Why the fractured search cannot take this modifier
@@ -1857,15 +1858,16 @@ fn floor_options(tiers: &[u32]) -> Vec<FloorOption> {
 
 /// Where a real weight's pool weights come from, read from the weights the
 /// odds counted (`ch-data`'s `WeightSources`), never from its basis text:
-/// poe2db's pre-1.0 weights with their fetch date, then each other source
-/// with the date it was read, and whether poe2db shows only its placeholder
-/// for the pool or a counted weight is an estimate. `None` for odds that
-/// count no weight.
+/// poe2db's weights with their fetch date, called pre-1.0 where they are,
+/// then each other source with the date it was read, and whether poe2db shows
+/// only its placeholder for the pool or a counted weight is an estimate.
+/// `None` for odds that count no weight.
 fn weight_from(odds: &Odds) -> Option<String> {
     let weights = odds.weights().filter(|w| !w.is_empty())?;
     let mut parts: Vec<String> = Vec::new();
-    if let Some(fetched) = &weights.poe2db {
-        parts.push(format!("pre-1.0, poe2db fetched {fetched}"));
+    if let Some(poe2db) = &weights.poe2db {
+        let age = if poe2db.pre_1_0 { "pre-1.0, " } else { "" };
+        parts.push(format!("{age}poe2db fetched {}", poe2db.fetched));
     }
     for source in &weights.overrides {
         parts.push(format!("{} read {}", source.name, source.read));
@@ -1916,6 +1918,44 @@ mod tests {
         assert_eq!(percent_encode("a+b%c&d=e"), "a%2Bb%25c%26d%3De");
         assert_eq!(percent_encode("é"), "%C3%A9");
         assert_eq!(percent_encode(r#"{"a":1}"#), "%7B%22a%22%3A1%7D");
+    }
+
+    /// The line under a picked modifier names what its weight counts: poe2db's
+    /// weights as pre-1.0 only where they are, and poe2db as having none only
+    /// where it has none.
+    #[test]
+    fn a_weight_names_its_true_source() {
+        use ch_engine::ch_data::{CountedSource, Poe2dbWeights, WeightSources};
+        let line = |poe2db: Option<bool>, patched: Option<bool>| {
+            weight_from(&Odds::known(1, 4, "weight").with_weights(WeightSources {
+                poe2db: poe2db.map(|pre_1_0| Poe2dbWeights {
+                    fetched: "2026-12-24".into(),
+                    pre_1_0,
+                }),
+                overrides: patched
+                    .map(|patched| CountedSource {
+                        name: "Test Source".into(),
+                        read: "2026-12-18".into(),
+                        patched,
+                    })
+                    .into_iter()
+                    .collect(),
+                estimate: false,
+            }))
+        };
+        let said = |text: &str| Some(text.to_string());
+        assert_eq!(line(Some(true), None), said("weight: pre-1.0, poe2db fetched 2026-12-24"));
+        assert_eq!(line(Some(false), None), said("weight: poe2db fetched 2026-12-24"));
+        assert_eq!(
+            line(Some(true), Some(true)),
+            said("weight: pre-1.0, poe2db fetched 2026-12-24; Test Source read 2026-12-18")
+        );
+        assert_eq!(
+            line(None, Some(false)),
+            said("weight: Test Source read 2026-12-18, poe2db shows only its placeholder")
+        );
+        assert_eq!(line(None, Some(true)), said("weight: Test Source read 2026-12-18"));
+        assert_eq!(line(None, None), None);
     }
 
     /// The engine is asked when the selection or the craft changes, and its

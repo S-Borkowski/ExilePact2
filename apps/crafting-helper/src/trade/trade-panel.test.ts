@@ -67,7 +67,7 @@ const baseBox = (root: Element, name: string): HTMLInputElement =>
 const START_CHOICE = 'A base to finish this craft';
 /** The help line over the rows: what a weight means, and where the weights come from. */
 const WEIGHT_HELP =
-  "Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better. The search ranks results by these weights. Most weights are poe2db's, from before 1.0; where poe2db has none, Craft of Exile 2's; a picked modifier says which.";
+  "Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better. The search ranks results by these weights. Most weights are poe2db's, from before 1.0 except on the classes 1.0 added. Where poe2db has none, or still shows one that patch 1.0.1 changed, they are Craft of Exile 2's. A picked modifier says which.";
 /** The same in the search for a base to finish the craft, which comes cheapest first. */
 const START_WEIGHT_HELP = WEIGHT_HELP.replace(
   'The search ranks results by these weights.',
@@ -578,8 +578,9 @@ describe('the trade panel', () => {
     const t = view.trade;
     const { root } = await render(view);
     const mods = root.querySelector('.modifiers')!;
-    // The help line: poe2db's from before 1.0, Craft of Exile 2's where
-    // poe2db has none, and a picked modifier says which.
+    // The help line: poe2db's, from before 1.0 but for the classes 1.0
+    // added; Craft of Exile 2's where poe2db has none or shows one the patch
+    // changed; and a picked modifier says which.
     expect(text(mods.querySelector('.help'))).toBe(WEIGHT_HELP);
     // Each picked row with a real weight says where and when, as Rust sends it.
     const picked = [...t.craft_mods, ...t.prefixes, ...t.suffixes].filter((m) => m.picked);

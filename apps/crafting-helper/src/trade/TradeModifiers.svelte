@@ -81,7 +81,7 @@
       Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better.
       {trade.selection.search_for === 'craft_start'
         ? "The trade site shows a result's total of them as its Weighted Sum."
-        : 'The search ranks results by these weights.'} Most weights are poe2db's, from before 1.0; where poe2db has none, Craft of Exile 2's; a
+        : 'The search ranks results by these weights.'} Most weights are poe2db's, from before 1.0 except on the classes 1.0 added. Where poe2db has none, or still shows one that patch 1.0.1 changed, they are Craft of Exile 2's. A
       picked modifier says which.
     </p>
     <input class="field filter" type="search" aria-label="Filter modifiers" placeholder="Filter modifiers" bind:value={filter} />

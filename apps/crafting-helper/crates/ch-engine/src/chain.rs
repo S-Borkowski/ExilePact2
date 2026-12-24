@@ -24,7 +24,8 @@ pub const TOLERANCE: f64 = 1e-9;
 /// A route chance's weakest link, weakest first: unknown, an estimate (a
 /// reveal, or a counted tier flagged `estimate`), weights from a simulator
 /// (Craft of Exile 2's, the override rows), poe2db's weights from before
-/// 1.0. A chance with none of these has no label.
+/// 1.0, poe2db's weights of a class that came with 1.0. A chance with none
+/// of these has no label.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub enum ChanceLabel {
     #[serde(rename = "unknown")]
@@ -35,6 +36,8 @@ pub enum ChanceLabel {
     SimulatorWeights,
     #[serde(rename = "pre-1.0-weights")]
     PreReleaseWeights,
+    #[serde(rename = "poe2db-weights")]
+    Poe2dbWeights,
 }
 
 impl ChanceLabel {
@@ -45,6 +48,7 @@ impl ChanceLabel {
             ChanceLabel::Estimate => "estimate",
             ChanceLabel::SimulatorWeights => "simulator-weights",
             ChanceLabel::PreReleaseWeights => "pre-1.0-weights",
+            ChanceLabel::Poe2dbWeights => "poe2db-weights",
         }
     }
 
@@ -55,6 +59,7 @@ impl ChanceLabel {
             ChanceLabel::Estimate,
             ChanceLabel::SimulatorWeights,
             ChanceLabel::PreReleaseWeights,
+            ChanceLabel::Poe2dbWeights,
         ]
         .into_iter()
         .find(|l| l.name() == name)

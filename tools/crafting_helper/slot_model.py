@@ -147,7 +147,7 @@ SIM_ERRORS = 4
 SIM_STEP_LIMIT = 100000
 # A route chance's label, weakest first (spec § "Route chance and expected
 # uses"): a route carries the weakest of its steps'.
-CHAIN_LABELS = ("unknown", "estimate", "simulator-weights", "pre-1.0-weights")
+CHAIN_LABELS = ("unknown", "estimate", "simulator-weights", "pre-1.0-weights", "poe2db-weights")
 # What a swap currency does when the item already holds a modifier of its
 # modifier's family, per kind (spec § "Swap currency and modifier
 # conflicts"). Shipped: refused for every kind (`swap-family-refused`,

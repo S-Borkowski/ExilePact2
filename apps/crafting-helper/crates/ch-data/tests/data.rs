@@ -643,3 +643,114 @@ fn essence_guarantee_found_for_its_tier() {
         .iter()
         .any(|e| e.essence.name == liquid.name));
 }
+
+/// Letter case is no difference between an item's line and the data's: the
+/// two sources spell one trap modifier `Cooldown Uses` and `Cooldown uses`,
+/// and which the game copies is not established. Any other difference is one.
+#[test]
+fn a_line_joins_whatever_its_letter_case() {
+    const ID: &str = "desecrated-prefix-skills-which-throw-traps-have-cooldown-uses";
+    let trap = |line: &str| {
+        let text = format!(
+            "Item Class: Traps\nRarity: Rare\nGale Snare\nConduit Trap\n--------\n\
+             Item Level: 82\n--------\n\
+             {{ Desecrated Prefix Modifier \"Kurgal's\" (Tier: 1) }}\n{line}\n"
+        );
+        join(&ch_item::parse(&text).unwrap()).mods.remove(0).result
+    };
+    for line in [
+        "Skills which Throw Traps have +1 Cooldown Uses",
+        "Skills which Throw Traps have +1 Cooldown uses",
+    ] {
+        match trap(line) {
+            JoinResult::Matched(m) => assert_eq!((m.mod_id.as_str(), m.tier), (ID, 1), "{line}"),
+            other => panic!("{line}: {other:?}"),
+        }
+    }
+    let no_candidate = JoinResult::Unmatched {
+        reason: Unmatched::NoCandidate,
+    };
+    for line in [
+        "Skills which Throw Traps have +1 Cooldown Use",
+        "Skills which Throw Traps have +1 Cooldown Uses\nSkills which Throw Traps have +1 Cooldown Uses",
+    ] {
+        assert_eq!(trap(line), no_candidate, "{line}");
+    }
+}
+
+/// What ignoring letter case rests on: in no class do two modifiers of one
+/// side and section on one variant differ by it alone, nor do two of the
+/// Bloodforged ones.
+#[test]
+fn no_two_modifiers_differ_by_letter_case_alone() {
+    let mut compared = 0;
+    for c in &index().classes {
+        let data = class(&c.class);
+        let mut seen = std::collections::HashMap::new();
+        for m in &data.mods {
+            for variant in m.tiers.keys() {
+                let folded: Vec<String> = m.lines.iter().map(|l| l.to_ascii_lowercase()).collect();
+                let first = seen
+                    .entry((m.section, m.kind, variant, folded))
+                    .or_insert(&m.lines);
+                assert_eq!(*first, &m.lines, "{} {variant}: {}", data.class, m.id);
+                compared += 1;
+            }
+        }
+        for (i, a) in data.bloodforged.iter().enumerate() {
+            for b in &data.bloodforged[i + 1..] {
+                assert!(
+                    !ch_data::same_lines(&a.lines, &b.lines),
+                    "{} {}",
+                    a.id,
+                    b.id
+                );
+            }
+        }
+    }
+    assert!(compared > 1000, "{compared}");
+}
+
+/// A ring rolled before 1.0.1 raised the range of its tier keeps the old
+/// value. Its advanced copy names the affix, and that alone gives the tier;
+/// without the name the value fits none.
+#[test]
+fn an_old_roll_outside_its_tiers_new_range_joins_by_name() {
+    const FIRE: &str = "prefix-increased-fire-damage";
+    let mut rings = class("Rings").clone();
+    let m = rings.mods.iter_mut().find(|m| m.id == FIRE).unwrap();
+    let tiers = m.tiers.get_mut("all").unwrap();
+    // The lowest four tiers as 1.0.1 has them, the lowest last.
+    let lowest = tiers.len() - 4;
+    let raised = [[24.0, 28.0], [19.0, 23.0], [15.0, 18.0], [12.0, 14.0]];
+    for (tier, range) in tiers[lowest..].iter_mut().zip(raised) {
+        tier.values = vec![range];
+    }
+    let (name, tier) = {
+        let last = tiers.last().unwrap();
+        (last.name.clone(), last.tier)
+    };
+    let text = format!(
+        "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 80\n\
+         --------\n{{ Prefix Modifier \"{name}\" (Tier: {tier}) }}\n9(8-11)% increased Fire Damage\n"
+    );
+    let mut m = ch_item::parse(&text).unwrap().modifiers.remove(0);
+    match ch_data::join_one(&rings, "all", Kind::Prefix, &m) {
+        JoinResult::Matched(found) => {
+            assert_eq!((found.mod_id.as_str(), found.tier), (FIRE, tier));
+            assert_eq!(found.decided_by, TierRule::AffixName);
+        }
+        other => panic!("{other:?}"),
+    }
+    m.affix_name = None;
+    let nameless = ch_data::join_one(&rings, "all", Kind::Prefix, &m);
+    assert!(
+        matches!(
+            &nameless,
+            JoinResult::Unmatched {
+                reason: Unmatched::NoTier { .. }
+            }
+        ),
+        "{nameless:?}"
+    );
+}

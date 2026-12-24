@@ -214,8 +214,8 @@ pub fn searchability(class: &str, mod_id: &str, lines: usize) -> Searchability {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum WeightSource {
-    /// From the data's spawn weights (poe2db's, from before 1.0, or an
-    /// override's).
+    /// From the data's spawn weights (poe2db's or an override's; its odds
+    /// say which, and how old).
     Spawn,
     /// The data has no usable weight; the stated default stands in.
     Default,

@@ -557,8 +557,10 @@ fn estimate_step_labels_the_route_an_estimate() {
         ChanceLabel::Estimate
     } else if !weights.overrides.is_empty() {
         ChanceLabel::SimulatorWeights
-    } else {
+    } else if weights.poe2db.as_ref().is_some_and(|p| p.pre_1_0) {
         ChanceLabel::PreReleaseWeights
+    } else {
+        ChanceLabel::Poe2dbWeights
     };
     assert_eq!(route.chance.label, Some(want));
     assert!(all_steps(&route.steps)

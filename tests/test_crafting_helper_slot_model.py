@@ -3494,7 +3494,7 @@ class RouteChance(unittest.TestCase):
         self.assertTrue(any(e["chance"] == 0.0 for e in exp), "a route that never finishes")
         self.assertTrue(any(0 < (e["chance"] or 0) < 1 for e in exp), "a route that can fail")
         self.assertEqual({e["label"] for e in exp}, {None, "unknown", "estimate", "simulator-weights",
-                                                    "pre-1.0-weights"})
+                                                    "pre-1.0-weights", "poe2db-weights"})
         # control: a changed expectation is reported
         import tempfile
         mutated = copy.deepcopy(data)
@@ -3506,6 +3506,23 @@ class RouteChance(unittest.TestCase):
             problems = sm.chance_problems(path)
             self.assertEqual(len(problems), 2, problems)
             self.assertTrue(sm.check(CASES, None, None, path))
+
+    def test_a_route_carries_its_weakest_label(self):
+        # spec "The label", weakest first; each beats every one after it
+        order = ("estimate", "simulator-weights", "pre-1.0-weights", "poe2db-weights")
+        self.assertEqual(sm.CHAIN_LABELS, ("unknown",) + order)
+        for i, weak in enumerate(order):
+            for strong in order[i:] + (None,):
+                with self.subTest(weak=weak, strong=strong):
+                    got = sm.solve_chain(chain([
+                        {"id": "a", "step": "x", "label": strong, "outcomes": [{"to": "b", "chance": 1.0}]},
+                        {"id": "b", "step": "y", "label": weak, "outcomes": [{"to": "done", "chance": 1.0}]},
+                    ]))
+                    self.assertEqual(got["label"], weak)
+        # control: a label the spec does not have is refused
+        with self.assertRaises(ValueError):
+            sm.solve_chain(chain([{"id": "a", "step": "x", "label": "poe2db",
+                                   "outcomes": [{"to": "done", "chance": 1.0}]}]))
 
     def test_exact_values_match_the_seeded_simulation(self):
         for c in sm.load_route_chance()["chains"]:

@@ -926,7 +926,7 @@ export interface TradeModView {
   weight_source: TradeWeightSource;
   /** For a default weight: why the data has none here. */
   default_reason: string | null;
-  /** For a real weight: where and when its weights come from (`weight: pre-1.0, poe2db fetched 2026-12-17`); null for a default. */
+  /** For a real weight: where and when its weights come from (`weight: pre-1.0, poe2db fetched 2026-12-17`, without the `pre-1.0` for a class that came with 1.0); null for a default. */
   weight_from: string | null;
   /** Why the fractured search cannot take this modifier; null when the trade site lists a fractured stat for it. */
   fractured_reason: string | null;

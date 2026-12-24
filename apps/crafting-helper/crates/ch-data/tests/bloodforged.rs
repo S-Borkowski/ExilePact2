@@ -5,7 +5,8 @@
 use std::collections::BTreeSet;
 
 use ch_data::{
-    class_data_by_name, index, ClassData, JoinResult, Kind, Unmatched, EMBEDDED_CLASSES,
+    class_data_by_name, index, join_one, low_high, BloodforgedMod, ClassData, JoinResult, Kind,
+    Section, TierRule, Unmatched, EMBEDDED_CLASSES,
 };
 
 /// The classes the four Bloodvials work on (their currency texts on poe2db).
@@ -161,17 +162,174 @@ fn a_bloodforged_modifier_is_found_by_its_lines() {
 #[test]
 fn a_bloodforged_line_names_one_modifier() {
     // What finding one by its lines rests on: no two of a class share their
-    // lines, and no other suffix of the class has them.
+    // lines, and an ordinary suffix that has them rolls other values, so a
+    // copy with no names still tells the two apart. (A desecrated one that
+    // has them is never fractured, as a Bloodforged one always is.)
     for data in classes() {
         let mut lines = BTreeSet::new();
         for m in &data.bloodforged {
             assert!(lines.insert(&m.lines), "{} {:?}", data.class, m.lines);
-            let shared = data
-                .mods
-                .iter()
-                .find(|d| d.kind == m.kind && d.lines == m.lines);
-            assert_eq!(shared.map(|d| &d.id), None, "{} {}", data.class, m.id);
+            let shared = data.mods.iter().filter(|d| {
+                d.kind == m.kind && d.section != Section::Desecrated && d.lines == m.lines
+            });
+            for tier in shared.flat_map(|d| d.tiers.values().flatten()) {
+                let apart = tier.values.iter().zip(&m.values).any(|(a, b)| {
+                    let ((a, b), (c, d)) = (low_high(*a), low_high(*b));
+                    b < c || d < a
+                });
+                assert!(apart, "{} {}: {:?}", data.class, m.id, tier.values);
+            }
         }
+    }
+}
+
+const BLOCK: &str = "+#% to maximum Block chance";
+const CRITS: &str = "Hits against you have #% reduced Critical Damage Bonus";
+
+/// The targes with two Bloodforged modifiers whose lines another suffix of
+/// the class has too: maximum Block chance (2 to 4), beside the desecrated
+/// one of Ulaman (1 to 2), and the reduced Critical Damage Bonus (75 to 100),
+/// beside the ordinary one (21 to 54).
+fn targes_sharing_lines() -> ClassData {
+    let mut data = class_data_by_name("Targes").unwrap().clone();
+    let forged = |id: &str, line: &str, values: [f64; 2]| BloodforgedMod {
+        id: id.into(),
+        kind: Kind::Suffix,
+        name: "of Blood".into(),
+        ilvl: 65,
+        family: Vec::new(),
+        lines: vec![line.into()],
+        values: vec![values],
+        tags: Vec::new(),
+        variants: vec!["all".into()],
+    };
+    data.bloodforged = vec![
+        forged("forged-block", BLOCK, [2.0, 4.0]),
+        forged("forged-crits", CRITS, [75.0, 100.0]),
+    ];
+    for (line, section) in [(BLOCK, Section::Desecrated), (CRITS, Section::Normal)] {
+        let sharing: Vec<_> = data.mods.iter().filter(|m| m.lines == [line]).collect();
+        assert_eq!(sharing.len(), 1, "{line}");
+        assert_eq!(
+            (sharing[0].section, sharing[0].kind),
+            (section, Kind::Suffix)
+        );
+    }
+    data
+}
+
+/// What a targe's suffix `header` / `line` joins, with its name shown and
+/// with none.
+fn with_and_without_name(data: &ClassData, header: &str, line: &str) -> [JoinResult; 2] {
+    let text = format!(
+        "Item Class: Targes\nRarity: Rare\nStorm Guard\nCarved Targe\n--------\n\
+         Item Level: 82\n--------\n{{ {header} (Tier: 1) }}\n{line}\n"
+    );
+    let item = ch_item::parse(&text).unwrap();
+    let [named] = item.modifiers.as_slice() else {
+        panic!("{:?}", item.modifiers);
+    };
+    assert!(named.affix_name.is_some(), "{header}");
+    let mut nameless = named.clone();
+    nameless.affix_name = None;
+    [named, &nameless].map(|m| join_one(data, "all", Kind::Suffix, m))
+}
+
+/// A modifier whose line both a Bloodforged and another modifier have is
+/// the one it is, by its name or, with none shown, by what a fractured
+/// modifier can be and by its value.
+#[test]
+fn a_line_shared_with_a_bloodforged_modifier_joins_the_right_one() {
+    let data = targes_sharing_lines();
+    let joined = |header: &str, line: &str| {
+        with_and_without_name(&data, header, line).map(|result| match result {
+            JoinResult::Bloodforged(b) => b.mod_id,
+            JoinResult::Matched(m) => {
+                assert!(m.section != Section::Essence);
+                format!("{:?} T{}", m.section, m.tier)
+            }
+            JoinResult::Unmatched { reason } => panic!("{header} {line}: {reason:?}"),
+        })
+    };
+    let blood = "Fractured Suffix Modifier \"of Blood\"";
+    // Forged. 2 is Ulaman's roll as well, 3 is not.
+    for value in [2, 3, 4] {
+        let line = format!("+{value}(2-4)% to maximum Block chance");
+        assert_eq!(joined(blood, &line), ["forged-block", "forged-block"]);
+    }
+    let crits = |v: u32| format!("Hits against you have {v}% reduced Critical Damage Bonus");
+    assert_eq!(joined(blood, &crits(80)), ["forged-crits", "forged-crits"]);
+    // Desecrated: not fractured, so never Bloodforged.
+    let ulaman = "Desecrated Suffix Modifier \"of Ulaman\"";
+    assert_eq!(
+        joined(ulaman, "+2(1-2)% to maximum Block chance"),
+        ["Desecrated T1", "Desecrated T1"]
+    );
+    // Ordinary, and the same one fractured.
+    for header in ["Suffix Modifier", "Fractured Suffix Modifier"] {
+        let header = format!("{header} \"of the Bastion\"");
+        assert_eq!(joined(&header, &crits(50)), ["Normal T1", "Normal T1"]);
+    }
+}
+
+/// What the lines, the name and the values do not settle stays unsettled,
+/// and says between which.
+#[test]
+fn a_shared_line_nothing_settles_is_ambiguous() {
+    let mut data = targes_sharing_lines();
+    let blood = "Fractured Suffix Modifier \"of Blood\"";
+    let line = |v: u32| format!("Hits against you have {v}% reduced Critical Damage Bonus");
+    let nameless = |data: &ClassData, v| {
+        let [named, nameless] = with_and_without_name(data, blood, &line(v));
+        assert!(matches!(named, JoinResult::Bloodforged(_)), "{named:?}");
+        nameless
+    };
+    let ambiguous = |candidates: [&str; 2]| JoinResult::Unmatched {
+        reason: Unmatched::Ambiguous {
+            candidates: candidates.map(String::from).to_vec(),
+        },
+    };
+    const ORDINARY: &str = "suffix-hits-against-you-have-reduced-critical-damage-bonus";
+    // Neither rolls 60.
+    assert_eq!(nameless(&data, 60), ambiguous([ORDINARY, "forged-crits"]));
+    // Both would, were the ranges to overlap.
+    data.bloodforged[1].values = vec![[50.0, 100.0]];
+    let tier_1 = format!("{ORDINARY} T1");
+    assert_eq!(nameless(&data, 52), ambiguous([&tier_1, "forged-crits"]));
+
+    // An unfractured 3% is neither: Ulaman's rolls 1 to 2, and a modifier
+    // that is not fractured is never Bloodforged.
+    let ulaman = "Desecrated Suffix Modifier \"of Ulaman\"";
+    let [_, free] = with_and_without_name(&data, ulaman, "+3% to maximum Block chance");
+    assert!(
+        matches!(
+            &free,
+            JoinResult::Unmatched {
+                reason: Unmatched::NoTier { .. }
+            }
+        ),
+        "{free:?}"
+    );
+
+    // Listed on another variant only: the name still says what it is, and
+    // without one it is the ordinary modifier the variant has.
+    let mut elsewhere = targes_sharing_lines();
+    elsewhere.bloodforged[1].variants = vec!["other".into()];
+    let [named, free] = with_and_without_name(&elsewhere, blood, &line(50));
+    assert_eq!(
+        named,
+        JoinResult::Unmatched {
+            reason: Unmatched::NotOnVariant {
+                candidates: vec!["forged-crits".into()]
+            }
+        }
+    );
+    match free {
+        JoinResult::Matched(m) => {
+            assert_eq!((m.mod_id.as_str(), m.tier), (ORDINARY, 1));
+            assert_eq!(m.decided_by, TierRule::Values);
+        }
+        other => panic!("{other:?}"),
     }
 }
 

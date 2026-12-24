@@ -2584,9 +2584,13 @@ workorder's half of the same rule.
 
 **The label.** A route's chance carries its weakest link, weakest first:
 unknown; estimate (a reveal, or a counted tier flagged `estimate`);
-simulator-sourced weights; weights from before 1.0. With none of these the
-route has no label. The engine takes a label from the data on each chance,
-never from basis text.
+simulator-sourced weights; poe2db's weights from before 1.0
+(`pre-1.0-weights`); poe2db's weights of a class that came with 1.0
+(`poe2db-weights`, added 2026-12-24: Tower Shields, Crest Shields, Targes,
+One and Two Hand Swords, Daggers and Traps, which poe2db first weighed after
+1.0, so they are not from before it). With none of these the route has no
+label. The engine takes a label from the data on each chance, never from
+basis text.
 
 **The recommendation** between the two routes of an unfractured start
 (§ "Chaos reroll") is the route with fewer expected currency uses per

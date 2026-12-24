@@ -4,13 +4,26 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::overrides::OverrideSource;
 
 /// poe2db prints a weight of 1 where it has no real one. Reading a class
 /// file turns it into no weight ([`Tier::weight`]), so nothing can count it.
 pub const PLACEHOLDER_WEIGHT: u32 = 1;
+
+/// The classes that came with 1.0. poe2db first weighed them after it, so
+/// what it shows for them is not from before 1.0, as it is everywhere else
+/// ([`Tier::since_1_0`]).
+pub const CLASSES_SINCE_1_0: [&str; 7] = [
+    "Tower Shields",
+    "Crest Shields",
+    "Targes",
+    "One Hand Swords",
+    "Two Hand Swords",
+    "Daggers",
+    "Traps",
+];
 
 /// `data/index.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -32,7 +45,12 @@ pub struct IndexClass {
 
 /// One `data/classes/*.json` file: every modifier, base, essence and liquid
 /// emotion of one item class.
+///
+/// serde's derive writes the two functions the trait impls below call
+/// (`remote = "Self"`): reading a file also marks its tiers
+/// ([`Tier::since_1_0`]), which needs the class and its modifiers together.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct ClassData {
     pub schema: u32,
     pub class: String,
@@ -50,6 +68,25 @@ pub struct ClassData {
     /// What forging a Bloodmark on the class may leave; empty on a class no
     /// Bloodvial works on.
     pub bloodforged: Vec<BloodforgedMod>,
+}
+
+impl Serialize for ClassData {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ClassData::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ClassData {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let mut data = ClassData::deserialize(d)?;
+        if CLASSES_SINCE_1_0.contains(&data.class.as_str()) {
+            let tiers = data.mods.iter_mut().flat_map(|m| m.tiers.values_mut());
+            for tier in tiers.flatten() {
+                tier.since_1_0 = true;
+            }
+        }
+        Ok(data)
+    }
 }
 
 /// The poe2db page a variant's modifiers came from.
@@ -200,6 +237,10 @@ pub struct Tier {
     /// (`data/weight-overrides.json`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weight_source: Option<OverrideSource>,
+    /// The class came with 1.0 ([`CLASSES_SINCE_1_0`]), so a weight of
+    /// poe2db's here is not from before it. Set when the file is read.
+    #[serde(skip)]
+    pub since_1_0: bool,
 }
 
 fn known_weight<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {

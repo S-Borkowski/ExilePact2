@@ -1,6 +1,6 @@
 {
   "spec": "docs/models/crafting-slots-spec.md",
-  "about": "The route chain's contract between the slot model's solver (solve_chain and recommend in tools/crafting_helper/slot_model.py) and the engine's (docs/models/crafting-slots-spec.md, 'Route chance and expected uses'). Each chain is abstract: a start state and states, each with its step (the goal it stands for), the catalogue items one use spends ('uses', an omen counted once per use of its currency; 'desecrate' and 'reveal' stand for a bone and a Well of Souls reveal), an optional weakest-link 'label' of its odds (estimate, simulator-weights or pre-1.0-weights), and either its outcomes (each a next state, or done or failed, with its chance; the chances sum to 1) or 'unknown', the reason its odds are unknown. 'expect' gives, worked by hand from the spec: the chance of reaching done (null when a reachable step is unknown); the route's label (unknown, or the weakest of its reachable steps', or null); the expected uses of every catalogue item over one attempt (null when unknown); the average tries of every reachable step whose odds are known (its expected uses on an attempt that reaches it); the unknown step a breadth-first walk from the start meets first, with its state, step and reason (else null); and the partial total, the expected uses up to that step (else null). Values match within 1e-9. A recommendation compares two chains as the two routes of an unfractured start: per finished craft, the expected uses of every catalogue item of one attempt over its chance (null when the chance is unknown or 0), the lower recommended, nothing while either is unknown, and 'missing' lists the chains whose chance or uses are unknown. Never edit an expectation to match the model or the engine: a difference is a spec or model defect.",
+  "about": "The route chain's contract between the slot model's solver (solve_chain and recommend in tools/crafting_helper/slot_model.py) and the engine's (docs/models/crafting-slots-spec.md, 'Route chance and expected uses'). Each chain is abstract: a start state and states, each with its step (the goal it stands for), the catalogue items one use spends ('uses', an omen counted once per use of its currency; 'desecrate' and 'reveal' stand for a bone and a Well of Souls reveal), an optional weakest-link 'label' of its odds (estimate, simulator-weights, pre-1.0-weights or poe2db-weights), and either its outcomes (each a next state, or done or failed, with its chance; the chances sum to 1) or 'unknown', the reason its odds are unknown. 'expect' gives, worked by hand from the spec: the chance of reaching done (null when a reachable step is unknown); the route's label (unknown, or the weakest of its reachable steps', or null); the expected uses of every catalogue item over one attempt (null when unknown); the average tries of every reachable step whose odds are known (its expected uses on an attempt that reaches it); the unknown step a breadth-first walk from the start meets first, with its state, step and reason (else null); and the partial total, the expected uses up to that step (else null). Values match within 1e-9. A recommendation compares two chains as the two routes of an unfractured start: per finished craft, the expected uses of every catalogue item of one attempt over its chance (null when the chance is unknown or 0), the lower recommended, nothing while either is unknown, and 'missing' lists the chains whose chance or uses are unknown. Never edit an expectation to match the model or the engine: a difference is a spec or model defect.",
   "chains": [
     {
       "id": "reroll-fractured-start",
@@ -524,6 +524,23 @@
           "desecrate": 2.0,
           "reveal": 2.0
         },
+        "unknown": null,
+        "partial": null
+      }
+    },
+    {
+      "id": "new-class-slam-loop",
+      "about": "A slam on a class that came with 1.0, whose weights poe2db first gave after it, with chances given by hand: it adds the missing target 1 time in 5, and a miss leaves a filler that a certain side annulment takes before the slam is tried again. The route always finishes. The slam is used 1 / 0.2 = 5 times and the clean-up after each of the 4 misses; an attempt that reaches the clean-up uses it 1 / 0.2 = 5 times. The only weights counted are poe2db's and not from before 1.0, the strongest label.",
+      "start": "slam",
+      "states": [
+        {"id": "slam", "step": "add-wanted", "uses": {"perfect-exalted-orb": 1, "omen-of-sinistral-exaltation": 1}, "label": "poe2db-weights", "outcomes": [{"to": "done", "chance": 0.2}, {"to": "clean", "chance": 0.8}]},
+        {"id": "clean", "step": "remove-unwanted", "uses": {"orb-of-annulment": 1, "omen-of-sinistral-annulment": 1}, "outcomes": [{"to": "slam", "chance": 1.0}]}
+      ],
+      "expect": {
+        "chance": 1.0,
+        "label": "poe2db-weights",
+        "uses": {"perfect-exalted-orb": 5.0, "omen-of-sinistral-exaltation": 5.0, "orb-of-annulment": 4.0, "omen-of-sinistral-annulment": 4.0},
+        "tries": {"slam": 5.0, "clean": 5.0},
         "unknown": null,
         "partial": null
       }

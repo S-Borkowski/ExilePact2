@@ -12,7 +12,7 @@ use std::fmt;
 
 use ch_blueprint::catalogue::{Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Order, Rarity as BpRarity, Side, SideRule, Spanned, Step, Transition};
-use ch_data::Kind;
+use ch_data::{same_lines, Kind};
 use ch_item::Item;
 use serde::{Deserialize, Serialize};
 
@@ -912,7 +912,8 @@ fn fit_reasons(
                 continue;
             }
         }
-        if !m.unrevealed && m.mod_id.is_none() && !essence_lines.contains(&m.templates) {
+        let essence = essence_lines.iter().any(|l| same_lines(l, &m.templates));
+        if !m.unrevealed && m.mod_id.is_none() && !essence {
             reasons.push(format!(
                 "the new modifier `{}` does not join the data",
                 m.shown()

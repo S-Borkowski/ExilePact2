@@ -164,20 +164,31 @@ impl ClassData {
     /// The Bloodforged modifier, on any variant, an item's modifier is: a
     /// fractured one (forging fractures what it leaves) of the same side with
     /// its lines and, where the text shows an affix name, its name. The
-    /// values are not compared: no two of a class share their lines.
+    /// values are not compared: no two of a class share their lines. An
+    /// ordinary or a desecrated modifier may; [`crate::join_one`] settles
+    /// which it is.
     pub fn bloodforged_of(&self, m: &Modifier) -> Option<&BloodforgedMod> {
         self.bloodforged.iter().find(|b| {
             m.fractured
                 && Kind::from_item(m.kind) == Some(b.kind)
                 && m.affix_name.as_ref().is_none_or(|name| *name == b.name)
-                && same_lines(&b.lines, m)
+                && same_lines(&b.lines, m.lines.iter().map(|l| &l.template))
         })
     }
 }
 
-/// Whether the modifier's line templates equal `lines`, in order.
-pub(crate) fn same_lines(lines: &[String], m: &Modifier) -> bool {
-    lines.len() == m.lines.len() && lines.iter().zip(&m.lines).all(|(a, b)| *a == b.template)
+/// Whether an item's line templates are the data's `lines`, in order. ASCII
+/// letter case is ignored: poe2db and the game do not always agree on it
+/// (`Cooldown uses`, `Cooldown Uses`), and no two modifiers of one side and
+/// section of a class differ by case alone. Every comparison of a pasted
+/// line with a data line goes through here.
+pub fn same_lines<'a>(lines: &[String], templates: impl IntoIterator<Item = &'a String>) -> bool {
+    let mut templates = templates.into_iter();
+    lines.iter().all(|line| {
+        templates
+            .next()
+            .is_some_and(|t| line.eq_ignore_ascii_case(t))
+    }) && templates.next().is_none()
 }
 
 fn matching<'a>(
